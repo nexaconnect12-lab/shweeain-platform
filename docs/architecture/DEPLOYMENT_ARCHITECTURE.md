@@ -1,6 +1,6 @@
 # Deployment Architecture
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Nothing here creates infrastructure or incurs cost; production hosting needs owner approval (D-16, D-17, CLAUDE.md §4).
+Status: **Approved by owner 2026-12-16 (Phase 01).** Nothing here creates infrastructure or incurs cost; production hosting needs owner approval (D-16, D-17, CLAUDE.md §4).
 
 ## 1. Environments
 
@@ -19,7 +19,7 @@ Configuration per environment through environment variables and the secret store
 
 | Container | Image (pinned version in Phase 03) | Ports (host) |
 |---|---|---|
-| postgres | `postgis/postgis` (PostgreSQL 17) | 5432 |
+| postgres | `postgis/postgis` (current supported PostgreSQL major) | 5432 |
 | redis | `redis` | 6379 |
 | rabbitmq | `rabbitmq:management` | 5672, 15672 |
 | keycloak | `quay.io/keycloak/keycloak` + realm import (no secrets) | 8080 |

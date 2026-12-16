@@ -1,6 +1,6 @@
 # Threat Model
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Method: STRIDE over the data flows in `SYSTEM_ARCHITECTURE.md`, plus marketplace abuse cases. Re-run at Phase 21 and whenever a trust boundary changes.
+Status: **Approved by owner 2026-12-16 (Phase 01).** Method: STRIDE over the data flows in `SYSTEM_ARCHITECTURE.md`, plus marketplace abuse cases. Re-run at Phase 21 and whenever a trust boundary changes.
 
 ## 1. Assets
 
@@ -21,7 +21,7 @@ User accounts · contact details and messages · listing integrity (price, avail
 | T-01 | Fake or scam listings (non-existent rooms, deposit fraud) | Spoofing | Email verification before publish; contact verification badge; risk scoring → review queue (D-11); reporting with 24 h scam SLA (D-15); scam warnings in chat and detail; **no payments on platform** (C-11) | 12, 13, 20 |
 | T-02 | Advertiser editing another user's listing (BOLA) | Tampering / Elevation | Ownership check in application layer; per-endpoint authorisation tests | 06, 13 |
 | T-03 | Hidden (rented/removed) listing still shown → wasted contact or scam | Info disclosure / integrity | Hidden rows deleted from read model; priority visibility queue; version guard against resurrection; reconciliation | 07, 09 |
-| T-04 | Ranking manipulation by repost spam or duplicate ads | Tampering | Repost cooldown; confirmation required; duplicate detection; per-advertiser diversity cap | 09, 14 |
+| T-04 | Ranking manipulation by repost spam or duplicate ads | Tampering | Repost cooldown; confirmation required; duplicate detection; base-score freshness requires a confirmed price and availability | 09, 14 |
 | T-05 | Scraping of listings and contact details (competitors, spammers) | Info disclosure | Contact reveal behind sign-in, rate-limited and logged; block-level location only; gateway rate limits; bot detection at the edge later | 07, 17 |
 | T-06 | Account takeover (credential stuffing, phishing) | Spoofing | Keycloak brute-force detection, breached-password check, social login, session revocation, new-device email | 11 |
 | T-07 | Admin account compromise | Elevation | MFA mandatory; separate client; least-privilege permissions; audit log; optional IP allow-list | 20 |

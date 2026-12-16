@@ -1,7 +1,7 @@
 # Requirements Traceability Matrix
 
 Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft exists) · `Implemented` · `Tested` · `Accepted`.
-**As of 2026-12-16:** no code exists. Requirements with a Phase 01 design draft are `Designed`; the Phase 01 drafts still await owner review. Scenario numbers refer to the 25 mandatory search scenarios in the master instructions §34 (not yet stored in the repository, D-01).
+**As of 2026-12-16:** no code exists. Requirements with an approved Phase 01 design are `Designed` (Phase 01 approved by the owner 2026-12-16). Scenario numbers refer to the 25 mandatory search scenarios in the master instructions §34 (not yet stored in the repository, D-01).
 
 | Req | Summary | Phase | Design doc | Tests (planned) | Status |
 |---|---|---|---|---|---|

@@ -1,6 +1,6 @@
 # Search Performance Plan
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** No target has been measured yet. All numbers below are **targets**, proven only by the evidence described in §4 (Phase 09).
+Status: **Approved by owner 2026-12-16 (Phase 01).** No target has been measured yet. All numbers below are **targets**, proven only by the evidence described in §4 (Phase 09).
 
 ## 1. Budgets (from NFR-PERF-01…07)
 

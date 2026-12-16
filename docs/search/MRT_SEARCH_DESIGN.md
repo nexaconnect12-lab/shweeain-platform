@@ -1,6 +1,6 @@
 # MRT and Transit Search Design
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Implementation: Phase 05 (master data), Phase 08 (search). Filter semantics: `SEARCH_FILTER_SPECIFICATION.md` §3.1.
+Status: **Approved by owner 2026-12-16 (Phase 01).** Implementation: Phase 05 (master data), Phase 08 (search). Filter semantics: `SEARCH_FILTER_SPECIFICATION.md` §3.1.
 
 ## 1. Master data
 
@@ -33,7 +33,8 @@ Distances are **straight-line** and always labelled "approx. straight-line dista
 
 1. Expand `lines` to station IDs using `search.transit_station_line`; union with `stations`; de-duplicate (interchanges).
 2. Find listing IDs with `MIN(distance_m) ≤ maxDistanceM` over the selected stations — grouped by listing, so one row per listing (dedup, G-8). Keep the nearest station and its distance.
-3. Join with the other predicates on `room_listing_index`, sort, keyset-paginate.
+3. If areas, a postal code or a point are also given, union their matching listing IDs with step 2 (location inputs combine with OR, `SEARCH_FILTER_SPECIFICATION.md` §3.1); listings matched only by area have no nearest-station distance.
+4. Join with the other predicates on `room_listing_index`, sort, keyset-paginate.
 
 The SQL sketch is in `SEARCH_ENGINE_DESIGN.md` §5. Index `(station_id, distance_m, listing_id)` makes step 2 an index range scan per station.
 

@@ -1,6 +1,6 @@
 # Search Filter Specification
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Normative for the Search API (Phase 07–09), saved-search reverse matching (Phase 16) and Room Wanted matching (Phase 15). Read with `SEARCH_ENGINE_DESIGN.md` and `DATABASE_DESIGN.md` §4.
+Status: **Approved by owner 2026-12-16 (Phase 01).** Normative for the Search API (Phase 07–09), saved-search reverse matching (Phase 16) and Room Wanted matching (Phase 15). Read with `SEARCH_ENGINE_DESIGN.md` and `DATABASE_DESIGN.md` §4.
 
 The key words MUST, MUST NOT and MAY are normative.
 
@@ -11,12 +11,12 @@ The key words MUST, MUST NOT and MAY are normative.
 | G-1 | A filter that is absent, `null` or an empty list is **not applied**. |
 | G-2 | Values inside one list filter combine with **OR** (`stations`, `lines`, `roomTypes`, `propertyTypes`, `arrangements`, `advertiserTypes`). |
 | G-3 | `requiredAmenities` combine with **AND**. |
-| G-4 | Different filters combine with **AND**. |
+| G-4 | Different filters combine with **AND** — except the location inputs, which together form one location filter combined with **OR** (§3.1). |
 | G-5 | A listing whose value for a filtered attribute is `unknown` MUST NOT match that filter — for positive (`cooking = full`) and negative (`smoking = not_allowed`) filters alike. |
 | G-6 | Ranges are **inclusive** at both ends. |
 | G-7 | The engine MUST NOT relax, widen or drop any filter. On zero results it MAY return `suggestions[]` describing a relaxation and its result count. |
 | G-8 | Each listing appears **at most once** per result set and across pages of one query. |
-| G-9 | Only active, visible listings are searchable (enforced by the read model, `DATABASE_DESIGN.md` §4). Listings of advertisers the caller has blocked are excluded for that caller. |
+| G-9 | Only active, visible listings are searchable (enforced by the read model, `DATABASE_DESIGN.md` §4). Listings of advertisers the caller has blocked are excluded for that caller, using `search.user_block` (replicated from Profile events; no query-time call to Profile). |
 | G-10 | Results are deterministic: same filter + same data + same sort → same order. Final tie-breaker is `listing_id`. |
 
 ## 2. Filter object (`SearchFilter` v1)
@@ -80,7 +80,7 @@ Used in `POST /search/v1/listings`, `GET` query string form, saved searches and 
 | `point` | `ST_DWithin(location, point, radiusM)` | `radiusM` 100–5 000 |
 | `viewport` | `location && ST_MakeEnvelope(...)` | Map view only. Max span configurable |
 
-If several location groups are given (e.g. stations **and** areas), they combine with **AND** (G-4). The UI makes this visible as separate chips.
+If several location inputs are given (e.g. stations **and** areas), they combine with **OR**: a listing matches if it is near any selected station or line, **or** in any selected area, **or** within the postal-code or point radius (decision Q-6, 2026-12-16). The location filter as a whole is then combined with all other filters by AND. Exception: `viewport` (map view) always narrows with AND, because it describes what is on screen. When stations are part of an OR with areas, the nearest-station fields are filled only for listings matched through a station.
 
 ### 3.2 Price and costs (FR-SRCH-05)
 
@@ -88,13 +88,13 @@ If several location groups are given (e.g. stations **and** areas), they combine
 |---|---|---|
 | `price.basis` + `min`/`max` | `price_basis = basis AND price_amount BETWEEN min AND max` | Price and basis are mandatory at publish, never unknown |
 | `price` without `basis` | **Rejected (400)**. Comparing prices across bases is meaningless | — |
-| `maxDeposit` | `deposit_status = 'none' OR (deposit_status = 'required' AND deposit_amount ≤ maxDeposit)` | `unknown`, or `required` with amount unknown (months only), does not match |
+| `maxDeposit` | `deposit_status = 'none' OR (deposit_status = 'required' AND deposit_amount ≤ maxDeposit)` | When the advertiser gives months only, the indexer derives `deposit_amount = months × monthly price` and sets `deposit_amount_derived = true` (shown on the card as "≈ 1 month, about S$X"). `unknown` does not match |
 | `noDeposit = true` | `deposit_status = 'none'` | `unknown` excluded |
 | `noAgentFee = true` | `agent_fee_status = 'none'` | `unknown` excluded |
 | `utilitiesIncluded = true` | `utilities_status = 'included'` | `unknown` excluded |
 | `maxMoveInTotal` | `cost_estimate_complete AND est_move_in_total ≤ value` | Incomplete estimates excluded; the UI states this |
 
-`est_move_in_total` = first period's rent + deposit + agent fee + known upfront charges, computed by the indexer. Monthly equivalents for comparisons use the listing's own basis; there is no cross-basis conversion.
+All prices carry a `price_period`; in the MVP it is always `monthly` (DOMAIN_MODEL, `Price`). `est_move_in_total` = first month's rent + deposit (stated or derived) + agent fee + known upfront charges, computed by the indexer. There is no cross-basis conversion.
 
 ### 3.3 Room and property (FR-SRCH-06)
 
@@ -129,7 +129,7 @@ Exception: unknown minimum or maximum lease is treated as "no constraint" becaus
 
 ### 3.8 Advertiser and trust (FR-SRCH-11)
 
-`advertiserTypes` (OR), `contactVerified = true`, `hasPhotos = true` (`photo_count > 0`). `excludeViewed` requires sign-in and uses the caller's recently-viewed set. Blocked advertisers are always excluded for the caller (G-9).
+`advertiserTypes` (OR), `contactVerified = true`, `hasPhotos = true` (`photo_count > 0`). `excludeViewed` requires sign-in and excludes listings in `search.user_viewed` for the caller (written by the listing-detail endpoint; capped and expiring, `DATABASE_DESIGN.md` §4). Blocked advertisers are always excluded for the caller (G-9).
 
 ### 3.9 Keywords
 
@@ -152,7 +152,7 @@ Exception: unknown minimum or maximum lease is treated as "no constraint" becaus
 | `sort` | Order | Notes |
 |---|---|---|
 | `best_match` (default) | Score desc (`SEARCH_RANKING.md`) | |
-| `price_asc` / `price_desc` | `price_amount` | **Requires `price.basis`**; otherwise results are grouped by basis with a group label |
+| `price_asc` / `price_desc` | `price_amount` | **Requires `price.basis`** (400 otherwise, same as the price filter). The UI pre-selects the basis most common in the current results |
 | `lowest_move_in` | `est_move_in_total` asc | Incomplete estimates last |
 | `nearest_mrt` | nearest matching station distance asc | Requires stations or lines |
 | `latest` | `published_at` desc (repost counts as publish) | |
@@ -166,8 +166,10 @@ Every sort ends with `listing_id` as tie-breaker (G-10).
 ## 6. Pagination and count (FR-SRCH-13)
 
 - Page size 20 (max 50). Keyset cursor: opaque, signed, encodes `(sort values…, listing_id, filterHash)`. A cursor used with a different filter is rejected.
-- `best_match` uses a snapshot score: the score is computed at query time but the cursor carries the score value, so pages stay stable while the data changes; a listing that changes score mid-session may be skipped but is never duplicated (G-8).
-- `GET /search/v1/listings/count` applies identical predicates without sorting. It MAY be cached for 30 s by normalised filter hash.
+- `best_match` pages use a fixed reference time: the first page sets `asOf = now()`, the cursor carries `asOf` together with the last score and `listing_id`, and every later page computes freshness against that same `asOf`. Without this, scores decay between requests and a listing from page 1 could reappear on page 2.
+- Guarantee, stated precisely: if no listing's data changes between page requests, pages never skip or repeat a listing. If a listing's **data** changes in between (repost, edit, confirmation), its sort value moves: it may be skipped, or — when its value drops past the cursor — returned again. Clients therefore MUST de-duplicate by `listingId` across pages, so the user never sees a repeat. Server-side tests assert zero repeats on unchanged data; load tests assert zero duplicates in what the client shows (NFR-PERF-06). The same applies to every sort, not only best match.
+- Best-match cursors also carry the `score_generation` (`SEARCH_RANKING.md` §4); an outdated cursor returns `409` with problem code `search.stale_cursor` and the client reloads from page 1.
+- `GET /search/v1/listings/count` applies identical predicates without sorting. It MAY be cached for 30 s by normalised filter hash. For signed-in callers who have blocks or use `excludeViewed`, the cache key also includes the user ID.
 
 ## 7. Empty results (FR-SRCH-15)
 
@@ -184,3 +186,6 @@ The 25 mandatory search scenarios (master instructions §34) are not yet stored 
 | Q-1 | Unknown lease terms: treat as "no constraint" (§3.6)? | Yes, with a visible label |
 | Q-2 | Offer an "include listings with unknown values" toggle? | Not in v1; revisit with usage data |
 | Q-3 | Default MRT distance when the user selects stations | 1 000 m |
+| Q-6 | Stations and areas together: AND or OR? | **Decided 2026-12-16: OR** (owner applied review fix R-09) |
+
+Price fields in requests accept JSON numbers or strings (`850` or `"850.00"`); responses always use the string money form (`API_DESIGN.md` §3).

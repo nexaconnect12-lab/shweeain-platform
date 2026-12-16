@@ -1,6 +1,6 @@
 # Domain and Integration Events
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Transport: ADR-0005 (transactional outbox → RabbitMQ).
+Status: **Approved by owner 2026-12-16 (Phase 01).** Transport: ADR-0005 (transactional outbox → RabbitMQ).
 
 ## 1. Two kinds of event
 
@@ -39,7 +39,8 @@ Rules:
 
 | Exchange (topic) | Routing key pattern | Consumers (queue) |
 |---|---|---|
-| `listing.events` | `listing.<event>` | `search.indexer`, `search.indexer.visibility`, `alert.matcher`, `moderation.intake`, `notification.lifecycle` |
+| `listing.events` | `listing.<event>` | `search.indexer`, `search.indexer.visibility`, `moderation.intake`, `notification.lifecycle` |
+| `search.events` | `search.<event>` | `alert.matcher` |
 | `location.events` | `location.<event>` | `search.indexer` (station changes trigger distance recompute) |
 | `moderation.events` | `moderation.<event>` | `search.indexer.visibility`, `listing.moderation` |
 | `profile.events` | `profile.<event>` | `search.indexer`, `messaging` |
@@ -78,6 +79,9 @@ Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 
 | `moderation.listing_moderated` v1 | Moderation | listingId, decision, reasonCode | visibility (if hiding) |
 | `moderation.advertiser_suspended` v1 | Moderation | advertiserId, until | **visibility** |
 | `moderation.advertiser_reinstated` v1 | Moderation | advertiserId | normal |
+| `search.listing_indexed` v1 | Search.Indexer | listingId, aggregateVersion, trigger (`published`, `reposted`, `updated`…) — raised after the index row is committed, through `search.outbox` | normal |
+| `profile.user_blocked` v1 | Profile | userId, blockedUserId | normal |
+| `profile.user_unblocked` v1 | Profile | userId, blockedUserId | normal |
 | `profile.verification_changed` v1 | Profile | userId, kinds verified | normal |
 | `profile.advertiser_type_changed` v1 | Profile | userId, type | normal |
 | `location.transit_station_changed` v1 | Location | stationId, point, lines, opened_on, closed_on | normal |
@@ -93,6 +97,10 @@ Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 
 4. **Unknown event types and versions:** log and acknowledge, never crash. A new major version runs side by side until consumers move.
 5. **Observability:** every consume emits lag (`now − occurredAt`) as the `shweeain_event_lag_seconds` histogram, labelled by consumer.
 
-## 6. Reconciliation
+## 6. Saved-search alert matching
+
+The alert matcher consumes `search.listing_indexed` (trigger `published` or `reposted`), **not** the listing events directly. It then runs each candidate saved search through the **same SQL predicate builder** as the Search API, restricted to `room_listing_index WHERE listing_id = :id`. This gives one implementation of the filter rules (`SEARCH_FILTER_SPECIFICATION.md`), tested once, and guarantees the listing is already searchable when the alert is sent. Candidate saved searches are pre-selected cheaply (country, price basis, station overlap) before the predicate check. Target: alert within 60 s of publish (NFR-PERF-05).
+
+## 7. Reconciliation
 
 A nightly job (Workers) compares `listing.listing(id, version, state)` with `search.room_listing_index(listing_id, aggregate_version, status)` through a Listing query API, and republishes snapshots for any mismatch. A manual `rebuild-search-index` command recreates the read model from scratch (Phase 09).

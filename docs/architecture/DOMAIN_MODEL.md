@@ -1,6 +1,6 @@
 # Domain Model
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Terms are defined in `BOUNDED_CONTEXTS.md` §3. Implementation: Phase 06 (Listing), 05 (Location), 15 (Wanted), 12 (Profile).
+Status: **Approved by owner 2026-12-16 (Phase 01).** Terms are defined in `BOUNDED_CONTEXTS.md` §3. Implementation: Phase 06 (Listing), 05 (Location), 15 (Wanted), 12 (Profile).
 
 Conventions: aggregates are the unit of consistency and of the outbox event. Value objects are immutable. Every "unknown-capable" attribute is modelled as an explicit enum with `Unknown`, or as `Known<T>` (`Unknown | Value(T)`), never as a nullable that code may coerce to zero or false.
 
@@ -17,6 +17,7 @@ classDiagram
     Address  (postal, block, street, building, unit*)
     GeoPoint  approximate public point
     OwnerStaying  Yes|No|Unknown
+    OtherOccupants  Known~int~
   }
   class Room {
     RoomId
@@ -29,7 +30,7 @@ classDiagram
   class RentalOffer {
     OfferId
     Arrangement  WholeRoom|SharedRoom|BedSpace|EntireProperty
-    Price  Money + PricingBasis
+    Price  Money + PricingBasis + PricePeriod
     Deposit  Required(amount|months)|None|Unknown
     AgentFee  Required(amount)|None|Unknown
     Utilities  Included|Separate(amount?)|Unknown
@@ -66,7 +67,7 @@ classDiagram
 | VO | Rules |
 |---|---|
 | `Money(amount, currency)` | `amount ≥ 0`, two decimals, ISO 4217 currency from country configuration |
-| `Price(money, basis)` | Basis is mandatory. `per_bed` only with `BedSpace`; `per_property` only with `EntireProperty` |
+| `Price(money, basis, period)` | Basis and period are mandatory. `per_bed` only with `BedSpace`; `per_property` only with `EntireProperty`. Period is `monthly` only in the MVP (other values rejected); the field exists so data and API are explicit and ready for other markets |
 | `Known<T>` | `Unknown` or a value. Comparisons against `Unknown` are false for both positive and negative filters |
 | `DepositTerms` | `Required(amount?, months?)` — at least one of amount or months; `None`; `Unknown` |
 | `Occupancy(max, current)` | Both `Known<int>`. If both known: `0 ≤ current ≤ max`, and `available = max − current`, otherwise `available` is Unknown |
@@ -79,6 +80,7 @@ classDiagram
 ```mermaid
 stateDiagram-v2
   [*] --> Draft
+  Draft --> [*] : delete
   Draft --> PendingReview : submit (risk score ≥ threshold)
   Draft --> Active : submit (auto-publish, D-11)
   PendingReview --> Active : approve
@@ -95,6 +97,8 @@ stateDiagram-v2
   Active --> Active : repost (after cooldown)
   Expired --> Archived
   Rented --> Archived
+  Paused --> Archived
+  Rejected --> Archived
   Active --> Removed : moderation
   Paused --> Removed : moderation
   Removed --> [*]
@@ -105,13 +109,13 @@ stateDiagram-v2
 
 | ID | Invariant |
 |---|---|
-| INV-01 | A listing can be published only with: arrangement, price with basis, location, at least one room, availability date, contact preference, and the advertiser declarations accepted |
-| INV-02 | At most one listing in state `Active`, `Paused` or `PendingReview` per rental offer |
+| INV-01 | A listing can be published only with: arrangement, price with basis and period, location, at least one room, availability date, contact preference, and the advertiser declarations accepted |
+| INV-02 | At most one listing in state `Active`, `Paused` or `PendingReview` per rental offer. Offer identity is `offer_key = hash(property_id, sorted room_ids, arrangement)`. Bed spaces in one room are one offer: a single bed-space listing per room carries all its spaces in `available_spaces` |
 | INV-03 | Repost requires explicit confirmation of current price and availability in the same command, keeps `ListingId`, and appends to repost history |
 | INV-04 | Repost of an `Active` listing is rejected while `now < lastRepostedAt + RepostCooldown` (configuration, default 24 h) |
 | INV-05 | `ExpiresAt = PublishedAt (or RepostedAt) + ValidityPeriod` (configuration, default 30 days) |
-| INV-06 | Occupancy must satisfy the regulatory rule in force for the property's country, property type and size band (ADR-0008). If no rule applies, publishing proceeds and the listing is flagged for review |
-| INV-07 | HDB room rental (arrangement ≠ EntireProperty, property type HDB) requires `OwnerStaying = Yes` and `minLeaseMonths ≥` rule minimum (currently 6, from rule data, C-01) |
+| INV-06 | Occupancy caps apply to the **whole property**, not to one offer. On publish, resume and repost, the `PropertyOccupancyPolicy` domain service sums `max_occupancy` across all the property's live offers (including the one being published) plus `Property.OtherOccupants` (people living there who are not advertised, including the owner household when `OwnerStaying = Yes`). If the total exceeds the regulatory rule in force for the country, property type and size band (ADR-0008), publishing is **blocked** with an explanation. If an offer's `max_occupancy` is unknown, or no approved rule applies, publishing proceeds and the listing is flagged for review. The check runs inside the publish transaction with a lock on the property row, so two concurrent publishes cannot both pass |
+| INV-07 | Every HDB listing (all arrangements) must satisfy the minimum lease from rule data (`min_lease_months`, currently 6, C-01). HDB room rental (arrangement ≠ EntireProperty) also requires `OwnerStaying = Yes`. Other HDB eligibility rules are added as rule data after legal review (C-01, D-19) |
 | INV-08 | Only `Draft` and `Rejected` listings are edited freely. Editing an `Active` listing's price, availability or occupancy raises a specific event; other edits raise `ListingUpdated` |
 | INV-09 | An advertiser of type Agent must have a CEA registration number on the profile before publishing (C-05) |
 | INV-10 | The unit number is stored but never part of the public projection unless the advertiser opts in |

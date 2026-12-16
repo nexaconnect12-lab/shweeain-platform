@@ -1,6 +1,6 @@
 # Bounded Contexts
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Builds on `SYSTEM_ARCHITECTURE.md` and ADR-0002.
+Status: **Approved by owner 2026-12-16 (Phase 01).** Builds on `SYSTEM_ARCHITECTURE.md` and ADR-0002.
 
 ## 1. Context map
 

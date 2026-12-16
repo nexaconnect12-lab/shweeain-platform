@@ -57,7 +57,7 @@ erDiagram
 | Different categories | Combined with AND |
 | Unspecified filter | Predicate omitted |
 | Unknown value | `cooking_policy = 'full'` naturally excludes `unknown`. "No deposit" means `deposit_status = 'none'`, which excludes `unknown` |
-| Price | Inclusive `BETWEEN`, **always scoped to the selected price basis**. With no basis selected, results are grouped and labelled by basis, never mixed in a price sort without a label |
+| Price | Inclusive `BETWEEN`, **always scoped to the selected price basis**. A price filter or price sort without a basis is rejected (400); see `SEARCH_FILTER_SPECIFICATION.md` §3.2 and §5 |
 | Moved-in date | `available_from <= :moveIn` (and lease-duration compatibility when known) |
 | Exclusions | status ≠ active, blocked advertiser, user-blocked advertiser, moderated |
 | No silent relaxation | When there are 0 results, the API returns `suggestions[]` (for example "expand radius to 1 km gives 12 results") but never changes the user's query |
@@ -105,7 +105,7 @@ Keyset pagination with a cursor `(sort_key, listing_id)` for stable pages. The c
 Deterministic weighted score: filter-fit (number of soft preferences met) + freshness (exponential decay on `availability_confirmed_at`) + completeness (photos, structured fields) + proximity (when stations are selected) + verification (contact verified). Weights are configuration. Sponsored listings never change best-match order and are labelled. Details: `SEARCH_RANKING.md` (Phase 01).
 
 ## 11. Saved-search alerts
-When a `ListingPublished` or `ListingReposted` event arrives, the alert worker runs the stored filter against **that single listing** (a reverse match) and inserts into `notification.alert_delivery(saved_search_id, listing_id, offer_version)` with a unique constraint, so the same alert is never sent twice. Delivery is instant or in a daily digest.
+When the indexer reports `search.listing_indexed` for a published or reposted listing, the alert worker runs each candidate saved filter against **that single index row** using the same SQL predicate builder as the Search API (one implementation of the rules), and inserts into `alert.alert_delivery(saved_search_id, listing_id, offer_version)` with a unique key, so the same alert is never sent twice. Delivery is instant or in a daily digest. Details: `../architecture/DOMAIN_EVENTS.md` §6.
 
 ## 12. Synchronisation
 See ADR-0005. Events: ListingCreated, Published, Updated, Reposted, Paused, Resumed, Expired, Removed, Moderated, RoomAvailabilityChanged, RoomMarkedAsRented, ListingPriceChanged, AdvertiserSuspended. Index lag is exported as a metric, with an alert when it exceeds 5 s at p95.

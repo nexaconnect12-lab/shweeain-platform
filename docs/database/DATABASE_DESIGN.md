@@ -1,6 +1,6 @@
 # Database Design
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Engine: PostgreSQL 17 + PostGIS + pg_trgm (ADR-0003). Migrations: EF Core per module, reviewed before apply. Owner: Database Engineer agent (from Phase 02).
+Status: **Approved by owner 2026-12-16 (Phase 01).** Engine: PostgreSQL (current supported major with a matching PostGIS image, pinned in Phase 03) + PostGIS + pg_trgm (ADR-0003). Migrations: EF Core per module, reviewed before apply. Owner: Database Engineer agent (from Phase 02).
 
 ## 1. Conventions
 
@@ -27,7 +27,7 @@ Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Engine: Postgr
 | `profile` | User Profile | `user_profile`, `advertiser_profile`, `contact_channel`, `declaration_acceptance`, `user_block` |
 | `listing` | Listing | `property`, `room`, `listing`, `rental_offer`, `offer_room`, `offer_amenity`, `listing_media`, `listing_publication`, `listing_repost`, `outbox`, `inbox` |
 | `media` | Media | `media_asset`, `media_variant` |
-| `search` | Search (read model) | `room_listing_index`, `listing_station_distance`, `inbox`, `index_state` |
+| `search` | Search (read model) | `room_listing_index`, `listing_station_distance`, `transit_station`, `transit_station_line`, `user_block`, `user_viewed`, `inbox`, `index_state`, `score_generation`, `outbox` (for `search.listing_indexed`) |
 | `alert` | Saved Search & Alerts | `saved_search`, `alert_delivery`, `inbox` |
 | `wanted` | Room Wanted & Roommate | `room_wanted_request`, `roommate_ad`, `outbox` |
 | `moderation` | Moderation & Trust | `report`, `moderation_case`, `moderation_decision`, `verification_record`, `outbox` |
@@ -51,6 +51,7 @@ CREATE TABLE listing.property (
   public_point geography(Point,4326) NOT NULL, -- block/building level
   area_id int NULL,
   owner_staying text NOT NULL DEFAULT 'unknown' CHECK (owner_staying IN ('yes','no','unknown')),
+  other_occupants smallint NULL,               -- not-advertised residents incl. owner household; NULL = unknown
   version bigint NOT NULL, created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL
 );
 
@@ -58,6 +59,7 @@ CREATE TABLE listing.listing (
   id uuid PRIMARY KEY,
   property_id uuid NOT NULL REFERENCES listing.property(id),
   advertiser_id uuid NOT NULL,
+  offer_key text NOT NULL,                     -- hash(property_id, sorted room_ids, arrangement); see INV-02
   state text NOT NULL CHECK (state IN ('draft','pending_review','active','paused','rented','expired','archived','rejected','removed')),
   title_my text, title_en text, description_my text, description_en text,
   published_at timestamptz, expires_at timestamptz,
@@ -71,6 +73,7 @@ CREATE TABLE listing.rental_offer (
   arrangement text NOT NULL,                   -- whole_room|shared_room|bed_space|entire_property
   price_amount numeric(12,2) NOT NULL, currency char(3) NOT NULL,
   price_basis text NOT NULL,                   -- per_person|per_bed|per_room|per_property
+  price_period text NOT NULL DEFAULT 'monthly' CHECK (price_period IN ('monthly')),  -- MVP: monthly only
   deposit_status text NOT NULL DEFAULT 'unknown', deposit_amount numeric(12,2), deposit_months numeric(4,1),
   agent_fee_status text NOT NULL DEFAULT 'unknown', agent_fee_amount numeric(12,2),
   utilities_status text NOT NULL DEFAULT 'unknown', utilities_amount numeric(12,2),
@@ -83,9 +86,7 @@ CREATE TABLE listing.rental_offer (
   CHECK (current_occupants IS NULL OR max_occupancy IS NULL OR current_occupants <= max_occupancy)
 );
 
--- INV-02: one live listing per rental offer. The offer identity is the set of rooms + arrangement,
--- represented by a stable offer_key computed by the domain.
-ALTER TABLE listing.listing ADD COLUMN offer_key text NOT NULL;
+-- INV-02: one live listing per rental offer (offer_key defined in DOMAIN_MODEL INV-02).
 CREATE UNIQUE INDEX ux_listing_one_live_per_offer
   ON listing.listing (offer_key) WHERE state IN ('pending_review','active','paused');
 
@@ -114,8 +115,9 @@ CREATE TABLE search.room_listing_index (
   room_types text[] NOT NULL,                  -- an offer may cover several rooms (e.g. entire property)
   arrangement text NOT NULL,
   bathroom_type text NOT NULL, furnishing text NOT NULL, bed_type text NOT NULL,
-  price_amount numeric(12,2) NOT NULL, price_basis text NOT NULL,
+  price_amount numeric(12,2) NOT NULL, price_basis text NOT NULL, price_period text NOT NULL,
   deposit_status text NOT NULL, deposit_amount numeric(12,2),
+  deposit_amount_derived boolean NOT NULL DEFAULT false,  -- true when amount = months × monthly price (R-04)
   agent_fee_status text NOT NULL, agent_fee_amount numeric(12,2),
   utilities_status text NOT NULL,
   est_monthly_total numeric(12,2), est_move_in_total numeric(12,2),
@@ -129,6 +131,8 @@ CREATE TABLE search.room_listing_index (
   contact_verified boolean NOT NULL, identity_verified boolean NOT NULL,
   photo_count smallint NOT NULL,
   completeness_score real NOT NULL,
+  base_score real NOT NULL,                    -- precomputed ranking part (SEARCH_RANKING §4), refreshed hourly
+  base_score_at timestamptz NOT NULL,
   published_at timestamptz NOT NULL, updated_at timestamptz NOT NULL,
   availability_confirmed_at timestamptz, reposted_at timestamptz,
   title_my text, title_en text,
@@ -142,6 +146,7 @@ CREATE TABLE search.room_listing_index (
 CREATE INDEX ix_rli_location ON search.room_listing_index USING gist (location);
 CREATE INDEX ix_rli_price ON search.room_listing_index (country_code, price_basis, price_amount, listing_id);
 CREATE INDEX ix_rli_published ON search.room_listing_index (country_code, published_at DESC, listing_id);
+CREATE INDEX ix_rli_base_score ON search.room_listing_index (country_code, base_score DESC, listing_id);
 CREATE INDEX ix_rli_available ON search.room_listing_index (available_from);
 CREATE INDEX ix_rli_amenities ON search.room_listing_index USING gin (amenity_ids);
 CREATE INDEX ix_rli_trgm ON search.room_listing_index USING gin (search_text_trgm gin_trgm_ops);
@@ -156,9 +161,22 @@ CREATE TABLE search.listing_station_distance (
 CREATE INDEX ix_lsd_listing ON search.listing_station_distance (listing_id);
 -- Rows only for stations within the configured maximum (default 2 000 m).
 -- Station → line mapping is replicated into search.transit_station_line from location events.
+
+-- Per-user data search needs at query time (R-06). Search never calls Profile at query time.
+CREATE TABLE search.user_block (               -- replicated from profile.user_blocked / user_unblocked
+  user_id uuid NOT NULL, blocked_advertiser_id uuid NOT NULL,
+  PRIMARY KEY (user_id, blocked_advertiser_id)
+);
+CREATE TABLE search.user_viewed (              -- written by the listing-detail endpoint for signed-in users
+  user_id uuid NOT NULL, listing_id uuid NOT NULL, viewed_at timestamptz NOT NULL,
+  PRIMARY KEY (user_id, listing_id)
+);
+-- user_viewed: at most 500 rows per user (oldest dropped) and 90-day TTL, both configurable.
 ```
 
 Design note — deleting instead of flagging: hidden listings are removed from `room_listing_index` (and their distance rows). The `aggregate_version` of the deletion is remembered in `search.index_state(listing_id, last_version, deleted)` so that a late, out-of-order `listing.updated` event cannot resurrect a hidden listing.
+
+`search.score_generation(generation bigint, refreshed_at timestamptz)` is a single-row counter incremented by the hourly `base_score` refresh, in the same transaction (`SEARCH_RANKING.md` §4).
 
 ## 5. Alert schema
 

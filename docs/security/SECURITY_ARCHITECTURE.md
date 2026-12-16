@@ -1,6 +1,6 @@
 # Security Architecture
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Baselines: OWASP ASVS L2 (APIs and web), OWASP API Security Top 10, OWASP MASVS L1 (mobile). Threats: `THREAT_MODEL.md`. Legal items: `docs/compliance/COMPLIANCE_CHECKLIST.md`.
+Status: **Approved by owner 2026-12-16 (Phase 01).** Baselines: OWASP ASVS L2 (APIs and web), OWASP API Security Top 10, OWASP MASVS L1 (mobile). Threats: `THREAT_MODEL.md`. Legal items: `docs/compliance/COMPLIANCE_CHECKLIST.md`.
 
 ## 1. Identity and authentication (ADR-0004)
 

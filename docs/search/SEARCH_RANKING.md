@@ -1,6 +1,6 @@
 # Search Ranking (Best Match v1)
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Implementation: Phase 09. All weights and constants are configuration (`reference.feature_flag` / search settings), not code.
+Status: **Approved by owner 2026-12-16 (Phase 01).** Implementation: Phase 09. All weights and constants are configuration (`reference.feature_flag` / search settings), not code.
 
 ## 1. Principles
 
@@ -15,7 +15,7 @@ Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Implementation
 
 | Component | Definition | Default weight |
 |---|---|---|
-| **F** Freshness | `exp(−ln2 · ageDays / halfLife)`, age from `max(availability_confirmed_at, reposted_at, published_at)`; `halfLife` 7 days | 0.35 |
+| **F** Freshness | `exp(−ln2 · ageDays / halfLife)`, age = `asOf − max(availability_confirmed_at, reposted_at, published_at)`; `halfLife` 7 days. `asOf` is fixed per query and carried in the cursor (`SEARCH_FILTER_SPECIFICATION.md` §6) | 0.35 |
 | **P** Proximity | With stations/point: `1 − distance / maxDistance`. Without: 0.5 for all (neutral) | 0.25 |
 | **C** Completeness | `completeness_score` from the indexer: share of optional structured fields that are known (not `unknown`), photo count (capped at 5), both languages present | 0.20 |
 | **T** Trust | contact verified 0.5 + identity verified 0.5 | 0.10 |
@@ -29,12 +29,17 @@ Score is rounded to 4 decimals before sorting, then `listing_id` breaks ties.
 |---|---|
 | Availability not confirmed for > `staleDays` (default 21) | F capped at 0.1 |
 | Listing under duplicate suspicion | Excluded only if moderation hides it; otherwise no ranking effect in v1 (avoid punishing false positives) |
-| Same advertiser repeated | Diversity: at most 3 listings per advertiser in any page of 20 under `best_match` (configurable). Others move down, never disappear |
+| Same advertiser repeated | **No diversity cap in v1.** Moving listings down breaks keyset pagination (skips or repeats). Repost cooldown and duplicate detection limit flooding instead. Revisit with a pagination-safe method if data shows a problem (Q-5) |
 | Repost spamming | Cooldown (INV-04) prevents it at the source; the freshness from a repost requires a price/availability confirmation |
 
 ## 4. Implementation
 
-- v1 computes the score in SQL from indexed columns (no per-request external calls). `completeness_score` is precomputed by the indexer.
+- Scoring per row at query time cannot use an index; a broad query (~100k matches) would score and sort every row for every page. So the score is split:
+  - `base_score` = `w_fresh·F + w_comp·C + w_trust·T`, precomputed by the indexer on every change and refreshed for all rows by an hourly job (`base_score_at` records when). Indexed with `listing_id` (`DATABASE_DESIGN.md` §4). With no location input, best match orders by `base_score` alone and is served from that index.
+  - When stations or a point are given, `score = base_score + w_prox·P`, computed only over the location-matched rows (already a small set).
+  - Page stability: the hourly refresh updates all rows in **one transaction** and increments the single-row `search.score_generation` counter. The cursor carries the generation; a cursor from an older generation gets a `409 stale-cursor` and the client reloads from page 1. A page sequence therefore never mixes two refreshes.
+- Phase 09 benchmarks this against full query-time scoring and keeps the simpler one if both meet the budget.
+- `completeness_score` is precomputed by the indexer.
 - Score expressions are generated from configuration and covered by golden tests: a fixed synthetic dataset with expected ordering, failing on any unreviewed change.
 
 ## 5. Evaluation (Phase 09, 24)
@@ -47,4 +52,4 @@ Score is rounded to 4 decimals before sorting, then `listing_id` breaks ties.
 | ID | Question | Proposal |
 |---|---|---|
 | Q-4 | Should freshness half-life differ by arrangement (bed space vs whole unit)? | Not in v1 |
-| Q-5 | Advertiser diversity cap value | 3 per page |
+| Q-5 | Advertiser diversity cap | Withdrawn for v1 (review R-02); revisit with data |

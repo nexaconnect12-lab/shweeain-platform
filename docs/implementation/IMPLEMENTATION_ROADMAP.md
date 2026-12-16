@@ -5,8 +5,8 @@ Phases follow master instructions section 33. Each phase needs owner approval to
 | Phase | Name | Key outputs | Depends on | Status |
 |---|---|---|---|---|
 | 00 | Project Agreement and Brand | Agreement, competitor matrix, requirements, RTM, proposals | — | **Approved 2026-12-16** |
-| 01 | Architecture and Technical Design | Bounded contexts, domain model, DB, search, security, API standards, deployment, ADRs accepted | 00 | **In progress** |
-| 02 | Repository and Claude Code Foundation | Git init, branch, `.claude/agents`, conventions, scripts, CI skeleton | 01 | Not started |
+| 01 | Architecture and Technical Design | Bounded contexts, domain model, DB, search, security, API standards, deployment, ADRs accepted | 00 | **Approved 2026-12-16** |
+| 02 | Repository and Claude Code Foundation | Git init, branch, `.claude/agents`, conventions, scripts, CI skeleton | 01 | **In progress** |
 | 03 | Infrastructure Foundation | Docker Compose: Postgres+PostGIS, Redis, RabbitMQ, Keycloak, MinIO, YARP, health, OTel | 02 | Not started |
 | 04 | Mobile Design System | Flutter app shell, tokens, typography (Myanmar), components, l10n, themes, tab bar | 02 | Not started |
 | 05 | Country, Location and MRT Master Data | Country, currency, location, postal lookup, MRT/LRT import, interchanges | 03 | Not started |

@@ -1,5 +1,15 @@
 # Session Handover
 
+## Session 2026-12-16 (4) — Phase 01 self-review and fixes (Claude Code, Windows)
+
+**Done:** Committed Phase 00 + Phase 01 drafts as `c2f70f3` on `feature/shweeain-foundation` (first commit; `main` has no commits; nothing pushed). Reviewed the Phase 01 drafts (`docs/reviews/PHASE_01_DESIGN_REVIEW.md`, 17 findings) and, on the owner's instruction, applied every fix. Main changes: fixed reference time and score generation in search cursors; diversity cap dropped; `price_period` (monthly only) added; deposit amount derived from months; occupancy cap checked per property inside the publish transaction; block and viewed data replicated into the search schema; alerts match through `search.listing_indexed` with the same SQL predicate builder; precomputed `base_score`; location inputs combine with OR (Q-6); HDB minimum lease for all arrangements; `offer_key` defined; `410 Gone` for ended public listings; state-machine gaps closed.
+
+**Build/test results:** None. Documentation only.
+
+**Blockers:** Owner approval of Phase 01 (open Q-1…Q-4). D-01 (master instructions in the repository) still open.
+
+**Next session should:** on approval, mark Phase 01 complete and start Phase 02.
+
 ## Session 2026-12-16 (3) — Phase 00 approved, Phase 01 drafted (Claude Code, Windows)
 
 **Done:** The owner approved Phase 00 in chat. The agreement is now v1.0 Approved, ADR-0001…0009 are Accepted and decisions D-01…D-20 are adopted as recommended. Drafted all twelve Phase 01 design documents (see the Phase 01 checklist in IMPLEMENTATION_STATUS). Updated the RTM, the roadmap and the changelog. SYSTEM_ARCHITECTURE and SEARCH_ENGINE_DESIGN now point to the Phase 01 documents where those refine them.

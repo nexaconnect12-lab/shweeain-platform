@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-12-16** · Current phase: **01 — Architecture and Technical Design** · Phase 01 state: **All design documents drafted; awaiting owner review** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-16** · Current phase: **02 — Repository and Claude Code Foundation** (in progress) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
 
 ## Phase 01 checklist
 
@@ -20,11 +20,12 @@ Last updated: **2026-12-16** · Current phase: **01 — Architecture and Technic
 | 12 | Deployment architecture | Drafted (no infrastructure created) | `docs/architecture/DEPLOYMENT_ARCHITECTURE.md` |
 | 13 | ADRs accepted | Done | ADR-0001…0009 Accepted 2026-12-16 |
 | 14 | RTM updated | Done | Requirements with a design are now `Designed` |
-| 15 | Owner review of Phase 01 | **Pending** | Open questions Q-1…Q-5 below |
+| 15 | Self-review of Phase 01 | Done — 17 findings (7 high, 6 medium, 4 low), **all fixed in the documents** on owner instruction | `docs/reviews/PHASE_01_DESIGN_REVIEW.md` |
+| 16 | Owner approval of Phase 01 | Done | Approved in chat 2026-12-16; Q-1…Q-4 adopted as proposed |
 
 **Not in Phase 01 by design:** no code, no migrations, no infrastructure. The 25 mandatory search scenarios cannot be mapped rule-by-rule until the master instructions are saved in the repository (D-01).
 
-### Phase 01 open questions (owner)
+### Phase 01 questions (resolved 2026-12-16: proposals adopted with the Phase 01 approval)
 
 | ID | Question | Proposal | Source |
 |---|---|---|---|
@@ -32,7 +33,8 @@ Last updated: **2026-12-16** · Current phase: **01 — Architecture and Technic
 | Q-2 | "Include unknown values" toggle in filters? | Not in v1 | §9 |
 | Q-3 | Default MRT distance when stations are selected | 1 000 m | §9 |
 | Q-4 | Freshness half-life per arrangement | Single 7-day value in v1 | SEARCH_RANKING §6 |
-| Q-5 | Max listings per advertiser per page (diversity) | 3 | SEARCH_RANKING §6 |
+| Q-5 | Max listings per advertiser per page (diversity) | **Withdrawn for v1** — conflicts with stable paging (review R-02) | SEARCH_RANKING §6 |
+| Q-6 | Stations and areas together: AND or OR? | **Decided: OR** (owner, 2026-12-16) | SEARCH_FILTER_SPECIFICATION §3.1 |
 
 ## Phase 00 checklist (master instructions §38)
 

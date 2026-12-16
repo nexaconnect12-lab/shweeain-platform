@@ -1,6 +1,6 @@
 # API Design Standards
 
-Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Applies to every HTTP API behind the YARP gateway. Each service publishes an OpenAPI 3.1 document generated from code; the documents are the contract and are checked in CI from Phase 03.
+Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API behind the YARP gateway. Each service publishes an OpenAPI 3.1 document generated from code; the documents are the contract and are checked in CI from Phase 03.
 
 ## 1. Style
 
@@ -25,7 +25,7 @@ Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Applies to eve
 | Idempotency | `Idempotency-Key` header **required** on create, publish, repost and message-send commands; stored 24 h; a replay returns the original response |
 | Concurrency | Aggregate `version` returned as `ETag`; updates require `If-Match`; mismatch → `412` |
 | Time | ISO 8601 UTC with `Z`; dates as `YYYY-MM-DD` in the country's time zone |
-| Money | `{ "amount": "850.00", "currency": "SGD" }` — amount as a string to avoid float loss; price always with `basis` |
+| Money | Responses: `{ "amount": "850.00", "currency": "SGD" }` — amount as a string to avoid float loss. Requests accept a string or a JSON number. A price always carries `basis` and `period` (`monthly` in the MVP) |
 | Unknown | Fields that can be unknown are returned as `"unknown"` (enum) or `{ "status": "unknown" }`; never omitted, never `0`/`false` |
 
 ## 4. Responses
@@ -50,8 +50,9 @@ Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Applies to eve
 |---|---|
 | 400 | Validation (incl. unknown fields) |
 | 401 / 403 | Not authenticated / not permitted |
-| 404 | Not found **or** not visible to the caller (no leak of hidden listings) |
-| 409 | Domain rule conflict (cooldown, invalid state transition, duplicate live listing) |
+| 404 | Never existed, draft, or not visible to the caller (no leak of private listings) |
+| 410 | Public listing that was published but is now rented, expired, archived or removed. Small public body only: "no longer available" plus links to similar searches (same area or stations); no other details. Web pages send `410` too, so search engines drop them (FR-WEB-03) |
+| 409 | Domain rule conflict (cooldown, invalid state transition, duplicate live listing, occupancy cap exceeded, stale search cursor) |
 | 412 | ETag mismatch |
 | 422 | Not used — domain conflicts are 409, validation 400 |
 | 429 | Rate limited, with `Retry-After` |
