@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased] — 2026-12-16 · Phase 02 repository foundation (awaiting owner approval)
+### Added
+- `.gitignore`, `.gitattributes` (LF; CRLF for PowerShell and `.sln`), `.editorconfig` (C# naming and file-scoped namespaces)
+- 13 project agents in `.claude/agents/` and `.claude/settings.json` (ask before push, merge, rebase, hard reset; deny `.env` access)
+- `CONTRIBUTING.md` with branch, commit and review conventions
+- `scripts/check-repo.ps1` repository checks, and CI workflow `repo-checks` (checks + gitleaks) with Dependabot for Actions (CI not yet run: no remote)
+### Changed
+- CLAUDE.md §6 points to the created agents and the check script
+
 ## [Unreleased] — 2026-12-16 · Phase 00 and Phase 01 approved
 ### Changed
 - Project agreement set to v1.0 Approved; ADR-0001 … ADR-0009 Accepted; owner decisions D-01 … D-20 adopted as recommended

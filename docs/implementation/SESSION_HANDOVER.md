@@ -1,5 +1,15 @@
 # Session Handover
 
+## Session 2026-12-16 (5) — Phase 01 approved; Phase 02 delivered locally (Claude Code, Windows)
+
+**Done:** The owner approved Phase 01 (Q-1…Q-4 as proposed). Committed the approval and review fixes as `3b34a13`. Phase 02: added `.gitignore`, `.gitattributes`, `.editorconfig`, 13 agents in `.claude/agents/`, `.claude/settings.json`, `CONTRIBUTING.md`, `scripts/check-repo.ps1`, `.github/workflows/repo-checks.yml` and `.github/dependabot.yml`. Updated CLAUDE.md §6.
+
+**Tests:** `pwsh ./scripts/check-repo.ps1` passes (66 files, 13 agents). A self-test on a scratch copy with 7 injected faults (agent name mismatch, Edit on a read-only agent, invalid settings JSON, tracked env file, broken link, fake access key, missing required file) detected all 7 and exited 1. The CI workflow has never run (no remote).
+
+**Blockers:** No `main` branch and no GitHub remote (D-04). Flutter not installed (K-01, blocks Phase 04).
+
+**Next session should:** after owner approval of Phase 02 (and D-04 if given: create `main`, create the private GitHub repository, push, and confirm CI passes), start Phase 03 (Docker Compose infrastructure, .NET 10 solution skeleton, gateway, health checks, CodeQL).
+
 ## Session 2026-12-16 (4) — Phase 01 self-review and fixes (Claude Code, Windows)
 
 **Done:** Committed Phase 00 + Phase 01 drafts as `c2f70f3` on `feature/shweeain-foundation` (first commit; `main` has no commits; nothing pushed). Reviewed the Phase 01 drafts (`docs/reviews/PHASE_01_DESIGN_REVIEW.md`, 17 findings) and, on the owner's instruction, applied every fix. Main changes: fixed reference time and score generation in search cursors; diversity cap dropped; `price_period` (monthly only) added; deposit amount derived from months; occupancy cap checked per property inside the publish transaction; block and viewed data replicated into the search schema; alerts match through `search.listing_indexed` with the same SQL predicate builder; precomputed `base_score`; location inputs combine with OR (Q-6); HDB minimum lease for all arrangements; `offer_key` defined; `410 Gone` for ended public listings; state-machine gaps closed.

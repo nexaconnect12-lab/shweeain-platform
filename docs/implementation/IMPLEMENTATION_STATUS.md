@@ -1,6 +1,20 @@
 # Implementation Status
 
-Last updated: **2026-12-16** · Current phase: **02 — Repository and Claude Code Foundation** (in progress) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-16** · Current phase: **02 — Repository and Claude Code Foundation** · Phase 02 state: **Deliverables done locally; awaiting owner approval** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 02 checklist
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Git repository and working branch | Done | `feature/shweeain-foundation`; commits `c2f70f3`, `3b34a13` |
+| 2 | First commit on `main` | **Not done** | Needs owner authorisation (D-04, K-02) |
+| 3 | `.gitignore`, `.gitattributes` (LF; CRLF for PowerShell/`.sln`), `.editorconfig` | Done | Repository root |
+| 4 | 13 project agents in `.claude/agents/` | Done | Validated by `scripts/check-repo.ps1` (frontmatter, name, tools, read-only agents, guardrails) |
+| 5 | `.claude/settings.json`: ask before push, merge, rebase, hard reset, clean, volume removal; deny reading or writing `.env` | Done | File committed |
+| 6 | Conventions: `CONTRIBUTING.md` (branches, commits, review checklist) | Done | Repository root |
+| 7 | Repository check script | Done | `scripts/check-repo.ps1`: passes on the repo (66 files, 13 agents). Self-test on a scratch copy with 7 injected faults: all 7 detected, exit 1. The self-test also found and fixed a bug (links in root-level Markdown files) |
+| 8 | CI skeleton | Done, **not run** | `.github/workflows/repo-checks.yml` (repository checks + gitleaks), `.github/dependabot.yml`. No remote yet (K-08, K-09); CodeQL deferred to Phase 03 (K-10) |
+| 9 | Owner approval of Phase 02 | **Pending** | — |
 
 ## Phase 01 checklist
 

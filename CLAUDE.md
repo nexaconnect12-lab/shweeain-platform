@@ -48,5 +48,5 @@ See section 35 of the project agreement. A phase is not complete while required 
 
 ## 6. Specialized agents
 
-Project-level agents live in `.claude/agents/` (created in Phase 02; drafts in `docs/agreement/PROPOSED_CLAUDE_AGENTS.md`).
+Project-level agents live in `.claude/agents/` (13 agents, created in Phase 02). Run `pwsh ./scripts/check-repo.ps1` before reporting work done; see `CONTRIBUTING.md`.
 Delegate search design to the Search Architect, schema work to the Database Engineer, reviews to the Code Reviewer and Security Reviewer.

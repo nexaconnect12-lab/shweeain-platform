@@ -1,0 +1,10 @@
+# Keeps GitHub Actions versions current. Ecosystems for NuGet, npm and pub are added
+# in the phase that introduces each (03 for .NET, 04 for Flutter, 19 for web).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
