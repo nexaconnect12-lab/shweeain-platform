@@ -1,14 +1,13 @@
 # ShweEain local infrastructure (DEPLOYMENT_ARCHITECTURE.md §2).
 # Usage:   cd infrastructure/docker && cp .env.example .env  (then set passwords)  &&  docker compose up -d
 # Ports bind to 127.0.0.1 only. Host ports are configurable in .env so this stack can run next to others.
-# Images are pinned to exact versions (postgis to PostgreSQL 17 / PostGIS 3.5 until its digest is recorded after the
-# first pull, K-12). Dependabot tracks this file (docker-compose ecosystem).
+# Images are pinned to exact versions (postgis by digest). Dependabot tracks this file (docker-compose ecosystem).
 
 name: shweeain
 
 services:
   postgres:
-    image: postgis/postgis:17-3.5
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6   # PostgreSQL 17.5, PostGIS 3.5.2
     environment:
       POSTGRES_DB: shweeain
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:?set in .env}

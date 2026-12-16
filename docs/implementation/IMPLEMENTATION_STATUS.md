@@ -15,7 +15,7 @@ Last updated: **2026-12-16** · Current phase: **03 — Infrastructure Foundatio
 | 7 | Docker Compose: PostgreSQL 17 + PostGIS 3.5, Redis 7.4.10, RabbitMQ 4.3.4, Keycloak 26.7 (realm import, own database), OTel collector, MinIO (opt-in profile); least-privilege database roles; `scripts/check-env.ps1` | Written and validated, **not started** | `docker compose config` passes; missing variables stop it. Init script passes `bash -n`; realm JSON parses. Not started: PostGIS image not downloaded (K-12) |
 | 8 | CI: `ci-dotnet` (Release build with warnings as errors, tests, results artefact), `codeql` (C#), Dependabot for NuGet | Written, **not run** | Same commands pass locally: Release build 0 warnings; 35/35 tests (K-08) |
 | 9 | Code and security review | Done | `docs/reviews/PHASE_03_REVIEW.md`: no critical or high findings; 16 fixed (incl. least-privilege database roles, Keycloak scope limits, TCP Postgres healthcheck, `.env` check script); 8 deferred with K-entries (K-18…K-23); settings change left to owner (K-22). After fixes: build 0 warnings, 35/35 tests, repo checks pass |
-| 10 | Smoke test: stack up, all containers healthy, `Core.Api` and `Search.Api` `/health/ready` = 200 against it | **Not done** | Needs the PostGIS image (K-12) |
+| 10 | Smoke test: stack up, all containers healthy, `Core.Api` and `Search.Api` `/health/ready` = 200 against it | **Not done** | PostGIS image pulled and pinned 2026-12-17; waiting for the owner's `.env` (K-12) |
 | 11 | Owner approval of Phase 03 | Pending | — |
 
 Naming note: the shared library is `ShweEain.BuildingBlocks.Hosting` (HTTP defaults + observability) rather than the `Observability` name in `PROPOSED_REPOSITORY_STRUCTURE.md`, because it also carries health endpoints and error handling.
