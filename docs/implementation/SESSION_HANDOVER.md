@@ -1,5 +1,15 @@
 # Session Handover
 
+## Session 2026-12-16 (6) — Phase 02 approved; Phase 03 delivered locally (Claude Code, Windows)
+
+**Done:** Recorded the Phase 02 approval (`77d0fd4`). Phase 03: .NET 10 solution `src/ShweEain.slnx` (BuildingBlocks.Hosting, BuildingBlocks.Infrastructure, Gateway, Core.Api, Search.Api, five test projects), shared build settings, `global.json`, Docker Compose stack with init script, Keycloak realm and OTel collector config, `scripts/check-env.ps1`, CI workflows `ci-dotnet` and `codeql`, Dependabot for NuGet and compose. Code Reviewer and Security Reviewer agents reviewed the work; fixes applied (`docs/reviews/PHASE_03_REVIEW.md`).
+
+**Tests:** `dotnet build src/ShweEain.slnx -p:CI=true`: 0 warnings, 0 errors (Debug and Release). `dotnet test`: 35/35 pass. `scripts/check-repo.ps1` passes. `docker compose config` valid; init script passes `bash -n`; realm JSON parses; `check-env.ps1` tested on scratch files (placeholders, reuse, short password rejected; valid file accepted). **Not run:** the stack itself (PostGIS image not downloaded, K-12) and all CI workflows (no remote, K-08).
+
+**Blockers:** Owner permission to pull `postgis/postgis:17-3.5` for the smoke test. D-04 (main branch, GitHub repository). Owner decision on `.claude/settings.json` hardening (K-22). D-21 (object storage).
+
+**Next session should:** with permission, pull the PostGIS image, have the owner create `.env`, run `check-env.ps1`, `docker compose up -d`, confirm all containers healthy, set user-secrets, and confirm `/health/ready` = 200 for Core.Api and Search.Api (checklist item 10). Then request Phase 03 approval. Phase 04 (Flutter) is blocked by K-01.
+
 ## Session 2026-12-16 (5) — Phase 01 approved; Phase 02 delivered locally (Claude Code, Windows)
 
 **Done:** The owner approved Phase 01 (Q-1…Q-4 as proposed). Committed the approval and review fixes as `3b34a13`. Phase 02: added `.gitignore`, `.gitattributes`, `.editorconfig`, 13 agents in `.claude/agents/`, `.claude/settings.json`, `CONTRIBUTING.md`, `scripts/check-repo.ps1`, `.github/workflows/repo-checks.yml` and `.github/dependabot.yml`. Updated CLAUDE.md §6.

@@ -35,5 +35,6 @@ Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft ex
 | FR-I18N-01…02 | Localisation | 04, 05 | DOMAIN_MODEL §1 (LocalizedText); API_DESIGN §3 | Scenario 25 | Designed (outline) |
 | NFR-PERF-01…07 | Performance and consistency | 09 | SEARCH_PERFORMANCE_PLAN; DOMAIN_EVENTS §5 | Scenario 24, k6 | Designed — **not measured** |
 | NFR-SEC-01…02, NFR-PRV-01 | Security and privacy | 21 | SECURITY_ARCHITECTURE; THREAT_MODEL | Security review | Designed |
-| NFR-DR-01, NFR-AVL-01, NFR-OBS-01 | Recovery, availability, observability | 03, 21 | DEPLOYMENT_ARCHITECTURE §5–6 | Restore drill | Designed |
+| NFR-OBS-01 | Traces, metrics, logs with correlation IDs | 03 | DEPLOYMENT_ARCHITECTURE §6; `ShweEain.BuildingBlocks.Hosting` | Correlation-ID and gateway forwarding tests (pass). OTLP export to the collector not yet verified (stack not started, K-12) | Implemented (partly tested) |
+| NFR-DR-01, NFR-AVL-01 | Recovery, availability | 21 | DEPLOYMENT_ARCHITECTURE §5 | Restore drill | Designed |
 | Other NFR-* | See NON_FUNCTIONAL_REQUIREMENTS | 04, 21 | — | — | Proposed |

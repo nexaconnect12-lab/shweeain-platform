@@ -1,0 +1,70 @@
+{
+  "realm": "shweeain",
+  "displayName": "ShweEain",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "passwordPolicy": "length(10) and notUsername and notEmail",
+  "accessTokenLifespan": 300,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "ssoSessionIdleTimeout": 2592000,
+  "ssoSessionMaxLifespan": 7776000,
+  "offlineSessionMaxLifespanEnabled": true,
+  "offlineSessionMaxLifespan": 7776000,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en"],
+  "defaultLocale": "en",
+  "defaultRole": {
+    "name": "default-roles-shweeain",
+    "description": "Roles every new account receives, including self-registered users",
+    "composite": true,
+    "composites": { "realm": ["user"] }
+  },
+  "roles": {
+    "realm": [
+      { "name": "default-roles-shweeain", "composite": true, "composites": { "realm": ["user"] } },
+      { "name": "offline_access", "description": "Offline token access" },
+      { "name": "uma_authorization", "description": "UMA authorization" },
+      { "name": "user", "description": "Registered user (tenant and/or advertiser)" },
+      { "name": "moderator", "description": "Moderation queue and reports" },
+      { "name": "support", "description": "Customer support operator" },
+      { "name": "admin", "description": "Administration portal" },
+      { "name": "super_admin", "description": "Role changes and system configuration" }
+    ]
+  },
+  "scopeMappings": [
+    { "client": "shweeain-mobile", "roles": ["user"] }
+  ],
+  "clients": [
+    {
+      "clientId": "shweeain-mobile",
+      "name": "ShweEain mobile app",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": ["com.shweeain.app:/oauthredirect"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "com.shweeain.app:/logout"
+      }
+    }
+  ]
+}

@@ -1,6 +1,30 @@
 # Implementation Status
 
-Last updated: **2026-12-16** · Current phase: **03 — Infrastructure Foundation** (in progress) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-16** · Current phase: **03 — Infrastructure Foundation** (in progress: code and tests done; stack not yet started, K-12) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 03 checklist
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | .NET 10 solution `src/ShweEain.slnx`, shared build settings, central package versions, `global.json` (SDK 10.0.400) | Done | `Directory.Build.props` (nullable, analyzers `latest-recommended`, warnings as errors when `CI=true`), `Directory.Packages.props` (ASP.NET Core packages kept on 10.0.x) |
+| 2 | `ShweEain.BuildingBlocks.Hosting`: Problem Details with correlation ID, `X-Correlation-Id` middleware (validated, forwarded downstream), `/health/live`, `/health/ready`, OpenTelemetry traces/metrics/logs (OTLP export when configured) | Done | 16 tests in `ShweEain.BuildingBlocks.Tests` (incl. invalid IDs replaced; health output leaks no exception details) |
+| 3 | `ShweEain.BuildingBlocks.Infrastructure`: validated Postgres/RabbitMQ/Redis settings (no default host or password; start-up fails on missing values) and readiness checks | Done | Tests: missing password and bad ports stop start-up; start-up does not connect |
+| 4 | YARP gateway with routes for search and core prefixes; destinations from configuration | Done | 9 tests in `ShweEain.Gateway.Tests` against a real stub service: forwarding, correlation ID end-to-end, unknown and `/admin` routes 404, health served locally |
+| 5 | `Core.Api` and `Search.Api` hosts with readiness for their dependencies | Done | 2 + 2 tests: live 200 and ready 503 with the right checks when dependencies are unreachable |
+| 6 | Architecture tests | Done | 6 tests (NetArchTest): building blocks don't depend on hosts; gateway and Hosting have no data clients; Core and Search don't reference each other; root namespace; a guard test proving rules can fail |
+| 7 | Docker Compose: PostgreSQL 17 + PostGIS 3.5, Redis 7.4.10, RabbitMQ 4.3.4, Keycloak 26.7 (realm import, own database), OTel collector, MinIO (opt-in profile); least-privilege database roles; `scripts/check-env.ps1` | Written and validated, **not started** | `docker compose config` passes; missing variables stop it. Init script passes `bash -n`; realm JSON parses. Not started: PostGIS image not downloaded (K-12) |
+| 8 | CI: `ci-dotnet` (Release build with warnings as errors, tests, results artefact), `codeql` (C#), Dependabot for NuGet | Written, **not run** | Same commands pass locally: Release build 0 warnings; 35/35 tests (K-08) |
+| 9 | Code and security review | Done | `docs/reviews/PHASE_03_REVIEW.md`: no critical or high findings; 16 fixed (incl. least-privilege database roles, Keycloak scope limits, TCP Postgres healthcheck, `.env` check script); 8 deferred with K-entries (K-18…K-23); settings change left to owner (K-22). After fixes: build 0 warnings, 35/35 tests, repo checks pass |
+| 10 | Smoke test: stack up, all containers healthy, `Core.Api` and `Search.Api` `/health/ready` = 200 against it | **Not done** | Needs the PostGIS image (K-12) |
+| 11 | Owner approval of Phase 03 | Pending | — |
+
+Naming note: the shared library is `ShweEain.BuildingBlocks.Hosting` (HTTP defaults + observability) rather than the `Observability` name in `PROPOSED_REPOSITORY_STRUCTURE.md`, because it also carries health endpoints and error handling.
+
+### Phase 03 decisions needed
+
+| ID | Decision | Recommendation |
+|---|---|---|
+| D-21 | Long-term S3-compatible object storage, since MinIO no longer publishes maintained community images | Decide before Phase 13. For production, the hosting provider's managed object storage (D-16); locally, any S3-compatible image with an active release stream |
 
 ## Phase 02 checklist
 

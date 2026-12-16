@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/BuildingBlocks/">
+    <Project Path="BuildingBlocks/ShweEain.BuildingBlocks.Hosting/ShweEain.BuildingBlocks.Hosting.csproj" />
+    <Project Path="BuildingBlocks/ShweEain.BuildingBlocks.Infrastructure/ShweEain.BuildingBlocks.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/BuildingBlocks/tests/">
+    <Project Path="BuildingBlocks/tests/ShweEain.BuildingBlocks.Tests/ShweEain.BuildingBlocks.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Gateway/">
+    <Project Path="Gateway/ShweEain.Gateway/ShweEain.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/Gateway/tests/">
+    <Project Path="Gateway/tests/ShweEain.Gateway.Tests/ShweEain.Gateway.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Services/" />
+  <Folder Name="/Services/Core/">
+    <Project Path="Services/Core/ShweEain.Core.Api/ShweEain.Core.Api.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/tests/">
+    <Project Path="Services/Core/tests/ShweEain.Core.Api.Tests/ShweEain.Core.Api.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Services/Search/">
+    <Project Path="Services/Search/ShweEain.Search.Api/ShweEain.Search.Api.csproj" />
+  </Folder>
+  <Folder Name="/Services/Search/tests/">
+    <Project Path="Services/Search/tests/ShweEain.Search.Api.Tests/ShweEain.Search.Api.Tests.csproj" />
+  </Folder>
+  <Project Path="../tests/ShweEain.ArchitectureTests/ShweEain.ArchitectureTests.csproj" />
+</Solution>

@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased] — 2026-12-16 · Phase 03 infrastructure foundation (in progress)
+### Added
+- .NET 10 solution `src/ShweEain.slnx`: `BuildingBlocks.Hosting` (Problem Details, correlation IDs, health endpoints, OpenTelemetry), `BuildingBlocks.Infrastructure` (validated Postgres/RabbitMQ/Redis settings, readiness checks), YARP `Gateway`, `Core.Api` and `Search.Api` hosts
+- 35 automated tests (building blocks, gateway forwarding, service readiness, architecture rules), all passing
+- Shared build settings (`Directory.Build.props`, central package versions, `global.json`)
+- Docker Compose stack (PostGIS, Redis, RabbitMQ, Keycloak with realm import, OTel collector, optional MinIO), database init script with one schema per bounded context, `.env.example`
+- CI workflows `ci-dotnet` and `codeql`; Dependabot for NuGet and the compose file (none run yet: no remote)
+- `scripts/check-env.ps1`: refuses placeholder, short or reused passwords in the local `.env`
+- Phase 03 code and security review (`docs/reviews/PHASE_03_REVIEW.md`)
+### Security
+- Separate database roles: schema owner without login, migrator, and one runtime role per service limited to its own schemas
+- Keycloak mobile client limited to the `user` role; new accounts get `user`; offline and SSO sessions have maximum lifetimes
+- CI checkouts no longer keep the GitHub token; `.gitignore` covers key and certificate files
+
 ## [Unreleased] — 2026-12-16 · Phase 02 repository foundation (approved by owner 2026-12-16)
 ### Added
 - `.gitignore`, `.gitattributes` (LF; CRLF for PowerShell and `.sln`), `.editorconfig` (C# naming and file-scoped namespaces)

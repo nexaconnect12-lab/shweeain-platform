@@ -59,3 +59,12 @@ apps/mobile/android/local.properties
 # ---- Tooling output ----
 logs/
 *.log
+
+# Key and certificate material
+*.pem
+*.key
+*.pfx
+*.p12
+*.p8
+*.jks
+*.keystore

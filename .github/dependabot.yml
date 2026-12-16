@@ -8,3 +8,26 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
+
+  - package-ecosystem: nuget
+    directory: /                     # Directory.Packages.props (central package management)
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    ignore:
+      # Stay on .NET 10 LTS packages until the owner decides to move to a newer .NET.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      opentelemetry:
+        patterns: ["OpenTelemetry*"]
+      test-tooling:
+        patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "coverlet.collector", "Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"]
+
+  - package-ecosystem: docker-compose
+    directory: /infrastructure/docker
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
