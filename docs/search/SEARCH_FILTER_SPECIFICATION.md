@@ -1,0 +1,186 @@
+# Search Filter Specification
+
+Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Normative for the Search API (Phase 07–09), saved-search reverse matching (Phase 16) and Room Wanted matching (Phase 15). Read with `SEARCH_ENGINE_DESIGN.md` and `DATABASE_DESIGN.md` §4.
+
+The key words MUST, MUST NOT and MAY are normative.
+
+## 1. General semantics
+
+| # | Rule |
+|---|---|
+| G-1 | A filter that is absent, `null` or an empty list is **not applied**. |
+| G-2 | Values inside one list filter combine with **OR** (`stations`, `lines`, `roomTypes`, `propertyTypes`, `arrangements`, `advertiserTypes`). |
+| G-3 | `requiredAmenities` combine with **AND**. |
+| G-4 | Different filters combine with **AND**. |
+| G-5 | A listing whose value for a filtered attribute is `unknown` MUST NOT match that filter — for positive (`cooking = full`) and negative (`smoking = not_allowed`) filters alike. |
+| G-6 | Ranges are **inclusive** at both ends. |
+| G-7 | The engine MUST NOT relax, widen or drop any filter. On zero results it MAY return `suggestions[]` describing a relaxation and its result count. |
+| G-8 | Each listing appears **at most once** per result set and across pages of one query. |
+| G-9 | Only active, visible listings are searchable (enforced by the read model, `DATABASE_DESIGN.md` §4). Listings of advertisers the caller has blocked are excluded for that caller. |
+| G-10 | Results are deterministic: same filter + same data + same sort → same order. Final tie-breaker is `listing_id`. |
+
+## 2. Filter object (`SearchFilter` v1)
+
+Used in `POST /search/v1/listings`, `GET` query string form, saved searches and wanted-request matching. Unknown fields are rejected with `400` (no silent ignoring of typos).
+
+```json
+{
+  "filterVersion": 1,
+  "country": "SG",
+  "location": {
+    "stations": [101, 245],
+    "lines": ["CCL"],
+    "maxDistanceM": 800,
+    "areas": [12],
+    "postalCode": "560123",
+    "point": { "lat": 1.35, "lng": 103.85, "radiusM": 1000 },
+    "viewport": { "south": 1.30, "west": 103.80, "north": 1.36, "east": 103.88 }
+  },
+  "price": { "basis": "per_room", "min": 700, "max": 1200 },
+  "maxDeposit": 1200,
+  "noDeposit": false,
+  "noAgentFee": true,
+  "utilitiesIncluded": true,
+  "maxMoveInTotal": 2500,
+  "roomTypes": ["master", "common"],
+  "arrangements": ["whole_room"],
+  "propertyTypes": ["hdb", "condo"],
+  "bathroomTypes": ["attached"],
+  "furnishing": ["full", "partial"],
+  "bedTypes": [],
+  "groupSize": 2,
+  "maxSharing": 2,
+  "cooking": ["full", "light"],
+  "smoking": ["not_allowed"],
+  "visitors": [],
+  "pets": [],
+  "ownerStaying": null,
+  "availability": { "moveIn": "2027-01-15", "flexibleDays": 14, "leaseMonths": 12 },
+  "recentlyConfirmedDays": 7,
+  "requiredAmenities": [3, 8],
+  "advertiserTypes": ["owner", "authorised_tenant"],
+  "contactVerified": true,
+  "hasPhotos": true,
+  "keywords": "near NTU",
+  "excludeViewed": false,
+  "sort": "best_match"
+}
+```
+
+## 3. Filter-by-filter semantics
+
+### 3.1 Location (FR-SRCH-01…04)
+
+| Filter | Predicate | Notes |
+|---|---|---|
+| `stations` and/or `lines` | Listing has a row in `listing_station_distance` for any station in `stations ∪ stationsOf(lines)` with `distance_m ≤ maxDistanceM` | OR; interchange matched once. See `MRT_SEARCH_DESIGN.md` |
+| `maxDistanceM` | One of 250, 500, 800, 1000, 1500, 2000, or absent = "any" (up to the precomputed max, 2 000 m) | Only valid with stations or lines. Default when stations are given: 1 000 m |
+| `areas` | `area_id = ANY(areas ∪ descendants)` | OR |
+| `postalCode` | Resolved to a point; then `point` semantics with default radius 1 000 m | 404-style validation error if unknown postal code |
+| `point` | `ST_DWithin(location, point, radiusM)` | `radiusM` 100–5 000 |
+| `viewport` | `location && ST_MakeEnvelope(...)` | Map view only. Max span configurable |
+
+If several location groups are given (e.g. stations **and** areas), they combine with **AND** (G-4). The UI makes this visible as separate chips.
+
+### 3.2 Price and costs (FR-SRCH-05)
+
+| Filter | Predicate | Unknown handling |
+|---|---|---|
+| `price.basis` + `min`/`max` | `price_basis = basis AND price_amount BETWEEN min AND max` | Price and basis are mandatory at publish, never unknown |
+| `price` without `basis` | **Rejected (400)**. Comparing prices across bases is meaningless | — |
+| `maxDeposit` | `deposit_status = 'none' OR (deposit_status = 'required' AND deposit_amount ≤ maxDeposit)` | `unknown`, or `required` with amount unknown (months only), does not match |
+| `noDeposit = true` | `deposit_status = 'none'` | `unknown` excluded |
+| `noAgentFee = true` | `agent_fee_status = 'none'` | `unknown` excluded |
+| `utilitiesIncluded = true` | `utilities_status = 'included'` | `unknown` excluded |
+| `maxMoveInTotal` | `cost_estimate_complete AND est_move_in_total ≤ value` | Incomplete estimates excluded; the UI states this |
+
+`est_move_in_total` = first period's rent + deposit + agent fee + known upfront charges, computed by the indexer. Monthly equivalents for comparisons use the listing's own basis; there is no cross-basis conversion.
+
+### 3.3 Room and property (FR-SRCH-06)
+
+`roomTypes` → `room_types && :roomTypes` (any room in the offer matches). `arrangements`, `propertyTypes`, `bathroomTypes`, `furnishing`, `bedTypes` → `= ANY(...)`. Selecting a value never matches `unknown` (G-5); there is no "include unknown" option in v1.
+
+### 3.4 Occupancy (FR-SRCH-07)
+
+| Filter | Predicate |
+|---|---|
+| `groupSize` (1–8) | `available_spaces ≥ groupSize` (unknown excluded) |
+| `maxSharing` (1–8) | `max_occupancy ≤ maxSharing` (unknown excluded) |
+
+### 3.5 House rules (FR-SRCH-08)
+
+`cooking` ∈ {`full`, `light`, `none`}; `smoking`, `visitors`, `pets` ∈ {`allowed`, `restricted`, `not_allowed`}; `ownerStaying` ∈ {`yes`, `no`}. Each is `= ANY(:values)`. A listing with `unknown` never matches.
+
+### 3.6 Availability (FR-SRCH-09)
+
+| Filter | Predicate |
+|---|---|
+| `moveIn` only | `available_from ≤ moveIn` |
+| `moveIn` + `flexibleDays` | `available_from ≤ moveIn + flexibleDays` |
+| "Immediate" (UI shortcut) | `moveIn = today` in the country's time zone |
+| `leaseMonths` | `(min_lease_months IS NULL OR min_lease_months ≤ leaseMonths) AND (max_lease_months IS NULL OR max_lease_months ≥ leaseMonths)` — **exception to G-5, see below** |
+| `recentlyConfirmedDays` | `availability_confirmed_at ≥ now() − days` |
+
+Exception: unknown minimum or maximum lease is treated as "no constraint" because most advertisers state none; the result card shows "lease terms not stated". This exception is explicit, listed here, and covered by a test. Owner review requested (open question Q-1).
+
+### 3.7 Amenities (FR-SRCH-10)
+
+`requiredAmenities` → `amenity_ids @> :ids` (AND). Amenity IDs come from reference data; inactive IDs are rejected.
+
+### 3.8 Advertiser and trust (FR-SRCH-11)
+
+`advertiserTypes` (OR), `contactVerified = true`, `hasPhotos = true` (`photo_count > 0`). `excludeViewed` requires sign-in and uses the caller's recently-viewed set. Blocked advertisers are always excluded for the caller (G-9).
+
+### 3.9 Keywords
+
+`keywords` (max 100 characters) matches `search_text_en @@ websearch_to_tsquery('english', :q)` **or** `search_text_trgm % :q` (trigram similarity ≥ configured threshold). Keywords **narrow** results (AND with all other filters). They never replace structured filters, and they search title and area names only, not free-text descriptions (structured-first principle).
+
+## 4. Validation
+
+| Rule | Response |
+|---|---|
+| Unknown field, wrong type, value outside enumerations | `400` problem details listing each invalid field |
+| `min > max` | `400` |
+| More than 30 stations, 10 lines, 20 areas | `400` (limits configurable) |
+| `maxDistanceM` without stations or lines | `400` |
+| `price` without `basis` | `400` |
+| Inactive station or amenity ID | `400` |
+| Filter version newer than the server | `400` with supported versions |
+
+## 5. Sorting (FR-SRCH-12)
+
+| `sort` | Order | Notes |
+|---|---|---|
+| `best_match` (default) | Score desc (`SEARCH_RANKING.md`) | |
+| `price_asc` / `price_desc` | `price_amount` | **Requires `price.basis`**; otherwise results are grouped by basis with a group label |
+| `lowest_move_in` | `est_move_in_total` asc | Incomplete estimates last |
+| `nearest_mrt` | nearest matching station distance asc | Requires stations or lines |
+| `latest` | `published_at` desc (repost counts as publish) | |
+| `recently_updated` | `updated_at` desc | |
+| `earliest_available` | `available_from` asc | |
+| `fewest_occupants` | `current_occupants` asc | Unknown last |
+| `recently_confirmed` | `availability_confirmed_at` desc | Null last |
+
+Every sort ends with `listing_id` as tie-breaker (G-10).
+
+## 6. Pagination and count (FR-SRCH-13)
+
+- Page size 20 (max 50). Keyset cursor: opaque, signed, encodes `(sort values…, listing_id, filterHash)`. A cursor used with a different filter is rejected.
+- `best_match` uses a snapshot score: the score is computed at query time but the cursor carries the score value, so pages stay stable while the data changes; a listing that changes score mid-session may be skipped but is never duplicated (G-8).
+- `GET /search/v1/listings/count` applies identical predicates without sorting. It MAY be cached for 30 s by normalised filter hash.
+
+## 7. Empty results (FR-SRCH-15)
+
+When the result is empty, the API returns up to 3 `suggestions`, each a concrete single-filter relaxation evaluated with a count, e.g. `{ "change": "maxDistanceM", "to": 1000, "resultCount": 12 }`. The query itself is unchanged (G-7).
+
+## 8. Traceability to mandatory search scenarios
+
+The 25 mandatory search scenarios (master instructions §34) are not yet stored in the repository (D-01). Once the master instructions are saved, each scenario is mapped to the rules above in `docs/testing/ACCEPTANCE_TESTS.md`, and each rule here gets at least one automated test in Phase 07–08.
+
+## 9. Open questions for the owner
+
+| ID | Question | Proposal |
+|---|---|---|
+| Q-1 | Unknown lease terms: treat as "no constraint" (§3.6)? | Yes, with a visible label |
+| Q-2 | Offer an "include listings with unknown values" toggle? | Not in v1; revisit with usage data |
+| Q-3 | Default MRT distance when the user selects stations | 1 000 m |

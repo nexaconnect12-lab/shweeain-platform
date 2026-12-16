@@ -1,0 +1,39 @@
+# Requirements Traceability Matrix
+
+Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft exists) · `Implemented` · `Tested` · `Accepted`.
+**As of 2026-12-16:** no code exists. Requirements with a Phase 01 design draft are `Designed`; the Phase 01 drafts still await owner review. Scenario numbers refer to the 25 mandatory search scenarios in the master instructions §34 (not yet stored in the repository, D-01).
+
+| Req | Summary | Phase | Design doc | Tests (planned) | Status |
+|---|---|---|---|---|---|
+| FR-SRCH-01 | Location search | 07–08 | SEARCH_FILTER_SPECIFICATION §3.1 | Scenarios 22, 23 | Designed |
+| FR-SRCH-02 | Multi-MRT selection | 08 | MRT_SEARCH_DESIGN §1, §5, §6 | Scenarios 2, 3, 4 | Designed |
+| FR-SRCH-03 | MRT distance options | 08 | SEARCH_FILTER_SPECIFICATION §3.1; MRT_SEARCH_DESIGN §2 | Scenario 22 | Designed |
+| FR-SRCH-04 | OR, dedup, nearest station | 08 | MRT_SEARCH_DESIGN §3, §4, §7 | Scenarios 4, 5 | Designed |
+| FR-SRCH-05 | Price and financial filters | 07 | SEARCH_FILTER_SPECIFICATION §3.2 | Scenarios 1, 10, 20 | Designed |
+| FR-SRCH-06 | Room type filters | 07 | SEARCH_FILTER_SPECIFICATION §3.3 | Scenario 8 | Designed |
+| FR-SRCH-07 | Occupancy filters | 07 | SEARCH_FILTER_SPECIFICATION §3.4 | Scenarios 6, 7 | Designed |
+| FR-SRCH-08 | Cooking and house rules | 07 | SEARCH_FILTER_SPECIFICATION §3.5 | Scenarios 9, 13 | Designed |
+| FR-SRCH-09 | Availability | 07 | SEARCH_FILTER_SPECIFICATION §3.6 | Scenario 11 | Designed (open Q-1) |
+| FR-SRCH-10 | Amenities (AND) | 07 | SEARCH_FILTER_SPECIFICATION §3.7 | Scenario 12 | Designed |
+| FR-SRCH-11 | Advertiser filters | 07, 12 | SEARCH_FILTER_SPECIFICATION §3.8 | TBD | Designed |
+| FR-SRCH-12 | Sorting | 09 | SEARCH_FILTER_SPECIFICATION §5; SEARCH_RANKING | Scenario 21 | Designed |
+| FR-SRCH-13 | Count, state, pagination | 09–10 | SEARCH_FILTER_SPECIFICATION §6 | Scenario 21 | Designed |
+| FR-SRCH-14 | List and map | 08, 10 | SEARCH_FILTER_SPECIFICATION §3.1 (viewport) | Scenario 23 | Designed |
+| FR-SRCH-15 | No silent relaxation | 10 | SEARCH_FILTER_SPECIFICATION §1 G-7, §7 | TBD | Designed |
+| FR-SRCH-16 | Recent, popular, share | 10, 17 | — | TBD | Proposed |
+| FR-SRCH-17 | Saved searches and alerts | 16 | DOMAIN_MODEL §6; DATABASE_DESIGN §5; DOMAIN_EVENTS | Scenario 19 | Designed |
+| FR-LST-01…13 | Listing creation and lifecycle | 06, 13, 14 | DOMAIN_MODEL §1 (state machine, INV-01…11) | Scenarios 14–18 | Designed |
+| FR-WNT-01…02, FR-RMT-01 | Wanted and roommate | 15 | DOMAIN_MODEL §5 | TBD | Designed (outline) |
+| FR-ACC-01…06 | Identity | 11–12 | SECURITY_ARCHITECTURE §1–2; DOMAIN_MODEL §4 | Auth tests | Designed |
+| FR-MSG-01…03 | Messaging | 17 | BOUNDED_CONTEXTS; API_DESIGN §6 | TBD | Proposed |
+| FR-NTF-01 | Push notifications | 16 | DOMAIN_EVENTS §3 | Scenario 19 | Proposed |
+| FR-SHR-01 | Sharing and deep links | 17, 19 | THREAT_MODEL T-16 | TBD | Proposed |
+| FR-TEN-01…03 | Tenant experience | 10, 12, 16 | MOBILE_SCREEN_SPECIFICATIONS (Phase 04/10) | Widget tests | Proposed |
+| FR-AI-01…02 | AI assistant | 18 | THREAT_MODEL T-13 | TBD | Proposed |
+| FR-WEB-01…03 | Website and SEO | 19 | SECURITY_ARCHITECTURE §1 (BFF) | E2E | Proposed |
+| FR-ADM-01…04 | Admin | 05, 20 | DOMAIN_MODEL §2–3, §7; SECURITY_ARCHITECTURE §6 | E2E | Designed (outline) |
+| FR-I18N-01…02 | Localisation | 04, 05 | DOMAIN_MODEL §1 (LocalizedText); API_DESIGN §3 | Scenario 25 | Designed (outline) |
+| NFR-PERF-01…07 | Performance and consistency | 09 | SEARCH_PERFORMANCE_PLAN; DOMAIN_EVENTS §5 | Scenario 24, k6 | Designed — **not measured** |
+| NFR-SEC-01…02, NFR-PRV-01 | Security and privacy | 21 | SECURITY_ARCHITECTURE; THREAT_MODEL | Security review | Designed |
+| NFR-DR-01, NFR-AVL-01, NFR-OBS-01 | Recovery, availability, observability | 03, 21 | DEPLOYMENT_ARCHITECTURE §5–6 | Restore drill | Designed |
+| Other NFR-* | See NON_FUNCTIONAL_REQUIREMENTS | 04, 21 | — | — | Proposed |

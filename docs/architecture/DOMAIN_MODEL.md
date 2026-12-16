@@ -1,0 +1,175 @@
+# Domain Model
+
+Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Terms are defined in `BOUNDED_CONTEXTS.md` §3. Implementation: Phase 06 (Listing), 05 (Location), 15 (Wanted), 12 (Profile).
+
+Conventions: aggregates are the unit of consistency and of the outbox event. Value objects are immutable. Every "unknown-capable" attribute is modelled as an explicit enum with `Unknown`, or as `Known<T>` (`Unknown | Value(T)`), never as a nullable that code may coerce to zero or false.
+
+## 1. Listing context
+
+```mermaid
+classDiagram
+  class Property {
+    PropertyId
+    AdvertiserId
+    PropertyType  HDB|Condo|Apartment|Landed|ShopHouse|Other
+    FlatType  1R..5R|Exec|Jumbo|NotApplicable|Unknown
+    FloorAreaSqm  Known~decimal~
+    Address  (postal, block, street, building, unit*)
+    GeoPoint  approximate public point
+    OwnerStaying  Yes|No|Unknown
+  }
+  class Room {
+    RoomId
+    RoomType  Master|Common|Junior|Study|Studio|Utility|Other
+    BathroomType  Attached|Shared|Unknown
+    BedType  Single|SuperSingle|Queen|King|Bunk|None|Unknown
+    Furnishing  Full|Partial|None|Unknown
+    MaxOccupancy  Known~int~
+  }
+  class RentalOffer {
+    OfferId
+    Arrangement  WholeRoom|SharedRoom|BedSpace|EntireProperty
+    Price  Money + PricingBasis
+    Deposit  Required(amount|months)|None|Unknown
+    AgentFee  Required(amount)|None|Unknown
+    Utilities  Included|Separate(amount?)|Unknown
+    Occupancy  max, current, available
+    Terms  availableFrom, minLeaseMonths, maxLeaseMonths
+    HouseRules  cooking, smoking, visitors, pets…
+    AmenityIds
+  }
+  class Listing {
+    ListingId
+    State
+    Title, Description  (my, en)
+    MediaIds ordered, cover
+    ContactPreferences
+    PublishedAt, ExpiresAt, AvailabilityConfirmedAt
+    Version
+  }
+  Property "1" *-- "1..*" Room
+  RentalOffer "1" --> "1..*" Room : covers
+  Listing "1" --> "1" RentalOffer
+```
+
+### Aggregates and boundaries
+
+| Aggregate | Root | Contains | Why this boundary |
+|---|---|---|---|
+| `Property` | Property | Rooms | Rooms cannot exist without a property; occupancy totals are checked per property |
+| `Listing` | Listing | RentalOffer (as an entity), PublicationHistory, RepostHistory | The offer and its publication state change together; one transaction per publish, repost, price change |
+
+`Listing` holds `PropertyId` and `RoomId`s by reference. Changing a property's details (e.g. MRT-relevant postal code) raises `PropertyUpdated`, and the listing's search projection is refreshed by the indexer.
+
+### Value objects
+
+| VO | Rules |
+|---|---|
+| `Money(amount, currency)` | `amount ≥ 0`, two decimals, ISO 4217 currency from country configuration |
+| `Price(money, basis)` | Basis is mandatory. `per_bed` only with `BedSpace`; `per_property` only with `EntireProperty` |
+| `Known<T>` | `Unknown` or a value. Comparisons against `Unknown` are false for both positive and negative filters |
+| `DepositTerms` | `Required(amount?, months?)` — at least one of amount or months; `None`; `Unknown` |
+| `Occupancy(max, current)` | Both `Known<int>`. If both known: `0 ≤ current ≤ max`, and `available = max − current`, otherwise `available` is Unknown |
+| `LeaseTerms(availableFrom, minMonths?, maxMonths?)` | `min ≤ max` when both known |
+| `GeoPoint` | WGS84. The public point is the building or block, never the unit |
+| `LocalizedText(my?, en?)` | At least one language. Myanmar text must be Unicode (ADR-0009); Zawgyi input is detected and conversion offered (D-12) |
+
+### Listing lifecycle (state machine)
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> PendingReview : submit (risk score ≥ threshold)
+  Draft --> Active : submit (auto-publish, D-11)
+  PendingReview --> Active : approve
+  PendingReview --> Rejected : reject
+  Rejected --> Draft : edit
+  Active --> Paused : pause
+  Paused --> Active : resume
+  Active --> Rented : mark rented
+  Paused --> Rented : mark rented
+  Active --> Expired : validity elapsed
+  Paused --> Expired : validity elapsed
+  Expired --> Active : repost
+  Rented --> Active : repost
+  Active --> Active : repost (after cooldown)
+  Expired --> Archived
+  Rented --> Archived
+  Active --> Removed : moderation
+  Paused --> Removed : moderation
+  Removed --> [*]
+  Archived --> [*]
+```
+
+### Invariants (enforced in the aggregate; each has a unit test in Phase 06)
+
+| ID | Invariant |
+|---|---|
+| INV-01 | A listing can be published only with: arrangement, price with basis, location, at least one room, availability date, contact preference, and the advertiser declarations accepted |
+| INV-02 | At most one listing in state `Active`, `Paused` or `PendingReview` per rental offer |
+| INV-03 | Repost requires explicit confirmation of current price and availability in the same command, keeps `ListingId`, and appends to repost history |
+| INV-04 | Repost of an `Active` listing is rejected while `now < lastRepostedAt + RepostCooldown` (configuration, default 24 h) |
+| INV-05 | `ExpiresAt = PublishedAt (or RepostedAt) + ValidityPeriod` (configuration, default 30 days) |
+| INV-06 | Occupancy must satisfy the regulatory rule in force for the property's country, property type and size band (ADR-0008). If no rule applies, publishing proceeds and the listing is flagged for review |
+| INV-07 | HDB room rental (arrangement ≠ EntireProperty, property type HDB) requires `OwnerStaying = Yes` and `minLeaseMonths ≥` rule minimum (currently 6, from rule data, C-01) |
+| INV-08 | Only `Draft` and `Rejected` listings are edited freely. Editing an `Active` listing's price, availability or occupancy raises a specific event; other edits raise `ListingUpdated` |
+| INV-09 | An advertiser of type Agent must have a CEA registration number on the profile before publishing (C-05) |
+| INV-10 | The unit number is stored but never part of the public projection unless the advertiser opts in |
+| INV-11 | A listing of a suspended advertiser cannot be published, resumed or reposted |
+
+### Duplicate prevention (FR-LST-11)
+
+Within the advertiser: blocked by INV-02. Across advertisers: a `DuplicateCandidate` check on publish compares postal code + unit hash + room type + price band + perceptual image hashes (Phase 13). A hit does not block; it raises `DuplicateSuspected` for moderation.
+
+## 2. Location & Transit context
+
+| Entity | Key fields |
+|---|---|
+| `Country` | code, currency, time zone, default languages, address format, active flag |
+| `Area` (hierarchical) | id, country, parent, type (region / planning area / district), names (`my`, `en`), boundary polygon (optional) |
+| `TransitLine` | id, country, code (`NSL`), transport type (`mrt`, `lrt`, …), colour, names |
+| `TransitStation` | id, country, names, location point, opened_on, closed_on |
+| `StationLine` | station, line, station code on that line (`NS24`), sequence. An interchange has several rows |
+| `PostalLookup` | postal code → block, street, building, point (from the licensed source, D-08) |
+
+## 3. Reference Data context
+
+| Entity | Notes |
+|---|---|
+| `Amenity` | id, category, names, icon key, active flag, sort order |
+| `RegulatoryRule` | country, property type, flat type / size band, rule kind (`max_occupancy`, `min_lease_months`…), value, effective_from, effective_to, source URL, reviewed_on, legal_review_status. Only `approved` rules are enforced |
+| `LifecycleSettings` | validity days, reminder days, repost cooldown, confirmation interval, draft retention — per country, versioned |
+
+## 4. User Profile context
+
+| Aggregate | Key fields and rules |
+|---|---|
+| `UserProfile` | user_id (= Keycloak `sub`), display name, preferred language, appearance, notification preferences |
+| `AdvertiserProfile` | user_id, advertiser type (owner, authorised tenant, agent), CEA number (agent), declarations (versioned text + accepted_at), contact channels with per-channel consent and verification state |
+| `Block` | blocker, blocked user. Enforced in messaging and search (blocked advertisers hidden) |
+
+No NRIC is collected (C-07).
+
+## 5. Room Wanted & Roommate context
+
+| Aggregate | Key fields |
+|---|---|
+| `RoomWantedRequest` | requester, stations and lines, areas, budget (`Money` + basis), max deposit, room types, arrangements, group size, max sharing, cooking need, required amenities, move-in date, duration, contact preference, lifecycle (same states as Listing, simplified) |
+| `RoommateAd` | kind (`roommate_wanted`, `existing_tenant_seeking`, `group_seeking`), linked listing (optional), lawful preferences only (C-12; list maintained as reference data), privacy level |
+
+Matching uses the same filter definition as search (`SEARCH_FILTER_SPECIFICATION.md`), applied in reverse.
+
+## 6. Saved Search & Alerts context
+
+| Aggregate | Key fields |
+|---|---|
+| `SavedSearch` | id, user_id, name, filter (versioned `SearchFilter` JSON, see the filter spec), frequency (`instant`, `daily`), active flag |
+| `AlertDelivery` | saved_search_id, listing_id, offer_version, delivered_at — unique on (saved_search_id, listing_id, offer_version) |
+
+## 7. Moderation & Trust context
+
+| Aggregate | Key fields |
+|---|---|
+| `Report` | reporter, target (listing, user, message), reason, evidence, state, SLA due (D-15: 24 h for scam) |
+| `ModerationCase` | subject, risk score, decisions (approve, reject, remove, suspend) with reason and moderator |
+| `VerificationRecord` | user, kind (`contact`, `identity`, `ownership`), method, verified_at, expires_at. Badges are derived from these only |

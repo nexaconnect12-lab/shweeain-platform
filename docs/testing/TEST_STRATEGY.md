@@ -1,0 +1,17 @@
+# Test Strategy — Outline (Phase 00)
+
+| Level | Tooling (proposed) | Scope |
+|---|---|---|
+| Unit / domain invariants | xUnit, FluentAssertions | Aggregates, value objects, occupancy and pricing rules |
+| Architecture | NetArchTest | Module boundaries (no cross-schema access) |
+| Integration / DB / PostGIS | Testcontainers (postgis/postgis) | Repositories, migrations, geospatial queries |
+| Search correctness | xUnit + fixed synthetic dataset | The 25 mandatory scenarios (§34) |
+| API contract | OpenAPI diff + contract tests | Versioned endpoints |
+| Event sync | Testcontainers RabbitMQ | Outbox, idempotency, DLQ, reconciliation |
+| Performance | k6 | NFR-PERF-* against 100k and 1M datasets |
+| Mobile | flutter_test, golden tests (my/en, light/dark), integration_test | Widgets, Myanmar rendering |
+| Web E2E | Playwright | Website and admin flows |
+| Accessibility | axe (web), Flutter semantics checks | WCAG 2.2 AA |
+| Security | Dependency, container and secret scanning, ZAP baseline | CI gates |
+
+Test data is synthetic only. Detailed plans are written in Phase 01 and per phase.

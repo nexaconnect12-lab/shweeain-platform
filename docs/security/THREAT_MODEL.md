@@ -1,0 +1,45 @@
+# Threat Model
+
+Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Method: STRIDE over the data flows in `SYSTEM_ARCHITECTURE.md`, plus marketplace abuse cases. Re-run at Phase 21 and whenever a trust boundary changes.
+
+## 1. Assets
+
+User accounts · contact details and messages · listing integrity (price, availability) · search result integrity (no hidden listings, no manipulation) · advertiser reputation and badges · admin capabilities · audit log · platform availability · brand trust.
+
+## 2. Trust boundaries
+
+1. Internet ↔ Gateway (all clients untrusted, including our own mobile app).
+2. Gateway ↔ services (private network).
+3. Services ↔ PostgreSQL / Redis / RabbitMQ / object storage.
+4. Services ↔ external providers (Keycloak IdPs, FCM/APNs, email, AI provider, geodata).
+5. Admin portal ↔ admin APIs (privileged).
+
+## 3. Threats and mitigations
+
+| ID | Threat | STRIDE | Mitigation | Phase |
+|---|---|---|---|---|
+| T-01 | Fake or scam listings (non-existent rooms, deposit fraud) | Spoofing | Email verification before publish; contact verification badge; risk scoring → review queue (D-11); reporting with 24 h scam SLA (D-15); scam warnings in chat and detail; **no payments on platform** (C-11) | 12, 13, 20 |
+| T-02 | Advertiser editing another user's listing (BOLA) | Tampering / Elevation | Ownership check in application layer; per-endpoint authorisation tests | 06, 13 |
+| T-03 | Hidden (rented/removed) listing still shown → wasted contact or scam | Info disclosure / integrity | Hidden rows deleted from read model; priority visibility queue; version guard against resurrection; reconciliation | 07, 09 |
+| T-04 | Ranking manipulation by repost spam or duplicate ads | Tampering | Repost cooldown; confirmation required; duplicate detection; per-advertiser diversity cap | 09, 14 |
+| T-05 | Scraping of listings and contact details (competitors, spammers) | Info disclosure | Contact reveal behind sign-in, rate-limited and logged; block-level location only; gateway rate limits; bot detection at the edge later | 07, 17 |
+| T-06 | Account takeover (credential stuffing, phishing) | Spoofing | Keycloak brute-force detection, breached-password check, social login, session revocation, new-device email | 11 |
+| T-07 | Admin account compromise | Elevation | MFA mandatory; separate client; least-privilege permissions; audit log; optional IP allow-list | 20 |
+| T-08 | Harassment and spam in messaging | Abuse | Blocking, reporting, per-user rate limits, new-account limits, keyword flags | 17 |
+| T-09 | Malicious uploads (malware, oversized, EXIF location leak) | Tampering / Info disclosure | Type sniffing, re-encoding, size limits, EXIF strip, scan hook | 13 |
+| T-10 | Injection (SQL, query filters) | Tampering | EF Core parameterised queries; search SQL built from a whitelist of predicates; unknown filter fields rejected | 07 |
+| T-11 | Event forgery or replay on the bus | Tampering | Broker not internet-exposed; per-service credentials with publish rights only on own exchange; idempotent, version-checked consumers | 03, 07 |
+| T-12 | Denial of service on search (expensive filter combinations) | DoS | Filter limits (stations, areas, radius), statement timeout on search queries, rate limits, count caching | 07, 09 |
+| T-13 | AI generating false claims or leaking data | Tampering / Info disclosure | Advertiser review mandatory; only listing's own structured fields sent; no PII in prompts; output checked against structured facts | 18 |
+| T-14 | Personal data over-retention or leak through logs | Info disclosure | Retention jobs; log redaction with tests; no PII in events | 03+ |
+| T-15 | Discriminatory roommate preferences | Legal / abuse | Preference list from reviewed reference data only (C-12); free-text moderation | 15 |
+| T-16 | Deep-link hijacking or open redirect | Spoofing | Verified App Links / Universal Links; redirect allow-list | 17, 19 |
+| T-17 | Secrets leaked via repository | Info disclosure | gitleaks in CI, `.env.example` only, pre-commit hook option | 02 |
+| T-18 | Supply-chain compromise (packages, images) | Tampering | Lock files, Dependabot, pinned image digests for production, Trivy | 02, 03 |
+| T-19 | Repudiation of moderation decisions | Repudiation | Append-only, hash-chained audit log | 20 |
+
+## 4. Residual risks (accepted for MVP, owner to confirm)
+
+- Ownership of a property is **not** verified in the MVP; badges must not imply it (C-08).
+- Phone verification deferred (D-09) — weaker anti-spam signal.
+- No certificate pinning in the mobile app v1.

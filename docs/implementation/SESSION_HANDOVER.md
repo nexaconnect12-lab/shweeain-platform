@@ -1,0 +1,41 @@
+# Session Handover
+
+## Session 2026-12-16 (3) — Phase 00 approved, Phase 01 drafted (Claude Code, Windows)
+
+**Done:** The owner approved Phase 00 in chat. The agreement is now v1.0 Approved, ADR-0001…0009 are Accepted and decisions D-01…D-20 are adopted as recommended. Drafted all twelve Phase 01 design documents (see the Phase 01 checklist in IMPLEMENTATION_STATUS). Updated the RTM, the roadmap and the changelog. SYSTEM_ARCHITECTURE and SEARCH_ENGINE_DESIGN now point to the Phase 01 documents where those refine them.
+
+**Design changes from Phase 00 worth reviewing:** (1) the search read model deletes hidden listings instead of flagging them, with a version guard so late events cannot bring them back; (2) `room_types` is an array because one offer can cover several rooms; (3) unknown lease terms are an explicit exception to the "unknown never matches" rule (Q-1); (4) contact details are revealed only through an authenticated, logged call.
+
+**Build/test results:** None. Phase 01 contains no code.
+
+**Blockers:** Owner review of Phase 01 and answers to Q-1…Q-5. First commit (D-04) not yet authorised. Master instructions not yet saved (D-01), so the 25 search scenarios cannot be mapped rule by rule.
+
+**Next session should:** apply the owner's Phase 01 review. With approval, mark Phase 01 complete and start Phase 02 (repository foundation: first commit, `.claude/agents`, .NET solution skeleton, CI skeleton).
+
+## Session 2026-12-16 (2) — Phase 00 environment check (Claude Code, Windows)
+
+**Done:** Ran the session-start checklist. Phase 00 is still **awaiting owner approval**: the agreement's approval section (§15) is unsigned and the ADRs are Proposed. So Phase 01 was not started. Ran `scripts/check-dev-environment.ps1` on the Windows host and recorded the results.
+
+**Files changed:** IMPLEMENTATION_STATUS.md, KNOWN_ISSUES.md (K-01, K-02, new K-07), SESSION_HANDOVER.md. New: `docs/implementation/ENVIRONMENT_CHECK.txt` (script output).
+
+**Build/test results:** None. No code yet.
+
+**Blockers:** Owner approval of Phase 00 and decisions D-01…D-20. First commit (D-04) not authorised. Flutter not installed.
+
+**Next session should:** after approval, set the agreement to v1.0 Approved and the ADRs to Accepted. Make the first commit if authorised. Then start the Phase 01 design documents (list below).
+
+## Session 2026-12-16 — Phase 00 kickoff (Claude, Cowork)
+
+**Done:** Inspected the empty project folder (no Git). Checked tools (VM only). Reviewed competitors and Singapore rental rules from public pages. Drafted the full Phase 00 documentation set, plus CLAUDE.md, AGENTS.md and the Windows environment-check script.
+
+**Files created:** README.md, CLAUDE.md, AGENTS.md, scripts/check-dev-environment.ps1, docs/** (see CHANGELOG).
+
+**Build/test results:** None. No code yet.
+
+**Blockers:** Owner approval of Phase 00. Windows tool inventory unknown. Git not initialised.
+
+**Next session should:**
+1. Read the owner's approval and any changes, then update PROJECT_AGREEMENT to v1.0 (Approved) and set the ADRs to Accepted.
+2. Get the output of `scripts/check-dev-environment.ps1` and update IMPLEMENTATION_STATUS and KNOWN_ISSUES.
+3. With authorisation: `git init`, first commit on `main`, then create `feature/shweeain-foundation`.
+4. Start Phase 01: BOUNDED_CONTEXTS, DOMAIN_MODEL, DOMAIN_EVENTS, DATABASE_DESIGN, SEARCH_FILTER_SPECIFICATION, API_DESIGN, SECURITY_ARCHITECTURE, THREAT_MODEL, DEPLOYMENT_ARCHITECTURE.

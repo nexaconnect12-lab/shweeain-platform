@@ -1,0 +1,194 @@
+# Database Design
+
+Status: **Phase 01 draft, 2026-12-16 — awaiting owner review.** Engine: PostgreSQL 17 + PostGIS + pg_trgm (ADR-0003). Migrations: EF Core per module, reviewed before apply. Owner: Database Engineer agent (from Phase 02).
+
+## 1. Conventions
+
+| Topic | Rule |
+|---|---|
+| Naming | `snake_case` tables and columns; singular table names; schema per bounded context |
+| Keys | `uuid` (v7, time-ordered) for aggregates; `int`/`smallint` identity for master data |
+| Time | `timestamptz` stored in UTC; displayed in `Asia/Singapore` (country configuration) |
+| Money | `numeric(12,2)` + `char(3)` currency; never `float` |
+| Unknown | Enum value `unknown` or a separate `*_status` enum column. Never a default of 0 or false for advertiser-provided facts |
+| Enums | PostgreSQL `text` + `CHECK` constraint (easier to migrate than native enums) |
+| Concurrency | `version bigint` on every aggregate root; optimistic concurrency in EF Core |
+| Auditing | `created_at`, `created_by`, `updated_at`, `updated_by` on aggregate roots |
+| Soft delete | Only where retention rules need it (`deleted_at`); hard delete after the retention period by a job |
+| Cross-schema | **No foreign keys or joins across schemas.** IDs only |
+| Text | UTF-8; Myanmar text normalised to Unicode NFC before storage |
+
+## 2. Schemas
+
+| Schema | Context | Main tables |
+|---|---|---|
+| `location` | Location & Transit | `country`, `area`, `transit_line`, `transit_station`, `transit_station_line`, `postal_lookup` |
+| `reference` | Reference Data | `amenity`, `amenity_category`, `regulatory_rule`, `lifecycle_settings`, `feature_flag` |
+| `profile` | User Profile | `user_profile`, `advertiser_profile`, `contact_channel`, `declaration_acceptance`, `user_block` |
+| `listing` | Listing | `property`, `room`, `listing`, `rental_offer`, `offer_room`, `offer_amenity`, `listing_media`, `listing_publication`, `listing_repost`, `outbox`, `inbox` |
+| `media` | Media | `media_asset`, `media_variant` |
+| `search` | Search (read model) | `room_listing_index`, `listing_station_distance`, `inbox`, `index_state` |
+| `alert` | Saved Search & Alerts | `saved_search`, `alert_delivery`, `inbox` |
+| `wanted` | Room Wanted & Roommate | `room_wanted_request`, `roommate_ad`, `outbox` |
+| `moderation` | Moderation & Trust | `report`, `moderation_case`, `moderation_decision`, `verification_record`, `outbox` |
+| `messaging` | Messaging | `conversation`, `conversation_participant`, `message`, `outbox` |
+| `notification` | Notification | `device_token`, `notification`, `notification_preference`, `template` |
+| `admin` | Administration | `audit_log` (append-only) |
+
+## 3. Listing schema (write side, abridged)
+
+```sql
+CREATE TABLE listing.property (
+  id uuid PRIMARY KEY,
+  advertiser_id uuid NOT NULL,                 -- Keycloak sub
+  country_code char(2) NOT NULL,
+  property_type text NOT NULL,                 -- hdb|condo|apartment|landed|shophouse|other
+  flat_type text NOT NULL DEFAULT 'unknown',
+  floor_area_sqm numeric(7,2) NULL,            -- NULL = unknown (explicit, never 0)
+  postal_code text NOT NULL,
+  block text, street text, building text,
+  unit_number_enc bytea NULL,                  -- encrypted; never projected publicly (INV-10)
+  public_point geography(Point,4326) NOT NULL, -- block/building level
+  area_id int NULL,
+  owner_staying text NOT NULL DEFAULT 'unknown' CHECK (owner_staying IN ('yes','no','unknown')),
+  version bigint NOT NULL, created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL
+);
+
+CREATE TABLE listing.listing (
+  id uuid PRIMARY KEY,
+  property_id uuid NOT NULL REFERENCES listing.property(id),
+  advertiser_id uuid NOT NULL,
+  state text NOT NULL CHECK (state IN ('draft','pending_review','active','paused','rented','expired','archived','rejected','removed')),
+  title_my text, title_en text, description_my text, description_en text,
+  published_at timestamptz, expires_at timestamptz,
+  reposted_at timestamptz, repost_count int NOT NULL DEFAULT 0,
+  availability_confirmed_at timestamptz,
+  version bigint NOT NULL, created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL
+);
+
+CREATE TABLE listing.rental_offer (
+  listing_id uuid PRIMARY KEY REFERENCES listing.listing(id),
+  arrangement text NOT NULL,                   -- whole_room|shared_room|bed_space|entire_property
+  price_amount numeric(12,2) NOT NULL, currency char(3) NOT NULL,
+  price_basis text NOT NULL,                   -- per_person|per_bed|per_room|per_property
+  deposit_status text NOT NULL DEFAULT 'unknown', deposit_amount numeric(12,2), deposit_months numeric(4,1),
+  agent_fee_status text NOT NULL DEFAULT 'unknown', agent_fee_amount numeric(12,2),
+  utilities_status text NOT NULL DEFAULT 'unknown', utilities_amount numeric(12,2),
+  max_occupancy smallint, current_occupants smallint,
+  available_from date NOT NULL, min_lease_months smallint, max_lease_months smallint,
+  cooking_policy text NOT NULL DEFAULT 'unknown',
+  smoking_policy text NOT NULL DEFAULT 'unknown',
+  visitor_policy text NOT NULL DEFAULT 'unknown',
+  pet_policy text NOT NULL DEFAULT 'unknown',
+  CHECK (current_occupants IS NULL OR max_occupancy IS NULL OR current_occupants <= max_occupancy)
+);
+
+-- INV-02: one live listing per rental offer. The offer identity is the set of rooms + arrangement,
+-- represented by a stable offer_key computed by the domain.
+ALTER TABLE listing.listing ADD COLUMN offer_key text NOT NULL;
+CREATE UNIQUE INDEX ux_listing_one_live_per_offer
+  ON listing.listing (offer_key) WHERE state IN ('pending_review','active','paused');
+
+CREATE TABLE listing.outbox (
+  id uuid PRIMARY KEY, event_type text NOT NULL, event_version int NOT NULL,
+  aggregate_id uuid NOT NULL, aggregate_version bigint NOT NULL,
+  priority text NOT NULL, payload jsonb NOT NULL,
+  occurred_at timestamptz NOT NULL, published_at timestamptz NULL
+);
+CREATE INDEX ix_outbox_unpublished ON listing.outbox (occurred_at) WHERE published_at IS NULL;
+```
+
+## 4. Search schema (read model)
+
+Column list: `SEARCH_ENGINE_DESIGN.md` §2, finalised here.
+
+```sql
+CREATE TABLE search.room_listing_index (
+  listing_id uuid PRIMARY KEY,
+  aggregate_version bigint NOT NULL,
+  advertiser_id uuid NOT NULL,
+  country_code char(2) NOT NULL, currency char(3) NOT NULL,
+  location geography(Point,4326) NOT NULL,
+  area_id int, postal_district smallint,
+  property_type text NOT NULL, flat_type text NOT NULL,
+  room_types text[] NOT NULL,                  -- an offer may cover several rooms (e.g. entire property)
+  arrangement text NOT NULL,
+  bathroom_type text NOT NULL, furnishing text NOT NULL, bed_type text NOT NULL,
+  price_amount numeric(12,2) NOT NULL, price_basis text NOT NULL,
+  deposit_status text NOT NULL, deposit_amount numeric(12,2),
+  agent_fee_status text NOT NULL, agent_fee_amount numeric(12,2),
+  utilities_status text NOT NULL,
+  est_monthly_total numeric(12,2), est_move_in_total numeric(12,2),
+  cost_estimate_complete boolean NOT NULL,
+  max_occupancy smallint, current_occupants smallint, available_spaces smallint,
+  cooking_policy text NOT NULL, smoking_policy text NOT NULL,
+  visitor_policy text NOT NULL, pet_policy text NOT NULL, owner_staying text NOT NULL,
+  available_from date NOT NULL, min_lease_months smallint, max_lease_months smallint,
+  amenity_ids int[] NOT NULL DEFAULT '{}',
+  advertiser_type text NOT NULL,
+  contact_verified boolean NOT NULL, identity_verified boolean NOT NULL,
+  photo_count smallint NOT NULL,
+  completeness_score real NOT NULL,
+  published_at timestamptz NOT NULL, updated_at timestamptz NOT NULL,
+  availability_confirmed_at timestamptz, reposted_at timestamptz,
+  title_my text, title_en text,
+  search_text_en tsvector,
+  search_text_trgm text,                       -- my + en titles/areas for trigram
+  card jsonb NOT NULL                          -- pre-rendered result card (no contact data)
+);
+-- Only active, visible rows are stored: hidden listings are deleted, not flagged.
+-- This makes "never show a hidden listing" a property of the table, not of every query.
+
+CREATE INDEX ix_rli_location ON search.room_listing_index USING gist (location);
+CREATE INDEX ix_rli_price ON search.room_listing_index (country_code, price_basis, price_amount, listing_id);
+CREATE INDEX ix_rli_published ON search.room_listing_index (country_code, published_at DESC, listing_id);
+CREATE INDEX ix_rli_available ON search.room_listing_index (available_from);
+CREATE INDEX ix_rli_amenities ON search.room_listing_index USING gin (amenity_ids);
+CREATE INDEX ix_rli_trgm ON search.room_listing_index USING gin (search_text_trgm gin_trgm_ops);
+CREATE INDEX ix_rli_fts ON search.room_listing_index USING gin (search_text_en);
+
+CREATE TABLE search.listing_station_distance (
+  listing_id uuid NOT NULL,
+  station_id int NOT NULL,
+  distance_m int NOT NULL,                     -- straight-line, rounded to metres
+  PRIMARY KEY (station_id, distance_m, listing_id)
+);
+CREATE INDEX ix_lsd_listing ON search.listing_station_distance (listing_id);
+-- Rows only for stations within the configured maximum (default 2 000 m).
+-- Station → line mapping is replicated into search.transit_station_line from location events.
+```
+
+Design note — deleting instead of flagging: hidden listings are removed from `room_listing_index` (and their distance rows). The `aggregate_version` of the deletion is remembered in `search.index_state(listing_id, last_version, deleted)` so that a late, out-of-order `listing.updated` event cannot resurrect a hidden listing.
+
+## 5. Alert schema
+
+```sql
+CREATE TABLE alert.saved_search (
+  id uuid PRIMARY KEY, user_id uuid NOT NULL, name text NOT NULL,
+  filter jsonb NOT NULL, filter_version int NOT NULL,
+  frequency text NOT NULL CHECK (frequency IN ('instant','daily')),
+  active boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL
+);
+CREATE TABLE alert.alert_delivery (
+  saved_search_id uuid NOT NULL, listing_id uuid NOT NULL, offer_version bigint NOT NULL,
+  matched_at timestamptz NOT NULL, delivered_at timestamptz,
+  PRIMARY KEY (saved_search_id, listing_id, offer_version)
+);
+```
+
+## 6. Data retention (proposed, needs PDPA review C-06)
+
+| Data | Retention |
+|---|---|
+| Drafts untouched | Configurable, default 180 days, then deleted |
+| Archived listings | 2 years for dispute and fraud investigation, then anonymised |
+| Messages | Until both participants delete or account deletion + 30 days |
+| Audit log | 7 years (proposed), append-only |
+| Deleted account | Profile deleted within 30 days; listings removed; moderation records kept anonymised |
+
+## 7. Operations
+
+- Extensions: `postgis`, `pg_trgm`, `btree_gist`, `pgcrypto`.
+- Backups: nightly base backup + WAL archiving (RPO ≤ 24 h target, NFR-DR-01). Restore drill each release in Phase 21.
+- `search` is rebuildable from the source and need not be in point-in-time recovery scope.
+- Connection pooling: Npgsql pooling per service; PgBouncer when there are several hosts.

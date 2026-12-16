@@ -1,0 +1,120 @@
+# Implementation Status
+
+Last updated: **2026-12-16** · Current phase: **01 — Architecture and Technical Design** · Phase 01 state: **All design documents drafted; awaiting owner review** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 01 checklist
+
+| # | Deliverable | Status | Document |
+|---|---|---|---|
+| 1 | Bounded contexts and context map | Drafted | `docs/architecture/BOUNDED_CONTEXTS.md` |
+| 2 | Domain model, lifecycle state machine, invariants | Drafted | `docs/architecture/DOMAIN_MODEL.md` |
+| 3 | Integration events catalogue and envelope | Drafted | `docs/architecture/DOMAIN_EVENTS.md` |
+| 4 | Database design (schemas, key DDL, indexes, retention) | Drafted | `docs/database/DATABASE_DESIGN.md` |
+| 5 | Search filter specification (normative) | Drafted | `docs/search/SEARCH_FILTER_SPECIFICATION.md` |
+| 6 | MRT search design | Drafted | `docs/search/MRT_SEARCH_DESIGN.md` |
+| 7 | Search ranking | Drafted | `docs/search/SEARCH_RANKING.md` |
+| 8 | Search performance plan | Drafted (targets only, nothing measured) | `docs/search/SEARCH_PERFORMANCE_PLAN.md` |
+| 9 | API design standards and endpoint map | Drafted | `docs/api/API_DESIGN.md` |
+| 10 | Security architecture | Drafted | `docs/security/SECURITY_ARCHITECTURE.md` |
+| 11 | Threat model | Drafted | `docs/security/THREAT_MODEL.md` |
+| 12 | Deployment architecture | Drafted (no infrastructure created) | `docs/architecture/DEPLOYMENT_ARCHITECTURE.md` |
+| 13 | ADRs accepted | Done | ADR-0001…0009 Accepted 2026-12-16 |
+| 14 | RTM updated | Done | Requirements with a design are now `Designed` |
+| 15 | Owner review of Phase 01 | **Pending** | Open questions Q-1…Q-5 below |
+
+**Not in Phase 01 by design:** no code, no migrations, no infrastructure. The 25 mandatory search scenarios cannot be mapped rule-by-rule until the master instructions are saved in the repository (D-01).
+
+### Phase 01 open questions (owner)
+
+| ID | Question | Proposal | Source |
+|---|---|---|---|
+| Q-1 | Treat unknown lease terms as "no constraint" in the lease-duration filter? | Yes, labelled on the card | SEARCH_FILTER_SPECIFICATION §3.6 |
+| Q-2 | "Include unknown values" toggle in filters? | Not in v1 | §9 |
+| Q-3 | Default MRT distance when stations are selected | 1 000 m | §9 |
+| Q-4 | Freshness half-life per arrangement | Single 7-day value in v1 | SEARCH_RANKING §6 |
+| Q-5 | Max listings per advertiser per page (diversity) | 3 | SEARCH_RANKING §6 |
+
+## Phase 00 checklist (master instructions §38)
+
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| 1 | Inspect working directory | Done | `D:\DevOps\shweeain-platform` existed and was empty |
+| 2 | Git repository present? | Done | Now initialised. Branch `feature/shweeain-foundation`, no commits, no remote (checked 2026-12-16). First commit awaits D-04 |
+| 3 | Preserve existing work | Done | Nothing existed. Only new files added |
+| 4 | Identify OS and tools | Done | Script run on Windows host, 2026-12-16 |
+| 5 | Check .NET, Flutter, Git, Docker, Node | Done | See "Environment assessment". Flutter missing (K-01) |
+| 6 | Record missing deps (no installs) | Done | KNOWN_ISSUES K-01 |
+| 7 | Project Agreement v1.0 | Drafted | `docs/agreement/PROJECT_AGREEMENT.md` |
+| 8 | Competitor feature matrix | Drafted (public pages only) | `docs/competitor-analysis/COMPETITOR_FEATURE_MATRIX.md` |
+| 9 | Business requirements | Drafted | `docs/business-requirements/*` |
+| 10 | MVP and future scope | Drafted | Agreement §13 |
+| 11 | Architecture proposal | Drafted | `docs/architecture/SYSTEM_ARCHITECTURE.md`, ADRs 0001–0009 |
+| 12 | Search engine design | Drafted | `docs/search/SEARCH_ENGINE_DESIGN.md` |
+| 13 | Implementation roadmap | Drafted | `docs/implementation/IMPLEMENTATION_ROADMAP.md` |
+| 14 | Requirements traceability matrix | Drafted | `REQUIREMENTS_TRACEABILITY_MATRIX.md` |
+| 15 | Proposed repository structure | Drafted | `docs/agreement/PROPOSED_REPOSITORY_STRUCTURE.md` |
+| 16 | Proposed Claude Code agents | Drafted | `docs/agreement/PROPOSED_CLAUDE_AGENTS.md` |
+| 17 | CLAUDE.md instructions | Created | `/CLAUDE.md`, `/AGENTS.md` |
+| 18 | Unresolved decisions | Listed | Below |
+| 19 | Present for approval | Done | Owner approved Phase 00 in chat, 2026-12-16 |
+
+**Still open after Phase 00 (owner actions, tracked as decisions):** trademark and domain checks, manual competitor verification, legal review.
+
+## Environment assessment (2026-12-16)
+
+Run `scripts/check-dev-environment.ps1` on the Windows host (Windows 11 Pro 10.0.26300, 24 logical cores, 31.3 GB RAM, 435 GB free on D:). Raw output: `docs/implementation/ENVIRONMENT_CHECK.txt`.
+
+| Tool | Windows host | Needed for |
+|---|---|---|
+| Git | 2.55.0 | All phases |
+| .NET SDK | 10.0.400 (also 9.0.316) | Backend, Phase 03+ |
+| Docker / Compose | 29.6.2 / v5.3.1, engine running, WSL2 backend | Local infrastructure, Phase 02+ |
+| Node.js / npm | v24.19.0 / 11.17.0 | Web and admin apps |
+| pnpm | **Not found** | Optional |
+| Flutter / Dart | **Not found** | Mobile app |
+| Android Studio | Found. `ANDROID_HOME` not set; `java` not on PATH | Android builds |
+| GitHub CLI (gh) | **Not found** | Optional (PRs) |
+| PostgreSQL client (psql) | **Not found** | Optional; Docker provides it |
+| Xcode (iOS builds) | **Not possible on Windows.** A Mac is needed for iOS builds and signing | Phase 22 |
+
+## Owner decisions (recommendations adopted with Phase 00 approval, 2026-12-16)
+
+The owner approved Phase 00 without changes, so each recommendation below is the working decision. Items that need an owner action (D-01 to D-04, D-08, D-16 to D-20) stay open until that action is done.
+
+| ID | Decision | Recommendation |
+|---|---|---|
+| D-01 | Save master instructions verbatim in the repository | Yes: `docs/agreement/MASTER_INSTRUCTIONS_v1.0.md` |
+| D-02 | Trademark search (IPOS) for ShweEain / ရွှေအိမ် | Do before brand spend |
+| D-03 | Register or verify shweeain.com / .sg / .app | Check availability now. `.sg` needs a local presence |
+| D-04 | Initialise Git and create GitHub repo `shweeain-platform` (private?) | Private repository. `main` + `feature/shweeain-foundation` |
+| D-05 | Approve modular architecture (ADR-0002) | Approve |
+| D-06 | Approve PostgreSQL-only search (ADR-0003) | Approve |
+| D-07 | Approve Flutter/Riverpod/GoRouter, .NET 10, Next.js, React admin | Approve. Consider building the admin portal in Next.js too (one web stack) |
+| D-08 | Transit and geocoding data sources and licences (LTA DataMall, OneMap, data.gov.sg) | Confirm terms. Register API keys yourself |
+| D-09 | SMS / phone verification provider | Defer. Email plus Google/Apple sign-in for the MVP |
+| D-10 | AI provider and monthly budget cap | Provider abstraction. Choose in Phase 18 |
+| D-11 | Moderation mode: pre-publication review or post-publication | Auto-publish plus risk-based review queue |
+| D-12 | Zawgyi input conversion | Detect and offer conversion |
+| D-13 | Allow property agents in the MVP? | Yes, with a mandatory CEA registration number |
+| D-14 | Lifecycle defaults (30 d / 3 d / 24 h) | Approve as configurable defaults |
+| D-15 | Report-handling SLA | 24 h for scam reports |
+| D-16 | Hosting target and region | Singapore region. Single VM or managed Postgres to start |
+| D-17 | Infrastructure budget and availability objective | Decide the budget, then confirm 99.9% |
+| D-18 | Mac availability for iOS builds and signing; Apple and Google developer accounts | Needed by Phase 22 |
+| D-19 | Legal counsel for the compliance checklist | Engage before Phase 23 |
+| D-20 | Bilingual copy review by a native Myanmar speaker | Engage at Phase 04 |
+
+## Identified risks
+
+| ID | Risk | Impact | Mitigation |
+|---|---|---|---|
+| R-01 | Very large scope for a small team | Delay | Search Alpha milestone first. Strict phase gates |
+| R-02 | Cold start: no listings at launch | No adoption | Free posting, easy repost, sharing to Facebook and Telegram groups, community partners |
+| R-03 | Network effect of the incumbent (ShweRooms) | Low switching | Superior search and freshness. Share links back to existing channels |
+| R-04 | Regulatory non-compliance by advertisers | Legal and reputational harm | Rule data, declarations, moderation, legal review |
+| R-05 | Scams and fake listings | Trust loss | Verification tiers, reporting, rate limits, duplicate detection |
+| R-06 | Myanmar text search quality | Poor relevance | Structured filters first. Evaluate a tokeniser later |
+| R-07 | iOS build needs macOS | Release blocked | Mac or cloud Mac CI (e.g. GitHub macOS runners) |
+| R-08 | Operational complexity (Keycloak, RabbitMQ and so on) for one operator | Outages | Modular deployment, managed services where affordable, runbooks |
+| R-09 | Data licensing for MRT and geocoding | Legal | Official sources with attribution |
+| R-10 | AI cost overruns | Budget | Quotas, caching, template fallback |
