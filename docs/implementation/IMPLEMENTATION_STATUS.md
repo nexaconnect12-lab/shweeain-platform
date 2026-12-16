@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-12-16** · Current phase: **02 — Repository and Claude Code Foundation** · Phase 02 state: **Deliverables done locally; awaiting owner approval** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-16** · Current phase: **03 — Infrastructure Foundation** (in progress) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
 
 ## Phase 02 checklist
 
@@ -14,7 +14,7 @@ Last updated: **2026-12-16** · Current phase: **02 — Repository and Claude Co
 | 6 | Conventions: `CONTRIBUTING.md` (branches, commits, review checklist) | Done | Repository root |
 | 7 | Repository check script | Done | `scripts/check-repo.ps1`: passes on the repo (66 files, 13 agents). Self-test on a scratch copy with 7 injected faults: all 7 detected, exit 1. The self-test also found and fixed a bug (links in root-level Markdown files) |
 | 8 | CI skeleton | Done, **not run** | `.github/workflows/repo-checks.yml` (repository checks + gitleaks), `.github/dependabot.yml`. No remote yet (K-08, K-09); CodeQL deferred to Phase 03 (K-10) |
-| 9 | Owner approval of Phase 02 | **Pending** | — |
+| 9 | Owner approval of Phase 02 | Done | Approved in chat 2026-12-16 |
 
 ## Phase 01 checklist
 

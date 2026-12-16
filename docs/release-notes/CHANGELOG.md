@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-16 · Phase 02 repository foundation (awaiting owner approval)
+## [Unreleased] — 2026-12-16 · Phase 02 repository foundation (approved by owner 2026-12-16)
 ### Added
 - `.gitignore`, `.gitattributes` (LF; CRLF for PowerShell and `.sln`), `.editorconfig` (C# naming and file-scoped namespaces)
 - 13 project agents in `.claude/agents/` and `.claude/settings.json` (ask before push, merge, rebase, hard reset; deny `.env` access)
