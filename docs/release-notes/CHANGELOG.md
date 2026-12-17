@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-16 · Phase 03 infrastructure foundation (in progress)
+## [Unreleased] — 2026-12-17 · Phase 03 infrastructure foundation (approved by owner 2026-12-17)
 ### Added
 - .NET 10 solution `src/ShweEain.slnx`: `BuildingBlocks.Hosting` (Problem Details, correlation IDs, health endpoints, OpenTelemetry), `BuildingBlocks.Infrastructure` (validated Postgres/RabbitMQ/Redis settings, readiness checks), YARP `Gateway`, `Core.Api` and `Search.Api` hosts
 - 35 automated tests (building blocks, gateway forwarding, service readiness, architecture rules), all passing

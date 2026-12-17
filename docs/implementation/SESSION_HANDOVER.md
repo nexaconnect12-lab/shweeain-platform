@@ -8,7 +8,9 @@
 
 **State left running:** the ShweEain Docker stack (`docker compose down` in `infrastructure/docker` stops it and keeps data). Services were stopped.
 
-**Next session should:** on owner approval of Phase 03, record it and start Phase 04 (needs Flutter, K-01). Open decisions: D-04 (GitHub repository and `main`), D-21 (object storage), K-22 (permission settings).
+**Approved:** the owner approved Phase 03 on 2026-12-17.
+
+**Next session should:** start the next phase the owner chooses: Phase 04 (needs Flutter, K-01) or Phase 05 (master data; depends only on 03). Open decisions: D-04 (GitHub repository and `main`), D-21 (object storage), K-22 (permission settings).
 
 ## Session 2026-12-16 (6) — Phase 02 approved; Phase 03 delivered locally (Claude Code, Windows)
 
