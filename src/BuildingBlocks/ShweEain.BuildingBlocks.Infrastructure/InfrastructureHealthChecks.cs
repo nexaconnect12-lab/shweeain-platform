@@ -30,17 +30,7 @@ internal sealed class RabbitMqHealthCheck(IOptions<RabbitMqOptions> options) : I
 {
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
-        var o = options.Value;
-        var factory = new ConnectionFactory
-        {
-            HostName = o.Host,
-            Port = o.Port,
-            VirtualHost = o.VirtualHost,
-            UserName = o.Username,
-            Password = o.Password,
-            RequestedConnectionTimeout = TimeSpan.FromSeconds(o.ConnectTimeoutSeconds),
-            AutomaticRecoveryEnabled = false,
-        };
+        var factory = options.Value.CreateConnectionFactory("health-check", recover: false);
 
         await using var connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
         return connection.IsOpen

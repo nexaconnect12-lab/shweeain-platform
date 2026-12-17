@@ -49,6 +49,8 @@ Rules:
 
 Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 s → 5 s → 30 s → 2 min → 10 min, then DLQ with an alert.
 
+**As built (Phase 07):** the Core outbox relay (`ListingOutboxRelay`, settings `ListingOutbox:*`) publishes `listing.outbox` rows in `occurred_at` order to `listing.events` (topic, durable), routing key = event type, `MessageId` = event ID, persistent, `mandatory` with publisher confirms; a row is marked published only after the broker confirms (at least once). It locks rows with `FOR UPDATE SKIP LOCKED` and backs off exponentially when the broker is down; the listing commands are unaffected. Search.Indexer declares `search.indexer` (snapshot events) and `search.indexer.visibility` (`listing.paused`, `listing.marked_rented`, `listing.expired`, `listing.removed`), each with retry queues `<queue>.retry.<ms>ms` (message TTL, dead-lettered back to the queue) and `<queue>.dlq`. Retry delays come from `SearchIndexer:RetryDelaysMilliseconds` (default as above); headers `x-shweeain-retry` and `x-shweeain-error` (exception type or `postgres:<SQLSTATE>` only, never message text). Malformed or contract-violating messages and permanent database errors go straight to the DLQ; database or network outages are requeued without spending the retry budget. Not built yet: the DLQ alert and redrive tool, and a parking queue for a relay row the broker keeps refusing (K-37).
+
 ## 4. Catalogue
 
 ### Listing (`listing.events`)
@@ -103,6 +105,8 @@ Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 
 3. **Visibility first:** a `visibility` event deletes or hides the index row even if earlier normal events are still queued.
 4. **Unknown event types and versions:** log and acknowledge, never crash. A new major version runs side by side until consumers move.
 5. **Observability:** every consume emits lag (`now − occurredAt`) as the `shweeain_event_lag_seconds` histogram, labelled by consumer.
+
+**As built (Phase 07, Search.Indexer):** obligations 1 and 2 are met together by `search.index_state`: the version is checked under a row lock in the same transaction as the effect, so a redelivered event is a no-op (no separate `inbox` table; event IDs are not stored). Unknown event types and an `eventVersion` other than 1 are acknowledged and ignored (logged). The snapshot is validated against the published enum sets, ranges and the envelope's listing ID and country before it is written. Obligation 5 (lag histogram) is not built yet; Phase 09 adds it with reconciliation and rebuild.
 
 ## 6. Saved-search alert matching
 

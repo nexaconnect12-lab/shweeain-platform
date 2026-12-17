@@ -1,6 +1,29 @@
 # Implementation Status
 
-Last updated: **2026-12-17** · Current phase: **none in progress** (next: 07 Core Search Engine; 04 Mobile Design System blocked by K-01) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-17** · Current phase: **07 Core Search Engine — delivered locally, awaiting owner approval** (04 Mobile Design System blocked by K-01) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 07 checklist
+
+Owner scope decisions (2026-12-17): full sync path now (outbox relay → RabbitMQ → Search.Indexer with dedup, retry
+and DLQ; reconciliation, rebuild and lag metric in Phase 09); non-location filters now (location, station distances,
+`nearest_mrt` and the postal → area link in Phase 08); room filters match any room of an offer; best match scored at
+query time against the cursor's `asOf`.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Core outbox relay (`ListingOutboxRelay`): `listing.outbox` → exchange `listing.events`, publisher confirms, mandatory, `FOR UPDATE SKIP LOCKED`, exponential backoff, settings `ListingOutbox:*` | Done | End-to-end pipeline test; broker-down test (commands succeed, rows wait) |
+| 2 | Shared RabbitMQ connection in BuildingBlocks (one per process, reused unless closed by the app) | Done | Used by relay, indexer and readiness checks |
+| 3 | Search.Indexer host: queues `search.indexer` / `search.indexer.visibility`, retry queues, DLQ, version-checked upsert/delete (`search.index_state`), strict snapshot contract, restart after broker cancel, readiness check | Done | Pipeline tests (publish → pause → resume; invalid → DLQ; failing → 2 retries → DLQ); contract tests against real outbox payloads; concurrent-writer test |
+| 4 | Search schema (migrations `InitialSearch`, `SearchTrigramExtension`): `room_listing_index` (active rows only), `index_state`, CHECK constraints, GIN/GiST indexes, generated text columns; runtime role cannot write history or truncate | Done | Migrations in sync with the model; role-privilege tests; DATABASE_DESIGN §4 Phase 07 notes |
+| 5 | Search.Application: filter model and validation (SEARCH_FILTER_SPECIFICATION §3.2–§3.9, §4), normalisation and hash, HMAC-signed keyset cursor with `asOf` and max age, search and count services, projection with derived deposit, cost estimates and completeness | Done | 58 unit tests (incl. indexer failure rules) |
+| 6 | Read model queries: all non-location filters, 9 sorts with unknown values last, keyset pagination, count, keyword search (full text + indexable trigram `<%`), query-time best match | Done | Filter, boundary, pagination (9 sorts × 6 pages), unknown-last, best-match and score-stability integration tests |
+| 7 | `POST /search/v1/listings` and `/count` (API_DESIGN §8): money as strings, no advertiser or address data, 400/409/413/415/429/503 problems, per-IP rate limits, statement timeout | Done | API integration tests through the real Search.Api host |
+| 8 | Location filters, station distances, `nearest_mrt`, area link | Not in scope | Phase 08 (owner decision); requests with location get 400 "not available yet" |
+| 9 | Reconciliation, rebuild, lag metric, DLQ alert and redrive | Not in scope | Phase 09 (K-37) |
+| 10 | Architecture rules: Search never references Core, Listing, Location or Reference; those never reference Search; Search.Application knows no infrastructure | Done | 13 architecture tests |
+| 11 | Code, security and search reviews | Done | docs/reviews/PHASE_07_REVIEW.md: no critical; 1 high and the medium code findings fixed; rest tracked (K-35…K-40, T-26…T-30) |
+| 12 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **341/341 tests** (95 integration on PostGIS + RabbitMQ containers); migrations in sync; repository checks pass. CI not run (K-08). Not run against the local stack (owner runs `check-user-secrets.ps1 -Fix` first). No performance claim (K-39) |
+| 13 | Owner approval of Phase 07 | Pending | Open decisions: Search.Api read-only role (K-35), GET form (K-36), stale-freshness cap semantics |
 
 ## Phase 06 checklist
 

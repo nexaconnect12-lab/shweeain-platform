@@ -15,6 +15,7 @@ builder.AddRabbitMq();
 builder.AddLocationModule();
 builder.AddReferenceModule();
 builder.AddListingModule();
+builder.AddListingOutboxRelay();
 
 var app = builder.Build();
 

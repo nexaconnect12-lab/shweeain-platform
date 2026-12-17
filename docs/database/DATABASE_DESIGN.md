@@ -194,6 +194,19 @@ Design note — deleting instead of flagging: hidden listings are removed from `
 
 `search.score_generation(generation bigint, refreshed_at timestamptz)` is a single-row counter incremented by the hourly `base_score` refresh, in the same transaction (`SEARCH_RANKING.md` §4).
 
+### Phase 07 implementation notes (migrations `InitialSearch`, `SearchTrigramExtension`)
+
+As built, `search.room_listing_index` differs from the sketch above:
+
+- **Not built yet:** `base_score` / `base_score_at` / `ix_rli_base_score` and `search.score_generation` (owner decision: best match is scored at query time against the cursor's `asOf`, SEARCH_RANKING §4 "as built"); `card` (the API builds the card from columns); `listing_station_distance` and `transit_station_line` (Phase 08); `user_block` and `user_viewed` (Phase 11, K-40).
+- **Arrays instead of single values:** `room_types`, `bathroom_types`, `furnishings`, `bed_types` (owner decision: a room filter matches when **any** room of the offer matches), each with a GIN index for `room_types`.
+- **Added:** `listed_at` (= max(published, reposted), used by "latest" and freshness), `expires_at` (rows past it never match, before the expiry job runs), `indexed_at`, `postal_code` (internal; never returned by the API), `identity_verified`; `completeness_score` is `double precision`; `area_id` and `postal_district` stay null until the postal → area link exists (K-32).
+- **Indexes:** `ix_rli_listed (country_code, listed_at DESC, listing_id)` replaces `ix_rli_published`; added `ix_rli_expires`, GIN on `room_types`; `search_text_en` (tsvector) and `search_text_trgm` are stored generated columns.
+- `search.index_state(listing_id, last_version, deleted, updated_at)` remembers the last applied version, also for deleted rows, so an old snapshot cannot bring back a hidden listing. The writer locks this row (`FOR UPDATE`) before every upsert or delete; that lock is the inbox (DOMAIN_EVENTS §5 "as built").
+- CHECK constraints mirror the enum sets of SEARCH_FILTER_SPECIFICATION (never `unknown` where the snapshot cannot send it).
+- Roles: `shweeain_search` reads and writes the search tables but cannot write the migrations history or truncate (revoked in `InitialSearch`). Search.Api and Search.Indexer share this role for now (K-35). `pg_trgm` and `postgis` are declared in the model; the database init script creates them, and the migration's `Down` never drops `pg_trgm`.
+- Keyword matching uses `websearch_to_tsquery` on `search_text_en` **or** the trigram operator `<%` on `search_text_trgm` (threshold `Search:KeywordSimilarity` set per connection as `pg_trgm.word_similarity_threshold`), so the GIN trigram index can serve it. Every search connection also carries `statement_timeout` (`Search:StatementTimeoutMilliseconds`).
+
 ## 5. Alert schema
 
 ```sql

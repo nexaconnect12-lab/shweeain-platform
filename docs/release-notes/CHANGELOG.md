@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased] — 2026-12-17 · Phase 07 Core Search Engine (awaiting owner approval)
+### Added
+- Core outbox relay publishing `listing.outbox` to the `listing.events` exchange with publisher confirms (at least once, backoff when the broker is down)
+- Search.Indexer service: snapshot and visibility queues, retry queues and dead-letter queues, version-checked upserts and deletes, strict snapshot contract
+- Search schema (migrations `InitialSearch`, `SearchTrigramExtension`): `room_listing_index` with active rows only and `index_state`
+- `POST /search/v1/listings` and `POST /search/v1/listings/count`: all non-location filters, 9 sorts with unknown values last, signed keyset cursors, query-time best match
+- Core.Tools `migrate` now also migrates the search schema
+- 93 new tests: unit (filters, cursor, projection, snapshot rules, indexer failure rules), integration (read model, API, pipeline with RabbitMQ, contract) and an architecture rule
+### Security
+- Per-IP rate limits and a statement timeout for search; error messages never echo input; keywords reject control characters
+- Cursor signing key required outside Development/Testing; dead-letter headers carry no message text
+- Search.Indexer has its own user-secrets store; the search runtime role cannot write the migrations history or truncate
+- Phase 07 review: docs/reviews/PHASE_07_REVIEW.md
 ## [Unreleased] — 2026-12-17 · Phase 06 Property, Room and Listing Domain (approved by owner 2026-12-17)
 ### Added
 - Reference module: amenity categories, amenities and regulatory rules (legal review status; only approved rules are enforced), module API with an in-process cache, versioned seed data/seed/reference/reference-v1.json (rules pending legal review)

@@ -11,6 +11,7 @@ using ShweEain.Location.Application;
 using ShweEain.Location.Infrastructure;
 using ShweEain.Reference.Application;
 using ShweEain.Reference.Infrastructure;
+using ShweEain.Search.Infrastructure;
 
 // Usage:
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- migrate
@@ -31,6 +32,8 @@ builder.AddPostgres();
 builder.AddLocationModule();
 builder.AddReferenceModule();
 builder.AddListingModule();
+// Ops tool: it also migrates the Search service's schema (one migrator role for all schemas, DATABASE_DESIGN.md §1).
+builder.AddSearchDatabase();
 using var host = builder.Build();
 
 var command = args.FirstOrDefault();
@@ -52,7 +55,8 @@ try
             await host.Services.MigrateLocationDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateReferenceDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateListingDatabaseAsync(cancellation.Token).ConfigureAwait(false);
-            Console.WriteLine("Location, reference and listing schemas are up to date.");
+            await host.Services.MigrateSearchDatabaseAsync(cancellation.Token).ConfigureAwait(false);
+            Console.WriteLine("Location, reference, listing and search schemas are up to date.");
             return 0;
 
         case "import-location" when args.Length == 2:

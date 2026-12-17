@@ -1,0 +1,145 @@
+extern alias SearchApi;
+
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using SearchApi::ShweEain.Search.Api.Listings;
+using ShweEain.Search.Application;
+using static ShweEain.Core.IntegrationTests.SearchReadModelTests;
+
+namespace ShweEain.Core.IntegrationTests;
+
+/// <summary><c>POST /search/v1/listings</c> and <c>/count</c> through the real Search.Api host, as <c>shweeain_search</c>.</summary>
+[Collection(DatabaseTestGroup.Name)]
+public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
+{
+    private readonly ApiFactory _factory = new(db);
+
+    public void Dispose() => _factory.Dispose();
+
+    private static StringContent Json(string json) => new(json, Encoding.UTF8, "application/json");
+
+    private async Task<(HttpStatusCode Status, JsonElement Body, string Raw)> PostAsync(string path, string json)
+    {
+        using var client = _factory.CreateClient();
+        using var response = await client.PostAsync(new Uri(path, UriKind.Relative), Json(json));
+        var raw = await response.Content.ReadAsStringAsync();
+        return (response.StatusCode, JsonDocument.Parse(raw).RootElement.Clone(), raw);
+    }
+
+    [Fact]
+    public async Task Results_use_string_money_and_hide_advertiser_and_address_data()
+    {
+        using var host = db.CreateSearchHost();
+        var doc = ListingIndexProjection.Build(Snapshot("QE"));
+        await IndexAsync(host, doc);
+
+        var (status, body, raw) = await PostAsync("/search/v1/listings", """{ "country": "QE" }""");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        var item = Assert.Single(body.GetProperty("items").EnumerateArray());
+        Assert.Equal(doc.ListingId, item.GetProperty("listingId").GetGuid());
+        Assert.Equal("1000.00", item.GetProperty("price").GetProperty("amount").GetString());
+        Assert.Equal("2000.00", item.GetProperty("costEstimate").GetProperty("moveIn").GetProperty("amount").GetString());
+        Assert.True(item.GetProperty("lease").GetProperty("termsStated").GetBoolean());
+        Assert.Equal("best_match", body.GetProperty("sort").GetString());
+        Assert.Empty(body.GetProperty("suggestions").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("nextCursor").ValueKind);
+        Assert.DoesNotContain("advertiser" + "Id", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(doc.AdvertiserId.ToString(), raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("990001", raw, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Cursors_page_through_results_and_tampered_cursors_are_rejected()
+    {
+        using var host = db.CreateSearchHost();
+        await IndexAsync(host, ListingIndexProjection.Build(Snapshot("QG")));
+        await IndexAsync(host, ListingIndexProjection.Build(Snapshot("QG")));
+
+        var (_, first, _) = await PostAsync("/search/v1/listings?pageSize=1", """{ "country": "QG", "sort": "latest" }""");
+        var cursor = first.GetProperty("nextCursor").GetString()!;
+        var (status, second, _) = await PostAsync($"/search/v1/listings?pageSize=1&cursor={Uri.EscapeDataString(cursor)}", """{ "country": "QG", "sort": "latest" }""");
+        var (badStatus, bad, _) = await PostAsync($"/search/v1/listings?cursor={Uri.EscapeDataString("x" + cursor)}", """{ "country": "QG", "sort": "latest" }""");
+        var (otherStatus, _, _) = await PostAsync($"/search/v1/listings?cursor={Uri.EscapeDataString(cursor)}", """{ "country": "QG" }""");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.NotEqual(first.GetProperty("items")[0].GetProperty("listingId").GetGuid(), second.GetProperty("items")[0].GetProperty("listingId").GetGuid());
+        Assert.Equal(JsonValueKind.Null, second.GetProperty("nextCursor").ValueKind);
+        Assert.Equal(HttpStatusCode.BadRequest, badStatus);
+        Assert.Equal("search.invalid_cursor", bad.GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, otherStatus);
+    }
+
+    [Theory]
+    [InlineData("""{ "roomType": ["master"] }""", "roomType")]
+    [InlineData("""{ "price": { "min": 500 } }""", "price.basis")]
+    [InlineData("""{ "location": { "stations": [101] } }""", "location")]
+    [InlineData("""{ "groupSize": 20 }""", "groupSize")]
+    public async Task Invalid_filters_get_problem_details_with_field_errors(string json, string field)
+    {
+        var (status, body, _) = await PostAsync("/search/v1/listings", json);
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("search.invalid_filter", body.GetProperty("code").GetString());
+        Assert.Contains(body.GetProperty("errors").EnumerateObject(), e => e.Name.Contains(field, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Count_and_media_type_and_size_limits()
+    {
+        using var host = db.CreateSearchHost();
+        await IndexAsync(host, ListingIndexProjection.Build(Snapshot("QH")));
+        using var client = _factory.CreateClient();
+
+        var (status, body, _) = await PostAsync("/search/v1/listings/count", """{ "country": "QH" }""");
+        using var text = await client.PostAsync(new Uri("/search/v1/listings", UriKind.Relative), new StringContent("{}", Encoding.UTF8, "text/plain"));
+        using var huge = await client.PostAsync(new Uri("/search/v1/listings", UriKind.Relative), Json("{ \"keywords\": \"" + new string('a', 20_000) + "\" }"));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(1, body.GetProperty("count").GetInt64());
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, text.StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, huge.StatusCode);
+    }
+
+    [Fact]
+    public async Task Requests_over_the_per_client_limit_are_refused_with_429()
+    {
+        using var factory = new ApiFactory(db, new Dictionary<string, string?> { ["Search:CountRequestsPerMinute"] = "2" });
+        using var client = factory.CreateClient();
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 3; i++)
+        {
+            using var response = await client.PostAsync(new Uri("/search/v1/listings/count", UriKind.Relative), Json("""{ "country": "QM" }"""));
+            statuses.Add(response.StatusCode);
+        }
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests], statuses);
+        using var search = await client.PostAsync(new Uri("/search/v1/listings", UriKind.Relative), Json("""{ "country": "QM" }"""));
+        Assert.Equal(HttpStatusCode.OK, search.StatusCode);
+    }
+
+    private sealed class ApiFactory(DatabaseFixture db, IReadOnlyDictionary<string, string?>? settings = null) : WebApplicationFactory<SearchApiAssembly>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Testing");
+            builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>(settings ?? new Dictionary<string, string?>())
+            {
+                ["Postgres:Host"] = db.Host,
+                ["Postgres:Port"] = db.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["Postgres:Database"] = "shweeain",
+                ["Postgres:Username"] = "shweeain_search",
+                ["Postgres:Password"] = db.PasswordOf("shweeain_search"),
+                ["Redis:Host"] = "127.0.0.1",
+                ["Redis:Port"] = "1",
+                ["Redis:Password"] = "unused",
+            }));
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now)));
+        }
+    }
+}

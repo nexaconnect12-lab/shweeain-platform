@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Integration tests against a real PostgreSQL + PostGIS container (Testcontainers), created with the same
-       init script as the local stack. Needs Docker; the image postgis/postgis:17-3.5 is pulled if missing. -->
+       init script as the local stack. Needs Docker; the images postgis/postgis:17-3.5 and rabbitmq:4.3.4-management are pulled if missing. Also covers the Search service (read model, indexer, API) and the listing → search pipeline. -->
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
@@ -14,6 +15,9 @@
     <ProjectReference Include="..\..\Modules\Location\ShweEain.Location.Infrastructure\ShweEain.Location.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Reference\ShweEain.Reference.Infrastructure\ShweEain.Reference.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Listing\ShweEain.Listing.Infrastructure\ShweEain.Listing.Infrastructure.csproj" />
+    <!-- Aliased: Core.Api and Search.Api both have a public Program type. -->
+    <ProjectReference Include="..\..\..\Search\ShweEain.Search.Api\ShweEain.Search.Api.csproj" Aliases="SearchApi" />
+    <ProjectReference Include="..\..\..\Search\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

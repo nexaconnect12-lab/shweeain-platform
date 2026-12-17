@@ -171,6 +171,19 @@ Every sort ends with `listing_id` as tie-breaker (G-10).
 - Best-match cursors also carry the `score_generation` (`SEARCH_RANKING.md` §4); an outdated cursor returns `409` with problem code `search.stale_cursor` and the client reloads from page 1.
 - `GET /search/v1/listings/count` applies identical predicates without sorting. It MAY be cached for 30 s by normalised filter hash. For signed-in callers who have blocks or use `excludeViewed`, the cache key also includes the user ID.
 
+### 6.1 As built (Phase 07)
+
+- Implemented: §3.2–§3.9, §4, §5 (all sorts except `nearest_mrt`), §6. Location inputs (§3.1) return `400 search.invalid_filter` with "not available yet (Phase 08)"; `excludeViewed` is refused until Phase 11.
+- Room filters (bathroom, furnishing, bed, room type) match when **any** room of the offer matches (owner decision; closes that part of K-32).
+- The move-in estimate is `complete` only when deposit and agent fee are known (`none` or an amount); `maxMoveInTotal` never matches an incomplete estimate. A deposit stated in months is filtered as months × price.
+- `recentlyConfirmedDays = n` matches `availability_confirmed_at >= asOf − n days` (inclusive).
+- Rows past `expires_at` never match, even before the expiry job removes them.
+- The filter is sent as a JSON body: `POST /search/v1/listings` and `POST /search/v1/listings/count` (API_DESIGN §8; GET form is K-36). Unknown fields and wrong types are refused, never ignored. Error messages never echo the submitted value. Keywords: at most `Search:MaxKeywordLength` characters, no control characters.
+- The cursor is HMAC-signed and bound to the normalised filter (hash), sort and `asOf`; amounts are normalised so `700` and `700.00` give the same filter.
+- Amenity IDs are not checked against the Reference catalogue (an unknown ID simply matches nothing); inactive amenities stay on indexed rows until the listing changes (K-38).
+- Limits: `Search:SearchRequestsPerMinute` / `CountRequestsPerMinute` per client IP (429), `Search:StatementTimeoutMilliseconds` per query (503 `search.timeout`).
+- `suggestions` is always an empty list until Phase 10 (§7).
+
 ## 7. Empty results (FR-SRCH-15)
 
 When the result is empty, the API returns up to 3 `suggestions`, each a concrete single-filter relaxation evaluated with a count, e.g. `{ "change": "maxDistanceM", "to": 1000, "resultCount": 12 }`. The query itself is unchanged (G-7).

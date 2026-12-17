@@ -41,9 +41,13 @@
   </Folder>
   <Folder Name="/Services/Search/">
     <Project Path="Services/Search/ShweEain.Search.Api/ShweEain.Search.Api.csproj" />
+    <Project Path="Services/Search/ShweEain.Search.Application/ShweEain.Search.Application.csproj" />
+    <Project Path="Services/Search/ShweEain.Search.Indexer/ShweEain.Search.Indexer.csproj" />
+    <Project Path="Services/Search/ShweEain.Search.Infrastructure/ShweEain.Search.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Services/Search/tests/">
     <Project Path="Services/Search/tests/ShweEain.Search.Api.Tests/ShweEain.Search.Api.Tests.csproj" />
+    <Project Path="Services/Search/tests/ShweEain.Search.Tests/ShweEain.Search.Tests.csproj" />
   </Folder>
   <Project Path="../tests/ShweEain.ArchitectureTests/ShweEain.ArchitectureTests.csproj" />
 </Solution>

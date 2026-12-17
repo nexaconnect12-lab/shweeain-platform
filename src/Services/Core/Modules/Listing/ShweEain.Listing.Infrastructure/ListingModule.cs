@@ -43,6 +43,22 @@ public static class ListingModule
         return builder;
     }
 
+    /// <summary>
+    /// Runs the outbox relay (<c>listing.outbox</c> → RabbitMQ) in this process unless <c>ListingOutbox:Enabled</c> is
+    /// false. Requires <c>AddRabbitMq()</c> and <c>AddListingModule()</c>.
+    /// </summary>
+    public static IHostApplicationBuilder AddListingOutboxRelay(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Services.AddOptions<ListingOutboxOptions>()
+            .Bind(builder.Configuration.GetSection(ListingOutboxOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        builder.Services.AddHostedService<ListingOutboxRelay>();
+
+        return builder;
+    }
+
     /// <summary>Applies pending migrations of schema <c>listing</c>. Run as the migrator role (see Core tools).</summary>
     public static Task MigrateListingDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken)
     {

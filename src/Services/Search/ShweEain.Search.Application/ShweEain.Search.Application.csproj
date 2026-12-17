@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Search use cases: the SearchFilter v1 contract and its validation, cursors, the read-model port, and the
+       indexer's projection of listing events (consumer-side contract; no reference to the Listing module). -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Search.Tests" />
+  </ItemGroup>
+</Project>

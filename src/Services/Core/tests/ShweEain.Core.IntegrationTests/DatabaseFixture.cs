@@ -13,6 +13,7 @@ using ShweEain.Reference.Infrastructure;
 using ShweEain.Location.Application;
 using ShweEain.Location.Infrastructure;
 using ShweEain.Location.Infrastructure.Persistence;
+using ShweEain.Search.Infrastructure;
 using Testcontainers.PostgreSql;
 
 namespace ShweEain.Core.IntegrationTests;
@@ -102,7 +103,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     /// <paramref name="role"/> (optionally acting as <paramref name="sessionRole"/>). The reference cache is off so
     /// rules inserted by a test apply at once.
     /// </summary>
-    public IHost CreateModuleHost(string role, string? sessionRole = null, TimeProvider? clock = null)
+    public IHost CreateModuleHost(string role, string? sessionRole = null, TimeProvider? clock = null, Action<HostApplicationBuilder>? configure = null)
     {
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = "Testing", ApplicationName = "integration-tests" });
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -126,6 +127,52 @@ public sealed class DatabaseFixture : IAsyncLifetime
         builder.AddLocationModule();
         builder.AddReferenceModule();
         builder.AddListingModule();
+        builder.AddSearchDatabase();
+        configure?.Invoke(builder);
+        return builder.Build();
+    }
+
+    /// <summary>
+    /// A host with the Search module as Search.Api and Search.Indexer compose it, connected as <c>shweeain_search</c>.
+    /// The indexer consumer runs only when <paramref name="rabbit"/> is given and the host is started.
+    /// </summary>
+    public IHost CreateSearchHost(RabbitMqFixture? rabbit = null, TimeProvider? clock = null, IReadOnlyDictionary<string, string?>? settings = null, Action<IServiceCollection>? services = null)
+    {
+        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = "Testing", ApplicationName = "integration-tests-search" });
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Postgres:Host"] = Host,
+            ["Postgres:Port"] = Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["Postgres:Database"] = "shweeain",
+            ["Postgres:Username"] = "shweeain_search",
+            ["Postgres:Password"] = _passwords["shweeain_search"],
+            ["Search:DefaultCountryCode"] = "SG",
+            ["SearchIndexer:Enabled"] = rabbit is null ? "false" : "true",
+            ["SearchIndexer:RetryDelaysMilliseconds:0"] = "50",
+            ["SearchIndexer:RetryDelaysMilliseconds:1"] = "50",
+            ["SearchIndexer:ConnectRetrySeconds"] = "1",
+            ["RabbitMq:Host"] = "127.0.0.1",
+            ["RabbitMq:Port"] = "1",
+            ["RabbitMq:VirtualHost"] = "/",
+            ["RabbitMq:Username"] = "unused",
+            ["RabbitMq:Password"] = "unused",
+        });
+        if (rabbit is not null)
+        {
+            builder.Configuration.AddInMemoryCollection(rabbit.Settings);
+        }
+
+        if (settings is not null)
+        {
+            builder.Configuration.AddInMemoryCollection(settings);
+        }
+
+        builder.AddPostgres();
+        builder.AddRabbitMq();
+        builder.Services.Replace(ServiceDescriptor.Singleton(clock ?? new FixedClock(Now)));
+        builder.AddSearchQueries();
+        builder.AddSearchIndexer();
+        services?.Invoke(builder.Services);
         return builder.Build();
     }
 
@@ -175,6 +222,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         using var owner = CreateModuleHost("shweeain_migrator", "shweeain_owner");
         await owner.Services.MigrateReferenceDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateListingDatabaseAsync(CancellationToken.None);
+        await owner.Services.MigrateSearchDatabaseAsync(CancellationToken.None);
         var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(ReferenceDatasetPath, CancellationToken.None);
         await using var scope = owner.Services.CreateAsyncScope();
         InitialReferenceImport = await scope.ServiceProvider.GetRequiredService<IReferenceDatasetImporter>().ImportAsync(reference, referenceChecksum, CancellationToken.None);
@@ -203,7 +251,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
 }
 
 [CollectionDefinition(Name)]
-public sealed class DatabaseTestGroup : ICollectionFixture<DatabaseFixture>
+public sealed class DatabaseTestGroup : ICollectionFixture<DatabaseFixture>, ICollectionFixture<RabbitMqFixture>
 {
     public const string Name = "database";
 }
@@ -211,4 +259,11 @@ public sealed class DatabaseTestGroup : ICollectionFixture<DatabaseFixture>
 public sealed class FixedClock(DateTimeOffset now) : TimeProvider
 {
     public override DateTimeOffset GetUtcNow() => now;
+}
+
+public sealed class MovableClock(DateTimeOffset now) : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = now;
+
+    public override DateTimeOffset GetUtcNow() => Now;
 }

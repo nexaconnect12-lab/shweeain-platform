@@ -37,7 +37,7 @@ pwsh ./scripts/check-user-secrets.ps1 -Fix   # from the repository root; without
 
 Setting them by hand also works, but use single quotes (PowerShell expands `$` inside double quotes) and `--project`:
 `dotnet user-secrets set 'Postgres:Password' 'value' --project src/Services/Core/ShweEain.Core.Api`.
-Keys: Core.Api `Postgres:Password` (= `POSTGRES_CORE_PASSWORD`), `RabbitMq:Password`; Search.Api `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`), `Redis:Password`; Core tools `Postgres:Password` (= `POSTGRES_MIGRATOR_PASSWORD`). RabbitMQ still uses the broker administrator account locally until per-service users arrive (K-18).
+Keys: Core.Api `Postgres:Password` (= `POSTGRES_CORE_PASSWORD`), `RabbitMq:Password`; Search.Api `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`), `Redis:Password`; Core tools `Postgres:Password` (= `POSTGRES_MIGRATOR_PASSWORD`); Search.Indexer (own store) `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`) and `RabbitMq:Password`. RabbitMQ still uses the broker administrator account locally until per-service users arrive (K-18).
 
 If `/health/ready` reports authentication failures although the secrets match `.env`, the containers were created with older `.env` values: database users keep the passwords from the first start.
 
@@ -46,6 +46,12 @@ Before the first run, create the schema and load the synthetic master data (`dat
 ```powershell
 dotnet run --project src/Services/Core/ShweEain.Core.Tools -- migrate
 dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v1.json
+```
+
+`migrate` also creates the `search` schema (Phase 07). To feed the search read model, run Core.Api (its outbox relay publishes listing events to RabbitMQ) and the indexer:
+
+```powershell
+dotnet run --project src/Services/Search/ShweEain.Search.Indexer
 ```
 
 Then run the gateway (port 5110; 5100 is often taken by other local projects), Core.Api (5101) and Search.Api (5102) with `dotnet run` and check `http://localhost:5101/health/ready` and `http://localhost:5102/health/ready`. To send telemetry, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:54317`.

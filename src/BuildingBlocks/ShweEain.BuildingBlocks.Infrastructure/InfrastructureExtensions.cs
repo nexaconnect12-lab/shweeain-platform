@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using ShweEain.BuildingBlocks.Infrastructure.Messaging;
 using ShweEain.BuildingBlocks.Hosting;
 
 namespace ShweEain.BuildingBlocks.Infrastructure;
@@ -32,6 +34,7 @@ public static class InfrastructureExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
         builder.Services.AddHealthChecks().AddCheck<RabbitMqHealthCheck>("rabbitmq", tags: [HealthCheckTags.Ready]);
+        builder.Services.TryAddSingleton<IRabbitMqConnection, RabbitMqConnection>();
         return builder;
     }
 

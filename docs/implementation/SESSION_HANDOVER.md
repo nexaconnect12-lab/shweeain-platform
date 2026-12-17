@@ -1,5 +1,19 @@
 # Session Handover
 
+## Session 2026-12-17 (10) — Phase 07 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 06; Phase 07 (Core Search Engine) with the owner's scope decisions (full sync path now; non-location filters now; any-room matching; query-time score). New projects Search.Application, Search.Infrastructure, Search.Indexer and Search.Tests; Core outbox relay; shared RabbitMQ connection; search schema and migrations; search and count endpoints on Search.Api. Code, security and search reviews run and their findings fixed or tracked (docs/reviews/PHASE_07_REVIEW.md).
+
+**Tests:** build 0 warnings (-p:CI=true), 341/341 tests (95 integration on fresh PostGIS and RabbitMQ containers; Testcontainers.RabbitMq added with owner approval), migrations in sync, repo checks pass. CI not run (K-08).
+
+**Not done:** running the relay and indexer against the local stack. Search.Indexer now has its own user-secrets store: the owner runs `pwsh ./scripts/check-user-secrets.ps1 -Fix` once, then `Core.Tools migrate` (now includes the search schema), Core.Api and Search.Indexer (infrastructure/docker/README.md).
+
+**Open decisions:** K-35 (read-only role for Search.Api), K-36 (GET form of the search API), stale-freshness cap semantics (SEARCH_RANKING as built); still open from before: K-33, K-32 area link.
+
+**Lessons:** RabbitMQ.Client 7 has no `IAutorecoveringConnection`; use `CloseReason.Initiator`. A passive declare of a missing queue closes its channel: probe with a throwaway channel. Two hosts with a `Program` class in one test project need an `extern alias`. Npgsql's `Down` for a removed extension drops it: keep shared extensions out of rollback.
+
+**Next session should:** wait for the owner's Phase 07 approval; then Phase 08 (Advanced MRT and Geospatial Search), starting with the postal → area link (K-32).
+
 ## Session 2026-12-17 (9) — Phase 06 delivered locally (Claude Code, Windows)
 
 **Done:** Phase 06 (Property, Room and Listing domain) with the owner's scope decisions (Reference module for rules and amenities; read-only API). New modules Reference and Listing (Domain/Application/Infrastructure) hosted by Core.Api; schemas eference and listing through EF migrations; GET /listings/v1/listings/{id}; Core.Tools import-reference and seed-listings; reference seed v1 (rules pending legal review). Code, security and search reviews done and fixed (docs/reviews/PHASE_06_REVIEW.md).

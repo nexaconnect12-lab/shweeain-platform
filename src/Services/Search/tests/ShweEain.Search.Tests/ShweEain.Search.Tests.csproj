@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unit tests of the Search application layer: filter validation, cursors, the search service and the indexer's
+       projection of listing events, and the indexer's failure rules (no database, no broker). -->
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ShweEain.Search.Application\ShweEain.Search.Application.csproj" />
+    <ProjectReference Include="..\..\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

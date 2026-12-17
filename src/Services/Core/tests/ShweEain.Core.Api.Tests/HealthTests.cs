@@ -51,6 +51,7 @@ public sealed class HealthTests : IClassFixture<HealthTests.UnreachableDependenc
             builder.UseSetting("RabbitMq:VirtualHost", "shweeain");
             builder.UseSetting("RabbitMq:Username", "test");
             builder.UseSetting("RabbitMq:Password", "test-only");
+            builder.UseSetting("ListingOutbox:Enabled", "false");
             builder.UseSetting("RabbitMq:ConnectTimeoutSeconds", "2");
         }
     }

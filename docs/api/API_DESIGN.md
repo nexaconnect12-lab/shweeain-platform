@@ -87,3 +87,14 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 The public listing response never contains: unit number (unless opted in), exact coordinates (block-level only), email, phone, or Keycloak IDs. Contact channels are revealed by a separate, authenticated, rate-limited call (`POST …/listings/{id}/contact-reveal`) that is logged — this limits scraping (THREAT_MODEL T-05).
 
 Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs). The projection has no advertiser ID, review flags or removal reason; the location is the block/building point (`precision: "building"`) with block, street, building and postal code; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
+
+## 8. Search API as built (Phase 07)
+
+| Endpoint | Body / query | Responses |
+|---|---|---|
+| `POST /search/v1/listings` | Body: `SearchFilter` v1 (`SEARCH_FILTER_SPECIFICATION.md` §2), `application/json`, max 16 KiB. Query: `pageSize` (1–50, default 20), `cursor` (opaque, from `nextCursor`) | 200 `{ items, nextCursor, sort, asOf, suggestions: [] }`; 400 `search.invalid_filter` with `errors` per field (unknown fields, wrong types, values outside the enumerations, rules of §4); 400 `search.invalid_cursor` (tampered, or issued for another filter or sort); 409 `search.stale_cursor` (older than `Search:CursorMaxAgeMinutes`); 413 `search.filter_too_large`; 415 `search.json_required` |
+| `POST /search/v1/listings/count` | Body: `SearchFilter` v1 | 200 `{ count }`; same 400/413/415 |
+
+- Anonymous. Result items carry no advertiser ID, address, postal code or coordinates (map and "near MRT" fields come with Phase 08, subject to K-33). Money is the string form of §3; `score` (4 decimals, as a string) is present only for `best_match`.
+- Location inputs (`location.*`), `sort = nearest_mrt` and `excludeViewed = true` are rejected with a field error until Phases 08 and 11 implement them; nothing is silently ignored.
+- Deviation from §1 and the Search row of §6: the filter travels in a `POST` body to `/search/v1/listings` (not `GET` with a query string or `POST …:query`), so a saved search and a request use the same JSON. The `GET` query-string form for shareable links is tracked in K-36.

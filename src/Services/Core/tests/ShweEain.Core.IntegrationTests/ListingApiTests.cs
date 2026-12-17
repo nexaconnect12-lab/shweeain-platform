@@ -95,6 +95,7 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
                 ["RabbitMq:VirtualHost"] = "/",
                 ["RabbitMq:Username"] = "unused",
                 ["RabbitMq:Password"] = "unused",
+                ["ListingOutbox:Enabled"] = "false",
             }));
             builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now)));
         }

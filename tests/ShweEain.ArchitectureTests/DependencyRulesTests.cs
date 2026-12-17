@@ -8,6 +8,7 @@ namespace ShweEain.ArchitectureTests;
 /// Phase 03 covers the hosts and building blocks; Phase 05 adds the first module (Location): the domain has no
 /// framework or persistence dependencies and the application layer does not know the infrastructure. Phase 06 adds
 /// Reference and Listing: modules meet only through each other's application layer (BOUNDED_CONTEXTS.md §4).
+/// Phase 07 adds the Search application, infrastructure and indexer: Search and Core meet only through events.
 /// </summary>
 public sealed class DependencyRulesTests
 {
@@ -16,6 +17,9 @@ public sealed class DependencyRulesTests
     private static readonly Assembly Gateway = Assembly.Load("ShweEain.Gateway");
     private static readonly Assembly CoreApi = Assembly.Load("ShweEain.Core.Api");
     private static readonly Assembly SearchApi = Assembly.Load("ShweEain.Search.Api");
+    private static readonly Assembly SearchIndexer = Assembly.Load("ShweEain.Search.Indexer");
+    private static readonly Assembly SearchApplication = typeof(ShweEain.Search.Application.SearchService).Assembly;
+    private static readonly Assembly SearchInfrastructure = typeof(ShweEain.Search.Infrastructure.SearchModule).Assembly;
 
     private static readonly Assembly LocationDomain = typeof(ShweEain.Location.Domain.TransitStation).Assembly;
     private static readonly Assembly LocationApplication = typeof(ShweEain.Location.Application.LocationService).Assembly;
@@ -78,7 +82,15 @@ public sealed class DependencyRulesTests
     public void Search_does_not_use_the_location_module_directly()
     {
         // Search gets stations through its read model and events, never through the Location module (ADR-0002).
-        AssertNoDependency(Types.InAssembly(SearchApi), ["ShweEain.Location", "ShweEain.Reference", "ShweEain.Listing"]);
+        AssertNoDependency(Types.InAssemblies([SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]), ["ShweEain.Location", "ShweEain.Reference", "ShweEain.Listing", "ShweEain.Core"]);
+        AssertNoDependency(Types.InAssemblies([ListingDomain, ListingApplication, ListingInfrastructure, LocationInfrastructure, ReferenceInfrastructure]), ["ShweEain.Search"]);
+    }
+
+    [Fact]
+    public void Search_application_knows_no_infrastructure()
+    {
+        AssertNoDependency(Types.InAssembly(SearchApplication),
+            [.. DataClients, .. Frameworks, "ShweEain.Search.Infrastructure", "ShweEain.BuildingBlocks"]);
     }
 
     [Fact]
@@ -112,7 +124,8 @@ public sealed class DependencyRulesTests
     {
         // Top-level-statement Program classes and compiler-generated types have no namespace and are excluded.
         var offenders = new[] { Hosting, Infrastructure, Gateway, CoreApi, SearchApi, LocationDomain, LocationApplication, LocationInfrastructure,
-                ReferenceDomain, ReferenceApplication, ReferenceInfrastructure, ListingDomain, ListingApplication, ListingInfrastructure }
+                ReferenceDomain, ReferenceApplication, ReferenceInfrastructure, ListingDomain, ListingApplication, ListingInfrastructure,
+                SearchIndexer, SearchApplication, SearchInfrastructure }
             .SelectMany(a => a.GetTypes())
             .Where(t => t.Namespace is not null && !t.Namespace.StartsWith("ShweEain", StringComparison.Ordinal))
             .Where(t => !t.Name.StartsWith('<') && !t.Namespace!.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal)

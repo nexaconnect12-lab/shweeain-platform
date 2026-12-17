@@ -9,15 +9,15 @@ Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft ex
 | FR-SRCH-02 | Multi-MRT selection | 08 | MRT_SEARCH_DESIGN §1, §5, §6 | Scenarios 2, 3, 4 | Designed |
 | FR-SRCH-03 | MRT distance options | 08 | SEARCH_FILTER_SPECIFICATION §3.1; MRT_SEARCH_DESIGN §2 | Scenario 22 | Designed |
 | FR-SRCH-04 | OR, dedup, nearest station | 08 | MRT_SEARCH_DESIGN §3, §4, §7 | Scenarios 4, 5 | Designed |
-| FR-SRCH-05 | Price and financial filters | 07 | SEARCH_FILTER_SPECIFICATION §3.2 | Scenarios 1, 10, 20 | Designed |
-| FR-SRCH-06 | Room type filters | 07 | SEARCH_FILTER_SPECIFICATION §3.3 | Scenario 8 | Designed |
-| FR-SRCH-07 | Occupancy filters | 07 | SEARCH_FILTER_SPECIFICATION §3.4 | Scenarios 6, 7 | Designed |
-| FR-SRCH-08 | Cooking and house rules | 07 | SEARCH_FILTER_SPECIFICATION §3.5 | Scenarios 9, 13 | Designed |
-| FR-SRCH-09 | Availability | 07 | SEARCH_FILTER_SPECIFICATION §3.6 | Scenario 11 | Designed (open Q-1) |
-| FR-SRCH-10 | Amenities (AND) | 07 | SEARCH_FILTER_SPECIFICATION §3.7 | Scenario 12 | Designed |
-| FR-SRCH-11 | Advertiser filters | 07, 12 | SEARCH_FILTER_SPECIFICATION §3.8 | TBD | Designed |
-| FR-SRCH-12 | Sorting | 09 | SEARCH_FILTER_SPECIFICATION §5; SEARCH_RANKING | Scenario 21 | Designed |
-| FR-SRCH-13 | Count, state, pagination | 09–10 | SEARCH_FILTER_SPECIFICATION §6 | Scenario 21 | Designed |
+| FR-SRCH-05 | Price and financial filters | 07 | SEARCH_FILTER_SPECIFICATION §3.2, §6.1 | Scenarios 1, 10, 20; SearchReadModelTests (filters, boundaries) | Implemented (Phase 07, awaiting approval) |
+| FR-SRCH-06 | Room type filters | 07 | SEARCH_FILTER_SPECIFICATION §3.3, §6.1 (any room) | Scenario 8; SearchReadModelTests | Implemented (Phase 07, awaiting approval) |
+| FR-SRCH-07 | Occupancy filters | 07 | SEARCH_FILTER_SPECIFICATION §3.4 | Scenarios 6, 7; SearchReadModelTests | Implemented (Phase 07, awaiting approval) |
+| FR-SRCH-08 | Cooking and house rules | 07 | SEARCH_FILTER_SPECIFICATION §3.5 | Scenarios 9, 13; SearchReadModelTests | Implemented (Phase 07, awaiting approval) |
+| FR-SRCH-09 | Availability | 07 | SEARCH_FILTER_SPECIFICATION §3.6, §6.1 | Scenario 11; SearchReadModelTests | Implemented (Phase 07, awaiting approval; open Q-1) |
+| FR-SRCH-10 | Amenities (AND) | 07 | SEARCH_FILTER_SPECIFICATION §3.7 | Scenario 12; SearchReadModelTests | Implemented (Phase 07, awaiting approval; K-38) |
+| FR-SRCH-11 | Advertiser filters | 07, 12 | SEARCH_FILTER_SPECIFICATION §3.8 | SearchReadModelTests (filters work; data from Profile in Phase 12, K-38) | Partly implemented (Phase 07) |
+| FR-SRCH-12 | Sorting | 07–09 | SEARCH_FILTER_SPECIFICATION §5; SEARCH_RANKING §4 as built | Scenario 21; pagination theory for 9 sorts; unknown-last and best-match tests | Implemented except `nearest_mrt` (Phase 08); ranking evaluation Phase 09 |
+| FR-SRCH-13 | Count, state, pagination | 07–10 | SEARCH_FILTER_SPECIFICATION §6; API_DESIGN §8 | Scenario 21; keyset pages never skip or repeat; count equals search | Implemented in API (Phase 07); client state Phase 10 |
 | FR-SRCH-14 | List and map | 08, 10 | SEARCH_FILTER_SPECIFICATION §3.1 (viewport) | Scenario 23 | Designed |
 | FR-SRCH-15 | No silent relaxation | 10 | SEARCH_FILTER_SPECIFICATION §1 G-7, §7 | TBD | Designed |
 | FR-SRCH-16 | Recent, popular, share | 10, 17 | — | TBD | Proposed |

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Npgsql;
+using RabbitMQ.Client;
 
 namespace ShweEain.BuildingBlocks.Infrastructure;
 
@@ -55,6 +56,19 @@ public sealed class RabbitMqOptions
     [Required] public string Username { get; set; } = string.Empty;
     [Required] public string Password { get; set; } = string.Empty;
     [Range(1, 60)] public int ConnectTimeoutSeconds { get; set; } = 5;
+
+    public ConnectionFactory CreateConnectionFactory(string clientName, bool recover) => new()
+    {
+        HostName = Host,
+        Port = Port,
+        VirtualHost = VirtualHost,
+        UserName = Username,
+        Password = Password,
+        ClientProvidedName = clientName,
+        RequestedConnectionTimeout = TimeSpan.FromSeconds(ConnectTimeoutSeconds),
+        AutomaticRecoveryEnabled = recover,
+        TopologyRecoveryEnabled = recover,
+    };
 }
 
 public sealed class RedisOptions

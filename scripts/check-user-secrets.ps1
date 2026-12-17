@@ -17,6 +17,9 @@ $expected = @(
     @{ Project = 'src/Services/Core/ShweEain.Core.Api';     Key = 'RabbitMq:Password'; EnvName = 'RABBITMQ_PASSWORD' }
     @{ Project = 'src/Services/Search/ShweEain.Search.Api'; Key = 'Postgres:Password'; EnvName = 'POSTGRES_SEARCH_PASSWORD' }
     @{ Project = 'src/Services/Search/ShweEain.Search.Api'; Key = 'Redis:Password';    EnvName = 'REDIS_PASSWORD' }
+    # Search.Indexer has its own user-secrets store, so Search.Api never holds the broker password.
+    @{ Project = 'src/Services/Search/ShweEain.Search.Indexer'; Key = 'Postgres:Password'; EnvName = 'POSTGRES_SEARCH_PASSWORD' }
+    @{ Project = 'src/Services/Search/ShweEain.Search.Indexer'; Key = 'RabbitMq:Password'; EnvName = 'RABBITMQ_PASSWORD' }
     @{ Project = 'src/Services/Core/ShweEain.Core.Tools';   Key = 'Postgres:Password'; EnvName = 'POSTGRES_MIGRATOR_PASSWORD' }
 )
 
