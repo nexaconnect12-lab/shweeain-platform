@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-17 · Phase 07 Core Search Engine (awaiting owner approval)
+## [Unreleased] — 2026-12-17 · Phase 07 Core Search Engine (approved by owner 2026-12-17)
 ### Added
 - Core outbox relay publishing `listing.outbox` to the `listing.events` exchange with publisher confirms (at least once, backoff when the broker is down)
 - Search.Indexer service: snapshot and visibility queues, retry queues and dead-letter queues, version-checked upserts and deletes, strict snapshot contract

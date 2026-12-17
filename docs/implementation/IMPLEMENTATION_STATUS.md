@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-12-17** · Current phase: **07 Core Search Engine — delivered locally, awaiting owner approval** (04 Mobile Design System blocked by K-01) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-17** · Current phase: **none in progress** (next: 08 Advanced MRT and Geospatial Search; 04 Mobile Design System blocked by K-01) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
 
 ## Phase 07 checklist
 
@@ -23,7 +23,7 @@ query time against the cursor's `asOf`.
 | 10 | Architecture rules: Search never references Core, Listing, Location or Reference; those never reference Search; Search.Application knows no infrastructure | Done | 13 architecture tests |
 | 11 | Code, security and search reviews | Done | docs/reviews/PHASE_07_REVIEW.md: no critical; 1 high and the medium code findings fixed; rest tracked (K-35…K-40, T-26…T-30) |
 | 12 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **341/341 tests** (95 integration on PostGIS + RabbitMQ containers); migrations in sync; repository checks pass. CI not run (K-08). Not run against the local stack (owner runs `check-user-secrets.ps1 -Fix` first). No performance claim (K-39) |
-| 13 | Owner approval of Phase 07 | Pending | Open decisions: Search.Api read-only role (K-35), GET form (K-36), stale-freshness cap semantics |
+| 13 | Owner approval of Phase 07 | Done | Approved in chat 2026-12-17 (commit `e98840e`). Still open: Search.Api read-only role (K-35), GET form (K-36), stale-freshness cap semantics |
 
 ## Phase 06 checklist
 

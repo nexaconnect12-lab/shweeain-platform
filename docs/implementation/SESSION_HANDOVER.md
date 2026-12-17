@@ -12,7 +12,9 @@
 
 **Lessons:** RabbitMQ.Client 7 has no `IAutorecoveringConnection`; use `CloseReason.Initiator`. A passive declare of a missing queue closes its channel: probe with a throwaway channel. Two hosts with a `Program` class in one test project need an `extern alias`. Npgsql's `Down` for a removed extension drops it: keep shared extensions out of rollback.
 
-**Next session should:** wait for the owner's Phase 07 approval; then Phase 08 (Advanced MRT and Geospatial Search), starting with the postal → area link (K-32).
+**Approved:** the owner approved Phase 07 on 2026-12-17 (commit `e98840e`).
+
+**Next session should:** start Phase 08 (Advanced MRT and Geospatial Search) when the owner says so, starting with the postal → area link (K-32); optionally run the relay and indexer against the local stack first (owner runs `check-user-secrets.ps1 -Fix`).
 
 ## Session 2026-12-17 (9) — Phase 06 delivered locally (Claude Code, Windows)
 
