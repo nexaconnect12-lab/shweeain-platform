@@ -9,7 +9,7 @@ Phases follow master instructions section 33. Each phase needs owner approval to
 | 02 | Repository and Claude Code Foundation | Git init, branch, `.claude/agents`, conventions, scripts, CI skeleton | 01 | **Approved 2026-12-16** |
 | 03 | Infrastructure Foundation | Docker Compose: Postgres+PostGIS, Redis, RabbitMQ, Keycloak, MinIO, YARP, health, OTel | 02 | **Approved 2026-12-17** |
 | 04 | Mobile Design System | Flutter app shell, tokens, typography (Myanmar), components, l10n, themes, tab bar | 02 | Not started |
-| 05 | Country, Location and MRT Master Data | Country, currency, location, postal lookup, MRT/LRT import, interchanges | 03 | Delivered locally 2026-12-17, awaiting owner approval |
+| 05 | Country, Location and MRT Master Data | Country, currency, location, postal lookup, MRT/LRT import, interchanges | 03 | Approved by owner 2026-12-17 |
 | 06 | Property, Room and Listing Domain | Aggregates, invariants, occupancy and pricing, lifecycle, synthetic data | 05 | Not started |
 | 07 | Core Search Engine | Read model, search API, filters, pagination, tests | 06 | Not started |
 | 08 | Advanced MRT and Geospatial Search | Multi-MRT, radius, nearest station, dedup, map viewport | 07 | Not started |

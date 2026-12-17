@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-17 · Phase 05 Country, Location and MRT master data (awaiting owner approval)
+## [Unreleased] — 2026-12-17 · Phase 05 Country, Location and MRT master data (approved by owner 2026-12-17)
 ### Added
 - Location module (Domain, Application, Infrastructure) hosted by Core.Api: countries with currency, time zone, languages and postal-code format as data; areas; MRT/LRT lines; physical stations with line codes (interchanges), opening and closing dates; postal lookup
 - PostgreSQL schema `location` through EF Core migrations (PostGIS points with GiST indexes, CHECK constraints, deferrable per-line uniqueness)

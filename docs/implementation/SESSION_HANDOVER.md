@@ -10,7 +10,9 @@
 
 **Lessons:** EF commands must never reach another project's database: the design-time factory uses port 1 on purpose. In scripts, `[IO.File]` uses the process directory, not `Set-Location`.
 
-**Next session should:** get owner approval of Phase 05, then Phase 06 (Property, Room and Listing domain). Open: K-24…K-28, D-08 (data licence), D-20 (Myanmar names review), D-04, D-21, K-22.
+**Approved:** the owner approved Phase 05 on 2026-12-17 (commit `de1f43c`).
+
+**Next session should:** start Phase 06 (Property, Room and Listing domain) when the owner says so. Optionally load the synthetic data into the local stack first (owner runs `check-user-secrets.ps1 -Fix`). Open: K-24…K-28, D-08 (data licence), D-20 (Myanmar names review), D-04, D-21, K-22.
 
 ## Session 2026-12-17 (7) — Phase 03 smoke test (Claude Code, Windows)
 

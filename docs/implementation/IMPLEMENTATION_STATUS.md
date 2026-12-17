@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-12-17** · Current phase: **05 Country, Location and MRT Master Data — delivered locally, awaiting owner approval** (04 Mobile Design System still blocked by K-01) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-17** · Current phase: **none in progress** (next: 06 Property, Room and Listing Domain; 04 Mobile Design System blocked by K-01) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
 
 ## Phase 05 checklist
 
@@ -16,7 +16,7 @@ Last updated: **2026-12-17** · Current phase: **05 Country, Location and MRT Ma
 | 8 | Code and security review | Done | `docs/reviews/PHASE_05_REVIEW.md`: 0 critical; 1 high + 6 medium fixed; low items fixed or tracked (K-24…K-28) |
 | 9 | Tests and checks | Done | Build 0 warnings (`-p:CI=true`); **156/156 tests** (79 unit, 39 integration, 9 architecture, 29 other); repository checks pass. CI not run (K-08) |
 | 10 | Import into the running local stack | **Not done** | Needs the migrator password in Core.Tools user-secrets (`check-user-secrets.ps1 -Fix`, owner runs it). Same commands are covered by the integration tests on a fresh PostGIS container |
-| 11 | Owner approval of Phase 05 | Pending | |
+| 11 | Owner approval of Phase 05 | Done | Approved in chat 2026-12-17 |
 
 Not in this phase (by design): transit search endpoints and the station read model (Search, Phases 07–09);
 `location.transit_station_changed` event (K-24); admin editing of master data (Phase 20); real data (D-08).
