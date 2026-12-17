@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-12-17** · Current phase: **08 Advanced MRT and Geospatial Search — delivered locally, awaiting owner approval** (04 Mobile Design System blocked by K-01) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-17** · Current phase: **none in progress** (next: 09 Search Ranking and Performance; 04 Mobile Design System blocked by K-01) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
 
 ## Phase 08 checklist
 
@@ -20,7 +20,7 @@ postal addresses name their area in a new dataset version (K-32); postal points 
 | 8 | `GET /search/v1/transit/stations` and `/lines` | Done | Autocomplete integration and API tests; input validation unit test |
 | 9 | Code, security and search reviews | Done | docs/reviews/PHASE_08_REVIEW.md: no critical; 4 high and the medium findings fixed; rest tracked (K-41…K-43, T-31, K-25) |
 | 10 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **378/378 tests** (104 integration on PostGIS + RabbitMQ containers); migrations in sync; repository checks pass. CI not run (K-08). Not run against the local stack. No performance claim (K-39, K-43) |
-| 11 | Owner approval of Phase 08 | Pending | Open: approximate public point (K-33 with K-42) before real listings |
+| 11 | Owner approval of Phase 08 | Done | Approved in chat 2026-12-17 (commit `3dbdbde`). Still open: approximate public point (K-33 with K-42) before real listings |
 
 ## Phase 07 checklist
 

@@ -12,7 +12,9 @@
 
 **Lessons:** a context with a retrying execution strategy refuses user transactions: run outbox batches through `CreateExecutionStrategy().ExecuteAsync`. The configuration binder appends to array defaults: keep array options nullable with a code default. Unsorted expected lists of v7 GUIDs from one millisecond make flaky asserts. Exact distances and fine scores leak positions: round what the API returns.
 
-**Next session should:** get the owner's Phase 08 approval; then Phase 09 (ranking and performance: EXPLAIN/latency evidence for the location queries and autocomplete, reconciliation and rebuild, K-37, K-39, K-41, K-43).
+**Approved:** the owner approved Phase 08 on 2026-12-17 (commit `3dbdbde`).
+
+**Next session should:** start Phase 09 when the owner says so (ranking and performance: EXPLAIN/latency evidence for the location queries and autocomplete, reconciliation and rebuild, K-37, K-39, K-41, K-43).
 
 ## Session 2026-12-17 (10) — Phase 07 delivered locally (Claude Code, Windows)
 

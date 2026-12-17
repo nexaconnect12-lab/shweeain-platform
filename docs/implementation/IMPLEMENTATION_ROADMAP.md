@@ -12,7 +12,7 @@ Phases follow master instructions section 33. Each phase needs owner approval to
 | 05 | Country, Location and MRT Master Data | Country, currency, location, postal lookup, MRT/LRT import, interchanges | 03 | **Approved 2026-12-17** |
 | 06 | Property, Room and Listing Domain | Aggregates, invariants, occupancy and pricing, lifecycle, synthetic data | 05 | **Approved 2026-12-17** |
 | 07 | Core Search Engine | Read model, search API, filters, pagination, tests | 06 | **Approved 2026-12-17** |
-| 08 | Advanced MRT and Geospatial Search | Multi-MRT, radius, nearest station, dedup, map viewport | 07 | Delivered locally 2026-12-17, awaiting owner approval |
+| 08 | Advanced MRT and Geospatial Search | Multi-MRT, radius, nearest station, dedup, map viewport | 07 | **Approved 2026-12-17** |
 | 09 | Search Ranking and Performance | Ranking, sorting, count, autocomplete, cache, sync, reconciliation, load test | 08 | Not started |
 | 10 | Tenant Mobile Search Experience | Explore, MRT picker, filters, results, map, detail | 04, 09 | Not started |
 | 11 | Authentication and User Profiles | Keycloak integration, profiles, settings | 03 | Not started |

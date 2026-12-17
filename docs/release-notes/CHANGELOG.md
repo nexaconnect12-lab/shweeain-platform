@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-17 · Phase 08 Advanced MRT and Geospatial Search (awaiting owner approval)
+## [Unreleased] — 2026-12-17 · Phase 08 Advanced MRT and Geospatial Search (approved by owner 2026-12-17)
 ### Added
 - Location outbox (`location.outbox`) and events `location.area_changed`, `transit_line_changed`, `transit_station_changed`, `postal_address_changed` written by each import; `Core.Tools publish-location` for a full refill
 - Postal addresses name their area: dataset `synthetic-location-v2.json` (`areaKey`), `postal_lookup.area_id` (closes K-32)
