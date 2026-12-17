@@ -1,0 +1,156 @@
+using System.Security.Cryptography;
+using DotNet.Testcontainers.Configurations;
+using Microsoft.EntityFrameworkCore;
+
+using Npgsql;
+using ShweEain.Location.Application;
+using ShweEain.Location.Infrastructure;
+using ShweEain.Location.Infrastructure.Persistence;
+using Testcontainers.PostgreSql;
+
+namespace ShweEain.Core.IntegrationTests;
+
+/// <summary>
+/// One PostGIS container per test run, initialised by <c>infrastructure/database/init/01-init.sh</c> (the same roles,
+/// schemas and grants as the local stack). Migrations run as the migrator role acting as <c>shweeain_owner</c>; the
+/// synthetic dataset is then imported once. Passwords are random per run and never written anywhere.
+/// </summary>
+public sealed class DatabaseFixture : IAsyncLifetime
+{
+    // Same image and digest as infrastructure/docker/docker-compose.yml (PostgreSQL 17.5, PostGIS 3.5.2).
+    public const string Image = "postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6";
+
+    /// <summary>Fixed "today" (Singapore): the synthetic station opening in 2030 stays a future station.</summary>
+    public static readonly DateTimeOffset Now = new(2026, 12, 17, 2, 0, 0, TimeSpan.Zero);
+
+    private readonly Dictionary<string, string> _passwords = new()
+    {
+        ["admin"] = NewPassword(),
+        ["shweeain_migrator"] = NewPassword(),
+        ["shweeain_core"] = NewPassword(),
+        ["shweeain_search"] = NewPassword(),
+        ["keycloak"] = NewPassword(),
+    };
+
+    private PostgreSqlContainer? _container;
+
+    static DatabaseFixture()
+    {
+        // Ryuk (Testcontainers' cleanup sidecar) would need another image download; DisposeAsync removes the container.
+        TestcontainersSettings.ResourceReaperEnabled = false;
+    }
+
+    public ImportResult InitialImport { get; private set; } = null!;
+
+    public static string RepositoryRoot { get; } = FindRepositoryRoot();
+
+    public static string DatasetPath => Path.Combine(RepositoryRoot, "data", "seed", "location", "synthetic-location-v1.json");
+
+    public string Host => _container!.Hostname;
+
+    public int Port => _container!.GetMappedPublicPort(PostgreSqlBuilder.PostgreSqlPort);
+
+    public string PasswordOf(string role) => _passwords[role];
+
+    public string ConnectionString(string role, string? sessionRole = null)
+    {
+        var builder = new NpgsqlConnectionStringBuilder
+        {
+            Host = Host,
+            Port = Port,
+            Database = "shweeain",
+            Username = role == "admin" ? "shweeain_admin" : role,
+            Password = _passwords[role],
+            Pooling = false,
+        };
+        if (sessionRole is not null)
+        {
+            builder.Options = $"-c role={sessionRole}";
+        }
+
+        return builder.ConnectionString;
+    }
+
+    /// <summary>A context connected as the migrator (owner role), as Core tools use it.</summary>
+    public LocationDbContext CreateOwnerContext()
+    {
+        var options = new DbContextOptionsBuilder<LocationDbContext>();
+        LocationModule.Configure(options, ConnectionString("shweeain_migrator", "shweeain_owner"));
+        return new LocationDbContext(options.Options);
+    }
+
+    public async Task<ImportResult> ImportAsync(LocationDataset dataset, string checksum)
+    {
+        await using var db = CreateOwnerContext();
+        var importer = new LocationDatasetImporter(db, new FixedClock(Now));
+        return await importer.ImportAsync(dataset, checksum, CancellationToken.None);
+    }
+
+    public async Task<T> ScalarAsync<T>(string role, string sql)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString(role));
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        return (T)(await command.ExecuteScalarAsync())!;
+    }
+
+    public async Task InitializeAsync()
+    {
+        _container = new PostgreSqlBuilder(Image)
+            .WithDatabase("shweeain")
+            .WithUsername("shweeain_admin")
+            .WithPassword(_passwords["admin"])
+            .WithEnvironment("SHWEEAIN_MIGRATOR_PASSWORD", _passwords["shweeain_migrator"])
+            .WithEnvironment("SHWEEAIN_CORE_PASSWORD", _passwords["shweeain_core"])
+            .WithEnvironment("SHWEEAIN_SEARCH_PASSWORD", _passwords["shweeain_search"])
+            .WithEnvironment("KEYCLOAK_DB_PASSWORD", _passwords["keycloak"])
+            // Mode 0755 so the entrypoint executes the script (as on Linux checkouts) rather than sourcing it.
+            .WithResourceMapping(
+                File.ReadAllBytes(Path.Combine(RepositoryRoot, "infrastructure", "database", "init", "01-init.sh")),
+                DotNet.Testcontainers.Builders.FilePath.Of("/docker-entrypoint-initdb.d/01-init.sh"),
+                fileMode: UnixFileModes.UserRead | UnixFileModes.UserWrite | UnixFileModes.UserExecute | UnixFileModes.GroupRead | UnixFileModes.GroupExecute | UnixFileModes.OtherRead | UnixFileModes.OtherExecute)
+            .Build();
+
+        await _container.StartAsync();
+
+        await using (var db = CreateOwnerContext())
+        {
+            await db.Database.MigrateAsync();
+        }
+
+        var (dataset, checksum) = await LocationDatasetFile.ReadAsync(DatasetPath, CancellationToken.None);
+        InitialImport = await ImportAsync(dataset, checksum);
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_container is not null)
+        {
+            await _container.DisposeAsync();
+        }
+    }
+
+    private static string NewPassword() => "test-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "CLAUDE.md")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("Repository root (CLAUDE.md) not found.");
+    }
+}
+
+[CollectionDefinition(Name)]
+public sealed class DatabaseTestGroup : ICollectionFixture<DatabaseFixture>
+{
+    public const string Name = "database";
+}
+
+public sealed class FixedClock(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}

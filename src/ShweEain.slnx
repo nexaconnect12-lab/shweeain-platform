@@ -15,9 +15,17 @@
   <Folder Name="/Services/" />
   <Folder Name="/Services/Core/">
     <Project Path="Services/Core/ShweEain.Core.Api/ShweEain.Core.Api.csproj" />
+    <Project Path="Services/Core/ShweEain.Core.Tools/ShweEain.Core.Tools.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/Modules/Location/">
+    <Project Path="Services/Core/Modules/Location/ShweEain.Location.Application/ShweEain.Location.Application.csproj" />
+    <Project Path="Services/Core/Modules/Location/ShweEain.Location.Domain/ShweEain.Location.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Location/ShweEain.Location.Infrastructure/ShweEain.Location.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Services/Core/tests/">
     <Project Path="Services/Core/tests/ShweEain.Core.Api.Tests/ShweEain.Core.Api.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Core.IntegrationTests/ShweEain.Core.IntegrationTests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Location.Tests/ShweEain.Location.Tests.csproj" />
   </Folder>
   <Folder Name="/Services/Search/">
     <Project Path="Services/Search/ShweEain.Search.Api/ShweEain.Search.Api.csproj" />

@@ -1,0 +1,91 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using ShweEain.Location.Application;
+
+namespace ShweEain.Core.Api.Location;
+
+/// <summary>
+/// Public, anonymous Location endpoints (API_DESIGN.md §6): <c>GET /location/v1/countries/{code}</c> and
+/// <c>GET /location/v1/postal-codes/{code}</c>. Errors are Problem Details with a stable <c>code</c>; the service defaults
+/// derive the <c>type</c> URI from it and <c>Problems:TypeBaseUri</c>.
+/// </summary>
+internal static class LocationEndpoints
+{
+    public static IEndpointRouteBuilder MapLocationEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/location/v1").WithTags("Location");
+        group.MapGet("/countries/{code}", GetCountryAsync).WithName("GetCountry");
+        group.MapGet("/postal-codes/{code}", LookupPostalCodeAsync).WithName("LookupPostalCode");
+        return app;
+    }
+
+    private static async Task<Results<Ok<CountryResponse>, ProblemHttpResult>> GetCountryAsync(
+        string code, LocationService location, CancellationToken cancellationToken)
+    {
+        var country = await location.GetCountryAsync(code, cancellationToken).ConfigureAwait(false);
+        return country is null
+            ? Problem(StatusCodes.Status404NotFound, "location.country_not_found", "Country not found.")
+            : TypedResults.Ok(CountryResponse.From(country));
+    }
+
+    private static async Task<Results<Ok<PostalAddressResponse>, ProblemHttpResult>> LookupPostalCodeAsync(
+        string code, string? country, LocationService location, CancellationToken cancellationToken)
+    {
+        var result = await location.LookupPostalCodeAsync(country, code, cancellationToken).ConfigureAwait(false);
+        return result.Outcome switch
+        {
+            PostalLookupOutcome.Found => TypedResults.Ok(PostalAddressResponse.From(result.Address!)),
+            PostalLookupOutcome.InvalidFormat => Problem(StatusCodes.Status400BadRequest, "location.postal_code_invalid", "The postal code format is not valid for this country."),
+            PostalLookupOutcome.CountryNotFound => Problem(StatusCodes.Status404NotFound, "location.country_not_found", "Country not found."),
+            _ => Problem(StatusCodes.Status404NotFound, "location.postal_code_not_found", "Postal code not found."),
+        };
+    }
+
+    private static ProblemHttpResult Problem(int status, string code, string title) =>
+        TypedResults.Problem(
+            statusCode: status,
+            title: title,
+            extensions: new Dictionary<string, object?> { ["code"] = code });
+}
+
+internal sealed record NameResponse(string En, string? My)
+{
+    public static NameResponse From(NameDto name) => new(name.En, name.My);
+}
+
+internal sealed record CountryResponse(
+    string Code,
+    NameResponse Name,
+    string Currency,
+    string TimeZone,
+    IReadOnlyList<string> DefaultLanguages,
+    string PostalCodePattern,
+    string? AddressFormat)
+{
+    public static CountryResponse From(CountryDto c) =>
+        new(c.Code, NameResponse.From(c.Name), c.CurrencyCode, c.TimeZoneId, c.DefaultLanguages, c.PostalCodePattern, c.AddressFormat);
+}
+
+internal sealed record PointResponse(double Latitude, double Longitude);
+
+internal sealed record StationLineResponse(string LineCode, string StationCode, string Colour);
+
+/// <summary><c>distanceKind</c> is always <c>straight_line</c> in the MVP (FR-SRCH-03: label distances as such).</summary>
+internal sealed record NearbyStationResponse(int StationId, NameResponse Name, IReadOnlyList<StationLineResponse> Lines, int DistanceM, string DistanceKind);
+
+internal sealed record PostalAddressResponse(
+    string CountryCode,
+    string PostalCode,
+    string? Block,
+    string Street,
+    string? Building,
+    PointResponse Location,
+    IReadOnlyList<NearbyStationResponse> NearbyStations)
+{
+    public static PostalAddressResponse From(PostalAddressDto a) => new(
+        a.CountryCode, a.PostalCode, a.Block, a.Street, a.Building,
+        new PointResponse(a.Location.Latitude, a.Location.Longitude),
+        [.. a.NearbyStations.Select(s => new NearbyStationResponse(
+            s.StationId, NameResponse.From(s.Name),
+            [.. s.Lines.Select(l => new StationLineResponse(l.LineCode, l.StationCode, l.Colour))],
+            s.DistanceMeters, "straight_line"))]);
+}

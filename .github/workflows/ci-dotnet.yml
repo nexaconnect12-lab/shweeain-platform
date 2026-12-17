@@ -3,9 +3,9 @@ name: ci-dotnet
 on:
   push:
     branches: [main, "feature/**", "fix/**"]
-    paths: ["src/**", "tests/**", "Directory.*.props", "global.json", ".github/workflows/ci-dotnet.yml"]
+    paths: ["src/**", "tests/**", "data/seed/**", "infrastructure/database/**", "Directory.*.props", "global.json", "dotnet-tools.json", ".github/workflows/ci-dotnet.yml"]
   pull_request:
-    paths: ["src/**", "tests/**", "Directory.*.props", "global.json", ".github/workflows/ci-dotnet.yml"]
+    paths: ["src/**", "tests/**", "data/seed/**", "infrastructure/database/**", "Directory.*.props", "global.json", "dotnet-tools.json", ".github/workflows/ci-dotnet.yml"]
   workflow_dispatch:
 
 permissions:

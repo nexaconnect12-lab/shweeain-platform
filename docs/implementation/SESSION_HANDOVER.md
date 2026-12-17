@@ -1,5 +1,17 @@
 # Session Handover
 
+## Session 2026-12-17 (8) — Phase 05 delivered locally (Claude Code, Windows)
+
+**Done:** Phase 05 (Country, Location and MRT master data), uncommitted until the Phase 05 commit on `feature/shweeain-foundation`. Location module (Domain/Application/Infrastructure) hosted by Core.Api; schema `location` via 2 EF Core migrations; `ShweEain.Core.Tools` (`migrate`, `import-location`); synthetic dataset in `data/seed/location`; endpoints `GET /location/v1/countries/{code}` and `/postal-codes/{code}`. Code and security reviews done (`docs/reviews/PHASE_05_REVIEW.md`); all critical/high/medium findings fixed except the postal rate limit (K-25, blocker before real data). Npgsql moved 11 → 10.0.4 for the EF provider.
+
+**Tests:** build 0 warnings (`-p:CI=true`), 156/156 tests, including 39 integration tests on a fresh `postgis/postgis` container initialised with `01-init.sh` (needs Docker; Ryuk disabled, K-27). Repo checks pass. CI not run (K-08).
+
+**Not done:** migrate/import against the running local stack. The owner needs to run `pwsh ./scripts/check-user-secrets.ps1 -Fix` once (adds the Core.Tools migrator password), then the two commands in `data/seed/location/README.md`. Search Architect review deferred to Phase 07 (only the nearby query is search-facing).
+
+**Lessons:** EF commands must never reach another project's database: the design-time factory uses port 1 on purpose. In scripts, `[IO.File]` uses the process directory, not `Set-Location`.
+
+**Next session should:** get owner approval of Phase 05, then Phase 06 (Property, Room and Listing domain). Open: K-24…K-28, D-08 (data licence), D-20 (Myanmar names review), D-04, D-21, K-22.
+
 ## Session 2026-12-17 (7) — Phase 03 smoke test (Claude Code, Windows)
 
 **Done:** With owner permission, pulled `postgis/postgis:17-3.5` (PostgreSQL 17.5, PostGIS 3.5.2) and pinned it by digest (`5b126cb`). The owner created `infrastructure/docker/.env` and set the service user-secrets. Smoke test passed: all containers healthy; init script created the extensions, schemas and least-privilege roles (grants checked in a rolled-back transaction); Keycloak realm imported; Core.Api and Search.Api `/health/ready` = 200; gateway forwards to both services and all three export traces and logs to the collector. Fixes found on the way: the `.env` reader in the helper scripts cut values at `#` (now `scripts/EnvFile.psm1`, Compose rules); added `scripts/check-user-secrets.ps1 -Fix`; gateway dev port moved 5100 → 5110 because another local project (Merchora) listens on 5100.

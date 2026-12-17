@@ -17,13 +17,13 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Engine: PostgreSQL (current
 | Soft delete | Only where retention rules need it (`deleted_at`); hard delete after the retention period by a job |
 | Cross-schema | **No foreign keys or joins across schemas.** IDs only |
 | Text | UTF-8; Myanmar text normalised to Unicode NFC before storage |
-| Roles (Phase 03) | Schemas and tables owned by `shweeain_owner` (NOLOGIN). Migrations run as `shweeain_migrator` (member of the owner). Each service host logs in with its own role (`shweeain_core`, `shweeain_search`, …) that has data access (SELECT/INSERT/UPDATE/DELETE) only on the schemas of the modules it hosts, through default privileges, and no DDL. Insert-only grants for `admin.audit_log` come with its migration. Created by `infrastructure/database/init/01-init.sh` |
+| Roles (Phase 03) | Schemas and tables owned by `shweeain_owner` (NOLOGIN). Migrations run as `shweeain_migrator` (member of the owner). Each service host logs in with its own role (`shweeain_core`, `shweeain_search`, …) that has data access (SELECT/INSERT/UPDATE/DELETE) only on the schemas of the modules it hosts, through default privileges, and no DDL. Insert-only grants for `admin.audit_log` come with its migration. Created by `infrastructure/database/init/01-init.sh`. **Phase 05:** `shweeain_core` is read-only on `location` (migration `LineConstraintsAndReadOnlyRuntime` revokes writes, including on `__ef_migrations_history` and `import_run`); write grants return per table with admin master-data editing (Phase 20) |
 
 ## 2. Schemas
 
 | Schema | Context | Main tables |
 |---|---|---|
-| `location` | Location & Transit | `country`, `area`, `transit_line`, `transit_station`, `transit_station_line`, `postal_lookup` |
+| `location` | Location & Transit | `country`, `area`, `transit_line`, `transit_station`, `transit_station_line`, `postal_lookup`, `import_run` (dataset version + SHA-256 per import). Station code and sequence are unique per line through DEFERRABLE constraints, so a dataset version can swap or shift them. Implemented in Phase 05 |
 | `reference` | Reference Data | `amenity`, `amenity_category`, `regulatory_rule`, `lifecycle_settings`, `feature_flag` |
 | `profile` | User Profile | `user_profile`, `advertiser_profile`, `contact_channel`, `declaration_acceptance`, `user_block` |
 | `listing` | Listing | `property`, `room`, `listing`, `rental_offer`, `offer_room`, `offer_amenity`, `listing_media`, `listing_publication`, `listing_repost`, `outbox`, `inbox` |

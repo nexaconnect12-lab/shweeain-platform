@@ -37,7 +37,9 @@ User accounts · contact details and messages · listing integrity (price, avail
 | T-17 | Secrets leaked via repository | Info disclosure | gitleaks in CI, `.env.example` only, pre-commit hook option | 02 |
 | T-18 | Supply-chain compromise (packages, images) | Tampering | Lock files, Dependabot, pinned image digests for production, Trivy | 02, 03 |
 | T-19 | Repudiation of moderation decisions | Repudiation | Append-only, hash-chained audit log | 20 |
-
+| T-20 | Bulk extraction of licensed geodata through public lookup endpoints (postal codes) | Info disclosure / legal | Per-IP and per-user rate limits, optional sign-in, caching, monitoring for sequential access; real data only after this (K-25, D-08) | Before real data |
+| T-21 | Tampering with master data or migration state by a runtime role or an untrusted dataset | Tampering | Runtime role read-only on location (done, Phase 05); no runtime grants on migration history; reviewed or signed datasets; audited master-data edits | 05, 20 |
+| T-22 | Denial of service or failures from data-sourced regular expressions (postal patterns) | DoS | Non-backtracking engine, input length cap, validating the exact runtime expression (done, Phase 05) | 05 |
 ## 4. Residual risks (accepted for MVP, owner to confirm)
 
 - Ownership of a property is **not** verified in the MVP; badges must not imply it (C-08).

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Operator commands for Core data: apply migrations and import master-data datasets.
+       Runs as the migrator role (shweeain_migrator acting as shweeain_owner). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Local password: pwsh ./scripts/check-user-secrets.ps1 -Fix (POSTGRES_MIGRATOR_PASSWORD) -->
+    <UserSecretsId>shweeain-core-tools</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Modules\Location\ShweEain.Location.Infrastructure\ShweEain.Location.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

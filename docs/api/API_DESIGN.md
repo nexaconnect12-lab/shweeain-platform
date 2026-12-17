@@ -62,6 +62,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Caller | Default |
 |---|---|
 | Anonymous search | 60 req/min per IP |
+| Location lookups (/location/v1/postal-codes) | 30 req/min per IP anonymous, 60 per user; required before real postal data is imported (K-25) |
 | Signed-in search | 120 req/min per user |
 | Publish / repost | 20/hour per user |
 | Messages | 30/min per user, new conversations 20/day for new accounts |

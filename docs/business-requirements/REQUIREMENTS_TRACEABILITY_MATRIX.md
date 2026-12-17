@@ -1,7 +1,7 @@
 # Requirements Traceability Matrix
 
 Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft exists) · `Implemented` · `Tested` · `Accepted`.
-**As of 2026-12-16:** no code exists. Requirements with an approved Phase 01 design are `Designed` (Phase 01 approved by the owner 2026-12-16). Scenario numbers refer to the 25 mandatory search scenarios in the master instructions §34 (not yet stored in the repository, D-01).
+**As of 2026-12-17:** Phase 05 implemented the location master data (rows marked below); everything else is design only. Requirements with an approved Phase 01 design are `Designed` (Phase 01 approved by the owner 2026-12-16). Scenario numbers refer to the 25 mandatory search scenarios in the master instructions §34 (not yet stored in the repository, D-01).
 
 | Req | Summary | Phase | Design doc | Tests (planned) | Status |
 |---|---|---|---|---|---|
@@ -31,8 +31,8 @@ Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft ex
 | FR-TEN-01…03 | Tenant experience | 10, 12, 16 | MOBILE_SCREEN_SPECIFICATIONS (Phase 04/10) | Widget tests | Proposed |
 | FR-AI-01…02 | AI assistant | 18 | THREAT_MODEL T-13 | TBD | Proposed |
 | FR-WEB-01…03 | Website and SEO | 19 | SECURITY_ARCHITECTURE §1 (BFF) | E2E | Proposed |
-| FR-ADM-01…04 | Admin | 05, 20 | DOMAIN_MODEL §2–3, §7; SECURITY_ARCHITECTURE §6 | E2E | Designed (outline) |
-| FR-I18N-01…02 | Localisation | 04, 05 | DOMAIN_MODEL §1 (LocalizedText); API_DESIGN §3 | Scenario 25 | Designed (outline) |
+| FR-ADM-01…04 | Admin | 05, 20 | DOMAIN_MODEL §2–3, §7; SECURITY_ARCHITECTURE §6 | E2E; master-data import: `DatasetImportTests` | Master-data import implemented and tested (Phase 05); admin portal editing: Designed (Phase 20) |
+| FR-I18N-01…02 | Localisation | 04, 05 | DOMAIN_MODEL §1 (LocalizedText); API_DESIGN §3 | Scenario 25; `LocalizedNameTests` | Location names en/my with English fallback implemented and tested (Phase 05); UI: Designed |
 | NFR-PERF-01…07 | Performance and consistency | 09 | SEARCH_PERFORMANCE_PLAN; DOMAIN_EVENTS §5 | Scenario 24, k6 | Designed — **not measured** |
 | NFR-SEC-01…02, NFR-PRV-01 | Security and privacy | 21 | SECURITY_ARCHITECTURE; THREAT_MODEL | Security review | Designed |
 | NFR-OBS-01 | Traces, metrics, logs with correlation IDs | 03 | DEPLOYMENT_ARCHITECTURE §6; `ShweEain.BuildingBlocks.Hosting` | Correlation-ID and gateway forwarding tests (pass); OTLP export to the local collector verified in the 2026-12-17 smoke test (traces and logs from gateway, Core.Api, Search.Api) | Implemented and tested |

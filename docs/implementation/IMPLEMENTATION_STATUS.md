@@ -1,6 +1,25 @@
 # Implementation Status
 
-Last updated: **2026-12-17** · Current phase: **none in progress** (next: 04 Mobile Design System, blocked by K-01; or 05 Master Data, unblocked) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-17** · Current phase: **05 Country, Location and MRT Master Data — delivered locally, awaiting owner approval** (04 Mobile Design System still blocked by K-01) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 05 checklist
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Location module (`src/Services/Core/Modules/Location`: Domain, Application, Infrastructure) hosted by Core.Api (ADR-0002) | Done | Domain has no framework dependencies; Application does not know Infrastructure (architecture tests) |
+| 2 | Country configuration: currency, IANA time zone, default languages, postal-code format (data, not code), address format, active flag | Done | Unit tests: format from data, anchored match, unsafe patterns refused, "today" in the country's time zone |
+| 3 | Areas (region → planning area → district), transit lines (MRT/LRT, colour, order), physical stations with lines and codes (interchange = one station), future (`opened_on`) and closed (`closed_on`) stations | Done | Unit tests for every invariant; integration: 4 interchanges, line order, open-on-date boundaries |
+| 4 | PostgreSQL schema `location` via EF Core migrations (snake_case, PostGIS geography + GiST, CHECK constraints, deferrable per-line uniqueness); runtime role read-only | Done | 2 migrations; run as `shweeain_migrator` acting as `shweeain_owner` in tests; owner, DDL and DML denial tested |
+| 5 | Versioned, idempotent dataset import (`ShweEain.Core.Tools import-location`): SHA-256 per version, same file = no-op, changed file needs a new version, older versions refused, whole file rejected on any error, records never deleted | Done | 13 import integration tests (incl. missing fields, swaps/shifts, hierarchy, postal normalisation) |
+| 6 | Synthetic dataset `data/seed/location/synthetic-location-v1.json` (no real data, D-08) | Done | 1 country, 6 areas, 4 lines, 20 stations, 5 postal codes in the unallocated 99xxxx range |
+| 7 | Public API `GET /location/v1/countries/{code}`, `GET /location/v1/postal-codes/{code}` (address + nearby open stations, straight-line distance, configurable radius/limit/default country), Problem Details with stable codes | Done | 13 API tests through the real host against PostGIS as `shweeain_core` |
+| 8 | Code and security review | Done | `docs/reviews/PHASE_05_REVIEW.md`: 0 critical; 1 high + 6 medium fixed; low items fixed or tracked (K-24…K-28) |
+| 9 | Tests and checks | Done | Build 0 warnings (`-p:CI=true`); **156/156 tests** (79 unit, 39 integration, 9 architecture, 29 other); repository checks pass. CI not run (K-08) |
+| 10 | Import into the running local stack | **Not done** | Needs the migrator password in Core.Tools user-secrets (`check-user-secrets.ps1 -Fix`, owner runs it). Same commands are covered by the integration tests on a fresh PostGIS container |
+| 11 | Owner approval of Phase 05 | Pending | |
+
+Not in this phase (by design): transit search endpoints and the station read model (Search, Phases 07–09);
+`location.transit_station_changed` event (K-24); admin editing of master data (Phase 20); real data (D-08).
 
 ## Phase 03 checklist
 

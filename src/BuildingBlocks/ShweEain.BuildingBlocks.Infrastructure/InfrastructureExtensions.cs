@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using ShweEain.BuildingBlocks.Hosting;
 
@@ -11,7 +11,8 @@ namespace ShweEain.BuildingBlocks.Infrastructure;
 /// </summary>
 public static class InfrastructureExtensions
 {
-    public static WebApplicationBuilder AddPostgres(this WebApplicationBuilder builder)
+    public static TBuilder AddPostgres<TBuilder>(this TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.Services.AddOptions<PostgresOptions>()
@@ -22,7 +23,8 @@ public static class InfrastructureExtensions
         return builder;
     }
 
-    public static WebApplicationBuilder AddRabbitMq(this WebApplicationBuilder builder)
+    public static TBuilder AddRabbitMq<TBuilder>(this TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.Services.AddOptions<RabbitMqOptions>()
@@ -33,7 +35,8 @@ public static class InfrastructureExtensions
         return builder;
     }
 
-    public static WebApplicationBuilder AddRedis(this WebApplicationBuilder builder)
+    public static TBuilder AddRedis<TBuilder>(this TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.Services.AddOptions<RedisOptions>()

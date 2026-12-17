@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased] — 2026-12-17 · Phase 05 Country, Location and MRT master data (awaiting owner approval)
+### Added
+- Location module (Domain, Application, Infrastructure) hosted by Core.Api: countries with currency, time zone, languages and postal-code format as data; areas; MRT/LRT lines; physical stations with line codes (interchanges), opening and closing dates; postal lookup
+- PostgreSQL schema `location` through EF Core migrations (PostGIS points with GiST indexes, CHECK constraints, deferrable per-line uniqueness)
+- `GET /location/v1/countries/{code}` and `GET /location/v1/postal-codes/{code}` (address and nearby open stations with straight-line distance; radius, limit and default country from configuration)
+- `ShweEain.Core.Tools` with `migrate` and `import-location` (versioned, idempotent, all-or-nothing dataset import)
+- Synthetic dataset `data/seed/location/synthetic-location-v1.json`
+- 121 new tests: 79 unit, 39 integration against a PostGIS container initialised like the local stack, 3 architecture rules
+### Changed
+- Npgsql 11.0.0 → 10.0.4 (the EF Core provider requires Npgsql 10)
+- Problem `type` URIs come from `Problems:TypeBaseUri` configuration
+- Postgres settings accept `SessionRole` (migrations act as the schema owner)
+### Security
+- Runtime role `shweeain_core` is read-only on `location`, including the migrations history
+- Postal-code patterns run on the non-backtracking regex engine with an input length cap
+- Phase 05 review: `docs/reviews/PHASE_05_REVIEW.md`
 ## [Unreleased] — 2026-12-17 · Phase 03 infrastructure foundation (approved by owner 2026-12-17)
 ### Added
 - .NET 10 solution `src/ShweEain.slnx`: `BuildingBlocks.Hosting` (Problem Details, correlation IDs, health endpoints, OpenTelemetry), `BuildingBlocks.Infrastructure` (validated Postgres/RabbitMQ/Redis settings, readiness checks), YARP `Gateway`, `Core.Api` and `Search.Api` hosts

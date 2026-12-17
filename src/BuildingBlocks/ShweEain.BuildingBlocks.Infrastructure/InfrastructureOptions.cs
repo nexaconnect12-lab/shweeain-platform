@@ -18,16 +18,31 @@ public sealed class PostgresOptions
     [Required] public string Password { get; set; } = string.Empty;
     [Range(1, 60)] public int ConnectTimeoutSeconds { get; set; } = 5;
 
-    public string BuildConnectionString(string applicationName) => new NpgsqlConnectionStringBuilder
+    /// <summary>
+    /// Optional role set at session start (<c>SET ROLE</c>). The migrator logs in as <c>shweeain_migrator</c> and acts
+    /// as <c>shweeain_owner</c>, so the objects it creates belong to the owner role (DATABASE_DESIGN.md §1).
+    /// </summary>
+    [RegularExpression("^[a-z_][a-z0-9_]{0,62}$")] public string? SessionRole { get; set; }
+
+    public string BuildConnectionString(string applicationName)
     {
-        Host = Host,
-        Port = Port,
-        Database = Database,
-        Username = Username,
-        Password = Password,
-        Timeout = ConnectTimeoutSeconds,
-        ApplicationName = applicationName,
-    }.ConnectionString;
+        var builder = new NpgsqlConnectionStringBuilder
+        {
+            Host = Host,
+            Port = Port,
+            Database = Database,
+            Username = Username,
+            Password = Password,
+            Timeout = ConnectTimeoutSeconds,
+            ApplicationName = applicationName,
+        };
+        if (!string.IsNullOrEmpty(SessionRole))
+        {
+            builder.Options = $"-c role={SessionRole}";
+        }
+
+        return builder.ConnectionString;
+    }
 }
 
 public sealed class RabbitMqOptions

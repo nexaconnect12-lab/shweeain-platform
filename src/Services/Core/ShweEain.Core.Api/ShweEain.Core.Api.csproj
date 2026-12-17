@@ -7,9 +7,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\ShweEain.BuildingBlocks.Hosting\ShweEain.BuildingBlocks.Hosting.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\ShweEain.BuildingBlocks.Infrastructure\ShweEain.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Location\ShweEain.Location.Infrastructure\ShweEain.Location.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ShweEain.Core.Api.Tests" />
+    <InternalsVisibleTo Include="ShweEain.Core.IntegrationTests" />
   </ItemGroup>
 
 </Project>

@@ -1,16 +1,19 @@
 using ShweEain.BuildingBlocks.Hosting;
 using ShweEain.BuildingBlocks.Infrastructure;
+using ShweEain.Core.Api.Location;
+using ShweEain.Location.Infrastructure;
 
 // Core.Api hosts the transactional bounded-context modules (BOUNDED_CONTEXTS.md §2).
-// Phase 03 provides only the host: service defaults and readiness for its dependencies.
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults("shweeain-core-api");
 builder.AddPostgres();
 builder.AddRabbitMq();
+builder.AddLocationModule();
 
 var app = builder.Build();
 
 app.UseServiceDefaults();
+app.MapLocationEndpoints();
 
 await app.RunAsync().ConfigureAwait(false);

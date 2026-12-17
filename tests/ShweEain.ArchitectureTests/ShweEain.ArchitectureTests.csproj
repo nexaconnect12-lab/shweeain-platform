@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\src\Services\Search\ShweEain.Search.Api\ShweEain.Search.Api.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\ShweEain.BuildingBlocks.Hosting\ShweEain.BuildingBlocks.Hosting.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\ShweEain.BuildingBlocks.Infrastructure\ShweEain.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Location\ShweEain.Location.Infrastructure\ShweEain.Location.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

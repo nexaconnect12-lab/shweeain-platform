@@ -31,6 +31,7 @@ public static class ServiceDefaultsExtensions
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
 
+        var problemTypeBase = ProblemTypeBase(builder.Configuration["Problems:TypeBaseUri"]);
         builder.Services.AddProblemDetails(options =>
             options.CustomizeProblemDetails = ctx =>
             {
@@ -39,11 +40,33 @@ public static class ServiceDefaultsExtensions
                 {
                     ctx.ProblemDetails.Extensions["correlationId"] = correlationId;
                 }
+
+                // A stable error code ("location.postal_code_invalid") gets a type URI under the configured base
+                // (API_DESIGN.md §4); the domain comes from configuration (D-03), never from code.
+                if (problemTypeBase is not null && ctx.ProblemDetails.Extensions.TryGetValue("code", out var code) && code is string text)
+                {
+                    ctx.ProblemDetails.Type = problemTypeBase + text.Replace('.', '-').Replace('_', '-');
+                }
             });
 
         builder.Services.AddHealthChecks();
         builder.AddObservability(serviceName);
         return builder;
+    }
+
+    private static string? ProblemTypeBase(string? configured)
+    {
+        if (string.IsNullOrWhiteSpace(configured))
+        {
+            return null;
+        }
+
+        if (!Uri.TryCreate(configured, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !configured.EndsWith('/'))
+        {
+            throw new InvalidOperationException("Problems:TypeBaseUri must be an absolute https URI ending with '/'.");
+        }
+
+        return configured;
     }
 
     public static WebApplication UseServiceDefaults(this WebApplication app)
