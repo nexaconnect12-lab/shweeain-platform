@@ -21,7 +21,7 @@ public sealed class HealthTests : IClassFixture<HealthTests.UnreachableDependenc
     }
 
     [Fact]
-    public async Task Ready_is_503_and_reports_postgres_and_redis_unhealthy()
+    public async Task Ready_is_503_and_reports_postgres_redis_and_station_radius_unhealthy()
     {
         using var client = _factory.CreateClient();
         using var response = await client.GetAsync(new Uri("/health/ready", UriKind.Relative));
@@ -30,7 +30,7 @@ public sealed class HealthTests : IClassFixture<HealthTests.UnreachableDependenc
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var checks = json.RootElement.GetProperty("checks").EnumerateArray()
             .ToDictionary(c => c.GetProperty("name").GetString()!, c => c.GetProperty("status").GetString());
-        Assert.Equal(["postgres", "redis"], checks.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["postgres", "redis", "search-station-radius"], checks.Keys.Order(StringComparer.Ordinal));
         Assert.All(checks.Values, status => Assert.Equal("Unhealthy", status));
     }
 

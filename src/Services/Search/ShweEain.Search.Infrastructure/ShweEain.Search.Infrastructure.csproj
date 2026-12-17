@@ -18,5 +18,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ShweEain.Core.IntegrationTests" />
     <InternalsVisibleTo Include="ShweEain.Search.Tests" />
+    <InternalsVisibleTo Include="ShweEain.Search.Bench" />
   </ItemGroup>
 </Project>

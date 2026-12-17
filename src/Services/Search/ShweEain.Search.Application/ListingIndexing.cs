@@ -300,11 +300,13 @@ public sealed class ListingEventProcessor(IListingIndexWriter writer)
     {
         "listing.published", "listing.updated", "listing.price_changed", "listing.availability_changed",
         "listing.availability_confirmed", "listing.reposted", "listing.resumed",
+        "listing.snapshot_republished", // reconciliation and rebuild (Phase 09)
     };
 
     public static readonly IReadOnlySet<string> VisibilityEvents = new HashSet<string>(StringComparer.Ordinal)
     {
         "listing.paused", "listing.marked_rented", "listing.expired", "listing.removed",
+        "listing.hidden_republished", // reconciliation (Phase 09)
     };
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

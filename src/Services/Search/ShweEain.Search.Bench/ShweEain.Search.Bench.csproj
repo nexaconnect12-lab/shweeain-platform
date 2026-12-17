@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Search benchmark seeder (SEARCH_PERFORMANCE_PLAN.md §3): writes a reproducible synthetic dataset straight into the
+       search schema of a dedicated benchmark database through the real index writers. Never for a real database: it
+       refuses one without the shweeain.bench marker that scripts/bench/run-search-bench.ps1 sets. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

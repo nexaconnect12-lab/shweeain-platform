@@ -1,0 +1,11 @@
+date: 2026-12-18T02:16:35.5705394+08:00
+host cpu: Intel(R) Core(TM) Ultra 9 285K
+host ram: 31.3 GiB
+docker: 24 CPUs, 16378413056 bytes, 29.6.2
+k6: k6 v2.4.0 (commit/dd9395906d, go1.27.3, linux/amd64)
+listings: 100000, seed: 20261217, rate: 50 searches/s (+ 50 counts/s, 150 autocomplete/s), warm-up: 1m, run: 10m
+other containers running during the test: 10 (ShweEain dev stack and other local projects; not part of the test, load not measured)
+postgres settings:
+effective_cache_size=3932168kB jit=on max_connections=200 max_parallel_workers_per_gather=2 random_page_cost=1.1 server_version=17.5 (Debian 17.5-1.pgdg110+1) shared_buffers=1310728kB work_mem=16384kB
+search table sizes:
+room_listing_index 139 MB listing_station_distance 107 MB index_state 11 MB postal_point 520 kB transit_station 96 kB transit_station_line 72 kB area 40 kB index_setting 32 kB __ef_migrations_history 24 kB transit_line 24 kB

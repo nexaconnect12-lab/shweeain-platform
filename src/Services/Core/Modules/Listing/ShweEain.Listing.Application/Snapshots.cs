@@ -158,6 +158,22 @@ public static class IntegrationEvents
         return Envelope(mapped.Type, mapped.Priority, listing.Id, listing.Version, listing.CountryCode, domainEvent.OccurredAt, correlationId, mapped.Data);
     }
 
+    public const string SnapshotRepublished = "listing.snapshot_republished";
+    public const string HiddenRepublished = "listing.hidden_republished";
+
+    /// <summary>
+    /// The listing's current state again, same aggregate version (reconciliation and rebuild, DOMAIN_EVENTS.md §7). Only
+    /// Search consumes these; they are not lifecycle events.
+    /// </summary>
+    public static OutboxMessage Republished(ListingAggregate listing, Property? property, DateTimeOffset now, string? correlationId)
+    {
+        ArgumentNullException.ThrowIfNull(listing);
+        return listing.State == ListingState.Active
+            ? Envelope(SnapshotRepublished, NormalPriority, listing.Id, listing.Version, listing.CountryCode, now, correlationId,
+                new SnapshotData(ListingSnapshot.From(listing, property ?? throw new ArgumentNullException(nameof(property))), null))
+            : Envelope(HiddenRepublished, VisibilityPriority, listing.Id, listing.Version, listing.CountryCode, now, correlationId, new VisibilityData(listing.Id, null));
+    }
+
     private static OutboxMessage Envelope(string type, string priority, Guid aggregateId, long version, string country, DateTimeOffset occurredAt, string? correlationId, object data)
     {
         var id = Guid.CreateVersion7(occurredAt);

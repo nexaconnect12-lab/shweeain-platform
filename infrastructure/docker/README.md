@@ -62,6 +62,24 @@ dotnet run --project src/Services/Search/ShweEain.Search.Indexer
 
 Then run the gateway (port 5110; 5100 is often taken by other local projects), Core.Api (5101) and Search.Api (5102) with `dotnet run` and check `http://localhost:5101/health/ready` and `http://localhost:5102/health/ready`. To send telemetry, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:54317`.
 
+## Search operations (Phase 09)
+
+Operator commands for the event pipeline and the search read model (`docs/architecture/DOMAIN_EVENTS.md` §5, §7). Core tools run as the migrator role, like `migrate`.
+
+| Task | Command |
+|---|---|
+| Compare listings with the search index (read only; exit code 4 if the index is ahead of a listing: a forged or replayed event) | `dotnet run --project src/Services/Core/ShweEain.Core.Tools -- reconcile-search` |
+| Repair through events: republish listings the index is behind on, rewind and republish ones in a different state, hide orphan index rows | `dotnet run --project src/Services/Core/ShweEain.Core.Tools -- reconcile-search --fix` |
+| Rewrite the whole read model in place (search keeps serving meanwhile); repeat the target the command prints | `dotnet run --project src/Services/Core/ShweEain.Core.Tools -- rebuild-search-index --confirm shweeain@localhost` |
+| Retry outbox rows the broker kept refusing (parked; gauge `shweeain.outbox.parked`) after fixing the cause; also once after upgrading to Phase 09 | `dotnet run --project src/Services/Core/ShweEain.Core.Tools -- outbox-unpark listing` (or `location`) |
+| Move dead-lettered messages back to their queue after fixing the cause (gauge `shweeain.search.indexer.dlq`) | `dotnet run --project src/Services/Search/ShweEain.Search.Indexer -- redrive search.indexer 1000` (also `search.indexer.visibility`, `search.indexer.location`) |
+
+These commands print their target database and log an audit line before changing anything. Changing `SearchIndexer:StationDistanceMeters`: at its next start the indexer adjusts the listing–station distances in the background while it keeps consuming (short batches; shrinking records the new radius first and deletes the rows beyond it, growing adds the missing rows station by station and then records it) in `search.index_setting`. Run one radius per deployment. Raise the indexer's radius **before** raising Search.Api `Search:Location:MaxStationDistanceMeters`: Search.Api readiness fails while it allows more than the recorded radius (K-41).
+
+## Search benchmark (Phase 09)
+
+`pwsh ./scripts/bench/run-search-bench.ps1` runs the search load test (`docs/search/SEARCH_PERFORMANCE_PLAN.md` §4) against its **own** PostGIS container (`shweeain-bench-postgres`, 127.0.0.1:55442, random passwords that exist only for the run), never against this stack. It needs the `postgis/postgis:17-3.5` and `grafana/k6` images locally, both pinned by digest (it downloads nothing), seeds 100k synthetic listings, starts Search.Api (Release, 127.0.0.1:5199) and runs k6 in Docker. It stops if a benchmark container already exists unless you pass `-ReplaceContainer`, which **removes that container and its benchmark data** (never anything else). Options: `-Listings 10000 -Duration 2m -Warmup 30s` for a reduced run, `-UncachedRun` to also measure with the caches off, `-RemoveContainer` to delete the benchmark container afterwards. The environment variables it sets are restored when it ends. Reports: `docs/testing/PERFORMANCE_REPORTS/`.
+
 ## Reset
 
 `docker compose down` stops the stack and keeps data. The init script and the Keycloak realm import run only on first start, so changes to them reach an existing stack only after a reset. Removing the volumes (`docker compose down -v`) **deletes all local data** and re-runs the init script on the next start.

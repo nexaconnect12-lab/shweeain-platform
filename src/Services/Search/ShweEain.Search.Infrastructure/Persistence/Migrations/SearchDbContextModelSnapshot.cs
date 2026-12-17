@@ -27,6 +27,29 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.IndexSetting", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Name")
+                        .HasName("pk_index_setting");
+
+                    b.ToTable("index_setting", "search");
+                });
+
             modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.IndexState", b =>
                 {
                     b.Property<Guid>("ListingId")

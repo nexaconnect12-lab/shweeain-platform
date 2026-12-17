@@ -48,7 +48,7 @@ public static class ListingModule
     /// Runs the outbox relay (<c>listing.outbox</c> → RabbitMQ) in this process unless <c>ListingOutbox:Enabled</c> is
     /// false. Requires <c>AddRabbitMq()</c> and <c>AddListingModule()</c>.
     /// </summary>
-    public static readonly OutboxDefinition Outbox = new("ListingOutbox", "listing.outbox", EventExchanges.Listing);
+    public static readonly OutboxDefinition Outbox = new("ListingOutbox", "listing.outbox", EventExchanges.Listing, NeverParkCondition: "priority = 'visibility'");
 
     public static IHostApplicationBuilder AddListingOutboxRelay(this IHostApplicationBuilder builder)
     {

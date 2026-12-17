@@ -32,6 +32,8 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
 
     public DbSet<ListingStationDistance> StationDistances => Set<ListingStationDistance>();
 
+    public DbSet<IndexSetting> IndexSettings => Set<IndexSetting>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -40,6 +42,13 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
         modelBuilder.HasPostgresExtension("pg_trgm");
         ConfigureListing(modelBuilder.Entity<IndexedListing>());
         ConfigureState(modelBuilder.Entity<IndexState>());
+        modelBuilder.Entity<IndexSetting>(e =>
+        {
+            e.ToTable("index_setting");
+            e.HasKey(x => x.Name).HasName("pk_index_setting");
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.Value).HasMaxLength(500);
+        });
         ConfigureLocation(modelBuilder);
 
         foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
@@ -346,6 +355,17 @@ public sealed class ListingStationDistance
     public int DistanceM { get; set; }
 
     public Guid ListingId { get; set; }
+}
+
+/// <summary>
+/// A value the indexer built the read model with, so other processes can check it (K-41): for example
+/// <c>station_distance_meters</c>, the precompute radius of <c>listing_station_distance</c>.
+/// </summary>
+public sealed class IndexSetting
+{
+    public string Name { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
+    public DateTimeOffset UpdatedAt { get; set; }
 }
 
 public sealed class IndexState

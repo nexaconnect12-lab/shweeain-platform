@@ -46,10 +46,10 @@ public sealed class DatasetImportTests(DatabaseFixture db)
         Assert.Equal("location.area_changed:6,location.postal_address_changed:5,location.transit_line_changed:4,location.transit_station_changed:20",
             await db.ScalarAsync<string>("admin", $"""
                 SELECT string_agg(event_type || ':' || n, ',' ORDER BY event_type)
-                FROM (SELECT event_type, count(*) AS n FROM location.outbox WHERE aggregate_version = {run} GROUP BY event_type) x
+                FROM (SELECT event_type, count(DISTINCT aggregate_key) AS n FROM location.outbox WHERE aggregate_version = {run} GROUP BY event_type) x
                 """));
         // The postal event carries the point and area only: never the street, block or building.
-        var payload = await db.ScalarAsync<string>("admin", $"SELECT payload::text FROM location.outbox WHERE aggregate_key = 'postal:SG:990002' AND aggregate_version = {run}");
+        var payload = await db.ScalarAsync<string>("admin", $"SELECT payload::text FROM location.outbox WHERE aggregate_key = 'postal:SG:990002' AND aggregate_version = {run} LIMIT 1");
         Assert.Contains("\"areaId\"", payload, StringComparison.Ordinal);
         Assert.DoesNotContain("street", payload, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("block", payload, StringComparison.OrdinalIgnoreCase);

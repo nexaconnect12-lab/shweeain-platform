@@ -10,6 +10,7 @@ using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using ShweEain.BuildingBlocks.Infrastructure.Messaging;
 using ShweEain.Search.Application;
+using ShweEain.Search.Infrastructure.Persistence;
 
 namespace ShweEain.Search.Infrastructure;
 
@@ -31,6 +32,12 @@ public sealed class SearchIndexerOptions
 
     /// <summary>Listing ↔ station distances are stored up to this straight-line distance (MRT_SEARCH_DESIGN.md §2).</summary>
     [Range(250, 5000)] public int StationDistanceMeters { get; set; } = 2000;
+
+    /// <summary>How often the dead-letter queues are counted (gauge <c>shweeain.search.indexer.dlq</c>, error log on growth).</summary>
+    [Range(5, 3600)] public int DeadLetterCheckSeconds { get; set; } = 60;
+
+    /// <summary>Time allowed for recomputing all station distances after <see cref="StationDistanceMeters"/> changed (K-41).</summary>
+    [Range(10, 7200)] public int RecomputeTimeoutSeconds { get; set; } = 900;
 
     /// <summary>Larger messages go to the DLQ without being parsed (snapshots and location events are a few KiB).</summary>
     [Range(4096, 4 * 1024 * 1024)] public int MaxMessageBytes { get; set; } = 256 * 1024;
@@ -142,6 +149,8 @@ internal sealed partial class ListingEventConsumer(
     IndexerStatus status,
     IServiceScopeFactory scopes,
     IOptions<SearchIndexerOptions> options,
+    IndexerMetrics metrics,
+    TimeProvider clock,
     ILogger<ListingEventConsumer> logger) : BackgroundService
 {
     private IChannel? _consumeChannel;
@@ -156,7 +165,9 @@ internal sealed partial class ListingEventConsumer(
         }
 
         // Consume until the broker closes our channel or cancels the consumer (not something automatic recovery
-        // restores), then start again. Readiness reports whether the consumer is running.
+        // restores), then start again. Readiness reports whether the consumer is running. The station distances are
+        // brought to the configured radius alongside (K-41).
+        var radius = EnsureRadiusAsync(settings, stoppingToken);
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -190,6 +201,44 @@ internal sealed partial class ListingEventConsumer(
         }
 
         status.Consuming = false;
+        await radius.ConfigureAwait(false);
+    }
+
+    private async Task EnsureRadiusAsync(SearchIndexerOptions settings, CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<SearchDbContext>();
+                if (await StationDistanceRadius.EnsureAsync(db, settings.StationDistanceMeters, TimeSpan.FromSeconds(settings.RecomputeTimeoutSeconds), stoppingToken).ConfigureAwait(false))
+                {
+                    LogRadiusRecomputed(logger, settings.StationDistanceMeters);
+                }
+
+                return;
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+#pragma warning disable CA1031 // Retried; consuming continues meanwhile.
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                LogRadiusFailed(logger, ex);
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(settings.ConnectRetrySeconds), stoppingToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)
@@ -251,10 +300,16 @@ internal sealed partial class ListingEventConsumer(
                 ? await scope.ServiceProvider.GetRequiredService<LocationEventProcessor>().HandleAsync(delivery.Body, cancellationToken).ConfigureAwait(false)
                 : await scope.ServiceProvider.GetRequiredService<ListingEventProcessor>().HandleAsync(delivery.Body, cancellationToken).ConfigureAwait(false);
             LogProcessed(logger, delivery.BasicProperties.Type, messageId, outcome);
+            metrics.Processed(queue, outcome.ToString());
+            if (outcome == IndexOutcome.Applied)
+            {
+                metrics.Applied(queue, delivery.BasicProperties, clock.GetUtcNow());
+            }
         }
         catch (Exception ex) when (ex is InvalidListingEventException or InvalidLocationEventException)
         {
             LogInvalid(logger, ex, messageId);
+            metrics.Processed(queue, "Invalid");
             (target, error) = (IndexerTopology.DeadLetterQueue(queue), "invalid: " + ex.Message);
         }
         catch (Exception ex) when (FailureKind.IsPermanent(ex))
@@ -357,6 +412,12 @@ internal sealed partial class ListingEventConsumer(
         _consumeChannel = null;
         _publishChannel = null;
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Station distances recomputed for a radius of {Meters} m.")]
+    private static partial void LogRadiusRecomputed(ILogger logger, int meters);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Station distance radius adjustment failed; retrying.")]
+    private static partial void LogRadiusFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The broker stopped the search indexer's consumer; restarting.")]
     private static partial void LogConsumerStopped(ILogger logger);

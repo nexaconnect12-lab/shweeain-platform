@@ -1,6 +1,27 @@
 # Implementation Status
 
-Last updated: **2026-12-17** · Current phase: **none in progress** (next: 09 Search Ranking and Performance; 04 Mobile Design System blocked by K-01) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-18** · Current phase: **09 Search Ranking and Performance — delivered locally, awaiting owner approval** (04 Mobile Design System blocked by K-01) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 09 checklist
+
+Owner scope decisions (2026-12-17): k6 in Docker; a direct benchmark seeder with 100k synthetic listings in a separate
+database; benchmark first, build `base_score` only if query-time scoring misses the budget; all sync operations (lag
+metric, DLQ redrive, relay parking, reconciliation and rebuild, count and station caches, K-41 radius guard).
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Event-lag metric (`shweeain.event.lag`, replays labelled), processed counter, DLQ depth gauge and monitor, `Search.Indexer redrive` | Done | `IndexerMetricsTests`; `Redrive_moves_dead_lettered_messages_back_without_their_retry_headers` |
+| 2 | Relay parking after `MaxAttempts` broker refusals (visibility rows never parked), `shweeain.outbox.parked`, `Core.Tools outbox-unpark` (closes the K-37 head-of-line item) | Done | `A_row_the_broker_keeps_refusing_is_parked_so_later_rows_go_out_and_unpark_releases_it` |
+| 3 | `reconcile-search [--fix]` (index-first window merge; republish, rewind, hide orphans) and in-place `rebuild-search-index --confirm <database>@<host>`; republished events; audit line | Done | `ReconciliationPlannerTests`; `SearchOperationsTests` (reconcile, rewind, rebuild with tombstones) |
+| 4 | Caches: counts and location resolution (30 s), station suggestions and lines (300 s), bounded, no empty or user-dependent entries | Done | `SearchCacheTests` |
+| 5 | Station distance radius recorded in `search.index_setting`, background incremental adjustment, Search.Api readiness check (closes K-41) | Done | `The_indexer_recomputes_station_distances_when_its_radius_changes`; migration `IndexSetting` in sync |
+| 6 | Benchmark seeder, k6 script, runner; 100k run with caches on and off; EXPLAIN per shape; report | Done | docs/testing/PERFORMANCE_REPORTS/PHASE_09_SEARCH_BENCHMARK.md: search p95 60 ms, count 43 ms, autocomplete 2.5 ms (caches off), 0 errors. Local evidence only (K-44); worst cases above budget (K-48) |
+| 7 | `base_score` decision | Done | Query-time score kept (best match without location p95 80–99 ms); SEARCH_RANKING §4 as built (Phase 09) |
+| 8 | Ranking: golden ordering test | Done | `SearchRankingTests`. Offline NDCG evaluation deferred to Phase 24 |
+| 9 | Code, security and search reviews | Done | docs/reviews/PHASE_09_REVIEW.md: no critical; all high and medium findings fixed; rest tracked (K-44…K-48, T-32, T-33) |
+| 10 | Concurrency bug found by the benchmark (reader disposed twice, corrupted pooled connections) | Done | Fixed in `SqlSearchReadModel`; `Concurrent_searches_never_share_a_connection` |
+| 11 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **401/401 tests** (112 integration on PostGIS + RabbitMQ containers); migrations in sync; repository checks pass. CI not run (K-08). Not run against the local stack |
+| 12 | Owner approval of Phase 09 | Pending | — |
 
 ## Phase 08 checklist
 

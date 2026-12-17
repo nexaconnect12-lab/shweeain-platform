@@ -40,6 +40,14 @@ public static partial class SearchModule
         return builder;
     }
 
+    /// <summary>Reconciliation and rebuild operations (Core.Tools). Requires <see cref="AddSearchDatabase"/>.</summary>
+    public static IHostApplicationBuilder AddSearchMaintenance(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Services.AddScoped<ISearchIndexMaintenance, SearchIndexMaintenance>();
+        return builder;
+    }
+
     /// <summary>The Search API's use cases: filter validation, the SQL read model and signed cursors.</summary>
     public static IHostApplicationBuilder AddSearchQueries(this IHostApplicationBuilder builder)
     {
@@ -78,16 +86,21 @@ public static partial class SearchModule
             connection.Options = $"{connection.Options} -c statement_timeout={search.StatementTimeoutMilliseconds} -c pg_trgm.word_similarity_threshold={threshold}".Trim();
             return new SearchDataSource(NpgsqlDataSource.Create(connection.ConnectionString));
         });
-        builder.Services.AddSingleton<ISearchReadModel, SqlSearchReadModel>();
+        builder.Services.AddMetrics();
+        builder.Services.AddSingleton<SearchCache>();
+        builder.Services.AddSingleton<SqlSearchReadModel>();
+        builder.Services.AddSingleton<ISearchReadModel>(sp => ActivatorUtilities.CreateInstance<CachingSearchReadModel>(sp, sp.GetRequiredService<SqlSearchReadModel>()));
         builder.Services.AddScoped<SearchService>();
-        builder.Services.AddSingleton<ITransitDirectory, SqlTransitDirectory>();
+        builder.Services.AddSingleton<SqlTransitDirectory>();
+        builder.Services.AddSingleton<ITransitDirectory>(sp => ActivatorUtilities.CreateInstance<CachingTransitDirectory>(sp, sp.GetRequiredService<SqlTransitDirectory>()));
+        builder.Services.AddHealthChecks().AddCheck<StationDistanceRadiusHealthCheck>("search-station-radius", tags: [HealthCheckTags.Ready]);
         builder.Services.AddScoped<TransitService>();
         return builder;
     }
 
     /// <summary>
     /// Internal consistency of the location limits. Agreement with the indexer's <c>SearchIndexer:StationDistanceMeters</c>
-    /// (a separate process) is a deployment rule: <c>MaxStationDistanceMeters</c> must not exceed it (K-41).
+    /// (a separate process) is checked at readiness against the radius the indexer recorded (K-41).
     /// </summary>
     internal static bool LocationOptionsAreConsistent(LocationSearchOptions o) =>
         o.DistanceOptions.Contains(o.DefaultStationDistanceMeters)
@@ -113,6 +126,9 @@ public static partial class SearchModule
         builder.Services.AddSingleton<IndexerStatus>();
         builder.Services.AddHealthChecks().AddCheck<IndexerHealthCheck>("search-indexer", tags: [HealthCheckTags.Ready]);
         builder.Services.AddHostedService<ListingEventConsumer>();
+        builder.Services.AddMetrics();
+        builder.Services.AddSingleton<IndexerMetrics>();
+        builder.Services.AddHostedService<DeadLetterMonitor>();
 
         return builder;
     }

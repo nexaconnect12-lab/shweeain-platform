@@ -27,6 +27,12 @@ public sealed class SearchOptions
 
     [Range(1, 100_000)] public int CountRequestsPerMinute { get; set; } = 60;
 
+    /// <summary>Seconds a result count is reused for the same filter (SEARCH_PERFORMANCE_PLAN §4); 0 disables.</summary>
+    [Range(0, 300)] public int CountCacheSeconds { get; set; } = 30;
+
+    /// <summary>Upper bound of cached entries (counts, station suggestions, line lists) per Search API instance.</summary>
+    [Range(100, 1_000_000)] public int CacheMaxEntries { get; set; } = 10_000;
+
     /// <summary>Location limits (SEARCH_FILTER_SPECIFICATION.md §3.1, §4).</summary>
     public LocationSearchOptions Location { get; set; } = new();
 
@@ -103,4 +109,7 @@ public sealed class LocationSearchOptions
 
     /// <summary>Local time zone for station opening and closing dates.</summary>
     [Required] public string TimeZoneId { get; set; } = "Asia/Singapore";
+
+    /// <summary>Seconds station suggestions and the line list are reused (K-43); 0 disables.</summary>
+    [Range(0, 3600)] public int StationSuggestionCacheSeconds { get; set; } = 300;
 }

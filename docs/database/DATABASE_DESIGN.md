@@ -215,6 +215,13 @@ As built, `search.room_listing_index` differs from the sketch above:
 - `room_listing_index`: `area_id` now filled from `postal_point`; new `ix_rli_area_id`, `ix_rli_postal_code`.
 - **Locking:** station and postal writers take `pg_advisory_xact_lock` (exclusive) on one key, listing writers `pg_advisory_xact_lock_shared` on it, so a listing written while a station moves always gets the station's committed position (one side sees the other's rows).
 
+### Phase 09 implementation notes (migration `IndexSetting`)
+
+- `search.index_setting (name varchar(100) PK, value varchar(500), updated_at)`: settings the indexer recorded about how it built the read model. First row: `station_distance_meters`, the radius `listing_station_distance` was built with (K-41); Search.Api readiness compares its configured maximum distance with it. Writable by `shweeain_search` through the schema's default privileges (THREAT_MODEL T-29, K-35).
+- The radius adjustment runs in short transactions under the **shared** derived-location lock (batched `DELETE … WHERE ctid IN (… LIMIT 20000)` when shrinking, one `INSERT … ON CONFLICT DO NOTHING` per station when growing), so listing hides are never queued behind it.
+- Reconciliation reads `index_state` LEFT JOIN `room_listing_index` (to see a missing or outdated row) by keyset on `listing_id`, and `listing.listing` by `id > after AND id <= through` in the same window; both use their primary keys. A repair "rewind" is `INSERT … ON CONFLICT DO UPDATE SET last_version = LEAST(last_version, v − 1)`: it never raises a recorded version.
+- No `base_score` column: see SEARCH_RANKING §4 and the Phase 09 performance report for the decision.
+
 ## 5. Alert schema
 
 ```sql

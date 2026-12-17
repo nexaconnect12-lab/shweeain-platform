@@ -242,6 +242,61 @@ public sealed class ListingService(
         return expired;
     }
 
+    /// <summary>Versions for search reconciliation (DOMAIN_EVENTS.md §7), one page at a time in ID order.</summary>
+    public Task<IReadOnlyList<ListingVersion>> ListVersionsAsync(Guid? after, Guid? through, int limit, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(ct => repository.ListVersionsAsync(after, through, Math.Clamp(limit, 1, 10_000), ct), cancellationToken);
+
+    /// <summary>One listing's version (null when missing or a draft), to re-check a reconciliation finding just before acting.</summary>
+    public Task<ListingVersion?> FindVersionAsync(Guid listingId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(ct => repository.FindVersionAsync(listingId, ct), cancellationToken);
+
+    /// <summary>
+    /// Writes the current state of each listing to the outbox again without changing it (<c>listing.snapshot_republished</c>
+    /// or <c>listing.hidden_republished</c>, same aggregate version), so search can repair a missed or lost event. One
+    /// transaction per batch of <see cref="RepublishBatchSize"/>; drafts, missing listings and active listings whose
+    /// property cannot be found are skipped and counted, so one bad row never stops a rebuild.
+    /// </summary>
+    public async Task<RepublishResult> RepublishAsync(IReadOnlyCollection<Guid> listingIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(listingIds);
+        var (written, skipped) = (0, 0);
+        foreach (var batch in listingIds.Distinct().Chunk(RepublishBatchSize))
+        {
+            var (w, s) = await unitOfWork.ExecuteAsync(async ct =>
+            {
+                var (bw, bs) = (0, 0);
+                foreach (var id in batch)
+                {
+                    var listing = await repository.FindListingAsync(id, ct).ConfigureAwait(false);
+                    if (listing is null || listing.State == ListingState.Draft)
+                    {
+                        bs++;
+                        continue;
+                    }
+
+                    var visible = listing.State == ListingState.Active;
+                    var property = visible ? await repository.FindPropertyAsync(listing.PropertyId, false, ct).ConfigureAwait(false) : null;
+                    if (visible && property is null)
+                    {
+                        bs++;
+                        continue;
+                    }
+
+                    repository.AddOutbox(IntegrationEvents.Republished(listing, property, clock.GetUtcNow(), CorrelationId));
+                    bw++;
+                }
+
+                return (bw, bs);
+            }, cancellationToken).ConfigureAwait(false);
+            (written, skipped) = (written + w, skipped + s);
+        }
+
+        return new RepublishResult(written, skipped);
+    }
+
+    /// <summary>Listings republished per transaction.</summary>
+    public const int RepublishBatchSize = 100;
+
     /// <summary>Public detail: active listings only; 404 for drafts and hidden ones, 410 once no longer available.</summary>
     public Task<PublicListingResult> GetPublicListingAsync(Guid listingId, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(async ct =>

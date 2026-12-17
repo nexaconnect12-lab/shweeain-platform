@@ -1,5 +1,19 @@
 # Session Handover
 
+## Session 2026-12-17/18 (12) — Phase 09 delivered locally (Claude Code, Windows)
+
+**Done:** Phase 09 (Search Ranking and Performance) with the owner's scope decisions (k6 in Docker, direct bench seeder, benchmark before `base_score`, all sync operations). Lag metric, DLQ monitor and redrive, relay parking and unpark, reconciliation and in-place rebuild, caches, station radius guard (K-41), benchmark tooling and a 100k report. Three reviews; all high and medium findings fixed (reconciliation redesigned around "rewind", rebuild in place, visibility never parked). The benchmark found a pre-existing concurrency bug in `SqlSearchReadModel` (reader disposed twice), now fixed with a regression test.
+
+**Tests:** build 0 warnings (-p:CI=true), 401/401 tests (112 integration on fresh PostGIS and RabbitMQ containers), migrations in sync, repo checks pass. CI not run (K-08). Benchmark: search p95 60 ms, count 43 ms, autocomplete 2.5 ms with caches off, 0 errors over 10 min (local workstation only, K-44).
+
+**Not done:** running against the local stack; after deploying Phase 09 run `Core.Tools outbox-unpark listing` and `location` once (K-47). Index-sync latency under load not measured; CI benchmark job (K-44); worst-case location searches above budget (K-48).
+
+**Open decisions:** approval of Phase 09; still open K-33 with K-42, K-35, K-36.
+
+**Lessons:** never dispose an Npgsql data-source reader twice (the second dispose drains a pooled connection someone else holds); short smoke runs do not show concurrency bugs; give every k6 request a fixed `name` tag (cursor URLs explode the metric series); keep one API log per benchmark run. The bench container `shweeain-bench-postgres` is left running for inspection (`docker rm -f shweeain-bench-postgres` removes it).
+
+**Next session should:** after owner approval, start Phase 10 (Tenant Mobile Search Experience; depends on 04, blocked by K-01) or whichever phase the owner picks; consider K-48 first.
+
 ## Session 2026-12-17 (11) — Phase 08 delivered locally (Claude Code, Windows)
 
 **Done:** owner approved Phase 07; Phase 08 (Advanced MRT and Geospatial Search) with the owner's scope decisions (location events; area on postal rows; copied postal points; autocomplete now). Location outbox and events, dataset v2 with `areaKey`, shared outbox relay in BuildingBlocks (`ListingOutboxRelay.cs` removed, recoverable from `e98840e`), search replica and station distances, location filters, `nearest_mrt`, `nearestStation`, transit endpoints. Code, security and search reviews run; findings fixed or tracked (docs/reviews/PHASE_08_REVIEW.md).

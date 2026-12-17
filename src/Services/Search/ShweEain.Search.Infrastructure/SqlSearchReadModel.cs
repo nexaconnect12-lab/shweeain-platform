@@ -60,26 +60,30 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 
         sql.Append("listing_id LIMIT ").Append(parameters.Add(query.Limit + 1, NpgsqlDbType.Integer));
 
-        await using var command = dataSource.Value.CreateCommand(sql.ToString());
-        command.Parameters.AddRange(parameters.ToArray());
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var items = new List<SearchItem>(query.Limit + 1);
         var lastKeys = new List<string>();
         var more = false;
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        // Disposed exactly once, at the end of this block: a data-source command returns its connection to the pool when
+        // the reader is disposed, so a second dispose later would touch a connection another request may already be using
+        // (Phase 09 benchmark: protocol errors and an exhausted pool under concurrent load).
+        await using (var command = dataSource.Value.CreateCommand(sql.ToString()))
         {
-            if (items.Count == query.Limit)
+            command.Parameters.AddRange(parameters.ToArray());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                more = true;
-                break;
-            }
+                if (items.Count == query.Limit)
+                {
+                    more = true;
+                    break;
+                }
 
-            decimal? score = query.Sort == SearchValues.BestMatch ? reader.GetDecimal(ColumnCount) : null;
-            items.Add(Read(reader, score));
-            lastKeys = [.. keys.Select((k, i) => Format(reader, ColumnCount + i, k.Type))];
+                decimal? score = query.Sort == SearchValues.BestMatch ? reader.GetDecimal(ColumnCount) : null;
+                items.Add(Read(reader, score));
+                lastKeys = [.. keys.Select((k, i) => Format(reader, ColumnCount + i, k.Type))];
+            }
         }
 
-        await reader.DisposeAsync().ConfigureAwait(false);
         items = await WithStationsAsync(items, query.Filter, query.Location, cancellationToken).ConfigureAwait(false);
         return more
             ? new ReadModelPage(items, lastKeys, items[^1].ListingId, HasMore: true)

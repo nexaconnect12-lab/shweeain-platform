@@ -52,6 +52,28 @@ internal sealed class ListingRepository(ListingDbContext db) : IListingRepositor
             .Take(limit)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<ListingVersion>> ListVersionsAsync(Guid? after, Guid? through, int limit, CancellationToken cancellationToken)
+    {
+        var start = after ?? Guid.Empty;
+        var end = through ?? Guid.AllBitsSet;
+        var rows = await db.Database.SqlQuery<VersionRow>($"""
+            SELECT id AS "Id", version AS "Version", state AS "State" FROM listing.listing
+            WHERE id > {start} AND id <= {end} AND state <> 'draft'
+            ORDER BY id LIMIT {limit}
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(r => new ListingVersion(r.Id, r.Version, r.State == "active"))];
+    }
+
+    public async Task<ListingVersion?> FindVersionAsync(Guid listingId, CancellationToken cancellationToken)
+    {
+        var rows = await db.Database.SqlQuery<VersionRow>($"""
+            SELECT id AS "Id", version AS "Version", state AS "State" FROM listing.listing WHERE id = {listingId} AND state <> 'draft'
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Count == 0 ? null : new ListingVersion(rows[0].Id, rows[0].Version, rows[0].State == "active");
+    }
+
+    private sealed record VersionRow(Guid Id, long Version, string State);
+
     public void Add(Property home) => db.Properties.Add(home);
 
     public void Add(ListingAggregate listing) => db.Listings.Add(listing);

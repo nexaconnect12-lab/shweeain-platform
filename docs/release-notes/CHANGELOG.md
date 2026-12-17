@@ -1,5 +1,25 @@
 # Changelog
 
+## [Unreleased] — 2026-12-18 · Phase 09 Search Ranking and Performance (awaiting owner approval)
+### Added
+- Event-pipeline operations: lag metric `shweeain.event.lag` (relay header `x-shweeain-occurred-at`; replays labelled), indexer processed counter, dead-letter queue gauge and monitor, `Search.Indexer redrive <queue> [max]`
+- Relay parking: rows the broker keeps refusing are skipped after `<Outbox>:MaxAttempts` (visibility rows never), gauge `shweeain.outbox.parked`, `Core.Tools outbox-unpark listing|location`
+- `Core.Tools reconcile-search [--fix]` and `rebuild-search-index --confirm <database>@<host>` (in place), events `listing.snapshot_republished` / `listing.hidden_republished`
+- Search caches: counts and location resolution (30 s), station suggestions and line list (300 s), bounded by `Search:CacheMaxEntries`
+- `search.index_setting` (migration `IndexSetting`): the station distance radius, adjusted in the background when it changes; Search.Api readiness check `search-station-radius`
+- Benchmark tooling: `ShweEain.Search.Bench` seeder, `tests/performance/search/search-load.js`, `scripts/bench/run-search-bench.ps1`; 100k report in docs/testing/PERFORMANCE_REPORTS/
+- Tests: planner, cache, metric, golden ranking, operations and concurrency tests (401 in total)
+### Changed
+- Best match stays scored at query time; `base_score` not built (benchmark decision)
+### Fixed
+- Search page reader was disposed twice, corrupting pooled connections under concurrent load (HTTP 500, pool exhausted); found by the benchmark
+- `DatasetImportTests` counted outbox rows per version and broke once location events were republished
+### Security
+- Operator commands print their target and write an audit line; the rebuild requires the target named after `--confirm`
+- Repairs never raise a recorded version; hidden listings keep their tombstones through reconcile and rebuild (T-03)
+- Benchmark refuses non-loopback, unmarked or already-seeded databases; images pinned by digest; environment restored
+- Phase 09 review: docs/reviews/PHASE_09_REVIEW.md
+
 ## [Unreleased] — 2026-12-17 · Phase 08 Advanced MRT and Geospatial Search (approved by owner 2026-12-17)
 ### Added
 - Location outbox (`location.outbox`) and events `location.area_changed`, `transit_line_changed`, `transit_station_changed`, `postal_address_changed` written by each import; `Core.Tools publish-location` for a full refill

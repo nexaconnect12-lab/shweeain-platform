@@ -4,7 +4,8 @@ using ShweEain.Search.Api.Listings;
 using ShweEain.Search.Infrastructure;
 
 // Search.Api serves the search read model (SEARCH_ENGINE_DESIGN.md, SEARCH_FILTER_SPECIFICATION.md). It reads
-// PostgreSQL as shweeain_search; Search.Indexer fills the read model. Redis (count cache) is wired for Phase 09.
+// PostgreSQL as shweeain_search; Search.Indexer fills the read model. Counts and station suggestions are cached in
+// process (SearchCaching.cs, Phase 09); Redis is wired for later shared state.
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults("shweeain-search-api");

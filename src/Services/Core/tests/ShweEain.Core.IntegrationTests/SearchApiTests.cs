@@ -163,6 +163,43 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.OK, search.StatusCode);
     }
 
+    [Fact]
+    public async Task Concurrent_searches_never_share_a_connection()
+    {
+        // Regression (Phase 09 benchmark): the page reader was disposed twice; the second dispose drained a pooled
+        // connection another request was already using, which corrupted the protocol and exhausted the pool.
+        using var host = db.CreateSearchHost();
+        const string C = "QK";
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var writer = scope.ServiceProvider.GetRequiredService<ILocationIndexWriter>();
+            await writer.UpsertLineAsync(C, new TransitLineContract(1, "KKL", "mrt", "#445566", new NameContract("Kay Line", null), 1), 1, default);
+            await writer.UpsertStationAsync(C, new TransitStationContract(961_001, "SYN-STN-KAY", new NameContract("Kay Point", null), new GeoContract(1.301, 103.80), new DateOnly(2000, 1, 1), null,
+                [new StationLineContract("KKL", "KK1", 1)]), 1, default);
+        }
+
+        for (var i = 0; i < 30; i++)
+        {
+            await IndexAsync(host, ListingIndexProjection.Build(Snapshot(C) with { ListingId = Guid.CreateVersion7() }));
+        }
+
+        using var factory = new ApiFactory(db, new Dictionary<string, string?> { ["Search:SearchRequestsPerMinute"] = "100000" });
+        using var client = factory.CreateClient();
+        client.Timeout = TimeSpan.FromSeconds(20);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90)); // a corrupted pool hangs rather than fails
+        var statuses = new System.Collections.Concurrent.ConcurrentBag<HttpStatusCode>();
+        await Parallel.ForEachAsync(Enumerable.Range(0, 600), new ParallelOptions { MaxDegreeOfParallelism = 48, CancellationToken = deadline.Token }, async (i, ct) =>
+        {
+            var json = i % 2 == 0
+                ? """{ "country": "QK", "location": { "stations": [961001], "maxDistanceM": 2000 }, "sort": "best_match" }"""
+                : """{ "country": "QK", "location": { "stations": [961001], "maxDistanceM": 2000 }, "sort": "nearest_mrt" }""";
+            using var response = await client.PostAsync(new Uri("/search/v1/listings?pageSize=5", UriKind.Relative), Json(json), ct);
+            statuses.Add(response.StatusCode);
+        });
+
+        Assert.All(statuses, s => Assert.Equal(HttpStatusCode.OK, s));
+    }
+
     private sealed class ApiFactory(DatabaseFixture db, IReadOnlyDictionary<string, string?>? settings = null) : WebApplicationFactory<SearchApiAssembly>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)

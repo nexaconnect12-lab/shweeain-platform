@@ -18,6 +18,7 @@
     <!-- Aliased: Core.Api and Search.Api both have a public Program type. -->
     <ProjectReference Include="..\..\..\Search\ShweEain.Search.Api\ShweEain.Search.Api.csproj" Aliases="SearchApi" />
     <ProjectReference Include="..\..\..\Search\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\ShweEain.Core.Tools\ShweEain.Core.Tools.csproj" Aliases="CoreTools" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

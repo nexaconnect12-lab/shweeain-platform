@@ -55,9 +55,24 @@ public interface IListingReferenceData
     Task<IReadOnlySet<int>> ActiveAmenityIdsAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>A listing's version and whether search should show it (state Active), for search reconciliation.</summary>
+public sealed record ListingVersion(Guid ListingId, long Version, bool Visible);
+
+/// <summary>What <c>ListingService.RepublishAsync</c> wrote: events written, and listings skipped (draft, missing, no property).</summary>
+public sealed record RepublishResult(int Written, int Skipped);
+
 /// <summary>Persistence of the Listing aggregates. All calls share one unit of work (see <see cref="IListingUnitOfWork"/>).</summary>
 public interface IListingRepository
 {
+    /// <summary>
+    /// Listings other than drafts with an ID after <paramref name="after"/> and, when given, at most
+    /// <paramref name="through"/>, in ID order (PostgreSQL uuid order).
+    /// </summary>
+    Task<IReadOnlyList<ListingVersion>> ListVersionsAsync(Guid? after, Guid? through, int limit, CancellationToken cancellationToken);
+
+    /// <summary>One listing's version, or null when it does not exist or is a draft.</summary>
+    Task<ListingVersion?> FindVersionAsync(Guid listingId, CancellationToken cancellationToken);
+
     /// <summary>With <paramref name="lockForUpdate"/>, the property row is locked until the transaction ends (INV-06).</summary>
     Task<Property?> FindPropertyAsync(Guid propertyId, bool lockForUpdate, CancellationToken cancellationToken);
 
