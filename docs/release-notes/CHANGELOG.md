@@ -8,6 +8,12 @@
 - Docker Compose stack (PostGIS, Redis, RabbitMQ, Keycloak with realm import, OTel collector, optional MinIO), database init script with one schema per bounded context, `.env.example`
 - CI workflows `ci-dotnet` and `codeql`; Dependabot for NuGet and the compose file (none run yet: no remote)
 - `scripts/check-env.ps1`: refuses placeholder, short or reused passwords in the local `.env`
+- `scripts/check-user-secrets.ps1` (`-Fix` copies service passwords from `.env` into user-secrets) and `scripts/EnvFile.psm1` (reads `.env` the way Compose does)
+### Changed
+- Gateway development port 5100 → 5110 (5100 is used by another local project)
+- PostGIS image pinned by digest (PostgreSQL 17.5, PostGIS 3.5.2)
+### Verified
+- Smoke test 2026-12-17: stack healthy, services ready against it, gateway forwarding and OTLP export confirmed
 - Phase 03 code and security review (`docs/reviews/PHASE_03_REVIEW.md`)
 ### Security
 - Separate database roles: schema owner without login, migrator, and one runtime role per service limited to its own schemas

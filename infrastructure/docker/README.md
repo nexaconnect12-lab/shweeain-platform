@@ -29,18 +29,19 @@ Ports differ from the defaults (5432, 8080, …) so this stack can run next to o
 
 ## Run the .NET services against the stack
 
-Passwords are never stored in `appsettings*.json`. Set them once with user-secrets (values from your `.env`). RabbitMQ still uses the broker administrator account locally until per-service users arrive (K-18):
+Passwords are never stored in `appsettings*.json`. The services read them from user-secrets. Copy them from your `.env` with one command (prints key names only, never values):
 
 ```powershell
-cd src/Services/Core/ShweEain.Core.Api
-dotnet user-secrets set "Postgres:Password" "<POSTGRES_CORE_PASSWORD>"
-dotnet user-secrets set "RabbitMq:Password" "<RABBITMQ_PASSWORD>"
-cd ../../Search/ShweEain.Search.Api
-dotnet user-secrets set "Postgres:Password" "<POSTGRES_SEARCH_PASSWORD>"
-dotnet user-secrets set "Redis:Password" "<REDIS_PASSWORD>"
+pwsh ./scripts/check-user-secrets.ps1 -Fix   # from the repository root; without -Fix it only compares
 ```
 
-Then run the gateway (port 5100), Core.Api (5101) and Search.Api (5102) with `dotnet run` and check `http://localhost:5101/health/ready` and `http://localhost:5102/health/ready`. To send telemetry, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:54317`.
+Setting them by hand also works, but use single quotes (PowerShell expands `$` inside double quotes) and `--project`:
+`dotnet user-secrets set 'Postgres:Password' 'value' --project src/Services/Core/ShweEain.Core.Api`.
+Keys: Core.Api `Postgres:Password` (= `POSTGRES_CORE_PASSWORD`), `RabbitMq:Password`; Search.Api `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`), `Redis:Password`. RabbitMQ still uses the broker administrator account locally until per-service users arrive (K-18).
+
+If `/health/ready` reports authentication failures although the secrets match `.env`, the containers were created with older `.env` values: database users keep the passwords from the first start.
+
+Then run the gateway (port 5110; 5100 is often taken by other local projects), Core.Api (5101) and Search.Api (5102) with `dotnet run` and check `http://localhost:5101/health/ready` and `http://localhost:5102/health/ready`. To send telemetry, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:54317`.
 
 ## Reset
 

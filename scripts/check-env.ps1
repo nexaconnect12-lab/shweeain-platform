@@ -4,17 +4,15 @@
 param([string]$Path = (Join-Path $PSScriptRoot '../infrastructure/docker/.env'))
 
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSScriptRoot 'EnvFile.psm1') -Force
 if (-not (Test-Path -LiteralPath $Path)) {
     Write-Error "No .env at $Path. Copy .env.example to .env and set every CHANGE_ME."
     exit 1
 }
 
 $secrets = @{}
-foreach ($line in Get-Content -LiteralPath $Path) {
-    if ($line -match '^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*(#.*)?$' -and $Matches[1] -like '*PASSWORD*') {
-        $secrets[$Matches[1]] = $Matches[2]
-    }
-}
+$all = Read-EnvFile -Path $Path
+foreach ($name in $all.Keys | Where-Object { $_ -like '*PASSWORD*' }) { $secrets[$name] = $all[$name] }
 
 $problems = @()
 foreach ($name in $secrets.Keys | Sort-Object) {

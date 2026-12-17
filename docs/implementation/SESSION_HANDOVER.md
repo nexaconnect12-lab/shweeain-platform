@@ -1,5 +1,15 @@
 # Session Handover
 
+## Session 2026-12-17 (7) — Phase 03 smoke test (Claude Code, Windows)
+
+**Done:** With owner permission, pulled `postgis/postgis:17-3.5` (PostgreSQL 17.5, PostGIS 3.5.2) and pinned it by digest (`5b126cb`). The owner created `infrastructure/docker/.env` and set the service user-secrets. Smoke test passed: all containers healthy; init script created the extensions, schemas and least-privilege roles (grants checked in a rolled-back transaction); Keycloak realm imported; Core.Api and Search.Api `/health/ready` = 200; gateway forwards to both services and all three export traces and logs to the collector. Fixes found on the way: the `.env` reader in the helper scripts cut values at `#` (now `scripts/EnvFile.psm1`, Compose rules); added `scripts/check-user-secrets.ps1 -Fix`; gateway dev port moved 5100 → 5110 because another local project (Merchora) listens on 5100.
+
+**Tests:** build 0 warnings, 35/35 tests, repo checks pass. Smoke-test evidence in IMPLEMENTATION_STATUS (Phase 03 row 10). CI still not run (K-08).
+
+**State left running:** the ShweEain Docker stack (`docker compose down` in `infrastructure/docker` stops it and keeps data). Services were stopped.
+
+**Next session should:** on owner approval of Phase 03, record it and start Phase 04 (needs Flutter, K-01). Open decisions: D-04 (GitHub repository and `main`), D-21 (object storage), K-22 (permission settings).
+
 ## Session 2026-12-16 (6) — Phase 02 approved; Phase 03 delivered locally (Claude Code, Windows)
 
 **Done:** Recorded the Phase 02 approval (`77d0fd4`). Phase 03: .NET 10 solution `src/ShweEain.slnx` (BuildingBlocks.Hosting, BuildingBlocks.Infrastructure, Gateway, Core.Api, Search.Api, five test projects), shared build settings, `global.json`, Docker Compose stack with init script, Keycloak realm and OTel collector config, `scripts/check-env.ps1`, CI workflows `ci-dotnet` and `codeql`, Dependabot for NuGet and compose. Code Reviewer and Security Reviewer agents reviewed the work; fixes applied (`docs/reviews/PHASE_03_REVIEW.md`).
