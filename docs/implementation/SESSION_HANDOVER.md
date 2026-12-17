@@ -12,7 +12,9 @@
 
 **Lessons:** PowerShell edit scripts must match the file's line endings (LF vs CRLF); dotnet ef … --no-build checks the last build, so rebuild after adding a migration. Never let one commit emit two events with the same aggregate version.
 
-**Next session should:** record the owner's decision on Phase 06; then Phase 07 (Core Search Engine: outbox relay, indexer, read model) when approved.
+**Approved:** the owner approved Phase 06 on 2026-12-17 (commit `8f5d424`).
+
+**Next session should:** start Phase 07 (Core Search Engine: outbox relay, indexer, read model) when the owner says so; resolve K-32 (postal → area link, multi-room filters) before the indexer contract tests. Optionally load the synthetic data into the local stack first (owner runs `check-user-secrets.ps1 -Fix`).
 ## Session 2026-12-17 (8) — Phase 05 delivered locally (Claude Code, Windows)
 
 **Done:** Phase 05 (Country, Location and MRT master data), uncommitted until the Phase 05 commit on `feature/shweeain-foundation`. Location module (Domain/Application/Infrastructure) hosted by Core.Api; schema `location` via 2 EF Core migrations; `ShweEain.Core.Tools` (`migrate`, `import-location`); synthetic dataset in `data/seed/location`; endpoints `GET /location/v1/countries/{code}` and `/postal-codes/{code}`. Code and security reviews done (`docs/reviews/PHASE_05_REVIEW.md`); all critical/high/medium findings fixed except the postal rate limit (K-25, blocker before real data). Npgsql moved 11 → 10.0.4 for the EF provider.

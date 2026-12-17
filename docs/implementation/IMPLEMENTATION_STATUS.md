@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-12-17** · Current phase: **06 Property, Room and Listing Domain — delivered locally, awaiting owner approval** (04 Mobile Design System blocked by K-01) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-17** · Current phase: **none in progress** (next: 07 Core Search Engine; 04 Mobile Design System blocked by K-01) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
 
 ## Phase 06 checklist
 
@@ -21,7 +21,7 @@ import; read-only HTTP API (commands in the application layer, write endpoints i
 | 10 | Architecture rules for Reference and Listing (domain/application isolation; other modules only through their application layer) | Done | 12 architecture tests |
 | 11 | Code, security and search reviews | Done | docs/reviews/PHASE_06_REVIEW.md: no critical/blocking; 21 items fixed; rest tracked (K-31…K-34, T-23…T-25) |
 | 12 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **248/248 tests**; migrations in sync with the model; repository checks pass. CI not run (K-08) |
-| 13 | Owner approval of Phase 06 | **Pending** | Open decision K-33 (address precision for landed/shophouse) before real listings |
+| 13 | Owner approval of Phase 06 | Done | Approved in chat 2026-12-17 (commit `8f5d424`). Open decision K-33 (address precision for landed/shophouse) before real listings |
 
 Not in this phase (by design): write endpoints and authentication (11, 13); property edit commands and
 property.updated (K-31); media (13); relay, indexer and search (07); unit number (K-30); real listings.

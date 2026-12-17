@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-17 · Phase 06 Property, Room and Listing Domain (awaiting owner approval)
+## [Unreleased] — 2026-12-17 · Phase 06 Property, Room and Listing Domain (approved by owner 2026-12-17)
 ### Added
 - Reference module: amenity categories, amenities and regulatory rules (legal review status; only approved rules are enforced), module API with an in-process cache, versioned seed data/seed/reference/reference-v1.json (rules pending legal review)
 - Listing module: Property with rooms; Listing with rental offer (arrangement, price with basis, deposit, agent fee, utilities, occupancy, lease terms, house rules, amenities), state machine, publication and repost history; invariants INV-01…09 and INV-11 (INV-10: no unit number stored yet)
