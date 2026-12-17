@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Use cases and the public module API of Reference Data (BOUNDED_CONTEXTS.md §4 rule 5). Depends on the domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Reference.Domain\ShweEain.Reference.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Listing.Tests" />
+  </ItemGroup>
+</Project>

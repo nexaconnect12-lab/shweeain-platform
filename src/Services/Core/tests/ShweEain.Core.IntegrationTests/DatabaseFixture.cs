@@ -1,8 +1,15 @@
 using System.Security.Cryptography;
 using DotNet.Testcontainers.Configurations;
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
+using ShweEain.BuildingBlocks.Infrastructure;
+using ShweEain.Listing.Infrastructure;
+using ShweEain.Reference.Application;
+using ShweEain.Reference.Infrastructure;
 using ShweEain.Location.Application;
 using ShweEain.Location.Infrastructure;
 using ShweEain.Location.Infrastructure.Persistence;
@@ -41,6 +48,10 @@ public sealed class DatabaseFixture : IAsyncLifetime
     }
 
     public ImportResult InitialImport { get; private set; } = null!;
+
+    public ReferenceImportResult InitialReferenceImport { get; private set; } = null!;
+
+    public static string ReferenceDatasetPath => Path.Combine(RepositoryRoot, "data", "seed", "reference", "reference-v1.json");
 
     public static string RepositoryRoot { get; } = FindRepositoryRoot();
 
@@ -86,6 +97,46 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return await importer.ImportAsync(dataset, checksum, CancellationToken.None);
     }
 
+    /// <summary>
+    /// A host with the Location, Reference and Listing modules as Core.Api composes them, connected as
+    /// <paramref name="role"/> (optionally acting as <paramref name="sessionRole"/>). The reference cache is off so
+    /// rules inserted by a test apply at once.
+    /// </summary>
+    public IHost CreateModuleHost(string role, string? sessionRole = null, TimeProvider? clock = null)
+    {
+        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = "Testing", ApplicationName = "integration-tests" });
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Postgres:Host"] = Host,
+            ["Postgres:Port"] = Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["Postgres:Database"] = "shweeain",
+            ["Postgres:Username"] = role,
+            ["Postgres:Password"] = _passwords[role],
+            ["Postgres:SessionRole"] = sessionRole,
+            ["Location:DefaultCountryCode"] = "SG",
+            ["Location:NearbyStationRadiusMeters"] = "2000",
+            ["Location:NearbyStationLimit"] = "5",
+            ["Reference:CacheSeconds"] = "0",
+            ["Listing:ValidityDays"] = "30",
+            ["Listing:RepostCooldownHours"] = "24",
+            ["Listing:ExpiryBatchSize"] = "100",
+        });
+        builder.AddPostgres();
+        builder.Services.Replace(ServiceDescriptor.Singleton(clock ?? new FixedClock(Now)));
+        builder.AddLocationModule();
+        builder.AddReferenceModule();
+        builder.AddListingModule();
+        return builder.Build();
+    }
+
+    public async Task ExecuteAsync(string role, string sql, string? sessionRole = null)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString(role, sessionRole));
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
     public async Task<T> ScalarAsync<T>(string role, string sql)
     {
         await using var connection = new NpgsqlConnection(ConnectionString(role));
@@ -120,6 +171,13 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
         var (dataset, checksum) = await LocationDatasetFile.ReadAsync(DatasetPath, CancellationToken.None);
         InitialImport = await ImportAsync(dataset, checksum);
+
+        using var owner = CreateModuleHost("shweeain_migrator", "shweeain_owner");
+        await owner.Services.MigrateReferenceDatabaseAsync(CancellationToken.None);
+        await owner.Services.MigrateListingDatabaseAsync(CancellationToken.None);
+        var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(ReferenceDatasetPath, CancellationToken.None);
+        await using var scope = owner.Services.CreateAsyncScope();
+        InitialReferenceImport = await scope.ServiceProvider.GetRequiredService<IReferenceDatasetImporter>().ImportAsync(reference, referenceChecksum, CancellationToken.None);
     }
 
     public async Task DisposeAsync()

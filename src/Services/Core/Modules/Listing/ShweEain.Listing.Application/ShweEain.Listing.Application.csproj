@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Use cases of the Listing module and the ports it needs (repositories, location, reference data). Depends on the
+       domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Listing.Domain\ShweEain.Listing.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Listing.Tests" />
+  </ItemGroup>
+</Project>

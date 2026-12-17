@@ -1,5 +1,18 @@
 # Session Handover
 
+## Session 2026-12-17 (9) — Phase 06 delivered locally (Claude Code, Windows)
+
+**Done:** Phase 06 (Property, Room and Listing domain) with the owner's scope decisions (Reference module for rules and amenities; read-only API). New modules Reference and Listing (Domain/Application/Infrastructure) hosted by Core.Api; schemas eference and listing through EF migrations; GET /listings/v1/listings/{id}; Core.Tools import-reference and seed-listings; reference seed v1 (rules pending legal review). Code, security and search reviews done and fixed (docs/reviews/PHASE_06_REVIEW.md).
+
+**Tests:** build 0 warnings (-p:CI=true), 248/248 tests (61 integration on a fresh PostGIS container), migrations in sync with the model, repo checks pass. CI not run (K-08).
+
+**Not done:** migrate/import/seed against the running local stack (owner runs pwsh ./scripts/check-user-secrets.ps1 -Fix once; then migrate, import-location, import-reference, seed-listings).
+
+**Open decisions:** K-33 (address precision for landed/shophouse listings, before real listings); K-32 multi-room filter semantics and the postal → area link (before Phase 07 contract tests); legal review of rules (K-29).
+
+**Lessons:** PowerShell edit scripts must match the file's line endings (LF vs CRLF); dotnet ef … --no-build checks the last build, so rebuild after adding a migration. Never let one commit emit two events with the same aggregate version.
+
+**Next session should:** record the owner's decision on Phase 06; then Phase 07 (Core Search Engine: outbox relay, indexer, read model) when approved.
 ## Session 2026-12-17 (8) — Phase 05 delivered locally (Claude Code, Windows)
 
 **Done:** Phase 05 (Country, Location and MRT master data), uncommitted until the Phase 05 commit on `feature/shweeain-foundation`. Location module (Domain/Application/Infrastructure) hosted by Core.Api; schema `location` via 2 EF Core migrations; `ShweEain.Core.Tools` (`migrate`, `import-location`); synthetic dataset in `data/seed/location`; endpoints `GET /location/v1/countries/{code}` and `/postal-codes/{code}`. Code and security reviews done (`docs/reviews/PHASE_05_REVIEW.md`); all critical/high/medium findings fixed except the postal rate limit (K-25, blocker before real data). Npgsql moved 11 → 10.0.4 for the EF provider.

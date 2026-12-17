@@ -4,12 +4,19 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using ShweEain.BuildingBlocks.Infrastructure;
+using ShweEain.Core.Tools;
+using ShweEain.Listing.Domain;
+using ShweEain.Listing.Infrastructure;
 using ShweEain.Location.Application;
 using ShweEain.Location.Infrastructure;
+using ShweEain.Reference.Application;
+using ShweEain.Reference.Infrastructure;
 
 // Usage:
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- migrate
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v1.json
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v1.json
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- seed-listings   (synthetic, local development only)
 // Environment defaults to Development (local stack); set DOTNET_ENVIRONMENT for others.
 // Exit codes: 0 success, 1 invalid dataset, 2 usage or configuration error, 3 database or file error.
 
@@ -22,6 +29,8 @@ var settings = new HostApplicationBuilderSettings
 var builder = Host.CreateApplicationBuilder(settings);
 builder.AddPostgres();
 builder.AddLocationModule();
+builder.AddReferenceModule();
+builder.AddListingModule();
 using var host = builder.Build();
 
 var command = args.FirstOrDefault();
@@ -41,7 +50,9 @@ try
             }
 
             await host.Services.MigrateLocationDatabaseAsync(cancellation.Token).ConfigureAwait(false);
-            Console.WriteLine("Location schema is up to date.");
+            await host.Services.MigrateReferenceDatabaseAsync(cancellation.Token).ConfigureAwait(false);
+            await host.Services.MigrateListingDatabaseAsync(cancellation.Token).ConfigureAwait(false);
+            Console.WriteLine("Location, reference and listing schemas are up to date.");
             return 0;
 
         case "import-location" when args.Length == 2:
@@ -60,8 +71,37 @@ try
 
             return 0;
 
+        case "import-reference" when args.Length == 2:
+            var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(args[1], cancellation.Token).ConfigureAwait(false);
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                var importer = scope.ServiceProvider.GetRequiredService<IReferenceDatasetImporter>();
+                var result = await importer.ImportAsync(reference, referenceChecksum, cancellation.Token).ConfigureAwait(false);
+                Console.WriteLine($"{result.Dataset} v{result.Version}: {result.Status} (sha256 {result.Checksum[..12]}…)");
+                Console.WriteLine($"  amenity categories {Counts(result.AmenityCategories.Added, result.AmenityCategories.Updated, result.AmenityCategories.Unchanged)}");
+                Console.WriteLine($"  amenities          {Counts(result.Amenities.Added, result.Amenities.Updated, result.Amenities.Unchanged)}");
+                Console.WriteLine($"  regulatory rules   {Counts(result.RegulatoryRules.Added, result.RegulatoryRules.Updated, result.RegulatoryRules.Unchanged)}");
+            }
+
+            return 0;
+
+        case "seed-listings" when args.Length == 1:
+            // Synthetic listings go through the real service (outbox included): refuse anything but a local database,
+            // whatever the environment says, because the environment defaults to Development (K-26).
+            var postgresHost = host.Services.GetRequiredService<IOptions<PostgresOptions>>().Value.Host;
+            if (!host.Services.GetRequiredService<IHostEnvironment>().IsDevelopment()
+                || postgresHost is not ("localhost" or "127.0.0.1" or "::1"))
+            {
+                Console.Error.WriteLine("seed-listings writes synthetic data and runs only in Development against a local database (localhost).");
+                return 2;
+            }
+
+            var (published, alreadySeeded) = await ListingSeed.RunAsync(host.Services, DateOnly.FromDateTime(DateTime.UtcNow), cancellation.Token).ConfigureAwait(false);
+            Console.WriteLine(alreadySeeded ? "Synthetic listings already exist; nothing was written." : $"Published {published} synthetic listings.");
+            return 0;
+
         default:
-            Console.Error.WriteLine("Usage: ShweEain.Core.Tools migrate | import-location <dataset.json>");
+            Console.Error.WriteLine("Usage: ShweEain.Core.Tools migrate | import-location <dataset.json> | import-reference <dataset.json> | seed-listings");
             return 2;
     }
 }
@@ -75,6 +115,21 @@ catch (DatasetValidationException ex)
 
     return 1;
 }
+catch (ReferenceDatasetValidationException ex)
+{
+    Console.Error.WriteLine("Dataset rejected; nothing was written:");
+    foreach (var error in ex.Errors)
+    {
+        Console.Error.WriteLine($"  - {Printable(error)}");
+    }
+
+    return 1;
+}
+catch (ListingDomainException ex)
+{
+    Console.Error.WriteLine($"{command} failed ({ex.Code}): {Printable(ex.Message)}");
+    return 3;
+}
 catch (Exception ex) when (ex is DbUpdateException or NpgsqlException or IOException or UnauthorizedAccessException)
 {
     // The transaction was rolled back; report the cause without a stack trace.
@@ -82,7 +137,9 @@ catch (Exception ex) when (ex is DbUpdateException or NpgsqlException or IOExcep
     return 3;
 }
 
-static string Format(ImportCounts c) => $"added {c.Added}, updated {c.Updated}, unchanged {c.Unchanged}";
+static string Format(ImportCounts c) => Counts(c.Added, c.Updated, c.Unchanged);
+
+static string Counts(int added, int updated, int unchanged) => $"added {added}, updated {updated}, unchanged {unchanged}";
 
 // Dataset values are echoed in messages: drop control characters so a file cannot inject terminal escape sequences.
 static string Printable(string text) => string.Concat(text.Where(c => !char.IsControl(c)));

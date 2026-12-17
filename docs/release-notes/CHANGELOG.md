@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased] — 2026-12-17 · Phase 06 Property, Room and Listing Domain (awaiting owner approval)
+### Added
+- Reference module: amenity categories, amenities and regulatory rules (legal review status; only approved rules are enforced), module API with an in-process cache, versioned seed data/seed/reference/reference-v1.json (rules pending legal review)
+- Listing module: Property with rooms; Listing with rental offer (arrangement, price with basis, deposit, agent fee, utilities, occupancy, lease terms, house rules, amenities), state machine, publication and repost history; invariants INV-01…09 and INV-11 (INV-10: no unit number stored yet)
+- Occupancy cap across a property's live offers and HDB rules from rule data; unknown values or missing approved rules flag the listing instead of blocking
+- Schema listing (migrations InitialListing, ListingPropertyForeignKey) with a partial unique index for one live listing per offer, a property row lock for occupancy checks, optimistic concurrency and a transactional outbox with one event per commit
+- GET /listings/v1/listings/{id} (200 active, 404 not public, 410 no longer available)
+- Core.Tools: migrate covers location, reference and listing; new import-reference and seed-listings (synthetic, Development + localhost only)
+- 92 new tests: 67 unit (Listing and Reference), 22 integration against PostGIS, 3 architecture rules
+### Changed
+- Shared EnumText helper in BuildingBlocks.Infrastructure (snake_case enum text, CHECK constraint SQL)
+### Security
+- Runtime role read-only on eference; no writes to the listing migrations history; append-only publication and repost history (foreign keys RESTRICT)
+- Listing text rejects control, bidirectional and invisible format characters (ZWJ/ZWNJ kept for Myanmar); removal reasons are codes
+- Moderator commands separated from advertiser commands (ListingModerationService)
+- Phase 06 review: docs/reviews/PHASE_06_REVIEW.md
 ## [Unreleased] — 2026-12-17 · Phase 05 Country, Location and MRT master data (approved by owner 2026-12-17)
 ### Added
 - Location module (Domain, Application, Infrastructure) hosted by Core.Api: countries with currency, time zone, languages and postal-code format as data; areas; MRT/LRT lines; physical stations with line codes (interchanges), opening and closing dates; postal lookup

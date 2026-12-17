@@ -12,6 +12,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\ShweEain.Core.Api\ShweEain.Core.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Location\ShweEain.Location.Infrastructure\ShweEain.Location.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Reference\ShweEain.Reference.Infrastructure\ShweEain.Reference.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Listing\ShweEain.Listing.Infrastructure\ShweEain.Listing.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

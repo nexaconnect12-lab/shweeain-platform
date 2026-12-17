@@ -17,16 +17,16 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Engine: PostgreSQL (current
 | Soft delete | Only where retention rules need it (`deleted_at`); hard delete after the retention period by a job |
 | Cross-schema | **No foreign keys or joins across schemas.** IDs only |
 | Text | UTF-8; Myanmar text normalised to Unicode NFC before storage |
-| Roles (Phase 03) | Schemas and tables owned by `shweeain_owner` (NOLOGIN). Migrations run as `shweeain_migrator` (member of the owner). Each service host logs in with its own role (`shweeain_core`, `shweeain_search`, …) that has data access (SELECT/INSERT/UPDATE/DELETE) only on the schemas of the modules it hosts, through default privileges, and no DDL. Insert-only grants for `admin.audit_log` come with its migration. Created by `infrastructure/database/init/01-init.sh`. **Phase 05:** `shweeain_core` is read-only on `location` (migration `LineConstraintsAndReadOnlyRuntime` revokes writes, including on `__ef_migrations_history` and `import_run`); write grants return per table with admin master-data editing (Phase 20) |
+| Roles (Phase 03) | Schemas and tables owned by `shweeain_owner` (NOLOGIN). Migrations run as `shweeain_migrator` (member of the owner). Each service host logs in with its own role (`shweeain_core`, `shweeain_search`, …) that has data access (SELECT/INSERT/UPDATE/DELETE) only on the schemas of the modules it hosts, through default privileges, and no DDL. Insert-only grants for `admin.audit_log` come with its migration. Created by `infrastructure/database/init/01-init.sh`. **Phase 05:** `shweeain_core` is read-only on `location` (migration `LineConstraintsAndReadOnlyRuntime` revokes writes, including on `__ef_migrations_history` and `import_run`); write grants return per table with admin master-data editing (Phase 20). **Phase 06:** read-only on `reference` as well; on `listing` no writes to the migrations history, and the publication and repost history is append-only |
 
 ## 2. Schemas
 
 | Schema | Context | Main tables |
 |---|---|---|
 | `location` | Location & Transit | `country`, `area`, `transit_line`, `transit_station`, `transit_station_line`, `postal_lookup`, `import_run` (dataset version + SHA-256 per import). Station code and sequence are unique per line through DEFERRABLE constraints, so a dataset version can swap or shift them. Implemented in Phase 05 |
-| `reference` | Reference Data | `amenity`, `amenity_category`, `regulatory_rule`, `lifecycle_settings`, `feature_flag` |
+| `reference` | Reference Data | `amenity`, `amenity_category`, `regulatory_rule`, `lifecycle_settings`, `feature_flag`. **Phase 06:** `amenity_category`, `amenity`, `regulatory_rule` and `import_run` implemented (versioned seed import like Location); `shweeain_core` is read-only. Lifecycle settings come from configuration (`Listing` section) instead of a table for now; `feature_flag` not built |
 | `profile` | User Profile | `user_profile`, `advertiser_profile`, `contact_channel`, `declaration_acceptance`, `user_block` |
-| `listing` | Listing | `property`, `room`, `listing`, `rental_offer`, `offer_room`, `offer_amenity`, `listing_media`, `listing_publication`, `listing_repost`, `outbox`, `inbox` |
+| `listing` | Listing | `property`, `room`, `listing`, `rental_offer`, `offer_room`, `offer_amenity`, `listing_media`, `listing_publication`, `listing_repost`, `outbox`, `inbox`. **Phase 06:** all but `offer_room`, `offer_amenity` (array columns instead, see §3 notes), `listing_media` (Phase 10) and `inbox` (no consumers yet) |
 | `media` | Media | `media_asset`, `media_variant` |
 | `search` | Search (read model) | `room_listing_index`, `listing_station_distance`, `transit_station`, `transit_station_line`, `user_block`, `user_viewed`, `inbox`, `index_state`, `score_generation`, `outbox` (for `search.listing_indexed`) |
 | `alert` | Saved Search & Alerts | `saved_search`, `alert_delivery`, `inbox` |
@@ -99,6 +99,21 @@ CREATE TABLE listing.outbox (
 );
 CREATE INDEX ix_outbox_unpublished ON listing.outbox (occurred_at) WHERE published_at IS NULL;
 ```
+
+### Phase 06 implementation notes (migration `InitialListing`)
+
+| Topic | As built | Why |
+|---|---|---|
+| Offer rooms and amenities | `rental_offer.room_ids uuid[]` (at least one) and `amenity_ids int[]` instead of `offer_room` / `offer_amenity` | An offer covers one room or the whole property, and amenities are a small set read with the offer. Arrays keep the offer in one row; Search gets them in the event snapshot. Revisit if a query needs per-room rows or a GIN index |
+| Unit number | Not stored (no `unit_number_enc`) | INV-10; collected with the wizard (Phase 13) together with its encryption key handling |
+| Unknown values | `NULL` for unknown counts, areas and amounts; `*_status` columns for deposit, agent fee and utilities; `unknown` enum values for owner staying, flat type, bathroom, bed, furnishing and house rules | Conventions §1 |
+| Price basis | CHECK `ck_rental_offer_basis_arrangement`: `per_bed` only for `bed_space`, `per_property` only for `entire_property` | DOMAIN_MODEL.md, Price |
+| INV-02 | Partial unique index `ux_listing_live_offer_key` on `offer_key` (SHA-256 of property, sorted rooms, arrangement) where `state IN ('pending_review','active','paused')`. The service checks first and maps a violation to `listing.offer_already_live` | Race-free even if two submits pass the check |
+| INV-06 | The property row is locked (`SELECT … FOR UPDATE`) before the occupancy sum is read on submit, resume, repost and live edits | Serialises publishes of one property (integration test with two concurrent submits) |
+| Concurrency | `version bigint` on `property` and `listing`, incremented once per committed change; stale writes fail with `listing.concurrent_change` | Conventions §1 |
+| Audit columns | `created_at` / `updated_at` only; `created_by` / `updated_by` wait for authenticated callers (Phase 11) | No identity yet |
+| Outbox | `listing.outbox`: event type and version, aggregate ID and version, priority `normal`/`visibility`, `payload jsonb` envelope, `published_at`, `attempts`. Written in the command's transaction; the relay is Phase 07 | ADR-0005 |
+| Runtime role | `shweeain_core` keeps DML on `listing` but cannot write `__ef_migrations_history`, cannot update or delete `listing_publication` / `listing_repost` (append-only history) and cannot truncate | Least privilege |
 
 ## 4. Search schema (read model)
 

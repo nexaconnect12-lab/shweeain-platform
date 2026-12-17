@@ -1,6 +1,30 @@
 # Implementation Status
 
-Last updated: **2026-12-17** · Current phase: **none in progress** (next: 06 Property, Room and Listing Domain; 04 Mobile Design System blocked by K-01) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-17** · Current phase: **06 Property, Room and Listing Domain — delivered locally, awaiting owner approval** (04 Mobile Design System blocked by K-01) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 06 checklist
+
+Owner scope decisions (2026-12-17): regulatory rules and amenities as a small Reference module with a versioned seed
+import; read-only HTTP API (commands in the application layer, write endpoints in Phases 11/13).
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Reference module (src/Services/Core/Modules/Reference): amenity categories, amenities, regulatory rules (country, property type, optional flat type / minimum area, value, effective dates, https source, legal review status); module API with in-process cache; shweeain_core read-only | Done | Unit tests for rule validity, matching (approved only, most specific wins, unknown area never matches a minimum-area rule) and cache expiry/invalidation; integration: core role cannot write eference |
+| 2 | Versioned reference seed data/seed/reference/reference-v1.json and ShweEain.Core.Tools import-reference | Done | 3 categories, 15 amenities, 4 rules all pending (not enforced, K-29); re-import is a no-op (integration) |
+| 3 | Listing domain: Property with rooms; Listing with rental offer (arrangement, price with basis, deposit/agent fee/utilities with explicit unknown, occupancy, lease terms, house rules, amenities), state machine, publication and repost history, domain events | Done | 67 unit tests (Listing and Reference) covering every transition and INV-01…09, INV-11 (INV-10: no unit number stored, K-30) |
+| 4 | Compliance policies: occupancy cap across live offers + other residents (INV-06, unknown → flag, no approved rule → flag), HDB owner-staying and minimum lease from rule data (INV-07) | Done | Unit tests; integration with synthetic approved rules; seeded pending rules only flag (integration) |
+| 5 | Application services: create property (postal lookup through the Location API), draft, change offer, submit, pause, resume, mark rented, confirm availability, repost (confirmed price/availability, cooldown from config), expire (batch, one transaction per listing), archive, delete draft; moderation service (approve with re-check, reject, remove with reason code) | Done | Integration tests as shweeain_core against PostGIS |
+| 6 | Schema listing (migrations InitialListing, ListingPropertyForeignKey): CHECK constraints, INV-02 partial unique index, property row lock for INV-06, ersion concurrency, append-only history (FK RESTRICT, no runtime UPDATE/DELETE), outbox | Done | Concurrent submits (same offer; same property over the cap) publish exactly one; stale write rejected; history cannot be cascaded away; deviations in DATABASE_DESIGN §3 notes |
+| 7 | Integration events in listing.outbox (envelope per DOMAIN_EVENTS §2, one event per commit, full snapshot for active listings, visibility priority for hide events) | Done | Outbox assertions in integration tests; relay and indexer are Phase 07 |
+| 8 | GET /listings/v1/listings/{id}: 200 active, 404 draft/review/rejected/paused/unknown, 410 rented/expired/archived/removed; no advertiser, property, room IDs or review data | Done | 2 API tests through the real Core.Api host |
+| 9 | Synthetic listings: ShweEain.Core.Tools seed-listings (5 listings on the synthetic postal codes; Development + localhost only) | Done (code) | Not run against the local stack (same blocker as Phase 05 row 10) |
+| 10 | Architecture rules for Reference and Listing (domain/application isolation; other modules only through their application layer) | Done | 12 architecture tests |
+| 11 | Code, security and search reviews | Done | docs/reviews/PHASE_06_REVIEW.md: no critical/blocking; 21 items fixed; rest tracked (K-31…K-34, T-23…T-25) |
+| 12 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **248/248 tests**; migrations in sync with the model; repository checks pass. CI not run (K-08) |
+| 13 | Owner approval of Phase 06 | **Pending** | Open decision K-33 (address precision for landed/shophouse) before real listings |
+
+Not in this phase (by design): write endpoints and authentication (11, 13); property edit commands and
+property.updated (K-31); media (13); relay, indexer and search (07); unit number (K-30); real listings.
 
 ## Phase 05 checklist
 

@@ -1,0 +1,34 @@
+{
+  "dataset": "reference",
+  "version": 1,
+  "synthetic": false,
+  "source": "Amenities: ShweEain product taxonomy. Rules: docs/compliance/COMPLIANCE_CHECKLIST.md C-01, C-02 (facts collected 2026-12-16), pending legal review",
+  "amenityCategories": [
+    { "key": "room", "name": { "en": "In the room" }, "sortOrder": 1 },
+    { "key": "home", "name": { "en": "In the home" }, "sortOrder": 2 },
+    { "key": "building", "name": { "en": "Building and facilities" }, "sortOrder": 3 }
+  ],
+  "amenities": [
+    { "key": "aircon", "categoryKey": "room", "name": { "en": "Air conditioning" }, "iconKey": "aircon", "isActive": true, "sortOrder": 1 },
+    { "key": "ceiling_fan", "categoryKey": "room", "name": { "en": "Ceiling fan" }, "iconKey": "fan", "isActive": true, "sortOrder": 2 },
+    { "key": "wardrobe", "categoryKey": "room", "name": { "en": "Wardrobe" }, "iconKey": "wardrobe", "isActive": true, "sortOrder": 3 },
+    { "key": "study_desk", "categoryKey": "room", "name": { "en": "Study desk" }, "iconKey": "desk", "isActive": true, "sortOrder": 4 },
+    { "key": "window", "categoryKey": "room", "name": { "en": "Window" }, "iconKey": "window", "isActive": true, "sortOrder": 5 },
+    { "key": "wifi", "categoryKey": "home", "name": { "en": "Wi-Fi" }, "iconKey": "wifi", "isActive": true, "sortOrder": 1 },
+    { "key": "washing_machine", "categoryKey": "home", "name": { "en": "Washing machine" }, "iconKey": "washing_machine", "isActive": true, "sortOrder": 2 },
+    { "key": "dryer", "categoryKey": "home", "name": { "en": "Dryer" }, "iconKey": "dryer", "isActive": true, "sortOrder": 3 },
+    { "key": "fridge", "categoryKey": "home", "name": { "en": "Fridge" }, "iconKey": "fridge", "isActive": true, "sortOrder": 4 },
+    { "key": "water_heater", "categoryKey": "home", "name": { "en": "Water heater" }, "iconKey": "water_heater", "isActive": true, "sortOrder": 5 },
+    { "key": "lift", "categoryKey": "building", "name": { "en": "Lift" }, "iconKey": "lift", "isActive": true, "sortOrder": 1 },
+    { "key": "swimming_pool", "categoryKey": "building", "name": { "en": "Swimming pool" }, "iconKey": "pool", "isActive": true, "sortOrder": 2 },
+    { "key": "gym", "categoryKey": "building", "name": { "en": "Gym" }, "iconKey": "gym", "isActive": true, "sortOrder": 3 },
+    { "key": "security", "categoryKey": "building", "name": { "en": "24-hour security" }, "iconKey": "security", "isActive": true, "sortOrder": 4 },
+    { "key": "parking", "categoryKey": "building", "name": { "en": "Parking" }, "iconKey": "parking", "isActive": true, "sortOrder": 5 }
+  ],
+  "regulatoryRules": [
+    { "key": "SG-HDB-MIN-LEASE", "countryCode": "SG", "kind": "min_lease_months", "propertyType": "hdb", "value": 6, "effectiveFrom": "2026-12-16", "sourceUrl": "https://www.hdb.gov.sg/", "reviewStatus": "pending" },
+    { "key": "SG-CONDO-MAX-OCC", "countryCode": "SG", "kind": "max_occupancy", "propertyType": "condo", "value": 6, "effectiveFrom": "2026-12-16", "sourceUrl": "https://www.ura.gov.sg/", "reviewStatus": "pending" },
+    { "key": "SG-APARTMENT-MAX-OCC", "countryCode": "SG", "kind": "max_occupancy", "propertyType": "apartment", "value": 6, "effectiveFrom": "2026-12-16", "sourceUrl": "https://www.ura.gov.sg/", "reviewStatus": "pending" },
+    { "key": "SG-LANDED-MAX-OCC", "countryCode": "SG", "kind": "max_occupancy", "propertyType": "landed", "value": 6, "effectiveFrom": "2026-12-16", "sourceUrl": "https://www.ura.gov.sg/", "reviewStatus": "pending" }
+  ]
+}

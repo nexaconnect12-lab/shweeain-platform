@@ -73,7 +73,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Service | Endpoints (abridged) | Phase |
 |---|---|---|
 | Search | `GET /search/v1/listings`, `GET …/listings/count`, `GET …/transit/stations`, `GET …/transit/lines`, `GET …/areas/autocomplete` | 07–09 |
-| Listings | `POST /listings/v1/drafts`, `PATCH …/drafts/{id}`, `POST …/drafts/{id}/publish`, `GET …/listings/{id}` (public detail), `GET …/me/listings`, `POST …/listings/{id}/{repost|pause|resume|mark-rented|confirm-availability}` | 06, 13–14 |
+| Listings | `POST /listings/v1/drafts`, `PATCH …/drafts/{id}`, `POST …/drafts/{id}/publish`, `GET …/listings/{id}` (public detail), `GET …/me/listings`, `POST …/listings/{id}/{repost|pause|resume|mark-rented|confirm-availability}` | 06 (`GET …/listings/{id}` only, built), 13–14 |
 | Location | `GET /location/v1/postal-codes/{code}`, `GET …/countries/{code}` | 05 |
 | Media | `POST /media/v1/uploads` (pre-signed URL), `POST …/uploads/{id}/complete` | 13 |
 | Profile | `GET/PATCH /profile/v1/me`, `POST …/me/advertiser`, `POST …/me/contact-channels/{id}/verify`, `POST …/blocks` | 11–12 |
@@ -85,3 +85,5 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 ## 7. Public listing detail and privacy
 
 The public listing response never contains: unit number (unless opted in), exact coordinates (block-level only), email, phone, or Keycloak IDs. Contact channels are revealed by a separate, authenticated, rate-limited call (`POST …/listings/{id}/contact-reveal`) that is logged — this limits scraping (THREAT_MODEL T-05).
+
+Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs). The projection has no advertiser ID, review flags or removal reason; the location is the block/building point (`precision: "building"`) with block, street, building and postal code; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.

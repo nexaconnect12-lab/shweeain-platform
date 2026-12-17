@@ -22,7 +22,7 @@ Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft ex
 | FR-SRCH-15 | No silent relaxation | 10 | SEARCH_FILTER_SPECIFICATION §1 G-7, §7 | TBD | Designed |
 | FR-SRCH-16 | Recent, popular, share | 10, 17 | — | TBD | Proposed |
 | FR-SRCH-17 | Saved searches and alerts | 16 | DOMAIN_MODEL §6; DATABASE_DESIGN §5; DOMAIN_EVENTS | Scenario 19 | Designed |
-| FR-LST-01…13 | Listing creation and lifecycle | 06, 13, 14 | DOMAIN_MODEL §1 (state machine, INV-01…11) | Scenarios 14–18 | Designed |
+| FR-LST-01…13 | Listing creation and lifecycle | 06, 13, 14 | DOMAIN_MODEL §1 (state machine, INV-01…11) | Scenarios 14–18; Phase 06: `ShweEain.Listing.Tests` (INV-01…09, INV-11, state machine), `ShweEain.Core.IntegrationTests/ListingTests.cs` (INV-02, INV-04…07 on PostGIS, concurrency), `ListingApiTests.cs` (FR-LST-13: 404/410) | **Domain, lifecycle and public detail implemented (Phase 06)**; wizard, media and write endpoints in 13–14; INV-10 by absence (K-30) |
 | FR-WNT-01…02, FR-RMT-01 | Wanted and roommate | 15 | DOMAIN_MODEL §5 | TBD | Designed (outline) |
 | FR-ACC-01…06 | Identity | 11–12 | SECURITY_ARCHITECTURE §1–2; DOMAIN_MODEL §4 | Auth tests | Designed |
 | FR-MSG-01…03 | Messaging | 17 | BOUNDED_CONTEXTS; API_DESIGN §6 | TBD | Proposed |

@@ -57,9 +57,9 @@ Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 
 |---|---|---|---|
 | `listing.published` v1 | Draft/PendingReview → Active | Full search projection (`SearchListingSnapshot`) | normal |
 | `listing.updated` v1 | Non-critical edit of an active listing | Full snapshot | normal |
-| `listing.price_changed` v1 | Price, deposit, fees or basis changed | Full snapshot + previous price | normal |
+| `listing.price_changed` v1 | Price, deposit, fees or basis changed | Full snapshot + previous price + `availabilityChanged` flag | normal |
 | `listing.availability_changed` v1 | Availability date, occupancy or lease terms changed | Full snapshot | normal |
-| `listing.availability_confirmed` v1 | Advertiser confirmed availability | listingId, confirmedAt | normal |
+| `listing.availability_confirmed` v1 | Advertiser confirmed availability | Full snapshot, confirmedAt (it advances the version, so it must carry state — Phase 06 review) | normal |
 | `listing.reposted` v1 | Repost | Full snapshot, repostedAt, repostCount | normal |
 | `listing.paused` v1 | Active → Paused | listingId | **visibility** |
 | `listing.resumed` v1 | Paused → Active | Full snapshot | normal |
@@ -68,9 +68,16 @@ Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 
 | `listing.removed` v1 | → Removed (moderation) | listingId, reasonCode | **visibility** |
 | `listing.expiry_reminder_due` v1 | ExpiresAt − ReminderDays | listingId, advertiserId, expiresAt | normal |
 | `listing.duplicate_suspected` v1 | Duplicate check hit | listingId, candidateIds, score | normal |
-| `property.updated` v1 | Location or property attributes changed | propertyId, affected listingIds, new snapshot fields | normal |
+| `property.updated` v1 | Location or property attributes changed | propertyId, affected listingIds, new snapshot fields. **Not emitted yet** (no property edit command, K-31); when it is, each live listing also gets a `listing.updated` with its own version, because property versions cannot be ordered against listing versions | normal |
 
 `SearchListingSnapshot` mirrors the `search.room_listing_index` columns (`DATABASE_DESIGN.md` §4), minus derived distance rows, which the indexer computes.
+
+**As built in Phase 06** (`ShweEain.Listing.Application/Snapshots.cs`, written to `listing.outbox`; the relay is Phase 07):
+
+- Snapshot events have `data = { snapshot, extras }` (`extras` is null or holds the event-specific fields above); visibility events have `data = { listingId, reasonCode }`. Enum values are snake_case; unknown is `null`.
+- One event per commit: a change of price and availability together is one `listing.price_changed` with `availabilityChanged = true`, so no two events share an `aggregateVersion`.
+- Snapshot events are raised only for **active** listings. Edits while paused or under review raise nothing; `listing.resumed` and `listing.published` (approval) carry the then-current state.
+- The snapshot holds the block postal code and the property's other occupants. It does not yet hold `area_id` (the postal lookup has no area link, K-32) or Profile/Media-owned fields (advertiser type, verification, photos), which the indexer joins from their own events and defaults to unknown / 0 until they arrive.
 
 ### Other contexts
 

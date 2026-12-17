@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Listing domain (DOMAIN_MODEL.md §1): Property with rooms, Listing with its rental offer, lifecycle and invariants
+       INV-01…11. No framework or persistence dependencies. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Listing.Tests" />
+    <InternalsVisibleTo Include="ShweEain.Listing.Infrastructure" />
+  </ItemGroup>
+</Project>

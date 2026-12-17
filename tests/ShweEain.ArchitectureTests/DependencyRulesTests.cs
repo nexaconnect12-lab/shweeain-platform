@@ -6,7 +6,8 @@ namespace ShweEain.ArchitectureTests;
 /// <summary>
 /// Enforces the boundaries in BOUNDED_CONTEXTS.md §4 and ADR-0002 as the solution grows.
 /// Phase 03 covers the hosts and building blocks; Phase 05 adds the first module (Location): the domain has no
-/// framework or persistence dependencies and the application layer does not know the infrastructure.
+/// framework or persistence dependencies and the application layer does not know the infrastructure. Phase 06 adds
+/// Reference and Listing: modules meet only through each other's application layer (BOUNDED_CONTEXTS.md §4).
 /// </summary>
 public sealed class DependencyRulesTests
 {
@@ -19,6 +20,13 @@ public sealed class DependencyRulesTests
     private static readonly Assembly LocationDomain = typeof(ShweEain.Location.Domain.TransitStation).Assembly;
     private static readonly Assembly LocationApplication = typeof(ShweEain.Location.Application.LocationService).Assembly;
     private static readonly Assembly LocationInfrastructure = typeof(ShweEain.Location.Infrastructure.LocationModule).Assembly;
+
+    private static readonly Assembly ReferenceDomain = typeof(ShweEain.Reference.Domain.RegulatoryRule).Assembly;
+    private static readonly Assembly ReferenceApplication = typeof(ShweEain.Reference.Application.IReferenceData).Assembly;
+    private static readonly Assembly ReferenceInfrastructure = typeof(ShweEain.Reference.Infrastructure.ReferenceModule).Assembly;
+    private static readonly Assembly ListingDomain = typeof(ShweEain.Listing.Domain.Listing).Assembly;
+    private static readonly Assembly ListingApplication = typeof(ShweEain.Listing.Application.ListingService).Assembly;
+    private static readonly Assembly ListingInfrastructure = typeof(ShweEain.Listing.Infrastructure.ListingModule).Assembly;
 
     private static readonly string[] HostNamespaces = ["ShweEain.Gateway", "ShweEain.Core", "ShweEain.Search"];
     private static readonly string[] DataClients = ["Npgsql", "RabbitMQ.Client", "StackExchange.Redis"];
@@ -40,10 +48,37 @@ public sealed class DependencyRulesTests
     }
 
     [Fact]
+    public void Reference_and_listing_domains_depend_on_nothing_but_the_base_library()
+    {
+        AssertNoDependency(Types.InAssembly(ReferenceDomain),
+            [.. DataClients, .. Frameworks, "ShweEain.Reference.Application", "ShweEain.Reference.Infrastructure", "ShweEain.BuildingBlocks", "ShweEain.Listing", "ShweEain.Location"]);
+        AssertNoDependency(Types.InAssembly(ListingDomain),
+            [.. DataClients, .. Frameworks, "ShweEain.Listing.Application", "ShweEain.Listing.Infrastructure", "ShweEain.BuildingBlocks", "ShweEain.Reference", "ShweEain.Location"]);
+    }
+
+    [Fact]
+    public void Reference_and_listing_application_layers_know_no_infrastructure_or_other_module()
+    {
+        AssertNoDependency(Types.InAssembly(ReferenceApplication),
+            [.. DataClients, .. Frameworks, "ShweEain.Reference.Infrastructure", "ShweEain.BuildingBlocks", "ShweEain.Listing", "ShweEain.Location"]);
+        AssertNoDependency(Types.InAssembly(ListingApplication),
+            [.. DataClients, .. Frameworks, "ShweEain.Listing.Infrastructure", "ShweEain.BuildingBlocks", "ShweEain.Reference", "ShweEain.Location"]);
+    }
+
+    [Fact]
+    public void Listing_reaches_other_modules_only_through_their_application_layer()
+    {
+        // No access to another module's tables (DbContext) or domain model (BOUNDED_CONTEXTS.md §4 rules 1 and 5).
+        AssertNoDependency(Types.InAssembly(ListingInfrastructure),
+            ["ShweEain.Reference.Domain", "ShweEain.Reference.Infrastructure", "ShweEain.Location.Domain", "ShweEain.Location.Infrastructure"]);
+        AssertNoDependency(Types.InAssemblies([ReferenceInfrastructure, LocationInfrastructure]), ["ShweEain.Listing"]);
+    }
+
+    [Fact]
     public void Search_does_not_use_the_location_module_directly()
     {
         // Search gets stations through its read model and events, never through the Location module (ADR-0002).
-        AssertNoDependency(Types.InAssembly(SearchApi), ["ShweEain.Location"]);
+        AssertNoDependency(Types.InAssembly(SearchApi), ["ShweEain.Location", "ShweEain.Reference", "ShweEain.Listing"]);
     }
 
     [Fact]
@@ -76,7 +111,8 @@ public sealed class DependencyRulesTests
     public void All_named_types_live_under_the_ShweEain_root_namespace()
     {
         // Top-level-statement Program classes and compiler-generated types have no namespace and are excluded.
-        var offenders = new[] { Hosting, Infrastructure, Gateway, CoreApi, SearchApi, LocationDomain, LocationApplication, LocationInfrastructure }
+        var offenders = new[] { Hosting, Infrastructure, Gateway, CoreApi, SearchApi, LocationDomain, LocationApplication, LocationInfrastructure,
+                ReferenceDomain, ReferenceApplication, ReferenceInfrastructure, ListingDomain, ListingApplication, ListingInfrastructure }
             .SelectMany(a => a.GetTypes())
             .Where(t => t.Namespace is not null && !t.Namespace.StartsWith("ShweEain", StringComparison.Ordinal))
             .Where(t => !t.Name.StartsWith('<') && !t.Namespace!.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal)
