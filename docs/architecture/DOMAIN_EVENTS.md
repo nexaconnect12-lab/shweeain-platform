@@ -41,7 +41,7 @@ Rules:
 |---|---|---|
 | `listing.events` | `listing.<event>` | `search.indexer`, `search.indexer.visibility`, `moderation.intake`, `notification.lifecycle` |
 | `search.events` | `search.<event>` | `alert.matcher` |
-| `location.events` | `location.<event>` | `search.indexer` (station changes trigger distance recompute) |
+| `location.events` | `location.<event>` | `search.indexer.location` (replica of areas, lines, stations and postal points; station and postal changes recompute listing distances and areas) |
 | `moderation.events` | `moderation.<event>` | `search.indexer.visibility`, `listing.moderation` |
 | `profile.events` | `profile.<event>` | `search.indexer`, `messaging` |
 | `alert.events` | `alert.<event>` | `notification.dispatch` |
@@ -50,6 +50,8 @@ Rules:
 Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 s → 5 s → 30 s → 2 min → 10 min, then DLQ with an alert.
 
 **As built (Phase 07):** the Core outbox relay (`ListingOutboxRelay`, settings `ListingOutbox:*`) publishes `listing.outbox` rows in `occurred_at` order to `listing.events` (topic, durable), routing key = event type, `MessageId` = event ID, persistent, `mandatory` with publisher confirms; a row is marked published only after the broker confirms (at least once). It locks rows with `FOR UPDATE SKIP LOCKED` and backs off exponentially when the broker is down; the listing commands are unaffected. Search.Indexer declares `search.indexer` (snapshot events) and `search.indexer.visibility` (`listing.paused`, `listing.marked_rented`, `listing.expired`, `listing.removed`), each with retry queues `<queue>.retry.<ms>ms` (message TTL, dead-lettered back to the queue) and `<queue>.dlq`. Retry delays come from `SearchIndexer:RetryDelaysMilliseconds` (default as above); headers `x-shweeain-retry` and `x-shweeain-error` (exception type or `postgres:<SQLSTATE>` only, never message text). Malformed or contract-violating messages and permanent database errors go straight to the DLQ; database or network outages are requeued without spending the retry budget. Not built yet: the DLQ alert and redrive tool, and a parking queue for a relay row the broker keeps refusing (K-37).
+
+**As built (Phase 08):** the relay is now one shared component, `OutboxRelay<TContext>` in BuildingBlocks, used for `listing.outbox` (settings `ListingOutbox:*`) and `location.outbox` (settings `LocationOutbox:*`, exchange `location.events`); each batch runs inside the context's execution strategy (a retried batch is published again, which at-least-once allows). The Location importer writes one event per added or changed record in the same transaction as the import; `Core.Tools publish-location` writes events for every record (initial fill of a new Search database). Search.Indexer binds `search.indexer.location` (with its own retry queues and DLQ) to `location.events`.
 
 ## 4. Catalogue
 
@@ -81,6 +83,8 @@ Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 
 - Snapshot events are raised only for **active** listings. Edits while paused or under review raise nothing; `listing.resumed` and `listing.published` (approval) carry the then-current state.
 - The snapshot holds the block postal code and the property's other occupants. It does not yet hold `area_id` (the postal lookup has no area link, K-32) or Profile/Media-owned fields (advertiser type, verification, photos), which the indexer joins from their own events and defaults to unknown / 0 until they arrive.
 
+Location events (Phase 08) use `aggregateId` = `area:{id}`, `line:{CC}:{code}`, `station:{id}` or `postal:{CC}:{code}` and `aggregateVersion` = the import run ID (import runs are serialised by an advisory lock, so versions only grow). The indexer applies an event only when its version is newer than the stored one. Deletions are not emitted: the importer never deletes master data (stations close through `closedOn`).
+
 ### Other contexts
 
 | Event | Producer | Payload | Priority |
@@ -93,7 +97,10 @@ Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 
 | `profile.user_unblocked` v1 | Profile | userId, blockedUserId | normal |
 | `profile.verification_changed` v1 | Profile | userId, kinds verified | normal |
 | `profile.advertiser_type_changed` v1 | Profile | userId, type | normal |
-| `location.transit_station_changed` v1 | Location | stationId, point, lines, opened_on, closed_on | normal |
+| `location.area_changed` v1 | Location | areaId, key, type, parentId, name {en, my} | normal |
+| `location.transit_line_changed` v1 | Location | lineId, code, transportType, colour, name, sortOrder | normal |
+| `location.transit_station_changed` v1 | Location | stationId, key, name, point, openedOn, closedOn, lines [{lineCode, stationCode, sequence}] | normal |
+| `location.postal_address_changed` v1 | Location | postalCode, point, areaId — **never** street, block or building | normal |
 | `alert.matched` v1 | Alerts | savedSearchId, userId, listingId, frequency | normal |
 | `messaging.message_received` v1 | Messaging | conversationId, recipientId (no message body) | normal |
 | `wanted.request_published` v1 | Wanted | requestId, filter | normal |

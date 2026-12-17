@@ -50,6 +50,8 @@ public static partial class SearchModule
             .ValidateDataAnnotations()
             .Validate(o => o.Ranking.FreshnessWeight + o.Ranking.CompletenessWeight + o.Ranking.TrustWeight + o.Ranking.ProximityWeight > 0, "Search:Ranking weights must not all be zero.")
             .Validate(o => o.DefaultPageSize <= o.MaxPageSize, "Search:DefaultPageSize must not exceed Search:MaxPageSize.")
+            .Validate(o => System.ComponentModel.DataAnnotations.Validator.TryValidateObject(o.Location, new(o.Location), null, validateAllProperties: true), "Search:Location has a value out of range.")
+            .Validate(o => LocationOptionsAreConsistent(o.Location), "Search:Location: DefaultStationDistanceMeters must be one of DistanceOptionsMeters, no distance option may exceed MaxStationDistanceMeters, MinPointRadiusMeters must not exceed MaxPointRadiusMeters, MinViewportSpanDegrees must be below MaxViewportSpanDegrees, and TimeZoneId must be a known time zone.")
             .Validate(o => string.IsNullOrEmpty(o.CursorSigningKey) ? ephemeralKeyAllowed : DecodeKey(o.CursorSigningKey) is not null, "Search:CursorSigningKey must be base64 of at least 32 bytes (set it in user-secrets or the environment).")
             .ValidateOnStart();
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<SearchOptions>>().Value);
@@ -78,8 +80,21 @@ public static partial class SearchModule
         });
         builder.Services.AddSingleton<ISearchReadModel, SqlSearchReadModel>();
         builder.Services.AddScoped<SearchService>();
+        builder.Services.AddSingleton<ITransitDirectory, SqlTransitDirectory>();
+        builder.Services.AddScoped<TransitService>();
         return builder;
     }
+
+    /// <summary>
+    /// Internal consistency of the location limits. Agreement with the indexer's <c>SearchIndexer:StationDistanceMeters</c>
+    /// (a separate process) is a deployment rule: <c>MaxStationDistanceMeters</c> must not exceed it (K-41).
+    /// </summary>
+    internal static bool LocationOptionsAreConsistent(LocationSearchOptions o) =>
+        o.DistanceOptions.Contains(o.DefaultStationDistanceMeters)
+        && o.DistanceOptions.All(d => d > 0 && d <= o.MaxStationDistanceMeters)
+        && o.MinPointRadiusMeters <= o.MaxPointRadiusMeters
+        && o.MinViewportSpanDegrees < o.MaxViewportSpanDegrees
+        && TimeZoneInfo.TryFindSystemTimeZoneById(o.TimeZoneId, out _);
 
     /// <summary>The indexer: listing events from RabbitMQ into the read model. Requires <c>AddRabbitMq()</c>.</summary>
     public static IHostApplicationBuilder AddSearchIndexer(this IHostApplicationBuilder builder)
@@ -92,6 +107,8 @@ public static partial class SearchModule
             .Validate(o => o.RetryDelays.All(d => d is >= 10 and <= 3_600_000), "SearchIndexer:RetryDelaysMilliseconds must be between 10 ms and 1 hour.")
             .ValidateOnStart();
         builder.Services.AddScoped<IListingIndexWriter, ListingIndexWriter>();
+        builder.Services.AddScoped<ILocationIndexWriter, LocationIndexWriter>();
+        builder.Services.AddScoped<LocationEventProcessor>();
         builder.Services.AddScoped<ListingEventProcessor>();
         builder.Services.AddSingleton<IndexerStatus>();
         builder.Services.AddHealthChecks().AddCheck<IndexerHealthCheck>("search-indexer", tags: [HealthCheckTags.Ready]);

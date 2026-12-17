@@ -15,9 +15,11 @@ namespace ShweEain.Location.Infrastructure;
 /// <item>Every record is validated by the domain; any error aborts the whole import (nothing is written).</item>
 /// <item>Records absent from the file are kept. Stations are retired with <c>closedOn</c>.</item>
 /// </list>
-/// Imports are serialised with a transaction-level advisory lock.
+/// Imports are serialised with a transaction-level advisory lock. Every added or changed area, line, station and
+/// postal address is written to <c>location.outbox</c> in the same transaction (search replicates them, ADR-0005);
+/// the import run's ID is the aggregate version, so later imports always carry higher versions.
 /// </summary>
-internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider clock) : ILocationDatasetImporter
+internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider clock) : ILocationDatasetImporter, ILocationEventPublisher
 {
     private const long AdvisoryLockKey = 0x5348_5745_4C4F_4331; // "SHWELOC1"
 
@@ -59,7 +61,7 @@ internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider
             await run.LoadAsync(dataset, ct).ConfigureAwait(false);
             var result = run.Apply(dataset, checksum);
 
-            db.ImportRuns.Add(new ImportRun
+            var importRun = new ImportRun
             {
                 Dataset = dataset.Dataset,
                 Version = dataset.Version,
@@ -68,12 +70,56 @@ internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider
                 Source = dataset.Source,
                 Summary = JsonSerializer.Serialize(new { result.Countries, result.Areas, result.TransitLines, result.TransitStations, result.PostalAddresses }),
                 AppliedAt = clock.GetUtcNow(),
-            });
+            };
+            db.ImportRuns.Add(importRun);
 
+            // First save assigns the identity IDs the events carry; the outbox rows follow in the same transaction.
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            AddEvents(run.ChangedAreas, run.ChangedLines, run.ChangedStations, run.ChangedPostal, importRun.Id, importRun.AppliedAt);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
             return result;
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Writes the current state of every area, line, station and postal address to the outbox, at the latest import
+    /// version. Used once to feed a search read model that missed earlier imports; consumers skip what they already have.
+    /// </summary>
+    public async Task<int> RepublishAllAsync(CancellationToken cancellationToken)
+    {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async ct =>
+        {
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({AdvisoryLockKey})", ct).ConfigureAwait(false);
+            var version = await db.ImportRuns.MaxAsync(r => (int?)r.Id, ct).ConfigureAwait(false);
+            if (version is null)
+            {
+                return 0;
+            }
+
+            var areas = await db.Areas.ToListAsync(ct).ConfigureAwait(false);
+            var lines = await db.TransitLines.ToListAsync(ct).ConfigureAwait(false);
+            var stations = await db.TransitStations.Include(s => s.Lines).ThenInclude(l => l.Line).ToListAsync(ct).ConfigureAwait(false);
+            var postal = await db.PostalAddresses.Include(p => p.Area).ToListAsync(ct).ConfigureAwait(false);
+            var count = AddEvents(areas, lines, stations, postal, version.Value, clock.GetUtcNow());
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            await transaction.CommitAsync(ct).ConfigureAwait(false);
+            return count;
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
+    private int AddEvents(IEnumerable<Area> areas, IEnumerable<TransitLine> lines, IEnumerable<TransitStation> stations, IEnumerable<PostalAddress> postal, long version, DateTimeOffset at)
+    {
+        var messages = areas.Select(a => LocationEvents.AreaChanged(a, version, at))
+            .Concat(lines.Select(l => LocationEvents.LineChanged(l, version, at)))
+            .Concat(stations.Select(s => LocationEvents.StationChanged(s, version, at)))
+            .Concat(postal.Select(p => LocationEvents.PostalAddressChanged(p, version, at)))
+            .ToList();
+        db.Outbox.AddRange(messages);
+        return messages.Count;
     }
 
     private static void ValidateHeader(LocationDataset dataset, string checksum)
@@ -114,6 +160,14 @@ internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider
         private Dictionary<(string Country, string Code), TransitLine> _lines = [];
         private Dictionary<(string Country, string Key), TransitStation> _stations = [];
         private Dictionary<(string Country, string Code), PostalAddress> _postal = [];
+
+        public List<Area> ChangedAreas { get; } = [];
+
+        public List<TransitLine> ChangedLines { get; } = [];
+
+        public List<TransitStation> ChangedStations { get; } = [];
+
+        public List<PostalAddress> ChangedPostal { get; } = [];
 
         public async Task LoadAsync(LocationDataset dataset, CancellationToken ct)
         {
@@ -212,13 +266,13 @@ internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider
 
             if (_areas.TryGetValue((country.Code, key), out var existing))
             {
-                return existing.Update(type, Name(r.Name), parent) ? Change.Updated : Change.Unchanged;
+                return Track(ChangedAreas, existing, existing.Update(type, Name(r.Name), parent) ? Change.Updated : Change.Unchanged);
             }
 
             var area = Area.Create(key, country.Code, type, Name(r.Name), parent);
             _areas[(country.Code, key)] = area;
             db.Areas.Add(area);
-            return Change.Added;
+            return Track(ChangedAreas, area, Change.Added);
         }
 
         private Change ApplyLine(TransitLineRecord r)
@@ -232,13 +286,13 @@ internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider
 
             if (_lines.TryGetValue((country.Code, code), out var existing))
             {
-                return existing.Update(transport, r.Colour, Name(r.Name), r.SortOrder) ? Change.Updated : Change.Unchanged;
+                return Track(ChangedLines, existing, existing.Update(transport, r.Colour, Name(r.Name), r.SortOrder) ? Change.Updated : Change.Unchanged);
             }
 
             var line = TransitLine.Create(country.Code, code, transport, r.Colour, Name(r.Name), r.SortOrder);
             _lines[(country.Code, code)] = line;
             db.TransitLines.Add(line);
-            return Change.Added;
+            return Track(ChangedLines, line, Change.Added);
         }
 
         private Change ApplyStation(TransitStationRecord r)
@@ -256,13 +310,13 @@ internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider
 
             if (_stations.TryGetValue((country.Code, key), out var existing))
             {
-                return existing.Update(Name(r.Name), point, r.OpenedOn, r.ClosedOn, specs) ? Change.Updated : Change.Unchanged;
+                return Track(ChangedStations, existing, existing.Update(Name(r.Name), point, r.OpenedOn, r.ClosedOn, specs) ? Change.Updated : Change.Unchanged);
             }
 
             var station = TransitStation.Create(key, country.Code, Name(r.Name), point, r.OpenedOn, r.ClosedOn, specs);
             _stations[(country.Code, key)] = station;
             db.TransitStations.Add(station);
-            return Change.Added;
+            return Track(ChangedStations, station, Change.Added);
         }
 
         private Change ApplyPostal(PostalAddressRecord r)
@@ -271,16 +325,31 @@ internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider
             var code = country.NormalizePostalCode(r.PostalCode)
                 ?? throw new LocationDomainException("location.postal_code_invalid", $"'{r.PostalCode}' does not match the country's postal-code format.");
             var point = GeoPoint.Create(r.Latitude, r.Longitude);
+            Area? area = null;
+            if (!string.IsNullOrWhiteSpace(r.AreaKey) && !_areas.TryGetValue((country.Code, LocationCodes.ExternalKey(r.AreaKey)), out area))
+            {
+                throw new DatasetRecordException($"area '{r.AreaKey}' not found.");
+            }
 
             if (_postal.TryGetValue((country.Code, code), out var existing))
             {
-                return existing.Update(r.Block, r.Street, r.Building, point) ? Change.Updated : Change.Unchanged;
+                return Track(ChangedPostal, existing, existing.Update(r.Block, r.Street, r.Building, point, area) ? Change.Updated : Change.Unchanged);
             }
 
-            var address = PostalAddress.Create(country, code, r.Block, r.Street, r.Building, point);
+            var address = PostalAddress.Create(country, code, r.Block, r.Street, r.Building, point, area);
             _postal[(country.Code, code)] = address;
             db.PostalAddresses.Add(address);
-            return Change.Added;
+            return Track(ChangedPostal, address, Change.Added);
+        }
+
+        private static Change Track<T>(List<T> changed, T record, Change change)
+        {
+            if (change != Change.Unchanged)
+            {
+                changed.Add(record);
+            }
+
+            return change;
         }
 
         private Country RequireCountry(string? code)

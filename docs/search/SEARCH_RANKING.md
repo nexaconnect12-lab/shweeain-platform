@@ -44,11 +44,15 @@ Score is rounded to 4 decimals before sorting, then `listing_id` breaks ties.
 
 ### As built (Phase 07)
 
-- Owner decision: **query-time score**. Every best-match query computes `round(((w_fresh·F + w_comp·C + w_trust·T + w_prox·0.5) / Σw)::numeric, 4)` per row, against the `asOf` time of the first page; the cursor carries `asOf`, so later pages use the same time and scores never shift between pages (integration test with a moving clock). Proximity is a constant 0.5 until location search arrives (Phase 08).
+- Owner decision: **query-time score**. Every best-match query computes `round(((w_fresh·F + w_comp·C + w_trust·T + w_prox·0.5) / Σw)::numeric, 4)` per row, against the `asOf` time of the first page; the cursor carries `asOf`, so later pages use the same time and scores never shift between pages (integration test with a moving clock). Proximity was a constant 0.5 in Phase 07; see Phase 08 below.
 - Freshness `F = 0.5^(age_days / half_life)` with age from the later of `listed_at` and `availability_confirmed_at`; when older than `StaleDays` (21) it is capped at `StaleFreshnessCap` (0.1). Weights, half-life and cap come from `Search:Ranking` (validated: weights ≥ 0, sum > 0).
 - Cursors older than `Search:CursorMaxAgeMinutes` (60) are refused with 409 `search.stale_cursor`, which bounds how far `asOf` can lag.
 - `completeness_score` is computed by the indexer: 0.7 × share of 18 known facts + 0.2 × min(photos, 5)/5 + 0.1 × both titles present. Trust uses `contact_verified` / `identity_verified` / advertiser type, which stay at their unknown defaults until Profile events exist.
 - Phase 09 benchmarks this against the precomputed `base_score` design above with production-like volumes; no performance claim is made yet.
+
+### As built (Phase 08)
+
+- **P** is the best of: `1 − d/maxDistanceM` to the nearest selected open station (0 when the listing matched without a station), and `max(0, 1 − d/radius)` to each point or postal-code centre. Areas and the viewport add no proximity term: with only those, P = 0.5 for all. P is rounded to `Search:Location:ProximityStep` (0.1) before scoring, so the 4-decimal score does not reveal exact distances (THREAT_MODEL T-31).
 
 ## 5. Evaluation (Phase 09, 24)
 

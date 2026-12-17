@@ -207,6 +207,14 @@ As built, `search.room_listing_index` differs from the sketch above:
 - Roles: `shweeain_search` reads and writes the search tables but cannot write the migrations history or truncate (revoked in `InitialSearch`). Search.Api and Search.Indexer share this role for now (K-35). `pg_trgm` and `postgis` are declared in the model; the database init script creates them, and the migration's `Down` never drops `pg_trgm`.
 - Keyword matching uses `websearch_to_tsquery` on `search_text_en` **or** the trigram operator `<%` on `search_text_trgm` (threshold `Search:KeywordSimilarity` set per connection as `pg_trgm.word_similarity_threshold`), so the GIN trigram index can serve it. Every search connection also carries `statement_timeout` (`Search:StatementTimeoutMilliseconds`).
 
+### Phase 08 implementation notes (migrations `SearchLocationReplica`, `ListingStationDistanceOrderedIndex`; Location `LocationOutboxAndPostalArea`)
+
+- **Location:** `postal_lookup.area_id` (FK to `area`, `ix_postal_lookup_area_id`), filled from the dataset's `areaKey` (dataset v2). `location.outbox` (same shape as `listing.outbox`; `aggregate_key` text instead of a UUID, `aggregate_version` = import run ID, filtered index on unpublished rows). `shweeain_core` stays read-only on `location` except a column grant `UPDATE (published_at, attempts)` on `location.outbox` for the relay.
+- **Search replica:** `area` (`area_id` PK, parent, type CHECK), `transit_line` (PK country + code), `transit_station` (GiST on `location`, opened/closed dates CHECK), `transit_station_line` (PK station + line code), `postal_point` (PK country + postal code; point and area only). Each keeps `last_version`; upserts apply only newer versions.
+- `listing_station_distance (station_id, distance_m, listing_id)` PK as sketched, plus `ix_listing_station_distance_listing (listing_id, distance_m, station_id)` for the per-listing nearest lookup. Rows for every station of the same country within `SearchIndexer:StationDistanceMeters` + 0.5 m, rounded to whole metres; removed with the listing.
+- `room_listing_index`: `area_id` now filled from `postal_point`; new `ix_rli_area_id`, `ix_rli_postal_code`.
+- **Locking:** station and postal writers take `pg_advisory_xact_lock` (exclusive) on one key, listing writers `pg_advisory_xact_lock_shared` on it, so a listing written while a station moves always gets the station's committed position (one side sees the other's rows).
+
 ## 5. Alert schema
 
 ```sql

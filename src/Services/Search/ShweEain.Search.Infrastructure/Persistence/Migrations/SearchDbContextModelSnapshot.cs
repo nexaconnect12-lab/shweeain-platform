@@ -330,6 +330,9 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("AmenityIds"), "gin");
 
+                    b.HasIndex("AreaId")
+                        .HasDatabaseName("ix_rli_area_id");
+
                     b.HasIndex("AvailableFrom")
                         .HasDatabaseName("ix_rli_available");
 
@@ -357,6 +360,9 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchTextTrgm"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchTextTrgm"), new[] { "gin_trgm_ops" });
 
+                    b.HasIndex("CountryCode", "PostalCode")
+                        .HasDatabaseName("ix_rli_postal_code");
+
                     b.HasIndex("CountryCode", "ListedAt", "ListingId")
                         .IsDescending(false, true, false)
                         .HasDatabaseName("ix_rli_listed");
@@ -381,6 +387,267 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_rli_price_basis", "price_basis IN ('per_person', 'per_bed', 'per_room', 'per_property')");
 
                             t.HasCheckConstraint("ck_rli_utilities_status", "utilities_status IN ('unknown', 'included', 'separate')");
+                        });
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.ListingStationDistance", b =>
+                {
+                    b.Property<int>("StationId")
+                        .HasColumnType("integer")
+                        .HasColumnName("station_id");
+
+                    b.Property<int>("DistanceM")
+                        .HasColumnType("integer")
+                        .HasColumnName("distance_m");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
+                    b.HasKey("StationId", "DistanceM", "ListingId")
+                        .HasName("pk_listing_station_distance");
+
+                    b.HasIndex("ListingId", "DistanceM", "StationId")
+                        .HasDatabaseName("ix_listing_station_distance_listing");
+
+                    b.ToTable("listing_station_distance", "search", t =>
+                        {
+                            t.HasCheckConstraint("ck_listing_station_distance_m", "distance_m >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.SearchArea", b =>
+                {
+                    b.Property<int>("AreaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("area_id");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasColumnType("char(2)")
+                        .HasColumnName("country_code");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("key");
+
+                    b.Property<long>("LastVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_version");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name_en");
+
+                    b.Property<string>("NameMy")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name_my");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("parent_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.HasKey("AreaId")
+                        .HasName("pk_area");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_area_parent_id");
+
+                    b.ToTable("area", "search", t =>
+                        {
+                            t.HasCheckConstraint("ck_area_type", "type IN ('region', 'planning_area', 'district')");
+                        });
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.SearchPostalPoint", b =>
+                {
+                    b.Property<string>("CountryCode")
+                        .HasColumnType("char(2)")
+                        .HasColumnName("country_code");
+
+                    b.Property<string>("PostalCode")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("postal_code");
+
+                    b.Property<int?>("AreaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("area_id");
+
+                    b.Property<long>("LastVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_version");
+
+                    b.Property<Point>("Location")
+                        .IsRequired()
+                        .HasColumnType("geography(Point,4326)")
+                        .HasColumnName("location");
+
+                    b.HasKey("CountryCode", "PostalCode")
+                        .HasName("pk_postal_point");
+
+                    b.ToTable("postal_point", "search");
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.SearchStationLine", b =>
+                {
+                    b.Property<int>("StationId")
+                        .HasColumnType("integer")
+                        .HasColumnName("station_id");
+
+                    b.Property<string>("LineCode")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("line_code");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<string>("StationCode")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("station_code");
+
+                    b.HasKey("StationId", "LineCode")
+                        .HasName("pk_transit_station_line");
+
+                    b.HasIndex("LineCode")
+                        .HasDatabaseName("ix_transit_station_line_line_code");
+
+                    b.ToTable("transit_station_line", "search", t =>
+                        {
+                            t.HasCheckConstraint("ck_transit_station_line_sequence", "sequence >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.SearchTransitLine", b =>
+                {
+                    b.Property<string>("CountryCode")
+                        .HasColumnType("char(2)")
+                        .HasColumnName("country_code");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Colour")
+                        .IsRequired()
+                        .HasColumnType("char(7)")
+                        .HasColumnName("colour");
+
+                    b.Property<long>("LastVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_version");
+
+                    b.Property<int>("LineId")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_id");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name_en");
+
+                    b.Property<string>("NameMy")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name_my");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("TransportType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("transport_type");
+
+                    b.HasKey("CountryCode", "Code")
+                        .HasName("pk_transit_line");
+
+                    b.ToTable("transit_line", "search", t =>
+                        {
+                            t.HasCheckConstraint("ck_transit_line_colour", "colour ~ '^#[0-9A-F]{6}$'");
+
+                            t.HasCheckConstraint("ck_transit_line_transport_type", "transport_type IN ('mrt', 'lrt')");
+                        });
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.SearchTransitStation", b =>
+                {
+                    b.Property<int>("StationId")
+                        .HasColumnType("integer")
+                        .HasColumnName("station_id");
+
+                    b.Property<DateOnly?>("ClosedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("closed_on");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasColumnType("char(2)")
+                        .HasColumnName("country_code");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("key");
+
+                    b.Property<long>("LastVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_version");
+
+                    b.Property<Point>("Location")
+                        .IsRequired()
+                        .HasColumnType("geography(Point,4326)")
+                        .HasColumnName("location");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name_en");
+
+                    b.Property<string>("NameMy")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name_my");
+
+                    b.Property<DateOnly>("OpenedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("opened_on");
+
+                    b.HasKey("StationId")
+                        .HasName("pk_transit_station");
+
+                    b.HasIndex("CountryCode")
+                        .HasDatabaseName("ix_transit_station_country_code");
+
+                    b.HasIndex("Location")
+                        .HasDatabaseName("ix_transit_station_location");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Location"), "gist");
+
+                    b.ToTable("transit_station", "search", t =>
+                        {
+                            t.HasCheckConstraint("ck_transit_station_dates", "closed_on IS NULL OR closed_on > opened_on");
                         });
                 });
 #pragma warning restore 612, 618

@@ -27,6 +27,9 @@ public sealed class SearchOptions
 
     [Range(1, 100_000)] public int CountRequestsPerMinute { get; set; } = 60;
 
+    /// <summary>Location limits (SEARCH_FILTER_SPECIFICATION.md §3.1, §4).</summary>
+    public LocationSearchOptions Location { get; set; } = new();
+
     /// <summary>A cursor older than this gets 409 <c>search.stale_cursor</c>: its fixed reference time would hide changes.</summary>
     [Range(1, 1440)] public int CursorMaxAgeMinutes { get; set; } = 60;
 
@@ -49,4 +52,55 @@ public sealed class RankingOptions
     [Range(0.5, 90)] public double FreshnessHalfLifeDays { get; set; } = 7;
     [Range(1, 365)] public double StaleDays { get; set; } = 21;
     [Range(0, 1)] public double StaleFreshnessCap { get; set; } = 0.1;
+}
+
+public sealed class LocationSearchOptions
+{
+    [Range(1, 200)] public int MaxStations { get; set; } = 30;
+
+    [Range(1, 50)] public int MaxLines { get; set; } = 10;
+
+    [Range(1, 100)] public int MaxAreas { get; set; } = 20;
+
+    /// <summary>
+    /// Allowed <c>maxDistanceM</c> values; default 250, 500, 800, 1000, 1500, 2000 (nullable because the configuration
+    /// binder appends to array defaults). None may exceed <see cref="MaxStationDistanceMeters"/>, which must not exceed
+    /// <c>SearchIndexer:StationDistanceMeters</c>.
+    /// </summary>
+    public int[]? DistanceOptionsMeters { get; set; }
+
+    public IReadOnlyList<int> DistanceOptions => DistanceOptionsMeters is { Length: > 0 } configured ? configured : [250, 500, 800, 1000, 1500, 2000];
+
+    /// <summary>Used when stations or lines are given without <c>maxDistanceM</c>.</summary>
+    [Range(100, 5000)] public int DefaultStationDistanceMeters { get; set; } = 1000;
+
+    /// <summary>"Any distance" and the nearest station shown without a station filter: up to this distance.</summary>
+    [Range(250, 5000)] public int MaxStationDistanceMeters { get; set; } = 2000;
+
+    [Range(100, 5000)] public int PostalCodeRadiusMeters { get; set; } = 1000;
+
+    [Range(10, 1000)] public int MinPointRadiusMeters { get; set; } = 100;
+
+    [Range(100, 50_000)] public int MaxPointRadiusMeters { get; set; } = 5000;
+
+    /// <summary>
+    /// Smallest map viewport, in degrees of latitude and of longitude. Stops narrowing a viewport down to one listing's
+    /// stored point (THREAT_MODEL T-31).
+    /// </summary>
+    [Range(0.001, 1.0)] public double MinViewportSpanDegrees { get; set; } = 0.005;
+
+    /// <summary>Shown station distances are rounded to this step (T-31: exact metres allow trilateration).</summary>
+    [Range(1, 500)] public int DistanceDisplayStepMeters { get; set; } = 50;
+
+    /// <summary>The proximity term of best match is rounded to this step before scoring (T-31).</summary>
+    [Range(0.01, 0.5)] public double ProximityStep { get; set; } = 0.1;
+
+    /// <summary>Largest map viewport, in degrees of latitude and of longitude.</summary>
+    [Range(0.01, 10.0)] public double MaxViewportSpanDegrees { get; set; } = 0.5;
+
+    /// <summary>Station autocomplete: minimum trigram word similarity for a fuzzy name match (after code and name prefixes).</summary>
+    [Range(0.1, 1.0)] public double StationNameSimilarity { get; set; } = 0.6;
+
+    /// <summary>Local time zone for station opening and closing dates.</summary>
+    [Required] public string TimeZoneId { get; set; } = "Asia/Singapore";
 }

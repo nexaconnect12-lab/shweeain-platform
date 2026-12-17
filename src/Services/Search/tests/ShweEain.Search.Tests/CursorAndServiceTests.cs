@@ -96,6 +96,49 @@ public sealed class CursorAndServiceTests
         Assert.Equal(7, (await service.CountAsync(new SearchFilter(), CancellationToken.None)).Count);
     }
 
+    [Fact]
+    public async Task Unknown_stations_or_postal_codes_are_rejected_and_resolved_points_reach_the_read_model()
+    {
+        var model = new FakeReadModel();
+        var service = new SearchService(model, Options, _protector, new ManualClock(Now));
+
+        var unknown = await service.SearchAsync(new SearchFilter { Location = new LocationFilter { Stations = [404] } }, null, null, CancellationToken.None);
+        Assert.Equal(SearchOutcome.InvalidFilter, unknown.Outcome);
+        Assert.Contains("location.stations", unknown.Errors!.Keys);
+        Assert.Contains("location.stations", (await service.CountAsync(new SearchFilter { Location = new LocationFilter { Stations = [404] } }, CancellationToken.None)).Errors!.Keys);
+
+        var postal = await service.SearchAsync(new SearchFilter { Location = new LocationFilter { PostalCode = "990 001" } }, null, null, CancellationToken.None);
+        Assert.Equal(SearchOutcome.Ok, postal.Outcome);
+        Assert.Equal(1.3, model.LastQuery!.Location.PostalLatitude);
+        Assert.Equal(new DateOnly(2026, 12, 17), model.LastQuery.Location.Today);
+
+        // 17:00 UTC is already 01:00 the next day in Singapore: station opening dates use the configured local date.
+        var evening = new SearchService(model, Options, _protector, new ManualClock(new DateTimeOffset(2026, 12, 17, 17, 0, 0, TimeSpan.Zero)));
+        await evening.SearchAsync(new SearchFilter(), null, null, CancellationToken.None);
+        Assert.Equal(new DateOnly(2026, 12, 18), model.LastQuery.Location.Today);
+    }
+
+    [Fact]
+    public async Task Station_suggestions_validate_their_input()
+    {
+        var service = new TransitService(new EmptyDirectory(), Options, new ManualClock(Now));
+        Assert.Null(await service.SuggestStationsAsync("SG", " ", null, CancellationToken.None));
+        Assert.Null(await service.SuggestStationsAsync("SG", new string('a', 41), null, CancellationToken.None));
+        Assert.Null(await service.SuggestStationsAsync("SG", "a\u0000", null, CancellationToken.None));
+        Assert.Null(await service.SuggestStationsAsync("sg", "Olive", null, CancellationToken.None));
+        Assert.Null(await service.SuggestStationsAsync("SG", "Olive", 21, CancellationToken.None));
+        Assert.NotNull(await service.SuggestStationsAsync(null, "Olive", 5, CancellationToken.None));
+    }
+
+    private sealed class EmptyDirectory : ITransitDirectory
+    {
+        public Task<IReadOnlyList<StationSuggestion>> SuggestStationsAsync(string countryCode, string query, DateOnly today, int limit, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StationSuggestion>>([]);
+
+        public Task<IReadOnlyList<TransitLineSummary>> ListLinesAsync(string countryCode, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<TransitLineSummary>>([]);
+    }
+
     internal sealed class ManualClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;
@@ -117,6 +160,20 @@ public sealed class CursorAndServiceTests
             return Task.FromResult(new ReadModelPage([], HasMore ? ["0.5"] : null, HasMore ? LastId : null, HasMore));
         }
 
-        public Task<long> CountAsync(SearchFilter filter, DateTimeOffset asOf, CancellationToken cancellationToken) => Task.FromResult(7L);
+        public Task<long> CountAsync(SearchFilter filter, DateTimeOffset asOf, ResolvedLocation location, CancellationToken cancellationToken) => Task.FromResult(7L);
+
+        /// <summary>Station 404 is the only unknown ID; postal code 990001 resolves.</summary>
+        public Task<LocationResolution> ResolveLocationAsync(string countryCode, LocationFilter location, DateOnly today, CancellationToken cancellationToken)
+        {
+            var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+            if (location.Stations?.Contains(404) == true)
+            {
+                errors["location.stations"] = ["Contains a station that does not exist or is not open."];
+            }
+
+            return Task.FromResult(location.PostalCode == "990001"
+                ? new LocationResolution(errors, 1.3, 103.76)
+                : new LocationResolution(errors, null, null));
+        }
     }
 }

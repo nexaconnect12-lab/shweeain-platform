@@ -76,9 +76,9 @@ Used in `POST /search/v1/listings`, `GET` query string form, saved searches and 
 | `stations` and/or `lines` | Listing has a row in `listing_station_distance` for any station in `stations ∪ stationsOf(lines)` with `distance_m ≤ maxDistanceM` | OR; interchange matched once. See `MRT_SEARCH_DESIGN.md` |
 | `maxDistanceM` | One of 250, 500, 800, 1000, 1500, 2000, or absent = "any" (up to the precomputed max, 2 000 m) | Only valid with stations or lines. Default when stations are given: 1 000 m |
 | `areas` | `area_id = ANY(areas ∪ descendants)` | OR |
-| `postalCode` | Resolved to a point; then `point` semantics with default radius 1 000 m | 404-style validation error if unknown postal code |
+| `postalCode` | Resolved to a point; then `point` semantics with default radius 1 000 m | 400 field error if the postal code is unknown. Radius `Search:Location:PostalCodeRadiusMeters` |
 | `point` | `ST_DWithin(location, point, radiusM)` | `radiusM` 100–5 000 |
-| `viewport` | `location && ST_MakeEnvelope(...)` | Map view only. Max span configurable |
+| `viewport` | `location && ST_MakeEnvelope(...)` | Map view only. Min and max span configurable (T-31) |
 
 If several location inputs are given (e.g. stations **and** areas), they combine with **OR**: a listing matches if it is near any selected station or line, **or** in any selected area, **or** within the postal-code or point radius (decision Q-6, 2026-12-16). The location filter as a whole is then combined with all other filters by AND. Exception: `viewport` (map view) always narrows with AND, because it describes what is on screen. When stations are part of an OR with areas, the nearest-station fields are filled only for listings matched through a station.
 
@@ -144,7 +144,7 @@ Exception: unknown minimum or maximum lease is treated as "no constraint" becaus
 | More than 30 stations, 10 lines, 20 areas | `400` (limits configurable) |
 | `maxDistanceM` without stations or lines | `400` |
 | `price` without `basis` | `400` |
-| Inactive station or amenity ID | `400` |
+| Inactive station or amenity ID | `400` (stations: unknown, future or closed on the local date; amenities: not yet, K-38) |
 | Filter version newer than the server | `400` with supported versions |
 
 ## 5. Sorting (FR-SRCH-12)
@@ -173,7 +173,7 @@ Every sort ends with `listing_id` as tie-breaker (G-10).
 
 ### 6.1 As built (Phase 07)
 
-- Implemented: §3.2–§3.9, §4, §5 (all sorts except `nearest_mrt`), §6. Location inputs (§3.1) return `400 search.invalid_filter` with "not available yet (Phase 08)"; `excludeViewed` is refused until Phase 11.
+- Implemented: §3.2–§3.9, §4, §5 (all sorts except `nearest_mrt`), §6. Location (§3.1) and `nearest_mrt` followed in Phase 08 (§6.2); `excludeViewed` is refused until Phase 11.
 - Room filters (bathroom, furnishing, bed, room type) match when **any** room of the offer matches (owner decision; closes that part of K-32).
 - The move-in estimate is `complete` only when deposit and agent fee are known (`none` or an amount); `maxMoveInTotal` never matches an incomplete estimate. A deposit stated in months is filtered as months × price.
 - `recentlyConfirmedDays = n` matches `availability_confirmed_at >= asOf − n days` (inclusive).
@@ -183,6 +183,14 @@ Every sort ends with `listing_id` as tie-breaker (G-10).
 - Amenity IDs are not checked against the Reference catalogue (an unknown ID simply matches nothing); inactive amenities stay on indexed rows until the listing changes (K-38).
 - Limits: `Search:SearchRequestsPerMinute` / `CountRequestsPerMinute` per client IP (429), `Search:StatementTimeoutMilliseconds` per query (503 `search.timeout`).
 - `suggestions` is always an empty list until Phase 10 (§7).
+
+### 6.2 As built (Phase 08)
+
+- §3.1 implemented. `maxDistanceM` defaults to `Search:Location:DefaultStationDistanceMeters` (1 000) when stations or lines are given; the "absent = any" reading above is not used. Allowed values `DistanceOptionsMeters`, none above `MaxStationDistanceMeters` (validated at startup).
+- Limits (`Search:Location`): stations, lines and areas are counted **before** duplicates are removed; line codes are 2–4 letters (upper-cased); point radius `MinPointRadiusMeters`–`MaxPointRadiusMeters`; viewport between `MinViewportSpanDegrees` and `MaxViewportSpanDegrees` on each axis; an empty `location` object is an error.
+- Unknown or not-open stations, unknown lines, unknown areas and unknown postal codes → 400 with the field (`location.stations` …). Station distances compare whole metres (inclusive); circles compare the exact distance; the viewport is `&&` on geography.
+- `nearest_mrt` requires stations or lines; with an OR of areas or circles, listings matched without a station sort last and have `nearestStation = null`. Ties break by `listing_id`.
+- Normalisation (before the filter hash): stations and areas de-duplicated and sorted, lines upper-cased, postal code without spaces and upper-cased, default `maxDistanceM` filled in.
 
 ## 7. Empty results (FR-SRCH-15)
 

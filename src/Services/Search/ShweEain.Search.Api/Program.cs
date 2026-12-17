@@ -18,5 +18,6 @@ var app = builder.Build();
 app.UseServiceDefaults();
 app.UseRateLimiter();
 app.MapSearchEndpoints();
+app.MapTransitEndpoints();
 
 await app.RunAsync().ConfigureAwait(false);

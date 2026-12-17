@@ -7,8 +7,9 @@ using ShweEain.Search.Application;
 namespace ShweEain.Search.Infrastructure;
 
 /// <summary>
-/// SQL over <c>search.room_listing_index</c> implementing SEARCH_FILTER_SPECIFICATION.md §3 (non-location filters),
-/// §5 (sorts) and §6 (keyset pagination). All values are parameters; only fixed fragments are concatenated.
+/// SQL over <c>search.room_listing_index</c> implementing SEARCH_FILTER_SPECIFICATION.md §3 (filters, including
+/// location from Phase 08), §5 (sorts) and §6 (keyset pagination). All values are parameters; only fixed fragments are
+/// concatenated. The nearest open station per listing comes from <c>listing_station_distance</c> (MRT_SEARCH_DESIGN.md §3).
 /// Every sort ends with <c>listing_id</c> (G-10); nullable sort values sort through a 0/1 "missing" key first.
 /// </summary>
 internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOptions options) : ISearchReadModel
@@ -29,8 +30,15 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
     {
         ArgumentNullException.ThrowIfNull(query);
         var parameters = new Parameters();
-        var where = Where(query.Filter, query.AsOf, parameters);
-        var keys = SortKeys(query.Sort, parameters, query.AsOf);
+        var where = Where(query.Filter, query.AsOf, query.Location, parameters);
+        var keys = SortKeys(query.Sort, parameters, query.AsOf, query.Filter, query.Location);
+
+        // The nearest-station join is part of the page query only when a sort key reads it (nearest_mrt, or best match
+        // with a station filter). Otherwise the page is chosen first and its nearest stations looked up afterwards, so a
+        // broad query does not probe the distance table for every matching row.
+        var join = query.Sort == SearchValues.NearestMrt || (query.Sort == SearchValues.BestMatch && StationFiltered(query.Filter))
+            ? NearestLateral(query.Filter, query.Location, "r.listing_id", parameters)
+            : string.Empty;
         var sql = new StringBuilder();
         sql.Append("SELECT * FROM (SELECT ").Append(Columns);
         for (var i = 0; i < keys.Count; i++)
@@ -38,7 +46,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             sql.Append(", ").Append(keys[i].Sql).Append(" AS k").Append(i);
         }
 
-        sql.Append(" FROM search.room_listing_index r WHERE ").Append(where).Append(") q");
+        sql.Append(" FROM search.room_listing_index r ").Append(join).Append(" WHERE ").Append(where).Append(") q");
         if (query.After is { } after)
         {
             sql.Append(" WHERE ").Append(Keyset(keys, after, parameters));
@@ -57,11 +65,13 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var items = new List<SearchItem>(query.Limit + 1);
         var lastKeys = new List<string>();
+        var more = false;
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             if (items.Count == query.Limit)
             {
-                return new ReadModelPage(items, lastKeys, items[^1].ListingId, HasMore: true);
+                more = true;
+                break;
             }
 
             decimal? score = query.Sort == SearchValues.BestMatch ? reader.GetDecimal(ColumnCount) : null;
@@ -69,25 +79,246 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             lastKeys = [.. keys.Select((k, i) => Format(reader, ColumnCount + i, k.Type))];
         }
 
-        return new ReadModelPage(items, null, null, HasMore: false);
+        await reader.DisposeAsync().ConfigureAwait(false);
+        items = await WithStationsAsync(items, query.Filter, query.Location, cancellationToken).ConfigureAwait(false);
+        return more
+            ? new ReadModelPage(items, lastKeys, items[^1].ListingId, HasMore: true)
+            : new ReadModelPage(items, null, null, HasMore: false);
     }
 
-    public async Task<long> CountAsync(SearchFilter filter, DateTimeOffset asOf, CancellationToken cancellationToken)
+    public async Task<long> CountAsync(SearchFilter filter, DateTimeOffset asOf, ResolvedLocation location, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(location);
         var parameters = new Parameters();
-        var where = Where(filter, asOf, parameters);
+        var where = Where(filter, asOf, location, parameters);
         await using var command = dataSource.Value.CreateCommand("SELECT count(*) FROM search.room_listing_index r WHERE " + where);
         command.Parameters.AddRange(parameters.ToArray());
         return (long)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
     }
 
-    private static string Where(SearchFilter f, DateTimeOffset asOf, Parameters p)
+    public async Task<LocationResolution> ResolveLocationAsync(string countryCode, LocationFilter location, DateOnly today, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(location);
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        await using var connection = await dataSource.Value.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        if (location.Stations is { Count: > 0 } stations)
+        {
+            var found = await CountWhereAsync(connection, """
+                SELECT count(*) FROM search.transit_station
+                WHERE country_code = @c AND station_id = ANY(@ids) AND opened_on <= @today AND (closed_on IS NULL OR closed_on > @today)
+                """, countryCode, stations.ToArray(), today, cancellationToken).ConfigureAwait(false);
+            if (found != stations.Count)
+            {
+                errors["location.stations"] = ["Contains a station that does not exist or is not open."];
+            }
+        }
+
+        if (location.Lines is { Count: > 0 } lines)
+        {
+            var found = await CountWhereAsync(connection, "SELECT count(*) FROM search.transit_line WHERE country_code = @c AND code = ANY(@ids)", countryCode, lines.ToArray(), today, cancellationToken).ConfigureAwait(false);
+            if (found != lines.Count)
+            {
+                errors["location.lines"] = ["Contains an unknown line."];
+            }
+        }
+
+        if (location.Areas is { Count: > 0 } areas)
+        {
+            var found = await CountWhereAsync(connection, "SELECT count(*) FROM search.area WHERE country_code = @c AND area_id = ANY(@ids)", countryCode, areas.ToArray(), today, cancellationToken).ConfigureAwait(false);
+            if (found != areas.Count)
+            {
+                errors["location.areas"] = ["Contains an unknown area."];
+            }
+        }
+
+        double? latitude = null, longitude = null;
+        if (location.PostalCode is { } postalCode)
+        {
+            await using var command = new NpgsqlCommand("SELECT ST_Y(location::geometry), ST_X(location::geometry) FROM search.postal_point WHERE country_code = @c AND postal_code = @p", connection);
+            command.Parameters.Add(new NpgsqlParameter("c", NpgsqlDbType.Char) { Value = countryCode });
+            command.Parameters.Add(new NpgsqlParameter("p", NpgsqlDbType.Text) { Value = postalCode });
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                (latitude, longitude) = (reader.GetDouble(0), reader.GetDouble(1));
+            }
+            else
+            {
+                errors["location.postalCode"] = ["Unknown postal code."];
+            }
+        }
+
+        return new LocationResolution(errors, latitude, longitude);
+    }
+
+    private static async Task<long> CountWhereAsync<T>(NpgsqlConnection connection, string sql, string country, T[] ids, DateOnly today, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.Add(new NpgsqlParameter("c", NpgsqlDbType.Char) { Value = country });
+        command.Parameters.Add(new NpgsqlParameter("ids", typeof(T) == typeof(int) ? NpgsqlDbType.Array | NpgsqlDbType.Integer : NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = ids });
+        if (sql.Contains("@today", StringComparison.Ordinal))
+        {
+            command.Parameters.Add(new NpgsqlParameter("today", NpgsqlDbType.Date) { Value = today });
+        }
+
+        return (long)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
+    }
+
+    /// <summary>
+    /// Looks up the nearest station of each page row (at most one page of LATERAL probes) with its names, codes and line
+    /// colours, and rounds the shown distance (T-31).
+    /// </summary>
+    private async Task<List<SearchItem>> WithStationsAsync(List<SearchItem> items, SearchFilter f, ResolvedLocation location, CancellationToken cancellationToken)
+    {
+        if (items.Count == 0)
+        {
+            return items;
+        }
+
+        var p = new Parameters();
+        var ids = p.Add(items.Select(i => i.ListingId).ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid);
+        var lateral = NearestLateral(f, location, "x.id", p);
+        var sql = $"""
+            SELECT x.id, ns.station_id, ns.distance_m, s.name_en, s.name_my,
+              ARRAY(SELECT sl.station_code FROM search.transit_station_line sl
+                    LEFT JOIN search.transit_line tl ON tl.country_code = s.country_code AND tl.code = sl.line_code
+                    WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code),
+              ARRAY(SELECT tl.colour::text FROM search.transit_station_line sl
+                    LEFT JOIN search.transit_line tl ON tl.country_code = s.country_code AND tl.code = sl.line_code
+                    WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code)
+            FROM unnest({ids}) AS x(id)
+            {lateral}
+            JOIN search.transit_station s ON s.station_id = ns.station_id
+            """;
+        var step = options.Location.DistanceDisplayStepMeters;
+        var stations = new Dictionary<Guid, NearestStation>();
+        await using (var command = dataSource.Value.CreateCommand(sql))
+        {
+            command.Parameters.AddRange(p.ToArray());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var distance = (int)(Math.Round(reader.GetInt32(2) / (double)step, MidpointRounding.AwayFromZero) * step);
+                stations[reader.GetGuid(0)] = new NearestStation(
+                    reader.GetInt32(1), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4),
+                    reader.GetFieldValue<string[]>(5), reader.GetFieldValue<string?[]>(6), distance);
+            }
+        }
+
+        return [.. items.Select(item => stations.TryGetValue(item.ListingId, out var s) ? item with { NearestStation = s } : item)];
+    }
+
+    private static bool StationFiltered(SearchFilter f) => f.Location is { Stations.Count: > 0 } or { Lines.Count: > 0 };
+
+    /// <summary>The station distance limit: <c>maxDistanceM</c> with a station filter, otherwise the configured maximum.</summary>
+    private int MaxDistance(SearchFilter f) => StationFiltered(f)
+        ? f.Location!.MaxDistanceM ?? options.Location.DefaultStationDistanceMeters
+        : options.Location.MaxStationDistanceMeters;
+
+    /// <summary>SQL set of the selected station IDs: the given stations and every station of the given lines.</summary>
+    private static string SelectedStations(SearchFilter f, Parameters p)
+    {
+        var parts = new List<string>();
+        if (f.Location?.Stations is { Count: > 0 } stations)
+        {
+            parts.Add($"SELECT unnest({p.Add(stations.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Integer)})");
+        }
+
+        if (f.Location?.Lines is { Count: > 0 } lines)
+        {
+            parts.Add($"SELECT sl.station_id FROM search.transit_station_line sl WHERE sl.line_code = ANY({p.Add(lines.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text)})");
+        }
+
+        return string.Join(" UNION ", parts);
+    }
+
+    /// <summary>Open on the local date: <c>opened_on &lt;= today &lt; closed_on</c> (MRT_SEARCH_DESIGN.md §1).</summary>
+    private static string OpenOn(string alias, DateOnly today, Parameters p)
+    {
+        var day = p.Add(today, NpgsqlDbType.Date);
+        return $"{alias}.opened_on <= {day} AND ({alias}.closed_on IS NULL OR {alias}.closed_on > {day})";
+    }
+
+    /// <summary>
+    /// LEFT JOIN LATERAL <c>ns</c> picking the nearest open station of the listing in <paramref name="listingColumn"/>:
+    /// among the selected stations (and lines) within <c>maxDistanceM</c>, otherwise among all stations up to the
+    /// configured maximum. Reads the index <c>(listing_id, distance_m, station_id)</c> in order.
+    /// </summary>
+    private string NearestLateral(SearchFilter f, ResolvedLocation location, string listingColumn, Parameters p)
+    {
+        var selection = StationFiltered(f) ? $" AND d.station_id IN ({SelectedStations(f, p)})" : string.Empty;
+        return $"""
+            LEFT JOIN LATERAL (
+              SELECT d.station_id, d.distance_m FROM search.listing_station_distance d
+              JOIN search.transit_station s ON s.station_id = d.station_id
+              WHERE d.listing_id = {listingColumn} AND d.distance_m <= {p.Add(MaxDistance(f), NpgsqlDbType.Integer)}
+                AND {OpenOn("s", location.Today, p)}{selection}
+              ORDER BY d.distance_m, d.station_id LIMIT 1) ns ON TRUE
+            """;
+    }
+    private static string PointSql(double latitude, double longitude, Parameters p) =>
+        $"ST_SetSRID(ST_MakePoint({p.Add(longitude, NpgsqlDbType.Double)}, {p.Add(latitude, NpgsqlDbType.Double)}), 4326)::geography";
+
+    /// <summary>The postal-code and point circles of the filter (centre and radius), in that order.</summary>
+    private IEnumerable<(double Latitude, double Longitude, int Radius)> Circles(SearchFilter f, ResolvedLocation location)
+    {
+        if (location.PostalLatitude is { } lat && location.PostalLongitude is { } lng)
+        {
+            yield return (lat, lng, options.Location.PostalCodeRadiusMeters);
+        }
+
+        if (f.Location?.Point is { Lat: { } pointLat, Lng: { } pointLng, RadiusM: { } radius })
+        {
+            yield return (pointLat, pointLng, radius);
+        }
+    }
+
+    private string Where(SearchFilter f, DateTimeOffset asOf, ResolvedLocation location, Parameters p)
     {
         var clauses = new List<string>
         {
             $"r.country_code = {p.Add(f.Country!, NpgsqlDbType.Char)}",
             $"r.expires_at > {p.Add(asOf, NpgsqlDbType.TimestampTz)}",
         };
+
+        // §3.1: stations/lines, areas, postal code and point combine with OR; the viewport always narrows (AND). The OR is
+        // a union of candidate listing IDs so each input uses its own index: the distance table's primary key per station
+        // (MRT_SEARCH_DESIGN.md §3), ix_rli_area_id, and the GiST index for circles.
+        var arms = new List<string>();
+        if (StationFiltered(f))
+        {
+            arms.Add($"""
+                SELECT d.listing_id FROM search.listing_station_distance d
+                JOIN search.transit_station s ON s.station_id = d.station_id
+                WHERE d.station_id IN ({SelectedStations(f, p)}) AND d.distance_m <= {p.Add(MaxDistance(f), NpgsqlDbType.Integer)}
+                  AND {OpenOn("s", location.Today, p)}
+                """);
+        }
+
+        if (f.Location?.Areas is { Count: > 0 } areas)
+        {
+            arms.Add($"""
+                SELECT a.listing_id FROM search.room_listing_index a WHERE a.area_id IN (WITH RECURSIVE tree AS (
+                  SELECT t.area_id FROM search.area t WHERE t.area_id = ANY({p.Add(areas.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Integer)})
+                  UNION SELECT c.area_id FROM search.area c JOIN tree ON c.parent_id = tree.area_id)
+                  SELECT area_id FROM tree)
+                """);
+        }
+
+        foreach (var (lat, lng, radius) in Circles(f, location))
+        {
+            arms.Add($"SELECT c.listing_id FROM search.room_listing_index c WHERE ST_DWithin(c.location, {PointSql(lat, lng, p)}, {p.Add((double)radius, NpgsqlDbType.Double)})");
+        }
+
+        if (arms.Count > 0)
+        {
+            clauses.Add("r.listing_id IN (" + string.Join(" UNION ", arms) + ")");
+        }
+        if (f.Location?.Viewport is { South: { } south, West: { } west, North: { } north, East: { } east })
+        {
+            clauses.Add($"r.location && ST_MakeEnvelope({p.Add(west, NpgsqlDbType.Double)}, {p.Add(south, NpgsqlDbType.Double)}, {p.Add(east, NpgsqlDbType.Double)}, {p.Add(north, NpgsqlDbType.Double)}, 4326)::geography");
+        }
 
         if (f.Price is { Basis: { } basis } price)
         {
@@ -217,12 +448,13 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         }
     }
 
-    private List<SortKey> SortKeys(string sort, Parameters p, DateTimeOffset asOf)
+    private List<SortKey> SortKeys(string sort, Parameters p, DateTimeOffset asOf, SearchFilter f, ResolvedLocation location)
     {
         const string Epoch = "'1970-01-01T00:00:00Z'::timestamptz";
         return sort switch
         {
-            SearchValues.BestMatch => [new(Score(p, asOf), KeyType.Decimal, Descending: true)],
+            SearchValues.BestMatch => [new(Score(p, asOf, Proximity(f, location, p)), KeyType.Decimal, Descending: true)],
+            SearchValues.NearestMrt => [new("CASE WHEN ns.station_id IS NULL THEN 1 ELSE 0 END", KeyType.Int, false), new("COALESCE(ns.distance_m, 0)", KeyType.Int, false)],
             SearchValues.PriceAsc => [new("r.price_amount", KeyType.Decimal, false)],
             SearchValues.PriceDesc => [new("r.price_amount", KeyType.Decimal, true)],
             SearchValues.LowestMoveIn => [new("CASE WHEN r.cost_estimate_complete THEN 0 ELSE 1 END", KeyType.Int, false), new("COALESCE(r.est_move_in_total, 0)", KeyType.Decimal, false)],
@@ -236,10 +468,40 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
     }
 
     /// <summary>
-    /// Best match v1 (SEARCH_RANKING.md §2) at query time against the fixed <paramref name="asOf"/>. Without location
-    /// input, proximity is neutral (0.5); the reserved soft-preference weight is left out by normalising the sum.
+    /// Proximity P (SEARCH_RANKING.md §2): <c>1 − distance / maxDistance</c> to the nearest selected station or to a
+    /// point/postal-code centre, the best of these, rounded to <c>Search:Location:ProximityStep</c>; a listing matched
+    /// only by area scores 0; without station, point or postal input, 0.5.
     /// </summary>
-    private string Score(Parameters p, DateTimeOffset asOf)
+    private string Proximity(SearchFilter f, ResolvedLocation location, Parameters p)
+    {
+        var terms = new List<string>();
+        if (f.Location is { } l && (l.Stations is { Count: > 0 } || l.Lines is { Count: > 0 }))
+        {
+            var max = p.Add((double)(l.MaxDistanceM ?? options.Location.DefaultStationDistanceMeters), NpgsqlDbType.Double);
+            terms.Add($"COALESCE(1 - ns.distance_m::double precision / {max}, 0)");
+        }
+
+        foreach (var (lat, lng, radius) in Circles(f, location))
+        {
+            terms.Add($"GREATEST(0, 1 - ST_Distance(r.location, {PointSql(lat, lng, p)}) / {p.Add((double)radius, NpgsqlDbType.Double)})");
+        }
+
+        if (terms.Count == 0)
+        {
+            return "0.5";
+        }
+
+        // Rounded to a coarse step: a 4-decimal score would otherwise reveal exact distances (T-31).
+        var best = terms.Count == 1 ? terms[0] : "GREATEST(" + string.Join(", ", terms) + ")";
+        var step = p.Add(options.Location.ProximityStep, NpgsqlDbType.Double);
+        return $"(round(({best})::numeric / {step}::numeric) * {step}::numeric)::double precision";
+    }
+
+    /// <summary>
+    /// Best match v1 (SEARCH_RANKING.md §2) at query time against the fixed <paramref name="asOf"/>. The reserved
+    /// soft-preference weight is left out by normalising the sum.
+    /// </summary>
+    private string Score(Parameters p, DateTimeOffset asOf, string proximity)
     {
         var w = options.Ranking;
         var at = p.Add(asOf, NpgsqlDbType.TimestampTz);
@@ -254,7 +516,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         var fresh = $"exp(-ln(2) * {age} / {half})";
         var freshness = $"(CASE WHEN {age} > {stale} THEN LEAST({fresh}, {cap}) ELSE {fresh} END)";
         var trust = "((CASE WHEN r.contact_verified THEN 0.5 ELSE 0 END) + (CASE WHEN r.identity_verified THEN 0.5 ELSE 0 END))";
-        return $"round((({wf} * {freshness} + {wc} * r.completeness_score + {wt} * {trust} + {wp} * 0.5) / NULLIF({wf} + {wc} + {wt} + {wp}, 0))::numeric, 4)";
+        return $"round((({wf} * {freshness} + {wc} * r.completeness_score + {wt} * {trust} + {wp} * ({proximity})) / NULLIF({wf} + {wc} + {wt} + {wp}, 0))::numeric, 4)";
     }
 
     /// <summary>Rows strictly after the cursor in (k0, …, kn, listing_id) order, honouring each key's direction.</summary>

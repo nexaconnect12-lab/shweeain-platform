@@ -36,6 +36,57 @@ public sealed class DatasetImportTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task Postal_addresses_name_their_area_and_every_imported_record_has_an_event()
+    {
+        Assert.Equal("SYN-HARBOURSIDE", await db.ScalarAsync<string>("admin",
+            "SELECT a.key FROM location.postal_lookup p JOIN location.area a ON a.id = p.area_id WHERE p.postal_code = '990002'"));
+        Assert.Equal(0L, await db.ScalarAsync<long>("admin", "SELECT count(*) FROM location.postal_lookup WHERE area_id IS NULL AND postal_code LIKE '99000_'"));
+
+        var run = await db.ScalarAsync<long>("admin", "SELECT id::bigint FROM location.import_run WHERE dataset = 'synthetic-location'");
+        Assert.Equal("location.area_changed:6,location.postal_address_changed:5,location.transit_line_changed:4,location.transit_station_changed:20",
+            await db.ScalarAsync<string>("admin", $"""
+                SELECT string_agg(event_type || ':' || n, ',' ORDER BY event_type)
+                FROM (SELECT event_type, count(*) AS n FROM location.outbox WHERE aggregate_version = {run} GROUP BY event_type) x
+                """));
+        // The postal event carries the point and area only: never the street, block or building.
+        var payload = await db.ScalarAsync<string>("admin", $"SELECT payload::text FROM location.outbox WHERE aggregate_key = 'postal:SG:990002' AND aggregate_version = {run}");
+        Assert.Contains("\"areaId\"", payload, StringComparison.Ordinal);
+        Assert.DoesNotContain("street", payload, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("block", payload, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("building", payload, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Later_imports_publish_only_changed_records_and_republish_covers_everything()
+    {
+        const string name = "it-events";
+        await db.ImportAsync(Dataset(name, 1, [Line("TEL")], [Station("TST-EV-A", "TEL", "TE1", 1), Station("TST-EV-B", "TEL", "TE2", 2)]), Checksum("ev1"));
+        await db.ImportAsync(Dataset(name, 2, [Line("TEL")], [Station("TST-EV-A", "TEL", "TE1", 1, name: "Renamed"), Station("TST-EV-B", "TEL", "TE2", 2)]), Checksum("ev2"));
+        var v2 = await db.ScalarAsync<long>("admin", $"SELECT id::bigint FROM location.import_run WHERE dataset = '{name}' AND version = 2");
+        Assert.Equal("station:", await db.ScalarAsync<string>("admin", $"SELECT string_agg(split_part(aggregate_key, ':', 1) || ':', ',') FROM location.outbox WHERE aggregate_version = {v2}"));
+
+        await using var context = db.CreateOwnerContext();
+        var republished = await new LocationDatasetImporter(context, new FixedClock(DatabaseFixture.Now)).RepublishAllAsync(CancellationToken.None);
+        var all = await db.ScalarAsync<long>("admin", """
+            SELECT (SELECT count(*) FROM location.area) + (SELECT count(*) FROM location.transit_line)
+                 + (SELECT count(*) FROM location.transit_station) + (SELECT count(*) FROM location.postal_lookup)
+            """);
+        Assert.Equal(all, republished);
+    }
+
+    [Fact]
+    public async Task A_postal_address_with_an_unknown_area_is_rejected()
+    {
+        var dataset = new LocationDataset
+        {
+            Dataset = "it-postal-area", Version = 1, Synthetic = true,
+            PostalAddresses = [new PostalAddressRecord("SG", "998801", "Synthetic Street", 1.30, 103.80, AreaKey: "SYN-NOWHERE")],
+        };
+        var error = await Assert.ThrowsAsync<DatasetValidationException>(() => db.ImportAsync(dataset, Checksum("postal-area")));
+        Assert.Contains("SYN-NOWHERE", string.Join(" ", error.Errors), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Importing_the_same_file_again_changes_nothing()
     {
         var (dataset, checksum) = await LocationDatasetFile.ReadAsync(DatabaseFixture.DatasetPath, CancellationToken.None);

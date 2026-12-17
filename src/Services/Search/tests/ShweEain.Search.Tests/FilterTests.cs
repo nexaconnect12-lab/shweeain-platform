@@ -58,7 +58,18 @@ public sealed class FilterTests
     [InlineData("""{ "filterVersion": 2 }""", "filterVersion")]
     [InlineData("""{ "country": "sg" }""", "country")]
     [InlineData("""{ "excludeViewed": true }""", "excludeViewed")]
-    [InlineData("""{ "location": { "stations": [101] } }""", "location")]
+    [InlineData("""{ "location": {} }""", "location")]
+    [InlineData("""{ "location": { "stations": [0] } }""", "location.stations")]
+    [InlineData("""{ "location": { "lines": ["N1"] } }""", "location.lines")]
+    [InlineData("""{ "location": { "areas": [12], "maxDistanceM": 800 } }""", "location.maxDistanceM")]
+    [InlineData("""{ "location": { "stations": [101], "maxDistanceM": 700 } }""", "location.maxDistanceM")]
+    [InlineData("""{ "location": { "postalCode": "99-0001" } }""", "location.postalCode")]
+    [InlineData("""{ "location": { "point": { "lat": 1.3, "lng": 103.8 } } }""", "location.point.radiusM")]
+    [InlineData("""{ "location": { "point": { "lat": 91, "lng": 103.8, "radiusM": 500 } } }""", "location.point")]
+    [InlineData("""{ "location": { "viewport": { "south": 1.4, "west": 103.8, "north": 1.3, "east": 103.9 } } }""", "location.viewport")]
+    [InlineData("""{ "location": { "viewport": { "south": 1.0, "west": 103.0, "north": 1.9, "east": 103.9 } } }""", "location.viewport")]
+    [InlineData("""{ "location": { "areas": [12] }, "sort": "nearest_mrt" }""", "sort")]
+    [InlineData("""{ "location": { "viewport": { "south": 1.3, "west": 103.8, "north": 1.301, "east": 103.9 } } }""", "location.viewport")]
     public void Invalid_or_unavailable_inputs_are_reported_per_field(string json, string field) =>
         Assert.Contains(field, Errors(json).Keys);
 
@@ -90,6 +101,20 @@ public sealed class FilterTests
         Assert.Null(b.Cooking);
         Assert.Equal(SearchFilterValidator.Hash(a), SearchFilterValidator.Hash(b));
         Assert.NotEqual(SearchFilterValidator.Hash(a), SearchFilterValidator.Hash(c));
+    }
+
+    [Fact]
+    public void Location_inputs_are_valid_and_normalise_with_the_default_distance()
+    {
+        const string Json = """{ "location": { "stations": [7, 3, 7], "lines": ["ccl"], "areas": [2, 1], "postalCode": "990 001" }, "sort": "nearest_mrt" }""";
+        Assert.Empty(Errors(Json));
+        var location = SearchFilterValidator.Normalize(Parse(Json), Options).Location!;
+        Assert.Equal([3, 7], location.Stations);
+        Assert.Equal(["CCL"], location.Lines);
+        Assert.Equal(1000, location.MaxDistanceM);
+        Assert.Equal([1, 2], location.Areas);
+        Assert.Equal("990001", location.PostalCode);
+        Assert.Null(SearchFilterValidator.Normalize(Parse("""{ "location": { "areas": [1] } }"""), Options).Location!.MaxDistanceM);
     }
 
     [Fact]

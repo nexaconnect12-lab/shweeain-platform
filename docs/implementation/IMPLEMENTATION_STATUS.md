@@ -1,6 +1,26 @@
 # Implementation Status
 
-Last updated: **2026-12-17** · Current phase: **none in progress** (next: 08 Advanced MRT and Geospatial Search; 04 Mobile Design System blocked by K-01) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-17** · Current phase: **08 Advanced MRT and Geospatial Search — delivered locally, awaiting owner approval** (04 Mobile Design System blocked by K-01) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 08 checklist
+
+Owner scope decisions (2026-12-17): location data reaches Search through Location events (outbox, relay, indexer);
+postal addresses name their area in a new dataset version (K-32); postal points are copied into the search schema
+(Search never calls Location at query time); station autocomplete built in this phase.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Location outbox and four events written by each import (changed records only; version = import run ID); `Core.Tools publish-location` for a full refill; column grant for the relay | Done | `Postal_addresses_name_their_area_and_every_imported_record_has_an_event`, `Later_imports_publish_only_changed_records_and_republish_covers_everything` |
+| 2 | Postal → area link: `postal_lookup.area_id`, dataset v2 with `areaKey`, unknown key rejected (closes K-32) | Done | Import tests; migration `LocationOutboxAndPostalArea` in sync |
+| 3 | Shared `OutboxRelay<TContext>` (Listing and Location), batch inside the execution strategy | Done | Listing and location pipeline tests |
+| 4 | Search replica (areas, lines, stations, station lines, postal points), version-checked; consumer queue `search.indexer.location` with retry and DLQ; strict event validation | Done | `LocationIndexingTests`; `Location_imports_reach_the_search_replica_and_set_listing_areas_and_distances` |
+| 5 | Listing ↔ station distances (≤ 2 km + 0.5 m), recomputed on listing and station changes under advisory locks; listing area from postal point | Done | Station-moved and pipeline tests; migrations `SearchLocationReplica`, `ListingStationDistanceOrderedIndex` in sync |
+| 6 | Location filters (stations, lines, distance options, areas with descendants, postal code, point, viewport), OR with viewport AND, resolution errors (400) | Done | `SearchLocationTests` (4 tests), filter validation cases |
+| 7 | `nearest_mrt` sort, `nearestStation` in results (rounded distance, paired colours), proximity in best match | Done | Paging, mixed OR and API tests |
+| 8 | `GET /search/v1/transit/stations` and `/lines` | Done | Autocomplete integration and API tests; input validation unit test |
+| 9 | Code, security and search reviews | Done | docs/reviews/PHASE_08_REVIEW.md: no critical; 4 high and the medium findings fixed; rest tracked (K-41…K-43, T-31, K-25) |
+| 10 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **378/378 tests** (104 integration on PostGIS + RabbitMQ containers); migrations in sync; repository checks pass. CI not run (K-08). Not run against the local stack. No performance claim (K-39, K-43) |
+| 11 | Owner approval of Phase 08 | Pending | Open: approximate public point (K-33 with K-42) before real listings |
 
 ## Phase 07 checklist
 
@@ -18,7 +38,7 @@ query time against the cursor's `asOf`.
 | 5 | Search.Application: filter model and validation (SEARCH_FILTER_SPECIFICATION §3.2–§3.9, §4), normalisation and hash, HMAC-signed keyset cursor with `asOf` and max age, search and count services, projection with derived deposit, cost estimates and completeness | Done | 58 unit tests (incl. indexer failure rules) |
 | 6 | Read model queries: all non-location filters, 9 sorts with unknown values last, keyset pagination, count, keyword search (full text + indexable trigram `<%`), query-time best match | Done | Filter, boundary, pagination (9 sorts × 6 pages), unknown-last, best-match and score-stability integration tests |
 | 7 | `POST /search/v1/listings` and `/count` (API_DESIGN §8): money as strings, no advertiser or address data, 400/409/413/415/429/503 problems, per-IP rate limits, statement timeout | Done | API integration tests through the real Search.Api host |
-| 8 | Location filters, station distances, `nearest_mrt`, area link | Not in scope | Phase 08 (owner decision); requests with location get 400 "not available yet" |
+| 8 | Location filters, station distances, `nearest_mrt`, area link | Not in scope | Phase 08 (owner decision); delivered in Phase 08 |
 | 9 | Reconciliation, rebuild, lag metric, DLQ alert and redrive | Not in scope | Phase 09 (K-37) |
 | 10 | Architecture rules: Search never references Core, Listing, Location or Reference; those never reference Search; Search.Application knows no infrastructure | Done | 13 architecture tests |
 | 11 | Code, security and search reviews | Done | docs/reviews/PHASE_07_REVIEW.md: no critical; 1 high and the medium code findings fixed; rest tracked (K-35…K-40, T-26…T-30) |

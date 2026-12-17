@@ -56,6 +56,46 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Station_search_returns_the_nearest_station_and_the_picker_endpoints_answer()
+    {
+        using var host = db.CreateSearchHost();
+        const string C = "QP";
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var writer = scope.ServiceProvider.GetRequiredService<ILocationIndexWriter>();
+            await writer.UpsertLineAsync(C, new TransitLineContract(1, "TLL", "mrt", "#112233", new NameContract("Teal Line", "တီးလ်"), 1), 1, default);
+            await writer.UpsertStationAsync(C, new TransitStationContract(940_001, "SYN-STN-TEAL", new NameContract("Teal Point", null), new GeoContract(1.301, 103.80), new DateOnly(2000, 1, 1), null,
+                [new StationLineContract("TLL", "TL1", 1)]), 1, default);
+        }
+
+        await IndexAsync(host, ListingIndexProjection.Build(Snapshot(C)));
+
+        var (status, body, raw) = await PostAsync("/search/v1/listings", """{ "country": "QP", "location": { "stations": [940001], "maxDistanceM": 250 }, "sort": "nearest_mrt" }""");
+        Assert.True(status == HttpStatusCode.OK, raw);
+        var station = Assert.Single(body.GetProperty("items").EnumerateArray()).GetProperty("nearestStation");
+        Assert.Equal(940_001, station.GetProperty("stationId").GetInt32());
+        Assert.Equal("Teal Point", station.GetProperty("name").GetProperty("en").GetString());
+        Assert.Equal("TL1", station.GetProperty("codes")[0].GetString());
+        Assert.InRange(station.GetProperty("distanceM").GetInt32(), 100, 120);
+        Assert.True(station.GetProperty("straightLine").GetBoolean());
+
+        var (unknown, problem, _) = await PostAsync("/search/v1/listings/count", """{ "country": "QP", "location": { "stations": [940999] } }""");
+        Assert.Equal(HttpStatusCode.BadRequest, unknown);
+        Assert.Contains("location.stations", problem.GetRawText(), StringComparison.Ordinal);
+
+        using var client = _factory.CreateClient();
+        using var suggestions = await client.GetAsync(new Uri("/search/v1/transit/stations?country=QP&q=teal", UriKind.Relative));
+        var suggestion = JsonDocument.Parse(await suggestions.Content.ReadAsStringAsync()).RootElement.GetProperty("items")[0];
+        Assert.Equal(940_001, suggestion.GetProperty("stationId").GetInt32());
+        Assert.Equal("#112233", suggestion.GetProperty("lines")[0].GetProperty("colour").GetString());
+        Assert.False(suggestion.GetProperty("interchange").GetBoolean());
+        using var lines = await client.GetAsync(new Uri("/search/v1/transit/lines?country=QP", UriKind.Relative));
+        Assert.Contains("\"TLL\"", await lines.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        using var missing = await client.GetAsync(new Uri("/search/v1/transit/stations?country=QP", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+    }
+
+    [Fact]
     public async Task Cursors_page_through_results_and_tampered_cursors_are_rejected()
     {
         using var host = db.CreateSearchHost();

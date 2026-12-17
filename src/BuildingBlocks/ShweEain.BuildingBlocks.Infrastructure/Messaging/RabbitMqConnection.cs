@@ -8,6 +8,8 @@ namespace ShweEain.BuildingBlocks.Infrastructure.Messaging;
 public static class EventExchanges
 {
     public const string Listing = "listing.events";
+
+    public const string Location = "location.events";
 }
 
 /// <summary>

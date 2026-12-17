@@ -16,6 +16,7 @@ using ShweEain.Search.Infrastructure;
 // Usage:
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- migrate
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v1.json
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-location   (writes all location records to the outbox once, for search)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v1.json
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- seed-listings   (synthetic, local development only)
 // Environment defaults to Development (local stack); set DOTNET_ENVIRONMENT for others.
@@ -75,6 +76,15 @@ try
 
             return 0;
 
+        case "publish-location" when args.Length == 1:
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                var written = await scope.ServiceProvider.GetRequiredService<ILocationEventPublisher>().RepublishAllAsync(cancellation.Token).ConfigureAwait(false);
+                Console.WriteLine(written == 0 ? "No location dataset imported yet; nothing to publish." : $"Wrote {written} location events to the outbox (Core.Api publishes them).");
+            }
+
+            return 0;
+
         case "import-reference" when args.Length == 2:
             var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(args[1], cancellation.Token).ConfigureAwait(false);
             await using (var scope = host.Services.CreateAsyncScope())
@@ -105,7 +115,7 @@ try
             return 0;
 
         default:
-            Console.Error.WriteLine("Usage: ShweEain.Core.Tools migrate | import-location <dataset.json> | import-reference <dataset.json> | seed-listings");
+            Console.Error.WriteLine("Usage: ShweEain.Core.Tools migrate | import-location <dataset.json> | publish-location | import-reference <dataset.json> | seed-listings");
             return 2;
     }
 }

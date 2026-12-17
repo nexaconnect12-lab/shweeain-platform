@@ -43,10 +43,24 @@ public sealed record SearchItem(
     DateTimeOffset ListedAt,
     DateTimeOffset UpdatedAt,
     DateTimeOffset? AvailabilityConfirmedAt,
-    decimal? Score);
+    decimal? Score,
+    NearestStation? NearestStation = null);
+
+/// <summary>
+/// The nearest open station (MRT_SEARCH_DESIGN.md §4): among the selected stations when stations or lines are given,
+/// otherwise among all stations within the configured maximum. Straight-line distance, rounded for display
+/// (<c>Search:Location:DistanceDisplayStepMeters</c>). <c>LineColours</c> pairs with <c>Codes</c>; null when a line
+/// has not reached the replica yet.
+/// </summary>
+public sealed record NearestStation(int StationId, string NameEn, string? NameMy, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM);
+
+/// <summary>Location inputs resolved against the replicated master data: the postal code's point and the local date.</summary>
+public sealed record ResolvedLocation(DateOnly Today, double? PostalLatitude = null, double? PostalLongitude = null);
+
+public sealed record LocationResolution(IReadOnlyDictionary<string, string[]> Errors, double? PostalLatitude, double? PostalLongitude);
 
 /// <summary>A validated, normalised query for the read model. <c>AsOf</c> is the fixed "now" of the whole page sequence.</summary>
-public sealed record ReadModelQuery(SearchFilter Filter, string Sort, DateTimeOffset AsOf, SearchCursor? After, int Limit);
+public sealed record ReadModelQuery(SearchFilter Filter, string Sort, DateTimeOffset AsOf, SearchCursor? After, int Limit, ResolvedLocation Location);
 
 public sealed record ReadModelPage(IReadOnlyList<SearchItem> Items, IReadOnlyList<string>? LastKeys, Guid? LastId, bool HasMore);
 
@@ -56,7 +70,13 @@ public interface ISearchReadModel
     /// <exception cref="FormatException">The cursor's keys do not fit the sort.</exception>
     Task<ReadModelPage> QueryAsync(ReadModelQuery query, CancellationToken cancellationToken);
 
-    Task<long> CountAsync(SearchFilter filter, DateTimeOffset asOf, CancellationToken cancellationToken);
+    Task<long> CountAsync(SearchFilter filter, DateTimeOffset asOf, ResolvedLocation location, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks stations, lines and areas exist (stations open on <paramref name="today"/>) and resolves the postal code
+    /// (SEARCH_FILTER_SPECIFICATION.md §4: inactive or unknown IDs are a 400).
+    /// </summary>
+    Task<LocationResolution> ResolveLocationAsync(string countryCode, LocationFilter location, DateOnly today, CancellationToken cancellationToken);
 }
 
 public enum SearchOutcome
@@ -110,10 +130,16 @@ public sealed class SearchService(ISearchReadModel readModel, SearchOptions opti
         }
 
         var asOf = after?.AsOf ?? now;
+        var (location, locationErrors) = await ResolveAsync(normalized, asOf, cancellationToken).ConfigureAwait(false);
+        if (locationErrors is not null)
+        {
+            return SearchResult.Invalid(locationErrors);
+        }
+
         ReadModelPage page;
         try
         {
-            page = await readModel.QueryAsync(new ReadModelQuery(normalized, normalized.Sort!, asOf, after, pageSize ?? options.DefaultPageSize), cancellationToken).ConfigureAwait(false);
+            page = await readModel.QueryAsync(new ReadModelQuery(normalized, normalized.Sort!, asOf, after, pageSize ?? options.DefaultPageSize, location), cancellationToken).ConfigureAwait(false);
         }
         catch (FormatException)
         {
@@ -135,7 +161,29 @@ public sealed class SearchService(ISearchReadModel readModel, SearchOptions opti
             return new CountResult(SearchOutcome.InvalidFilter, 0, errors);
         }
 
-        var count = await readModel.CountAsync(SearchFilterValidator.Normalize(filter, options), clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        var normalized = SearchFilterValidator.Normalize(filter, options);
+        var now = clock.GetUtcNow();
+        var (location, locationErrors) = await ResolveAsync(normalized, now, cancellationToken).ConfigureAwait(false);
+        if (locationErrors is not null)
+        {
+            return new CountResult(SearchOutcome.InvalidFilter, 0, locationErrors);
+        }
+
+        var count = await readModel.CountAsync(normalized, now, location, cancellationToken).ConfigureAwait(false);
         return new CountResult(SearchOutcome.Ok, count, null);
+    }
+
+    private async Task<(ResolvedLocation Location, IReadOnlyDictionary<string, string[]>? Errors)> ResolveAsync(SearchFilter normalized, DateTimeOffset asOf, CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(asOf, TimeZoneInfo.FindSystemTimeZoneById(options.Location.TimeZoneId)).DateTime);
+        if (normalized.Location is not { } filter || (filter.Stations is null && filter.Lines is null && filter.Areas is null && filter.PostalCode is null))
+        {
+            return (new ResolvedLocation(today), null);
+        }
+
+        var resolution = await readModel.ResolveLocationAsync(normalized.Country!, filter, today, cancellationToken).ConfigureAwait(false);
+        return resolution.Errors.Count > 0
+            ? (new ResolvedLocation(today), resolution.Errors)
+            : (new ResolvedLocation(today, resolution.PostalLatitude, resolution.PostalLongitude), null);
     }
 }

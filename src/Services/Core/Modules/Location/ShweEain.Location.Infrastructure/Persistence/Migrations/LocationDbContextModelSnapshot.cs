@@ -163,6 +163,10 @@ namespace ShweEain.Location.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(12)")
                         .HasColumnName("postal_code");
 
+                    b.Property<int?>("AreaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("area_id");
+
                     b.Property<string>("Block")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -186,6 +190,9 @@ namespace ShweEain.Location.Infrastructure.Persistence.Migrations
 
                     b.HasKey("CountryCode", "PostalCode")
                         .HasName("pk_postal_lookup");
+
+                    b.HasIndex("AreaId")
+                        .HasDatabaseName("ix_postal_lookup_area_id");
 
                     b.HasIndex("Location")
                         .HasDatabaseName("ix_postal_lookup_location");
@@ -415,6 +422,61 @@ namespace ShweEain.Location.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Location.Infrastructure.Persistence.LocationOutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AggregateKey")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("aggregate_key");
+
+                    b.Property<long>("AggregateVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("aggregate_version");
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("event_type");
+
+                    b.Property<int>("EventVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("event_version");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_outbox");
+
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("ix_outbox_unpublished")
+                        .HasFilter("published_at IS NULL");
+
+                    b.ToTable("outbox", "location");
+                });
+
             modelBuilder.Entity("ShweEain.Location.Domain.Area", b =>
                 {
                     b.HasOne("ShweEain.Location.Domain.Country", null)
@@ -435,12 +497,20 @@ namespace ShweEain.Location.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ShweEain.Location.Domain.PostalAddress", b =>
                 {
+                    b.HasOne("ShweEain.Location.Domain.Area", "Area")
+                        .WithMany()
+                        .HasForeignKey("AreaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_postal_lookup_area");
+
                     b.HasOne("ShweEain.Location.Domain.Country", null)
                         .WithMany()
                         .HasForeignKey("CountryCode")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_postal_lookup_country");
+
+                    b.Navigation("Area");
                 });
 
             modelBuilder.Entity("ShweEain.Location.Domain.StationLine", b =>

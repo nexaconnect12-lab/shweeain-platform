@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased] — 2026-12-17 · Phase 08 Advanced MRT and Geospatial Search (awaiting owner approval)
+### Added
+- Location outbox (`location.outbox`) and events `location.area_changed`, `transit_line_changed`, `transit_station_changed`, `postal_address_changed` written by each import; `Core.Tools publish-location` for a full refill
+- Postal addresses name their area: dataset `synthetic-location-v2.json` (`areaKey`), `postal_lookup.area_id` (closes K-32)
+- Search replica of areas, lines, stations and postal points; precomputed listing ↔ station distances; listing area from its postal code
+- Location filters (stations, lines, `maxDistanceM`, areas with descendants, postal code, point, viewport), `nearest_mrt` sort, `nearestStation` in results, proximity in best match
+- `GET /search/v1/transit/stations` (autocomplete) and `GET /search/v1/transit/lines`
+- 37 new tests (unit and integration, incl. the MRT_SEARCH_DESIGN §7 cases and the location event pipeline)
+### Changed
+- The Listing outbox relay became a shared `OutboxRelay<TContext>` in BuildingBlocks (`ListingOutboxRelay.cs` removed); batches run inside the context's execution strategy
+### Security
+- Location inference limits: minimum viewport, shown distances rounded to 50 m, proximity rounded before scoring (T-31; approximate point still open, K-42)
+- Location event names rejected with control or bidi characters; indexer messages over 256 KiB go to the DLQ unparsed
+- Postal events carry postal code, point and area only
+
 ## [Unreleased] — 2026-12-17 · Phase 07 Core Search Engine (approved by owner 2026-12-17)
 ### Added
 - Core outbox relay publishing `listing.outbox` to the `listing.events` exchange with publisher confirms (at least once, backoff when the broker is down)

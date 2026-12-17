@@ -66,7 +66,8 @@ public sealed record PostalAddressRecord(
     double Latitude,
     double Longitude,
     string? Block = null,
-    string? Building = null);
+    string? Building = null,
+    string? AreaKey = null);
 
 public enum ImportStatus
 {
@@ -106,4 +107,11 @@ public sealed class DatasetValidationException : Exception
 public interface ILocationDatasetImporter
 {
     Task<ImportResult> ImportAsync(LocationDataset dataset, string checksum, CancellationToken cancellationToken);
+}
+
+/// <summary>Writes every current master-data record to the outbox, for a search read model that missed earlier imports.</summary>
+public interface ILocationEventPublisher
+{
+    /// <summary>Returns the number of events written (0 when no dataset was ever imported).</summary>
+    Task<int> RepublishAllAsync(CancellationToken cancellationToken);
 }

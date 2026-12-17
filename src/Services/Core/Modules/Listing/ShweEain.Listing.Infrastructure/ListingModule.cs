@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using ShweEain.BuildingBlocks.Infrastructure;
+using ShweEain.BuildingBlocks.Infrastructure.Messaging;
 using ShweEain.Listing.Application;
 using ShweEain.Listing.Infrastructure.Persistence;
 
@@ -47,16 +48,12 @@ public static class ListingModule
     /// Runs the outbox relay (<c>listing.outbox</c> → RabbitMQ) in this process unless <c>ListingOutbox:Enabled</c> is
     /// false. Requires <c>AddRabbitMq()</c> and <c>AddListingModule()</c>.
     /// </summary>
+    public static readonly OutboxDefinition Outbox = new("ListingOutbox", "listing.outbox", EventExchanges.Listing);
+
     public static IHostApplicationBuilder AddListingOutboxRelay(this IHostApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.Services.AddOptions<ListingOutboxOptions>()
-            .Bind(builder.Configuration.GetSection(ListingOutboxOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-        builder.Services.AddHostedService<ListingOutboxRelay>();
-
-        return builder;
+        return builder.AddOutboxRelay<ListingDbContext>(Outbox);
     }
 
     /// <summary>Applies pending migrations of schema <c>listing</c>. Run as the migrator role (see Core tools).</summary>

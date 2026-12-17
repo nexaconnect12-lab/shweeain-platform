@@ -11,5 +11,6 @@
 | 0007 | Flutter + Riverpod + GoRouter for mobile | Accepted | 2026-12-16 |
 | 0008 | Regulatory rules as versioned configuration data | Accepted | 2026-12-16 |
 | 0009 | Myanmar Unicode only for storage; legacy Zawgyi input handling TBD | Accepted | 2026-12-16 |
+| 0010 | Location master data replicated into Search through events | Proposed (accepted with Phase 08 approval) | 2026-12-17 |
 
-The full rationale for each is in `ADR-000N-*.md`. All were **Accepted** on 2026-12-16 when the owner approved Phase 00.
+The full rationale for each is in `ADR-00NN-*.md`. 0001–0009 were **Accepted** on 2026-12-16 when the owner approved Phase 00.

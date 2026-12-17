@@ -8,6 +8,7 @@ using RabbitMQ.Client;
 using ShweEain.BuildingBlocks.Infrastructure;
 using ShweEain.Listing.Domain;
 using ShweEain.Listing.Infrastructure;
+using ShweEain.Location.Infrastructure;
 using ShweEain.Search.Application;
 using static ShweEain.Core.IntegrationTests.ListingTests;
 
@@ -88,6 +89,50 @@ public sealed class SearchPipelineTests(DatabaseFixture db, RabbitMqFixture rabb
             await RunAsync(core, s => s.ResumeAsync(advertiser, id, Owner, CancellationToken.None));
             await Eventually(async () => await IndexedVersionAsync(id) == 4, "the resumed listing back in the index");
             Assert.Equal(0, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM listing.outbox WHERE aggregate_id = '{id}' AND published_at IS NULL"));
+        }
+        finally
+        {
+            await core.StopAsync();
+            await search.StopAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Location_imports_reach_the_search_replica_and_set_listing_areas_and_distances()
+    {
+        using var core = db.CreateModuleHost("shweeain_core", configure: builder =>
+        {
+            builder.Configuration.AddInMemoryCollection(rabbit.Settings);
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ListingOutbox:PollIntervalMilliseconds"] = "100",
+                ["LocationOutbox:PollIntervalMilliseconds"] = "100",
+            });
+            builder.AddRabbitMq();
+            builder.AddListingOutboxRelay();
+            builder.AddLocationOutboxRelay();
+        });
+        using var search = db.CreateSearchHost(rabbit);
+        await search.StartAsync();
+        await core.StartAsync();
+        try
+        {
+            // The events the fixture's import wrote are relayed by the Core runtime role (column grant on location.outbox).
+            await Eventually(async () => await db.ScalarAsync<long>("admin", "SELECT count(*) FROM location.outbox WHERE published_at IS NULL") == 0, "the location outbox to drain");
+            await Eventually(async () => await db.ScalarAsync<long>("admin", "SELECT count(*) FROM search.postal_point WHERE country_code = 'SG' AND postal_code LIKE '99000_'") == 5, "the postal points in the replica");
+            await Eventually(async () => await db.ScalarAsync<long>("admin", "SELECT count(*) FROM search.transit_station_line sl JOIN search.transit_station s USING (station_id) WHERE s.key = 'SYN-STN-CENTRAL'") == 2, "the interchange in the replica");
+            Assert.Equal(await db.ScalarAsync<int>("admin", "SELECT id FROM location.area WHERE key = 'SYN-HARBOURSIDE'"),
+                await db.ScalarAsync<int>("admin", "SELECT area_id FROM search.postal_point WHERE country_code = 'SG' AND postal_code = '990002'"));
+            Assert.Equal(0L, await db.ScalarAsync<long>("admin", "SELECT count(*) FROM location.outbox WHERE published_at IS NULL"));
+
+            // A listing indexed now gets its area from the postal point and its station distances.
+            var (advertiser, property) = await CreatePropertyAsync(core, "990002", Details(PropertyType.Condo), rooms: 1);
+            var id = await DraftAsync(core, advertiser, property.PropertyId, Offer(property.RoomIds[0]));
+            await RunAsync(core, s => s.SubmitAsync(advertiser, id, Owner, CancellationToken.None));
+            await Eventually(async () => await IndexedVersionAsync(id) == 2, "the published listing in the index");
+            Assert.Equal(await db.ScalarAsync<int>("admin", "SELECT id FROM location.area WHERE key = 'SYN-HARBOURSIDE'"),
+                await db.ScalarAsync<int>("admin", $"SELECT area_id FROM search.room_listing_index WHERE listing_id = '{id}'"));
+            Assert.True(await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM search.listing_station_distance WHERE listing_id = '{id}'") > 0);
         }
         finally
         {

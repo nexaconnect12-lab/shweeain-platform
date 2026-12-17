@@ -28,6 +28,8 @@ public sealed class LocationDbContext(DbContextOptions<LocationDbContext> option
 
     internal DbSet<ImportRun> ImportRuns => Set<ImportRun>();
 
+    internal DbSet<LocationOutboxMessage> Outbox => Set<LocationOutboxMessage>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -42,6 +44,24 @@ public sealed class LocationDbContext(DbContextOptions<LocationDbContext> option
         ConfigureStationLine(modelBuilder.Entity<StationLine>());
         ConfigurePostal(modelBuilder.Entity<PostalAddress>());
         ConfigureImportRun(modelBuilder.Entity<ImportRun>());
+        ConfigureOutbox(modelBuilder.Entity<LocationOutboxMessage>());
+    }
+
+    /// <summary>Transactional outbox for master-data events (ADR-0005), published by the Core outbox relay.</summary>
+    private static void ConfigureOutbox(EntityTypeBuilder<LocationOutboxMessage> e)
+    {
+        e.ToTable("outbox");
+        e.HasKey(x => x.Id).HasName("pk_outbox");
+        e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        e.Property(x => x.EventType).HasColumnName("event_type").HasMaxLength(80);
+        e.Property(x => x.EventVersion).HasColumnName("event_version");
+        e.Property(x => x.AggregateKey).HasColumnName("aggregate_key").HasMaxLength(60);
+        e.Property(x => x.AggregateVersion).HasColumnName("aggregate_version");
+        e.Property(x => x.Payload).HasColumnName("payload").HasColumnType("jsonb");
+        e.Property(x => x.OccurredAt).HasColumnName("occurred_at");
+        e.Property<DateTimeOffset?>("PublishedAt").HasColumnName("published_at");
+        e.Property<int>("Attempts").HasColumnName("attempts").HasDefaultValue(0);
+        e.HasIndex(x => x.OccurredAt).HasDatabaseName("ix_outbox_unpublished").HasFilter("published_at IS NULL");
     }
 
     private static void ConfigureCountry(EntityTypeBuilder<Country> e)
@@ -143,6 +163,9 @@ public sealed class LocationDbContext(DbContextOptions<LocationDbContext> option
         e.Property(x => x.Building).HasColumnName("building").HasMaxLength(PostalAddress.MaxPartLength);
         Point(e.Property(x => x.Location)).HasColumnName("location");
         e.HasIndex(x => x.Location).HasMethod("gist").HasDatabaseName("ix_postal_lookup_location");
+        e.Property(x => x.AreaId).HasColumnName("area_id");
+        e.HasOne(x => x.Area).WithMany().HasForeignKey(x => x.AreaId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_postal_lookup_area");
+        e.HasIndex(x => x.AreaId).HasDatabaseName("ix_postal_lookup_area_id");
         e.HasOne<Country>().WithMany().HasForeignKey(x => x.CountryCode).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_postal_lookup_country");
     }
 
@@ -175,6 +198,16 @@ public sealed class LocationDbContext(DbContextOptions<LocationDbContext> option
         p => new Point(p.Longitude, p.Latitude) { SRID = 4326 },
         p => GeoPoint.Create(p.Y, p.X));
 }
+
+/// <summary>An integration event row for <c>location.outbox</c> (DOMAIN_EVENTS.md §2).</summary>
+internal sealed record LocationOutboxMessage(
+    Guid Id,
+    string EventType,
+    int EventVersion,
+    string AggregateKey,
+    long AggregateVersion,
+    string Payload,
+    DateTimeOffset OccurredAt);
 
 /// <summary>A record of one applied dataset version (idempotent imports).</summary>
 internal sealed class ImportRun

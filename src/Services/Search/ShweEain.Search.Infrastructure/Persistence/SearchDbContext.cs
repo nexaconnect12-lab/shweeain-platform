@@ -20,6 +20,18 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
 
     public DbSet<IndexState> IndexStates => Set<IndexState>();
 
+    public DbSet<SearchArea> Areas => Set<SearchArea>();
+
+    public DbSet<SearchTransitLine> TransitLines => Set<SearchTransitLine>();
+
+    public DbSet<SearchTransitStation> TransitStations => Set<SearchTransitStation>();
+
+    public DbSet<SearchStationLine> StationLines => Set<SearchStationLine>();
+
+    public DbSet<SearchPostalPoint> PostalPoints => Set<SearchPostalPoint>();
+
+    public DbSet<ListingStationDistance> StationDistances => Set<ListingStationDistance>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -28,6 +40,7 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
         modelBuilder.HasPostgresExtension("pg_trgm");
         ConfigureListing(modelBuilder.Entity<IndexedListing>());
         ConfigureState(modelBuilder.Entity<IndexState>());
+        ConfigureLocation(modelBuilder);
 
         foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
         {
@@ -74,6 +87,8 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
         e.HasIndex(x => new { x.CountryCode, x.ListedAt, x.ListingId }).HasDatabaseName("ix_rli_listed").IsDescending(false, true, false);
         e.HasIndex(x => x.AvailableFrom).HasDatabaseName("ix_rli_available");
         e.HasIndex(x => x.ExpiresAt).HasDatabaseName("ix_rli_expires");
+        e.HasIndex(x => x.AreaId).HasDatabaseName("ix_rli_area_id");
+        e.HasIndex(x => new { x.CountryCode, x.PostalCode }).HasDatabaseName("ix_rli_postal_code");
         e.HasIndex(x => x.AmenityIds).HasDatabaseName("ix_rli_amenities").HasMethod("gin");
         e.HasIndex(x => x.RoomTypes).HasDatabaseName("ix_rli_room_types").HasMethod("gin");
         e.HasIndex(x => x.SearchTextTrgm).HasDatabaseName("ix_rli_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
@@ -85,6 +100,71 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
         e.ToTable("index_state");
         e.HasKey(x => x.ListingId).HasName("pk_index_state");
         e.Property(x => x.ListingId).ValueGeneratedNever();
+    }
+
+    /// <summary>
+    /// Location master data replicated from <c>location.events</c> (Phase 08, MRT_SEARCH_DESIGN.md §2–§3). No foreign
+    /// keys: events arrive in any order, and a listing or station may reference a record that is still on its way.
+    /// </summary>
+    private static void ConfigureLocation(ModelBuilder modelBuilder)
+    {
+        var area = modelBuilder.Entity<SearchArea>();
+        area.ToTable("area", t => t.HasCheckConstraint("ck_area_type", "type IN ('region', 'planning_area', 'district')"));
+        area.HasKey(x => x.AreaId).HasName("pk_area");
+        area.Property(x => x.AreaId).ValueGeneratedNever();
+        area.Property(x => x.CountryCode).HasColumnType("char(2)");
+        area.Property(x => x.Key).HasMaxLength(40);
+        area.Property(x => x.Type).HasMaxLength(20);
+        area.Property(x => x.NameEn).HasMaxLength(120);
+        area.Property(x => x.NameMy).HasMaxLength(120);
+        area.HasIndex(x => x.ParentId).HasDatabaseName("ix_area_parent_id");
+
+        var line = modelBuilder.Entity<SearchTransitLine>();
+        line.ToTable("transit_line", t =>
+        {
+            t.HasCheckConstraint("ck_transit_line_transport_type", "transport_type IN ('mrt', 'lrt')");
+            t.HasCheckConstraint("ck_transit_line_colour", "colour ~ '^#[0-9A-F]{6}$'");
+        });
+        line.HasKey(x => new { x.CountryCode, x.Code }).HasName("pk_transit_line");
+        line.Property(x => x.CountryCode).HasColumnType("char(2)");
+        line.Property(x => x.Code).HasMaxLength(4);
+        line.Property(x => x.TransportType).HasMaxLength(10);
+        line.Property(x => x.Colour).HasColumnType("char(7)");
+        line.Property(x => x.NameEn).HasMaxLength(120);
+        line.Property(x => x.NameMy).HasMaxLength(120);
+
+        var station = modelBuilder.Entity<SearchTransitStation>();
+        station.ToTable("transit_station", t => t.HasCheckConstraint("ck_transit_station_dates", "closed_on IS NULL OR closed_on > opened_on"));
+        station.HasKey(x => x.StationId).HasName("pk_transit_station");
+        station.Property(x => x.StationId).ValueGeneratedNever();
+        station.Property(x => x.CountryCode).HasColumnType("char(2)");
+        station.Property(x => x.Key).HasMaxLength(40);
+        station.Property(x => x.NameEn).HasMaxLength(120);
+        station.Property(x => x.NameMy).HasMaxLength(120);
+        station.Property(x => x.Location).HasColumnType("geography(Point,4326)");
+        station.HasIndex(x => x.Location).HasMethod("gist").HasDatabaseName("ix_transit_station_location");
+        station.HasIndex(x => x.CountryCode).HasDatabaseName("ix_transit_station_country_code");
+
+        var membership = modelBuilder.Entity<SearchStationLine>();
+        membership.ToTable("transit_station_line", t => t.HasCheckConstraint("ck_transit_station_line_sequence", "sequence >= 1"));
+        membership.HasKey(x => new { x.StationId, x.LineCode }).HasName("pk_transit_station_line");
+        membership.Property(x => x.LineCode).HasMaxLength(4);
+        membership.Property(x => x.StationCode).HasMaxLength(5);
+        membership.HasIndex(x => x.LineCode).HasDatabaseName("ix_transit_station_line_line_code");
+
+        var postal = modelBuilder.Entity<SearchPostalPoint>();
+        postal.ToTable("postal_point");
+        postal.HasKey(x => new { x.CountryCode, x.PostalCode }).HasName("pk_postal_point");
+        postal.Property(x => x.CountryCode).HasColumnType("char(2)");
+        postal.Property(x => x.PostalCode).HasMaxLength(12);
+        postal.Property(x => x.Location).HasColumnType("geography(Point,4326)");
+
+        // MRT_SEARCH_DESIGN.md §3: (station, distance, listing) makes "listings within d of station s" an index range scan.
+        var distance = modelBuilder.Entity<ListingStationDistance>();
+        distance.ToTable("listing_station_distance", t => t.HasCheckConstraint("ck_listing_station_distance_m", "distance_m >= 0"));
+        distance.HasKey(x => new { x.StationId, x.DistanceM, x.ListingId }).HasName("pk_listing_station_distance");
+        // Ordered per listing: the nearest-station LATERAL reads it in distance order and stops at LIMIT 1.
+        distance.HasIndex(x => new { x.ListingId, x.DistanceM, x.StationId }).HasDatabaseName("ix_listing_station_distance_listing");
     }
 
     private static string SnakeCase(string name)
@@ -173,6 +253,101 @@ public sealed class IndexedListing
 }
 
 /// <summary>Last applied aggregate version per listing, kept after deletion (DATABASE_DESIGN.md §4 design note).</summary>
+public sealed class SearchArea
+{
+    public int AreaId { get; set; }
+
+    public string CountryCode { get; set; } = string.Empty;
+
+    public string Key { get; set; } = string.Empty;
+
+    public string Type { get; set; } = string.Empty;
+
+    public int? ParentId { get; set; }
+
+    public string NameEn { get; set; } = string.Empty;
+
+    public string? NameMy { get; set; }
+
+    public long LastVersion { get; set; }
+}
+
+public sealed class SearchTransitLine
+{
+    public string CountryCode { get; set; } = string.Empty;
+
+    public string Code { get; set; } = string.Empty;
+
+    public int LineId { get; set; }
+
+    public string TransportType { get; set; } = string.Empty;
+
+    public string Colour { get; set; } = string.Empty;
+
+    public string NameEn { get; set; } = string.Empty;
+
+    public string? NameMy { get; set; }
+
+    public int SortOrder { get; set; }
+
+    public long LastVersion { get; set; }
+}
+
+public sealed class SearchTransitStation
+{
+    public int StationId { get; set; }
+
+    public string CountryCode { get; set; } = string.Empty;
+
+    public string Key { get; set; } = string.Empty;
+
+    public string NameEn { get; set; } = string.Empty;
+
+    public string? NameMy { get; set; }
+
+    public Point Location { get; set; } = null!;
+
+    public DateOnly OpenedOn { get; set; }
+
+    public DateOnly? ClosedOn { get; set; }
+
+    public long LastVersion { get; set; }
+}
+
+public sealed class SearchStationLine
+{
+    public int StationId { get; set; }
+
+    public string LineCode { get; set; } = string.Empty;
+
+    public string StationCode { get; set; } = string.Empty;
+
+    public int Sequence { get; set; }
+}
+
+public sealed class SearchPostalPoint
+{
+    public string CountryCode { get; set; } = string.Empty;
+
+    public string PostalCode { get; set; } = string.Empty;
+
+    public Point Location { get; set; } = null!;
+
+    public int? AreaId { get; set; }
+
+    public long LastVersion { get; set; }
+}
+
+public sealed class ListingStationDistance
+{
+    public int StationId { get; set; }
+
+    /// <summary>Straight-line distance, rounded to metres (MRT_SEARCH_DESIGN.md §2).</summary>
+    public int DistanceM { get; set; }
+
+    public Guid ListingId { get; set; }
+}
+
 public sealed class IndexState
 {
     public Guid ListingId { get; set; }

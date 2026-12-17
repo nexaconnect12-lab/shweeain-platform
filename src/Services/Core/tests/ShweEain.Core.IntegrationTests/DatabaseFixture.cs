@@ -56,7 +56,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public static string RepositoryRoot { get; } = FindRepositoryRoot();
 
-    public static string DatasetPath => Path.Combine(RepositoryRoot, "data", "seed", "location", "synthetic-location-v1.json");
+    public static string DatasetPath => Path.Combine(RepositoryRoot, "data", "seed", "location", "synthetic-location-v2.json");
 
     public string Host => _container!.Hostname;
 

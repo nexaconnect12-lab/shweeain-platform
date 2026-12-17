@@ -1,0 +1,81 @@
+{
+  "dataset": "synthetic-location",
+  "version": 2,
+  "synthetic": true,
+  "source": "Generated for development and tests (v2: postal codes name their area, K-32). Not real stations, positions or postal codes (MRT_SEARCH_DESIGN.md §1, D-08).",
+  "countries": [
+    {
+      "code": "SG",
+      "name": { "en": "Singapore", "my": "စင်ကာပူ" },
+      "currencyCode": "SGD",
+      "timeZoneId": "Asia/Singapore",
+      "defaultLanguages": ["en", "my"],
+      "postalCodePattern": "[0-9]{6}",
+      "addressFormat": "{block} {street}, {building}, Singapore {postalCode}",
+      "isActive": true
+    }
+  ],
+  "areas": [
+    { "key": "SYN-CENTRAL", "countryCode": "SG", "type": "region", "parentKey": null, "name": { "en": "Synthetic Central Region", "my": null } },
+    { "key": "SYN-WEST", "countryCode": "SG", "type": "region", "parentKey": null, "name": { "en": "Synthetic West Region", "my": null } },
+    { "key": "SYN-CENTRAL-TOWN", "countryCode": "SG", "type": "planning_area", "parentKey": "SYN-CENTRAL", "name": { "en": "Synthetic Central Town", "my": null } },
+    { "key": "SYN-HARBOURSIDE", "countryCode": "SG", "type": "planning_area", "parentKey": "SYN-CENTRAL", "name": { "en": "Synthetic Harbourside", "my": null } },
+    { "key": "SYN-WESTGATE", "countryCode": "SG", "type": "planning_area", "parentKey": "SYN-WEST", "name": { "en": "Synthetic Westgate", "my": null } },
+    { "key": "SYN-D01", "countryCode": "SG", "type": "district", "parentKey": "SYN-CENTRAL-TOWN", "name": { "en": "Synthetic District 01", "my": null } }
+  ],
+  "transitLines": [
+    { "countryCode": "SG", "code": "RDL", "transportType": "mrt", "colour": "#D42E12", "name": { "en": "Synthetic Red Line", "my": "အနီရောင်လိုင်း" }, "sortOrder": 1 },
+    { "countryCode": "SG", "code": "GRL", "transportType": "mrt", "colour": "#009645", "name": { "en": "Synthetic Green Line", "my": "အစိမ်းရောင်လိုင်း" }, "sortOrder": 2 },
+    { "countryCode": "SG", "code": "BLL", "transportType": "mrt", "colour": "#005EC4", "name": { "en": "Synthetic Blue Line", "my": "အပြာရောင်လိုင်း" }, "sortOrder": 3 },
+    { "countryCode": "SG", "code": "LTL", "transportType": "lrt", "colour": "#748477", "name": { "en": "Synthetic Light Rail Loop", "my": null }, "sortOrder": 4 }
+  ],
+  "transitStations": [
+    { "key": "SYN-STN-WESTGATE", "countryCode": "SG", "name": { "en": "Westgate", "my": null }, "latitude": 1.300, "longitude": 103.700, "openedOn": "1990-03-01", "closedOn": null,
+      "lines": [ { "lineCode": "RDL", "stationCode": "RD1", "sequence": 1 }, { "lineCode": "LTL", "stationCode": "LT1", "sequence": 1 } ] },
+    { "key": "SYN-STN-ALDER", "countryCode": "SG", "name": { "en": "Alder", "my": null }, "latitude": 1.300, "longitude": 103.720, "openedOn": "1990-03-01", "closedOn": null,
+      "lines": [ { "lineCode": "RDL", "stationCode": "RD2", "sequence": 2 } ] },
+    { "key": "SYN-STN-BIRCH", "countryCode": "SG", "name": { "en": "Birch", "my": null }, "latitude": 1.300, "longitude": 103.740, "openedOn": "1990-03-01", "closedOn": null,
+      "lines": [ { "lineCode": "RDL", "stationCode": "RD3", "sequence": 3 } ] },
+    { "key": "SYN-STN-CENTRAL", "countryCode": "SG", "name": { "en": "Central", "my": "ဗဟို" }, "latitude": 1.300, "longitude": 103.760, "openedOn": "1990-03-01", "closedOn": null,
+      "lines": [ { "lineCode": "RDL", "stationCode": "RD4", "sequence": 4 }, { "lineCode": "GRL", "stationCode": "GR4", "sequence": 4 } ] },
+    { "key": "SYN-STN-CEDAR", "countryCode": "SG", "name": { "en": "Cedar", "my": null }, "latitude": 1.300, "longitude": 103.780, "openedOn": "1990-03-01", "closedOn": null,
+      "lines": [ { "lineCode": "RDL", "stationCode": "RD5", "sequence": 5 } ] },
+    { "key": "SYN-STN-DOGWOOD", "countryCode": "SG", "name": { "en": "Dogwood", "my": null }, "latitude": 1.300, "longitude": 103.800, "openedOn": "1990-03-01", "closedOn": null,
+      "lines": [ { "lineCode": "RDL", "stationCode": "RD6", "sequence": 6 } ] },
+    { "key": "SYN-STN-HARBOUR", "countryCode": "SG", "name": { "en": "Harbour", "my": "ဆိပ်ကမ်း" }, "latitude": 1.300, "longitude": 103.820, "openedOn": "1990-03-01", "closedOn": null,
+      "lines": [ { "lineCode": "RDL", "stationCode": "RD7", "sequence": 7 }, { "lineCode": "BLL", "stationCode": "BL2", "sequence": 2 } ] },
+    { "key": "SYN-STN-ELM", "countryCode": "SG", "name": { "en": "Elm", "my": null }, "latitude": 1.300, "longitude": 103.840, "openedOn": "1990-03-01", "closedOn": null,
+      "lines": [ { "lineCode": "RDL", "stationCode": "RD8", "sequence": 8 } ] },
+    { "key": "SYN-STN-OLD-QUARRY", "countryCode": "SG", "name": { "en": "Old Quarry", "my": null }, "latitude": 1.360, "longitude": 103.760, "openedOn": "1995-01-01", "closedOn": "2025-01-01",
+      "lines": [ { "lineCode": "GRL", "stationCode": "GR1", "sequence": 1 } ] },
+    { "key": "SYN-STN-FERN", "countryCode": "SG", "name": { "en": "Fern", "my": null }, "latitude": 1.340, "longitude": 103.760, "openedOn": "1995-01-01", "closedOn": null,
+      "lines": [ { "lineCode": "GRL", "stationCode": "GR2", "sequence": 2 } ] },
+    { "key": "SYN-STN-GROVE", "countryCode": "SG", "name": { "en": "Grove", "my": null }, "latitude": 1.320, "longitude": 103.760, "openedOn": "1995-01-01", "closedOn": null,
+      "lines": [ { "lineCode": "GRL", "stationCode": "GR3", "sequence": 3 } ] },
+    { "key": "SYN-STN-GARDEN", "countryCode": "SG", "name": { "en": "Garden", "my": "ဥယျာဉ်" }, "latitude": 1.280, "longitude": 103.760, "openedOn": "1995-01-01", "closedOn": null,
+      "lines": [ { "lineCode": "GRL", "stationCode": "GR5", "sequence": 5 }, { "lineCode": "BLL", "stationCode": "BL5", "sequence": 5 } ] },
+    { "key": "SYN-STN-HAZEL", "countryCode": "SG", "name": { "en": "Hazel", "my": null }, "latitude": 1.260, "longitude": 103.760, "openedOn": "1995-01-01", "closedOn": null,
+      "lines": [ { "lineCode": "GRL", "stationCode": "GR6", "sequence": 6 } ] },
+    { "key": "SYN-STN-IVY", "countryCode": "SG", "name": { "en": "Ivy", "my": null }, "latitude": 1.320, "longitude": 103.840, "openedOn": "2005-07-01", "closedOn": null,
+      "lines": [ { "lineCode": "BLL", "stationCode": "BL1", "sequence": 1 } ] },
+    { "key": "SYN-STN-JUNIPER", "countryCode": "SG", "name": { "en": "Juniper", "my": null }, "latitude": 1.290, "longitude": 103.800, "openedOn": "2005-07-01", "closedOn": null,
+      "lines": [ { "lineCode": "BLL", "stationCode": "BL3", "sequence": 3 } ] },
+    { "key": "SYN-STN-KAPOK", "countryCode": "SG", "name": { "en": "Kapok", "my": null }, "latitude": 1.280, "longitude": 103.780, "openedOn": "2005-07-01", "closedOn": null,
+      "lines": [ { "lineCode": "BLL", "stationCode": "BL4", "sequence": 4 } ] },
+    { "key": "SYN-STN-LAUREL", "countryCode": "SG", "name": { "en": "Laurel (opens 2030)", "my": null }, "latitude": 1.280, "longitude": 103.740, "openedOn": "2030-06-01", "closedOn": null,
+      "lines": [ { "lineCode": "BLL", "stationCode": "BL6", "sequence": 6 } ] },
+    { "key": "SYN-STN-MAPLE", "countryCode": "SG", "name": { "en": "Maple", "my": null }, "latitude": 1.310, "longitude": 103.690, "openedOn": "1999-11-01", "closedOn": null,
+      "lines": [ { "lineCode": "LTL", "stationCode": "LT2", "sequence": 2 } ] },
+    { "key": "SYN-STN-NUTMEG", "countryCode": "SG", "name": { "en": "Nutmeg", "my": null }, "latitude": 1.320, "longitude": 103.700, "openedOn": "1999-11-01", "closedOn": null,
+      "lines": [ { "lineCode": "LTL", "stationCode": "LT3", "sequence": 3 } ] },
+    { "key": "SYN-STN-OLIVE", "countryCode": "SG", "name": { "en": "Olive", "my": null }, "latitude": 1.310, "longitude": 103.710, "openedOn": "1999-11-01", "closedOn": null,
+      "lines": [ { "lineCode": "LTL", "stationCode": "LT4", "sequence": 4 } ] }
+  ],
+  "postalAddresses": [
+    { "countryCode": "SG", "postalCode": "990001", "block": "1", "street": "Synthetic Central Avenue", "building": "Synthetic Plaza", "latitude": 1.3010, "longitude": 103.7615, "areaKey": "SYN-D01" },
+    { "countryCode": "SG", "postalCode": "990002", "block": "22", "street": "Synthetic Cedar Road", "building": null, "latitude": 1.2900, "longitude": 103.7800, "areaKey": "SYN-HARBOURSIDE" },
+    { "countryCode": "SG", "postalCode": "990003", "block": "3", "street": "Synthetic Laurel Walk", "building": null, "latitude": 1.2805, "longitude": 103.7405, "areaKey": "SYN-HARBOURSIDE" },
+    { "countryCode": "SG", "postalCode": "990004", "block": "40", "street": "Synthetic Quarry Rise", "building": null, "latitude": 1.3500, "longitude": 103.7600, "areaKey": "SYN-CENTRAL-TOWN" },
+    { "countryCode": "SG", "postalCode": "990005", "block": "5", "street": "Synthetic Westgate Street", "building": "Synthetic Court", "latitude": 1.3050, "longitude": 103.7000, "areaKey": "SYN-WESTGATE" }
+  ]
+}

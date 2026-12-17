@@ -144,7 +144,7 @@ internal static class SearchEndpoints
             ["errors"] = errors,
         });
 
-    private static ProblemHttpResult Problem(int status, string code, string title) =>
+    internal static ProblemHttpResult Problem(int status, string code, string title) =>
         TypedResults.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?> { ["code"] = code });
 }
 
@@ -196,7 +196,8 @@ internal sealed record SearchResultItem(
     DateTimeOffset ListedAt,
     DateTimeOffset UpdatedAt,
     DateTimeOffset? AvailabilityConfirmedAt,
-    string? Score)
+    string? Score,
+    NearestStationResponse? NearestStation)
 {
     public static SearchResultItem From(SearchItem i) => new(
         i.ListingId,
@@ -223,8 +224,12 @@ internal sealed record SearchResultItem(
         i.ListedAt,
         i.UpdatedAt,
         i.AvailabilityConfirmedAt,
-        i.Score?.ToString("F4", CultureInfo.InvariantCulture));
+        i.Score?.ToString("F4", CultureInfo.InvariantCulture),
+        i.NearestStation is { } s ? new NearestStationResponse(s.StationId, new TitleResponse(s.NameMy, s.NameEn), s.Codes, s.LineColours, s.DistanceM, true) : null);
 }
+
+/// <summary>MRT_SEARCH_DESIGN.md §4. <c>straightLine</c> is always true: the UI labels it "approx. straight-line distance" (FR-SRCH-03).</summary>
+internal sealed record NearestStationResponse(int StationId, TitleResponse Name, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM, bool StraightLine);
 
 /// <summary><c>suggestions</c> is always present and empty in Phase 07 (relaxation suggestions, FR-SRCH-15, come later).</summary>
 internal sealed record SearchResponse(IReadOnlyList<SearchResultItem> Items, string? NextCursor, string Sort, DateTimeOffset AsOf, IReadOnlyList<object> Suggestions)

@@ -1,5 +1,19 @@
 # Session Handover
 
+## Session 2026-12-17 (11) — Phase 08 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 07; Phase 08 (Advanced MRT and Geospatial Search) with the owner's scope decisions (location events; area on postal rows; copied postal points; autocomplete now). Location outbox and events, dataset v2 with `areaKey`, shared outbox relay in BuildingBlocks (`ListingOutboxRelay.cs` removed, recoverable from `e98840e`), search replica and station distances, location filters, `nearest_mrt`, `nearestStation`, transit endpoints. Code, security and search reviews run; findings fixed or tracked (docs/reviews/PHASE_08_REVIEW.md).
+
+**Tests:** build 0 warnings (-p:CI=true), 378/378 tests (104 integration on fresh PostGIS and RabbitMQ containers), Location and Search migrations in sync, repo checks pass. CI not run (K-08).
+
+**Not done:** running against the local stack. Order there: `Core.Tools migrate`, `import-location data/seed/location/synthetic-location-v2.json`, `publish-location` (once, for data imported before Phase 08), then Core.Api (both relays) and Search.Indexer (infrastructure/docker/README.md). Owner runs `check-user-secrets.ps1 -Fix` first.
+
+**Open decisions:** approximate public point for search and listing pages (K-33 with K-42, release blocker); still open: K-35, K-36.
+
+**Lessons:** a context with a retrying execution strategy refuses user transactions: run outbox batches through `CreateExecutionStrategy().ExecuteAsync`. The configuration binder appends to array defaults: keep array options nullable with a code default. Unsorted expected lists of v7 GUIDs from one millisecond make flaky asserts. Exact distances and fine scores leak positions: round what the API returns.
+
+**Next session should:** get the owner's Phase 08 approval; then Phase 09 (ranking and performance: EXPLAIN/latency evidence for the location queries and autocomplete, reconciliation and rebuild, K-37, K-39, K-41, K-43).
+
 ## Session 2026-12-17 (10) — Phase 07 delivered locally (Claude Code, Windows)
 
 **Done:** owner approved Phase 06; Phase 07 (Core Search Engine) with the owner's scope decisions (full sync path now; non-location filters now; any-room matching; query-time score). New projects Search.Application, Search.Infrastructure, Search.Indexer and Search.Tests; Core outbox relay; shared RabbitMQ connection; search schema and migrations; search and count endpoints on Search.Api. Code, security and search reviews run and their findings fixed or tracked (docs/reviews/PHASE_07_REVIEW.md).

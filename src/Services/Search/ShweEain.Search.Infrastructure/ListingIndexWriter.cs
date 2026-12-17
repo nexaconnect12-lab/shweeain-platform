@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using NetTopologySuite.Geometries;
 using ShweEain.Search.Application;
 using ShweEain.Search.Infrastructure.Persistence;
@@ -9,7 +10,7 @@ namespace ShweEain.Search.Infrastructure;
 /// Applies one event per transaction. The <c>index_state</c> row is locked first, so the normal and the visibility
 /// queue cannot interleave for the same listing; an event whose version is not newer is skipped.
 /// </summary>
-internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock) : IListingIndexWriter
+internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock, IOptions<SearchIndexerOptions> options) : IListingIndexWriter
 {
     public Task<IndexOutcome> UpsertAsync(ListingIndexDocument document, long version, CancellationToken cancellationToken)
     {
@@ -36,6 +37,7 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock)
         db.ChangeTracker.Clear();
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await DerivedLocation.LockSharedAsync(db, cancellationToken).ConfigureAwait(false);
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO search.index_state (listing_id, last_version, deleted, updated_at)
             VALUES ({listingId}, 0, FALSE, {now})
@@ -52,6 +54,15 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock)
 
         await change().ConfigureAwait(false);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if (deleted)
+        {
+            await DerivedLocation.RemoveListingAsync(db, listingId, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await DerivedLocation.RefreshListingAsync(db, listingId, options.Value.StationDistanceMeters, cancellationToken).ConfigureAwait(false);
+        }
+
         await db.Database.ExecuteSqlAsync($"""
             UPDATE search.index_state SET last_version = {version}, deleted = {deleted}, updated_at = {now}
             WHERE listing_id = {listingId}

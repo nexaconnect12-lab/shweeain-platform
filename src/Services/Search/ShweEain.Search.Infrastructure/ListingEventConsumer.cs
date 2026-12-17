@@ -29,6 +29,12 @@ public sealed class SearchIndexerOptions
 
     [Range(1, 300)] public int ConnectRetrySeconds { get; set; } = 5;
 
+    /// <summary>Listing ↔ station distances are stored up to this straight-line distance (MRT_SEARCH_DESIGN.md §2).</summary>
+    [Range(250, 5000)] public int StationDistanceMeters { get; set; } = 2000;
+
+    /// <summary>Larger messages go to the DLQ without being parsed (snapshots and location events are a few KiB).</summary>
+    [Range(4096, 4 * 1024 * 1024)] public int MaxMessageBytes { get; set; } = 256 * 1024;
+
     internal IReadOnlyList<int> RetryDelays => RetryDelaysMilliseconds is { Length: > 0 } configured ? configured : [1_000, 5_000, 30_000, 120_000, 600_000];
 }
 
@@ -40,26 +46,34 @@ internal static class IndexerTopology
 
     public static string VisibilityQueue(string queue) => queue + ".visibility";
 
+    /// <summary>Location master data (areas, lines, stations, postal points) from <c>location.events</c>.</summary>
+    public static string LocationQueue(string queue) => queue + ".location";
+
     public static string DeadLetterQueue(string queue) => queue + ".dlq";
 
     /// <summary>The delay is part of the name, so changing the configured delays never conflicts with existing queues.</summary>
     public static string RetryQueue(string queue, int delayMilliseconds) => string.Create(CultureInfo.InvariantCulture, $"{queue}.retry.{delayMilliseconds}ms");
 
-    public static IEnumerable<(string Queue, IReadOnlySet<string> Events)> Queues(string queue) =>
+    public static IEnumerable<(string Queue, string Exchange, IReadOnlySet<string> Events)> Queues(string queue) =>
     [
-        (queue, ListingEventProcessor.SnapshotEvents),
-        (VisibilityQueue(queue), ListingEventProcessor.VisibilityEvents),
+        (queue, EventExchanges.Listing, ListingEventProcessor.SnapshotEvents),
+        (VisibilityQueue(queue), EventExchanges.Listing, ListingEventProcessor.VisibilityEvents),
+        (LocationQueue(queue), EventExchanges.Location, LocationEventProcessor.Events),
     ];
 
     public static async Task DeclareAsync(IChannel channel, SearchIndexerOptions options, CancellationToken cancellationToken)
     {
-        await channel.ExchangeDeclareAsync(EventExchanges.Listing, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
-        foreach (var (queue, events) in Queues(options.Queue))
+        foreach (var exchange in new[] { EventExchanges.Listing, EventExchanges.Location })
+        {
+            await channel.ExchangeDeclareAsync(exchange, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        foreach (var (queue, exchange, events) in Queues(options.Queue))
         {
             await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
             foreach (var routingKey in events)
             {
-                await channel.QueueBindAsync(queue, EventExchanges.Listing, routingKey, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await channel.QueueBindAsync(queue, exchange, routingKey, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             await channel.QueueDeclareAsync(DeadLetterQueue(queue), durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -202,7 +216,7 @@ internal sealed partial class ListingEventConsumer(
         };
         await _consumeChannel.BasicQosAsync(0, settings.PrefetchCount, global: false, cancellationToken).ConfigureAwait(false);
         await IndexerTopology.DeclareAsync(_consumeChannel, settings, cancellationToken).ConfigureAwait(false);
-        foreach (var (queue, _) in IndexerTopology.Queues(settings.Queue))
+        foreach (var (queue, _, _) in IndexerTopology.Queues(settings.Queue))
         {
             var consumer = new AsyncEventingBasicConsumer(_consumeChannel);
             consumer.ReceivedAsync += (_, delivery) => HandleAsync(queue, delivery, settings, cancellationToken);
@@ -227,12 +241,18 @@ internal sealed partial class ListingEventConsumer(
         string? error = null;
         try
         {
+            if (delivery.Body.Length > settings.MaxMessageBytes)
+            {
+                throw new InvalidListingEventException($"Message larger than {settings.MaxMessageBytes} bytes.");
+            }
+
             await using var scope = scopes.CreateAsyncScope();
-            var processor = scope.ServiceProvider.GetRequiredService<ListingEventProcessor>();
-            var outcome = await processor.HandleAsync(delivery.Body, cancellationToken).ConfigureAwait(false);
+            var outcome = queue == IndexerTopology.LocationQueue(settings.Queue)
+                ? await scope.ServiceProvider.GetRequiredService<LocationEventProcessor>().HandleAsync(delivery.Body, cancellationToken).ConfigureAwait(false)
+                : await scope.ServiceProvider.GetRequiredService<ListingEventProcessor>().HandleAsync(delivery.Body, cancellationToken).ConfigureAwait(false);
             LogProcessed(logger, delivery.BasicProperties.Type, messageId, outcome);
         }
-        catch (InvalidListingEventException ex)
+        catch (Exception ex) when (ex is InvalidListingEventException or InvalidLocationEventException)
         {
             LogInvalid(logger, ex, messageId);
             (target, error) = (IndexerTopology.DeadLetterQueue(queue), "invalid: " + ex.Message);

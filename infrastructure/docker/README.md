@@ -45,10 +45,16 @@ Before the first run, create the schema and load the synthetic master data (`dat
 
 ```powershell
 dotnet run --project src/Services/Core/ShweEain.Core.Tools -- migrate
-dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v1.json
+dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v2.json
 ```
 
-`migrate` also creates the `search` schema (Phase 07). To feed the search read model, run Core.Api (its outbox relay publishes listing events to RabbitMQ) and the indexer:
+`migrate` also creates the `search` schema (Phase 07). To feed the search read model, run Core.Api (its outbox relays publish listing and location events to RabbitMQ) and the indexer. Location master data reaches Search through the location events of each import (Phase 08); an import only publishes the records it added or changed. A database whose location data was imported before Phase 08, and any new or reset `search` schema, needs events for every record once:
+
+```powershell
+dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-location
+```
+
+Then start the indexer:
 
 ```powershell
 dotnet run --project src/Services/Search/ShweEain.Search.Indexer

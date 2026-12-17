@@ -16,6 +16,7 @@ builder.AddLocationModule();
 builder.AddReferenceModule();
 builder.AddListingModule();
 builder.AddListingOutboxRelay();
+builder.AddLocationOutboxRelay();
 
 var app = builder.Build();
 

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using ShweEain.BuildingBlocks.Infrastructure;
+using ShweEain.BuildingBlocks.Infrastructure.Messaging;
 using ShweEain.Location.Application;
 using ShweEain.Location.Infrastructure.Persistence;
 
@@ -32,10 +33,21 @@ public static class LocationModule
         });
 
         builder.Services.AddScoped<ILocationQueries, LocationQueries>();
-        builder.Services.AddScoped<ILocationDatasetImporter, LocationDatasetImporter>();
+        builder.Services.AddScoped<LocationDatasetImporter>();
+        builder.Services.AddScoped<ILocationDatasetImporter>(sp => sp.GetRequiredService<LocationDatasetImporter>());
+        builder.Services.AddScoped<ILocationEventPublisher>(sp => sp.GetRequiredService<LocationDatasetImporter>());
         builder.Services.AddScoped<LocationService>();
         return builder;
     }
+
+    public static readonly OutboxDefinition Outbox = new("LocationOutbox", "location.outbox", EventExchanges.Location);
+
+    /// <summary>
+    /// Runs the outbox relay (<c>location.outbox</c> → RabbitMQ) in this process unless <c>LocationOutbox:Enabled</c> is
+    /// false. Requires <c>AddRabbitMq()</c> and <c>AddLocationModule()</c>.
+    /// </summary>
+    public static IHostApplicationBuilder AddLocationOutboxRelay(this IHostApplicationBuilder builder) =>
+        builder.AddOutboxRelay<LocationDbContext>(Outbox);
 
     /// <summary>Applies pending migrations of schema <c>location</c>. Run as the migrator role (see Core tools).</summary>
     public static Task MigrateLocationDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken)

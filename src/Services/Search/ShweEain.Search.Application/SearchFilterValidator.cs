@@ -35,9 +35,9 @@ public static class SearchFilterValidator
             Add("country", "Must be an ISO 3166-1 alpha-2 code in upper case.");
         }
 
-        if (filter.Location is not null)
+        if (filter.Location is { } location)
         {
-            Add("location", "Location filters (stations, lines, areas, postal code, point, viewport) are not available yet (Phase 08).");
+            ValidateLocation(location, options.Location, Add);
         }
 
         if (filter.Price is { } price)
@@ -132,9 +132,9 @@ public static class SearchFilterValidator
         {
             Add("sort", "Unknown sort.");
         }
-        else if (sort == SearchValues.NearestMrt)
+        else if (sort == SearchValues.NearestMrt && filter.Location is not { Stations.Count: > 0 } and not { Lines.Count: > 0 })
         {
-            Add("sort", "nearest_mrt needs stations or lines, which are not available yet (Phase 08).");
+            Add("sort", "nearest_mrt needs stations or lines.");
         }
         else if (sort is SearchValues.PriceAsc or SearchValues.PriceDesc && filter.Price?.Basis is null)
         {
@@ -177,6 +177,84 @@ public static class SearchFilterValidator
         }
     }
 
+    private static void ValidateLocation(LocationFilter l, LocationSearchOptions o, Action<string, string> add)
+    {
+        var hasStations = l.Stations is { Count: > 0 } || l.Lines is { Count: > 0 };
+        if (!hasStations && l.Areas is not { Count: > 0 } && l.PostalCode is null && l.Point is null && l.Viewport is null)
+        {
+            add("location", "Give at least one of stations, lines, areas, postalCode, point or viewport.");
+        }
+
+        if (l.Stations is { } stations && (stations.Count > o.MaxStations || stations.Any(s => s <= 0)))
+        {
+            add("location.stations", $"At most {o.MaxStations} station IDs, each positive.");
+        }
+
+        if (l.Lines is { } lines && (lines.Count > o.MaxLines || lines.Any(c => c is null || c.Length is < 2 or > 4 || !c.All(char.IsAsciiLetter))))
+        {
+            add("location.lines", $"At most {o.MaxLines} line codes of 2–4 letters.");
+        }
+
+        if (l.Areas is { } areas && (areas.Count > o.MaxAreas || areas.Any(a => a <= 0)))
+        {
+            add("location.areas", $"At most {o.MaxAreas} area IDs, each positive.");
+        }
+
+        if (l.MaxDistanceM is { } distance)
+        {
+            if (!hasStations)
+            {
+                add("location.maxDistanceM", "Only valid with stations or lines.");
+            }
+            else if (!o.DistanceOptions.Contains(distance) || distance > o.MaxStationDistanceMeters)
+            {
+                add("location.maxDistanceM", $"Must be one of {string.Join(", ", o.DistanceOptions.Where(d => d <= o.MaxStationDistanceMeters))}.");
+            }
+        }
+
+        if (l.PostalCode is { } postal && (NormalizePostalCode(postal).Length is < 3 or > 12 || !postal.All(c => char.IsAsciiLetterOrDigit(c) || c == ' ')))
+        {
+            add("location.postalCode", "Must be 3–12 letters or digits.");
+        }
+
+        if (l.Point is { } point)
+        {
+            if (point.Lat is not (>= -90 and <= 90) || point.Lng is not (>= -180 and <= 180))
+            {
+                add("location.point", "lat and lng are required and must be valid coordinates.");
+            }
+
+            if (point.RadiusM is not { } radius || radius < o.MinPointRadiusMeters || radius > o.MaxPointRadiusMeters)
+            {
+                add("location.point.radiusM", $"Required, between {o.MinPointRadiusMeters} and {o.MaxPointRadiusMeters}.");
+            }
+        }
+
+        if (l.Viewport is { } v)
+        {
+            if (v.South is not (>= -90 and <= 90) || v.North is not (>= -90 and <= 90) || v.West is not (>= -180 and <= 180) || v.East is not (>= -180 and <= 180))
+            {
+                add("location.viewport", "south, west, north and east are required and must be valid coordinates.");
+            }
+            else if (v.South >= v.North || v.West >= v.East)
+            {
+                add("location.viewport", "south must be below north and west left of east.");
+            }
+            else if (v.North - v.South > o.MaxViewportSpanDegrees || v.East - v.West > o.MaxViewportSpanDegrees)
+            {
+                add("location.viewport", $"At most {o.MaxViewportSpanDegrees} degrees across: zoom in.");
+            }
+            else if (v.North - v.South < o.MinViewportSpanDegrees || v.East - v.West < o.MinViewportSpanDegrees)
+            {
+                add("location.viewport", $"At least {o.MinViewportSpanDegrees} degrees across: zoom out.");
+            }
+        }
+    }
+
+    /// <summary>The stored form of a postal code: no spaces, upper case.</summary>
+    public static string NormalizePostalCode(string postalCode) =>
+        string.Concat((postalCode ?? string.Empty).Where(c => c != ' ')).ToUpperInvariant();
+
     /// <summary>
     /// The canonical form used for querying and for the cursor's filter hash: defaults applied, lists de-duplicated and
     /// sorted, empty lists and blank keywords removed (G-1). Call only on a valid filter.
@@ -215,7 +293,22 @@ public static class SearchFilterValidator
             Keywords = string.IsNullOrEmpty(keywords) ? null : keywords,
             Availability = filter.Availability is { MoveIn: null, LeaseMonths: null } ? null : filter.Availability,
             Sort = filter.Sort ?? SearchValues.BestMatch,
+            Location = filter.Location is { } l ? NormalizeLocation(l, options.Location) : null,
         };
+
+        static LocationFilter NormalizeLocation(LocationFilter l, LocationSearchOptions o)
+        {
+            var stations = l.Stations is { Count: > 0 } s ? s.Distinct().Order().ToArray() : null;
+            var lines = l.Lines is { Count: > 0 } codes ? codes.Select(c => c.ToUpperInvariant()).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray() : null;
+            return l with
+            {
+                Stations = stations,
+                Lines = lines,
+                MaxDistanceM = stations is null && lines is null ? null : l.MaxDistanceM ?? o.DefaultStationDistanceMeters,
+                Areas = l.Areas is { Count: > 0 } a ? a.Distinct().Order().ToArray() : null,
+                PostalCode = l.PostalCode is { } p ? NormalizePostalCode(p) : null,
+            };
+        }
 
         static decimal? Scale(decimal? value) => value is { } v ? v / 1.000000000000000000000000000000000m : null;
 
