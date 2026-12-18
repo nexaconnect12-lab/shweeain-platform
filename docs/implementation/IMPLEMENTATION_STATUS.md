@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-12-18** · Current phase: **09 Search Ranking and Performance — delivered locally, awaiting owner approval** (04 Mobile Design System blocked by K-01) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-18** · Current phase: **none in progress** (next by dependency: 11 Authentication and User Profiles or 19 Public Website and SEO; 10 waits on 04, which is blocked by K-01) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
 
 ## Phase 09 checklist
 
@@ -21,7 +21,7 @@ metric, DLQ redrive, relay parking, reconciliation and rebuild, count and statio
 | 9 | Code, security and search reviews | Done | docs/reviews/PHASE_09_REVIEW.md: no critical; all high and medium findings fixed; rest tracked (K-44…K-48, T-32, T-33) |
 | 10 | Concurrency bug found by the benchmark (reader disposed twice, corrupted pooled connections) | Done | Fixed in `SqlSearchReadModel`; `Concurrent_searches_never_share_a_connection` |
 | 11 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **401/401 tests** (112 integration on PostGIS + RabbitMQ containers); migrations in sync; repository checks pass. CI not run (K-08). Not run against the local stack |
-| 12 | Owner approval of Phase 09 | Pending | — |
+| 12 | Owner approval of Phase 09 | Done | Approved in chat 2026-12-18 (commit `24f2a33`). Still open: K-48 worst-case location searches before launch |
 
 ## Phase 08 checklist
 

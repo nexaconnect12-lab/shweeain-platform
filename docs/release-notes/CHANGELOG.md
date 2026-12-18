@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-18 · Phase 09 Search Ranking and Performance (awaiting owner approval)
+## [Unreleased] — 2026-12-18 · Phase 09 Search Ranking and Performance (approved by owner 2026-12-18)
 ### Added
 - Event-pipeline operations: lag metric `shweeain.event.lag` (relay header `x-shweeain-occurred-at`; replays labelled), indexer processed counter, dead-letter queue gauge and monitor, `Search.Indexer redrive <queue> [max]`
 - Relay parking: rows the broker keeps refusing are skipped after `<Outbox>:MaxAttempts` (visibility rows never), gauge `shweeain.outbox.parked`, `Core.Tools outbox-unpark listing|location`

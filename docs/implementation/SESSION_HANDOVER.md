@@ -12,7 +12,9 @@
 
 **Lessons:** never dispose an Npgsql data-source reader twice (the second dispose drains a pooled connection someone else holds); short smoke runs do not show concurrency bugs; give every k6 request a fixed `name` tag (cursor URLs explode the metric series); keep one API log per benchmark run. The bench container `shweeain-bench-postgres` is left running for inspection (`docker rm -f shweeain-bench-postgres` removes it).
 
-**Next session should:** after owner approval, start Phase 10 (Tenant Mobile Search Experience; depends on 04, blocked by K-01) or whichever phase the owner picks; consider K-48 first.
+**Approved:** the owner approved Phase 09 on 2026-12-18 (commit `24f2a33`).
+
+**Next session should:** start the next phase when the owner says so. Phase 10 (Tenant Mobile Search Experience) waits on Phase 04, blocked by K-01; phases whose dependencies are met: 11 (Authentication and User Profiles) and 19 (Public Website and SEO). Consider K-48 before launch.
 
 ## Session 2026-12-17 (11) — Phase 08 delivered locally (Claude Code, Windows)
 
