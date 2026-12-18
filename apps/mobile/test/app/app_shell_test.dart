@@ -31,7 +31,7 @@ void main() {
     await pumpApp(tester);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
     expect(find.text('Find a room'), findsOneWidget);
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.text('No rooms match'), findsOneWidget);
     expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
   });
 
@@ -204,7 +204,11 @@ void main() {
         final my = await stringsFor(_my);
         await pumpApp(tester, locale: _my, size: const Size(400, 5000));
         await _openGallery(tester, _my);
-        await tester.ensureVisible(find.text(my.sampleDialogButton));
+        await tester.scrollUntilVisible(
+          find.text(my.sampleDialogButton),
+          400,
+          scrollable: find.descendant(of: find.byType(GalleryPage), matching: find.byType(Scrollable)).first,
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.text(my.sampleDialogButton));
         await tester.pumpAndSettle();

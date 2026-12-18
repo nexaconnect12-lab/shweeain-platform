@@ -6,12 +6,15 @@ import '../design/tokens.dart';
 /// What was checked. Each badge names exactly one check (agreement §8: a badge
 /// shows only what was actually verified).
 enum VerificationKind {
+  /// At least one contact channel was verified (what search knows; the detail says which).
+  contact,
   phone,
   email,
   identity,
   ownership;
 
   String label(AppLocalizations l10n) => switch (this) {
+    contact => l10n.badgeContactVerified,
     phone => l10n.badgePhoneVerified,
     email => l10n.badgeEmailVerified,
     identity => l10n.badgeIdentityVerified,

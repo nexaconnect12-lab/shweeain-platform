@@ -1,5 +1,20 @@
 # Session Handover
 
+## Session 2026-12-18 (15) — Phase 10 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 04. Phase 10 (Tenant Mobile Search Experience) with the owner's scope decisions (map deferred, core filters, local stack plus fakes, details plus share): API client, search data and state, results, MRT picker, filters, sort, listing detail, share, en/my strings, Android `INTERNET` and debug-only cleartext. Code and security reviews run; all 3 high and all medium findings fixed or tracked (docs/reviews/PHASE_10_REVIEW.md).
+
+**Tests:** analyze and format clean, 157/157 tests (8 golden images, unchanged by the fixes), repo checks pass. CI not run (K-08).
+
+**Android:** debug APK built (NDK r30, K-60; Kotlin incremental compilation off after `share_plus` failed to compile, K-74) and run on `Pixel_10a` with `SHWEEAIN_API_BASE_URL=http://10.0.2.2:5110`: search screen and "No connection", because the gateway is not running.
+
+**Not done:** running against the local stack (K-72). Infra containers are up; the services are not running; four user-secrets are missing (`check-user-secrets.ps1` compare only); the database is not migrated or seeded. Needs the owner's permission for `check-user-secrets.ps1 -Fix` and the migrate/seed steps (infrastructure/docker/README.md), then the app on the emulator.
+
+**Open decisions:** approval of Phase 10; map provider (K-66); public detail API minimisation (K-70); more filters (K-71); Myanmar copy (K-61).
+
+**Lessons:** in Riverpod 3 a notifier's `ref.mounted` stays true across rebuilds, so async work must compare a build generation; the server refuses price sorts without a basis and fills in a 1 km distance when none is sent, so a fake API must apply the server's rules or such bugs pass the tests; Dart's JSON parser is not recursive; widget tests never compile Android code, so build the APK after adding a plugin; Kotlin incremental caches break across Windows drives; PowerShell expands `${...}` in double-quoted replacement strings.
+
+**Next session should:** after approval, run Phase 10 against the local stack if not yet done; then the next phase the owner chooses (12 Advertiser Onboarding, 19 Public Website and SEO, or the map follow-up).
 ## Session 2026-12-18 (14) — Phase 04 delivered locally (Claude Code, Windows)
 
 **Done:** owner approved Phase 11; owner installed Flutter 3.50.3 and moved the Android SDK to `C:\Android\Sdk` (K-01 resolved). Phase 04 (Mobile Design System) with the owner's scope decisions (downloads allowed, gold + deep teal, five tabs + gallery, Material 3 with iOS touches): `apps/mobile`, tokens, Myanmar typography, themes, components, en/my strings, shell, gallery, Android/iOS hardening, `ci-mobile.yml`. Code and security reviews run; both high and all medium findings fixed or tracked (docs/reviews/PHASE_04_REVIEW.md).

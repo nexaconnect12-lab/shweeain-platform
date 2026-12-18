@@ -6,6 +6,7 @@ import '../format/formatters.dart';
 import 'distance_label.dart';
 import 'fact_row.dart';
 import 'price_label.dart';
+import 'station_code.dart';
 import 'verification_badge.dart';
 
 /// What a listing card shows. Null means the advertiser did not say.
@@ -19,24 +20,40 @@ class ListingCardData {
     required this.title,
     required this.priceAmount,
     required this.priceBasis,
+    this.currency = 'SGD',
     this.roomType,
+    this.arrangement,
     this.stationName,
+    this.stationCodes = const [],
+    this.stationColours = const [],
     this.stationMeters,
     this.availableFrom,
+    this.leaseTermsStated = true,
     this.verifications = const [],
   });
 
   final String title;
   final num priceAmount;
   final PriceBasis priceBasis;
+  final String currency;
   final String? roomType;
+
+  /// Shown when given (the API always states it).
+  final String? arrangement;
   final String? stationName;
+
+  /// Station codes such as `NS17`, each drawn in its line colour (null: neutral).
+  final List<String> stationCodes;
+  final List<Color?> stationColours;
   final int? stationMeters;
   final DateTime? availableFrom;
+
+  /// False adds "lease terms not stated" (SEARCH_FILTER_SPECIFICATION §3.6).
+  final bool leaseTermsStated;
   final List<VerificationKind> verifications;
 }
 
-/// A search result card. The real search screen comes in Phase 10.
+/// A search result card.
 class ListingCard extends StatelessWidget {
   const ListingCard({super.key, required this.data, this.onTap});
 
@@ -60,18 +77,36 @@ class ListingCard extends StatelessWidget {
             children: [
               Text(data.title, style: theme.textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: Space.s),
-              PriceLabel(amount: data.priceAmount, basis: data.priceBasis),
+              PriceLabel(amount: data.priceAmount, basis: data.priceBasis, currency: data.currency),
               const SizedBox(height: Space.s),
               if (data.stationName != null) ...[
-                Text(l10n.nearestStation(data.stationName!), style: theme.textTheme.bodyMedium),
+                Wrap(
+                  spacing: Space.xs,
+                  runSpacing: Space.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (var i = 0; i < data.stationCodes.length; i++)
+                      StationCode(
+                        code: data.stationCodes[i],
+                        colour: i < data.stationColours.length ? data.stationColours[i] : null,
+                      ),
+                    Text(l10n.nearestStation(data.stationName!), style: theme.textTheme.bodyMedium),
+                  ],
+                ),
                 if (data.stationMeters != null) DistanceLabel(meters: data.stationMeters!),
                 const SizedBox(height: Space.s),
               ],
               FactRow(label: l10n.factRoomType, value: data.roomType),
+              if (data.arrangement != null) FactRow(label: l10n.filterArrangement, value: data.arrangement),
               FactRow(
                 label: l10n.factAvailableFrom,
                 value: data.availableFrom == null ? null : Formatters.date(data.availableFrom!, localeName),
               ),
+              if (!data.leaseTermsStated)
+                Text(
+                  l10n.leaseTermsNotStated,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
               if (data.verifications.isNotEmpty) ...[
                 const SizedBox(height: Space.s),
                 Wrap(

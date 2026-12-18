@@ -2,12 +2,17 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/app/app.dart';
+import 'package:shweeain_mobile/core/api/api_client.dart';
+import 'package:shweeain_mobile/core/api/api_config.dart';
 import 'package:shweeain_mobile/core/design/theme.dart';
 import 'package:shweeain_mobile/core/settings/app_settings.dart';
 import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
+
+import 'fake_api.dart';
 
 class _FixedSettings extends AppSettingsNotifier {
   _FixedSettings(this._initial);
@@ -28,19 +33,29 @@ void setSurface(WidgetTester tester, Size size, {double textScale = 1}) {
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
-/// Pumps the whole app with the given language and appearance.
+/// The API address in tests; requests never leave the process (see [FakeApi]).
+final testApiBase = Uri.parse('https://api.test/');
+
+/// Pumps the whole app with the given language and appearance. Requests go to [api] (by default an API with no
+/// listings).
 Future<void> pumpApp(
   WidgetTester tester, {
   Locale? locale = const Locale('en'),
   ThemeMode themeMode = ThemeMode.light,
   Size size = const Size(400, 800),
   double textScale = 1,
+  FakeApi? api,
+  List<Override> overrides = const [],
 }) async {
   setSurface(tester, size, textScale: textScale);
+  final fake = api ?? FakeApi();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         appSettingsProvider.overrideWith(() => _FixedSettings(AppSettings(locale: locale, themeMode: themeMode))),
+        apiConfigProvider.overrideWithValue(ApiConfig(apiBaseUrl: testApiBase)),
+        httpClientProvider.overrideWithValue(fake.client),
+        ...overrides,
       ],
       child: const ShweEainApp(),
     ),

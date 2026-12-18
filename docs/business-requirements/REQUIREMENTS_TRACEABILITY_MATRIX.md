@@ -5,9 +5,9 @@ Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft ex
 
 | Req | Summary | Phase | Design doc | Tests (planned) | Status |
 |---|---|---|---|---|---|
-| FR-SRCH-01 | Location search | 07–08 | SEARCH_FILTER_SPECIFICATION §3.1, §6.2 | Scenarios 22, 23; `SearchLocationTests` (areas with descendants, postal code, point, OR, viewport AND) | Implemented in API (Phase 08); UI Phase 10 |
-| FR-SRCH-02 | Multi-MRT selection | 08 | MRT_SEARCH_DESIGN §1, §5, §8 | Scenarios 2, 3, 4; station and line filters, autocomplete and line list tests | Implemented in API (Phase 08); picker UI Phase 10 |
-| FR-SRCH-03 | MRT distance options | 08 | SEARCH_FILTER_SPECIFICATION §3.1; MRT_SEARCH_DESIGN §2, §8 | Scenario 22; inclusive boundary at exactly `maxDistanceM`; validation cases | Implemented (straight-line, `straightLine: true` in results) |
+| FR-SRCH-01 | Location search | 07–08 | SEARCH_FILTER_SPECIFICATION §3.1, §6.2 | Scenarios 22, 23; `SearchLocationTests` (areas with descendants, postal code, point, OR, viewport AND) | Implemented in API (Phase 08); app: MRT stations and lines (Phase 10), areas and postal code later (K-71) |
+| FR-SRCH-02 | Multi-MRT selection | 08 | MRT_SEARCH_DESIGN §1, §5, §8 | Scenarios 2, 3, 4; station and line filters, autocomplete and line list tests | Implemented in API (Phase 08) and app picker (Phase 10: name or code search, whole lines, limits; `search_screens_test`) |
+| FR-SRCH-03 | MRT distance options | 08 | SEARCH_FILTER_SPECIFICATION §3.1; MRT_SEARCH_DESIGN §2, §8 | Scenario 22; inclusive boundary at exactly `maxDistanceM`; validation cases | Implemented (straight-line, `straightLine: true` in results); app distance chips with "Any (up to 2 km)" and the straight-line note (Phase 10) |
 | FR-SRCH-04 | OR, dedup, nearest station | 08 | MRT_SEARCH_DESIGN §3, §4, §7, §8 | Scenarios 4, 5; interchange once, nearer station shown, station moved, nearest_mrt paging | Implemented |
 | FR-SRCH-05 | Price and financial filters | 07 | SEARCH_FILTER_SPECIFICATION §3.2, §6.1 | Scenarios 1, 10, 20; SearchReadModelTests (filters, boundaries) | Implemented (Phase 07, approved 2026-12-17) |
 | FR-SRCH-06 | Room type filters | 07 | SEARCH_FILTER_SPECIFICATION §3.3, §6.1 (any room) | Scenario 8; SearchReadModelTests | Implemented (Phase 07, approved 2026-12-17) |
@@ -17,10 +17,10 @@ Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft ex
 | FR-SRCH-10 | Amenities (AND) | 07 | SEARCH_FILTER_SPECIFICATION §3.7 | Scenario 12; SearchReadModelTests | Implemented (Phase 07, approved 2026-12-17; K-38) |
 | FR-SRCH-11 | Advertiser filters | 07, 12 | SEARCH_FILTER_SPECIFICATION §3.8 | SearchReadModelTests (filters work; data from Profile in Phase 12, K-38) | Partly implemented (Phase 07) |
 | FR-SRCH-12 | Sorting | 07–09 | SEARCH_FILTER_SPECIFICATION §5; SEARCH_RANKING §4 as built | Scenario 21; pagination theory for 9 sorts; unknown-last and best-match tests | Implemented, `nearest_mrt` since Phase 08 (missing last, then distance); golden ordering test `SearchRankingTests` and the `base_score` decision in Phase 09 (query-time score kept); offline relevance evaluation Phase 24 |
-| FR-SRCH-13 | Count, state, pagination | 07–10 | SEARCH_FILTER_SPECIFICATION §6; API_DESIGN §8 | Scenario 21; keyset pages never skip or repeat; count equals search | Implemented in API (Phase 07); client state Phase 10 |
-| FR-SRCH-14 | List and map | 08, 10 | SEARCH_FILTER_SPECIFICATION §3.1 (viewport), §6.2 | Scenario 23; viewport AND tests | Viewport filter implemented (Phase 08); map UI Phase 10; map pins need an approximate point (K-42) |
-| FR-SRCH-15 | No silent relaxation | 10 | SEARCH_FILTER_SPECIFICATION §1 G-7, §7 | TBD | Designed |
-| FR-SRCH-16 | Recent, popular, share | 10, 17 | — | TBD | Proposed |
+| FR-SRCH-13 | Count, state, pagination | 07–10 | SEARCH_FILTER_SPECIFICATION §6; API_DESIGN §8 | Scenario 21; keyset pages never skip or repeat; count equals search | Implemented in API (Phase 07) and app (Phase 10: live count in filters, cursor paging, stale cursor, no repeated listings; `search_screens_test`) |
+| FR-SRCH-14 | List and map | 08, 10 | SEARCH_FILTER_SPECIFICATION §3.1 (viewport), §6.2 | Scenario 23; viewport AND tests | Viewport filter implemented (Phase 08); list UI (Phase 10); map deferred by the owner (K-66), pins need an approximate point (K-42) |
+| FR-SRCH-15 | No silent relaxation | 10 | SEARCH_FILTER_SPECIFICATION §1 G-7, §7 | `no results offers to clear the filters`; refused sorts disabled with the reason | Implemented in app (Phase 10): no results says so and offers Clear filters; nothing is widened without the person |
+| FR-SRCH-16 | Recent, popular, share | 10, 17, 19 | — | `shares the title, price and basis; contact says it is coming` | Share (text only) in app (Phase 10); link with Phase 19 (K-69); recent and popular later (K-71) |
 | FR-SRCH-17 | Saved searches and alerts | 16 | DOMAIN_MODEL §6; DATABASE_DESIGN §5; DOMAIN_EVENTS | Scenario 19 | Designed |
 | FR-LST-01…13 | Listing creation and lifecycle | 06, 13, 14 | DOMAIN_MODEL §1 (state machine, INV-01…11) | Scenarios 14–18; Phase 06: `ShweEain.Listing.Tests` (INV-01…09, INV-11, state machine), `ShweEain.Core.IntegrationTests/ListingTests.cs` (INV-02, INV-04…07 on PostGIS, concurrency), `ListingApiTests.cs` (FR-LST-13: 404/410) | **Domain, lifecycle and public detail implemented (Phase 06)**; wizard, media and write endpoints in 13–14; INV-10 by absence (K-30) |
 | FR-WNT-01…02, FR-RMT-01 | Wanted and roommate | 15 | DOMAIN_MODEL §5 | TBD | Designed (outline) |

@@ -4,6 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_api.dart';
 import '../helpers/test_app.dart';
 
 /// Screenshots of the gallery and the shell in both languages and themes
@@ -19,6 +20,42 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.galleryTitle));
     await tester.pumpAndSettle();
+  }
+
+  for (final (locale, mode) in [
+    (const Locale('en'), ThemeMode.light),
+    (const Locale('my'), ThemeMode.light),
+    (const Locale('my'), ThemeMode.dark),
+  ]) {
+    testWidgets('search results and detail $locale ${mode.name}', (tester) async {
+      final api = FakeApi(
+        listings: [
+          syntheticItem(1),
+          syntheticItem(
+            2,
+            changes: {
+              'title': {'en': 'Synthetic shared room near the park', 'my': null},
+              'arrangement': 'shared_room',
+              'price': {'amount': '450.00', 'currency': 'SGD', 'basis': 'per_person', 'period': 'monthly'},
+              'lease': {'availableFrom': '2027-02-01', 'minMonths': null, 'maxMonths': null, 'termsStated': false},
+              'contactVerified': false,
+              'nearestStation': null,
+            },
+          ),
+        ],
+        details: {listingId(1): syntheticDetail(1)},
+      );
+      await pumpApp(tester, api: api, locale: locale, themeMode: mode, size: const Size(412, 1400));
+      final tag = '${locale.languageCode}_${mode.name}';
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/search_$tag.png'));
+
+      await tester.tap(find.byType(Card).first);
+      await tester.pumpAndSettle();
+      await tester.binding.setSurfaceSize(null);
+      tester.view.physicalSize = const Size(412, 2200);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/detail_$tag.png'));
+    });
   }
 
   for (final (locale, mode) in [

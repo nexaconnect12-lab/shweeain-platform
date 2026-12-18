@@ -1,6 +1,31 @@
 # Implementation Status
 
-Last updated: **2026-12-18** · Current phase: **none in progress** (next by dependency: 10 Tenant Mobile Search Experience (needs 04 and 09), 12 Advertiser Onboarding or 19 Public Website and SEO) · Phase 04: **Approved by owner 2026-12-18** (CI not yet run, K-08; Myanmar copy review D-20, K-61; iOS not built, K-03) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-18** · Current phase: **10 Tenant Mobile Search Experience — delivered locally, awaiting owner approval** (CI not yet run, K-08; not yet run against the local stack, K-72; map deferred, K-66) · Phase 04: **Approved by owner 2026-12-18** (CI not yet run, K-08; Myanmar copy review D-20, K-61; iOS not built, K-03) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 10 checklist
+
+Owner scope decisions (2026-12-18): map deferred to its own follow-up once a provider is chosen (K-66); core filter
+set first (K-71); local stack plus fakes (API address from `--dart-define`, plain HTTP only in debug builds, tests
+with fake responses); details plus share (contact button says "coming soon").
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | API client: address from build settings, `http` only in debug, timeouts, failure mapping (offline, timeout, 429, 404, 410, stale cursor, invalid, server), 2 MiB response cap, `Accept-Language` | Done | `search_data_test` (config, failures, TLS and socket errors, size limit, base path) |
+| 2 | Search data: `SearchFilter` v1 JSON (only what is set, distance always with stations, refused sorts fall back), result and detail models with money in cents, unreadable items skipped and counted | Done | `search_data_test`; every sort × empty and full filter passes the server rules in the fake; contract test against `Search.Api/appsettings.json` (K-65) |
+| 3 | Results: cards with price basis, station codes, straight-line distance, contact badge, lease note; paging without repeats; stale cursor; pull to refresh; no automatic retries or loops | Done | `search_screens_test` (incl. the filter-change race, which fails without the fix) |
+| 4 | MRT picker: name or code search (debounced), whole lines, interchange, limits 30/10, distance chips with "Any (up to 2 km)" | Done | `search_screens_test` |
+| 5 | Filters: price basis then amounts, min > max blocked, maximum deposit, no agent fee, room type, arrangement, property type, cooking, move-in date, live count, reset | Done | `search_screens_test`; Myanmar at 200 % text |
+| 6 | Sort: best match, price (with a basis), lowest move-in, nearest MRT (with a station), newest | Done | `search_screens_test` |
+| 7 | Listing detail: every fact with "Not stated", street and building only, removed and not-found pages, share (text only), contact "coming soon" | Done | `search_screens_test`; goldens `detail_*` |
+| 8 | Strings en/my for all of the above | Done | `arb_test`. Myanmar copy is a draft (K-61) |
+| 9 | Accessibility: guidelines in my/en × light/dark on search; 200 % text in Myanmar filters | Done | `search_screens_test` |
+| 10 | Android: `INTERNET` in the release manifest; debug-only cleartext for `10.0.2.2`/`localhost` | Done | `platform_config_test`; merged manifest checked (share_plus adds no permission or exported component) |
+| 11 | Android build and emulator run | Done (debug, no backend) | `flutter build apk --debug` (NDK r30, K-60; Kotlin incremental off, K-74); run on `Pixel_10a` with `SHWEEAIN_API_BASE_URL=http://10.0.2.2:5110`: search screen and "No connection" (gateway not running) |
+| 12 | Run against the local stack with synthetic listings | Not done | K-72: needs the owner's permission to copy four user-secrets from `.env` and to migrate and seed the local database |
+| 13 | Map | Deferred by owner | K-66 |
+| 14 | Code and security reviews | Done | docs/reviews/PHASE_10_REVIEW.md: no critical; all 3 high and all medium findings fixed or tracked |
+| 15 | Tests and checks | Done | **157/157 tests** (8 golden images), analyze and format clean, repository checks pass. CI not run (K-08) |
+| 16 | Owner approval of Phase 10 | Pending | — |
 
 ## Phase 04 checklist
 

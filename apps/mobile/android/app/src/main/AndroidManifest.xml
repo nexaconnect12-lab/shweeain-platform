@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Search and listings come from the API (Phase 10). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="ShweEain"
         android:name="${applicationName}"

@@ -538,6 +538,894 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try a longer distance or fewer filters.'**
   String get emptySampleMessage;
+
+  /// No description provided for @searchAddStations.
+  ///
+  /// In en, this message translates to:
+  /// **'Add MRT stations or lines'**
+  String get searchAddStations;
+
+  /// No description provided for @searchRemoveLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String searchRemoveLocation(String name);
+
+  /// No description provided for @searchDistanceAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any (up to {km} km)'**
+  String searchDistanceAny(String km);
+
+  /// No description provided for @searchDistanceMeters.
+  ///
+  /// In en, this message translates to:
+  /// **'Within {meters} m'**
+  String searchDistanceMeters(String meters);
+
+  /// No description provided for @searchDistanceKilometres.
+  ///
+  /// In en, this message translates to:
+  /// **'Within {km} km'**
+  String searchDistanceKilometres(String km);
+
+  /// No description provided for @searchDistanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight-line distance from the station'**
+  String get searchDistanceNote;
+
+  /// No description provided for @searchFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get searchFilters;
+
+  /// No description provided for @searchFiltersActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters ({count})'**
+  String searchFiltersActive(int count);
+
+  /// No description provided for @searchSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get searchSort;
+
+  /// No description provided for @sortBestMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Best match'**
+  String get sortBestMatch;
+
+  /// No description provided for @sortPriceAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest price'**
+  String get sortPriceAsc;
+
+  /// No description provided for @sortPriceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest price'**
+  String get sortPriceDesc;
+
+  /// No description provided for @sortLowestMoveIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest move-in cost'**
+  String get sortLowestMoveIn;
+
+  /// No description provided for @sortNearestMrt.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest MRT'**
+  String get sortNearestMrt;
+
+  /// No description provided for @sortLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get sortLatest;
+
+  /// No description provided for @sortNeedsStation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a station first'**
+  String get sortNeedsStation;
+
+  /// No description provided for @searchEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No rooms match'**
+  String get searchEmptyTitle;
+
+  /// No description provided for @searchEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try fewer filters, more stations or a longer distance.'**
+  String get searchEmptyMessage;
+
+  /// No description provided for @searchClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get searchClearFilters;
+
+  /// No description provided for @errorOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection'**
+  String get errorOfflineTitle;
+
+  /// No description provided for @errorOfflineMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet connection and try again.'**
+  String get errorOfflineMessage;
+
+  /// No description provided for @errorTimeoutMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The server took too long to answer. Try again.'**
+  String get errorTimeoutMessage;
+
+  /// No description provided for @errorServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorServerTitle;
+
+  /// No description provided for @errorServerMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load this. Try again in a moment.'**
+  String get errorServerMessage;
+
+  /// No description provided for @errorRateLimitedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many searches in a short time. Wait a minute, then try again.'**
+  String get errorRateLimitedMessage;
+
+  /// No description provided for @errorInvalidMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The search could not run with these choices. Change the filters and try again.'**
+  String get errorInvalidMessage;
+
+  /// No description provided for @errorNotConfiguredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search is not set up'**
+  String get errorNotConfiguredTitle;
+
+  /// No description provided for @errorNotConfiguredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This build of the app has no server address.'**
+  String get errorNotConfiguredMessage;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @loadMoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more rooms.'**
+  String get loadMoreFailed;
+
+  /// No description provided for @resultsEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'That is all the rooms for this search.'**
+  String get resultsEnd;
+
+  /// No description provided for @stationPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MRT stations and lines'**
+  String get stationPickerTitle;
+
+  /// No description provided for @stationSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Station name or code'**
+  String get stationSearchHint;
+
+  /// No description provided for @stationSearchPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a station name or code.'**
+  String get stationSearchPrompt;
+
+  /// No description provided for @stationSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No stations found.'**
+  String get stationSearchEmpty;
+
+  /// No description provided for @stationLinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole lines'**
+  String get stationLinesTitle;
+
+  /// No description provided for @stationSelectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get stationSelectedTitle;
+
+  /// No description provided for @stationInterchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Interchange'**
+  String get stationInterchange;
+
+  /// No description provided for @stationPickerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get stationPickerDone;
+
+  /// No description provided for @stationLineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{code} line'**
+  String stationLineLabel(String code);
+
+  /// No description provided for @filtersUnknownNote.
+  ///
+  /// In en, this message translates to:
+  /// **'When you choose a value, listings that do not state it are not shown.'**
+  String get filtersUnknownNote;
+
+  /// No description provided for @filterPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly price'**
+  String get filterPrice;
+
+  /// No description provided for @filterPriceBasisHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices are only compared with the same basis. Choose what the price covers.'**
+  String get filterPriceBasisHelp;
+
+  /// No description provided for @filterPriceAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any price'**
+  String get filterPriceAny;
+
+  /// No description provided for @filterPriceMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get filterPriceMin;
+
+  /// No description provided for @filterPriceMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum'**
+  String get filterPriceMax;
+
+  /// No description provided for @filterWholeDollars.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole amounts only, for example 900'**
+  String get filterWholeDollars;
+
+  /// No description provided for @filterMinAboveMax.
+  ///
+  /// In en, this message translates to:
+  /// **'The minimum is more than the maximum'**
+  String get filterMinAboveMax;
+
+  /// No description provided for @filterMaxDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum deposit'**
+  String get filterMaxDeposit;
+
+  /// No description provided for @filterNoAgentFee.
+  ///
+  /// In en, this message translates to:
+  /// **'No agent fee'**
+  String get filterNoAgentFee;
+
+  /// No description provided for @filterArrangement.
+  ///
+  /// In en, this message translates to:
+  /// **'Rental arrangement'**
+  String get filterArrangement;
+
+  /// No description provided for @filterPropertyType.
+  ///
+  /// In en, this message translates to:
+  /// **'Property type'**
+  String get filterPropertyType;
+
+  /// No description provided for @filterMoveIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Move in by'**
+  String get filterMoveIn;
+
+  /// No description provided for @filterMoveInAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any date'**
+  String get filterMoveInAny;
+
+  /// No description provided for @filterMoveInChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get filterMoveInChoose;
+
+  /// No description provided for @filtersReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get filtersReset;
+
+  /// No description provided for @filtersShowCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No rooms match} =1{Show 1 room} other{Show {count} rooms}}'**
+  String filtersShowCount(int count);
+
+  /// No description provided for @filtersShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show rooms'**
+  String get filtersShow;
+
+  /// No description provided for @roomTypeJunior.
+  ///
+  /// In en, this message translates to:
+  /// **'Junior room'**
+  String get roomTypeJunior;
+
+  /// No description provided for @roomTypeStudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Study room'**
+  String get roomTypeStudy;
+
+  /// No description provided for @roomTypeStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get roomTypeStudio;
+
+  /// No description provided for @roomTypeUtility.
+  ///
+  /// In en, this message translates to:
+  /// **'Utility room'**
+  String get roomTypeUtility;
+
+  /// No description provided for @roomTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other room'**
+  String get roomTypeOther;
+
+  /// No description provided for @arrangementWholeRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole room'**
+  String get arrangementWholeRoom;
+
+  /// No description provided for @arrangementSharedRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared room'**
+  String get arrangementSharedRoom;
+
+  /// No description provided for @arrangementBedSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed space'**
+  String get arrangementBedSpace;
+
+  /// No description provided for @arrangementEntireProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Entire property'**
+  String get arrangementEntireProperty;
+
+  /// No description provided for @propertyHdb.
+  ///
+  /// In en, this message translates to:
+  /// **'HDB flat'**
+  String get propertyHdb;
+
+  /// No description provided for @propertyCondo.
+  ///
+  /// In en, this message translates to:
+  /// **'Condo'**
+  String get propertyCondo;
+
+  /// No description provided for @propertyApartment.
+  ///
+  /// In en, this message translates to:
+  /// **'Apartment'**
+  String get propertyApartment;
+
+  /// No description provided for @propertyLanded.
+  ///
+  /// In en, this message translates to:
+  /// **'Landed house'**
+  String get propertyLanded;
+
+  /// No description provided for @propertyShophouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Shophouse'**
+  String get propertyShophouse;
+
+  /// No description provided for @propertyOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other property'**
+  String get propertyOther;
+
+  /// No description provided for @cookingFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full cooking'**
+  String get cookingFull;
+
+  /// No description provided for @cookingLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light cooking'**
+  String get cookingLight;
+
+  /// No description provided for @cookingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No cooking'**
+  String get cookingNone;
+
+  /// No description provided for @valueRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'With limits'**
+  String get valueRestricted;
+
+  /// No description provided for @valueYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get valueYes;
+
+  /// No description provided for @valueNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get valueNo;
+
+  /// No description provided for @valueNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get valueNone;
+
+  /// No description provided for @bathroomAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Attached bathroom'**
+  String get bathroomAttached;
+
+  /// No description provided for @bathroomShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared bathroom'**
+  String get bathroomShared;
+
+  /// No description provided for @furnishingFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully furnished'**
+  String get furnishingFull;
+
+  /// No description provided for @furnishingPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly furnished'**
+  String get furnishingPartial;
+
+  /// No description provided for @furnishingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfurnished'**
+  String get furnishingNone;
+
+  /// No description provided for @bedSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Single bed'**
+  String get bedSingle;
+
+  /// No description provided for @bedSuperSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Super single bed'**
+  String get bedSuperSingle;
+
+  /// No description provided for @bedQueen.
+  ///
+  /// In en, this message translates to:
+  /// **'Queen bed'**
+  String get bedQueen;
+
+  /// No description provided for @bedKing.
+  ///
+  /// In en, this message translates to:
+  /// **'King bed'**
+  String get bedKing;
+
+  /// No description provided for @bedBunk.
+  ///
+  /// In en, this message translates to:
+  /// **'Bunk bed'**
+  String get bedBunk;
+
+  /// No description provided for @bedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No bed'**
+  String get bedNone;
+
+  /// No description provided for @flatRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-room flat'**
+  String flatRooms(int count);
+
+  /// No description provided for @flatExecutive.
+  ///
+  /// In en, this message translates to:
+  /// **'Executive flat'**
+  String get flatExecutive;
+
+  /// No description provided for @flatJumbo.
+  ///
+  /// In en, this message translates to:
+  /// **'Jumbo flat'**
+  String get flatJumbo;
+
+  /// No description provided for @badgeContactVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact verified'**
+  String get badgeContactVerified;
+
+  /// No description provided for @leaseTermsNotStated.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease terms not stated'**
+  String get leaseTermsNotStated;
+
+  /// No description provided for @detailUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Room for rent'**
+  String get detailUntitled;
+
+  /// No description provided for @detailShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get detailShare;
+
+  /// No description provided for @detailContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact the advertiser'**
+  String get detailContact;
+
+  /// No description provided for @detailContactSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacting advertisers is coming soon.'**
+  String get detailContactSoon;
+
+  /// No description provided for @detailCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs'**
+  String get detailCosts;
+
+  /// No description provided for @detailPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'The place'**
+  String get detailPlace;
+
+  /// No description provided for @detailRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms'**
+  String get detailRooms;
+
+  /// No description provided for @detailRules.
+  ///
+  /// In en, this message translates to:
+  /// **'House rules'**
+  String get detailRules;
+
+  /// No description provided for @detailAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About this place'**
+  String get detailAbout;
+
+  /// No description provided for @detailLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get detailLocation;
+
+  /// No description provided for @detailLocationNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The advertiser shares the exact address when you contact them.'**
+  String get detailLocationNote;
+
+  /// No description provided for @detailNoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The advertiser did not write a description.'**
+  String get detailNoDescription;
+
+  /// No description provided for @detailGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This room is no longer available'**
+  String get detailGoneTitle;
+
+  /// No description provided for @detailGoneMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been rented. Go back to see other rooms.'**
+  String get detailGoneMessage;
+
+  /// No description provided for @detailNotFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Room not found'**
+  String get detailNotFoundTitle;
+
+  /// No description provided for @detailNotFoundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This listing does not exist or is not public.'**
+  String get detailNotFoundMessage;
+
+  /// No description provided for @detailBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to results'**
+  String get detailBack;
+
+  /// No description provided for @detailRoomNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Room {number}'**
+  String detailRoomNumber(int number);
+
+  /// No description provided for @factDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit'**
+  String get factDeposit;
+
+  /// No description provided for @depositAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About {amount}'**
+  String depositAbout(String amount);
+
+  /// No description provided for @depositMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{months} months of rent'**
+  String depositMonths(String months);
+
+  /// No description provided for @factAgentFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent fee'**
+  String get factAgentFee;
+
+  /// No description provided for @factUtilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get factUtilities;
+
+  /// No description provided for @utilitiesIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get utilitiesIncluded;
+
+  /// No description provided for @utilitiesSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid separately'**
+  String get utilitiesSeparate;
+
+  /// No description provided for @utilitiesSeparateAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'About {amount} a month, paid separately'**
+  String utilitiesSeparateAmount(String amount);
+
+  /// No description provided for @factLease.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease'**
+  String get factLease;
+
+  /// No description provided for @leaseMin.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {months} months'**
+  String leaseMin(int months);
+
+  /// No description provided for @leaseMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {months} months'**
+  String leaseMax(int months);
+
+  /// No description provided for @leaseRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{min} to {max} months'**
+  String leaseRange(int min, int max);
+
+  /// No description provided for @factOccupancy.
+  ///
+  /// In en, this message translates to:
+  /// **'People living there'**
+  String get factOccupancy;
+
+  /// No description provided for @occupancyValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {max}'**
+  String occupancyValue(int current, int max);
+
+  /// No description provided for @factSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Spaces available'**
+  String get factSpaces;
+
+  /// No description provided for @factFlatType.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat type'**
+  String get factFlatType;
+
+  /// No description provided for @factFloorArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor area'**
+  String get factFloorArea;
+
+  /// No description provided for @floorAreaValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{area} sq m'**
+  String floorAreaValue(String area);
+
+  /// No description provided for @factOwnerStaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner lives there'**
+  String get factOwnerStaying;
+
+  /// No description provided for @factBathroom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bathroom'**
+  String get factBathroom;
+
+  /// No description provided for @factBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed'**
+  String get factBed;
+
+  /// No description provided for @factFurnishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Furnishing'**
+  String get factFurnishing;
+
+  /// No description provided for @factMaxOccupancy.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to'**
+  String get factMaxOccupancy;
+
+  /// No description provided for @peopleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String peopleCount(int count);
+
+  /// No description provided for @factSmoking.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoking'**
+  String get factSmoking;
+
+  /// No description provided for @factVisitors.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitors'**
+  String get factVisitors;
+
+  /// No description provided for @factPets.
+  ///
+  /// In en, this message translates to:
+  /// **'Pets'**
+  String get factPets;
+
+  /// No description provided for @factLastConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability confirmed'**
+  String get factLastConfirmed;
+
+  /// No description provided for @shareText.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {price} a month ({basis})'**
+  String shareText(String title, String price, String basis);
+
+  /// No description provided for @sortNeedsPriceBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a price basis in Filters first'**
+  String get sortNeedsPriceBasis;
+
+  /// No description provided for @loadMoreButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more rooms'**
+  String get loadMoreButton;
+
+  /// No description provided for @resultsChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The results changed while you were scrolling.'**
+  String get resultsChanged;
+
+  /// No description provided for @searchAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Search again'**
+  String get searchAgain;
+
+  /// No description provided for @stationLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can choose up to {stations} stations and {lines} lines.'**
+  String stationLimit(int stations, int lines);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

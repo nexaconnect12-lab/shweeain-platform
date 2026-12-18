@@ -61,7 +61,10 @@
   "pricePerMonth": "{price} / month",
   "@pricePerMonth": {
     "placeholders": {
-      "price": { "type": "String", "example": "S$900" }
+      "price": {
+        "type": "String",
+        "example": "S$900"
+      }
     }
   },
   "basisPerPerson": "per person",
@@ -72,27 +75,42 @@
   "@priceSemantics": {
     "description": "Screen-reader label of a price.",
     "placeholders": {
-      "price": { "type": "String", "example": "S$900" },
-      "basis": { "type": "String", "example": "per person" }
+      "price": {
+        "type": "String",
+        "example": "S$900"
+      },
+      "basis": {
+        "type": "String",
+        "example": "per person"
+      }
     }
   },
   "distanceMeters": "About {meters} m (straight line)",
   "@distanceMeters": {
     "description": "Straight-line distance, never walking distance.",
     "placeholders": {
-      "meters": { "type": "String", "example": "450" }
+      "meters": {
+        "type": "String",
+        "example": "450"
+      }
     }
   },
   "distanceKilometres": "About {kilometres} km (straight line)",
   "@distanceKilometres": {
     "placeholders": {
-      "kilometres": { "type": "String", "example": "1.2" }
+      "kilometres": {
+        "type": "String",
+        "example": "1.2"
+      }
     }
   },
   "nearestStation": "Nearest MRT: {station}",
   "@nearestStation": {
     "placeholders": {
-      "station": { "type": "String", "example": "Synthetic Harbourside" }
+      "station": {
+        "type": "String",
+        "example": "Synthetic Harbourside"
+      }
     }
   },
   "badgePhoneVerified": "Phone verified",
@@ -105,5 +123,308 @@
   "notFoundMessage": "This link does not lead to a page of the app.",
   "notFoundAction": "Go to search",
   "emptySampleTitle": "No rooms match yet",
-  "emptySampleMessage": "Try a longer distance or fewer filters."
+  "emptySampleMessage": "Try a longer distance or fewer filters.",
+  "searchAddStations": "Add MRT stations or lines",
+  "searchRemoveLocation": "Remove {name}",
+  "@searchRemoveLocation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchDistanceAny": "Any (up to {km} km)",
+  "searchDistanceMeters": "Within {meters} m",
+  "@searchDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "searchDistanceKilometres": "Within {km} km",
+  "@searchDistanceKilometres": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "searchDistanceNote": "Straight-line distance from the station",
+  "searchFilters": "Filters",
+  "searchFiltersActive": "Filters ({count})",
+  "@searchFiltersActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchSort": "Sort",
+  "sortBestMatch": "Best match",
+  "sortPriceAsc": "Lowest price",
+  "sortPriceDesc": "Highest price",
+  "sortLowestMoveIn": "Lowest move-in cost",
+  "sortNearestMrt": "Nearest MRT",
+  "sortLatest": "Newest",
+  "sortNeedsStation": "Choose a station first",
+  "searchEmptyTitle": "No rooms match",
+  "searchEmptyMessage": "Try fewer filters, more stations or a longer distance.",
+  "searchClearFilters": "Clear filters",
+  "errorOfflineTitle": "No connection",
+  "errorOfflineMessage": "Check your internet connection and try again.",
+  "errorTimeoutMessage": "The server took too long to answer. Try again.",
+  "errorServerTitle": "Something went wrong",
+  "errorServerMessage": "We could not load this. Try again in a moment.",
+  "errorRateLimitedMessage": "Too many searches in a short time. Wait a minute, then try again.",
+  "errorInvalidMessage": "The search could not run with these choices. Change the filters and try again.",
+  "errorNotConfiguredTitle": "Search is not set up",
+  "errorNotConfiguredMessage": "This build of the app has no server address.",
+  "tryAgain": "Try again",
+  "loadMoreFailed": "Could not load more rooms.",
+  "resultsEnd": "That is all the rooms for this search.",
+  "stationPickerTitle": "MRT stations and lines",
+  "stationSearchHint": "Station name or code",
+  "stationSearchPrompt": "Type a station name or code.",
+  "stationSearchEmpty": "No stations found.",
+  "stationLinesTitle": "Whole lines",
+  "stationSelectedTitle": "Selected",
+  "stationInterchange": "Interchange",
+  "stationPickerDone": "Done",
+  "stationLineLabel": "{code} line",
+  "@stationLineLabel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "filtersUnknownNote": "When you choose a value, listings that do not state it are not shown.",
+  "filterPrice": "Monthly price",
+  "filterPriceBasisHelp": "Prices are only compared with the same basis. Choose what the price covers.",
+  "filterPriceAny": "Any price",
+  "filterPriceMin": "Minimum",
+  "filterPriceMax": "Maximum",
+  "filterWholeDollars": "Whole amounts only, for example 900",
+  "filterMinAboveMax": "The minimum is more than the maximum",
+  "filterMaxDeposit": "Maximum deposit",
+  "filterNoAgentFee": "No agent fee",
+  "filterArrangement": "Rental arrangement",
+  "filterPropertyType": "Property type",
+  "filterMoveIn": "Move in by",
+  "filterMoveInAny": "Any date",
+  "filterMoveInChoose": "Choose a date",
+  "filtersReset": "Reset",
+  "filtersShowCount": "{count, plural, =0{No rooms match} =1{Show 1 room} other{Show {count} rooms}}",
+  "@filtersShowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filtersShow": "Show rooms",
+  "roomTypeJunior": "Junior room",
+  "roomTypeStudy": "Study room",
+  "roomTypeStudio": "Studio",
+  "roomTypeUtility": "Utility room",
+  "roomTypeOther": "Other room",
+  "arrangementWholeRoom": "Whole room",
+  "arrangementSharedRoom": "Shared room",
+  "arrangementBedSpace": "Bed space",
+  "arrangementEntireProperty": "Entire property",
+  "propertyHdb": "HDB flat",
+  "propertyCondo": "Condo",
+  "propertyApartment": "Apartment",
+  "propertyLanded": "Landed house",
+  "propertyShophouse": "Shophouse",
+  "propertyOther": "Other property",
+  "cookingFull": "Full cooking",
+  "cookingLight": "Light cooking",
+  "cookingNone": "No cooking",
+  "valueRestricted": "With limits",
+  "valueYes": "Yes",
+  "valueNo": "No",
+  "valueNone": "None",
+  "bathroomAttached": "Attached bathroom",
+  "bathroomShared": "Shared bathroom",
+  "furnishingFull": "Fully furnished",
+  "furnishingPartial": "Partly furnished",
+  "furnishingNone": "Unfurnished",
+  "bedSingle": "Single bed",
+  "bedSuperSingle": "Super single bed",
+  "bedQueen": "Queen bed",
+  "bedKing": "King bed",
+  "bedBunk": "Bunk bed",
+  "bedNone": "No bed",
+  "flatRooms": "{count}-room flat",
+  "@flatRooms": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flatExecutive": "Executive flat",
+  "flatJumbo": "Jumbo flat",
+  "badgeContactVerified": "Contact verified",
+  "leaseTermsNotStated": "Lease terms not stated",
+  "detailUntitled": "Room for rent",
+  "detailShare": "Share",
+  "detailContact": "Contact the advertiser",
+  "detailContactSoon": "Contacting advertisers is coming soon.",
+  "detailCosts": "Costs",
+  "detailPlace": "The place",
+  "detailRooms": "Rooms",
+  "detailRules": "House rules",
+  "detailAbout": "About this place",
+  "detailLocation": "Location",
+  "detailLocationNote": "The advertiser shares the exact address when you contact them.",
+  "detailNoDescription": "The advertiser did not write a description.",
+  "detailGoneTitle": "This room is no longer available",
+  "detailGoneMessage": "It may have been rented. Go back to see other rooms.",
+  "detailNotFoundTitle": "Room not found",
+  "detailNotFoundMessage": "This listing does not exist or is not public.",
+  "detailBack": "Back to results",
+  "detailRoomNumber": "Room {number}",
+  "@detailRoomNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "factDeposit": "Deposit",
+  "depositAbout": "About {amount}",
+  "@depositAbout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositMonths": "{months} months of rent",
+  "@depositMonths": {
+    "placeholders": {
+      "months": {
+        "type": "String"
+      }
+    }
+  },
+  "factAgentFee": "Agent fee",
+  "factUtilities": "Utilities",
+  "utilitiesIncluded": "Included",
+  "utilitiesSeparate": "Paid separately",
+  "utilitiesSeparateAmount": "About {amount} a month, paid separately",
+  "@utilitiesSeparateAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "factLease": "Lease",
+  "leaseMin": "At least {months} months",
+  "@leaseMin": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "leaseMax": "Up to {months} months",
+  "@leaseMax": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "leaseRange": "{min} to {max} months",
+  "@leaseRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "factOccupancy": "People living there",
+  "occupancyValue": "{current} of {max}",
+  "@occupancyValue": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "factSpaces": "Spaces available",
+  "factFlatType": "Flat type",
+  "factFloorArea": "Floor area",
+  "floorAreaValue": "{area} sq m",
+  "@floorAreaValue": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "factOwnerStaying": "Owner lives there",
+  "factBathroom": "Bathroom",
+  "factBed": "Bed",
+  "factFurnishing": "Furnishing",
+  "factMaxOccupancy": "Up to",
+  "peopleCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@peopleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "factSmoking": "Smoking",
+  "factVisitors": "Visitors",
+  "factPets": "Pets",
+  "factLastConfirmed": "Availability confirmed",
+  "shareText": "{title}, {price} a month ({basis})",
+  "@shareText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "basis": {
+        "type": "String"
+      }
+    }
+  },
+  "@searchDistanceAny": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "sortNeedsPriceBasis": "Choose a price basis in Filters first",
+  "loadMoreButton": "Show more rooms",
+  "resultsChanged": "The results changed while you were scrolling.",
+  "searchAgain": "Search again",
+  "stationLimit": "You can choose up to {stations} stations and {lines} lines.",
+  "@stationLimit": {
+    "placeholders": {
+      "stations": {
+        "type": "int"
+      },
+      "lines": {
+        "type": "int"
+      }
+    }
+  }
 }

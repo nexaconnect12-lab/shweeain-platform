@@ -5,6 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../core/routing/app_routes.dart';
 import '../features/account/account_page.dart';
 import '../features/gallery/gallery_page.dart';
+import '../features/search/data/search_models.dart';
+import '../features/search/ui/filters_page.dart';
+import '../features/search/ui/listing_detail_page.dart';
+import '../features/search/ui/search_page.dart';
+import '../features/search/ui/station_picker_page.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/coming_soon_page.dart';
 import '../features/shell/not_found_page.dart';
@@ -20,12 +25,34 @@ final routerProvider = Provider<GoRouter>((ref) {
     errorBuilder: (_, _) => const NotFoundPage(),
     redirect: (_, state) => state.uri.path == '/' ? AppRoutes.search : null,
     routes: [
+      GoRoute(
+        path: AppRoutes.stationPicker,
+        pageBuilder: (_, state) =>
+            MaterialPage(key: state.pageKey, fullscreenDialog: true, child: const StationPickerPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.searchFilters,
+        pageBuilder: (_, state) => MaterialPage(key: state.pageKey, fullscreenDialog: true, child: const FiltersPage()),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: AppRoutes.search, builder: (_, _) => page((l10n) => l10n.searchTitle, Icons.search)),
+              GoRoute(
+                path: AppRoutes.search,
+                builder: (_, _) => const SearchPage(),
+                routes: [
+                  GoRoute(
+                    path: 'listing/:id',
+                    builder: (_, state) => ListingDetailPage(
+                      id: state.pathParameters['id']!,
+                      // The nearest station is known only from the results; the detail API does not send it.
+                      station: state.extra is NearestStation ? state.extra! as NearestStation : null,
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(

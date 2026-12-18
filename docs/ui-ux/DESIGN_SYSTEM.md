@@ -71,9 +71,10 @@ fields, 16 cards. Touch target 48 dp (`Sizes.minTouchTarget`). Motion 150 / 250 
 | `PriceLabel` | `price_label.dart` | Monthly price plus basis (`per_person`, `per_bed`, `per_room`, `per_property`, the API values). Screen readers hear price and basis together |
 | `FactRow` / `FactRow.flag` | `fact_row.dart` | Null → "Not stated" in italic secondary colour; `false` → the "no" wording, never "Not stated" |
 | `DistanceLabel` | `distance_label.dart` | "About 450 m (straight line)", km with one decimal from 1 km |
-| `VerificationBadge` | `verification_badge.dart` | One badge per check: phone, email, identity, ownership |
+| `VerificationBadge` | `verification_badge.dart` | One badge per check: contact (Phase 10, from search), phone, email, identity, ownership |
+| `StationCode` | `station_code.dart` | Station code pill (`SH1`) on the line colour; black or white text by contrast ratio; screen readers hear the code |
 | `SelectableChips` | `selectable_chips.dart` | Multiple choice (OR within a category), e.g. MRT stations |
-| `ListingCard` | `listing_card.dart` | Title (2 lines), price with basis, nearest station only when known, room type and availability as facts, badges |
+| `ListingCard` | `listing_card.dart` | Title (2 lines), price with basis and currency, nearest station with code pills only when known, arrangement ("Not stated" when unknown), room type and availability as facts, "Lease terms not stated" when so, badges |
 | `EmptyState` | `empty_state.dart` | Icon, title (screen-reader header), message, optional action; scrolls when text is large |
 | Buttons, fields, chips, dialogs, switch | Material 3 themed in `theme.dart` | Minimum 48 dp; helper and error text wrap up to 3 lines; adaptive switch and dialog on iOS |
 
@@ -84,6 +85,22 @@ Five tabs (`NavigationBar`, labels always shown): **Search** (Phase 10), **Saved
 navigation stack (go_router `StatefulShellRoute`); tapping the current tab again returns to its first screen.
 Account holds language (phone / English / မြန်မာ) and appearance (phone / light / dark), kept in memory until the
 app's sign-in (K-59), and the design-system gallery.
+
+## 6a. Search screens (Phase 10)
+
+- **Search tab:** "Add MRT stations or lines", removable station and line chips (tooltip "Remove …"), distance chips
+  (250 m to 1.5 km and "Any (up to 2 km)") with the straight-line note, Filters with the number of active filters,
+  sort sheet (options the server would refuse are disabled with the reason), results with pull to refresh, automatic
+  next page, "Show more rooms" when a page added nothing, "Search again" when the results changed, the end text,
+  "No rooms match" with Clear filters, and full-page errors with "Try again".
+- **MRT picker** (full-screen dialog): search by name or code, selected chips, whole lines with their colour, at most
+  30 stations and 10 lines (explained). Done applies; closing keeps the old choice.
+- **Filters** (full-screen dialog): price basis first (the amount fields appear only with a basis; minimum above
+  maximum is explained and blocks the button), maximum deposit, no agent fee, room type, arrangement, property type,
+  cooking, move-in date. The button shows the live count ("Show 12 rooms"). Reset keeps location and sort.
+- **Listing detail:** price with basis, station with straight-line distance, costs, the place, rooms, house rules,
+  street and building only, description; every unknown as "Not stated". Share (text only) and Contact ("coming soon").
+  Removed listings and wrong links have their own pages.
 
 ## 7. Testing
 

@@ -101,6 +101,15 @@ Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with 
 - Phase 08: each item has `nearestStation { stationId, name {my, en}, codes[], lineColours[], distanceM, straightLine: true }` or `null` — among the selected stations when stations or lines are filtered, otherwise the nearest open station within 2 km. Location inputs (`location.*`, `SEARCH_FILTER_SPECIFICATION.md` §3.1) and `sort = nearest_mrt` work; unknown or not-open stations, unknown lines and areas, and unknown postal codes give 400 `search.invalid_filter` with the field. `excludeViewed = true` is still rejected (viewing history is not recorded yet, K-40); nothing is silently ignored.
 - Deviation from §1 and the Search row of §6: the filter travels in a `POST` body to `/search/v1/listings` (not `GET` with a query string or `POST …:query`), so a saved search and a request use the same JSON. The `GET` query-string form for shareable links is tracked in K-36.
 
+### 8.1 Mobile client notes (Phase 10)
+
+- The app sends `Accept-Language: my, en;q=0.5` or `en, my;q=0.5` and every filter field only when set; with stations
+  or lines it always sends `maxDistanceM` ("any" is the 2 km maximum). Price sorts are sent only with a price basis,
+  `nearest_mrt` only with stations or lines.
+- 409 `search.stale_cursor` → "The results changed" with a new search from page one; 404 and 410 on detail have their
+  own pages; 429 shows a wait message and is never retried automatically.
+- The detail endpoint returns money as numbers, not the strings of §3 (K-68).
+
 ## 9. Profile API as built (Phase 11)
 
 All routes are in Core.Api under `/profile/v1/me`, need a Keycloak **access token** (`typ` `Bearer`, audience `shweeain-api`, `sub` a UUID) and permission `profile.manage` (realm role `user`). The account is always the token's subject; no route takes a user ID. The profile row is created on first use.

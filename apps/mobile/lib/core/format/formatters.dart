@@ -8,12 +8,18 @@ import 'package:intl/intl.dart';
 abstract final class Formatters {
   static const _currencySymbols = {'SGD': r'S$'};
 
+  /// `S$` for SGD; other currencies use their code.
+  static String currencySymbol(String currency) => _currencySymbols[currency] ?? currency;
+
   /// `S$900`, or `S$899.50` when the amount has cents.
   static String money(num amount, {String currency = 'SGD'}) {
     final symbol = _currencySymbols[currency] ?? '$currency ';
     final whole = amount == amount.roundToDouble();
     return NumberFormat.currency(locale: 'en_SG', symbol: symbol, decimalDigits: whole ? 0 : 2).format(amount);
   }
+
+  /// `2`, `1.5` or `42.25`: up to two decimals, no trailing zeros.
+  static String decimal(num value) => NumberFormat('#,##0.##', 'en').format(value);
 
   /// `450` or `1,250`.
   static String meters(int meters) => NumberFormat.decimalPattern('en').format(meters);

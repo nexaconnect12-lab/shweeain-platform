@@ -22,6 +22,27 @@ flutter run --android-project-arg=shweeainNdkVersion=30.0.16248370
 
 If the emulator stops with "unknown skin name" after the Android SDK has moved, start it with
 `emulator -avd Pixel_10a -skindir <sdk>\skins -skin pixel_10a`, or recreate the device in Android Studio.
+
+### API address and market (build settings, never in code)
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `SHWEEAIN_API_BASE_URL` | The gateway. Without it, Search says "Search is not set up" | none |
+| `SHWEEAIN_COUNTRY` | Market sent with every search | `SG` |
+| `SHWEEAIN_CURRENCY` | Currency of amounts typed in filters | `SGD` |
+| `SHWEEAIN_SEARCH_PAGE_SIZE` | Results per page (1–50) | `20` |
+
+Against the local stack (`infrastructure/docker/README.md`, gateway on port 5110), from the emulator:
+
+```powershell
+flutter run --dart-define=SHWEEAIN_API_BASE_URL=http://10.0.2.2:5110
+```
+
+`10.0.2.2` is the development computer as seen from the Android emulator. Plain `http` works only in debug builds and
+only to `10.0.2.2` or `localhost` (`android/app/src/debug/res/xml/network_security_config.xml`); profile and release builds accept
+only `https` and treat an `http` address as not set up. A phone on USB can use `adb reverse tcp:5110 tcp:5110` and
+`http://localhost:5110`. Tests never use the network: `test/helpers/fake_api.dart` answers with synthetic data.
+
 The Android application ID defaults to `com.shweeain.app` (proposed, D-02); another environment passes
 `-PshweeainApplicationId=<id>` to Gradle. iOS needs a Mac (K-03).
 
@@ -57,3 +78,6 @@ lib/
 ```
 
 Font: Noto Sans Myanmar, SIL Open Font License 1.1 (`assets/fonts/noto_sans_myanmar/OFL.txt`).
+
+Kotlin incremental compilation is off (`android/gradle.properties`): its caches fail when the project and the pub
+cache are on different Windows drives, which broke the `share_plus` build (K-74).

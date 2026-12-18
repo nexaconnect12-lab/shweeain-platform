@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased] — 2026-12-18 · Phase 10 Tenant Mobile Search Experience (awaiting owner approval)
+### Added
+- Search tab in `apps/mobile`: results from the search API with price basis, station codes and straight-line distance, paging, pull to refresh, honest empty and error states
+- MRT picker (stations by name or code, whole lines, distance chips), filters (price with basis, deposit, agent fee, room type, arrangement, property type, cooking, move-in date) with a live count, sort
+- Listing detail with "Not stated" for unknowns, street and building only, share (text only) and a "coming soon" contact button
+- API client (`SHWEEAIN_API_BASE_URL`, `SHWEEAIN_COUNTRY`, `SHWEEAIN_CURRENCY`, `SHWEEAIN_SEARCH_PAGE_SIZE` build settings); packages `http`, `share_plus`
+- 157 tests, including a fake API that applies the server's filter rules and a contract test against the Search.Api settings
+### Changed
+- Android: `INTERNET` permission in release builds; debug-only cleartext for the emulator host; Kotlin incremental compilation off (K-74)
+- `ListingCard` shows station code pills, arrangement and an unstated lease; `VerificationBadge` has "Contact verified"
 ## [Unreleased] — 2026-12-18 · Phase 04 Mobile Design System (approved by owner 2026-12-18)
 ### Added
 - Flutter app `apps/mobile` (Flutter 3.50.3, Riverpod, go_router): five-tab shell (Search, Saved, Post, Messages, Account) with "coming soon" states, language (phone / English / Myanmar) and appearance (phone / light / dark) settings, not-found page
