@@ -2,7 +2,7 @@
 
 ## Session 2026-12-18 (13) — Phase 11 delivered locally (Claude Code, Windows)
 
-**Done:** owner approved Phase 09; Phase 11 (Authentication and User Profiles) with the owner's scope decisions (full deletion flow, disabled social-login placeholders, blocks with the search filter, test-signed and real-Keycloak tests). JWT validation in BuildingBlocks; Profile module and API; account deletion worker with the Keycloak admin client; Listing account-closure commands; Search block replica and viewer filter; realm export, Compose and env checks; ADR-0011 (Proposed). Code and security reviews run; the high and all medium findings fixed (docs/reviews/PHASE_11_REVIEW.md).
+**Done:** owner approved Phase 09; Phase 11 (Authentication and User Profiles) with the owner's scope decisions (full deletion flow, disabled social-login placeholders, blocks with the search filter, test-signed and real-Keycloak tests). JWT validation in BuildingBlocks; Profile module and API; account deletion worker with the Keycloak admin client; Listing account-closure commands; Search block replica and viewer filter; realm export, Compose and env checks; ADR-0011 (accepted with the approval). Code and security reviews run; the high and all medium findings fixed (docs/reviews/PHASE_11_REVIEW.md).
 
 **Tests:** build 0 warnings (-p:CI=true), 496/496 tests (128 integration on fresh PostGIS, RabbitMQ and Keycloak 26.7 containers; the Keycloak image was already local), repo checks pass. CI not run (K-08).
 
@@ -12,7 +12,9 @@
 
 **Lessons:** Keycloak marks login cookies `Secure`, so .NET's cookie container drops them over http (tests keep cookies themselves); with `registrationEmailAsUsername` the e-mail is the username; a client with `fullScopeAllowed` off needs scope mappings even for its own service-account roles; EF Core `FromSql` ignores complex-property column names (take the row lock in its own statement). The real-Keycloak test found the missing scope mapping, which unit tests could not.
 
-**Next session should:** after the owner approves Phase 11 (and ADR-0011), start the next phase they choose. Phases whose dependencies are met: 12 (Advertiser Onboarding, needs 11), 19 (Public Website and SEO). Phase 10 waits on Phase 04 (K-01).
+**Approved:** the owner approved Phase 11 on 2026-12-18 (commit `10e3001`); ADR-0011 accepted with it.
+
+**Next session should:** start the next phase when the owner says so. Phases whose dependencies are met: 12 (Advertiser Onboarding, needs 11), 19 (Public Website and SEO). Phase 10 waits on Phase 04 (K-01).
 ## Session 2026-12-17/18 (12) — Phase 09 delivered locally (Claude Code, Windows)
 
 **Done:** Phase 09 (Search Ranking and Performance) with the owner's scope decisions (k6 in Docker, direct bench seeder, benchmark before `base_score`, all sync operations). Lag metric, DLQ monitor and redrive, relay parking and unpark, reconciliation and in-place rebuild, caches, station radius guard (K-41), benchmark tooling and a 100k report. Three reviews; all high and medium findings fixed (reconciliation redesigned around "rewind", rebuild in place, visibility never parked). The benchmark found a pre-existing concurrency bug in `SqlSearchReadModel` (reader disposed twice), now fixed with a regression test.
