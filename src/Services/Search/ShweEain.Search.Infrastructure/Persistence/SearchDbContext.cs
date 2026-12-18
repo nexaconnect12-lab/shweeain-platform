@@ -34,6 +34,11 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
 
     public DbSet<IndexSetting> IndexSettings => Set<IndexSetting>();
 
+    /// <summary>Who each signed-in user blocked (replicated from <c>profile.blocks_changed</c>, K-40).</summary>
+    public DbSet<UserBlockRow> UserBlocks => Set<UserBlockRow>();
+
+    public DbSet<UserBlockState> UserBlockStates => Set<UserBlockState>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -50,6 +55,17 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
             e.Property(x => x.Value).HasMaxLength(500);
         });
         ConfigureLocation(modelBuilder);
+        modelBuilder.Entity<UserBlockRow>(e =>
+        {
+            e.ToTable("user_block");
+            e.HasKey(x => new { x.UserId, x.BlockedAdvertiserId }).HasName("pk_user_block");
+        });
+        modelBuilder.Entity<UserBlockState>(e =>
+        {
+            // Last applied profile event per user; Deleted = the account is gone and nothing may be written for it again.
+            e.ToTable("user_block_state", t => t.HasCheckConstraint("ck_user_block_state_version", "last_version >= 0"));
+            e.HasKey(x => x.UserId).HasName("pk_user_block_state");
+        });
 
         foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
         {
@@ -365,6 +381,20 @@ public sealed class IndexSetting
 {
     public string Name { get; set; } = string.Empty;
     public string Value { get; set; } = string.Empty;
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public sealed class UserBlockRow
+{
+    public Guid UserId { get; set; }
+    public Guid BlockedAdvertiserId { get; set; }
+}
+
+public sealed class UserBlockState
+{
+    public Guid UserId { get; set; }
+    public long LastVersion { get; set; }
+    public bool Deleted { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }
 

@@ -15,10 +15,14 @@
     <ProjectReference Include="..\..\Modules\Location\ShweEain.Location.Infrastructure\ShweEain.Location.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Reference\ShweEain.Reference.Infrastructure\ShweEain.Reference.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Listing\ShweEain.Listing.Infrastructure\ShweEain.Listing.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Profile\ShweEain.Profile.Infrastructure\ShweEain.Profile.Infrastructure.csproj" />
     <!-- Aliased: Core.Api and Search.Api both have a public Program type. -->
     <ProjectReference Include="..\..\..\Search\ShweEain.Search.Api\ShweEain.Search.Api.csproj" Aliases="SearchApi" />
     <ProjectReference Include="..\..\..\Search\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
     <ProjectReference Include="..\..\ShweEain.Core.Tools\ShweEain.Core.Tools.csproj" Aliases="CoreTools" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\..\BuildingBlocks\tests\Shared\TestTokens.cs" Link="Shared\TestTokens.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

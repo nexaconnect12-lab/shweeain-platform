@@ -43,7 +43,7 @@ Rules:
 | `search.events` | `search.<event>` | `alert.matcher` |
 | `location.events` | `location.<event>` | `search.indexer.location` (replica of areas, lines, stations and postal points; station and postal changes recompute listing distances and areas) |
 | `moderation.events` | `moderation.<event>` | `search.indexer.visibility`, `listing.moderation` |
-| `profile.events` | `profile.<event>` | `search.indexer`, `messaging` |
+| `profile.events` | `profile.<event>` | `search.indexer.profile` (block lists and account deletions, Phase 11), `messaging` (later) |
 | `alert.events` | `alert.<event>` | `notification.dispatch` |
 | `messaging.events` | `messaging.<event>` | `notification.dispatch` |
 
@@ -52,6 +52,8 @@ Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 
 **As built (Phase 07):** the Core outbox relay (`ListingOutboxRelay`, settings `ListingOutbox:*`) publishes `listing.outbox` rows in `occurred_at` order to `listing.events` (topic, durable), routing key = event type, `MessageId` = event ID, persistent, `mandatory` with publisher confirms; a row is marked published only after the broker confirms (at least once). It locks rows with `FOR UPDATE SKIP LOCKED` and backs off exponentially when the broker is down; the listing commands are unaffected. Search.Indexer declares `search.indexer` (snapshot events) and `search.indexer.visibility` (`listing.paused`, `listing.marked_rented`, `listing.expired`, `listing.removed`), each with retry queues `<queue>.retry.<ms>ms` (message TTL, dead-lettered back to the queue) and `<queue>.dlq`. Retry delays come from `SearchIndexer:RetryDelaysMilliseconds` (default as above); headers `x-shweeain-retry` and `x-shweeain-error` (exception type or `postgres:<SQLSTATE>` only, never message text). Malformed or contract-violating messages and permanent database errors go straight to the DLQ; database or network outages are requeued without spending the retry budget. Not built yet: the DLQ alert and redrive tool, and a parking queue for a relay row the broker keeps refusing (K-37).
 
 **As built (Phase 08):** the relay is now one shared component, `OutboxRelay<TContext>` in BuildingBlocks, used for `listing.outbox` (settings `ListingOutbox:*`) and `location.outbox` (settings `LocationOutbox:*`, exchange `location.events`); each batch runs inside the context's execution strategy (a retried batch is published again, which at-least-once allows). The Location importer writes one event per added or changed record in the same transaction as the import; `Core.Tools publish-location` writes events for every record (initial fill of a new Search database). Search.Indexer binds `search.indexer.location` (with its own retry queues and DLQ) to `location.events`.
+
+**As built (Phase 11):** `profile.outbox` uses the shared relay (settings `ProfileOutbox:*`, exchange `profile.events`). `aggregateId` = user ID; `aggregateVersion` = the profile's blocks version, which grows with every block change, and `account_deleted` takes the next version, so it is always the newest event of the user. Search.Indexer binds `search.indexer.profile` (own retry queues and DLQ; covered by the redrive tool and the DLQ monitor) and keeps `search.user_block` plus `search.user_block_state` (last version, deletion tombstone): a snapshot replaces the user's rows only when its version is newer; after `account_deleted` every later event of that user is stale. Snapshots with more than 5000 entries, a self block or a mismatched user are refused to the DLQ. `Core.Tools publish-profile-blocks` writes a new snapshot for every profile (rebuild of the replica).
 
 ## 4. Catalogue
 
@@ -95,8 +97,8 @@ Location events (Phase 08) use `aggregateId` = `area:{id}`, `line:{CC}:{code}`, 
 | `moderation.advertiser_suspended` v1 | Moderation | advertiserId, until | **visibility** |
 | `moderation.advertiser_reinstated` v1 | Moderation | advertiserId | normal |
 | `search.listing_indexed` v1 | Search.Indexer | listingId, aggregateVersion, trigger (`published`, `reposted`, `updated`…) — raised after the index row is committed, through `search.outbox` | normal |
-| `profile.user_blocked` v1 | Profile | userId, blockedUserId | normal |
-| `profile.user_unblocked` v1 | Profile | userId, blockedUserId | normal |
+| `profile.blocks_changed` v1 | Profile | userId, blockedUserIds (the **whole** list, a snapshot, sorted; replaces the planned `user_blocked` / `user_unblocked` pair) | normal |
+| `profile.account_deleted` v1 | Profile | userId — consumers delete what they hold for the user; the relay never parks it | normal |
 | `profile.verification_changed` v1 | Profile | userId, kinds verified | normal |
 | `profile.advertiser_type_changed` v1 | Profile | userId, type | normal |
 | `location.area_changed` v1 | Location | areaId, key, type, parentId, name {en, my} | normal |

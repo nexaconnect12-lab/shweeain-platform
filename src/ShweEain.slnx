@@ -28,6 +28,11 @@
     <Project Path="Services/Core/Modules/Location/ShweEain.Location.Domain/ShweEain.Location.Domain.csproj" />
     <Project Path="Services/Core/Modules/Location/ShweEain.Location.Infrastructure/ShweEain.Location.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Services/Core/Modules/Profile/">
+    <Project Path="Services/Core/Modules/Profile/ShweEain.Profile.Application/ShweEain.Profile.Application.csproj" />
+    <Project Path="Services/Core/Modules/Profile/ShweEain.Profile.Domain/ShweEain.Profile.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Profile/ShweEain.Profile.Infrastructure/ShweEain.Profile.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/Services/Core/Modules/Reference/">
     <Project Path="Services/Core/Modules/Reference/ShweEain.Reference.Application/ShweEain.Reference.Application.csproj" />
     <Project Path="Services/Core/Modules/Reference/ShweEain.Reference.Domain/ShweEain.Reference.Domain.csproj" />
@@ -38,6 +43,7 @@
     <Project Path="Services/Core/tests/ShweEain.Core.IntegrationTests/ShweEain.Core.IntegrationTests.csproj" />
     <Project Path="Services/Core/tests/ShweEain.Listing.Tests/ShweEain.Listing.Tests.csproj" />
     <Project Path="Services/Core/tests/ShweEain.Location.Tests/ShweEain.Location.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Profile.Tests/ShweEain.Profile.Tests.csproj" />
   </Folder>
   <Folder Name="/Services/Search/">
     <Project Path="Services/Search/ShweEain.Search.Api/ShweEain.Search.Api.csproj" />

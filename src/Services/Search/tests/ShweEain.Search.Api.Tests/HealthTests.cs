@@ -50,6 +50,7 @@ public sealed class HealthTests : IClassFixture<HealthTests.UnreachableDependenc
             builder.UseSetting("Redis:Port", "1");
             builder.UseSetting("Redis:Password", "test-only");
             builder.UseSetting("Redis:ConnectTimeoutSeconds", "2");
+            builder.UseSetting("Auth:Authority", "https://keycloak.test/realms/shweeain");
         }
     }
 }

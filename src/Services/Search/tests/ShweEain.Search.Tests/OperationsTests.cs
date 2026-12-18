@@ -166,6 +166,20 @@ public sealed class SearchCacheTests
     }
 
     [Fact]
+    public async Task Counts_of_signed_in_callers_are_never_cached_because_of_their_blocks()
+    {
+        var (cached, inner, cache) = Create(30);
+        using (cache)
+        {
+            await cached.CountAsync(Filter with { ViewerId = Guid.CreateVersion7() }, DateTimeOffset.UtcNow, Today, default);
+            await cached.CountAsync(Filter with { ViewerId = Guid.CreateVersion7() }, DateTimeOffset.UtcNow, Today, default);
+            await cached.CountAsync(Filter, DateTimeOffset.UtcNow, Today, default);
+            await cached.CountAsync(Filter, DateTimeOffset.UtcNow, Today, default);
+            Assert.Equal(3, inner.Counts);
+        }
+    }
+
+    [Fact]
     public async Task Location_resolutions_are_cached_only_when_valid()
     {
         var (cached, inner, cache) = Create(30);

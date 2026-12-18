@@ -16,12 +16,20 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Baselines: OWASP ASVS L2 (A
 - Email verification required before publishing or messaging. Phone verification deferred (D-09).
 - Keycloak brute-force detection on; password policy: length ≥ 10, breached-password check where supported.
 
+**As built (Phase 11):**
+
+- Core.Api and Search.Api validate Keycloak access tokens with JWT bearer (`AddShweEainAuthentication`, section `Auth`): signature from the realm's JWKS, issuer = `Auth:Authority`, audience `shweeain-api` (added to mobile tokens by an audience mapper), lifetime with `Auth:ClockSkewSeconds` (default 30 s), HTTPS metadata outside Development (startup fails otherwise), RS256 only. Inbound claim mapping is off. The profile API has per-user rate limits (`ProfileRateLimits`). A token is accepted only if `typ` is `Bearer` (ID and refresh tokens are refused) and `sub` is a non-empty UUID (service-account tokens of other clients also lack the audience).
+- Realm roles are read only from `realm_access.roles` and added as `shweeain_role` claims; any `shweeain_role` claim already in the token is removed first. Permissions come from a fixed role map in code (`user` → `profile.manage`); endpoints use `RequirePermission(...)`.
+- Account administration: confidential client `shweeain-account-admin` (client credentials only, no browser flows), whose service account has only `realm-management` `manage-users` (no `view-users`), through an explicit client scope mapping (`fullScopeAllowed` off). Core.Api uses it to delete users and end sessions; its token is cached in memory until shortly before expiry; the secret comes from `KeycloakAdmin:ClientSecret` (user-secrets / environment, never `appsettings`); HTTPS is required unless `KeycloakAdmin:RequireHttps` is false (Development). `manage-users` is broader than needed (it can also change users); a narrower fine-grained permission is a later hardening step.
+- Google is in the realm but disabled until Sign in with Apple exists (K-49).
+
 ## 2. Authorisation
 
 - Roles from Keycloak (`user`, `moderator`, `admin`, `super_admin`, `support`) map to **permissions** in the API (`listing.publish`, `moderation.decide`, `masterdata.edit`, …). Policies are checked in the application layer, not only at the gateway.
 - **Resource ownership checks** on every command (`listing.advertiser_id == caller.sub`) — the main defence against BOLA (API1). Covered by an automated test per endpoint (Phase 03 test helper).
 - Administrative roles are never assignable through public registration; role changes are audited and require `super_admin`.
 - Advertiser capability is a profile state, not a Keycloak role, so it can carry declarations and verification.
+- As built (Phase 11): the profile API takes the account only from the token's `sub` (no route has a user ID), so another user's profile cannot be addressed; a block can be removed only by its owner (404 otherwise). Blocks are created from a listing ID and responses never contain the advertiser's account ID. Search.Api sets the viewer for the block filter only from a validated token (`SearchFilter.ViewerId` is not bound from JSON); signed-in counts are not cached, so one user's filter result cannot reach another.
 
 ## 3. Data protection
 

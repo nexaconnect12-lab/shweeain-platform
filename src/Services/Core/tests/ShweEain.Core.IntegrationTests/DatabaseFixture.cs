@@ -13,6 +13,7 @@ using ShweEain.Reference.Infrastructure;
 using ShweEain.Location.Application;
 using ShweEain.Location.Infrastructure;
 using ShweEain.Location.Infrastructure.Persistence;
+using ShweEain.Profile.Infrastructure;
 using ShweEain.Search.Infrastructure;
 using Testcontainers.PostgreSql;
 
@@ -127,6 +128,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         builder.AddLocationModule();
         builder.AddReferenceModule();
         builder.AddListingModule();
+        builder.AddProfileDatabase();
         builder.AddSearchDatabase();
         configure?.Invoke(builder);
         return builder.Build();
@@ -222,6 +224,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         using var owner = CreateModuleHost("shweeain_migrator", "shweeain_owner");
         await owner.Services.MigrateReferenceDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateListingDatabaseAsync(CancellationToken.None);
+        await owner.Services.MigrateProfileDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateSearchDatabaseAsync(CancellationToken.None);
         var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(ReferenceDatasetPath, CancellationToken.None);
         await using var scope = owner.Services.CreateAsyncScope();

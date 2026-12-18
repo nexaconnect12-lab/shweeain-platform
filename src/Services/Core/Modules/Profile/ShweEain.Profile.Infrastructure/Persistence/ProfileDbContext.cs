@@ -1,0 +1,113 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ShweEain.BuildingBlocks.Infrastructure.Persistence;
+using ShweEain.Profile.Application;
+using ShweEain.Profile.Domain;
+
+namespace ShweEain.Profile.Infrastructure.Persistence;
+
+/// <summary>
+/// EF Core model of schema <c>profile</c> (DATABASE_DESIGN.md §3, Phase 11 part). Conventions from DATABASE_DESIGN.md
+/// §1: snake_case names, enums as text with a CHECK constraint, no foreign keys to other schemas. Deviation: no
+/// <c>version</c> column on <c>user_profile</c>; every write locks the row (<c>SELECT … FOR UPDATE</c>) instead.
+/// No e-mail, phone or credential is stored here (ADR-0004).
+/// </summary>
+public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options) : DbContext(options)
+{
+    public const string Schema = "profile";
+    public const string MigrationsHistoryTable = "__ef_migrations_history";
+    public const string ProfileKey = "pk_user_profile";
+    public const string BlockPairIndex = "ux_user_block_user_id_blocked_user_id";
+
+    public DbSet<UserProfile> Profiles => Set<UserProfile>();
+
+    public DbSet<UserBlock> Blocks => Set<UserBlock>();
+
+    public DbSet<DeletedAccount> DeletedAccounts => Set<DeletedAccount>();
+
+    public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+        modelBuilder.HasDefaultSchema(Schema);
+        ConfigureProfile(modelBuilder.Entity<UserProfile>());
+        ConfigureBlock(modelBuilder.Entity<UserBlock>());
+        ConfigureDeleted(modelBuilder.Entity<DeletedAccount>());
+        ConfigureOutbox(modelBuilder.Entity<OutboxMessage>());
+    }
+
+    private static void ConfigureProfile(EntityTypeBuilder<UserProfile> e)
+    {
+        e.ToTable("user_profile", t =>
+        {
+            t.HasCheckConstraint("ck_user_profile_language", EnumText.CheckSql<Language>("language"));
+            t.HasCheckConstraint("ck_user_profile_appearance", EnumText.CheckSql<Appearance>("appearance"));
+            t.HasCheckConstraint("ck_user_profile_deletion", "(deletion_requested_at IS NULL) = (deletion_scheduled_for IS NULL) AND (deletion_started_at IS NULL OR deletion_scheduled_for IS NOT NULL)");
+            t.HasCheckConstraint("ck_user_profile_blocks_version", "blocks_version >= 0");
+            t.HasCheckConstraint("ck_user_profile_deletion_attempts", "deletion_attempts >= 0");
+        });
+        e.HasKey(x => x.UserId).HasName(ProfileKey);
+        e.Property(x => x.UserId).HasColumnName("user_id").ValueGeneratedNever();
+        e.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(400);
+        e.Property(x => x.Language).HasColumnName("language").HasMaxLength(10).HasConversion(EnumText.Converter<Language>());
+        e.Property(x => x.Appearance).HasColumnName("appearance").HasMaxLength(10).HasConversion(EnumText.Converter<Appearance>());
+        e.ComplexProperty(x => x.Notifications, n =>
+        {
+            n.Property(p => p.SavedSearchAlerts).HasColumnName("notify_saved_search_alerts");
+            n.Property(p => p.Messages).HasColumnName("notify_messages");
+            n.Property(p => p.ListingReminders).HasColumnName("notify_listing_reminders");
+        });
+        e.Property(x => x.MarketingConsentAt).HasColumnName("marketing_consent_at");
+        e.Property(x => x.BlocksVersion).HasColumnName("blocks_version");
+        e.Property(x => x.DeletionRequestedAt).HasColumnName("deletion_requested_at");
+        e.Property(x => x.DeletionScheduledFor).HasColumnName("deletion_scheduled_for");
+        e.Property(x => x.DeletionStartedAt).HasColumnName("deletion_started_at");
+        e.Property(x => x.DeletionListingsHiddenAt).HasColumnName("deletion_listings_hidden_at");
+        e.Property(x => x.DeletionAttempts).HasColumnName("deletion_attempts");
+        e.Property(x => x.DeletionRetryAt).HasColumnName("deletion_retry_at");
+        e.Property(x => x.CreatedAt).HasColumnName("created_at");
+        e.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+        e.Ignore(x => x.DeletionPending);
+        e.HasIndex(x => x.DeletionScheduledFor).HasDatabaseName("ix_user_profile_deletion_due").HasFilter("deletion_scheduled_for IS NOT NULL");
+    }
+
+    private static void ConfigureBlock(EntityTypeBuilder<UserBlock> e)
+    {
+        e.ToTable("user_block", t => t.HasCheckConstraint("ck_user_block_not_self", "user_id <> blocked_user_id"));
+        e.HasKey(x => x.Id).HasName("pk_user_block");
+        e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        e.Property(x => x.UserId).HasColumnName("user_id");
+        e.Property(x => x.BlockedUserId).HasColumnName("blocked_user_id");
+        e.Property(x => x.SourceListingId).HasColumnName("source_listing_id");
+        e.Property(x => x.CreatedAt).HasColumnName("created_at");
+        e.HasIndex(x => new { x.UserId, x.BlockedUserId }).IsUnique().HasDatabaseName(BlockPairIndex);
+    }
+
+    private static void ConfigureDeleted(EntityTypeBuilder<DeletedAccount> e)
+    {
+        e.ToTable("deleted_account");
+        e.HasKey(x => x.UserId).HasName("pk_deleted_account");
+        e.Property(x => x.UserId).HasColumnName("user_id").ValueGeneratedNever();
+        e.Property(x => x.RequestedAt).HasColumnName("requested_at");
+        e.Property(x => x.DeletedAt).HasColumnName("deleted_at");
+    }
+
+    /// <summary>Transactional outbox (ADR-0005), same shape as <c>listing.outbox</c>.</summary>
+    private static void ConfigureOutbox(EntityTypeBuilder<OutboxMessage> e)
+    {
+        e.ToTable("outbox", t => t.HasCheckConstraint("ck_outbox_priority", "priority IN ('normal', 'visibility')"));
+        e.HasKey(x => x.Id).HasName("pk_outbox");
+        e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        e.Property(x => x.EventType).HasColumnName("event_type").HasMaxLength(80);
+        e.Property(x => x.EventVersion).HasColumnName("event_version");
+        e.Property(x => x.AggregateId).HasColumnName("aggregate_id");
+        e.Property(x => x.AggregateVersion).HasColumnName("aggregate_version");
+        e.Property(x => x.Priority).HasColumnName("priority").HasMaxLength(20);
+        e.Property(x => x.Payload).HasColumnName("payload").HasColumnType("jsonb");
+        e.Property(x => x.OccurredAt).HasColumnName("occurred_at");
+        e.Property<DateTimeOffset?>("PublishedAt").HasColumnName("published_at");
+        e.Property<int>("Attempts").HasColumnName("attempts").HasDefaultValue(0);
+        e.HasIndex(x => x.OccurredAt).HasDatabaseName("ix_outbox_unpublished").HasFilter("published_at IS NULL");
+    }
+}

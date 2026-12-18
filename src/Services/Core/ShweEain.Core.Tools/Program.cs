@@ -13,6 +13,9 @@ using ShweEain.Listing.Infrastructure.Persistence;
 using ShweEain.Location.Application;
 using ShweEain.Location.Infrastructure;
 using ShweEain.Location.Infrastructure.Persistence;
+using ShweEain.Profile.Application;
+using ShweEain.Profile.Infrastructure;
+using ShweEain.Profile.Infrastructure.Persistence;
 using ShweEain.Reference.Application;
 using ShweEain.Reference.Infrastructure;
 using ShweEain.Search.Infrastructure;
@@ -21,11 +24,12 @@ using ShweEain.Search.Infrastructure;
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- migrate
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v1.json
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-location   (writes all location records to the outbox once, for search)
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-profile-blocks   (writes every user's block list to the outbox once, for a new or restored search database)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v1.json
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- seed-listings   (synthetic, local development only)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- reconcile-search [--fix]   (compare listings with the search index; --fix repairs through events)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- rebuild-search-index --confirm <database>@<host>   (rewrites the whole read model in place through events)
-//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- outbox-unpark listing|location   (relay retries rows the broker refused)
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- outbox-unpark listing|location|profile   (relay retries rows the broker refused)
 // The search and outbox commands print their target database and write an audit log line before they change anything.
 // Environment defaults to Development (local stack); set DOTNET_ENVIRONMENT for others.
 // Exit codes: 0 success, 1 invalid dataset, 2 usage or configuration error, 3 database or file error,
@@ -42,6 +46,8 @@ builder.AddPostgres();
 builder.AddLocationModule();
 builder.AddReferenceModule();
 builder.AddListingModule();
+builder.AddProfileDatabase();
+builder.AddProfileMaintenance();
 // Ops tool: it also migrates the Search service's schema (one migrator role for all schemas, DATABASE_DESIGN.md §1).
 builder.AddSearchDatabase();
 builder.AddSearchMaintenance();
@@ -66,6 +72,7 @@ try
             await host.Services.MigrateLocationDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateReferenceDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateListingDatabaseAsync(cancellation.Token).ConfigureAwait(false);
+            await host.Services.MigrateProfileDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateSearchDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             Console.WriteLine("Location, reference, listing and search schemas are up to date.");
             return 0;
@@ -91,6 +98,16 @@ try
             {
                 var written = await scope.ServiceProvider.GetRequiredService<ILocationEventPublisher>().RepublishAllAsync(cancellation.Token).ConfigureAwait(false);
                 Console.WriteLine(written == 0 ? "No location dataset imported yet; nothing to publish." : $"Wrote {written} location events to the outbox (Core.Api publishes them).");
+            }
+
+            return 0;
+
+        case "publish-profile-blocks" when args.Length == 1:
+            Audit("publish-profile-blocks");
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                var written = await scope.ServiceProvider.GetRequiredService<ProfileBlockRepublisher>().RepublishAllAsync(500, cancellation.Token).ConfigureAwait(false);
+                Console.WriteLine($"Wrote {written} profile block lists to the outbox (Core.Api publishes them).");
             }
 
             return 0;
@@ -156,20 +173,23 @@ try
             Console.WriteLine($"Wrote {rebuilt.LocationEvents} location events and {rebuilt.ListingsRepublished} listing events to the outboxes ({rebuilt.ListingsSkipped} skipped) and hid {rebuilt.OrphansHidden} orphan rows. Search keeps serving the current rows; each is rewritten as the indexer catches up.");
             return 0;
 
-        case "outbox-unpark" when args.Length == 2 && args[1] is "listing" or "location":
+        case "outbox-unpark" when args.Length == 2 && args[1] is "listing" or "location" or "profile":
             Audit("outbox-unpark " + args[1]);
             await using (var scope = host.Services.CreateAsyncScope())
             {
-                var released = args[1] == "listing"
-                    ? await OutboxMaintenance.UnparkAsync(scope.ServiceProvider.GetRequiredService<ListingDbContext>(), ListingModule.Outbox, 1, cancellation.Token).ConfigureAwait(false)
-                    : await OutboxMaintenance.UnparkAsync(scope.ServiceProvider.GetRequiredService<LocationDbContext>(), LocationModule.Outbox, 1, cancellation.Token).ConfigureAwait(false);
+                var released = args[1] switch
+                {
+                    "listing" => await OutboxMaintenance.UnparkAsync(scope.ServiceProvider.GetRequiredService<ListingDbContext>(), ListingModule.Outbox, 1, cancellation.Token).ConfigureAwait(false),
+                    "location" => await OutboxMaintenance.UnparkAsync(scope.ServiceProvider.GetRequiredService<LocationDbContext>(), LocationModule.Outbox, 1, cancellation.Token).ConfigureAwait(false),
+                    _ => await OutboxMaintenance.UnparkAsync(scope.ServiceProvider.GetRequiredService<ProfileDbContext>(), ProfileModule.Outbox, 1, cancellation.Token).ConfigureAwait(false),
+                };
                 Console.WriteLine($"Released {released} {args[1]} outbox rows for the relay to retry.");
             }
 
             return 0;
 
         default:
-            Console.Error.WriteLine("Usage: ShweEain.Core.Tools migrate | import-location <dataset.json> | publish-location | import-reference <dataset.json> | seed-listings | reconcile-search [--fix] | rebuild-search-index --confirm <database>@<host> | outbox-unpark listing|location");
+            Console.Error.WriteLine("Usage: ShweEain.Core.Tools migrate | import-location <dataset.json> | publish-location | publish-profile-blocks | import-reference <dataset.json> | seed-listings | reconcile-search [--fix] | rebuild-search-index --confirm <database>@<host> | outbox-unpark listing|location|profile");
             return 2;
     }
 }

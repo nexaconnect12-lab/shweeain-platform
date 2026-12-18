@@ -21,7 +21,7 @@ Optional object storage (needed from Phase 13): `docker compose --profile storag
 | PostgreSQL 17 + PostGIS 3.5 | 55432 | Database `shweeain`; schemas owned by `shweeain_owner` (no login); logins `shweeain_migrator` (migrations), `shweeain_core` and `shweeain_search` (data access to their own schemas only, no DDL); one schema per bounded context; extensions postgis, pg_trgm, btree_gist, pgcrypto (`../database/init/01-init.sh`, runs only when the volume is first created) |
 | Redis 7 | 56379 | Password required |
 | RabbitMQ 4 | 55672 (AMQP), 55673 (management UI) | Virtual host `shweeain` |
-| Keycloak 26.7 | 58080 | Realm `shweeain` imported from `../keycloak/shweeain-realm.json` (mobile client with PKCE, roles, brute-force protection). Web and admin clients are added in Phases 11 and 20 |
+| Keycloak 26.7 | 58080 | Realm `shweeain` imported from `../keycloak/shweeain-realm.json`: mobile client (PKCE, `shweeain-api` audience), `shweeain-account-admin` service account (Phase 11: deletes users, ends sessions), roles, brute-force protection, Google sign-in present but disabled. Web and admin clients come in Phase 20 |
 | OpenTelemetry collector | 54317 (gRPC), 54318 (HTTP) | Prints received telemetry (`docker compose logs otel-collector`) |
 | MinIO (profile `storage`) | 59000, 59001 | See open decision D-21 |
 
@@ -37,7 +37,7 @@ pwsh ./scripts/check-user-secrets.ps1 -Fix   # from the repository root; without
 
 Setting them by hand also works, but use single quotes (PowerShell expands `$` inside double quotes) and `--project`:
 `dotnet user-secrets set 'Postgres:Password' 'value' --project src/Services/Core/ShweEain.Core.Api`.
-Keys: Core.Api `Postgres:Password` (= `POSTGRES_CORE_PASSWORD`), `RabbitMq:Password`; Search.Api `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`), `Redis:Password`; Core tools `Postgres:Password` (= `POSTGRES_MIGRATOR_PASSWORD`); Search.Indexer (own store) `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`) and `RabbitMq:Password`. RabbitMQ still uses the broker administrator account locally until per-service users arrive (K-18).
+Keys: Core.Api `Postgres:Password` (= `POSTGRES_CORE_PASSWORD`), `RabbitMq:Password`, `KeycloakAdmin:ClientSecret` (= `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET`); Search.Api `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`), `Redis:Password`; Core tools `Postgres:Password` (= `POSTGRES_MIGRATOR_PASSWORD`); Search.Indexer (own store) `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`) and `RabbitMq:Password`. RabbitMQ still uses the broker administrator account locally until per-service users arrive (K-18).
 
 If `/health/ready` reports authentication failures although the secrets match `.env`, the containers were created with older `.env` values: database users keep the passwords from the first start.
 
@@ -62,6 +62,16 @@ dotnet run --project src/Services/Search/ShweEain.Search.Indexer
 
 Then run the gateway (port 5110; 5100 is often taken by other local projects), Core.Api (5101) and Search.Api (5102) with `dotnet run` and check `http://localhost:5101/health/ready` and `http://localhost:5102/health/ready`. To send telemetry, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:54317`.
 
+## Sign-in and accounts (Phase 11)
+
+Core.Api and Search.Api accept Keycloak access tokens of the `shweeain` realm (`Auth:Authority`, Development: `http://localhost:58080/realms/shweeain`). Account deletion and "sign out everywhere" call the Keycloak admin API as the `shweeain-account-admin` service account; its secret is `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET` in `.env` (Compose refuses to start without it) and `KeycloakAdmin:ClientSecret` in Core.Api's user-secrets. `pwsh ./scripts/check-env.ps1` reports a variable of `.env.example` that is missing from `.env`.
+
+**Existing stacks:** Keycloak imports the realm only on its first start, so a stack created before Phase 11 lacks the audience mapper and the service account. Either re-create the Keycloak container and its database (this **deletes local Keycloak users**) or add the client by hand in the admin console (`http://localhost:58080/admin`): confidential client `shweeain-account-admin`, client authentication on, only "Service accounts roles" enabled, secret = `.env` value, service-account role `realm-management` → `manage-users` (with a client scope mapping for it); plus an audience mapper `shweeain-api` on `shweeain-mobile`. Until then set `KeycloakAdmin:Enabled=false` (deletions then wait and are retried; nothing is lost).
+
+Import the realm only through Compose: the client secret placeholder has no default (K-57).
+
+**Google sign-in** is present in the realm but disabled: stock Keycloak has no Sign in with Apple, which App Store rules require next to Google (K-49). To try Google locally, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` before the first import and enable the provider in the admin console.
+
 ## Search operations (Phase 09)
 
 Operator commands for the event pipeline and the search read model (`docs/architecture/DOMAIN_EVENTS.md` §5, §7). Core tools run as the migrator role, like `migrate`.
@@ -71,8 +81,9 @@ Operator commands for the event pipeline and the search read model (`docs/archit
 | Compare listings with the search index (read only; exit code 4 if the index is ahead of a listing: a forged or replayed event) | `dotnet run --project src/Services/Core/ShweEain.Core.Tools -- reconcile-search` |
 | Repair through events: republish listings the index is behind on, rewind and republish ones in a different state, hide orphan index rows | `dotnet run --project src/Services/Core/ShweEain.Core.Tools -- reconcile-search --fix` |
 | Rewrite the whole read model in place (search keeps serving meanwhile); repeat the target the command prints | `dotnet run --project src/Services/Core/ShweEain.Core.Tools -- rebuild-search-index --confirm shweeain@localhost` |
-| Retry outbox rows the broker kept refusing (parked; gauge `shweeain.outbox.parked`) after fixing the cause; also once after upgrading to Phase 09 | `dotnet run --project src/Services/Core/ShweEain.Core.Tools -- outbox-unpark listing` (or `location`) |
-| Move dead-lettered messages back to their queue after fixing the cause (gauge `shweeain.search.indexer.dlq`) | `dotnet run --project src/Services/Search/ShweEain.Search.Indexer -- redrive search.indexer 1000` (also `search.indexer.visibility`, `search.indexer.location`) |
+| Retry outbox rows the broker kept refusing (parked; gauge `shweeain.outbox.parked`) after fixing the cause; also once after upgrading to Phase 09 | `dotnet run --project src/Services/Core/ShweEain.Core.Tools -- outbox-unpark listing` (or `location`, `profile`) |
+| Refill the block lists of a new or restored search database (Phase 11) | `dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-profile-blocks` |
+| Move dead-lettered messages back to their queue after fixing the cause (gauge `shweeain.search.indexer.dlq`) | `dotnet run --project src/Services/Search/ShweEain.Search.Indexer -- redrive search.indexer 1000` (also `search.indexer.visibility`, `search.indexer.location`, `search.indexer.profile`) |
 
 These commands print their target database and log an audit line before changing anything. Changing `SearchIndexer:StationDistanceMeters`: at its next start the indexer adjusts the listing–station distances in the background while it keeps consuming (short batches; shrinking records the new radius first and deletes the rows beyond it, growing adds the missing rows station by station and then records it) in `search.index_setting`. Run one radius per deployment. Raise the indexer's radius **before** raising Search.Api `Search:Location:MaxStationDistanceMeters`: Search.Api readiness fails while it allows more than the recorded radius (K-41).
 

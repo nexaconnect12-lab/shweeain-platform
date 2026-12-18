@@ -96,6 +96,10 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
                 ["RabbitMq:Username"] = "unused",
                 ["RabbitMq:Password"] = "unused",
                 ["ListingOutbox:Enabled"] = "false",
+                ["ProfileOutbox:Enabled"] = "false",
+                ["Profile:DeletionWorkerEnabled"] = "false",
+                ["KeycloakAdmin:Enabled"] = "false",
+                ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,
             }));
             builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now)));
         }

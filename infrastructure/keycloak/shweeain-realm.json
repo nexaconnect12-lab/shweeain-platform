@@ -24,29 +24,79 @@
   "offlineSessionMaxLifespanEnabled": true,
   "offlineSessionMaxLifespan": 7776000,
   "internationalizationEnabled": true,
-  "supportedLocales": ["en"],
+  "supportedLocales": [
+    "en"
+  ],
   "defaultLocale": "en",
   "defaultRole": {
     "name": "default-roles-shweeain",
     "description": "Roles every new account receives, including self-registered users",
     "composite": true,
-    "composites": { "realm": ["user"] }
+    "composites": {
+      "realm": [
+        "user"
+      ]
+    }
   },
   "roles": {
     "realm": [
-      { "name": "default-roles-shweeain", "composite": true, "composites": { "realm": ["user"] } },
-      { "name": "offline_access", "description": "Offline token access" },
-      { "name": "uma_authorization", "description": "UMA authorization" },
-      { "name": "user", "description": "Registered user (tenant and/or advertiser)" },
-      { "name": "moderator", "description": "Moderation queue and reports" },
-      { "name": "support", "description": "Customer support operator" },
-      { "name": "admin", "description": "Administration portal" },
-      { "name": "super_admin", "description": "Role changes and system configuration" }
+      {
+        "name": "default-roles-shweeain",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "user"
+          ]
+        }
+      },
+      {
+        "name": "offline_access",
+        "description": "Offline token access"
+      },
+      {
+        "name": "uma_authorization",
+        "description": "UMA authorization"
+      },
+      {
+        "name": "user",
+        "description": "Registered user (tenant and/or advertiser)"
+      },
+      {
+        "name": "moderator",
+        "description": "Moderation queue and reports"
+      },
+      {
+        "name": "support",
+        "description": "Customer support operator"
+      },
+      {
+        "name": "admin",
+        "description": "Administration portal"
+      },
+      {
+        "name": "super_admin",
+        "description": "Role changes and system configuration"
+      }
     ]
   },
   "scopeMappings": [
-    { "client": "shweeain-mobile", "roles": ["user"] }
+    {
+      "client": "shweeain-mobile",
+      "roles": [
+        "user"
+      ]
+    }
   ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "shweeain-account-admin",
+        "roles": [
+          "manage-users"
+        ]
+      }
+    ]
+  },
   "clients": [
     {
       "clientId": "shweeain-mobile",
@@ -59,11 +109,74 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "fullScopeAllowed": false,
-      "redirectUris": ["com.shweeain.app:/oauthredirect"],
+      "redirectUris": [
+        "com.shweeain.app:/oauthredirect"
+      ],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "com.shweeain.app:/logout"
+      },
+      "protocolMappers": [
+        {
+          "name": "shweeain-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "shweeain-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "shweeain-account-admin",
+      "name": "ShweEain account administration (Core.Api service account)",
+      "description": "Client credentials only. Its service account may delete users and end their sessions (account deletion, sign out everywhere).",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${SHWEEAIN_ACCOUNT_ADMIN_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": []
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-shweeain-account-admin",
+      "enabled": true,
+      "serviceAccountClientId": "shweeain-account-admin",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": false,
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "${SHWEEAIN_GOOGLE_CLIENT_ID:not-configured}",
+        "clientSecret": "${SHWEEAIN_GOOGLE_CLIENT_SECRET:not-configured}",
+        "syncMode": "IMPORT",
+        "defaultScope": "openid profile email"
       }
     }
   ]

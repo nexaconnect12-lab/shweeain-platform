@@ -215,8 +215,13 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
                 ["Redis:Host"] = "127.0.0.1",
                 ["Redis:Port"] = "1",
                 ["Redis:Password"] = "unused",
+                ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,
             }));
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now)));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now));
+                ShweEain.Testing.TestTokens.UseTestKeys(services);
+            });
         }
     }
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased] — 2026-12-18 · Phase 11 Authentication and User Profiles (awaiting owner approval)
+### Added
+- Keycloak access-token validation for Core.Api and Search.Api (`AddShweEainAuthentication`, section `Auth`): audience `shweeain-api`, `typ` Bearer, UUID `sub`, RS256, realm roles mapped to permissions (`user` → `profile.manage`); HTTPS metadata required outside Development
+- Profile module (schema `profile`, migration `InitialProfile`): profile created on first use, display name, language, appearance, notification settings, marketing consent; blocks made from a listing; account deletion with `Profile:DeletionGraceDays` grace period, deletion worker (sign out, close listings, delete the Keycloak user, purge, `deleted_account` record) with retry backoff; outbox to `profile.events` (`profile.blocks_changed`, `profile.account_deleted`)
+- Profile API under `/profile/v1/me` (API_DESIGN §9) with per-user rate limits (`ProfileRateLimits`)
+- Search: `search.user_block` replica with versioned state and deletion tombstone (migration `UserBlocks`, queue `search.indexer.profile`); signed-in searches leave out blocked advertisers; invalid tokens get 401 `auth.invalid_token`
+- Listing: account-closure commands (pause on request; drafts deleted and everything else archived on deletion)
+- Realm: `shweeain-api` audience mapper, `shweeain-account-admin` service account (`manage-users` only), Google provider present but disabled; `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET` in Compose and `.env.example`
+- `Core.Tools publish-profile-blocks`; `check-env.ps1` checks `*SECRET*` variables and reports variables missing from `.env`; `check-user-secrets.ps1` covers `KeycloakAdmin:ClientSecret`
+- ADR-0011 (Proposed): in-process module ports
+- Tests: authentication (test-signed tokens and a real Keycloak 26.7 container), Profile unit and API tests, block replica and pipeline tests, grant test, architecture rules (496 in total)
+### Changed
+- Packages: `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.11; `Microsoft.Bcl.Cryptography` pinned to 10.0.16 (10.0.2 has advisory GHSA-jhxf-6qff-p2jg)
 ## [Unreleased] — 2026-12-18 · Phase 09 Search Ranking and Performance (approved by owner 2026-12-18)
 ### Added
 - Event-pipeline operations: lag metric `shweeain.event.lag` (relay header `x-shweeain-occurred-at`; replays labelled), indexer processed counter, dead-letter queue gauge and monitor, `Search.Indexer redrive <queue> [max]`

@@ -179,7 +179,7 @@ CREATE INDEX ix_lsd_listing ON search.listing_station_distance (listing_id);
 -- Station → line mapping is replicated into search.transit_station_line from location events.
 
 -- Per-user data search needs at query time (R-06). Search never calls Profile at query time.
-CREATE TABLE search.user_block (               -- replicated from profile.user_blocked / user_unblocked
+CREATE TABLE search.user_block (               -- replicated from profile.blocks_changed snapshots (Phase 11)
   user_id uuid NOT NULL, blocked_advertiser_id uuid NOT NULL,
   PRIMARY KEY (user_id, blocked_advertiser_id)
 );
@@ -221,6 +221,16 @@ As built, `search.room_listing_index` differs from the sketch above:
 - The radius adjustment runs in short transactions under the **shared** derived-location lock (batched `DELETE … WHERE ctid IN (… LIMIT 20000)` when shrinking, one `INSERT … ON CONFLICT DO NOTHING` per station when growing), so listing hides are never queued behind it.
 - Reconciliation reads `index_state` LEFT JOIN `room_listing_index` (to see a missing or outdated row) by keyset on `listing_id`, and `listing.listing` by `id > after AND id <= through` in the same window; both use their primary keys. A repair "rewind" is `INSERT … ON CONFLICT DO UPDATE SET last_version = LEAST(last_version, v − 1)`: it never raises a recorded version.
 - No `base_score` column: see SEARCH_RANKING §4 and the Phase 09 performance report for the decision.
+
+### Phase 11 implementation notes (Profile migration `InitialProfile`; Search migration `UserBlocks`)
+
+- `profile.user_profile (user_id uuid PK = Keycloak sub, display_name varchar(400) NULL, language, appearance, notify_saved_search_alerts, notify_messages, notify_listing_reminders, marketing_consent_at NULL, blocks_version bigint ≥ 0, deletion_requested_at, deletion_scheduled_for, deletion_started_at, deletion_listings_hidden_at, deletion_attempts ≥ 0, deletion_retry_at, created_at, updated_at)`. `deletion_listings_hidden_at` null means hiding the listings failed and the worker retries it; `deletion_attempts` / `deletion_retry_at` back failing deletions off (check interval doubled per failure, at most 24 h) so they never hold up other due accounts. Checks: language and appearance values; requested and scheduled are both set or both null; started needs scheduled. Partial index `ix_user_profile_deletion_due (deletion_scheduled_for) WHERE deletion_scheduled_for IS NOT NULL` for the deletion worker. Writes lock the row (`SELECT … FOR UPDATE`, a separate statement because EF Core's `FromSql` ignores complex-property column names); there is no version column.
+- `profile.user_block (id PK, user_id, blocked_user_id, source_listing_id, created_at)`, unique `(user_id, blocked_user_id)`, check `user_id <> blocked_user_id`. `source_listing_id` is what the API returns instead of the advertiser's account ID.
+- `profile.deleted_account (user_id PK, requested_at, deleted_at)`: the only row kept after a deletion; it stops a still-valid token from creating the profile again (410). No e-mail or name.
+- `profile.outbox`: same shape as `listing.outbox`; the relay never parks `profile.account_deleted` rows.
+- Privileges: the migration revokes `shweeain_core`'s write access to `profile.__ef_migrations_history` and `UPDATE`/`DELETE` on `deleted_account` (insert only), and `TRUNCATE` on the schema (tested).
+- `search.user_block (user_id, blocked_advertiser_id)` PK as above, and `search.user_block_state (user_id PK, last_version bigint ≥ 0, deleted bool)`: the last applied profile event per user; `deleted` is the tombstone that makes every later event of the user stale. A new or restored search database gets the block lists back with `Core.Tools publish-profile-blocks` (a fresh snapshot per profile with a new version). The search query adds `NOT EXISTS (SELECT 1 FROM search.user_block b WHERE b.user_id = :viewer AND b.blocked_advertiser_id = r.advertiser_id)` only for signed-in callers (primary-key lookup).
+- Not built: `search.user_viewed` (K-40), `profile.advertiser_profile`, `contact_channel`, `declaration_acceptance` (Phase 12).
 
 ## 5. Alert schema
 

@@ -10,6 +10,8 @@ public static class EventExchanges
     public const string Listing = "listing.events";
 
     public const string Location = "location.events";
+
+    public const string Profile = "profile.events";
 }
 
 /// <summary>

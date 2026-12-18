@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Services\Core\Modules\Location\ShweEain.Location.Infrastructure\ShweEain.Location.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Services\Core\Modules\Reference\ShweEain.Reference.Infrastructure\ShweEain.Reference.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Services\Core\Modules\Listing\ShweEain.Listing.Infrastructure\ShweEain.Listing.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Profile\ShweEain.Profile.Infrastructure\ShweEain.Profile.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

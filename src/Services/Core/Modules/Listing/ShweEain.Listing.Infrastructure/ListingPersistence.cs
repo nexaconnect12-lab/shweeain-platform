@@ -44,6 +44,16 @@ internal sealed class ListingRepository(ListingDbContext db) : IListingRepositor
             l => l.PropertyId == propertyId && l.State != ListingState.Archived && l.State != ListingState.Removed && l.Offer.RoomIds.Contains(roomId),
             cancellationToken);
 
+    public async Task<IReadOnlyList<(Guid ListingId, ListingState State)>> ListByAdvertiserAsync(Guid advertiserId, CancellationToken cancellationToken)
+    {
+        var rows = await db.Listings.AsNoTracking()
+            .Where(l => l.AdvertiserId == advertiserId)
+            .OrderBy(l => l.Id)
+            .Select(l => new { l.Id, l.State })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(r => (r.Id, r.State))];
+    }
+
     public async Task<IReadOnlyList<Guid>> DueForExpiryAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken) =>
         await db.Listings
             .Where(l => (l.State == ListingState.Active || l.State == ListingState.Paused) && l.ExpiresAt <= now)

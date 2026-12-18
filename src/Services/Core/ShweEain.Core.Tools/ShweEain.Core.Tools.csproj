@@ -10,6 +10,7 @@
     <ProjectReference Include="..\Modules\Location\ShweEain.Location.Infrastructure\ShweEain.Location.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Reference\ShweEain.Reference.Infrastructure\ShweEain.Reference.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Listing\ShweEain.Listing.Infrastructure\ShweEain.Listing.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Profile\ShweEain.Profile.Infrastructure\ShweEain.Profile.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Search\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>

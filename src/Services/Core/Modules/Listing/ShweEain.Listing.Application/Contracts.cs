@@ -88,6 +88,9 @@ public interface IListingRepository
     /// <summary>Whether any listing that is not archived or removed covers the room.</summary>
     Task<bool> RoomInUseAsync(Guid propertyId, Guid roomId, CancellationToken cancellationToken);
 
+    /// <summary>Every listing of one advertiser with its state (account closure, FR-ACC-05).</summary>
+    Task<IReadOnlyList<(Guid ListingId, ListingState State)>> ListByAdvertiserAsync(Guid advertiserId, CancellationToken cancellationToken);
+
     /// <summary>IDs of active or paused listings whose validity has ended, oldest first.</summary>
     Task<IReadOnlyList<Guid>> DueForExpiryAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);
 

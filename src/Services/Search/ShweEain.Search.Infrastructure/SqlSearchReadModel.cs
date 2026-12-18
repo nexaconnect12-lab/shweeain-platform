@@ -424,6 +424,11 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             clauses.Add("r.photo_count > 0");
         }
 
+        if (f.ViewerId is { } viewer)
+        {
+            clauses.Add($"NOT EXISTS (SELECT 1 FROM search.user_block b WHERE b.user_id = {p.Add(viewer, NpgsqlDbType.Uuid)} AND b.blocked_advertiser_id = r.advertiser_id)");
+        }
+
         if (f.Keywords is { } keywords)
         {
             var text = p.Add(keywords, NpgsqlDbType.Text);

@@ -57,7 +57,7 @@ internal sealed class SearchCache : IDisposable
 /// <summary>
 /// Caches counts (the filter's hash without the sort, the local date) and successful location resolutions for
 /// <c>Search:CountCacheSeconds</c>; searches are never cached. A cached count can be up to that many seconds old
-/// (SEARCH_PERFORMANCE_PLAN §4). Filters that depend on the user (<c>excludeViewed</c>, rejected until Phase 12) are
+/// (SEARCH_PERFORMANCE_PLAN §4). Filters that depend on the user (<c>excludeViewed</c>, and every signed-in count because of the caller's blocks) are
 /// never cached: the key has no user.
 /// </summary>
 internal sealed class CachingSearchReadModel(ISearchReadModel inner, SearchCache cache, SearchOptions options) : ISearchReadModel
@@ -68,7 +68,7 @@ internal sealed class CachingSearchReadModel(ISearchReadModel inner, SearchCache
     {
         ArgumentNullException.ThrowIfNull(filter);
         ArgumentNullException.ThrowIfNull(location);
-        if (filter.ExcludeViewed == true)
+        if (filter.ExcludeViewed == true || filter.ViewerId is not null)
         {
             return inner.CountAsync(filter, asOf, location, cancellationToken);
         }

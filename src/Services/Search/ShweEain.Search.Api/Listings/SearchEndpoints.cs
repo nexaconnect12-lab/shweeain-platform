@@ -1,3 +1,4 @@
+using ShweEain.BuildingBlocks.Hosting.Security;
 using System.Globalization;
 using System.Text.Json;
 using System.Threading.RateLimiting;
@@ -46,9 +47,9 @@ internal static class SearchEndpoints
         });
 
     private static async Task<Results<Ok<SearchResponse>, ProblemHttpResult>> SearchAsync(
-        HttpRequest request, SearchService search, string? cursor, int? pageSize, CancellationToken cancellationToken)
+        HttpRequest request, ICurrentUser user, SearchService search, string? cursor, int? pageSize, CancellationToken cancellationToken)
     {
-        var (filter, problem) = await ReadFilterAsync(request, cancellationToken).ConfigureAwait(false);
+        var (filter, problem) = await ReadFilterAsync(request, user, cancellationToken).ConfigureAwait(false);
         if (problem is not null)
         {
             return problem;
@@ -73,9 +74,9 @@ internal static class SearchEndpoints
         };
     }
 
-    private static async Task<Results<Ok<CountResponse>, ProblemHttpResult>> CountAsync(HttpRequest request, SearchService search, CancellationToken cancellationToken)
+    private static async Task<Results<Ok<CountResponse>, ProblemHttpResult>> CountAsync(HttpRequest request, ICurrentUser user, SearchService search, CancellationToken cancellationToken)
     {
-        var (filter, problem) = await ReadFilterAsync(request, cancellationToken).ConfigureAwait(false);
+        var (filter, problem) = await ReadFilterAsync(request, user, cancellationToken).ConfigureAwait(false);
         if (problem is not null)
         {
             return problem;
@@ -93,7 +94,22 @@ internal static class SearchEndpoints
         return result.Outcome == SearchOutcome.Ok ? TypedResults.Ok(new CountResponse(result.Count)) : Invalid(result.Errors!);
     }
 
-    private static async Task<(SearchFilter? Filter, ProblemHttpResult? Problem)> ReadFilterAsync(HttpRequest request, CancellationToken cancellationToken)
+    /// <summary>
+    /// Reads the filter and attaches the signed-in caller. Search is public, but a request that sends a token which
+    /// fails validation (expired, wrong audience) gets 401 instead of silently losing the caller's blocks.
+    /// </summary>
+    private static async Task<(SearchFilter? Filter, ProblemHttpResult? Problem)> ReadFilterAsync(HttpRequest request, ICurrentUser user, CancellationToken cancellationToken)
+    {
+        if (request.Headers.Authorization.Count > 0 && user.Id is null)
+        {
+            return (null, Problem(StatusCodes.Status401Unauthorized, "auth.invalid_token", "The access token is invalid or expired; refresh it or search without it."));
+        }
+
+        var (filter, problem) = await ReadBodyAsync(request, cancellationToken).ConfigureAwait(false);
+        return (filter is null ? null : filter with { ViewerId = user.Id }, problem);
+    }
+
+    private static async Task<(SearchFilter? Filter, ProblemHttpResult? Problem)> ReadBodyAsync(HttpRequest request, CancellationToken cancellationToken)
     {
         if (!request.HasJsonContentType())
         {

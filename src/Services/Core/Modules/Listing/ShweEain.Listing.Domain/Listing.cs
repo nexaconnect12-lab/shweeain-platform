@@ -459,6 +459,34 @@ public sealed class Listing : AggregateRoot
         Changed(now);
     }
 
+    /// <summary>
+    /// The advertiser's account is being deleted (FR-ACC-05): the listing leaves the marketplace for good. Active
+    /// listings are paused first (the visibility event hides them in search), then everything ends Archived. Already
+    /// archived or removed listings stay as they are; drafts are deleted instead (<see cref="EnsureDeletable"/>).
+    /// </summary>
+    public void CloseForAccountDeletion(DateTimeOffset now)
+    {
+        switch (State)
+        {
+            case ListingState.Active:
+                Pause(now);
+                Archive(now);
+                break;
+            case ListingState.Paused or ListingState.Expired or ListingState.Rented or ListingState.Rejected:
+                Archive(now);
+                break;
+            case ListingState.PendingReview:
+                // Never visible, so no event; there is no review to wait for once the account is gone.
+                State = ListingState.Archived;
+                Changed(now);
+                break;
+            case ListingState.Archived or ListingState.Removed:
+                break;
+            default:
+                throw InvalidTransition("close");
+        }
+    }
+
     /// <summary>Active/Paused → Removed by moderation.</summary>
     public void Remove(string reasonCode, DateTimeOffset now)
     {

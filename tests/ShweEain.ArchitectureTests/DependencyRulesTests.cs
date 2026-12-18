@@ -31,6 +31,9 @@ public sealed class DependencyRulesTests
     private static readonly Assembly ListingDomain = typeof(ShweEain.Listing.Domain.Listing).Assembly;
     private static readonly Assembly ListingApplication = typeof(ShweEain.Listing.Application.ListingService).Assembly;
     private static readonly Assembly ListingInfrastructure = typeof(ShweEain.Listing.Infrastructure.ListingModule).Assembly;
+    private static readonly Assembly ProfileDomain = typeof(ShweEain.Profile.Domain.UserProfile).Assembly;
+    private static readonly Assembly ProfileApplication = typeof(ShweEain.Profile.Application.ProfileService).Assembly;
+    private static readonly Assembly ProfileInfrastructure = typeof(ShweEain.Profile.Infrastructure.ProfileModule).Assembly;
 
     private static readonly string[] HostNamespaces = ["ShweEain.Gateway", "ShweEain.Core", "ShweEain.Search"];
     private static readonly string[] DataClients = ["Npgsql", "RabbitMQ.Client", "StackExchange.Redis"];
@@ -76,6 +79,20 @@ public sealed class DependencyRulesTests
         AssertNoDependency(Types.InAssembly(ListingInfrastructure),
             ["ShweEain.Reference.Domain", "ShweEain.Reference.Infrastructure", "ShweEain.Location.Domain", "ShweEain.Location.Infrastructure"]);
         AssertNoDependency(Types.InAssemblies([ReferenceInfrastructure, LocationInfrastructure]), ["ShweEain.Listing"]);
+    }
+
+    [Fact]
+    public void Profile_reaches_listings_only_through_its_own_ports()
+    {
+        // Account closure and blocks use IListingAdvertiserLookup and IAccountClosureParticipant, implemented by
+        // adapters in Core.Api (ADR-0011); the Profile module itself knows no other module.
+        AssertNoDependency(Types.InAssembly(ProfileDomain),
+            [.. DataClients, .. Frameworks, "ShweEain.Profile.Application", "ShweEain.Profile.Infrastructure", "ShweEain.BuildingBlocks", "ShweEain.Listing", "ShweEain.Reference", "ShweEain.Location"]);
+        AssertNoDependency(Types.InAssembly(ProfileApplication),
+            [.. DataClients, .. Frameworks, "ShweEain.Profile.Infrastructure", "ShweEain.BuildingBlocks", "ShweEain.Listing", "ShweEain.Reference", "ShweEain.Location"]);
+        AssertNoDependency(Types.InAssembly(ProfileInfrastructure), ["ShweEain.Listing", "ShweEain.Reference", "ShweEain.Location", "ShweEain.Search"]);
+        AssertNoDependency(Types.InAssemblies([ListingDomain, ListingApplication, ListingInfrastructure, LocationInfrastructure, ReferenceInfrastructure]), ["ShweEain.Profile"]);
+        AssertNoDependency(Types.InAssemblies([SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]), ["ShweEain.Profile"]);
     }
 
     [Fact]
@@ -125,6 +142,7 @@ public sealed class DependencyRulesTests
         // Top-level-statement Program classes and compiler-generated types have no namespace and are excluded.
         var offenders = new[] { Hosting, Infrastructure, Gateway, CoreApi, SearchApi, LocationDomain, LocationApplication, LocationInfrastructure,
                 ReferenceDomain, ReferenceApplication, ReferenceInfrastructure, ListingDomain, ListingApplication, ListingInfrastructure,
+                ProfileDomain, ProfileApplication, ProfileInfrastructure,
                 SearchIndexer, SearchApplication, SearchInfrastructure }
             .SelectMany(a => a.GetTypes())
             .Where(t => t.Namespace is not null && !t.Namespace.StartsWith("ShweEain", StringComparison.Ordinal))

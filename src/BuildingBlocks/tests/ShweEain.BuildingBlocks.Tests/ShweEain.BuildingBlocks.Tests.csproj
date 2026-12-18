@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\ShweEain.BuildingBlocks.Hosting\ShweEain.BuildingBlocks.Hosting.csproj" />
+    <Compile Include="..\Shared\TestTokens.cs" Link="Shared\TestTokens.cs" />
     <ProjectReference Include="..\..\ShweEain.BuildingBlocks.Infrastructure\ShweEain.BuildingBlocks.Infrastructure.csproj" />
   </ItemGroup>
 

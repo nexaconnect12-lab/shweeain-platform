@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- User Profile domain (DOMAIN_MODEL.md §4): profile and settings, blocks, account deletion. No framework or
+       persistence dependencies. Advertiser profile, contact channels and declarations come with Phase 12. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Profile.Tests" />
+    <InternalsVisibleTo Include="ShweEain.Profile.Infrastructure" />
+  </ItemGroup>
+</Project>

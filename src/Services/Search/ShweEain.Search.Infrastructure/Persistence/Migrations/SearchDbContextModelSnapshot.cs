@@ -673,6 +673,50 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_transit_station_dates", "closed_on IS NULL OR closed_on > opened_on");
                         });
                 });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.UserBlockRow", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("BlockedAdvertiserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocked_advertiser_id");
+
+                    b.HasKey("UserId", "BlockedAdvertiserId")
+                        .HasName("pk_user_block");
+
+                    b.ToTable("user_block", "search");
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.UserBlockState", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deleted");
+
+                    b.Property<long>("LastVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_user_block_state");
+
+                    b.ToTable("user_block_state", "search", t =>
+                        {
+                            t.HasCheckConstraint("ck_user_block_state_version", "last_version >= 0");
+                        });
+                });
 #pragma warning restore 612, 618
         }
     }

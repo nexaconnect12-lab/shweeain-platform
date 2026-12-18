@@ -1,4 +1,5 @@
 using ShweEain.BuildingBlocks.Hosting;
+using ShweEain.BuildingBlocks.Hosting.Security;
 using ShweEain.BuildingBlocks.Infrastructure;
 using ShweEain.Search.Api.Listings;
 using ShweEain.Search.Infrastructure;
@@ -9,6 +10,8 @@ using ShweEain.Search.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults("shweeain-search-api");
+// Optional sign-in: anonymous search stays open; a valid token adds the caller's blocks (K-40).
+builder.AddShweEainAuthentication();
 builder.AddPostgres();
 builder.AddRedis();
 builder.AddSearchQueries();
@@ -17,6 +20,7 @@ builder.Services.AddSearchRateLimits();
 var app = builder.Build();
 
 app.UseServiceDefaults();
+app.UseShweEainAuthentication();
 app.UseRateLimiter();
 app.MapSearchEndpoints();
 app.MapTransitEndpoints();

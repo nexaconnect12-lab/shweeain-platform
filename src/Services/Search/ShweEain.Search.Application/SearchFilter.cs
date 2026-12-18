@@ -39,6 +39,13 @@ public sealed record SearchFilter
     public string? Keywords { get; init; }
     public bool? ExcludeViewed { get; init; }
     public string? Sort { get; init; }
+
+    /// <summary>
+    /// The signed-in caller (Keycloak <c>sub</c>), set by Search.Api from the validated token and never read from JSON.
+    /// Listings of advertisers this user blocked are left out (K-40). Not part of the cursor hash or the count cache key.
+    /// </summary>
+    [JsonIgnore]
+    public Guid? ViewerId { get; init; }
 }
 
 public sealed record PriceFilter

@@ -187,6 +187,87 @@ public sealed class ListingService(
             return Task.CompletedTask;
         }, cancellationToken);
 
+    /// <summary>
+    /// The advertiser asked to delete their account: their active listings are paused (hidden from search). Paused
+    /// listings stay paused if the deletion is cancelled; the advertiser resumes them. Safe to repeat. Returns how many
+    /// were paused. Every listing is tried even when one fails (each has its own transaction); failures are then
+    /// thrown together so the caller knows to retry.
+    /// </summary>
+    /// <exception cref="AggregateException">One or more listings could not be paused.</exception>
+    public async Task<int> WithdrawAdvertiserAsync(Guid advertiserId, CancellationToken cancellationToken)
+    {
+        var paused = 0;
+        List<Exception>? failures = null;
+        foreach (var (id, state) in await repository.ListByAdvertiserAsync(advertiserId, cancellationToken).ConfigureAwait(false))
+        {
+            if (state != ListingState.Active)
+            {
+                continue;
+            }
+
+            try
+            {
+                await RunAsync(advertiserId, id, false, (listing, _, now, _) => Sync(() =>
+                {
+                    if (listing.State == ListingState.Active)
+                    {
+                        listing.Pause(now);
+                        paused++;
+                    }
+                }), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                (failures ??= []).Add(ex);
+            }
+        }
+
+        return failures is null ? paused : throw new AggregateException($"{failures.Count} listings of the advertiser could not be paused.", failures);
+    }
+
+    /// <summary>
+    /// The advertiser's account is deleted: drafts are deleted and every other listing ends Archived
+    /// (<see cref="ListingAggregate.CloseForAccountDeletion"/>). Safe to repeat. Returns how many listings changed.
+    /// </summary>
+    public async Task<int> CloseAdvertiserAsync(Guid advertiserId, CancellationToken cancellationToken)
+    {
+        var changed = 0;
+        foreach (var (id, state) in await repository.ListByAdvertiserAsync(advertiserId, cancellationToken).ConfigureAwait(false))
+        {
+            if (state is ListingState.Archived or ListingState.Removed)
+            {
+                continue;
+            }
+
+            await RunAsync(advertiserId, id, false, (listing, _, now, _) => Sync(() =>
+            {
+                if (listing.State == ListingState.Draft)
+                {
+                    repository.Remove(listing);
+                }
+                else
+                {
+                    listing.CloseForAccountDeletion(now);
+                }
+            }), cancellationToken).ConfigureAwait(false);
+            changed++;
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// The advertiser of a listing that has been public (published at least once and not now in review or rejected);
+    /// null otherwise, so blocking cannot probe listings nobody could see (blocking, Profile module).
+    /// </summary>
+    public async Task<Guid?> FindPublishedAdvertiserAsync(Guid listingId, CancellationToken cancellationToken)
+    {
+        var listing = await repository.FindListingAsync(listingId, cancellationToken).ConfigureAwait(false);
+        return listing is { PublishedAt: not null, State: not (ListingState.Draft or ListingState.PendingReview or ListingState.Rejected) }
+            ? listing.AdvertiserId
+            : null;
+    }
+
     /// <summary>Moderator approval of a listing held for review. Called only through <see cref="ListingModerationService"/>.</summary>
     internal Task ApproveAsync(Guid listingId, AdvertiserStanding advertiser, CancellationToken cancellationToken)
     {

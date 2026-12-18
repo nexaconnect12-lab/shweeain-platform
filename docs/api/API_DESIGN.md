@@ -76,7 +76,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Listings | `POST /listings/v1/drafts`, `PATCH …/drafts/{id}`, `POST …/drafts/{id}/publish`, `GET …/listings/{id}` (public detail), `GET …/me/listings`, `POST …/listings/{id}/{repost|pause|resume|mark-rented|confirm-availability}` | 06 (`GET …/listings/{id}` only, built), 13–14 |
 | Location | `GET /location/v1/postal-codes/{code}`, `GET …/countries/{code}` | 05 |
 | Media | `POST /media/v1/uploads` (pre-signed URL), `POST …/uploads/{id}/complete` | 13 |
-| Profile | `GET/PATCH /profile/v1/me`, `POST …/me/advertiser`, `POST …/me/contact-channels/{id}/verify`, `POST …/blocks` | 11–12 |
+| Profile | `GET/PATCH /profile/v1/me`, `…/me/blocks`, `…/me/deletion`, `…/me/sessions/revoke` (built, Phase 11, §9); `POST …/me/advertiser`, `POST …/me/contact-channels/{id}/verify` | 11–12 |
 | Alerts | `GET/POST/DELETE /alerts/v1/saved-searches` | 16 |
 | Wanted | `/wanted/v1/requests`, `/wanted/v1/roommates` | 15 |
 | Messaging | `/messaging/v1/conversations`, SignalR hub `/messaging/hub` | 17 |
@@ -98,5 +98,22 @@ Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with 
 | `GET /search/v1/transit/lines` (Phase 08) | Query: `country` | 200 `{ items: [{ code, transportType, colour, name {my, en} }] }` in line order; 400 `search.invalid_query` |
 
 - Anonymous, rate-limited per IP (the transit endpoints share the search limit). Result items carry no advertiser ID, address, postal code or coordinates. Money is the string form of §3; `score` (4 decimals, as a string) is present only for `best_match`.
-- Phase 08: each item has `nearestStation { stationId, name {my, en}, codes[], lineColours[], distanceM, straightLine: true }` or `null` — among the selected stations when stations or lines are filtered, otherwise the nearest open station within 2 km. Location inputs (`location.*`, `SEARCH_FILTER_SPECIFICATION.md` §3.1) and `sort = nearest_mrt` work; unknown or not-open stations, unknown lines and areas, and unknown postal codes give 400 `search.invalid_filter` with the field. `excludeViewed = true` is still rejected until Phase 11; nothing is silently ignored.
+- Phase 08: each item has `nearestStation { stationId, name {my, en}, codes[], lineColours[], distanceM, straightLine: true }` or `null` — among the selected stations when stations or lines are filtered, otherwise the nearest open station within 2 km. Location inputs (`location.*`, `SEARCH_FILTER_SPECIFICATION.md` §3.1) and `sort = nearest_mrt` work; unknown or not-open stations, unknown lines and areas, and unknown postal codes give 400 `search.invalid_filter` with the field. `excludeViewed = true` is still rejected (viewing history is not recorded yet, K-40); nothing is silently ignored.
 - Deviation from §1 and the Search row of §6: the filter travels in a `POST` body to `/search/v1/listings` (not `GET` with a query string or `POST …:query`), so a saved search and a request use the same JSON. The `GET` query-string form for shareable links is tracked in K-36.
+
+## 9. Profile API as built (Phase 11)
+
+All routes are in Core.Api under `/profile/v1/me`, need a Keycloak **access token** (`typ` `Bearer`, audience `shweeain-api`, `sub` a UUID) and permission `profile.manage` (realm role `user`). The account is always the token's subject; no route takes a user ID. The profile row is created on first use.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /` | 200 `{ displayName, language (my/en), appearance (system/light/dark), notifications { savedSearchAlerts, messages, listingReminders }, marketingConsent, marketingConsentAt, deletion { requestedAt, scheduledFor } or null, createdAt, updatedAt }` — no account ID, e-mail or role | 410 `profile.account_deleted` |
+| `PATCH /` | Any subset of `displayName` (string or null), `language`, `appearance`, `notifications.*`, `marketingConsent`; at most 16 KB. Unknown fields and wrong types are errors, never ignored | 400 `profile.invalid_request` (field errors), `profile.display_name_invalid`, `profile.display_name_too_long` |
+| `GET /blocks` | 200 `{ items: [{ blockId, listingId, createdAt }] }`, newest first | |
+| `POST /blocks` | Exactly `{ listingId }` (other fields are refused) of a listing that has been public (published, not in review or rejected) → 201 with the block; blocking the same advertiser again returns the existing block. The advertiser's account ID is never returned | 400 `profile.invalid_request`, `profile.block_self`; 404 `profile.listing_not_found`; 409 `profile.block_limit` (`Profile:MaxBlocks`) |
+| `DELETE /blocks/{blockId}` | 204 | 404 `profile.block_not_found` (also for another user's block) |
+| `POST /deletion` | 202 with the profile; `deletion.scheduledFor` = request + `Profile:DeletionGraceDays`. Active listings are paused at once; `deletion.listingsHidden` is false if that failed (the deletion worker retries it; repeating the request is also safe and never moves the date) | |
+| `DELETE /deletion` | 200; cancels a pending deletion (listings stay paused) | 409 `profile.no_deletion_pending`, `profile.deletion_in_progress` |
+| `POST /sessions/revoke` | 204; ends every Keycloak session of the user (refresh tokens stop working; access tokens expire within their lifetime) | 502 `profile.identity_provider_unavailable` when Keycloak refuses, fails or times out |
+
+Bodies are read in chunks and refused beyond 16 KB, with or without Content-Length. Rate limits per user (token subject), from `ProfileRateLimits`: `PATCH`, `POST /blocks` and `DELETE /blocks/{id}` share `WritesPerMinute` (30); `POST`/`DELETE /deletion` and `/sessions/revoke` share `SensitivePerHour` (10); beyond them 429. Concurrent changes of one profile are serialised by a row lock; a lost race on creation is retried once, then 409 `profile.concurrent_change`. Search.Api reads the optional bearer token on `POST /search/v1/listings` and `/count`: with a valid token, listings of advertisers the caller blocked are left out (and the count is not cached); an invalid or expired token gives 401 `auth.invalid_token` rather than a silently anonymous search.

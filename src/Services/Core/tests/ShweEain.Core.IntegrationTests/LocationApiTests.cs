@@ -153,6 +153,10 @@ public sealed class LocationApiTests(DatabaseFixture db) : IDisposable
                 ["RabbitMq:VirtualHost"] = "/",
                 ["RabbitMq:Username"] = "unused",
                 ["RabbitMq:Password"] = "unused",
+                ["ProfileOutbox:Enabled"] = "false",
+                ["Profile:DeletionWorkerEnabled"] = "false",
+                ["KeycloakAdmin:Enabled"] = "false",
+                ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,
             }));
             builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now)));
         }

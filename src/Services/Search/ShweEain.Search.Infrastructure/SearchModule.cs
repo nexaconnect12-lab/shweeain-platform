@@ -123,6 +123,8 @@ public static partial class SearchModule
         builder.Services.AddScoped<ILocationIndexWriter, LocationIndexWriter>();
         builder.Services.AddScoped<LocationEventProcessor>();
         builder.Services.AddScoped<ListingEventProcessor>();
+        builder.Services.AddScoped<IUserBlockWriter, UserBlockWriter>();
+        builder.Services.AddScoped<ProfileEventProcessor>();
         builder.Services.AddSingleton<IndexerStatus>();
         builder.Services.AddHealthChecks().AddCheck<IndexerHealthCheck>("search-indexer", tags: [HealthCheckTags.Ready]);
         builder.Services.AddHostedService<ListingEventConsumer>();
