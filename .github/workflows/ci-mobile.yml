@@ -1,0 +1,60 @@
+name: ci-mobile
+
+on:
+  push:
+    branches: [main, "feature/**", "fix/**"]
+    paths: ["apps/mobile/**", ".github/workflows/ci-mobile.yml"]
+  pull_request:
+    paths: ["apps/mobile/**", ".github/workflows/ci-mobile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Same version as the development machine (docs/implementation/IMPLEMENTATION_STATUS.md).
+  FLUTTER_VERSION: "3.50.3"
+
+jobs:
+  analyze-test:
+    name: Analyze and test (Flutter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Flutter from its official repository at a fixed release tag (no third-party action).
+      - name: Install Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git flutter
+          echo "${{ runner.temp }}/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Dependencies
+        run: |
+          flutter --disable-analytics
+          flutter pub get --enforce-lockfile
+
+      - name: Generated strings are up to date
+        run: |
+          flutter gen-l10n
+          git diff --exit-code -- lib/l10n/generated
+
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze
+
+      # Golden images are made on Windows; rendering differs on Linux, so they are skipped here.
+      - name: Test
+        run: flutter test --exclude-tags golden

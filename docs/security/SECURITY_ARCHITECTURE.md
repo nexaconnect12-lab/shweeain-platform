@@ -74,3 +74,5 @@ Consent captured per purpose (marketing separate from service). Data access and 
 ## 8. Mobile (MASVS L1)
 
 Secure token storage; no secrets in the app bundle; certificate validation (no pinning in v1 — revisit at Phase 21); deep links validated against an allow-list; screenshots allowed (no sensitive data shown); release builds obfuscated.
+
+**As built (Phase 04, `apps/mobile`):** no app data in cloud backup or device transfer; HTTPS only with system certificates (network security config, cleartext exceptions only in debug builds when needed); Flutter deep linking off until verified links (Phase 17); unknown routes never show the link; release builds signed only from `key.properties` or CI secrets; Gradle wrapper checksum pinned; design-system gallery only in debug and profile builds. Not yet: token storage (with sign-in), obfuscation, R8 and flavours (Phase 22, K-62).

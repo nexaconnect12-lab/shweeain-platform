@@ -1,0 +1,109 @@
+{
+  "@@locale": "en",
+  "appTitle": "ShweEain",
+  "tabSearch": "Search",
+  "tabSaved": "Saved",
+  "tabPost": "Post",
+  "tabMessages": "Messages",
+  "tabAccount": "Account",
+  "searchTitle": "Find a room",
+  "savedTitle": "Saved",
+  "postTitle": "Post an ad",
+  "messagesTitle": "Messages",
+  "accountTitle": "Account",
+  "comingSoonTitle": "Coming soon",
+  "comingSoonMessage": "This part of the app is still being built.",
+  "languageTitle": "Language",
+  "languageSystem": "Same as the phone",
+  "languageEnglish": "English",
+  "languageMyanmar": "မြန်မာ",
+  "appearanceTitle": "Appearance",
+  "appearanceSystem": "Same as the phone",
+  "appearanceLight": "Light",
+  "appearanceDark": "Dark",
+  "galleryTitle": "Design system",
+  "galleryOpen": "Colours, text styles and components",
+  "galleryColours": "Colours",
+  "galleryTypography": "Text styles",
+  "galleryButtons": "Buttons",
+  "galleryInputs": "Inputs",
+  "galleryChips": "Choices",
+  "galleryBadges": "Verification badges",
+  "galleryPrices": "Prices",
+  "galleryFacts": "Facts",
+  "galleryDistances": "Distances",
+  "galleryCards": "Listing cards",
+  "galleryEmptyState": "Empty state",
+  "galleryAdaptive": "Platform controls",
+  "sampleSearchButton": "Search rooms",
+  "sampleSaveButton": "Save search",
+  "sampleResetButton": "Reset filters",
+  "sampleBudgetLabel": "Monthly budget (S$)",
+  "sampleBudgetHelper": "Prices are only compared with the same pricing basis.",
+  "sampleBudgetError": "Enter a whole number, for example 900.",
+  "sampleCookingLabel": "Cooking allowed",
+  "sampleDialogButton": "Show dialog",
+  "sampleDialogTitle": "Remove this saved search?",
+  "sampleDialogMessage": "You can save it again at any time.",
+  "dialogCancel": "Cancel",
+  "dialogRemove": "Remove",
+  "factRoomType": "Room type",
+  "factAvailableFrom": "Available from",
+  "factCooking": "Cooking",
+  "valueAllowed": "Allowed",
+  "valueNotAllowed": "Not allowed",
+  "notStated": "Not stated",
+  "@notStated": {
+    "description": "Shown when the advertiser did not give a value. Never replace an unknown value with zero or no."
+  },
+  "roomTypeMaster": "Master room",
+  "roomTypeCommon": "Common room",
+  "pricePerMonth": "{price} / month",
+  "@pricePerMonth": {
+    "placeholders": {
+      "price": { "type": "String", "example": "S$900" }
+    }
+  },
+  "basisPerPerson": "per person",
+  "basisPerBed": "per bed",
+  "basisPerRoom": "whole room",
+  "basisPerProperty": "whole unit",
+  "priceSemantics": "{price} per month, {basis}",
+  "@priceSemantics": {
+    "description": "Screen-reader label of a price.",
+    "placeholders": {
+      "price": { "type": "String", "example": "S$900" },
+      "basis": { "type": "String", "example": "per person" }
+    }
+  },
+  "distanceMeters": "About {meters} m (straight line)",
+  "@distanceMeters": {
+    "description": "Straight-line distance, never walking distance.",
+    "placeholders": {
+      "meters": { "type": "String", "example": "450" }
+    }
+  },
+  "distanceKilometres": "About {kilometres} km (straight line)",
+  "@distanceKilometres": {
+    "placeholders": {
+      "kilometres": { "type": "String", "example": "1.2" }
+    }
+  },
+  "nearestStation": "Nearest MRT: {station}",
+  "@nearestStation": {
+    "placeholders": {
+      "station": { "type": "String", "example": "Synthetic Harbourside" }
+    }
+  },
+  "badgePhoneVerified": "Phone verified",
+  "badgeEmailVerified": "Email verified",
+  "badgeIdentityVerified": "Identity verified",
+  "badgeOwnershipVerified": "Ownership verified",
+  "sampleListingComplete": "Common room near Synthetic Harbourside",
+  "sampleListingSparse": "Bed space in a shared room",
+  "notFoundTitle": "Page not found",
+  "notFoundMessage": "This link does not lead to a page of the app.",
+  "notFoundAction": "Go to search",
+  "emptySampleTitle": "No rooms match yet",
+  "emptySampleMessage": "Try a longer distance or fewer filters."
+}

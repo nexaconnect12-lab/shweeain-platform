@@ -1,0 +1,3 @@
+tags:
+  # Screenshot tests; rendering differs per OS, so CI runs with --exclude-tags golden.
+  golden: {}

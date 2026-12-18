@@ -1,0 +1,49 @@
+# ShweEain mobile app
+
+Flutter app for iOS and Android (ADR-0007): Flutter 3.50.3 stable, Riverpod, go_router, `my` and `en`.
+Design system: `docs/ui-ux/DESIGN_SYSTEM.md`.
+
+## Run
+
+```powershell
+cd apps/mobile
+flutter pub get
+flutter emulators --launch Pixel_10a
+flutter run
+```
+
+The Android application ID defaults to `com.shweeain.app` (proposed, D-02); another environment passes
+`-PshweeainApplicationId=<id>` to Gradle. iOS needs a Mac (K-03).
+
+## Check
+
+```powershell
+flutter analyze
+dart format --output=none --set-exit-if-changed lib test
+flutter test                         # all tests, golden images included
+flutter test --exclude-tags golden   # what CI runs (.github/workflows/ci-mobile.yml)
+```
+
+Golden images (`test/golden/goldens/`) are made on Windows. After an intended visual change, run
+`flutter test --tags golden --update-goldens` and look at every changed image before committing.
+
+## Strings
+
+`lib/l10n/app_en.arb` and `lib/l10n/app_my.arb`; `flutter gen-l10n` writes `lib/l10n/generated/` (committed, checked
+by CI). Every string exists in both files. Myanmar text is Unicode only and is a draft until the native-speaker review
+(D-20).
+
+## Structure
+
+```text
+lib/
+  app/            app root and routes
+  core/design/    tokens, typography, theme, contrast
+  core/format/    money, distance, date formatting
+  core/settings/  language and appearance
+  core/widgets/   design-system components
+  features/       shell (tabs), account, gallery
+  l10n/           strings (ARB) and generated code
+```
+
+Font: Noto Sans Myanmar, SIL Open Font License 1.1 (`assets/fonts/noto_sans_myanmar/OFL.txt`).

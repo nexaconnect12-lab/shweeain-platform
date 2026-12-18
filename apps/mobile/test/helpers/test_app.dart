@@ -1,0 +1,89 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shweeain_mobile/app/app.dart';
+import 'package:shweeain_mobile/core/design/theme.dart';
+import 'package:shweeain_mobile/core/settings/app_settings.dart';
+import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
+
+class _FixedSettings extends AppSettingsNotifier {
+  _FixedSettings(this._initial);
+
+  final AppSettings _initial;
+
+  @override
+  AppSettings build() => _initial;
+}
+
+/// Sets the test surface (logical pixels) and the text scale; resets both.
+void setSurface(WidgetTester tester, Size size, {double textScale = 1}) {
+  tester.view
+    ..devicePixelRatio = 1
+    ..physicalSize = size;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
+/// Pumps the whole app with the given language and appearance.
+Future<void> pumpApp(
+  WidgetTester tester, {
+  Locale? locale = const Locale('en'),
+  ThemeMode themeMode = ThemeMode.light,
+  Size size = const Size(400, 800),
+  double textScale = 1,
+}) async {
+  setSurface(tester, size, textScale: textScale);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        appSettingsProvider.overrideWith(() => _FixedSettings(AppSettings(locale: locale, themeMode: themeMode))),
+      ],
+      child: const ShweEainApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Pumps one component inside a themed, localised page.
+Future<void> pumpComponent(
+  WidgetTester tester,
+  Widget child, {
+  Locale locale = const Locale('en'),
+  Brightness brightness = Brightness.light,
+}) async {
+  final base = brightness == Brightness.light ? AppTheme.light() : AppTheme.dark();
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.forLocale(base, locale),
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: Scaffold(body: Center(child: child)),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// The strings of [locale], for assertions.
+Future<AppLocalizations> stringsFor(Locale locale) => AppLocalizations.delegate.load(locale);
+
+/// Loads the app's fonts so that golden images show real glyphs instead of
+/// boxes. Latin text uses the bundled Noto Sans Myanmar (it includes Latin)
+/// under the test platform's default family name.
+Future<void> loadAppFonts() async {
+  final manifest = json.decode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>;
+  for (final family in manifest.cast<Map<String, dynamic>>()) {
+    final loader = FontLoader(family['family'] as String);
+    for (final font in (family['fonts'] as List<dynamic>).cast<Map<String, dynamic>>()) {
+      loader.addFont(rootBundle.load(font['asset'] as String));
+    }
+    await loader.load();
+  }
+
+  final latin = FontLoader('Roboto')..addFont(rootBundle.load('assets/fonts/noto_sans_myanmar/NotoSansMyanmar.ttf'));
+  await latin.load();
+}

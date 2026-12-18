@@ -37,9 +37,11 @@ Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft ex
 | FR-AI-01…02 | AI assistant | 18 | THREAT_MODEL T-13 | TBD | Proposed |
 | FR-WEB-01…03 | Website and SEO | 19 | SECURITY_ARCHITECTURE §1 (BFF) | E2E | Proposed |
 | FR-ADM-01…04 | Admin | 05, 20 | DOMAIN_MODEL §2–3, §7; SECURITY_ARCHITECTURE §6 | E2E; master-data import: `DatasetImportTests` | Master-data import implemented and tested (Phase 05); admin portal editing: Designed (Phase 20) |
-| FR-I18N-01…02 | Localisation | 04, 05 | DOMAIN_MODEL §1 (LocalizedText); API_DESIGN §3 | Scenario 25; `LocalizedNameTests` | Location names en/my with English fallback implemented and tested (Phase 05); UI: Designed |
+| FR-I18N-01…02 | Localisation | 04, 05 | DOMAIN_MODEL §1 (LocalizedText); API_DESIGN §3 | Scenario 25; `LocalizedNameTests` | Location names en/my with English fallback implemented and tested (Phase 05); mobile UI strings en/my with parity, placeholder, Unicode and glyph tests (Phase 04, `apps/mobile/test/l10n`); Myanmar copy awaits native-speaker review (D-20) |
 | NFR-PERF-01…07 | Performance and consistency | 09 | SEARCH_PERFORMANCE_PLAN §7; DOMAIN_EVENTS §5, §7 | k6 `search-load.js`; PHASE_09_SEARCH_BENCHMARK; `SearchOperationsTests`; `Concurrent_searches_never_share_a_connection` | Search, count and autocomplete **measured locally** at 100k listings (p95 60 / 43 / 2.5 ms, K-44); two worst cases above budget (K-48); sync latency metric built, not load-tested; alerts Phase 16 |
 | NFR-SEC-01…02, NFR-PRV-01 | Security and privacy | 21 | SECURITY_ARCHITECTURE; THREAT_MODEL | Security review | Designed |
 | NFR-OBS-01 | Traces, metrics, logs with correlation IDs | 03 | DEPLOYMENT_ARCHITECTURE §6; `ShweEain.BuildingBlocks.Hosting` | Correlation-ID and gateway forwarding tests (pass); OTLP export to the local collector verified in the 2026-12-17 smoke test (traces and logs from gateway, Core.Api, Search.Api) | Implemented and tested |
 | NFR-DR-01, NFR-AVL-01 | Recovery, availability | 21 | DEPLOYMENT_ARCHITECTURE §5 | Restore drill | Designed |
-| Other NFR-* | See NON_FUNCTIONAL_REQUIREMENTS | 04, 21 | — | — | Proposed |
+| NFR-ACC-01 | Accessibility (mobile) | 04 | DESIGN_SYSTEM §1–2 | `design_tokens_test` (contrast pairs), `app_shell_test` (tap-target, label and contrast guidelines in my/en × light/dark; 200 % text) | Mobile foundation implemented and tested (Phase 04); screen-reader and device audits with real screens |
+| NFR-I18N-01 | Myanmar rendering without clipping | 04 | DESIGN_SYSTEM §3 | Golden images (my/en, light/dark, 200 %), iOS dialog style test | Implemented (Phase 04); goldens made on Windows only, iOS not built (K-03) |
+| Other NFR-* | See NON_FUNCTIONAL_REQUIREMENTS | 21 | — | — | Proposed |
