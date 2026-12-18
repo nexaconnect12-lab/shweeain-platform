@@ -5,8 +5,8 @@ Phase 04 work in `apps/mobile` (Flutter 3.50.3 app, design tokens, typography, t
 gallery, Android/iOS configuration, tests) and `.github/workflows/ci-mobile.yml`.
 
 Before the reviews: `flutter analyze` clean, 79 tests (incl. 4 goldens). After fixes: analyze clean, format check
-clean, **91/91 tests** (86 unit and widget tests, 5 golden images), repository checks pass. CI not run (K-08).
-Android build not run: the NDK is missing (K-60).
+clean, **92/92 tests** (87 unit and widget tests, 5 golden images), repository checks pass. CI not run (K-08).
+Android debug build and emulator run done after the reviews (NDK r30, K-60).
 
 No critical findings. Code review: 2 high, 6 medium, 8 low. Security review: 3 medium, 6 low. Found while
 building, before the reviews: the bundled Myanmar font has no `≈` glyph (empty boxes in the golden images; distances

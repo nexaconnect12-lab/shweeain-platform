@@ -4,15 +4,15 @@
 
 **Done:** owner approved Phase 11; owner installed Flutter 3.50.3 and moved the Android SDK to `C:\Android\Sdk` (K-01 resolved). Phase 04 (Mobile Design System) with the owner's scope decisions (downloads allowed, gold + deep teal, five tabs + gallery, Material 3 with iOS touches): `apps/mobile`, tokens, Myanmar typography, themes, components, en/my strings, shell, gallery, Android/iOS hardening, `ci-mobile.yml`. Code and security reviews run; both high and all medium findings fixed or tracked (docs/reviews/PHASE_04_REVIEW.md).
 
-**Tests:** `flutter analyze` clean, format clean, 91/91 tests (5 golden images, checked by eye), repo checks pass. CI not run (K-08).
+**Tests:** `flutter analyze` clean, format clean, 92/92 tests (5 golden images, checked by eye), repo checks pass. CI not run (K-08).
 
-**Not done:** Android build and emulator run: Gradle needs the NDK 28.2.13676358 (K-60, owner installs it in Android Studio). Then `flutter build apk --debug` and `flutter run` on `Pixel_10a` (apps/mobile/README.md). iOS needs a Mac (K-03).
+**Android:** owner installed NDK r30; Flutter asks for 28.2, so the build takes `-P shweeainNdkVersion` (K-60, README). Debug APK built, installed and run on the `Pixel_10a` emulator: tabs, Myanmar + dark, gallery, dialog all correct, no errors in the log. iOS needs a Mac (K-03).
 
 **Open decisions:** approval of Phase 04; Myanmar copy and the Latin-digit choice (D-20, K-61); brand app icon (K-63).
 
 **Lessons:** Flutter 3.50 moved Material to `package:material_ui` and Cupertino to `package:cupertino_ui`. A `ThemeData` only gets font sizes inside `MaterialApp`; build text themes on `Typography.englishLike`. Noto Sans Myanmar is variable: set the `wght` axis with every weight. It has no `≈`: write words. iOS alert dialogs override text styles (pass complete `inherit: false` styles). Dialog actions must pop the dialog's navigator, not the tab's. `R` is a PowerShell alias (`Invoke-History`): never name a helper `R`.
 
-**Next session should:** after the NDK is installed, run the Android build and the emulator; then the owner approves Phase 04 or asks for changes. Phases available after that: 10 (Tenant Mobile Search Experience, needs 04 and 09), 12, 19.
+**Next session should:** the owner approves Phase 04 or asks for changes. Phases available after that: 10 (Tenant Mobile Search Experience, needs 04 and 09), 12, 19.
 ## Session 2026-12-18 (13) — Phase 11 delivered locally (Claude Code, Windows)
 
 **Done:** owner approved Phase 09; Phase 11 (Authentication and User Profiles) with the owner's scope decisions (full deletion flow, disabled social-login placeholders, blocks with the search filter, test-signed and real-Keycloak tests). JWT validation in BuildingBlocks; Profile module and API; account deletion worker with the Keycloak admin client; Listing account-closure commands; Search block replica and viewer filter; realm export, Compose and env checks; ADR-0011 (accepted with the approval). Code and security reviews run; the high and all medium findings fixed (docs/reviews/PHASE_11_REVIEW.md).

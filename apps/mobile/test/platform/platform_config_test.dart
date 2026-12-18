@@ -41,6 +41,13 @@ void main() {
     expect(gradle, contains('signingConfig = signingConfigs.findByName("release")'));
   });
 
+  test("the NDK is Flutter's unless a machine passes another version", () {
+    expect(
+      read('android/app/build.gradle.kts'),
+      contains('ndkVersion = providers.gradleProperty("shweeainNdkVersion").getOrElse(flutter.ndkVersion)'),
+    );
+  });
+
   test('the Gradle download is checked against its published checksum', () {
     expect(
       read('android/gradle/wrapper/gradle-wrapper.properties'),

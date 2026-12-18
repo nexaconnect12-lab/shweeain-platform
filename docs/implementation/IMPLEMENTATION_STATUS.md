@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-12-18** · Current phase: **04 Mobile Design System — delivered locally, awaiting owner approval** (CI not yet run, K-08; Android build waits for the NDK, K-60; Myanmar copy review D-20) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-18** · Current phase: **04 Mobile Design System — delivered locally, awaiting owner approval** (CI not yet run, K-08; Android debug build and emulator run done; Myanmar copy review D-20) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
 
 ## Phase 04 checklist
 
@@ -22,9 +22,9 @@ Material 3 with iOS touches.
 | 10 | iOS touches: iOS transitions, adaptive switch, iOS alert with Myanmar-safe text | Done (tests only) | `app_shell_test` with iOS platform. Not built on iOS (K-03) |
 | 11 | Android/iOS configuration: app ID `com.shweeain.app` (overridable), no backup, HTTPS only, deep linking off, release signing from `key.properties` only, Gradle checksum | Done | `platform_config_test` |
 | 12 | CI workflow `ci-mobile.yml` (Flutter from its repository at a fixed tag; strings, format, analyze, tests without goldens) | Done, never run | K-08 |
-| 13 | Android build and emulator run | **Not done** | Gradle needs the NDK 28.2.13676358 (K-60, owner action) |
+| 13 | Android build and emulator run | Done (debug) | `flutter build apk --debug` with NDK r30 (K-60); installed and run on the `Pixel_10a` emulator (Android 37): tabs, Myanmar + dark, gallery, dialog closes and keeps the page; no errors in the log |
 | 14 | Code and security reviews | Done | docs/reviews/PHASE_04_REVIEW.md: no critical; both high and all medium findings fixed or tracked |
-| 15 | Tests and checks | Done | **91/91 tests** (86 + 5 golden images); repository checks pass. CI not run (K-08) |
+| 15 | Tests and checks | Done | **92/92 tests** (87 + 5 golden images); repository checks pass. CI not run (K-08) |
 | 16 | Owner approval of Phase 04 | Pending | |
 
 ## Phase 11 checklist
@@ -263,7 +263,7 @@ Run `scripts/check-dev-environment.ps1` on the Windows host (Windows 11 Pro 10.0
 | Docker / Compose | 29.6.2 / v5.3.1, engine running, WSL2 backend | Local infrastructure, Phase 02+ |
 | Node.js / npm | v24.19.0 / 11.17.0 | Web and admin apps |
 | pnpm | **Not found** | Optional |
-| Flutter / Dart | Found 2026-12-18: Flutter 3.50.3 stable, Dart 3.14.3 (K-01 resolved). Android NDK missing (K-60) | Mobile app |
+| Flutter / Dart | Found 2026-12-18: Flutter 3.50.3 stable, Dart 3.14.3 (K-01 resolved). Android NDK r30 installed; Flutter asks for 28.2 (K-60) | Mobile app |
 | Android Studio | Found. SDK at `C:\Android\Sdk` (API 37, build-tools 36), `ANDROID_HOME` and `JAVA_HOME` set, licences accepted, emulator `Pixel_10a` (2026-12-18) | Android builds |
 | GitHub CLI (gh) | **Not found** | Optional (PRs) |
 | PostgreSQL client (psql) | **Not found** | Optional; Docker provides it |

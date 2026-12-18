@@ -16,7 +16,8 @@ plugins {
 android {
     namespace = "com.shweeain.shweeain_mobile"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // Flutter's NDK unless the machine has another one: -P shweeainNdkVersion=... (see README).
+    ndkVersion = providers.gradleProperty("shweeainNdkVersion").getOrElse(flutter.ndkVersion)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

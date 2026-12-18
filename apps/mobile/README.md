@@ -12,6 +12,16 @@ flutter emulators --launch Pixel_10a
 flutter run
 ```
 
+Gradle uses the NDK version Flutter asks for (`flutter.ndkVersion`, 28.2.13676358 with Flutter 3.50.3). A machine
+with only another NDK installed names it, for example:
+
+```powershell
+flutter build apk --debug --android-project-arg=shweeainNdkVersion=30.0.16248370
+flutter run --android-project-arg=shweeainNdkVersion=30.0.16248370
+```
+
+If the emulator stops with "unknown skin name" after the Android SDK has moved, start it with
+`emulator -avd Pixel_10a -skindir <sdk>\skins -skin pixel_10a`, or recreate the device in Android Studio.
 The Android application ID defaults to `com.shweeain.app` (proposed, D-02); another environment passes
 `-PshweeainApplicationId=<id>` to Gradle. iOS needs a Mac (K-03).
 

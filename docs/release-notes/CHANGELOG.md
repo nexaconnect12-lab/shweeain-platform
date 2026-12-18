@@ -6,7 +6,7 @@
 - Design system (docs/ui-ux/DESIGN_SYSTEM.md): gold + deep teal tokens (WCAG AA), bundled Noto Sans Myanmar with Myanmar line heights, light and dark themes, components (price with basis, "not stated" facts, straight-line distance, verification badges, chips, listing card, empty state, Myanmar-safe confirmation dialog), gallery in debug and profile builds
 - Strings in English and Myanmar (draft Myanmar copy, D-20)
 - Android/iOS hardening: no backup, HTTPS only, deep linking off, release signing from `key.properties` only, Gradle checksum
-- `.github/workflows/ci-mobile.yml`; 91 tests including accessibility guidelines and golden images
+- `.github/workflows/ci-mobile.yml`; 92 tests including accessibility guidelines and golden images
 ## [Unreleased] — 2026-12-18 · Phase 11 Authentication and User Profiles (approved by owner 2026-12-18)
 ### Added
 - Keycloak access-token validation for Core.Api and Search.Api (`AddShweEainAuthentication`, section `Auth`): audience `shweeain-api`, `typ` Bearer, UUID `sub`, RS256, realm roles mapped to permissions (`user` → `profile.manage`); HTTPS metadata required outside Development
