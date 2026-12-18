@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-18 · Phase 04 Mobile Design System (awaiting owner approval)
+## [Unreleased] — 2026-12-18 · Phase 04 Mobile Design System (approved by owner 2026-12-18)
 ### Added
 - Flutter app `apps/mobile` (Flutter 3.50.3, Riverpod, go_router): five-tab shell (Search, Saved, Post, Messages, Account) with "coming soon" states, language (phone / English / Myanmar) and appearance (phone / light / dark) settings, not-found page
 - Design system (docs/ui-ux/DESIGN_SYSTEM.md): gold + deep teal tokens (WCAG AA), bundled Noto Sans Myanmar with Myanmar line heights, light and dark themes, components (price with basis, "not stated" facts, straight-line distance, verification badges, chips, listing card, empty state, Myanmar-safe confirmation dialog), gallery in debug and profile builds

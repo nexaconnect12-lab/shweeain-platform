@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-12-18** · Current phase: **04 Mobile Design System — delivered locally, awaiting owner approval** (CI not yet run, K-08; Android debug build and emulator run done; Myanmar copy review D-20) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-18** · Current phase: **none in progress** (next by dependency: 10 Tenant Mobile Search Experience (needs 04 and 09), 12 Advertiser Onboarding or 19 Public Website and SEO) · Phase 04: **Approved by owner 2026-12-18** (CI not yet run, K-08; Myanmar copy review D-20, K-61; iOS not built, K-03) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
 
 ## Phase 04 checklist
 
@@ -25,7 +25,7 @@ Material 3 with iOS touches.
 | 13 | Android build and emulator run | Done (debug) | `flutter build apk --debug` with NDK r30 (K-60); installed and run on the `Pixel_10a` emulator (Android 37): tabs, Myanmar + dark, gallery, dialog closes and keeps the page; no errors in the log |
 | 14 | Code and security reviews | Done | docs/reviews/PHASE_04_REVIEW.md: no critical; both high and all medium findings fixed or tracked |
 | 15 | Tests and checks | Done | **92/92 tests** (87 + 5 golden images); repository checks pass. CI not run (K-08) |
-| 16 | Owner approval of Phase 04 | Pending | |
+| 16 | Owner approval of Phase 04 | Done | Approved in chat 2026-12-18 (commits `87eba4c`, `f83bee7`). Still open: D-20 / K-61 (Myanmar copy), K-60 (NDK argument), K-62 before release |
 
 ## Phase 11 checklist
 

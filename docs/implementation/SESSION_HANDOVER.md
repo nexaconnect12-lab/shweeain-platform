@@ -12,7 +12,9 @@
 
 **Lessons:** Flutter 3.50 moved Material to `package:material_ui` and Cupertino to `package:cupertino_ui`. A `ThemeData` only gets font sizes inside `MaterialApp`; build text themes on `Typography.englishLike`. Noto Sans Myanmar is variable: set the `wght` axis with every weight. It has no `≈`: write words. iOS alert dialogs override text styles (pass complete `inherit: false` styles). Dialog actions must pop the dialog's navigator, not the tab's. `R` is a PowerShell alias (`Invoke-History`): never name a helper `R`.
 
-**Next session should:** the owner approves Phase 04 or asks for changes. Phases available after that: 10 (Tenant Mobile Search Experience, needs 04 and 09), 12, 19.
+**Approved:** the owner approved Phase 04 on 2026-12-18 (commits `87eba4c`, `f83bee7`).
+
+**Next session should:** start the next phase when the owner says so. Phases whose dependencies are met: 10 (Tenant Mobile Search Experience, needs 04 and 09), 12 (Advertiser Onboarding, needs 11), 19 (Public Website and SEO).
 ## Session 2026-12-18 (13) — Phase 11 delivered locally (Claude Code, Windows)
 
 **Done:** owner approved Phase 09; Phase 11 (Authentication and User Profiles) with the owner's scope decisions (full deletion flow, disabled social-login placeholders, blocks with the search filter, test-signed and real-Keycloak tests). JWT validation in BuildingBlocks; Profile module and API; account deletion worker with the Keycloak admin client; Listing account-closure commands; Search block replica and viewer filter; realm export, Compose and env checks; ADR-0011 (accepted with the approval). Code and security reviews run; the high and all medium findings fixed (docs/reviews/PHASE_11_REVIEW.md).
