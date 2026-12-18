@@ -2,7 +2,7 @@
 
 | ID | Issue | Severity | Status |
 |---|---|---|---|
-| K-01 | Checked 2026-12-16: Git, .NET 10, Docker (running) and Node 24 are present. **Flutter/Dart missing.** Android Studio is installed, but `ANDROID_HOME` is unset and `java` is not on PATH. gh, pnpm and psql are missing (optional). The assistant installed nothing | Medium (blocks mobile work) | Open. Owner to install Flutter stable and set `ANDROID_HOME` |
+| K-01 | Checked 2026-12-16: Git, .NET 10, Docker (running) and Node 24 are present. **Flutter/Dart missing.** Android Studio is installed, but `ANDROID_HOME` is unset and `java` is not on PATH. gh, pnpm and psql are missing (optional). The assistant installed nothing | Medium (blocks mobile work) | **Resolved 2026-12-18**: owner installed Flutter 3.50.3 stable (Dart 3.14.3) at `C:\src\flutter`, moved the Android SDK to `C:\Android\Sdk` (no spaces, for NDK tools), set `ANDROID_HOME`, `JAVA_HOME` (Android Studio JBR, OpenJDK 25) and `PUB_CACHE=C:\src\pub-cache`, accepted the licences, created emulator `Pixel_10a`, turned on Developer Mode. `flutter doctor`: Flutter and Android toolchain pass; the Visual Studio C++ warning concerns Windows desktop builds only (not a target). No Android build run yet |
 | K-02 | All work is committed on `feature/shweeain-foundation`. There is no `main` branch and no GitHub remote yet | Low | Open (D-04: creating `main` and the GitHub repository need owner authorisation) |
 | K-07 | Python is not installed on the Windows host (only the Microsoft Store alias exists) | Low | Open. Not needed by the current stack |
 | K-03 | iOS builds and signing need macOS and Xcode | Medium (Phase 22) | Open (D-18) |

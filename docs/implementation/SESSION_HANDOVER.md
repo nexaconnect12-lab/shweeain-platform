@@ -14,7 +14,9 @@
 
 **Approved:** the owner approved Phase 11 on 2026-12-18 (commit `10e3001`); ADR-0011 accepted with it.
 
-**Next session should:** start the next phase when the owner says so. Phases whose dependencies are met: 12 (Advertiser Onboarding, needs 11), 19 (Public Website and SEO). Phase 10 waits on Phase 04 (K-01).
+**Toolchain:** the owner installed Flutter 3.50.3 and moved the Android SDK to `C:\Android\Sdk`; `flutter doctor` passes for Android (K-01 resolved 2026-12-18).
+
+**Next session should:** start the next phase when the owner says so. Phases whose dependencies are met: 04 (Mobile Design System, now unblocked), 12 (Advertiser Onboarding), 19 (Public Website and SEO). Phase 10 waits on Phase 04.
 ## Session 2026-12-17/18 (12) — Phase 09 delivered locally (Claude Code, Windows)
 
 **Done:** Phase 09 (Search Ranking and Performance) with the owner's scope decisions (k6 in Docker, direct bench seeder, benchmark before `base_score`, all sync operations). Lag metric, DLQ monitor and redrive, relay parking and unpark, reconciliation and in-place rebuild, caches, station radius guard (K-41), benchmark tooling and a 100k report. Three reviews; all high and medium findings fixed (reconciliation redesigned around "rewind", rebuild in place, visibility never parked). The benchmark found a pre-existing concurrency bug in `SqlSearchReadModel` (reader disposed twice), now fixed with a regression test.

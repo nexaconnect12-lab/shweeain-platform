@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-12-18** · Current phase: **none in progress** (next by dependency: 12 Advertiser Onboarding or 19 Public Website and SEO; 10 waits on 04, which is blocked by K-01) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-18** · Current phase: **none in progress** (next by dependency: 04 Mobile Design System (K-01 resolved 2026-12-18), 12 Advertiser Onboarding or 19 Public Website and SEO; 10 waits on 04) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
 
 ## Phase 11 checklist
 
@@ -238,8 +238,8 @@ Run `scripts/check-dev-environment.ps1` on the Windows host (Windows 11 Pro 10.0
 | Docker / Compose | 29.6.2 / v5.3.1, engine running, WSL2 backend | Local infrastructure, Phase 02+ |
 | Node.js / npm | v24.19.0 / 11.17.0 | Web and admin apps |
 | pnpm | **Not found** | Optional |
-| Flutter / Dart | **Not found** | Mobile app |
-| Android Studio | Found. `ANDROID_HOME` not set; `java` not on PATH | Android builds |
+| Flutter / Dart | Found 2026-12-18: Flutter 3.50.3 stable, Dart 3.14.3 (K-01 resolved) | Mobile app |
+| Android Studio | Found. SDK at `C:\Android\Sdk` (API 37, build-tools 36), `ANDROID_HOME` and `JAVA_HOME` set, licences accepted, emulator `Pixel_10a` (2026-12-18) | Android builds |
 | GitHub CLI (gh) | **Not found** | Optional (PRs) |
 | PostgreSQL client (psql) | **Not found** | Optional; Docker provides it |
 | Xcode (iOS builds) | **Not possible on Windows.** A Mac is needed for iOS builds and signing | Phase 22 |
