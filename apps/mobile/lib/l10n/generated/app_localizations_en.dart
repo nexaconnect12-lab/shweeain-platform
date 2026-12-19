@@ -981,7 +981,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readyTitle => 'Ready to post';
 
   @override
-  String get readyMessage => 'Your advertiser profile is complete. Posting rooms comes in a later update.';
+  String get readyMessage => 'Your advertiser profile is complete. You can post rooms from the Post tab.';
 
   @override
   String get notReadyTitle => 'Before you post';
@@ -1000,4 +1000,511 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailAdvertiser => 'Posted by';
+
+  @override
+  String get wizardStepLocation => 'Where is it?';
+
+  @override
+  String get wizardStepProperty => 'The home';
+
+  @override
+  String get wizardStepRooms => 'Rooms';
+
+  @override
+  String get wizardStepOffer => 'Rent and costs';
+
+  @override
+  String get wizardStepMoveIn => 'Move-in and rules';
+
+  @override
+  String get wizardStepPhotos => 'Photos';
+
+  @override
+  String get wizardStepText => 'Title and description';
+
+  @override
+  String get wizardStepContact => 'Contact';
+
+  @override
+  String get wizardStepPreview => 'Check and publish';
+
+  @override
+  String wizardProgress(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get wizardBack => 'Back';
+
+  @override
+  String get wizardNext => 'Next';
+
+  @override
+  String get draftSaved => 'Saved';
+
+  @override
+  String get draftSaving => 'Saving';
+
+  @override
+  String get draftSaveFailed => 'Not saved yet';
+
+  @override
+  String get draftConflictShort => 'Changed elsewhere';
+
+  @override
+  String get draftConflict => 'This draft was changed on another device. Load the latest version to continue.';
+
+  @override
+  String get draftReload => 'Load latest';
+
+  @override
+  String get draftLimit => 'You have reached the most drafts you can keep. Finish or delete one first.';
+
+  @override
+  String get draftsTitle => 'Your drafts';
+
+  @override
+  String get draftUntitled => 'Untitled ad';
+
+  @override
+  String draftSavedAt(String date) {
+    return 'Saved $date';
+  }
+
+  @override
+  String get draftDeleteTitle => 'Delete this draft?';
+
+  @override
+  String get draftDeleteMessage => 'Its answers are deleted. Photos not used elsewhere are removed later.';
+
+  @override
+  String get draftDeleteButton => 'Delete draft';
+
+  @override
+  String get postNewAd => 'New ad';
+
+  @override
+  String get postSignInMessage => 'Sign in to post a room.';
+
+  @override
+  String get postAdvertiserTitle => 'Finish your advertiser profile';
+
+  @override
+  String get postAdvertiserMessage => 'Choose who you are and accept the declarations before posting.';
+
+  @override
+  String get postAdvertiserButton => 'Open advertiser profile';
+
+  @override
+  String get postEmptyTitle => 'No drafts yet';
+
+  @override
+  String get postEmptyMessage => 'Start a new ad. Your answers are saved as you go, so you can finish later.';
+
+  @override
+  String get postalCodeLabel => 'Postal code';
+
+  @override
+  String get postalCodeHint => 'We use it to find the address and nearby MRT stations. It is never shown on the ad.';
+
+  @override
+  String get postalLookUp => 'Find';
+
+  @override
+  String get postalNotFound => 'This postal code was not found. Check it and try again.';
+
+  @override
+  String get postalAddressPrivate => 'Only you see the address. The ad shows the area and nearest station.';
+
+  @override
+  String get nearbyStationsTitle => 'Nearby MRT stations';
+
+  @override
+  String get unitNumberLabel => 'Unit number (private)';
+
+  @override
+  String get unitNumberHint => 'Stored encrypted and never shown to anyone. Optional.';
+
+  @override
+  String get unitNumberInvalid => 'Write it like #05-123. It is saved once it has this form.';
+
+  @override
+  String get propertyTypeLabel => 'Type of home';
+
+  @override
+  String get flatTypeLabel => 'HDB flat type';
+
+  @override
+  String get ownerStayingLabel => 'Does the owner live there?';
+
+  @override
+  String get ownerStayingHdbHint => 'To rent out rooms in an HDB flat, the owner must live in the flat.';
+
+  @override
+  String get otherOccupantsLabel => 'Other people living there';
+
+  @override
+  String get otherOccupantsHint => 'Not counting the tenants of this ad. Leave empty if you prefer not to say.';
+
+  @override
+  String get roomsIntro => 'Add the rooms of the home that tenants should know about.';
+
+  @override
+  String roomNumber(int number) {
+    return 'Room $number';
+  }
+
+  @override
+  String get roomAdd => 'Add room';
+
+  @override
+  String get roomRemove => 'Remove room';
+
+  @override
+  String get roomTypeLabel => 'Room type';
+
+  @override
+  String get bathroomLabel => 'Bathroom';
+
+  @override
+  String get bedLabel => 'Bed';
+
+  @override
+  String get furnishingLabel => 'Furniture';
+
+  @override
+  String get roomMaxOccupancyLabel => 'Most people in this room';
+
+  @override
+  String get arrangementLabel => 'What are you renting out?';
+
+  @override
+  String get offerRoomsLabel => 'Which rooms?';
+
+  @override
+  String get rentLabel => 'Monthly rent';
+
+  @override
+  String get priceBasisLabel => 'The rent is';
+
+  @override
+  String get priceBasisHint => 'Say what the rent covers, so tenants can compare fairly.';
+
+  @override
+  String get depositLabel => 'Deposit';
+
+  @override
+  String get depositMonthsLabel => 'Deposit in months of rent';
+
+  @override
+  String get depositMonthsHint => 'For example 1 or 1.5.';
+
+  @override
+  String get agentFeeLabel => 'Agent fee';
+
+  @override
+  String get agentFeeAmountLabel => 'Agent fee amount';
+
+  @override
+  String get utilitiesLabel => 'Utilities';
+
+  @override
+  String get utilitiesAmountLabel => 'Utilities per month (about)';
+
+  @override
+  String get valueRequired => 'Required';
+
+  @override
+  String get availableFromLabel => 'Available from';
+
+  @override
+  String get availableFromPick => 'Choose a date';
+
+  @override
+  String get leaseLabel => 'Lease length in months';
+
+  @override
+  String get leaseHint => 'Leave empty if any length is fine.';
+
+  @override
+  String get leaseMinLabel => 'At least';
+
+  @override
+  String get leaseMaxLabel => 'At most';
+
+  @override
+  String get occupancyLabel => 'People in this offer';
+
+  @override
+  String get occupancyHint => 'How many may stay, and how many already stay.';
+
+  @override
+  String get occupancyMaxLabel => 'Most';
+
+  @override
+  String get occupancyCurrentLabel => 'Already living';
+
+  @override
+  String get cookingLabel => 'Cooking';
+
+  @override
+  String get smokingLabel => 'Smoking';
+
+  @override
+  String get visitorsLabel => 'Visitors';
+
+  @override
+  String get petsLabel => 'Pets';
+
+  @override
+  String get photosIntro => 'Add clear photos of the room and shared areas. The first photo is the cover.';
+
+  @override
+  String get photosPrivacy =>
+      'Photos are made smaller, and location and camera details are removed before they are stored.';
+
+  @override
+  String get photosAdd => 'Add photos';
+
+  @override
+  String photosCount(int count, int max) {
+    return '$count of $max photos';
+  }
+
+  @override
+  String photosFailed(int count) {
+    return '$count photos could not be added.';
+  }
+
+  @override
+  String get photoCover => 'Cover photo';
+
+  @override
+  String photoNumber(int number) {
+    return 'Photo $number';
+  }
+
+  @override
+  String get photoMakeCover => 'Make cover photo';
+
+  @override
+  String get photoRemove => 'Remove photo';
+
+  @override
+  String get photoLimit => 'You have uploaded the most photos allowed. Remove some you do not use.';
+
+  @override
+  String get photoTooLarge => 'This photo is too large.';
+
+  @override
+  String get photoTooSmall => 'This photo is too small. Use a sharper photo.';
+
+  @override
+  String get photoUnsupported => 'This file is not a photo the app can use. Use JPEG, PNG or WebP.';
+
+  @override
+  String get photoStorageUnavailable => 'Photos cannot be saved right now. Try again later.';
+
+  @override
+  String get textIntro =>
+      'Write a title in Myanmar, English or both. The app can write a first version from your answers.';
+
+  @override
+  String get textNoContactHint =>
+      'Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.';
+
+  @override
+  String get templateWrite => 'Write it for me';
+
+  @override
+  String get templateReplaceTitle => 'Replace your text?';
+
+  @override
+  String get templateReplaceMessage =>
+      'The titles and descriptions in both languages are written again from your answers.';
+
+  @override
+  String get templateReplaceButton => 'Replace';
+
+  @override
+  String get titleMyLabel => 'Title in Myanmar';
+
+  @override
+  String get titleEnLabel => 'Title in English';
+
+  @override
+  String get descriptionMyLabel => 'Description in Myanmar';
+
+  @override
+  String get descriptionEnLabel => 'Description in English';
+
+  @override
+  String templateTitle(String what, String home) {
+    return '$what in $home';
+  }
+
+  @override
+  String templateTitleNear(String what, String home, String station) {
+    return '$what in $home near $station';
+  }
+
+  @override
+  String templateTitleStation(String what, String station) {
+    return '$what near $station';
+  }
+
+  @override
+  String templateRoom(String value) {
+    return 'Room: $value';
+  }
+
+  @override
+  String templateBathroom(String value) {
+    return 'Bathroom: $value';
+  }
+
+  @override
+  String templateFurnishing(String value) {
+    return 'Furniture: $value';
+  }
+
+  @override
+  String templateRent(String value) {
+    return 'Rent: $value';
+  }
+
+  @override
+  String templateDeposit(String value) {
+    return 'Deposit: $value';
+  }
+
+  @override
+  String templateUtilities(String value) {
+    return 'Utilities: $value';
+  }
+
+  @override
+  String templateAvailable(String value) {
+    return 'Available from $value';
+  }
+
+  @override
+  String templateLease(String value) {
+    return 'Lease: $value';
+  }
+
+  @override
+  String templateCooking(String value) {
+    return 'Cooking: $value';
+  }
+
+  @override
+  String templateSmoking(String value) {
+    return 'Smoking: $value';
+  }
+
+  @override
+  String templateVisitors(String value) {
+    return 'Visitors: $value';
+  }
+
+  @override
+  String templatePets(String value) {
+    return 'Pets: $value';
+  }
+
+  @override
+  String get templateOwnerStaying => 'The owner lives in the home.';
+
+  @override
+  String templateStation(String value) {
+    return 'Near $value MRT station.';
+  }
+
+  @override
+  String get contactChannelsLabel => 'How can tenants contact you?';
+
+  @override
+  String get contactChannelsHint => 'Your numbers come from your advertiser profile; verified contacts earn a badge.';
+
+  @override
+  String get contactInAppChat => 'Chat in the app';
+
+  @override
+  String get previewProblemsTitle => 'Still needed before publishing';
+
+  @override
+  String get previewReady => 'Ready to publish. It goes live at once.';
+
+  @override
+  String get previewWillBeReviewed => 'A moderator checks this ad before it is shown.';
+
+  @override
+  String get previewDeclarationsTitle => 'Your declarations';
+
+  @override
+  String get previewDeclarationsAccepted =>
+      'By publishing, you confirm the declarations you accepted are true for this ad.';
+
+  @override
+  String problemFieldRequired(String step) {
+    return 'Answer the missing question in: $step';
+  }
+
+  @override
+  String get problemPhotoMissing => 'A photo is no longer available. Remove it and add it again.';
+
+  @override
+  String get problemAdvertiserNotReady => 'Finish your advertiser profile and accept the current declarations first.';
+
+  @override
+  String get problemHdbOwnerMustStay => 'Rooms in an HDB flat can be rented out only while the owner lives there.';
+
+  @override
+  String get publishBlocked => 'Something still stops publishing. Check the list and try again.';
+
+  @override
+  String get publishButton => 'Publish';
+
+  @override
+  String get publishForReview => 'Send for review';
+
+  @override
+  String get publishedLiveTitle => 'Your ad is live';
+
+  @override
+  String get publishedLiveMessage => 'Tenants can find it in search now.';
+
+  @override
+  String get publishedReviewTitle => 'Waiting for review';
+
+  @override
+  String get publishedReviewMessage => 'A moderator checks your ad before it is shown. Reasons:';
+
+  @override
+  String get publishedViewListing => 'View ad';
+
+  @override
+  String get publishedBackToAds => 'Back to my ads';
+
+  @override
+  String get reviewContactInText => 'The text has contact details.';
+
+  @override
+  String get reviewLinkInText => 'The text has a link.';
+
+  @override
+  String get reviewUnitInText => 'The text has a unit number.';
+
+  @override
+  String get reviewDuplicate => 'It looks like another ad.';
+
+  @override
+  String get reviewFirstListing => 'It is your first ad.';
+
+  @override
+  String get reviewAll => 'All new ads are checked at the moment.';
+
+  @override
+  String get tooManyRequests => 'Too many tries. Wait a moment and try again.';
 }

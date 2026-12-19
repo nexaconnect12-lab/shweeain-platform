@@ -17,6 +17,10 @@ abstract final class AppRoutes {
   static const advertiserAddContact = '$advertiser/contacts/new';
   static String advertiserVerifyContact(String id) => '$advertiser/contacts/$id/verify';
 
+  /// The ad wizard (Phase 13), inside the Post tab.
+  static String draft(String id) => '$post/drafts/$id';
+  static const published = '$post/published';
+
   /// Full-screen pickers above the tabs.
   static const stationPicker = '/stations';
   static const searchFilters = '/filters';

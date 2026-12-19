@@ -277,6 +277,7 @@ public sealed class IndexedListing
     public bool ContactVerified { get; set; }
     public bool IdentityVerified { get; set; }
     public short PhotoCount { get; set; }
+    public Guid? CoverPhotoId { get; set; }
     public double CompletenessScore { get; set; }
     public DateTimeOffset PublishedAt { get; set; }
     public DateTimeOffset ListedAt { get; set; }

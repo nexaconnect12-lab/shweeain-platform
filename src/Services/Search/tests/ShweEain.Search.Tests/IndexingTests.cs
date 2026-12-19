@@ -82,6 +82,20 @@ public sealed class IndexingTests
     }
 
     [Fact]
+    public void Photos_from_the_snapshot_give_the_count_the_cover_and_completeness()
+    {
+        // Phase 13: the listing's ordered photo list travels in its snapshot; the first photo is the cover.
+        Guid[] photos = [Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7()];
+        var without = ListingIndexProjection.Build(Snapshot());
+        var with = ListingIndexProjection.Build(Snapshot() with { PhotoIds = photos });
+        Assert.Null(without.CoverPhotoId);
+        Assert.Equal(3, with.PhotoCount);
+        Assert.Equal(photos[0], with.CoverPhotoId);
+        Assert.True(with.CompletenessScore > without.CompletenessScore);
+        Assert.Null(ListingIndexProjection.Build(Snapshot() with { PhotoIds = [] }).CoverPhotoId);
+    }
+
+    [Fact]
     public void Listed_time_follows_a_repost()
     {
         Assert.Equal(Published, ListingIndexProjection.Build(Snapshot()).ListedAt);

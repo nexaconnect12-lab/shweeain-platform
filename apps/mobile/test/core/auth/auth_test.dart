@@ -222,6 +222,26 @@ void main() {
       expect(seen, ['Bearer token-a', null]);
     });
 
+    test('signed-in calls never follow redirects or leave the API path (Phase 13)', () async {
+      final follows = <bool>[];
+      final api = ApiClient(
+        MockClient((r) async {
+          follows.add(r.followRedirects);
+          return http.Response('{}', 200);
+        }),
+        config: ApiConfig(apiBaseUrl: Uri.parse('https://api.test/api/')),
+        tokens: ({bool forceRefresh = false}) async => 'token-a',
+      );
+
+      await api.getJson('/profile/v1/me', authenticated: true);
+      expect(follows, [false]);
+      await expectLater(
+        api.getJson('../apix/profile/v1/me', authenticated: true),
+        throwsA(isA<ApiException>().having((e) => e.failure, 'failure', ApiFailure.notConfigured)),
+      );
+      expect(follows, hasLength(1));
+    });
+
     test('a 401 refreshes once and retries; a second 401 is reported', () async {
       var calls = 0;
       final api = ApiClient(

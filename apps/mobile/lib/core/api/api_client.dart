@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show IOException;
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -118,10 +119,36 @@ class ApiClient {
   Future<Map<String, Object?>> delete(String path, {bool authenticated = false}) =>
       _call('DELETE', path, authenticated: authenticated);
 
+  /// Sends [bytes] as the request body with [contentType] (photo uploads, Phase 13) and reads a JSON answer.
+  Future<Map<String, Object?>> postBytes(
+    String path,
+    Uint8List bytes,
+    String contentType, {
+    bool authenticated = false,
+  }) => _call('POST', path, raw: (bytes, contentType), authenticated: authenticated);
+
+  /// Reads a binary response (a photo the user may see only signed in). At most [maxResponseBytes].
+  Future<Uint8List> getBytes(String path, {bool authenticated = false}) async {
+    final uri = _uri(path, null);
+    http.Request build(String? token) {
+      final request = http.Request('GET', uri)..headers['Accept'] = 'image/jpeg';
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+        // A redirect could carry the token to another address: signed-in calls never follow one.
+        request.followRedirects = false;
+      }
+
+      return request;
+    }
+
+    return _authorised(uri, authenticated, (token) => _sendBytes(() => build(token)));
+  }
+
   Future<Map<String, Object?>> _call(
     String method,
     String path, {
     Object? body,
+    (Uint8List, String)? raw,
     Map<String, String>? query,
     String? language,
     required bool authenticated,
@@ -131,9 +158,14 @@ class ApiClient {
       final request = http.Request(method, uri)..headers.addAll(_headers(language));
       if (token != null) {
         request.headers['Authorization'] = 'Bearer $token';
+        // A redirect could carry the token to another address: signed-in calls never follow one.
+        request.followRedirects = false;
       }
 
-      if (body != null) {
+      if (raw != null) {
+        request.headers['Content-Type'] = raw.$2;
+        request.bodyBytes = raw.$1;
+      } else if (body != null) {
         request.headers['Content-Type'] = 'application/json; charset=utf-8';
         request.bodyBytes = utf8.encode(jsonEncode(body));
       }
@@ -141,8 +173,13 @@ class ApiClient {
       return request;
     }
 
+    return _authorised(uri, authenticated, (token) => _send(() => build(token)));
+  }
+
+  /// Runs [send] without a token, or with the access token and one refresh after a 401.
+  Future<T> _authorised<T>(Uri uri, bool authenticated, Future<T> Function(String? token) send) async {
     if (!authenticated) {
-      return _send(() => build(null));
+      return send(null);
     }
 
     if (!_sameOrigin(uri)) {
@@ -161,7 +198,7 @@ class ApiClient {
     }
 
     try {
-      return await _send(() => build(token));
+      return await send(token);
     } on ApiException catch (e) {
       if (e.failure != ApiFailure.unauthorized) {
         rethrow;
@@ -173,7 +210,7 @@ class ApiClient {
         rethrow;
       }
 
-      return _send(() => build(fresh));
+      return send(fresh);
     }
   }
 
@@ -195,7 +232,7 @@ class ApiClient {
     return uri.scheme == base.scheme &&
         uri.host == base.host &&
         uri.port == base.port &&
-        uri.path.startsWith(base.path);
+        (uri.path == base.path || uri.path.startsWith(base.path.endsWith('/') ? base.path : '${base.path}/'));
   }
 
   Uri _uri(String path, Map<String, String>? query) {
@@ -212,6 +249,33 @@ class ApiClient {
     'Accept': 'application/json',
     if (language != null) 'Accept-Language': language == 'my' ? 'my, en;q=0.5' : 'en, my;q=0.5',
   };
+
+  Future<Uint8List> _sendBytes(http.Request Function() build) async {
+    final (status, bytes) = await _exchangeSafely(build);
+    if (status >= 200 && status < 300) {
+      return Uint8List.fromList(bytes);
+    }
+
+    final json = _decode(bytes);
+    final code = json?['code'] is String ? json!['code']! as String : null;
+    throw ApiException(_failureFor(status, code), status: status, code: code);
+  }
+
+  Future<(int, List<int>)> _exchangeSafely(http.Request Function() build) async {
+    try {
+      return await _exchange(build()).timeout(timeout);
+    } on ApiException {
+      rethrow;
+    } on TimeoutException {
+      throw const ApiException(ApiFailure.timeout);
+    } on http.ClientException {
+      throw const ApiException(ApiFailure.offline);
+    } on IOException {
+      throw const ApiException(ApiFailure.offline);
+    } on Exception {
+      throw const ApiException(ApiFailure.server);
+    }
+  }
 
   Future<Map<String, Object?>> _send(http.Request Function() build) async {
     final (int, List<int>) result;
@@ -278,7 +342,7 @@ class ApiClient {
   }
 
   static ApiFailure _failureFor(int status, String? code) => switch (status) {
-    400 || 413 || 415 => ApiFailure.invalid,
+    400 || 413 || 415 || 422 => ApiFailure.invalid,
     401 => ApiFailure.unauthorized,
     403 => ApiFailure.forbidden,
     404 => ApiFailure.notFound,

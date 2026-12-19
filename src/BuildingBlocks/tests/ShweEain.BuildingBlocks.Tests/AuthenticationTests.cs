@@ -108,7 +108,7 @@ public sealed class AuthenticationTests : IAsyncLifetime
     [Fact]
     public void Administrative_roles_grant_nothing_yet_and_policies_exist_for_every_permission()
     {
-        Assert.Equal(["user"], Permissions.ByRole.Keys);
+        Assert.Equal(["user", "moderator"], Permissions.ByRole.Keys);
         Assert.Contains(Permissions.ProfileManage, Permissions.All);
         Assert.Equal("permission:profile.manage", Permissions.Policy(Permissions.ProfileManage));
     }

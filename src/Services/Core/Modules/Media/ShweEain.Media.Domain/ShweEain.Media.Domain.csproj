@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Media domain (BOUNDED_CONTEXTS.md: Media, supporting): uploaded photos and their processed variants. Original
+       files are never kept: only re-encoded variants without metadata. No framework or persistence dependencies. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Media.Infrastructure" />
+    <InternalsVisibleTo Include="ShweEain.Media.Tests" />
+  </ItemGroup>
+</Project>

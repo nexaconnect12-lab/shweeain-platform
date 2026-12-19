@@ -73,14 +73,14 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Service | Endpoints (abridged) | Phase |
 |---|---|---|
 | Search | `GET /search/v1/listings`, `GET …/listings/count`, `GET …/transit/stations`, `GET …/transit/lines`, `GET …/areas/autocomplete` | 07–09 |
-| Listings | `POST /listings/v1/drafts`, `PATCH …/drafts/{id}`, `POST …/drafts/{id}/publish`, `GET …/listings/{id}` (public detail), `GET …/me/listings`, `POST …/listings/{id}/{repost|pause|resume|mark-rented|confirm-availability}` | 06 (`GET …/listings/{id}` only, built), 13–14 |
+| Listings | `GET/POST /listings/v1/drafts`, `GET/PUT/DELETE …/drafts/{id}`, `POST …/drafts/{id}/check`, `POST …/drafts/{id}/publish` (built, §10), `GET …/listings/{id}` (public detail), `GET …/me/listings`, `POST …/listings/{id}/{repost|pause|resume|mark-rented|confirm-availability}` | 06 (`GET …/listings/{id}` only, built), 13–14 |
 | Location | `GET /location/v1/postal-codes/{code}`, `GET …/countries/{code}` | 05 |
-| Media | `POST /media/v1/uploads` (pre-signed URL), `POST …/uploads/{id}/complete` | 13 |
+| Media | `POST /media/v1/photos` (image body through the API, ADR-0013; replaces the planned pre-signed uploads), `GET …/photos/{id}/{variant}`, `DELETE …/photos/{id}` (built, §10) | 13 |
 | Profile | `GET/PATCH /profile/v1/me`, `…/me/blocks`, `…/me/deletion`, `…/me/sessions/revoke` (built, Phase 11, §9); `POST …/me/advertiser`, `POST …/me/contact-channels/{id}/verify` | 11–12 |
 | Alerts | `GET/POST/DELETE /alerts/v1/saved-searches` | 16 |
 | Wanted | `/wanted/v1/requests`, `/wanted/v1/roommates` | 15 |
 | Messaging | `/messaging/v1/conversations`, SignalR hub `/messaging/hub` | 17 |
-| Moderation | `POST /moderation/v1/reports`; admin endpoints under `/admin/v1/...` (admin client only) | 20 |
+| Moderation | `GET /moderation/v1/listings`, `POST …/listings/{id}/approve\|reject` (minimal, built, Phase 13, §10); `POST /moderation/v1/reports`; admin endpoints under `/admin/v1/...` (admin client only) | 20 |
 
 ## 7. Public listing detail and privacy
 
@@ -162,3 +162,68 @@ Same rules as §9 (token subject only, `profile.manage`, strict 16 KB bodies wit
 Settings (section `Advertiser`): `CodeLifetimeMinutes` 10, `ResendCooldownSeconds` 60, `MaxSendsPerDay` 5, `MaxCodeAttempts` 5, `MaxSendsPerUserPerDay` 10, `VerifiableCallingCodes` ["65","95"], `MaxContacts` 5, `DefaultCallingCode` "65", `DevelopmentCodeLog` false (only honoured in Development, where the code is written to the log). Rate limit `profile-code` (`ProfileRateLimits:CodeRequestsPerHour`, 30) covers both code routes; the others share `WritesPerMinute`.
 
 The public listing detail (`GET /listings/v1/listings/{id}`) adds `advertiser { type, ceaNumber, ceaNumberStatus, contactVerified }`, or null when the advertiser has no profile. It never includes the advertiser's ID or any contact value.
+
+## 10. Ad wizard, photos and moderation as built (Phase 13)
+
+Signed-in callers only, unless marked public. The token subject is the advertiser. Drafts and photo writes need `listing.manage` (realm role `user`); moderation needs `listing.moderate` (realm role `moderator`).
+
+**Drafts** (`/listings/v1/drafts`). A draft is a JSON document of partial answers (`DraftDocument`): `countryCode`, `postalCode`, `unitNumber`, `property`, `rooms[]`, `offer`, `text`, `contactChannels[]`, `photoIds[]`, `step`.
+- Enum values are snake_case strings; numbers must be JSON numbers.
+- Unknown members, wrong types and unknown values give 400 with `errors` keyed by path, for example `data.offer.priceBasis`.
+- An unanswered question is absent, never zero or false.
+- `unitNumber` is normalised to `#05-123`, encrypted (ASP.NET Data Protection) into its own column, and returned only to the owner. It is never in the stored document.
+- Bodies are limited to 32 KB plus an envelope.
+- Responses are `Cache-Control: no-store`.
+- `photoIds` is kept as sent, but only the caller's own photos count as used by the draft.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /listings/v1/drafts` | 200 `{ items: [{ id, version, titleMy, titleEn, step, coverPhotoId, updatedAt }] }`, newest first | |
+| `POST /listings/v1/drafts` | `{ data }` → 201 `DraftResponse { id, version: 1, data, createdAt, updatedAt }` | 403 `listing.advertiser_required` (no advertiser profile); 409 `listing.draft_limit` (`Listing:MaxDrafts`) |
+| `GET /…/drafts/{id}` | 200 `DraftResponse` | 404 `listing.draft_not_found`, also for another user's draft |
+| `PUT /…/drafts/{id}` | `{ version, data }` replaces the whole document and returns 200 with `version + 1` (autosave) | 409 `listing.draft_version_conflict`; 400 validation |
+| `DELETE /…/drafts/{id}` | 204 | 404 |
+| `POST /…/drafts/{id}/check` | 200 `{ canPublish, willBeReviewed, problems: [{ code, message, field }], reviewReasons: [] }`. `field` is a path in the document, such as `offer.priceAmount` | 404 |
+| `POST /…/drafts/{id}/publish` | `{ version }` → 201 `{ listingId, state: active \| pending_review, reviewReasons }`. Creates the property and listing in one transaction and deletes the draft | 422 `listing.publish_blocked` with `problems`; 409 `listing.draft_version_conflict`, `listing.offer_already_live` |
+
+Problem codes include:
+- `listing.field_required` (with `field`)
+- `listing.photo_not_found` (a photo that is not the caller's)
+- `listing.postal_code_not_found`
+- the domain's own codes (for example `listing.hdb_owner_must_stay`, `listing.declarations_required`)
+
+**Review decision** (`Listing:ReviewMode`): `Flagged` (default), `All` or `None`.
+- With `Flagged`, a listing goes live unless a risk reason fires:
+  - `contact_details_in_text` (8 or more digits, after removing dates and money amounts; e-mail addresses; messaging handles; Myanmar digits are read too)
+  - `link_in_text`
+  - `unit_number_in_text`
+  - `possible_duplicate` (a photo with the same content hash uploaded by another account, or another advertiser's live listing with the same postal code, arrangement and rent)
+  - `first_listing` (`Listing:ReviewFirstListing`)
+- `All` adds `review_all`.
+- Compliance notes (for example `occupancy_rule_missing`) are listed in `reviewReasons` but never hold a listing on their own.
+
+**Photos** (`/media/v1/photos`, ADR-0013):
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `POST /media/v1/photos` | The raw image body with `Content-Type` `image/jpeg`, `image/png` or `image/webp`, at most `Media:MaxUploadBytes`. Returns 201 `{ id, width, height, urls { thumb, medium, large } }` (relative URLs). Stored as three JPEG variants (1600, 800 and 320 px) without any metadata. Needs an advertiser profile | 403 `listing.advertiser_required`; 415 `media.unsupported_type`; 413 `media.too_large` (also from `Content-Length`, before reading); 422 `media.unsupported_image`, `media.image_too_small` (`MinShortEdge`), `media.image_too_large` (`MaxPixels`, or `MaxDecodedPixels` for formats decoded at full size, such as PNG); 409 `media.photo_limit` (`MaxPhotosPerUser`); 503 `media.busy` (no processing slot within `ProcessingWaitSeconds`), `media.storage_unavailable` |
+| `GET /media/v1/photos/{id}/{thumb\|medium\|large}` (public or owner) | 200 `image/jpeg`. Anyone may read it while an active, unexpired listing shows the photo (`Cache-Control: public, max-age=PublicCacheSeconds`); otherwise only the owner, or a caller with `listing.moderate` while a listing waiting for review shows it (`private, no-store`, `Vary: Authorization`). Always sent with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox` | 404 `media.not_found` for everyone else and for unknown variants |
+| `DELETE /media/v1/photos/{id}` | 204 | 404; 409 `media.in_use` (a listing or draft uses it) |
+
+The public listing detail adds `photos: [{ id, urls { thumb, medium, large } }]` in display order; the first photo is the cover. Search results add `coverPhotoId`; `photoCount` now counts the listing's photos.
+
+**Moderation** (`/moderation/v1/listings`, minimal until Phase 20):
+- `GET /` → `{ items: [{ listingId, title, reviewReasons, submittedAt }] }`, oldest first, at most 100.
+- `GET /{id}` → `{ state, reviewReasons, listing }`.
+- `POST /{id}/approve` and `POST /{id}/reject` → 204.
+- 409 `listing.invalid_state` when the listing is not waiting for review. 403 `listing.own_listing` when the moderator is the listing's advertiser. Approving re-checks the advertiser's current standing.
+- Each decision is logged with the moderator's ID (event 1301).
+
+**Rate limits** per user (`ListingRateLimits`):
+- `DraftWritesPerMinute` (60): draft writes and photo deletes.
+- `PublishesPerHour` (20): publishing.
+- `UploadsPerHour` (120): photo uploads.
+
+**Lifecycle workers** (Core.Api):
+- Every `Listing:MaintenanceIntervalMinutes`: expire due listings, and delete drafts not saved for `DraftRetentionDays`.
+- Every `Media:CleanupIntervalMinutes`: delete photos unused for `UnusedRetentionHours`.

@@ -528,13 +528,346 @@
   "codeLimit": "Too many codes today. Try again tomorrow.",
   "codeUnavailable": "Codes cannot be sent at the moment. Try again later.",
   "codeCountryUnsupported": "Codes cannot be sent to numbers in this country yet.",
-  "@codeCountryUnsupported": { "description": "A code was requested for a phone number whose country code is not in the supported list." },
+  "@codeCountryUnsupported": {
+    "description": "A code was requested for a phone number whose country code is not in the supported list."
+  },
   "readyTitle": "Ready to post",
-  "readyMessage": "Your advertiser profile is complete. Posting rooms comes in a later update.",
+  "readyMessage": "Your advertiser profile is complete. You can post rooms from the Post tab.",
   "notReadyTitle": "Before you post",
   "notReadyDeclarations": "Accept the declarations.",
   "contactVerifiedHint": "Your ads show this badge because your e-mail address or a contact is verified.",
   "contactUnverifiedHint": "Verify a contact to show the contact verified badge on your ads.",
   "actionFailed": "That did not work. Try again.",
-  "detailAdvertiser": "Posted by"
+  "detailAdvertiser": "Posted by",
+  "wizardStepLocation": "Where is it?",
+  "wizardStepProperty": "The home",
+  "wizardStepRooms": "Rooms",
+  "wizardStepOffer": "Rent and costs",
+  "wizardStepMoveIn": "Move-in and rules",
+  "wizardStepPhotos": "Photos",
+  "wizardStepText": "Title and description",
+  "wizardStepContact": "Contact",
+  "wizardStepPreview": "Check and publish",
+  "wizardProgress": "Step {current} of {total}",
+  "@wizardProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "wizardBack": "Back",
+  "wizardNext": "Next",
+  "draftSaved": "Saved",
+  "draftSaving": "Saving",
+  "draftSaveFailed": "Not saved yet",
+  "draftConflictShort": "Changed elsewhere",
+  "draftConflict": "This draft was changed on another device. Load the latest version to continue.",
+  "draftReload": "Load latest",
+  "draftLimit": "You have reached the most drafts you can keep. Finish or delete one first.",
+  "draftsTitle": "Your drafts",
+  "draftUntitled": "Untitled ad",
+  "draftSavedAt": "Saved {date}",
+  "@draftSavedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "draftDeleteTitle": "Delete this draft?",
+  "draftDeleteMessage": "Its answers are deleted. Photos not used elsewhere are removed later.",
+  "draftDeleteButton": "Delete draft",
+  "postNewAd": "New ad",
+  "postSignInMessage": "Sign in to post a room.",
+  "postAdvertiserTitle": "Finish your advertiser profile",
+  "postAdvertiserMessage": "Choose who you are and accept the declarations before posting.",
+  "postAdvertiserButton": "Open advertiser profile",
+  "postEmptyTitle": "No drafts yet",
+  "postEmptyMessage": "Start a new ad. Your answers are saved as you go, so you can finish later.",
+  "postalCodeLabel": "Postal code",
+  "postalCodeHint": "We use it to find the address and nearby MRT stations. It is never shown on the ad.",
+  "postalLookUp": "Find",
+  "postalNotFound": "This postal code was not found. Check it and try again.",
+  "postalAddressPrivate": "Only you see the address. The ad shows the area and nearest station.",
+  "nearbyStationsTitle": "Nearby MRT stations",
+  "unitNumberLabel": "Unit number (private)",
+  "unitNumberHint": "Stored encrypted and never shown to anyone. Optional.",
+  "unitNumberInvalid": "Write it like #05-123. It is saved once it has this form.",
+  "propertyTypeLabel": "Type of home",
+  "flatTypeLabel": "HDB flat type",
+  "ownerStayingLabel": "Does the owner live there?",
+  "ownerStayingHdbHint": "To rent out rooms in an HDB flat, the owner must live in the flat.",
+  "otherOccupantsLabel": "Other people living there",
+  "otherOccupantsHint": "Not counting the tenants of this ad. Leave empty if you prefer not to say.",
+  "roomsIntro": "Add the rooms of the home that tenants should know about.",
+  "roomNumber": "Room {number}",
+  "@roomNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "roomAdd": "Add room",
+  "roomRemove": "Remove room",
+  "roomTypeLabel": "Room type",
+  "bathroomLabel": "Bathroom",
+  "bedLabel": "Bed",
+  "furnishingLabel": "Furniture",
+  "roomMaxOccupancyLabel": "Most people in this room",
+  "arrangementLabel": "What are you renting out?",
+  "offerRoomsLabel": "Which rooms?",
+  "rentLabel": "Monthly rent",
+  "priceBasisLabel": "The rent is",
+  "priceBasisHint": "Say what the rent covers, so tenants can compare fairly.",
+  "depositLabel": "Deposit",
+  "depositMonthsLabel": "Deposit in months of rent",
+  "depositMonthsHint": "For example 1 or 1.5.",
+  "agentFeeLabel": "Agent fee",
+  "agentFeeAmountLabel": "Agent fee amount",
+  "utilitiesLabel": "Utilities",
+  "utilitiesAmountLabel": "Utilities per month (about)",
+  "valueRequired": "Required",
+  "availableFromLabel": "Available from",
+  "availableFromPick": "Choose a date",
+  "leaseLabel": "Lease length in months",
+  "leaseHint": "Leave empty if any length is fine.",
+  "leaseMinLabel": "At least",
+  "leaseMaxLabel": "At most",
+  "occupancyLabel": "People in this offer",
+  "occupancyHint": "How many may stay, and how many already stay.",
+  "occupancyMaxLabel": "Most",
+  "occupancyCurrentLabel": "Already living",
+  "cookingLabel": "Cooking",
+  "smokingLabel": "Smoking",
+  "visitorsLabel": "Visitors",
+  "petsLabel": "Pets",
+  "photosIntro": "Add clear photos of the room and shared areas. The first photo is the cover.",
+  "photosPrivacy": "Photos are made smaller, and location and camera details are removed before they are stored.",
+  "photosAdd": "Add photos",
+  "photosCount": "{count} of {max} photos",
+  "@photosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "photosFailed": "{count} photos could not be added.",
+  "@photosFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoCover": "Cover photo",
+  "photoNumber": "Photo {number}",
+  "@photoNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "photoMakeCover": "Make cover photo",
+  "photoRemove": "Remove photo",
+  "photoLimit": "You have uploaded the most photos allowed. Remove some you do not use.",
+  "photoTooLarge": "This photo is too large.",
+  "photoTooSmall": "This photo is too small. Use a sharper photo.",
+  "photoUnsupported": "This file is not a photo the app can use. Use JPEG, PNG or WebP.",
+  "photoStorageUnavailable": "Photos cannot be saved right now. Try again later.",
+  "textIntro": "Write a title in Myanmar, English or both. The app can write a first version from your answers.",
+  "textNoContactHint": "Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.",
+  "templateWrite": "Write it for me",
+  "templateReplaceTitle": "Replace your text?",
+  "templateReplaceMessage": "The titles and descriptions in both languages are written again from your answers.",
+  "templateReplaceButton": "Replace",
+  "titleMyLabel": "Title in Myanmar",
+  "titleEnLabel": "Title in English",
+  "descriptionMyLabel": "Description in Myanmar",
+  "descriptionEnLabel": "Description in English",
+  "templateTitle": "{what} in {home}",
+  "@templateTitle": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "home": {
+        "type": "String"
+      }
+    }
+  },
+  "templateTitleNear": "{what} in {home} near {station}",
+  "@templateTitleNear": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "home": {
+        "type": "String"
+      },
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "templateTitleStation": "{what} near {station}",
+  "@templateTitleStation": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "templateRoom": "Room: {value}",
+  "@templateRoom": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateBathroom": "Bathroom: {value}",
+  "@templateBathroom": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateFurnishing": "Furniture: {value}",
+  "@templateFurnishing": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateRent": "Rent: {value}",
+  "@templateRent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateDeposit": "Deposit: {value}",
+  "@templateDeposit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateUtilities": "Utilities: {value}",
+  "@templateUtilities": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateAvailable": "Available from {value}",
+  "@templateAvailable": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateLease": "Lease: {value}",
+  "@templateLease": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateCooking": "Cooking: {value}",
+  "@templateCooking": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateSmoking": "Smoking: {value}",
+  "@templateSmoking": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateVisitors": "Visitors: {value}",
+  "@templateVisitors": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templatePets": "Pets: {value}",
+  "@templatePets": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateOwnerStaying": "The owner lives in the home.",
+  "templateStation": "Near {value} MRT station.",
+  "@templateStation": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "contactChannelsLabel": "How can tenants contact you?",
+  "contactChannelsHint": "Your numbers come from your advertiser profile; verified contacts earn a badge.",
+  "contactInAppChat": "Chat in the app",
+  "previewProblemsTitle": "Still needed before publishing",
+  "previewReady": "Ready to publish. It goes live at once.",
+  "previewWillBeReviewed": "A moderator checks this ad before it is shown.",
+  "previewDeclarationsTitle": "Your declarations",
+  "previewDeclarationsAccepted": "By publishing, you confirm the declarations you accepted are true for this ad.",
+  "problemFieldRequired": "Answer the missing question in: {step}",
+  "@problemFieldRequired": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "problemPhotoMissing": "A photo is no longer available. Remove it and add it again.",
+  "problemAdvertiserNotReady": "Finish your advertiser profile and accept the current declarations first.",
+  "problemHdbOwnerMustStay": "Rooms in an HDB flat can be rented out only while the owner lives there.",
+  "publishBlocked": "Something still stops publishing. Check the list and try again.",
+  "publishButton": "Publish",
+  "publishForReview": "Send for review",
+  "publishedLiveTitle": "Your ad is live",
+  "publishedLiveMessage": "Tenants can find it in search now.",
+  "publishedReviewTitle": "Waiting for review",
+  "publishedReviewMessage": "A moderator checks your ad before it is shown. Reasons:",
+  "publishedViewListing": "View ad",
+  "publishedBackToAds": "Back to my ads",
+  "reviewContactInText": "The text has contact details.",
+  "reviewLinkInText": "The text has a link.",
+  "reviewUnitInText": "The text has a unit number.",
+  "reviewDuplicate": "It looks like another ad.",
+  "reviewFirstListing": "It is your first ad.",
+  "reviewAll": "All new ads are checked at the moment.",
+  "tooManyRequests": "Too many tries. Wait a moment and try again."
 }

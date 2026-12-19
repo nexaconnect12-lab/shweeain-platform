@@ -20,7 +20,118 @@ public sealed class ListingOptions
     [Range(1, 10_000)]
     public int ExpiryBatchSize { get; set; } = 500;
 
+    /// <summary>
+    /// What happens on publish (Phase 13): <see cref="ListingReviewMode.Flagged"/> publishes at once unless an automatic
+    /// check flags the listing; <see cref="ListingReviewMode.All"/> holds every new listing; <see cref="ListingReviewMode.None"/>
+    /// never holds (flags are still recorded).
+    /// </summary>
+    public ListingReviewMode ReviewMode { get; set; } = ListingReviewMode.Flagged;
+
+    /// <summary>Hold the advertiser's first listing for review in flagged mode.</summary>
+    public bool ReviewFirstListing { get; set; } = true;
+
+    /// <summary>Unpublished wizard drafts one advertiser may keep.</summary>
+    [Range(1, 100)]
+    public int MaxDrafts { get; set; } = 10;
+
+    /// <summary>Drafts not saved for this many days are deleted by the maintenance job.</summary>
+    [Range(1, 365)]
+    public int DraftRetentionDays { get; set; } = 60;
+
+    /// <summary>Photos per listing (at most <see cref="Domain.Listing.MaxPhotos"/>).</summary>
+    [Range(1, Domain.Listing.MaxPhotos)]
+    public int MaxPhotos { get; set; } = 12;
+
+    /// <summary>Runs listing expiry and draft clean-up in this process.</summary>
+    public bool MaintenanceEnabled { get; set; } = true;
+
+    /// <summary>Minutes between maintenance runs.</summary>
+    [Range(1, 1440)]
+    public int MaintenanceIntervalMinutes { get; set; } = 15;
+
     public ListingLifecycleSettings ToSettings() => new(TimeSpan.FromDays(ValidityDays), TimeSpan.FromHours(RepostCooldownHours));
+}
+
+public enum ListingReviewMode
+{
+    Flagged = 0,
+    All = 1,
+    None = 2,
+}
+
+/// <summary>A photo of the Media context as the Listing module needs it: its ID and the hash of the uploaded file.</summary>
+public sealed record ListingPhotoInfo(Guid Id, string ContentHash);
+
+/// <summary>
+/// Port to the Media module, implemented in Core.Api (ADR-0011 pattern). Without that host no photo is known, so
+/// drafts with photos cannot be published.
+/// </summary>
+public interface IListingMediaDirectory
+{
+    /// <summary>The photos among <paramref name="photoIds"/> that the user uploaded and that are ready; others are left out.</summary>
+    Task<IReadOnlyList<ListingPhotoInfo>> FindOwnPhotosAsync(Guid ownerId, IReadOnlyCollection<Guid> photoIds, CancellationToken cancellationToken);
+
+    /// <summary>Whether another user uploaded a file with one of these content hashes (duplicate check, FR-LST-11).</summary>
+    Task<bool> UploadedByOthersAsync(Guid ownerId, IReadOnlyCollection<string> contentHashes, CancellationToken cancellationToken);
+}
+
+public sealed class NoListingMediaDirectory : IListingMediaDirectory
+{
+    public Task<IReadOnlyList<ListingPhotoInfo>> FindOwnPhotosAsync(Guid ownerId, IReadOnlyCollection<Guid> photoIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ListingPhotoInfo>>([]);
+
+    public Task<bool> UploadedByOthersAsync(Guid ownerId, IReadOnlyCollection<string> contentHashes, CancellationToken cancellationToken) => Task.FromResult(false);
+}
+
+/// <summary>Encrypts unit numbers at rest (INV-10). The implementation owns the keys.</summary>
+public interface IUnitNumberProtector
+{
+    byte[] Protect(string unitNumber);
+
+    /// <summary>Null when the value cannot be decrypted (for example after a key was lost).</summary>
+    string? Unprotect(byte[] protectedValue);
+}
+
+/// <summary>
+/// A wizard draft (FR-LST-02): the advertiser's answers so far, saved as a JSON document. Not an aggregate: nothing is
+/// checked for completeness until it is published, which creates the property and listing in one transaction.
+/// </summary>
+public sealed class ListingDraft
+{
+    private ListingDraft()
+    {
+        Data = "{}";
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid AdvertiserId { get; private set; }
+
+    public int Version { get; private set; }
+
+    /// <summary>The draft document without the unit number (<see cref="DraftDocument"/>).</summary>
+    public string Data { get; private set; }
+
+    public byte[]? UnitNumberProtected { get; private set; }
+
+    /// <summary>Photo IDs of the document, kept as a column so photo clean-up can see that a draft uses them.</summary>
+    public Guid[] PhotoIds { get; private set; } = [];
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset UpdatedAt { get; private set; }
+
+    public static ListingDraft Create(Guid id, Guid advertiserId, DateTimeOffset now) =>
+        new() { Id = id, AdvertiserId = advertiserId, Version = 0, CreatedAt = now, UpdatedAt = now };
+
+    public void Save(string data, byte[]? unitNumber, IReadOnlyList<Guid> photoIds, DateTimeOffset now)
+    {
+        Data = data;
+        UnitNumberProtected = unitNumber;
+        PhotoIds = [.. photoIds];
+        Version++;
+        UpdatedAt = now;
+    }
 }
 
 /// <summary>Country facts the Listing module needs, from the Location module API.</summary>
@@ -114,6 +225,46 @@ public interface IListingRepository
 
     /// <summary>Every listing of one advertiser with its state (account closure, FR-ACC-05).</summary>
     Task<IReadOnlyList<(Guid ListingId, ListingState State)>> ListByAdvertiserAsync(Guid advertiserId, CancellationToken cancellationToken);
+
+    Task<ListingDraft?> FindDraftAsync(Guid draftId, CancellationToken cancellationToken);
+
+    /// <summary>The advertiser's drafts, most recently saved first.</summary>
+    Task<IReadOnlyList<ListingDraft>> ListDraftsAsync(Guid advertiserId, CancellationToken cancellationToken);
+
+    Task<int> CountDraftsAsync(Guid advertiserId, CancellationToken cancellationToken);
+
+    /// <summary>Deletes drafts last saved before <paramref name="cutoff"/>; returns how many.</summary>
+    Task<int> DeleteDraftsSavedBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
+
+    /// <summary>Deletes all drafts of one advertiser (account deletion); returns how many.</summary>
+    Task<int> DeleteDraftsOfAsync(Guid advertiserId, CancellationToken cancellationToken);
+
+    /// <summary>Account deletion: erases the encrypted unit number of every property of the advertiser.</summary>
+    Task<int> EraseUnitNumbersOfAsync(Guid advertiserId, CancellationToken cancellationToken);
+
+    void Add(ListingDraft draft);
+
+    void Remove(ListingDraft draft);
+
+    /// <summary>Listings in review, oldest first.</summary>
+    Task<IReadOnlyList<Domain.Listing>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken);
+
+    /// <summary>Whether the advertiser has ever had a listing published.</summary>
+    Task<bool> HasPublishedAsync(Guid advertiserId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether another advertiser has a live listing at the same postal code with the same arrangement and price
+    /// (duplicate check, FR-LST-11).
+    /// </summary>
+    Task<bool> SimilarLiveListingOfOthersExistsAsync(Guid advertiserId, string countryCode, string postalCode, Arrangement arrangement, decimal priceAmount, CancellationToken cancellationToken);
+
+    /// <summary>Whether an active, unexpired listing shows the photo.</summary>
+    Task<bool> PhotoIsPublicAsync(Guid photoId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task<bool> PhotoIsUnderReviewAsync(Guid photoId, CancellationToken cancellationToken);
+
+    /// <summary>Which of the photos a listing (other than archived or removed) or a draft uses.</summary>
+    Task<IReadOnlySet<Guid>> PhotosInUseAsync(IReadOnlyCollection<Guid> photoIds, CancellationToken cancellationToken);
 
     /// <summary>IDs of active or paused listings whose validity has ended, oldest first.</summary>
     Task<IReadOnlyList<Guid>> DueForExpiryAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);

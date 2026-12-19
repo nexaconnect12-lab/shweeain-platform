@@ -64,7 +64,8 @@ public sealed record ListingSnapshotContract(
     DateTimeOffset? RepostedAt,
     int RepostCount,
     DateTimeOffset? AvailabilityConfirmedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<Guid>? PhotoIds = null);
 
 internal sealed record SnapshotEventData(ListingSnapshotContract Snapshot, JsonElement? Extras);
 
@@ -120,7 +121,8 @@ public sealed record ListingIndexDocument(
     DateTimeOffset? RepostedAt,
     DateTimeOffset ExpiresAt,
     string? TitleMy,
-    string? TitleEn);
+    string? TitleEn,
+    Guid? CoverPhotoId = null);
 
 public static class ListingIndexProjection
 {
@@ -128,8 +130,8 @@ public static class ListingIndexProjection
 
     /// <summary>
     /// Builds the index row from a snapshot. Unknown stays unknown: an estimate with any unknown component is null and
-    /// <c>CostEstimateComplete</c> is false. Fields owned by Profile and Media (advertiser type, verification, photos) are
-    /// unknown / false / 0 until those contexts publish events.
+    /// <c>CostEstimateComplete</c> is false. Advertiser type and verification come from Profile events (Phase 12); the
+    /// photo count and cover come from the listing's own photo list (Phase 13; snapshots without one have no photos).
     /// </summary>
     /// <exception cref="InvalidListingEventException">The snapshot breaks the contract (e.g. an active listing without a publication time).</exception>
     public static ListingIndexDocument Build(ListingSnapshotContract s)
@@ -204,8 +206,8 @@ public static class ListingIndexProjection
             AdvertiserType: Unknown,
             ContactVerified: false,
             IdentityVerified: false,
-            PhotoCount: 0,
-            Completeness(s, photoCount: 0),
+            PhotoCount: s.PhotoIds?.Count ?? 0,
+            Completeness(s, photoCount: s.PhotoIds?.Count ?? 0),
             published,
             s.RepostedAt is { } reposted && reposted > published ? reposted : published,
             s.UpdatedAt,
@@ -213,7 +215,8 @@ public static class ListingIndexProjection
             s.RepostedAt,
             expires,
             s.TitleMy,
-            s.TitleEn);
+            s.TitleEn,
+            s.PhotoIds is { Count: > 0 } photos ? photos[0] : null);
     }
 
     /// <summary>

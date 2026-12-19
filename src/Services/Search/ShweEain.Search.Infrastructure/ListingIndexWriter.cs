@@ -139,6 +139,7 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock,
         r.ContactVerified = d.ContactVerified;
         r.IdentityVerified = d.IdentityVerified;
         r.PhotoCount = checked((short)d.PhotoCount);
+        r.CoverPhotoId = d.CoverPhotoId;
         r.CompletenessScore = d.CompletenessScore;
         r.PublishedAt = d.PublishedAt;
         r.ListedAt = d.ListedAt;

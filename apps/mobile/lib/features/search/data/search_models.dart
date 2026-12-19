@@ -401,6 +401,7 @@ class ListingDetail {
     required this.building,
     required this.availabilityConfirmedAt,
     this.advertiser,
+    this.photoIds = const [],
   });
 
   /// Null when the listing cannot be shown honestly (no ID, unreadable price or unknown price basis).
@@ -471,8 +472,17 @@ class ListingDetail {
       building: address['building'] is String ? address['building']! as String : null,
       availabilityConfirmedAt: DateTime.tryParse('${json['availabilityConfirmedAt']}'),
       advertiser: ListingAdvertiser.fromJson(json['advertiser']),
+      photoIds: [
+        for (final photo in (json['photos'] as List? ?? const []))
+          if (photo is Map && photo['id'] is String && _photoId.hasMatch(photo['id']! as String)) photo['id']! as String,
+      ],
     );
   }
+
+  static final _photoId = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+  /// Photos in the advertiser's order; the first is the cover (Phase 13).
+  final List<String> photoIds;
 
   /// Who posted it (Phase 12); null when the advertiser has no profile or the data cannot be read.
   final ListingAdvertiser? advertiser;

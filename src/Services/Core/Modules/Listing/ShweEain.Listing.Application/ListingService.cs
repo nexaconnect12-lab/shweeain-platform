@@ -41,19 +41,25 @@ public sealed record PublicListingResult(PublicListingOutcome Outcome, PublicLis
 /// What anyone may see of an active listing (no advertiser ID, contact details, unit number or review data).
 /// <see cref="Advertiser"/> is null when the advertiser's profile is not known (Phase 12 composes it).
 /// </summary>
-public sealed record PublicListingView(ListingSnapshot Snapshot, string PostalCode, string? Block, string Street, string? Building, string? DescriptionMy, string? DescriptionEn, IReadOnlyList<string> ContactChannels, PublicAdvertiserInfo? Advertiser = null);
+public sealed record PublicListingView(ListingSnapshot Snapshot, string PostalCode, string? Block, string Street, string? Building, string? DescriptionMy, string? DescriptionEn, IReadOnlyList<string> ContactChannels, PublicAdvertiserInfo? Advertiser = null)
+{
+    /// <summary>Photo IDs in display order (the snapshot's list); the first is the cover.</summary>
+    public IReadOnlyList<Guid> PhotoIds => Snapshot.PhotoIds ?? [];
+}
 
 /// <summary>
 /// Listing use cases (DOMAIN_MODEL.md §1). Each command runs in one transaction: it loads the aggregates, lets them
 /// decide, writes the resulting integration events to the outbox and commits (ADR-0005). The advertiser ID comes from
 /// the caller's identity (Phase 11); a listing or property of another advertiser is reported as not found.
 /// </summary>
-public sealed class ListingService(
+public sealed partial class ListingService(
     IListingRepository repository,
     IListingUnitOfWork unitOfWork,
     ILocationDirectory location,
     IListingReferenceData reference,
     IAdvertiserDirectory advertisers,
+    IListingMediaDirectory media,
+    IUnitNumberProtector unitNumbers,
     ListingOptions options,
     TimeProvider clock)
 {
@@ -230,11 +236,14 @@ public sealed class ListingService(
     }
 
     /// <summary>
-    /// The advertiser's account is deleted: drafts are deleted and every other listing ends Archived
-    /// (<see cref="ListingAggregate.CloseForAccountDeletion"/>). Safe to repeat. Returns how many listings changed.
+    /// The advertiser's account is deleted: wizard drafts and draft listings are deleted and every other listing ends
+    /// Archived (<see cref="ListingAggregate.CloseForAccountDeletion"/>); unit numbers are erased. Safe to repeat. Returns
+    /// how many listings changed.
     /// </summary>
     public async Task<int> CloseAdvertiserAsync(Guid advertiserId, CancellationToken cancellationToken)
     {
+        await unitOfWork.ExecuteAsync(ct => repository.DeleteDraftsOfAsync(advertiserId, ct), cancellationToken).ConfigureAwait(false);
+        await unitOfWork.ExecuteAsync(ct => repository.EraseUnitNumbersOfAsync(advertiserId, ct), cancellationToken).ConfigureAwait(false);
         var changed = 0;
         foreach (var (id, state) in await repository.ListByAdvertiserAsync(advertiserId, cancellationToken).ConfigureAwait(false))
         {
@@ -409,15 +418,7 @@ public sealed class ListingService(
 
             var property = await repository.FindPropertyAsync(listing.PropertyId, false, ct).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("A listing's property is missing.");
-            var view = new PublicListingView(
-                ListingSnapshot.From(listing, property),
-                property.Address.PostalCode,
-                property.Address.Block,
-                property.Address.Street,
-                property.Address.Building,
-                listing.Description?.My,
-                listing.Description?.En,
-                listing.ContactChannels.Select(WireText.Of).ToList());
+            var view = ViewOf(listing, property);
             advertiserId = listing.AdvertiserId;
             return new PublicListingResult(PublicListingOutcome.Found, view);
         }, cancellationToken).ConfigureAwait(false);
@@ -430,6 +431,38 @@ public sealed class ListingService(
         var advertiser = await advertisers.FindPublicAsync(advertiserId, cancellationToken).ConfigureAwait(false);
         return result with { Listing = found with { Advertiser = advertiser } };
     }
+
+    private static PublicListingView ViewOf(ListingAggregate listing, Property property) => new(
+        ListingSnapshot.From(listing, property),
+        property.Address.PostalCode,
+        property.Address.Block,
+        property.Address.Street,
+        property.Address.Building,
+        listing.Description?.My,
+        listing.Description?.En,
+        listing.ContactChannels.Select(WireText.Of).ToList());
+
+    /// <summary>Listings held for review, oldest first (moderation, Phase 13 minimal API).</summary>
+    internal Task<IReadOnlyList<ModerationItem>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<IReadOnlyList<ModerationItem>>(async ct =>
+        {
+            var pending = await repository.ListPendingReviewAsync(Math.Clamp(limit, 1, 200), ct).ConfigureAwait(false);
+            return [.. pending.Select(l => new ModerationItem(l.Id, l.Title?.My, l.Title?.En, l.ReviewFlags, l.UpdatedAt))];
+        }, cancellationToken);
+
+    /// <summary>Any listing in any state, as moderators see it; null when it does not exist.</summary>
+    internal Task<ModerationView?> GetForModerationAsync(Guid listingId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+        {
+            if (await repository.FindListingAsync(listingId, ct).ConfigureAwait(false) is not { } listing)
+            {
+                return null;
+            }
+
+            var property = await repository.FindPropertyAsync(listing.PropertyId, false, ct).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("A listing's property is missing.");
+            return new ModerationView(ViewOf(listing, property), listing.State, listing.ReviewFlags, listing.AdvertiserId);
+        }, cancellationToken);
 
     private Task<bool> RunAsync(Guid? advertiserId, Guid listingId, bool lockProperty, Func<ListingAggregate, Property, DateTimeOffset, CancellationToken, Task> action, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(async ct =>
@@ -533,12 +566,44 @@ public sealed class ListingService(
 /// endpoint cannot reach a command that skips the ownership check (security review L1). Phase 20 adds the moderator
 /// principal and the audit log.
 /// </summary>
-public sealed class ListingModerationService(ListingService listings)
+public sealed class ListingModerationService(ListingService listings, IAdvertiserDirectory advertisers)
 {
     /// <summary>The advertiser's current standing comes from the Profile context (Phase 12).</summary>
     public Task ApproveAsync(Guid listingId, AdvertiserStanding advertiser, CancellationToken cancellationToken) => listings.ApproveAsync(listingId, advertiser, cancellationToken);
 
+    /// <summary>
+    /// Approves with the advertiser's standing as Profile knows it now. A moderator may not decide on their own listing
+    /// (<c>listing.own_listing</c>).
+    /// </summary>
+    public async Task ApproveWithCurrentStandingAsync(Guid listingId, Guid moderatorId, CancellationToken cancellationToken)
+    {
+        var view = await RequireOthersAsync(listingId, moderatorId, cancellationToken).ConfigureAwait(false);
+        var standing = await advertisers.GetStandingAsync(view.AdvertiserId, cancellationToken).ConfigureAwait(false)
+            ?? throw new ListingDomainException("listing.advertiser_required", "The advertiser no longer has an advertiser profile.");
+        await listings.ApproveAsync(listingId, standing, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<IReadOnlyList<ModerationItem>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) => listings.ListPendingReviewAsync(limit, cancellationToken);
+
+    public Task<ModerationView?> GetAsync(Guid listingId, CancellationToken cancellationToken) => listings.GetForModerationAsync(listingId, cancellationToken);
+
     public Task RejectAsync(Guid listingId, CancellationToken cancellationToken) => listings.RejectAsync(listingId, cancellationToken);
+
+    /// <summary>Rejects a listing in review; not the moderator's own (<c>listing.own_listing</c>).</summary>
+    public async Task RejectAsync(Guid listingId, Guid moderatorId, CancellationToken cancellationToken)
+    {
+        _ = await RequireOthersAsync(listingId, moderatorId, cancellationToken).ConfigureAwait(false);
+        await listings.RejectAsync(listingId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ModerationView> RequireOthersAsync(Guid listingId, Guid moderatorId, CancellationToken cancellationToken)
+    {
+        var view = await listings.GetForModerationAsync(listingId, cancellationToken).ConfigureAwait(false)
+            ?? throw new ListingDomainException("listing.not_found", "Listing not found.");
+        return view.AdvertiserId == moderatorId
+            ? throw new ListingDomainException("listing.own_listing", "Moderators cannot decide on their own listings.")
+            : view;
+    }
 
     public Task RemoveAsync(Guid listingId, string reasonCode, CancellationToken cancellationToken) => listings.RemoveAsync(listingId, reasonCode, cancellationToken);
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using ShweEain.Core.Api.Media;
 using ShweEain.Listing.Application;
 
 namespace ShweEain.Core.Api.Listings;
@@ -35,6 +36,9 @@ internal static class ListingEndpoints
 }
 
 internal sealed record TextResponse(string? My, string? En);
+
+/// <summary>A photo in display order (the first is the cover), with relative URLs of its sizes (Phase 13).</summary>
+internal sealed record ListingPhotoResponse(Guid Id, PhotoUrls Urls);
 
 /// <summary>
 /// The advertiser as tenants see it (Phase 12): type, an agent's CEA number with <c>ceaNumberStatus: declared</c>
@@ -99,6 +103,7 @@ internal sealed record PublicListingResponse(
     AddressResponse Address,
     IReadOnlyList<string> ContactChannels,
     ListingAdvertiserResponse? Advertiser,
+    IReadOnlyList<ListingPhotoResponse> Photos,
     DateTimeOffset? PublishedAt,
     DateTimeOffset? RepostedAt,
     DateTimeOffset? ExpiresAt,
@@ -130,6 +135,7 @@ internal sealed record PublicListingResponse(
             new AddressResponse(view.Street, view.Building),
             view.ContactChannels,
             view.Advertiser is { } a ? ListingAdvertiserResponse.From(a) : null,
+            [.. view.PhotoIds.Select(id => new ListingPhotoResponse(id, MediaEndpoints.Urls(id)))],
             s.PublishedAt,
             s.RepostedAt,
             s.ExpiresAt,

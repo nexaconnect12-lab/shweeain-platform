@@ -241,6 +241,25 @@ As built, `search.room_listing_index` differs from the sketch above:
 - `search.advertiser (user_id PK, advertiser_type ∈ unknown/owner/authorised_tenant/agent, contact_verified, last_version ≥ 0, updated_at)`: a replica fed by `profile.advertiser_changed`, with its own last version (the profile counter is shared with block events, but each replica compares only its own). The indexer inserts an `unknown` placeholder when it indexes a listing first, except for accounts with a deletion tombstone. Advertiser changes rewrite `room_listing_index.advertiser_type` / `contact_verified` by `advertiser_id`. `publish-profile-blocks` also republishes advertiser snapshots.
 - Privileges: TRUNCATE revoked again on both schemas, because tables created after the initial migrations inherit default privileges.
 
+### Phase 13 implementation notes (Listing migration `WizardDraftsAndPhotos`; Media `InitialMedia`; Search `ListingCoverPhoto`)
+
+- `listing.listing_draft (id PK, advertiser_id, version int (concurrency token), data jsonb, unit_number_enc bytea NULL, photo_ids uuid[], created_at, updated_at)`.
+  - Check: the size of `data` is limited to twice the 32 KB API limit, to allow for re-serialisation.
+  - Indexes: `(advertiser_id, updated_at)` for the list, `updated_at` for the retention purge, and GIN on `photo_ids` for the photo usage check.
+  - `data` never contains the unit number.
+  - `photo_ids` holds only the draft owner's own photos (T-62); `data.photoIds` keeps what the client sent.
+  - Drafts are deleted after `Listing:DraftRetentionDays` without a save, and on account deletion.
+- `listing.property.unit_number_enc bytea NULL`: the unit number, encrypted with ASP.NET Data Protection (purpose `ShweEain.Listing.UnitNumber.v1`, keys in `DataProtection:KeysPath`). It is never in a public response, event or the search index (FR-LST-12, K-30).
+- `listing.listing.photo_ids uuid[] NOT NULL DEFAULT '{}'`: the photos in display order (the first is the cover), at most 30 in the domain, with a GIN index.
+  - The snapshot in `listing.published` / `listing.updated` events carries `photoIds`.
+  - There is no foreign key to the media schema (separate modules, ADR-0011). Usage is checked through ports instead.
+- `media.media_asset (id PK, owner_id, content_hash char(64) hex, original_bytes > 0, created_at)` with indexes on owner, content hash (duplicate check, FR-LST-11) and created_at (clean-up).
+- `media.media_variant (asset_id FK → media_asset, name ∈ thumb/medium/large, width, height, bytes > 0, storage_key)` with PK `(asset_id, name)`. Files are in object storage under `photos/{id}/{variant}.jpg`.
+  - The row is written after the files. If writing the row fails, the files are deleted again.
+  - Deleting a photo removes the row first, then the files (best effort; an orphaned file carries no metadata).
+- `search.room_listing_index.cover_photo_id uuid NULL`. `photo_count` is now the number of photos in the snapshot.
+- Privileges: the runtime role `shweeain_core` cannot TRUNCATE `listing.listing_draft` or any media table, and cannot write `media.__ef_migrations_history`.
+
 ## 5. Alert schema
 
 ```sql

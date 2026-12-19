@@ -1874,7 +1874,7 @@ abstract class AppLocalizations {
   /// No description provided for @readyMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your advertiser profile is complete. Posting rooms comes in a later update.'**
+  /// **'Your advertiser profile is complete. You can post rooms from the Post tab.'**
   String get readyMessage;
 
   /// No description provided for @notReadyTitle.
@@ -1912,6 +1912,918 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Posted by'**
   String get detailAdvertiser;
+
+  /// No description provided for @wizardStepLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Where is it?'**
+  String get wizardStepLocation;
+
+  /// No description provided for @wizardStepProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'The home'**
+  String get wizardStepProperty;
+
+  /// No description provided for @wizardStepRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms'**
+  String get wizardStepRooms;
+
+  /// No description provided for @wizardStepOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent and costs'**
+  String get wizardStepOffer;
+
+  /// No description provided for @wizardStepMoveIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Move-in and rules'**
+  String get wizardStepMoveIn;
+
+  /// No description provided for @wizardStepPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get wizardStepPhotos;
+
+  /// No description provided for @wizardStepText.
+  ///
+  /// In en, this message translates to:
+  /// **'Title and description'**
+  String get wizardStepText;
+
+  /// No description provided for @wizardStepContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get wizardStepContact;
+
+  /// No description provided for @wizardStepPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check and publish'**
+  String get wizardStepPreview;
+
+  /// No description provided for @wizardProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String wizardProgress(int current, int total);
+
+  /// No description provided for @wizardBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get wizardBack;
+
+  /// No description provided for @wizardNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get wizardNext;
+
+  /// No description provided for @draftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get draftSaved;
+
+  /// No description provided for @draftSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get draftSaving;
+
+  /// No description provided for @draftSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved yet'**
+  String get draftSaveFailed;
+
+  /// No description provided for @draftConflictShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed elsewhere'**
+  String get draftConflictShort;
+
+  /// No description provided for @draftConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This draft was changed on another device. Load the latest version to continue.'**
+  String get draftConflict;
+
+  /// No description provided for @draftReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Load latest'**
+  String get draftReload;
+
+  /// No description provided for @draftLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the most drafts you can keep. Finish or delete one first.'**
+  String get draftLimit;
+
+  /// No description provided for @draftsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your drafts'**
+  String get draftsTitle;
+
+  /// No description provided for @draftUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled ad'**
+  String get draftUntitled;
+
+  /// No description provided for @draftSavedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {date}'**
+  String draftSavedAt(String date);
+
+  /// No description provided for @draftDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this draft?'**
+  String get draftDeleteTitle;
+
+  /// No description provided for @draftDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Its answers are deleted. Photos not used elsewhere are removed later.'**
+  String get draftDeleteMessage;
+
+  /// No description provided for @draftDeleteButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete draft'**
+  String get draftDeleteButton;
+
+  /// No description provided for @postNewAd.
+  ///
+  /// In en, this message translates to:
+  /// **'New ad'**
+  String get postNewAd;
+
+  /// No description provided for @postSignInMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to post a room.'**
+  String get postSignInMessage;
+
+  /// No description provided for @postAdvertiserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your advertiser profile'**
+  String get postAdvertiserTitle;
+
+  /// No description provided for @postAdvertiserMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who you are and accept the declarations before posting.'**
+  String get postAdvertiserMessage;
+
+  /// No description provided for @postAdvertiserButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open advertiser profile'**
+  String get postAdvertiserButton;
+
+  /// No description provided for @postEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No drafts yet'**
+  String get postEmptyTitle;
+
+  /// No description provided for @postEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new ad. Your answers are saved as you go, so you can finish later.'**
+  String get postEmptyMessage;
+
+  /// No description provided for @postalCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Postal code'**
+  String get postalCodeLabel;
+
+  /// No description provided for @postalCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'We use it to find the address and nearby MRT stations. It is never shown on the ad.'**
+  String get postalCodeHint;
+
+  /// No description provided for @postalLookUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get postalLookUp;
+
+  /// No description provided for @postalNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This postal code was not found. Check it and try again.'**
+  String get postalNotFound;
+
+  /// No description provided for @postalAddressPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see the address. The ad shows the area and nearest station.'**
+  String get postalAddressPrivate;
+
+  /// No description provided for @nearbyStationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby MRT stations'**
+  String get nearbyStationsTitle;
+
+  /// No description provided for @unitNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit number (private)'**
+  String get unitNumberLabel;
+
+  /// No description provided for @unitNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored encrypted and never shown to anyone. Optional.'**
+  String get unitNumberHint;
+
+  /// No description provided for @unitNumberInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Write it like #05-123. It is saved once it has this form.'**
+  String get unitNumberInvalid;
+
+  /// No description provided for @propertyTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type of home'**
+  String get propertyTypeLabel;
+
+  /// No description provided for @flatTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'HDB flat type'**
+  String get flatTypeLabel;
+
+  /// No description provided for @ownerStayingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Does the owner live there?'**
+  String get ownerStayingLabel;
+
+  /// No description provided for @ownerStayingHdbHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To rent out rooms in an HDB flat, the owner must live in the flat.'**
+  String get ownerStayingHdbHint;
+
+  /// No description provided for @otherOccupantsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Other people living there'**
+  String get otherOccupantsLabel;
+
+  /// No description provided for @otherOccupantsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counting the tenants of this ad. Leave empty if you prefer not to say.'**
+  String get otherOccupantsHint;
+
+  /// No description provided for @roomsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the rooms of the home that tenants should know about.'**
+  String get roomsIntro;
+
+  /// No description provided for @roomNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Room {number}'**
+  String roomNumber(int number);
+
+  /// No description provided for @roomAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add room'**
+  String get roomAdd;
+
+  /// No description provided for @roomRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove room'**
+  String get roomRemove;
+
+  /// No description provided for @roomTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Room type'**
+  String get roomTypeLabel;
+
+  /// No description provided for @bathroomLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bathroom'**
+  String get bathroomLabel;
+
+  /// No description provided for @bedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed'**
+  String get bedLabel;
+
+  /// No description provided for @furnishingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Furniture'**
+  String get furnishingLabel;
+
+  /// No description provided for @roomMaxOccupancyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Most people in this room'**
+  String get roomMaxOccupancyLabel;
+
+  /// No description provided for @arrangementLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you renting out?'**
+  String get arrangementLabel;
+
+  /// No description provided for @offerRoomsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Which rooms?'**
+  String get offerRoomsLabel;
+
+  /// No description provided for @rentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly rent'**
+  String get rentLabel;
+
+  /// No description provided for @priceBasisLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'The rent is'**
+  String get priceBasisLabel;
+
+  /// No description provided for @priceBasisHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what the rent covers, so tenants can compare fairly.'**
+  String get priceBasisHint;
+
+  /// No description provided for @depositLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit'**
+  String get depositLabel;
+
+  /// No description provided for @depositMonthsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit in months of rent'**
+  String get depositMonthsLabel;
+
+  /// No description provided for @depositMonthsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example 1 or 1.5.'**
+  String get depositMonthsHint;
+
+  /// No description provided for @agentFeeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent fee'**
+  String get agentFeeLabel;
+
+  /// No description provided for @agentFeeAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent fee amount'**
+  String get agentFeeAmountLabel;
+
+  /// No description provided for @utilitiesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get utilitiesLabel;
+
+  /// No description provided for @utilitiesAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities per month (about)'**
+  String get utilitiesAmountLabel;
+
+  /// No description provided for @valueRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get valueRequired;
+
+  /// No description provided for @availableFromLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Available from'**
+  String get availableFromLabel;
+
+  /// No description provided for @availableFromPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get availableFromPick;
+
+  /// No description provided for @leaseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease length in months'**
+  String get leaseLabel;
+
+  /// No description provided for @leaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty if any length is fine.'**
+  String get leaseHint;
+
+  /// No description provided for @leaseMinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'At least'**
+  String get leaseMinLabel;
+
+  /// No description provided for @leaseMaxLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'At most'**
+  String get leaseMaxLabel;
+
+  /// No description provided for @occupancyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'People in this offer'**
+  String get occupancyLabel;
+
+  /// No description provided for @occupancyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many may stay, and how many already stay.'**
+  String get occupancyHint;
+
+  /// No description provided for @occupancyMaxLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Most'**
+  String get occupancyMaxLabel;
+
+  /// No description provided for @occupancyCurrentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Already living'**
+  String get occupancyCurrentLabel;
+
+  /// No description provided for @cookingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooking'**
+  String get cookingLabel;
+
+  /// No description provided for @smokingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoking'**
+  String get smokingLabel;
+
+  /// No description provided for @visitorsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitors'**
+  String get visitorsLabel;
+
+  /// No description provided for @petsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pets'**
+  String get petsLabel;
+
+  /// No description provided for @photosIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Add clear photos of the room and shared areas. The first photo is the cover.'**
+  String get photosIntro;
+
+  /// No description provided for @photosPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos are made smaller, and location and camera details are removed before they are stored.'**
+  String get photosPrivacy;
+
+  /// No description provided for @photosAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos'**
+  String get photosAdd;
+
+  /// No description provided for @photosCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max} photos'**
+  String photosCount(int count, int max);
+
+  /// No description provided for @photosFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} photos could not be added.'**
+  String photosFailed(int count);
+
+  /// No description provided for @photoCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover photo'**
+  String get photoCover;
+
+  /// No description provided for @photoNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number}'**
+  String photoNumber(int number);
+
+  /// No description provided for @photoMakeCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Make cover photo'**
+  String get photoMakeCover;
+
+  /// No description provided for @photoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get photoRemove;
+
+  /// No description provided for @photoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have uploaded the most photos allowed. Remove some you do not use.'**
+  String get photoLimit;
+
+  /// No description provided for @photoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is too large.'**
+  String get photoTooLarge;
+
+  /// No description provided for @photoTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is too small. Use a sharper photo.'**
+  String get photoTooSmall;
+
+  /// No description provided for @photoUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a photo the app can use. Use JPEG, PNG or WebP.'**
+  String get photoUnsupported;
+
+  /// No description provided for @photoStorageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos cannot be saved right now. Try again later.'**
+  String get photoStorageUnavailable;
+
+  /// No description provided for @textIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a title in Myanmar, English or both. The app can write a first version from your answers.'**
+  String get textIntro;
+
+  /// No description provided for @textNoContactHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.'**
+  String get textNoContactHint;
+
+  /// No description provided for @templateWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write it for me'**
+  String get templateWrite;
+
+  /// No description provided for @templateReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace your text?'**
+  String get templateReplaceTitle;
+
+  /// No description provided for @templateReplaceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The titles and descriptions in both languages are written again from your answers.'**
+  String get templateReplaceMessage;
+
+  /// No description provided for @templateReplaceButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get templateReplaceButton;
+
+  /// No description provided for @titleMyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title in Myanmar'**
+  String get titleMyLabel;
+
+  /// No description provided for @titleEnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title in English'**
+  String get titleEnLabel;
+
+  /// No description provided for @descriptionMyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description in Myanmar'**
+  String get descriptionMyLabel;
+
+  /// No description provided for @descriptionEnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description in English'**
+  String get descriptionEnLabel;
+
+  /// No description provided for @templateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} in {home}'**
+  String templateTitle(String what, String home);
+
+  /// No description provided for @templateTitleNear.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} in {home} near {station}'**
+  String templateTitleNear(String what, String home, String station);
+
+  /// No description provided for @templateTitleStation.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} near {station}'**
+  String templateTitleStation(String what, String station);
+
+  /// No description provided for @templateRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Room: {value}'**
+  String templateRoom(String value);
+
+  /// No description provided for @templateBathroom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bathroom: {value}'**
+  String templateBathroom(String value);
+
+  /// No description provided for @templateFurnishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Furniture: {value}'**
+  String templateFurnishing(String value);
+
+  /// No description provided for @templateRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent: {value}'**
+  String templateRent(String value);
+
+  /// No description provided for @templateDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit: {value}'**
+  String templateDeposit(String value);
+
+  /// No description provided for @templateUtilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities: {value}'**
+  String templateUtilities(String value);
+
+  /// No description provided for @templateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available from {value}'**
+  String templateAvailable(String value);
+
+  /// No description provided for @templateLease.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease: {value}'**
+  String templateLease(String value);
+
+  /// No description provided for @templateCooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooking: {value}'**
+  String templateCooking(String value);
+
+  /// No description provided for @templateSmoking.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoking: {value}'**
+  String templateSmoking(String value);
+
+  /// No description provided for @templateVisitors.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitors: {value}'**
+  String templateVisitors(String value);
+
+  /// No description provided for @templatePets.
+  ///
+  /// In en, this message translates to:
+  /// **'Pets: {value}'**
+  String templatePets(String value);
+
+  /// No description provided for @templateOwnerStaying.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner lives in the home.'**
+  String get templateOwnerStaying;
+
+  /// No description provided for @templateStation.
+  ///
+  /// In en, this message translates to:
+  /// **'Near {value} MRT station.'**
+  String templateStation(String value);
+
+  /// No description provided for @contactChannelsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'How can tenants contact you?'**
+  String get contactChannelsLabel;
+
+  /// No description provided for @contactChannelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your numbers come from your advertiser profile; verified contacts earn a badge.'**
+  String get contactChannelsHint;
+
+  /// No description provided for @contactInAppChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat in the app'**
+  String get contactInAppChat;
+
+  /// No description provided for @previewProblemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Still needed before publishing'**
+  String get previewProblemsTitle;
+
+  /// No description provided for @previewReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to publish. It goes live at once.'**
+  String get previewReady;
+
+  /// No description provided for @previewWillBeReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'A moderator checks this ad before it is shown.'**
+  String get previewWillBeReviewed;
+
+  /// No description provided for @previewDeclarationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your declarations'**
+  String get previewDeclarationsTitle;
+
+  /// No description provided for @previewDeclarationsAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'By publishing, you confirm the declarations you accepted are true for this ad.'**
+  String get previewDeclarationsAccepted;
+
+  /// No description provided for @problemFieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer the missing question in: {step}'**
+  String problemFieldRequired(String step);
+
+  /// No description provided for @problemPhotoMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo is no longer available. Remove it and add it again.'**
+  String get problemPhotoMissing;
+
+  /// No description provided for @problemAdvertiserNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your advertiser profile and accept the current declarations first.'**
+  String get problemAdvertiserNotReady;
+
+  /// No description provided for @problemHdbOwnerMustStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms in an HDB flat can be rented out only while the owner lives there.'**
+  String get problemHdbOwnerMustStay;
+
+  /// No description provided for @publishBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Something still stops publishing. Check the list and try again.'**
+  String get publishBlocked;
+
+  /// No description provided for @publishButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get publishButton;
+
+  /// No description provided for @publishForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for review'**
+  String get publishForReview;
+
+  /// No description provided for @publishedLiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ad is live'**
+  String get publishedLiveTitle;
+
+  /// No description provided for @publishedLiveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenants can find it in search now.'**
+  String get publishedLiveMessage;
+
+  /// No description provided for @publishedReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for review'**
+  String get publishedReviewTitle;
+
+  /// No description provided for @publishedReviewMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A moderator checks your ad before it is shown. Reasons:'**
+  String get publishedReviewMessage;
+
+  /// No description provided for @publishedViewListing.
+  ///
+  /// In en, this message translates to:
+  /// **'View ad'**
+  String get publishedViewListing;
+
+  /// No description provided for @publishedBackToAds.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to my ads'**
+  String get publishedBackToAds;
+
+  /// No description provided for @reviewContactInText.
+  ///
+  /// In en, this message translates to:
+  /// **'The text has contact details.'**
+  String get reviewContactInText;
+
+  /// No description provided for @reviewLinkInText.
+  ///
+  /// In en, this message translates to:
+  /// **'The text has a link.'**
+  String get reviewLinkInText;
+
+  /// No description provided for @reviewUnitInText.
+  ///
+  /// In en, this message translates to:
+  /// **'The text has a unit number.'**
+  String get reviewUnitInText;
+
+  /// No description provided for @reviewDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'It looks like another ad.'**
+  String get reviewDuplicate;
+
+  /// No description provided for @reviewFirstListing.
+  ///
+  /// In en, this message translates to:
+  /// **'It is your first ad.'**
+  String get reviewFirstListing;
+
+  /// No description provided for @reviewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All new ads are checked at the moment.'**
+  String get reviewAll;
+
+  /// No description provided for @tooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait a moment and try again.'**
+  String get tooManyRequests;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

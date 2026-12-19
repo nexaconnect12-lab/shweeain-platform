@@ -4,6 +4,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'fake_post_server.dart';
+
+export 'fake_post_server.dart';
+
 /// An in-memory gateway with synthetic data (no real listings, places or people). Records every request so tests
 /// can check exactly what the app sent.
 class FakeApi {
@@ -50,6 +54,9 @@ class FakeApi {
   /// The signed-in user's profile endpoints (Phase 12).
   final FakeProfileServer profile = FakeProfileServer();
 
+  /// Drafts, photos and the postal lookup (Phase 13).
+  final FakePostServer post = FakePostServer();
+
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
     if (offline) {
@@ -62,6 +69,18 @@ class FakeApi {
     }
 
     final path = request.url.path;
+    if (path.startsWith('/listings/v1/drafts') ||
+        path.startsWith('/media/v1/') ||
+        path.startsWith('/location/v1/postal-codes/')) {
+      final (status, body) = post.handle(request);
+      return switch (body) {
+        _ when status == 204 => http.Response('', 204),
+        final List<int> bytes => http.Response.bytes(bytes, status, headers: {'content-type': 'image/jpeg'}),
+        final Map<String, Object?> json => _json(json, status),
+        _ => _json(const {}, status),
+      };
+    }
+
     if (path.startsWith('/profile/v1/')) {
       final (status, body) = profile.handle(request);
       return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);

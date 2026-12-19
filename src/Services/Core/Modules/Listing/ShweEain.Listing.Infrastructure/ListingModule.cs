@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -40,8 +42,29 @@ public static class ListingModule
         builder.Services.AddScoped<ILocationDirectory, LocationDirectory>();
         builder.Services.AddScoped<IListingReferenceData, ListingReferenceData>();
         builder.Services.TryAddScoped<IAdvertiserDirectory, UnknownAdvertiserDirectory>();
+        builder.Services.TryAddScoped<IListingMediaDirectory, NoListingMediaDirectory>();
+
+        // Unit numbers (INV-10). One application name, so every instance reads the same key ring.
+        var dataProtection = builder.Services.AddDataProtection().SetApplicationName("shweeain-core");
+        if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+        {
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        }
+        else if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
+        {
+            // Without a persistent, shared key ring every encrypted unit number becomes unreadable after a restart or on
+            // another instance (T-60). Protecting the key ring itself (KMS) is decided with hosting (K-101).
+            throw new InvalidOperationException("DataProtection:KeysPath must point to persistent storage shared by every Core.Api instance.");
+        }
+
+        builder.Services.AddSingleton<IUnitNumberProtector, DataProtectionUnitNumberProtector>();
         builder.Services.AddScoped<ListingService>();
         builder.Services.AddScoped<ListingModerationService>();
+        if (builder.Configuration.GetValue("Listing:MaintenanceEnabled", true))
+        {
+            builder.Services.AddHostedService<ListingMaintenanceWorker>();
+        }
+
         return builder;
     }
 

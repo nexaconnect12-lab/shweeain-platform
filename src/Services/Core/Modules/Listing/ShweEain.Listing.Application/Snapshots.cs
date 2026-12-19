@@ -7,7 +7,8 @@ namespace ShweEain.Listing.Application;
 // Integration-event payloads (DOMAIN_EVENTS.md §2, §4). They carry state, not deltas, so the search indexer can
 // rebuild a row from one event. Enum values are snake_case text; null means unknown (never 0 or false). No contact
 // details or other personal data beyond IDs. Fields owned by other contexts (advertiser type, verification) are not
-// included: the indexer takes them from profile events (Phase 07).
+// included: the indexer takes them from profile events (Phase 07). Photo IDs (Phase 13) are the listing's own list of
+// Media IDs; no file names or addresses.
 
 public sealed record MoneyPayload(decimal Amount, string Currency);
 
@@ -58,7 +59,8 @@ public sealed record ListingSnapshot(
     DateTimeOffset? RepostedAt,
     int RepostCount,
     DateTimeOffset? AvailabilityConfirmedAt,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<Guid>? PhotoIds = null)
 {
     public static ListingSnapshot From(ListingAggregate listing, Property property)
     {
@@ -111,7 +113,8 @@ public sealed record ListingSnapshot(
             listing.RepostedAt,
             listing.RepostCount,
             listing.AvailabilityConfirmedAt,
-            listing.UpdatedAt);
+            listing.UpdatedAt,
+            listing.PhotoIds);
     }
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/api_config.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
@@ -87,6 +88,10 @@ class _Detail extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl),
         children: [
+          if (listing.photoIds.isNotEmpty) ...[
+            _Photos(ids: listing.photoIds),
+            const SizedBox(height: Space.m),
+          ],
           Semantics(header: true, child: Text(title, style: theme.textTheme.headlineSmall)),
           const SizedBox(height: Space.m),
           PriceLabel(amount: listing.price.amount, basis: listing.basis, currency: listing.price.currency),
@@ -253,4 +258,45 @@ class _Section extends StatelessWidget {
     padding: const EdgeInsets.only(top: Space.xl, bottom: Space.s),
     child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
   );
+}
+
+/// The listing's photos, swiped sideways. Served by the API (ADR-0013); one that fails to load shows a placeholder.
+class _Photos extends ConsumerWidget {
+  const _Photos({required this.ids});
+
+  final List<String> ids;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final base = ref.watch(apiConfigProvider).apiBaseUrl;
+    final scheme = Theme.of(context).colorScheme;
+    if (base == null) {
+      return const SizedBox.shrink();
+    }
+
+    final root = base.path.endsWith('/') ? base : base.replace(path: '${base.path}/');
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: AspectRatio(
+        aspectRatio: 4 / 3,
+        child: PageView(
+          children: [
+            for (var i = 0; i < ids.length; i++)
+              Semantics(
+                image: true,
+                label: AppLocalizations.of(context).photoNumber(i + 1),
+                child: Image.network(
+                  root.resolve('media/v1/photos/${ids[i]}/medium').toString(),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => ColoredBox(
+                    color: scheme.surfaceContainerHighest,
+                    child: Icon(Icons.broken_image_outlined, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -36,10 +36,17 @@ public static class Permissions
     /// <summary>Read and change one's own profile, settings and blocks; request deletion of one's own account.</summary>
     public const string ProfileManage = "profile.manage";
 
+    /// <summary>Create, save and publish one's own listing drafts and upload photos (Phase 13).</summary>
+    public const string ListingManage = "listing.manage";
+
+    /// <summary>See listings held for review and approve or reject them (Phase 13 minimal API; the portal is Phase 20).</summary>
+    public const string ListingModerate = "listing.moderate";
+
     /// <summary>Realm roles and what they grant. Roles not listed grant nothing; administrative permissions arrive with their phases.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> ByRole = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
     {
-        ["user"] = new HashSet<string>(StringComparer.Ordinal) { ProfileManage },
+        ["user"] = new HashSet<string>(StringComparer.Ordinal) { ProfileManage, ListingManage },
+        ["moderator"] = new HashSet<string>(StringComparer.Ordinal) { ListingModerate },
     };
 
     public static readonly IReadOnlySet<string> All = ByRole.Values.SelectMany(p => p).ToHashSet(StringComparer.Ordinal);

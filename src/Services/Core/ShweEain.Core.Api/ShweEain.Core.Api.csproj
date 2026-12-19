@@ -11,6 +11,7 @@
     <ProjectReference Include="..\Modules\Reference\ShweEain.Reference.Infrastructure\ShweEain.Reference.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Listing\ShweEain.Listing.Infrastructure\ShweEain.Listing.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Profile\ShweEain.Profile.Infrastructure\ShweEain.Profile.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Media\ShweEain.Media.Infrastructure\ShweEain.Media.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ShweEain.Core.Api.Tests" />

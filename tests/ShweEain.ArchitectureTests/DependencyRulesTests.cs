@@ -34,6 +34,9 @@ public sealed class DependencyRulesTests
     private static readonly Assembly ProfileDomain = typeof(ShweEain.Profile.Domain.UserProfile).Assembly;
     private static readonly Assembly ProfileApplication = typeof(ShweEain.Profile.Application.ProfileService).Assembly;
     private static readonly Assembly ProfileInfrastructure = typeof(ShweEain.Profile.Infrastructure.ProfileModule).Assembly;
+    private static readonly Assembly MediaDomain = typeof(ShweEain.Media.Domain.MediaAsset).Assembly;
+    private static readonly Assembly MediaApplication = typeof(ShweEain.Media.Application.MediaService).Assembly;
+    private static readonly Assembly MediaInfrastructure = typeof(ShweEain.Media.Infrastructure.MediaModule).Assembly;
 
     private static readonly string[] HostNamespaces = ["ShweEain.Gateway", "ShweEain.Core", "ShweEain.Search"];
     private static readonly string[] DataClients = ["Npgsql", "RabbitMQ.Client", "StackExchange.Redis"];
@@ -96,6 +99,21 @@ public sealed class DependencyRulesTests
     }
 
     [Fact]
+    public void Media_knows_no_other_module_and_no_module_knows_media()
+    {
+        // Listing and Media meet only through their own ports, with adapters in Core.Api (ADR-0011, ADR-0013). Image
+        // decoding (SkiaSharp) and object storage (AWS SDK) stay in Media infrastructure.
+        string[] imaging = ["SkiaSharp", "Amazon"];
+        AssertNoDependency(Types.InAssembly(MediaDomain),
+            [.. DataClients, .. Frameworks, .. imaging, "ShweEain.Media.Application", "ShweEain.Media.Infrastructure", "ShweEain.BuildingBlocks", "ShweEain.Listing", "ShweEain.Profile"]);
+        AssertNoDependency(Types.InAssembly(MediaApplication),
+            [.. DataClients, .. Frameworks, .. imaging, "ShweEain.Media.Infrastructure", "ShweEain.BuildingBlocks", "ShweEain.Listing", "ShweEain.Profile", "ShweEain.Location", "ShweEain.Reference"]);
+        AssertNoDependency(Types.InAssembly(MediaInfrastructure), ["ShweEain.Listing", "ShweEain.Profile", "ShweEain.Location", "ShweEain.Reference", "ShweEain.Search"]);
+        AssertNoDependency(Types.InAssemblies([ListingDomain, ListingApplication, ListingInfrastructure, ProfileDomain, ProfileApplication, ProfileInfrastructure]), ["ShweEain.Media", .. imaging]);
+        AssertNoDependency(Types.InAssemblies([SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]), ["ShweEain.Media"]);
+    }
+
+    [Fact]
     public void Search_does_not_use_the_location_module_directly()
     {
         // Search gets stations through its read model and events, never through the Location module (ADR-0002).
@@ -142,7 +160,7 @@ public sealed class DependencyRulesTests
         // Top-level-statement Program classes and compiler-generated types have no namespace and are excluded.
         var offenders = new[] { Hosting, Infrastructure, Gateway, CoreApi, SearchApi, LocationDomain, LocationApplication, LocationInfrastructure,
                 ReferenceDomain, ReferenceApplication, ReferenceInfrastructure, ListingDomain, ListingApplication, ListingInfrastructure,
-                ProfileDomain, ProfileApplication, ProfileInfrastructure,
+                ProfileDomain, ProfileApplication, ProfileInfrastructure, MediaDomain, MediaApplication, MediaInfrastructure,
                 SearchIndexer, SearchApplication, SearchInfrastructure }
             .SelectMany(a => a.GetTypes())
             .Where(t => t.Namespace is not null && !t.Namespace.StartsWith("ShweEain", StringComparison.Ordinal))

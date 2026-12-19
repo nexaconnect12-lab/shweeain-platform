@@ -28,6 +28,11 @@
     <Project Path="Services/Core/Modules/Location/ShweEain.Location.Domain/ShweEain.Location.Domain.csproj" />
     <Project Path="Services/Core/Modules/Location/ShweEain.Location.Infrastructure/ShweEain.Location.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Services/Core/Modules/Media/">
+    <Project Path="Services/Core/Modules/Media/ShweEain.Media.Application/ShweEain.Media.Application.csproj" />
+    <Project Path="Services/Core/Modules/Media/ShweEain.Media.Domain/ShweEain.Media.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Media/ShweEain.Media.Infrastructure/ShweEain.Media.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/Services/Core/Modules/Profile/">
     <Project Path="Services/Core/Modules/Profile/ShweEain.Profile.Application/ShweEain.Profile.Application.csproj" />
     <Project Path="Services/Core/Modules/Profile/ShweEain.Profile.Domain/ShweEain.Profile.Domain.csproj" />
@@ -43,6 +48,7 @@
     <Project Path="Services/Core/tests/ShweEain.Core.IntegrationTests/ShweEain.Core.IntegrationTests.csproj" />
     <Project Path="Services/Core/tests/ShweEain.Listing.Tests/ShweEain.Listing.Tests.csproj" />
     <Project Path="Services/Core/tests/ShweEain.Location.Tests/ShweEain.Location.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Media.Tests/ShweEain.Media.Tests.csproj" />
     <Project Path="Services/Core/tests/ShweEain.Profile.Tests/ShweEain.Profile.Tests.csproj" />
   </Folder>
   <Folder Name="/Services/Search/">

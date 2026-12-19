@@ -84,3 +84,41 @@ Secure token storage; no secrets in the app bundle; certificate validation (no p
 ## 9. Public website (Phase 19, ADR-0012)
 
 **As built:** `apps/web` renders every page on the server; browsers never call the ShweEain APIs and the API address (`SHWEEAIN_API_URL`) stays on the server. No sign-in, cookies or personal data on the web yet (the BFF of §1 comes with web sign-in). Headers: per-request nonce Content-Security-Policy with `strict-dynamic`, no `unsafe-inline` or `unsafe-eval` in production, `object-src 'none'`, `frame-ancestors 'none'`, `base-uri`/`form-action 'self'`; `X-Frame-Options: DENY`, `nosniff`, `strict-origin-when-cross-origin`, a restrictive `Permissions-Policy`, no `X-Powered-By`, HSTS when the site address is https. API text is rendered by React only (no raw HTML); line colours are used only as SVG fills after a `#RRGGBB` check. Listing IDs must be UUIDs and other inputs are allow-listed before they reach an API URL; fetches use a timeout and refuse redirects. Indexing: `X-Robots-Tag: noindex, nofollow`, noindex metadata and a disallow-all robots.txt unless `SHWEEAIN_SITE_INDEXING=allow` and an https, non-local `SHWEEAIN_SITE_URL` (D-02); while robots.txt disallows everything, crawlers cannot read the noindex signals, so linked URLs could still appear URL-only, which is accepted while no domain exists. Removed and private listings answer 404 with noindex and are never in the sitemap (FR-WEB-03); the answer cache has a hard expiry and stores 404/410 (T-53). Open before indexing: K-85 (shared rate limit), K-89 (personal data in listing text), K-88 (location inference).
+
+## 10. Ad wizard, photos and moderation (Phase 13, ADR-0013)
+
+**Drafts.**
+- A draft belongs to its advertiser. Another user's draft answers 404.
+- Bodies are limited to 32 KB, and unknown fields and values are refused.
+- Draft responses are `Cache-Control: no-store`, because they carry the decrypted unit number.
+
+**Unit number** (FR-LST-12, K-30 closed).
+- Normalised and encrypted with ASP.NET Data Protection (purpose `ShweEain.Listing.UnitNumber.v1`, application name `shweeain-core`), in its own column. It never enters the draft document, events, the search index, or public and moderation views, and is erased on account deletion.
+- Outside Development and Testing, Core.Api refuses to start without `DataProtection:KeysPath`.
+- A value that cannot be decrypted is logged without the value and is kept, not erased.
+- Protecting the key ring (KMS) is open (K-101, T-60).
+
+**Photos.**
+- Uploads go through the API: advertisers only, rate-limited per user, `Content-Length` checked before reading, and a Kestrel body limit set per request.
+- Every image is decoded and re-encoded on the server, so stored files are plain JPEGs with no EXIF, GPS or other metadata, and the original is never stored.
+- Decoding is bounded by pixel limits and a per-instance processing gate (T-59).
+- Storage keys are built from server-side GUIDs, and the bucket is private.
+- S3 credentials come only from user secrets or the environment. `http` stores are refused outside Development unless on the same machine.
+- Photos are served by the API:
+  - **Public** (`public, max-age`) only while an active, unexpired listing shows them.
+  - **Owner:** always, `private, no-store`, `Vary: Authorization`.
+  - **Moderators:** while a listing waiting for review shows them (private).
+  - Every response carries `nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`.
+  - Variant names come from an exact list.
+- Only a draft owner's own photos count as in use (T-62).
+
+**Review and moderation.**
+- `Listing:ReviewMode` holds risky listings: contact details, links or a unit number in the text, possible duplicates, and first listings.
+- `/moderation/v1/listings` needs `listing.moderate` (the `moderator` realm role, never a default role). Moderators cannot decide on their own listings, and each decision is logged with the moderator ID.
+- MFA, the admin client and the audit log come with Phase 20 (K-102, T-61).
+
+**Mobile.**
+- Signed-in requests never follow redirects.
+- The bearer token goes only to the configured API origin and path.
+- Photos are compressed on the phone (image_picker) before upload.
+- iOS shows photo-library and camera usage texts.

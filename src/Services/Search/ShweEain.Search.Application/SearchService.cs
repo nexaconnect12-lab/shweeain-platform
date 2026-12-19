@@ -44,7 +44,8 @@ public sealed record SearchItem(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? AvailabilityConfirmedAt,
     decimal? Score,
-    NearestStation? NearestStation = null);
+    NearestStation? NearestStation = null,
+    Guid? CoverPhotoId = null);
 
 /// <summary>
 /// The nearest open station (MRT_SEARCH_DESIGN.md §4): among the selected stations when stations or lines are given,

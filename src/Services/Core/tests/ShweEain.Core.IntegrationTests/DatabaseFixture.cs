@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Npgsql;
 using ShweEain.BuildingBlocks.Infrastructure;
 using ShweEain.Listing.Infrastructure;
+using ShweEain.Media.Infrastructure;
 using ShweEain.Reference.Application;
 using ShweEain.Reference.Infrastructure;
 using ShweEain.Location.Application;
@@ -128,6 +129,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         builder.AddLocationModule();
         builder.AddReferenceModule();
         builder.AddListingModule();
+        builder.AddMediaModule();
         builder.AddProfileDatabase();
         builder.AddSearchDatabase();
         configure?.Invoke(builder);
@@ -225,6 +227,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await owner.Services.MigrateReferenceDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateListingDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateProfileDatabaseAsync(CancellationToken.None);
+        await owner.Services.MigrateMediaDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateSearchDatabaseAsync(CancellationToken.None);
         var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(ReferenceDatasetPath, CancellationToken.None);
         await using var scope = owner.Services.CreateAsyncScope();

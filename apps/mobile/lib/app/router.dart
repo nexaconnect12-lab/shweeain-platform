@@ -9,6 +9,9 @@ import '../features/advertiser/ui/advertiser_type_page.dart';
 import '../features/advertiser/ui/contact_pages.dart';
 import '../features/advertiser/ui/declarations_page.dart';
 import '../features/gallery/gallery_page.dart';
+import '../features/post/data/post_models.dart';
+import '../features/post/ui/post_page.dart';
+import '../features/post/ui/wizard_page.dart';
 import '../features/search/data/search_models.dart';
 import '../features/search/ui/filters_page.dart';
 import '../features/search/ui/listing_detail_page.dart';
@@ -68,7 +71,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: AppRoutes.post, builder: (_, _) => page((l10n) => l10n.postTitle, Icons.add_home_outlined)),
+              GoRoute(
+                path: AppRoutes.post,
+                builder: (_, _) => const PostPage(),
+                routes: [
+                  GoRoute(
+                    path: 'drafts/:id',
+                    builder: (_, state) {
+                      final id = state.pathParameters['id'] ?? '';
+                      return _uuid.hasMatch(id) ? WizardPage(draftId: id) : const NotFoundPage();
+                    },
+                  ),
+                  GoRoute(
+                    path: 'published',
+                    builder: (_, state) => PublishedPage(result: state.extra is PublishResult ? state.extra! as PublishResult : null),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(

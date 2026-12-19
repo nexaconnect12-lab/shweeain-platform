@@ -971,7 +971,8 @@ class AppLocalizationsMy extends AppLocalizations {
   String get readyTitle => 'တင်ရန် အသင့်ဖြစ်ပါပြီ';
 
   @override
-  String get readyMessage => 'သင့် ကြော်ငြာရှင် ပရိုဖိုင် ပြည့်စုံပါပြီ။ အခန်းတင်ခြင်းကို နောက်ဗားရှင်းတွင် ထည့်ပါမည်။';
+  String get readyMessage =>
+      'သင့် ကြော်ငြာရှင် ပရိုဖိုင် ပြည့်စုံပါပြီ။ ကြော်ငြာတင်ရန် တဘ်မှ အခန်းကြော်ငြာ တင်နိုင်ပါပြီ။';
 
   @override
   String get notReadyTitle => 'မတင်မီ';
@@ -990,5 +991,515 @@ class AppLocalizationsMy extends AppLocalizations {
   String get actionFailed => 'မအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။';
 
   @override
-  String get detailAdvertiser => 'ကြော်ငြာသူ';
+  String get detailAdvertiser => 'ကြော်ငြာရှင်';
+
+  @override
+  String get wizardStepLocation => 'နေရာ';
+
+  @override
+  String get wizardStepProperty => 'အိမ်';
+
+  @override
+  String get wizardStepRooms => 'အခန်းများ';
+
+  @override
+  String get wizardStepOffer => 'အိမ်လခနှင့် ကုန်ကျစရိတ်';
+
+  @override
+  String get wizardStepMoveIn => 'ပြောင်းဝင်ရက်နှင့် စည်းကမ်းများ';
+
+  @override
+  String get wizardStepPhotos => 'ဓာတ်ပုံများ';
+
+  @override
+  String get wizardStepText => 'ခေါင်းစဉ်နှင့် ဖော်ပြချက်';
+
+  @override
+  String get wizardStepContact => 'ဆက်သွယ်ရန်';
+
+  @override
+  String get wizardStepPreview => 'စစ်ဆေးပြီး တင်မည်';
+
+  @override
+  String wizardProgress(int current, int total) {
+    return 'အဆင့် $total ခုအနက် $current';
+  }
+
+  @override
+  String get wizardBack => 'နောက်သို့';
+
+  @override
+  String get wizardNext => 'ရှေ့ဆက်';
+
+  @override
+  String get draftSaved => 'သိမ်းပြီး';
+
+  @override
+  String get draftSaving => 'သိမ်းနေသည်';
+
+  @override
+  String get draftSaveFailed => 'မသိမ်းရသေးပါ';
+
+  @override
+  String get draftConflictShort => 'အခြားနေရာတွင် ပြောင်းထားသည်';
+
+  @override
+  String get draftConflict => 'ဤမူကြမ်းကို အခြားစက်တွင် ပြင်ထားပါသည်။ ဆက်လုပ်ရန် နောက်ဆုံးမူကို ဖွင့်ပါ။';
+
+  @override
+  String get draftReload => 'နောက်ဆုံးမူ ဖွင့်မည်';
+
+  @override
+  String get draftLimit => 'မူကြမ်း အများဆုံးအရေအတွက် ပြည့်နေပါပြီ။ တစ်ခုကို အရင်ပြီးဆုံးပါ သို့မဟုတ် ဖျက်ပါ။';
+
+  @override
+  String get draftsTitle => 'သင့်မူကြမ်းများ';
+
+  @override
+  String get draftUntitled => 'ခေါင်းစဉ်မရှိသေးသော ကြော်ငြာ';
+
+  @override
+  String draftSavedAt(String date) {
+    return '$date တွင် သိမ်းခဲ့သည်';
+  }
+
+  @override
+  String get draftDeleteTitle => 'ဤမူကြမ်းကို ဖျက်မလား။';
+
+  @override
+  String get draftDeleteMessage => 'အဖြေများကို ဖျက်ပါမည်။ အခြားနေရာတွင် မသုံးသော ဓာတ်ပုံများကို နောက်မှ ဖယ်ရှားပါမည်။';
+
+  @override
+  String get draftDeleteButton => 'မူကြမ်း ဖျက်မည်';
+
+  @override
+  String get postNewAd => 'ကြော်ငြာအသစ်';
+
+  @override
+  String get postSignInMessage => 'အခန်းကြော်ငြာတင်ရန် အကောင့်ဝင်ပါ။';
+
+  @override
+  String get postAdvertiserTitle => 'ကြော်ငြာရှင် ပရိုဖိုင်ကို ပြီးအောင်ဖြည့်ပါ';
+
+  @override
+  String get postAdvertiserMessage => 'ကြော်ငြာမတင်မီ သင်မည်သူဖြစ်ကြောင်း ရွေးပြီး ကတိဝန်ခံချက်များကို လက်ခံပါ။';
+
+  @override
+  String get postAdvertiserButton => 'ကြော်ငြာရှင် ပရိုဖိုင် ဖွင့်မည်';
+
+  @override
+  String get postEmptyTitle => 'မူကြမ်း မရှိသေးပါ';
+
+  @override
+  String get postEmptyMessage =>
+      'ကြော်ငြာအသစ် စတင်ပါ။ အဖြေများကို အလိုအလျောက် သိမ်းထားသဖြင့် နောက်မှ ဆက်လုပ်နိုင်ပါသည်။';
+
+  @override
+  String get postalCodeLabel => 'စာတိုက်သင်္ကေတ';
+
+  @override
+  String get postalCodeHint => 'လိပ်စာနှင့် အနီးရှိ MRT ဘူတာများကို ရှာရန် သုံးပါသည်။ ကြော်ငြာတွင် ဘယ်တော့မှ မပြပါ။';
+
+  @override
+  String get postalLookUp => 'ရှာမည်';
+
+  @override
+  String get postalNotFound => 'ဤစာတိုက်သင်္ကေတကို မတွေ့ပါ။ စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get postalAddressPrivate => 'လိပ်စာကို သင်သာ မြင်ရပါသည်။ ကြော်ငြာတွင် ရပ်ကွက်နှင့် အနီးဆုံးဘူတာကိုသာ ပြပါသည်။';
+
+  @override
+  String get nearbyStationsTitle => 'အနီးရှိ MRT ဘူတာများ';
+
+  @override
+  String get unitNumberLabel => 'အခန်းနံပါတ် (လျှို့ဝှက်)';
+
+  @override
+  String get unitNumberHint => 'စာဝှက်၍ သိမ်းထားပြီး မည်သူ့ကိုမျှ မပြပါ။ မဖြည့်လည်း ရပါသည်။';
+
+  @override
+  String get unitNumberInvalid => '#05-123 ပုံစံအတိုင်း ရေးပါ။ ဤပုံစံ ရောက်မှ သိမ်းဆည်းပါမည်။';
+
+  @override
+  String get propertyTypeLabel => 'အိမ်အမျိုးအစား';
+
+  @override
+  String get flatTypeLabel => 'HDB တိုက်ခန်းအမျိုးအစား';
+
+  @override
+  String get ownerStayingLabel => 'အိမ်ပိုင်ရှင် နေထိုင်ပါသလား။';
+
+  @override
+  String get ownerStayingHdbHint => 'HDB တိုက်ခန်းတွင် အခန်းငှားရန် အိမ်ပိုင်ရှင် နေထိုင်ရပါမည်။';
+
+  @override
+  String get otherOccupantsLabel => 'နေထိုင်သူ အခြားလူများ';
+
+  @override
+  String get otherOccupantsHint => 'ဤကြော်ငြာ၏ အိမ်ငှားများ မပါဝင်ပါ။ မပြောလိုပါက ကွက်လပ်ထားပါ။';
+
+  @override
+  String get roomsIntro => 'အိမ်ငှားများ သိသင့်သော အခန်းများကို ထည့်ပါ။';
+
+  @override
+  String roomNumber(int number) {
+    return 'အခန်း $number';
+  }
+
+  @override
+  String get roomAdd => 'အခန်း ထည့်မည်';
+
+  @override
+  String get roomRemove => 'အခန်း ဖယ်မည်';
+
+  @override
+  String get roomTypeLabel => 'အခန်းအမျိုးအစား';
+
+  @override
+  String get bathroomLabel => 'ရေချိုးခန်း';
+
+  @override
+  String get bedLabel => 'အိပ်ရာ';
+
+  @override
+  String get furnishingLabel => 'ပရိဘောဂ';
+
+  @override
+  String get roomMaxOccupancyLabel => 'ဤအခန်းတွင် အများဆုံး နေနိုင်သူ';
+
+  @override
+  String get arrangementLabel => 'ဘာကို ငှားမည်နည်း။';
+
+  @override
+  String get offerRoomsLabel => 'မည်သည့်အခန်းများ။';
+
+  @override
+  String get rentLabel => 'လစဉ် အိမ်လခ';
+
+  @override
+  String get priceBasisLabel => 'အိမ်လခမှာ';
+
+  @override
+  String get priceBasisHint => 'အိမ်ငှားများ မျှမျှတတ နှိုင်းယှဉ်နိုင်ရန် အိမ်လခတွင် ဘာပါဝင်သည်ကို ဖော်ပြပါ။';
+
+  @override
+  String get depositLabel => 'စပေါ်ငွေ';
+
+  @override
+  String get depositMonthsLabel => 'အိမ်လခ လအရေအတွက်ဖြင့် စပေါ်ငွေ';
+
+  @override
+  String get depositMonthsHint => 'ဥပမာ 1 သို့မဟုတ် 1.5။';
+
+  @override
+  String get agentFeeLabel => 'အေးဂျင့်ခ';
+
+  @override
+  String get agentFeeAmountLabel => 'အေးဂျင့်ခ ပမာဏ';
+
+  @override
+  String get utilitiesLabel => 'မီတာခများ';
+
+  @override
+  String get utilitiesAmountLabel => 'တစ်လ မီတာခ (ခန့်မှန်း)';
+
+  @override
+  String get valueRequired => 'လိုအပ်သည်';
+
+  @override
+  String get availableFromLabel => 'ပြောင်းဝင်နိုင်သည့်ရက်';
+
+  @override
+  String get availableFromPick => 'ရက်စွဲ ရွေးပါ';
+
+  @override
+  String get leaseLabel => 'ငှားရမ်းကာလ (လ)';
+
+  @override
+  String get leaseHint => 'မည်သည့်ကာလမဆို ရပါက ကွက်လပ်ထားပါ။';
+
+  @override
+  String get leaseMinLabel => 'အနည်းဆုံး';
+
+  @override
+  String get leaseMaxLabel => 'အများဆုံး';
+
+  @override
+  String get occupancyLabel => 'ဤကြော်ငြာရှိ လူဦးရေ';
+
+  @override
+  String get occupancyHint => 'နေထိုင်နိုင်သူ ဦးရေနှင့် လက်ရှိ နေထိုင်သူ ဦးရေ။';
+
+  @override
+  String get occupancyMaxLabel => 'အများဆုံး';
+
+  @override
+  String get occupancyCurrentLabel => 'လက်ရှိ နေထိုင်သူ';
+
+  @override
+  String get cookingLabel => 'ချက်ပြုတ်ခြင်း';
+
+  @override
+  String get smokingLabel => 'ဆေးလိပ်သောက်ခြင်း';
+
+  @override
+  String get visitorsLabel => 'ဧည့်သည်';
+
+  @override
+  String get petsLabel => 'အိမ်မွေးတိရစ္ဆာန်';
+
+  @override
+  String get photosIntro =>
+      'အခန်းနှင့် အတူသုံးနေရာများ၏ ရှင်းလင်းသော ဓာတ်ပုံများ ထည့်ပါ။ ပထမပုံသည် မျက်နှာဖုံးပုံ ဖြစ်ပါသည်။';
+
+  @override
+  String get photosPrivacy =>
+      'ဓာတ်ပုံများကို အရွယ်ချုံ့ပြီး တည်နေရာနှင့် ကင်မရာအချက်အလက်များကို မသိမ်းမီ ဖယ်ရှားပါသည်။';
+
+  @override
+  String get photosAdd => 'ဓာတ်ပုံ ထည့်မည်';
+
+  @override
+  String photosCount(int count, int max) {
+    return 'ဓာတ်ပုံ $max ပုံအနက် $count ပုံ';
+  }
+
+  @override
+  String photosFailed(int count) {
+    return 'ဓာတ်ပုံ $count ပုံ ထည့်၍ မရပါ။';
+  }
+
+  @override
+  String get photoCover => 'မျက်နှာဖုံးပုံ';
+
+  @override
+  String photoNumber(int number) {
+    return 'ဓာတ်ပုံ $number';
+  }
+
+  @override
+  String get photoMakeCover => 'မျက်နှာဖုံးပုံ လုပ်မည်';
+
+  @override
+  String get photoRemove => 'ဓာတ်ပုံ ဖယ်မည်';
+
+  @override
+  String get photoLimit => 'ခွင့်ပြုထားသော ဓာတ်ပုံ အများဆုံးအရေအတွက် ပြည့်နေပါပြီ။ မသုံးသောပုံများကို ဖယ်ပါ။';
+
+  @override
+  String get photoTooLarge => 'ဤဓာတ်ပုံ အရွယ်အစား ကြီးလွန်းပါသည်။';
+
+  @override
+  String get photoTooSmall => 'ဤဓာတ်ပုံ သေးလွန်းပါသည်။ ပိုပြတ်သားသော ပုံကို သုံးပါ။';
+
+  @override
+  String get photoUnsupported => 'ဤဖိုင်ကို သုံး၍ မရပါ။ JPEG, PNG သို့မဟုတ် WebP ကို သုံးပါ။';
+
+  @override
+  String get photoStorageUnavailable => 'ယခု ဓာတ်ပုံများ သိမ်း၍ မရပါ။ နောက်မှ ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get textIntro =>
+      'မြန်မာ၊ အင်္ဂလိပ် သို့မဟုတ် နှစ်ဘာသာလုံးဖြင့် ခေါင်းစဉ်ရေးပါ။ သင့်အဖြေများမှ ပထမမူကို အက်ပ်က ရေးပေးနိုင်ပါသည်။';
+
+  @override
+  String get textNoContactHint =>
+      'စာသားတွင် ဖုန်းနံပါတ်၊ လင့်ခ် သို့မဟုတ် အခန်းနံပါတ် မထည့်ပါနှင့်။ ထည့်ထားသော ကြော်ငြာများကို စိစစ်သူက အရင်စစ်ဆေးပါမည်။';
+
+  @override
+  String get templateWrite => 'ကျွန်ုပ်အတွက် ရေးပေးပါ';
+
+  @override
+  String get templateReplaceTitle => 'သင့်စာသားကို အစားထိုးမလား။';
+
+  @override
+  String get templateReplaceMessage => 'နှစ်ဘာသာလုံးရှိ ခေါင်းစဉ်နှင့် ဖော်ပြချက်များကို သင့်အဖြေများမှ ပြန်ရေးပါမည်။';
+
+  @override
+  String get templateReplaceButton => 'အစားထိုးမည်';
+
+  @override
+  String get titleMyLabel => 'မြန်မာဘာသာ ခေါင်းစဉ်';
+
+  @override
+  String get titleEnLabel => 'အင်္ဂလိပ်ဘာသာ ခေါင်းစဉ်';
+
+  @override
+  String get descriptionMyLabel => 'မြန်မာဘာသာ ဖော်ပြချက်';
+
+  @override
+  String get descriptionEnLabel => 'အင်္ဂလိပ်ဘာသာ ဖော်ပြချက်';
+
+  @override
+  String templateTitle(String what, String home) {
+    return '$home ရှိ $what';
+  }
+
+  @override
+  String templateTitleNear(String what, String home, String station) {
+    return '$station အနီး $home ရှိ $what';
+  }
+
+  @override
+  String templateTitleStation(String what, String station) {
+    return '$station အနီး $what';
+  }
+
+  @override
+  String templateRoom(String value) {
+    return 'အခန်း - $value';
+  }
+
+  @override
+  String templateBathroom(String value) {
+    return 'ရေချိုးခန်း - $value';
+  }
+
+  @override
+  String templateFurnishing(String value) {
+    return 'ပရိဘောဂ - $value';
+  }
+
+  @override
+  String templateRent(String value) {
+    return 'အိမ်လခ - $value';
+  }
+
+  @override
+  String templateDeposit(String value) {
+    return 'စပေါ်ငွေ - $value';
+  }
+
+  @override
+  String templateUtilities(String value) {
+    return 'မီတာခ - $value';
+  }
+
+  @override
+  String templateAvailable(String value) {
+    return '$value မှစ၍ ပြောင်းဝင်နိုင်သည်';
+  }
+
+  @override
+  String templateLease(String value) {
+    return 'ငှားရမ်းကာလ - $value';
+  }
+
+  @override
+  String templateCooking(String value) {
+    return 'ချက်ပြုတ်ခြင်း - $value';
+  }
+
+  @override
+  String templateSmoking(String value) {
+    return 'ဆေးလိပ်သောက်ခြင်း - $value';
+  }
+
+  @override
+  String templateVisitors(String value) {
+    return 'ဧည့်သည် - $value';
+  }
+
+  @override
+  String templatePets(String value) {
+    return 'အိမ်မွေးတိရစ္ဆာန် - $value';
+  }
+
+  @override
+  String get templateOwnerStaying => 'အိမ်ပိုင်ရှင် အတူနေထိုင်ပါသည်။';
+
+  @override
+  String templateStation(String value) {
+    return '$value MRT ဘူတာ အနီး။';
+  }
+
+  @override
+  String get contactChannelsLabel => 'အိမ်ငှားများ သင့်ကို မည်သို့ ဆက်သွယ်နိုင်မည်နည်း။';
+
+  @override
+  String get contactChannelsHint =>
+      'နံပါတ်များကို ကြော်ငြာရှင် ပရိုဖိုင်မှ ယူပါသည်။ အတည်ပြုထားသော ဆက်သွယ်ရန်များသည် တံဆိပ် ရရှိပါသည်။';
+
+  @override
+  String get contactInAppChat => 'အက်ပ်ထဲတွင် စကားပြော';
+
+  @override
+  String get previewProblemsTitle => 'မတင်မီ လိုအပ်နေသေးသည်များ';
+
+  @override
+  String get previewReady => 'တင်ရန် အသင့်ဖြစ်ပါပြီ။ ချက်ချင်း ပြသပါမည်။';
+
+  @override
+  String get previewWillBeReviewed => 'ဤကြော်ငြာကို မပြသမီ စိစစ်သူက စစ်ဆေးပါမည်။';
+
+  @override
+  String get previewDeclarationsTitle => 'သင့်ကတိဝန်ခံချက်များ';
+
+  @override
+  String get previewDeclarationsAccepted =>
+      'တင်ခြင်းဖြင့် သင်လက်ခံထားသော ကတိဝန်ခံချက်များသည် ဤကြော်ငြာအတွက် မှန်ကန်ကြောင်း အတည်ပြုပါသည်။';
+
+  @override
+  String problemFieldRequired(String step) {
+    return 'ဖြေရန်ကျန်သော မေးခွန်း ရှိသည် - $step';
+  }
+
+  @override
+  String get problemPhotoMissing => 'ဓာတ်ပုံတစ်ပုံ မရနိုင်တော့ပါ။ ဖယ်ပြီး ပြန်ထည့်ပါ။';
+
+  @override
+  String get problemAdvertiserNotReady =>
+      'ကြော်ငြာရှင် ပရိုဖိုင်ကို ပြီးအောင်ဖြည့်ပြီး လက်ရှိ ကတိဝန်ခံချက်များကို အရင်လက်ခံပါ။';
+
+  @override
+  String get problemHdbOwnerMustStay => 'HDB တိုက်ခန်းရှိ အခန်းများကို အိမ်ပိုင်ရှင် နေထိုင်မှသာ ငှားနိုင်ပါသည်။';
+
+  @override
+  String get publishBlocked => 'တင်ခြင်းကို တားဆီးနေသည့်အရာ ရှိနေသေးသည်။ စာရင်းကို စစ်ပြီး ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get publishButton => 'တင်မည်';
+
+  @override
+  String get publishForReview => 'စစ်ဆေးရန် ပို့မည်';
+
+  @override
+  String get publishedLiveTitle => 'သင့်ကြော်ငြာ ပြသနေပါပြီ';
+
+  @override
+  String get publishedLiveMessage => 'အိမ်ငှားများ ယခု ရှာဖွေမှုတွင် တွေ့နိုင်ပါပြီ။';
+
+  @override
+  String get publishedReviewTitle => 'စစ်ဆေးမှု စောင့်နေသည်';
+
+  @override
+  String get publishedReviewMessage => 'မပြသမီ စိစစ်သူက သင့်ကြော်ငြာကို စစ်ဆေးပါမည်။ အကြောင်းရင်းများ -';
+
+  @override
+  String get publishedViewListing => 'ကြော်ငြာ ကြည့်မည်';
+
+  @override
+  String get publishedBackToAds => 'ကျွန်ုပ်၏ကြော်ငြာများသို့';
+
+  @override
+  String get reviewContactInText => 'စာသားတွင် ဆက်သွယ်ရန် အချက်အလက် ပါဝင်သည်။';
+
+  @override
+  String get reviewLinkInText => 'စာသားတွင် လင့်ခ် ပါဝင်သည်။';
+
+  @override
+  String get reviewUnitInText => 'စာသားတွင် အခန်းနံပါတ် ပါဝင်သည်။';
+
+  @override
+  String get reviewDuplicate => 'အခြားကြော်ငြာနှင့် တူပုံရသည်။';
+
+  @override
+  String get reviewFirstListing => 'သင်၏ ပထမဆုံး ကြော်ငြာ ဖြစ်သည်။';
+
+  @override
+  String get reviewAll => 'ယခု ကြော်ငြာအသစ်အားလုံးကို စစ်ဆေးနေပါသည်။';
+
+  @override
+  String get tooManyRequests => 'ကြိုးစားမှု များလွန်းပါသည်။ ခဏစောင့်ပြီး ထပ်ကြိုးစားပါ။';
 }

@@ -98,6 +98,9 @@ public sealed class Listing : AggregateRoot
     public const int MaxTitleLength = 120;
     public const int MaxDescriptionLength = 4000;
 
+    /// <summary>Upper bound for photos per listing; the configured limit (<c>Listing:MaxPhotos</c>) may be lower.</summary>
+    public const int MaxPhotos = 30;
+
     /// <summary>States in which a listing counts as live for its offer (INV-02) and for occupancy (INV-06).</summary>
     public static readonly IReadOnlySet<ListingState> LiveStates = new HashSet<ListingState> { ListingState.PendingReview, ListingState.Active, ListingState.Paused };
 
@@ -105,6 +108,7 @@ public sealed class Listing : AggregateRoot
     private readonly List<ListingRepost> _reposts = [];
     private List<ContactChannel> _contactChannels = [];
     private List<ReviewReason> _reviewFlags = [];
+    private List<Guid> _photoIds = [];
 
     private Listing()
     {
@@ -135,6 +139,9 @@ public sealed class Listing : AggregateRoot
     public IReadOnlyList<ContactChannel> ContactChannels => _contactChannels;
 
     public IReadOnlyList<ReviewReason> ReviewFlags => _reviewFlags;
+
+    /// <summary>Photo IDs of the Media context in display order; the first is the cover (FR-LST-04).</summary>
+    public IReadOnlyList<Guid> PhotoIds => _photoIds;
 
     public DateTimeOffset? PublishedAt { get; private set; }
 
@@ -218,6 +225,26 @@ public sealed class Listing : AggregateRoot
         }
 
         _contactChannels = ordered;
+        Edited(now, () => new ListingUpdated(Id, now));
+        return true;
+    }
+
+    /// <summary>Sets the photos in display order (the first is the cover). Returns <c>true</c> if changed.</summary>
+    public bool SetPhotos(IReadOnlyList<Guid> photoIds, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(photoIds);
+        EnsureNotFinal();
+        if (photoIds.Count > MaxPhotos || photoIds.Distinct().Count() != photoIds.Count || photoIds.Contains(Guid.Empty))
+        {
+            throw new ListingDomainException("listing.photos_invalid", $"Up to {MaxPhotos} distinct photos.");
+        }
+
+        if (photoIds.SequenceEqual(_photoIds))
+        {
+            return false;
+        }
+
+        _photoIds = [.. photoIds];
         Edited(now, () => new ListingUpdated(Id, now));
         return true;
     }

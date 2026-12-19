@@ -201,6 +201,10 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(2)")
                         .HasColumnName("country_code");
 
+                    b.Property<Guid?>("CoverPhotoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cover_photo_id");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasColumnType("char(3)")

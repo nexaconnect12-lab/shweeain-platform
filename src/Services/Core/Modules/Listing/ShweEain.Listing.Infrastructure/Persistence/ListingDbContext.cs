@@ -37,6 +37,8 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
 
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
 
+    public DbSet<ListingDraft> Drafts => Set<ListingDraft>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -48,6 +50,7 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         ConfigurePublication(modelBuilder.Entity<ListingPublication>());
         ConfigureRepost(modelBuilder.Entity<ListingRepost>());
         ConfigureOutbox(modelBuilder.Entity<OutboxMessage>());
+        ConfigureDraft(modelBuilder.Entity<ListingDraft>());
     }
 
     private static void Aggregate<T>(EntityTypeBuilder<T> e)
@@ -95,6 +98,7 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
             a.Property(x => x.Street).HasColumnName("street").HasMaxLength(PropertyAddress.MaxPartLength);
             a.Property(x => x.Building).HasColumnName("building").HasMaxLength(PropertyAddress.MaxPartLength);
         });
+        e.Property(x => x.UnitNumberProtected).HasColumnName("unit_number_enc");
         e.Property(x => x.PublicPoint).HasColumnName("public_point").HasColumnType("geography(Point,4326)").HasConversion(PointConverter);
         Aggregate(e);
         e.HasMany(x => x.Rooms).WithOne().HasForeignKey(x => x.PropertyId).HasConstraintName("fk_room_property").OnDelete(DeleteBehavior.Cascade);
@@ -152,6 +156,8 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
             .HasColumnName("contact_channels").ElementType(t => t.HasConversion(EnumText.Converter<ContactChannel>()));
         e.PrimitiveCollection(x => x.ReviewFlags).HasField("_reviewFlags").UsePropertyAccessMode(PropertyAccessMode.Field)
             .HasColumnName("review_flags").ElementType(t => t.HasConversion(EnumText.Converter<ReviewReason>()));
+        e.PrimitiveCollection(x => x.PhotoIds).HasField("_photoIds").UsePropertyAccessMode(PropertyAccessMode.Field)
+            .HasColumnName("photo_ids").HasDefaultValueSql("'{}'::uuid[]");
         e.Property(x => x.PublishedAt).HasColumnName("published_at");
         e.Property(x => x.ExpiresAt).HasColumnName("expires_at");
         e.Property(x => x.RepostedAt).HasColumnName("reposted_at");
@@ -172,6 +178,7 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         e.HasIndex(x => x.PropertyId).HasDatabaseName("ix_listing_property_id");
         e.HasIndex(x => new { x.AdvertiserId, x.State }).HasDatabaseName("ix_listing_advertiser_id_state");
         e.HasIndex(x => x.ExpiresAt).HasDatabaseName("ix_listing_expires_at_live").HasFilter("state IN ('active', 'paused')");
+        e.HasIndex(x => x.PhotoIds).HasDatabaseName("ix_listing_photo_ids").HasMethod("gin");
     }
 
     private static void ConfigureOffer(EntityTypeBuilder<RentalOffer> e)
@@ -259,6 +266,24 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         Enum(e, x => x.PriceBasis, "price_basis");
         e.Property(x => x.AvailableFrom).HasColumnName("available_from");
         e.HasIndex(x => new { x.ListingId, x.RepostedAt }).HasDatabaseName("ix_listing_repost_listing_id_reposted_at");
+    }
+
+    /// <summary>Wizard drafts (Phase 13): a checked JSON document; the unit number is encrypted in its own column.</summary>
+    private static void ConfigureDraft(EntityTypeBuilder<ListingDraft> e)
+    {
+        e.ToTable("listing_draft", t => t.HasCheckConstraint("ck_listing_draft_data_size", $"octet_length(data::text) <= {DraftDocuments.MaxBytes * 2}"));
+        e.HasKey(x => x.Id).HasName("pk_listing_draft");
+        e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        e.Property(x => x.AdvertiserId).HasColumnName("advertiser_id");
+        e.Property(x => x.Version).HasColumnName("version").IsConcurrencyToken();
+        e.Property(x => x.Data).HasColumnName("data").HasColumnType("jsonb");
+        e.Property(x => x.UnitNumberProtected).HasColumnName("unit_number_enc");
+        e.PrimitiveCollection(x => x.PhotoIds).HasColumnName("photo_ids");
+        e.Property(x => x.CreatedAt).HasColumnName("created_at");
+        e.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+        e.HasIndex(x => new { x.AdvertiserId, x.UpdatedAt }).HasDatabaseName("ix_listing_draft_advertiser_id_updated_at");
+        e.HasIndex(x => x.UpdatedAt).HasDatabaseName("ix_listing_draft_updated_at");
+        e.HasIndex(x => x.PhotoIds).HasDatabaseName("ix_listing_draft_photo_ids").HasMethod("gin");
     }
 
     /// <summary>Transactional outbox (ADR-0005). The relay (Phase 07) sets <c>published_at</c> and counts attempts.</summary>

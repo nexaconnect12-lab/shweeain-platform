@@ -158,6 +158,12 @@ public sealed class Property : AggregateRoot
 
     public IReadOnlyList<Room> Rooms => _rooms;
 
+    /// <summary>
+    /// The unit number, encrypted by the application layer (INV-10, FR-LST-12). The domain never sees the plain text and
+    /// it is never part of a public projection or event. Null when not given.
+    /// </summary>
+    public byte[]? UnitNumberProtected { get; private set; }
+
     internal decimal? FloorAreaSqmValue { get; private set; }
 
     internal int? OtherOccupantsValue { get; private set; }
@@ -175,6 +181,18 @@ public sealed class Property : AggregateRoot
         property.PublicPoint = publicPoint;
         property.Created(now);
         return property;
+    }
+
+    /// <summary>Sets or clears the encrypted unit number.</summary>
+    public void SetUnitNumber(byte[]? protectedValue, DateTimeOffset now)
+    {
+        if (protectedValue is { Length: 0 or > 512 })
+        {
+            throw new ArgumentException("An encrypted unit number is 1 to 512 bytes.", nameof(protectedValue));
+        }
+
+        UnitNumberProtected = protectedValue;
+        Touched(now);
     }
 
     /// <summary>Returns <c>true</c> if anything changed.</summary>

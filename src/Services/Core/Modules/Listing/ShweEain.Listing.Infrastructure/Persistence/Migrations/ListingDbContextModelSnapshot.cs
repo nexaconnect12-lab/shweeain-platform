@@ -26,6 +26,63 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ShweEain.Listing.Application.ListingDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AdvertiserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("advertiser_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("data");
+
+                    b.PrimitiveCollection<Guid[]>("PhotoIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("photo_ids");
+
+                    b.Property<byte[]>("UnitNumberProtected")
+                        .HasColumnType("bytea")
+                        .HasColumnName("unit_number_enc");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_listing_draft");
+
+                    b.HasIndex("PhotoIds")
+                        .HasDatabaseName("ix_listing_draft_photo_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("PhotoIds"), "gin");
+
+                    b.HasIndex("UpdatedAt")
+                        .HasDatabaseName("ix_listing_draft_updated_at");
+
+                    b.HasIndex("AdvertiserId", "UpdatedAt")
+                        .HasDatabaseName("ix_listing_draft_advertiser_id_updated_at");
+
+                    b.ToTable("listing_draft", "listing", t =>
+                        {
+                            t.HasCheckConstraint("ck_listing_draft_data_size", "octet_length(data::text) <= 65536");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Listing.Application.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -135,6 +192,13 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(64)")
                         .HasColumnName("offer_key");
 
+                    b.PrimitiveCollection<Guid[]>("PhotoIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("photo_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid")
                         .HasColumnName("property_id");
@@ -197,6 +261,11 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_listing_live_offer_key")
                         .HasFilter("state IN ('pending_review', 'active', 'paused')");
+
+                    b.HasIndex("PhotoIds")
+                        .HasDatabaseName("ix_listing_photo_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("PhotoIds"), "gin");
 
                     b.HasIndex("PropertyId")
                         .HasDatabaseName("ix_listing_property_id");
@@ -358,6 +427,10 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("geography(Point,4326)")
                         .HasColumnName("public_point");
+
+                    b.Property<byte[]>("UnitNumberProtected")
+                        .HasColumnType("bytea")
+                        .HasColumnName("unit_number_enc");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")

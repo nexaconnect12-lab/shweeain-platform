@@ -1,5 +1,45 @@
 # Changelog
 
+## [Unreleased] — 2026-12-20 · Phase 13 Advertisement Creation and Media (awaiting owner approval)
+### Added
+- Listing drafts: JSON documents of partial answers with version-checked autosave, a check that lists what is missing, and publish in one transaction (`/listings/v1/drafts`, API_DESIGN §10). Settings: `Listing:MaxDrafts`, `DraftRetentionDays`, `MaxPhotos`, maintenance worker.
+- Review on publish: `Listing:ReviewMode` (`Flagged` by default, `All`, `None`). Risk reasons are contact details, a link or a unit number in the text, a possible duplicate, and a first listing. Held listings are approved or rejected through a minimal moderation API (`/moderation/v1/listings`, permission `listing.moderate`, realm role `moderator`).
+- Unit number: normalised, encrypted with ASP.NET Data Protection, shown only to the owner (K-30 closed).
+- Media module (`media` schema): photo upload through the API. Photos are re-encoded with SkiaSharp into 3 JPEG variants with EXIF and GPS removed. Storage is S3-compatible (AWSSDK.S3) behind an interface; without storage, photo calls answer 503. Photos are served by the API: public only while a live listing shows them. Unused photos are cleaned up. ADR-0013.
+- The public listing detail has `photos`; search results have `coverPhotoId`, and `photoCount` now counts photos (Search migration `ListingCoverPhoto`).
+- Account deletion also removes drafts and photos.
+- App: "Post" tab with a drafts list and a 9-step ad wizard:
+  - postal lookup with nearby MRT;
+  - questions that appear only when they apply;
+  - debounced autosave with conflict reload;
+  - photos from the gallery (image_picker, compressed on the phone), with reorder and cover;
+  - a bilingual description template;
+  - preview, check and publish.
+  - The listing detail shows photos.
+  - Also added: iOS photo-library usage strings and 152 strings in English and Myanmar.
+- Tests: `ShweEain.Media.Tests`, `DraftTests`, `DraftApiTests`, `MediaStorageTests` (S3 adapter against a throwaway MinIO container), architecture rule for Media, and app `post_test.dart`.
+### Changed
+- `API_DESIGN` §6: the planned pre-signed `/media/v1/uploads` is replaced by `POST /media/v1/photos` (ADR-0013).
+- App API client: binary upload and download, and 422 answers mapped to a validation failure.
+### Fixed
+- The phone-number screen in listing text no longer flags dates (15.01.2027, 2027-01-15, 15-01-2027) or money amounts (1500000 ကျပ်). It now needs 8 or more digits, and every screen pattern runs without backtracking.
+### Security (Phase 13 review)
+- Image processing is bounded:
+  - a lower pixel limit for formats decoded at full size;
+  - shrinking before rotating;
+  - a per-instance processing gate (`Media:MaxConcurrentProcessing`, 503 `media.busy`);
+  - early `Content-Length` refusal;
+  - uploads need an advertiser profile.
+- Another user's photo IDs in a draft no longer keep the owner from deleting the photo.
+- Clean-up pages through all old photos, so photos in use no longer stall it.
+- Unit numbers:
+  - start-up requires `DataProtection:KeysPath` outside Development;
+  - undecryptable values are kept and logged;
+  - unit numbers are erased on account deletion.
+- Moderators can see photos of listings in review, cannot decide on their own listings, and every decision is logged.
+- Draft responses are `no-store`. Photo variant names come from an exact list. Plain-http S3 endpoints are refused outside Development.
+- App: signed-in requests never follow redirects; the API path check respects path boundaries; a half-typed unit number is not autosaved.
+
 ## [Unreleased] — 2026-12-20 · Phase 19 Public Website and SEO (approved by owner 2026-12-20)
 ### Added
 - `apps/web`: Next.js 16 public website rendered on the server: home with search form, search results (filters in the query string, cursor paging), listing pages, MRT index and station landing pages, in Myanmar (`/my`, first) and English (`/en`) with hreflang; `/` picks the language from the browser

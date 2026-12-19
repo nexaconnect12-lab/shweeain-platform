@@ -43,6 +43,24 @@ public enum ReviewReason
 
     /// <summary>No approved minimum-lease rule applies to this HDB flat.</summary>
     LeaseRuleMissing = 2,
+
+    /// <summary>The title or description seems to contain a phone number, e-mail address or messaging handle (Phase 13).</summary>
+    ContactDetailsInText = 3,
+
+    /// <summary>The title or description contains a web link.</summary>
+    LinkInText = 4,
+
+    /// <summary>The title or description seems to contain a unit number (INV-10: the unit number is never public).</summary>
+    UnitNumberInText = 5,
+
+    /// <summary>A photo or the offer looks like another advertiser's listing (FR-LST-11).</summary>
+    PossibleDuplicate = 6,
+
+    /// <summary>The advertiser's first listing.</summary>
+    FirstListing = 7,
+
+    /// <summary>Every new listing is reviewed (configuration <c>Listing:ReviewMode = all</c>).</summary>
+    ReviewAll = 8,
 }
 
 /// <summary>The regulatory values that apply to a property today (approved rules only; unknown = no rule).</summary>

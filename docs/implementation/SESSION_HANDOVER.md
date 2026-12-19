@@ -1,5 +1,54 @@
 # Session Handover
 
+## Session 2026-12-20 (18) — Phase 13 delivered locally (Claude Code, Windows)
+
+**Done:** Phase 13 (Advertisement Creation and Media), with the owner's scope:
+- **Scope:** full (API, media and the app wizard).
+- **Review:** listings go live except flagged ones, which are held.
+- **Storage:** an S3 interface with local MinIO.
+- **Images:** SkiaSharp and image_picker.
+
+Built:
+- listing drafts with autosave, check and publish;
+- review mode with a minimal moderation API;
+- encrypted unit number;
+- a new Media module (upload through the API, re-encoding without metadata, S3 storage, access-controlled serving, clean-up; ADR-0013);
+- photos in the listing detail and search;
+- the app's Post tab with the 9-step wizard.
+
+Code and security reviews were run. All highs and most mediums are fixed; the rest are tracked in K-101…K-106 (docs/reviews/PHASE_13_REVIEW.md).
+
+**Tests:**
+- .NET 670/670, build 0 warnings, including 155 Core integration tests and the S3 adapter against a throwaway MinIO container.
+- Flutter 206/206, analyzer clean.
+- No vulnerable NuGet packages.
+- CI not run (K-08).
+
+**Local stack:**
+- `Core.Tools migrate` applied `WizardDraftsAndPhotos`, `InitialMedia` and `ListingCoverPhoto` to the local database.
+- Core.Api ran in Development against a throwaway MinIO container (random credentials, removed afterwards). Health was green, the bucket was created at start-up, and the new endpoints answered 401 without a token.
+- Not done: a signed-in wizard run (no synthetic realm user; the mobile client allows no password grant), and an emulator or device run (K-100).
+
+**Owner actions before running photos locally:**
+1. Start MinIO with the `storage` Compose profile (needs `MINIO_ROOT_PASSWORD` in `.env`).
+2. Set the Core.Api user secret `Media:S3:SecretKey` to the same value.
+3. Outside Development, set `DataProtection:KeysPath` to persistent, shared storage. Core.Api refuses to start without it.
+
+**Open decisions:**
+- Production object store and CDN, with hosting (D-16, K-99, K-105).
+- Key ring protection (K-101).
+- Moderation hardening and audit (K-102, Phase 20).
+- Amenities step in the wizard (K-94).
+- Better duplicate detection (K-95).
+
+**Lessons:**
+- SkiaSharp decodes PNG at full size: limit pixels per format and shrink before rotating.
+- In JavaScript `String.replace`, replacement patterns (`$$`, `$'`) corrupt C# and SQL text. Use a function or split/join.
+- A Markdown table row must stay on one line.
+
+**Next session should:** wait for the owner's decision on Phase 13. After approval, commit the approval and start the next phase when the owner says so. Phase 14 (My Ads, reposting) builds directly on this phase (K-97, K-103, K-106).
+
+
 ## Session 2026-12-20 (17) — Phase 19 delivered locally (Claude Code, Windows)
 
 **Done:** owner approved Phase 12. Phase 19 (Public Website and SEO) with the owner's scope (public pages only; npm and Playwright allowed; `/my` and `/en` URLs; noindex until a production address; K-70 now): K-70 fixed in Core.Api; Search.Api station directory and sitemap endpoints; `apps/web` Next.js 16 site (home, search, listing, MRT pages, sitemaps, robots, app-link files, nonce CSP, hard-expiry API cache); ADR-0012; `ci-web.yml`; Dependabot npm. Reviews in docs/reviews/PHASE_19_REVIEW.md.

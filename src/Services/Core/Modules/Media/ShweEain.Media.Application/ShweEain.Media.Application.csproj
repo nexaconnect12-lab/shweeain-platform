@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Media use cases (upload, view, delete, clean-up) and their ports: storage, image processing, persistence and
+       the usage policy owned by the contexts that show media. Depends on the domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Media.Domain\ShweEain.Media.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Media.Tests" />
+  </ItemGroup>
+</Project>

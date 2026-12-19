@@ -47,6 +47,8 @@ void main() {
   test('Flutter deep linking stays off until verified links exist (T-39)', () {
     expect(manifest, contains('<meta-data android:name="flutter_deeplinking_enabled" android:value="false" />'));
     expect(read('ios/Runner/Info.plist'), matches(RegExp(r'<key>FlutterDeepLinkingEnabled</key>\s*<false/>')));
+    // image_picker (Phase 13): iOS refuses photo access without a reason shown to the user.
+    expect(read('ios/Runner/Info.plist'), contains('<key>NSPhotoLibraryUsageDescription</key>'));
   });
 
   test('release builds are never signed with the debug key (T-41)', () {

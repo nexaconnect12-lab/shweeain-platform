@@ -84,6 +84,72 @@ internal sealed class ListingRepository(ListingDbContext db) : IListingRepositor
 
     private sealed record VersionRow(Guid Id, long Version, string State);
 
+    public Task<ListingDraft?> FindDraftAsync(Guid draftId, CancellationToken cancellationToken) =>
+        db.Drafts.FirstOrDefaultAsync(d => d.Id == draftId, cancellationToken);
+
+    public async Task<IReadOnlyList<ListingDraft>> ListDraftsAsync(Guid advertiserId, CancellationToken cancellationToken) =>
+        await db.Drafts.AsNoTracking().Where(d => d.AdvertiserId == advertiserId).OrderByDescending(d => d.UpdatedAt).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<int> CountDraftsAsync(Guid advertiserId, CancellationToken cancellationToken) =>
+        db.Drafts.CountAsync(d => d.AdvertiserId == advertiserId, cancellationToken);
+
+    public Task<int> DeleteDraftsSavedBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken) =>
+        db.Drafts.Where(d => d.UpdatedAt < cutoff).ExecuteDeleteAsync(cancellationToken);
+
+    public Task<int> DeleteDraftsOfAsync(Guid advertiserId, CancellationToken cancellationToken) =>
+        db.Drafts.Where(d => d.AdvertiserId == advertiserId).ExecuteDeleteAsync(cancellationToken);
+
+    public Task<int> EraseUnitNumbersOfAsync(Guid advertiserId, CancellationToken cancellationToken) =>
+        db.Properties.Where(p => p.AdvertiserId == advertiserId && p.UnitNumberProtected != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.UnitNumberProtected, (byte[]?)null), cancellationToken);
+
+    public void Add(ListingDraft draft) => db.Drafts.Add(draft);
+
+    public void Remove(ListingDraft draft) => db.Drafts.Remove(draft);
+
+    public async Task<IReadOnlyList<ListingAggregate>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) =>
+        await db.Listings.AsNoTracking().Where(l => l.State == ListingState.PendingReview).OrderBy(l => l.UpdatedAt).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<bool> HasPublishedAsync(Guid advertiserId, CancellationToken cancellationToken) =>
+        db.Listings.AnyAsync(l => l.AdvertiserId == advertiserId && l.PublishedAt != null, cancellationToken);
+
+    public Task<bool> SimilarLiveListingOfOthersExistsAsync(Guid advertiserId, string countryCode, string postalCode, Arrangement arrangement, decimal priceAmount, CancellationToken cancellationToken) =>
+        db.Listings.AnyAsync(
+            l => l.AdvertiserId != advertiserId && l.CountryCode == countryCode && Live.Contains(l.State)
+                && l.Offer.Arrangement == arrangement && l.Offer.PriceAmount == priceAmount
+                && db.Properties.Any(p => p.Id == l.PropertyId && p.Address.PostalCode == postalCode),
+            cancellationToken);
+
+    // photo_ids @> ARRAY[id] can use the GIN index ix_listing_photo_ids; "id = ANY(photo_ids)" cannot.
+    public async Task<bool> PhotoIsPublicAsync(Guid photoId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        Guid[] ids = [photoId];
+        return await db.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM listing.listing l WHERE l.photo_ids @> {ids} AND l.state = 'active' AND l.expires_at > {now}) AS "Value"
+            """).SingleAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> PhotoIsUnderReviewAsync(Guid photoId, CancellationToken cancellationToken)
+    {
+        Guid[] ids = [photoId];
+        return await db.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (SELECT 1 FROM listing.listing l WHERE l.photo_ids @> {ids} AND l.state = 'pending_review') AS "Value"
+            """).SingleAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlySet<Guid>> PhotosInUseAsync(IReadOnlyCollection<Guid> photoIds, CancellationToken cancellationToken)
+    {
+        var ids = photoIds.ToArray();
+        var rows = await db.Database.SqlQuery<Guid>($"""
+            SELECT DISTINCT p AS "Value" FROM listing.listing l, unnest(l.photo_ids) p
+            WHERE l.photo_ids && {ids} AND l.state NOT IN ('archived', 'removed') AND p = ANY({ids})
+            UNION
+            SELECT DISTINCT p FROM listing.listing_draft d, unnest(d.photo_ids) p
+            WHERE d.photo_ids && {ids} AND p = ANY({ids})
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.ToHashSet();
+    }
+
     public void Add(Property home) => db.Properties.Add(home);
 
     public void Add(ListingAggregate listing) => db.Listings.Add(listing);

@@ -145,6 +145,24 @@ void main() {
       expect(detail.utilities, const Money(6000, 'SGD'));
       expect(detail.street, 'Synthetic Avenue 1');
       expect(detail.visitors, 'unknown');
+      expect(detail.photoIds, isEmpty);
+    });
+
+    test('keeps the photo order and drops photo IDs it cannot trust (Phase 13)', () {
+      final detail = ListingDetail.fromJson(
+        syntheticDetail(
+          2,
+          changes: {
+            'photos': [
+              {'id': '00000000-0000-7000-8000-000000000002', 'urls': <String, Object?>{}},
+              {'id': '../../profile/v1/me'},
+              {'id': '00000000-0000-7000-8000-000000000001'},
+              'not a photo',
+            ],
+          },
+        ),
+      )!;
+      expect(detail.photoIds, ['00000000-0000-7000-8000-000000000002', '00000000-0000-7000-8000-000000000001']);
     });
 
     test('a detail with an unknown basis is refused', () {
