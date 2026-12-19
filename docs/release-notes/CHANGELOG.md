@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-18 · Phase 10 Tenant Mobile Search Experience (awaiting owner approval)
+## [Unreleased] — 2026-12-18 · Phase 10 Tenant Mobile Search Experience (approved by owner 2026-12-19)
 ### Added
 - Search tab in `apps/mobile`: results from the search API with price basis, station codes and straight-line distance, paging, pull to refresh, honest empty and error states
 - MRT picker (stations by name or code, whole lines, distance chips), filters (price with basis, deposit, agent fee, room type, arrangement, property type, cooking, move-in date) with a live count, sort

@@ -10,11 +10,13 @@
 
 **Local stack (2026-12-19, owner approved):** three user-secrets copied; migrate, import-location, import-reference, seed-listings, publish-location; indexer, Core.Api, Search.Api, gateway healthy. The app on the emulator showed the 5 synthetic listings, detail, MRT picker and distances, matching direct API calls. Fixed from the device: "1 months of rent" and the off-screen selected distance chip; 158/158 tests. `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET` is empty in `.env`, so Core.Api ran with `KeycloakAdmin__Enabled=false` (K-72). Run Core.Tools from its own folder.
 
-**Open decisions:** approval of Phase 10; map provider (K-66); public detail API minimisation (K-70); more filters (K-71); Myanmar copy (K-61).
+**Approved:** the owner approved Phase 10 on 2026-12-19 (commits `9a8d14e`, `d1a3ada`).
+
+**Open decisions:** map provider (K-66); public detail API minimisation (K-70); more filters (K-71); Myanmar copy (K-61).
 
 **Lessons:** in Riverpod 3 a notifier's `ref.mounted` stays true across rebuilds, so async work must compare a build generation; the server refuses price sorts without a basis and fills in a 1 km distance when none is sent, so a fake API must apply the server's rules or such bugs pass the tests; Dart's JSON parser is not recursive; widget tests never compile Android code, so build the APK after adding a plugin; Kotlin incremental caches break across Windows drives; PowerShell expands `${...}` in double-quoted replacement strings.
 
-**Next session should:** after approval, run Phase 10 against the local stack if not yet done; then the next phase the owner chooses (12 Advertiser Onboarding, 19 Public Website and SEO, or the map follow-up).
+**Next session should:** start the next phase when the owner says so: 12 Advertiser Onboarding, 19 Public Website and SEO, or the search map follow-up (K-66, needs a provider decision). The owner should add `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET` to `.env` (K-72).
 ## Session 2026-12-18 (14) — Phase 04 delivered locally (Claude Code, Windows)
 
 **Done:** owner approved Phase 11; owner installed Flutter 3.50.3 and moved the Android SDK to `C:\Android\Sdk` (K-01 resolved). Phase 04 (Mobile Design System) with the owner's scope decisions (downloads allowed, gold + deep teal, five tabs + gallery, Material 3 with iOS touches): `apps/mobile`, tokens, Myanmar typography, themes, components, en/my strings, shell, gallery, Android/iOS hardening, `ci-mobile.yml`. Code and security reviews run; both high and all medium findings fixed or tracked (docs/reviews/PHASE_04_REVIEW.md).
