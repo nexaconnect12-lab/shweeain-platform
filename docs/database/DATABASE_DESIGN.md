@@ -230,7 +230,16 @@ As built, `search.room_listing_index` differs from the sketch above:
 - `profile.outbox`: same shape as `listing.outbox`; the relay never parks `profile.account_deleted` rows.
 - Privileges: the migration revokes `shweeain_core`'s write access to `profile.__ef_migrations_history` and `UPDATE`/`DELETE` on `deleted_account` (insert only), and `TRUNCATE` on the schema (tested).
 - `search.user_block (user_id, blocked_advertiser_id)` PK as above, and `search.user_block_state (user_id PK, last_version bigint ≥ 0, deleted bool)`: the last applied profile event per user; `deleted` is the tombstone that makes every later event of the user stale. A new or restored search database gets the block lists back with `Core.Tools publish-profile-blocks` (a fresh snapshot per profile with a new version). The search query adds `NOT EXISTS (SELECT 1 FROM search.user_block b WHERE b.user_id = :viewer AND b.blocked_advertiser_id = r.advertiser_id)` only for signed-in callers (primary-key lookup).
-- Not built: `search.user_viewed` (K-40), `profile.advertiser_profile`, `contact_channel`, `declaration_acceptance` (Phase 12).
+- Not built: `search.user_viewed` (K-40).
+
+### Phase 12 implementation notes (Profile migrations `AdvertiserOnboarding`, `AdvertiserSendLimits`; Search `AdvertiserReplica`, `SearchTruncatePrivileges`)
+
+- `profile.advertiser_profile (user_id PK, advertiser_type, cea_number varchar(12) NULL, declarations_version NULL, declarations_accepted_at NULL, email_verified_at NULL, code_send_count ≥ 0, code_send_window_started_at NULL, created_at, updated_at)`. Checks: type values; `(advertiser_type = 'agent') = (cea_number IS NOT NULL)`; version and acceptance time both set or both null; a send count needs a window start. The per-advertiser send count lives here so that removing a contact does not reset it.
+- `profile.contact_channel (id PK, user_id, kind, value, show_on_listings, verified_at, code_hash, code_salt, code_expires_at, code_attempts, code_sent_at, send_count, send_window_started_at, created_at, updated_at)`, unique `(user_id, kind, value)`. Only a salted SHA-256 of the current code is kept (no pepper yet, K-78); hash, salt and expiry are set together.
+- `profile.declaration_acceptance (user_id, version, accepted_at)` PK on all three: the record of what each advertiser agreed to. The declaration texts are versioned data embedded in Profile.Infrastructure (`Declarations/advertiser-declarations.json`), not a table.
+- Account deletion removes all three tables' rows for the user in the purge transaction.
+- `search.advertiser (user_id PK, advertiser_type ∈ unknown/owner/authorised_tenant/agent, contact_verified, last_version ≥ 0, updated_at)`: a replica fed by `profile.advertiser_changed`, with its own last version (the profile counter is shared with block events, but each replica compares only its own). The indexer inserts an `unknown` placeholder when it indexes a listing first, except for accounts with a deletion tombstone. Advertiser changes rewrite `room_listing_index.advertiser_type` / `contact_verified` by `advertiser_id`. `publish-profile-blocks` also republishes advertiser snapshots.
+- Privileges: TRUNCATE revoked again on both schemas, because tables created after the initial migrations inherit default privileges.
 
 ## 5. Alert schema
 

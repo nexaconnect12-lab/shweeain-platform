@@ -6,7 +6,7 @@ using ShweEain.Profile.Infrastructure.Persistence;
 
 namespace ShweEain.Profile.Infrastructure;
 
-internal sealed class ProfileRepository(ProfileDbContext db) : IProfileRepository
+internal sealed class ProfileRepository(ProfileDbContext db) : IProfileRepository, IAdvertiserRepository
 {
     public async Task<UserProfile?> FindAsync(Guid userId, bool lockForUpdate, CancellationToken cancellationToken)
     {
@@ -62,6 +62,27 @@ internal sealed class ProfileRepository(ProfileDbContext db) : IProfileRepositor
     public void AddDeleted(DeletedAccount account) => db.DeletedAccounts.Add(account);
 
     public void AddOutbox(OutboxMessage message) => db.Outbox.Add(message);
+
+    public Task<AdvertiserProfile?> FindAdvertiserAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Advertisers.SingleOrDefaultAsync(a => a.UserId == userId, cancellationToken);
+
+    public async Task<IReadOnlyList<ContactMethod>> ListContactsAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Contacts.Where(c => c.UserId == userId).OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public void AddAdvertiser(AdvertiserProfile advertiser) => db.Advertisers.Add(advertiser);
+
+    public void AddContact(ContactMethod contact) => db.Contacts.Add(contact);
+
+    public void RemoveContact(ContactMethod contact) => db.Contacts.Remove(contact);
+
+    public void AddAcceptance(DeclarationAcceptance acceptance) => db.Acceptances.Add(acceptance);
+
+    public async Task RemoveAdvertiserDataAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await db.Contacts.Where(c => c.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await db.Acceptances.Where(a => a.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await db.Advertisers.Where(a => a.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+    }
 }
 
 internal sealed class ProfileUnitOfWork(ProfileDbContext db) : IProfileUnitOfWork
@@ -78,7 +99,7 @@ internal sealed class ProfileUnitOfWork(ProfileDbContext db) : IProfileUnitOfWor
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return result;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: ProfileDbContext.ProfileKey or ProfileDbContext.BlockPairIndex })
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: ProfileDbContext.ProfileKey or ProfileDbContext.BlockPairIndex or ProfileDbContext.AdvertiserKey or ProfileDbContext.ContactValueIndex })
         {
             throw new ProfileConflictException("A concurrent request changed the same profile.", ex);
         }

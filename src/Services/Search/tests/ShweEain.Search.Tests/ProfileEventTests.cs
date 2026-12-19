@@ -4,7 +4,7 @@ using ShweEain.Search.Application;
 
 namespace ShweEain.Search.Tests;
 
-/// <summary>Profile events into the block replica (K-40) and the server-only viewer field.</summary>
+/// <summary>Profile events into the block and advertiser replicas (K-40, K-38) and the server-only viewer field.</summary>
 public sealed class ProfileEventTests
 {
     private static readonly Guid User = Guid.CreateVersion7();
@@ -37,6 +37,16 @@ public sealed class ProfileEventTests
     }
 
     [Fact]
+    public async Task An_advertiser_change_is_passed_on()
+    {
+        var writer = new RecordingWriter();
+        var outcome = await new ProfileEventProcessor(writer).HandleAsync(
+            Envelope("profile.advertiser_changed", User, 5, new { userId = User, advertiserType = "agent", contactVerified = true }), default);
+        Assert.Equal(IndexOutcome.Applied, outcome);
+        Assert.Equal(("advertiser:agent:True", User, 5L, 0), writer.Calls.Single());
+    }
+
+    [Fact]
     public async Task Other_event_types_and_versions_are_ignored()
     {
         var writer = new RecordingWriter();
@@ -55,6 +65,10 @@ public sealed class ProfileEventTests
         Encoding.UTF8.GetString(Envelope("profile.blocks_changed", User, 1, new { userId = User, blockedUserIds = new[] { Guid.Empty } }).Span),
         Encoding.UTF8.GetString(Envelope("profile.blocks_changed", User, 1, new { userId = User }).Span),
         Encoding.UTF8.GetString(Envelope("profile.account_deleted", User, 1, new { userId = Other }).Span),
+        Encoding.UTF8.GetString(Envelope("profile.advertiser_changed", User, 1, new { userId = User, advertiserType = "unknown", contactVerified = false }).Span),
+        Encoding.UTF8.GetString(Envelope("profile.advertiser_changed", User, 1, new { userId = User, advertiserType = "landlord", contactVerified = false }).Span),
+        Encoding.UTF8.GetString(Envelope("profile.advertiser_changed", User, 1, new { userId = Other, advertiserType = "owner", contactVerified = false }).Span),
+        Encoding.UTF8.GetString(Envelope("profile.advertiser_changed", User, 1, new { userId = User, advertiserType = "owner" }).Span),
         Encoding.UTF8.GetString(Envelope("profile.blocks_changed", User, 1, new { userId = User, blockedUserIds = Enumerable.Range(0, ProfileEventProcessor.MaxBlocks + 1).Select(_ => Guid.NewGuid()).ToArray() }).Span),
     };
 
@@ -94,6 +108,12 @@ public sealed class ProfileEventTests
         public Task<IndexOutcome> DeleteUserAsync(Guid userId, long version, CancellationToken cancellationToken)
         {
             Calls.Add(("delete", userId, version, 0));
+            return Task.FromResult(IndexOutcome.Applied);
+        }
+
+        public Task<IndexOutcome> ApplyAdvertiserAsync(Guid userId, long version, string advertiserType, bool contactVerified, CancellationToken cancellationToken)
+        {
+            Calls.Add(($"advertiser:{advertiserType}:{contactVerified}", userId, version, 0));
             return Task.FromResult(IndexOutcome.Applied);
         }
     }

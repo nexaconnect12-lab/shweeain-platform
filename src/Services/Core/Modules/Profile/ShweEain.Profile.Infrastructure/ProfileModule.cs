@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -34,10 +35,31 @@ public static class ProfileModule
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.AddProfileDatabase();
 
-        builder.Services.AddScoped<IProfileRepository, ProfileRepository>();
+        builder.Services.AddScoped<ProfileRepository>();
+        builder.Services.AddScoped<IProfileRepository>(sp => sp.GetRequiredService<ProfileRepository>());
+        builder.Services.AddScoped<IAdvertiserRepository>(sp => sp.GetRequiredService<ProfileRepository>());
         builder.Services.AddScoped<IProfileUnitOfWork, ProfileUnitOfWork>();
         builder.Services.AddScoped<ProfileService>();
         builder.Services.AddScoped<AccountDeletionService>();
+
+        // Phase 12: advertiser onboarding. Codes are only logged in Development when asked for; elsewhere no code can be
+        // sent until an SMS provider is chosen (D-09).
+        builder.Services.AddOptions<AdvertiserOptions>()
+            .Bind(builder.Configuration.GetSection(AdvertiserOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<AdvertiserOptions>>().Value);
+        builder.Services.TryAddSingleton<IDeclarationCatalog, EmbeddedDeclarationCatalog>();
+        if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Advertiser:DevelopmentCodeLog"))
+        {
+            builder.Services.TryAddSingleton<IVerificationCodeSender, DevelopmentLogCodeSender>();
+        }
+        else
+        {
+            builder.Services.TryAddSingleton<IVerificationCodeSender, UnavailableCodeSender>();
+        }
+
+        builder.Services.AddScoped<AdvertiserService>();
 
         var development = builder.Environment.IsDevelopment();
         builder.Services.AddOptions<KeycloakAdminOptions>()
@@ -61,7 +83,9 @@ public static class ProfileModule
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.Services.TryAddSingleton(TimeProvider.System);
-        builder.Services.TryAddScoped<IProfileRepository, ProfileRepository>();
+        builder.Services.TryAddScoped<ProfileRepository>();
+        builder.Services.TryAddScoped<IProfileRepository>(sp => sp.GetRequiredService<ProfileRepository>());
+        builder.Services.TryAddScoped<IAdvertiserRepository>(sp => sp.GetRequiredService<ProfileRepository>());
         builder.Services.TryAddScoped<IProfileUnitOfWork, ProfileUnitOfWork>();
         builder.Services.TryAddScoped<ProfileBlockRepublisher>();
         return builder;

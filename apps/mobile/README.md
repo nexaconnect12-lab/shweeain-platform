@@ -31,6 +31,8 @@ If the emulator stops with "unknown skin name" after the Android SDK has moved, 
 | `SHWEEAIN_COUNTRY` | Market sent with every search | `SG` |
 | `SHWEEAIN_CURRENCY` | Currency of amounts typed in filters | `SGD` |
 | `SHWEEAIN_SEARCH_PAGE_SIZE` | Results per page (1–50) | `20` |
+| `SHWEEAIN_AUTH_ISSUER` | Keycloak realm URL for sign-in (Phase 12). Without it, Account says sign-in is not set up | none |
+| `SHWEEAIN_AUTH_CLIENT_ID` | Keycloak client | `shweeain-mobile` |
 
 Against the local stack (`infrastructure/docker/README.md`, gateway on port 5110), from the emulator:
 
@@ -40,7 +42,19 @@ flutter run --dart-define=SHWEEAIN_API_BASE_URL=http://10.0.2.2:5110
 
 `10.0.2.2` is the development computer as seen from the Android emulator. Plain `http` works only in debug builds and
 only to `10.0.2.2` or `localhost` (`android/app/src/debug/res/xml/network_security_config.xml`); profile and release builds accept
-only `https` and treat an `http` address as not set up. A phone on USB can use `adb reverse tcp:5110 tcp:5110` and
+only `https` and treat an `http` address as not set up. Sign-in against the local Keycloak (port 58080) needs the
+browser on the emulator to reach `localhost`, because tokens must carry the realm's own issuer URL:
+
+```powershell
+adb reverse tcp:58080 tcp:58080
+```
+
+```powershell
+flutter run --dart-define=SHWEEAIN_API_BASE_URL=http://10.0.2.2:5110 --dart-define=SHWEEAIN_AUTH_ISSUER=http://localhost:58080/realms/shweeain
+```
+
+Sign-in opens the system browser (Chrome on the emulator; complete Chrome's first-run screen yourself once). The
+redirect is `com.shweeain.app:/oauthredirect` (the Keycloak client allows only this; another application ID needs a new client redirect and a matching `AuthConfig`). A phone on USB can use `adb reverse tcp:5110 tcp:5110` and
 `http://localhost:5110`. Tests never use the network: `test/helpers/fake_api.dart` answers with synthetic data.
 
 The Android application ID defaults to `com.shweeain.app` (proposed, D-02); another environment passes

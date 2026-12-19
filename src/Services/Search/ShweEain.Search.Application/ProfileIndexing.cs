@@ -3,8 +3,11 @@ using System.Text.Json.Serialization;
 
 namespace ShweEain.Search.Application;
 
-// Consumer-side contract of the profile events (DOMAIN_EVENTS.md, "as built" Phase 11). Search keeps each user's block
-// list so it can hide blocked advertisers without calling Profile at query time (R-06, K-40).
+// Consumer-side contract of the profile events (DOMAIN_EVENTS.md, "as built" Phases 11–12). Search keeps each user's
+// block list so it can hide blocked advertisers without calling Profile at query time (R-06, K-40), and each
+// advertiser's type and "contact verified" state for the advertiser filters and ranking (K-38). All events of a user
+// share one version counter; blocks and advertiser data each keep their own last applied version, so one kind of event
+// never hides a delayed event of the other kind. The deletion tombstone stops both.
 
 public sealed record ProfileEventEnvelope(
     Guid EventId,
@@ -21,6 +24,8 @@ public sealed record BlocksChangedContract(Guid UserId, IReadOnlyList<Guid> Bloc
 
 public sealed record AccountDeletedContract(Guid UserId);
 
+public sealed record AdvertiserChangedContract(Guid UserId, string AdvertiserType, bool ContactVerified);
+
 /// <summary>Writes the block replica; each write applies only if its version is newer than the user's stored one.</summary>
 public interface IUserBlockWriter
 {
@@ -28,6 +33,12 @@ public interface IUserBlockWriter
 
     /// <summary>Deletes everything Search keeps about the user and leaves a tombstone, so a late event cannot bring it back.</summary>
     Task<IndexOutcome> DeleteUserAsync(Guid userId, long version, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stores the advertiser's type and "contact verified" state if <paramref name="version"/> is newer than the last
+    /// applied advertiser event, and updates the user's indexed listings.
+    /// </summary>
+    Task<IndexOutcome> ApplyAdvertiserAsync(Guid userId, long version, string advertiserType, bool contactVerified, CancellationToken cancellationToken);
 }
 
 public sealed class InvalidProfileEventException : Exception
@@ -52,11 +63,12 @@ public sealed class ProfileEventProcessor(IUserBlockWriter writer)
 {
     public const string BlocksChanged = "profile.blocks_changed";
     public const string AccountDeleted = "profile.account_deleted";
+    public const string AdvertiserChanged = "profile.advertiser_changed";
 
     /// <summary>Same limit as the largest configurable block list (Profile:MaxBlocks).</summary>
     public const int MaxBlocks = 5000;
 
-    public static readonly IReadOnlySet<string> Events = new HashSet<string>(StringComparer.Ordinal) { BlocksChanged, AccountDeleted };
+    public static readonly IReadOnlySet<string> Events = new HashSet<string>(StringComparer.Ordinal) { BlocksChanged, AccountDeleted, AdvertiserChanged };
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -91,6 +103,14 @@ public sealed class ProfileEventProcessor(IUserBlockWriter writer)
             Check(data.BlockedUserIds.Count <= MaxBlocks, "blockedUserIds");
             Check(data.BlockedUserIds.All(id => id != Guid.Empty && id != data.UserId), "blockedUserIds");
             return await writer.ReplaceBlocksAsync(data.UserId, envelope.AggregateVersion, [.. data.BlockedUserIds.Distinct()], cancellationToken).ConfigureAwait(false);
+        }
+
+        if (envelope.EventType == AdvertiserChanged)
+        {
+            var advertiser = Data<AdvertiserChangedContract>(envelope);
+            Check(advertiser.UserId == envelope.AggregateId, "userId");
+            Check(SearchValues.AdvertiserTypes.Contains(advertiser.AdvertiserType), "advertiserType");
+            return await writer.ApplyAdvertiserAsync(advertiser.UserId, envelope.AggregateVersion, advertiser.AdvertiserType, advertiser.ContactVerified, cancellationToken).ConfigureAwait(false);
         }
 
         var deleted = Data<AccountDeletedContract>(envelope);

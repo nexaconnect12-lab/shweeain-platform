@@ -39,6 +39,9 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
 
     public DbSet<UserBlockState> UserBlockStates => Set<UserBlockState>();
 
+    /// <summary>Each advertiser's type and "contact verified" state (replicated from <c>profile.advertiser_changed</c>, K-38).</summary>
+    public DbSet<AdvertiserReplica> Advertisers => Set<AdvertiserReplica>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -65,6 +68,17 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
             // Last applied profile event per user; Deleted = the account is gone and nothing may be written for it again.
             e.ToTable("user_block_state", t => t.HasCheckConstraint("ck_user_block_state_version", "last_version >= 0"));
             e.HasKey(x => x.UserId).HasName("pk_user_block_state");
+        });
+        modelBuilder.Entity<AdvertiserReplica>(e =>
+        {
+            // 'unknown' with version 0 = created by the listing indexer before any advertiser event arrived.
+            e.ToTable("advertiser", t =>
+            {
+                t.HasCheckConstraint("ck_advertiser_version", "last_version >= 0");
+                t.HasCheckConstraint("ck_advertiser_type", "advertiser_type IN ('unknown', 'owner', 'authorised_tenant', 'agent')");
+            });
+            e.HasKey(x => x.UserId).HasName("pk_advertiser");
+            e.Property(x => x.AdvertiserType).HasMaxLength(30);
         });
 
         foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
@@ -395,6 +409,15 @@ public sealed class UserBlockState
     public Guid UserId { get; set; }
     public long LastVersion { get; set; }
     public bool Deleted { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public sealed class AdvertiserReplica
+{
+    public Guid UserId { get; set; }
+    public string AdvertiserType { get; set; } = string.Empty;
+    public bool ContactVerified { get; set; }
+    public long LastVersion { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }
 

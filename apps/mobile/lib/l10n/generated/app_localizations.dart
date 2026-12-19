@@ -1432,6 +1432,486 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'1 month of rent'**
   String get depositOneMonth;
+
+  /// No description provided for @accountSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to ShweEain'**
+  String get accountSignInTitle;
+
+  /// No description provided for @accountSignInMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to post rooms and set up your advertiser profile.'**
+  String get accountSignInMessage;
+
+  /// No description provided for @signInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInButton;
+
+  /// No description provided for @signOutButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOutButton;
+
+  /// No description provided for @signedInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed in'**
+  String get signedInTitle;
+
+  /// No description provided for @signInUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in did not work. Check your connection and try again.'**
+  String get signInUnavailable;
+
+  /// No description provided for @sessionEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out. Sign in again to continue.'**
+  String get sessionEnded;
+
+  /// No description provided for @signInNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in is not set up in this build of the app.'**
+  String get signInNotConfigured;
+
+  /// No description provided for @signOutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get signOutConfirmTitle;
+
+  /// No description provided for @signOutConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to sign in again to post or manage rooms.'**
+  String get signOutConfirmMessage;
+
+  /// No description provided for @accountSectionAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountSectionAccount;
+
+  /// No description provided for @advertiserProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advertiser profile'**
+  String get advertiserProfileTitle;
+
+  /// No description provided for @advertiserProfileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set this up before you post a room'**
+  String get advertiserProfileSubtitle;
+
+  /// No description provided for @signInRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to set up your advertiser profile.'**
+  String get signInRequiredMessage;
+
+  /// No description provided for @advertiserIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell tenants who is advertising. You need this before you can post a room.'**
+  String get advertiserIntro;
+
+  /// No description provided for @advertiserTypeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is advertising?'**
+  String get advertiserTypeTitle;
+
+  /// No description provided for @advertiserTypeOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get advertiserTypeOwner;
+
+  /// No description provided for @advertiserTypeOwnerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You own the place.'**
+  String get advertiserTypeOwnerHint;
+
+  /// No description provided for @advertiserTypeTenant.
+  ///
+  /// In en, this message translates to:
+  /// **'Main tenant'**
+  String get advertiserTypeTenant;
+
+  /// No description provided for @advertiserTypeTenantHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You rent the place, and the owner allows you to rent out rooms.'**
+  String get advertiserTypeTenantHint;
+
+  /// No description provided for @advertiserTypeAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Property agent'**
+  String get advertiserTypeAgent;
+
+  /// No description provided for @advertiserTypeAgentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You are registered with the Council for Estate Agencies (CEA).'**
+  String get advertiserTypeAgentHint;
+
+  /// No description provided for @ceaNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'CEA registration number'**
+  String get ceaNumberLabel;
+
+  /// No description provided for @ceaNumberHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For example R123456A. Your ads show it as declared by you: ShweEain does not check it against the CEA register yet.'**
+  String get ceaNumberHelp;
+
+  /// No description provided for @ceaNumberInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number like R123456A or L1234567A.'**
+  String get ceaNumberInvalid;
+
+  /// No description provided for @ceaNumberDeclared.
+  ///
+  /// In en, this message translates to:
+  /// **'CEA {number} (declared by the agent)'**
+  String ceaNumberDeclared(String number);
+
+  /// No description provided for @saveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveButton;
+
+  /// No description provided for @changeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get changeButton;
+
+  /// No description provided for @declarationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Declarations'**
+  String get declarationsTitle;
+
+  /// No description provided for @declarationsAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get declarationsAccepted;
+
+  /// No description provided for @declarationsNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and accept them before you post.'**
+  String get declarationsNeeded;
+
+  /// No description provided for @declarationsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The declarations have changed. Read and accept the new version.'**
+  String get declarationsUpdated;
+
+  /// No description provided for @declarationsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These are your own statements. ShweEain does not check ownership.'**
+  String get declarationsIntro;
+
+  /// No description provided for @declarationsAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read these statements and they are true.'**
+  String get declarationsAgree;
+
+  /// No description provided for @declarationsAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get declarationsAccept;
+
+  /// No description provided for @declarationsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and accept'**
+  String get declarationsOpen;
+
+  /// No description provided for @contactsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details'**
+  String get contactsTitle;
+
+  /// No description provided for @contactsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenants can always message you in the app. Add a phone number or messaging account if you also want to be reached there.'**
+  String get contactsIntro;
+
+  /// No description provided for @contactAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add contact'**
+  String get contactAdd;
+
+  /// No description provided for @contactKindPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get contactKindPhone;
+
+  /// No description provided for @contactKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get contactKindLabel;
+
+  /// No description provided for @contactValuePhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Number with country code'**
+  String get contactValuePhoneLabel;
+
+  /// No description provided for @contactValuePhoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For example +65 9123 4567. Singapore numbers can be entered without +65.'**
+  String get contactValuePhoneHelp;
+
+  /// No description provided for @contactValueTelegramLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram user name'**
+  String get contactValueTelegramLabel;
+
+  /// No description provided for @contactShowOnListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on my listings'**
+  String get contactShowOnListings;
+
+  /// No description provided for @contactShowOnListingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenants see this contact on your ads. You can change this at any time.'**
+  String get contactShowOnListingsHint;
+
+  /// No description provided for @contactHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shown on listings'**
+  String get contactHidden;
+
+  /// No description provided for @contactVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get contactVerify;
+
+  /// No description provided for @contactNotVerifiable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be verified yet'**
+  String get contactNotVerifiable;
+
+  /// No description provided for @contactRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get contactRemove;
+
+  /// No description provided for @contactRemoveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this contact?'**
+  String get contactRemoveConfirmTitle;
+
+  /// No description provided for @contactRemoveConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It will no longer be shown on your listings.'**
+  String get contactRemoveConfirmMessage;
+
+  /// No description provided for @contactExists.
+  ///
+  /// In en, this message translates to:
+  /// **'You have already added this contact.'**
+  String get contactExists;
+
+  /// No description provided for @contactLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot add more contacts.'**
+  String get contactLimit;
+
+  /// No description provided for @contactValueInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the number or user name.'**
+  String get contactValueInvalid;
+
+  /// No description provided for @contactsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No contact details yet.'**
+  String get contactsEmpty;
+
+  /// No description provided for @verifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify contact'**
+  String get verifyTitle;
+
+  /// No description provided for @verifyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'We will send a 6-digit code to {value}.'**
+  String verifyIntro(String value);
+
+  /// No description provided for @verifySend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get verifySend;
+
+  /// No description provided for @verifyResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get verifyResend;
+
+  /// No description provided for @verifyResendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'New code possible in {seconds} s'**
+  String verifyResendIn(int seconds);
+
+  /// No description provided for @verifyCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get verifyCodeLabel;
+
+  /// No description provided for @verifyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get verifyConfirm;
+
+  /// No description provided for @verifySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Code sent. Enter it before {time}.'**
+  String verifySent(String time);
+
+  /// No description provided for @verifyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact verified'**
+  String get verifyDone;
+
+  /// No description provided for @codeWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not right.'**
+  String get codeWrong;
+
+  /// No description provided for @codeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The code has expired. Ask for a new one.'**
+  String get codeExpired;
+
+  /// No description provided for @codeAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes. Ask for a new one.'**
+  String get codeAttempts;
+
+  /// No description provided for @codeCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait a moment before asking for another code.'**
+  String get codeCooldown;
+
+  /// No description provided for @codeLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many codes today. Try again tomorrow.'**
+  String get codeLimit;
+
+  /// No description provided for @codeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes cannot be sent at the moment. Try again later.'**
+  String get codeUnavailable;
+
+  /// A code was requested for a phone number whose country code is not in the supported list.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes cannot be sent to numbers in this country yet.'**
+  String get codeCountryUnsupported;
+
+  /// No description provided for @readyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to post'**
+  String get readyTitle;
+
+  /// No description provided for @readyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your advertiser profile is complete. Posting rooms comes in a later update.'**
+  String get readyMessage;
+
+  /// No description provided for @notReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you post'**
+  String get notReadyTitle;
+
+  /// No description provided for @notReadyDeclarations.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the declarations.'**
+  String get notReadyDeclarations;
+
+  /// No description provided for @contactVerifiedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ads show this badge because your e-mail address or a contact is verified.'**
+  String get contactVerifiedHint;
+
+  /// No description provided for @contactUnverifiedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify a contact to show the contact verified badge on your ads.'**
+  String get contactUnverifiedHint;
+
+  /// No description provided for @actionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get actionFailed;
+
+  /// No description provided for @detailAdvertiser.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted by'**
+  String get detailAdvertiser;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

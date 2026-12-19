@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Modules\Profile\ShweEain.Profile.Application\ShweEain.Profile.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Profile\ShweEain.Profile.Infrastructure\ShweEain.Profile.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

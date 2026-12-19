@@ -1,5 +1,18 @@
 # Session Handover
 
+## Session 2026-12-19/20 (16) — Phase 12 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 10. Phase 12 (Advertiser Onboarding) with the owner's scope decisions (sign-in plus onboarding, code flow without a provider, draft versioned declarations, CEA format check shown as declared): Profile domain, persistence, API, declarations catalogue, code senders; `profile.advertiser_changed` and the `search.advertiser` replica; advertiser on the public listing detail through a Listing port; app sign-in (flutter_appauth, secure storage), API client auth, Account sign-in section, onboarding screens, listing detail row. Code and security reviews run; both highs fixed (the SMS-abuse one partly, rest K-78), mediums fixed or tracked (docs/reviews/PHASE_12_REVIEW.md).
+
+**Tests:** .NET 559/559 (build 0 warnings), Flutter 192/192 (account goldens updated by design), analyze and format clean, repo checks pass. CI not run (K-08).
+
+**Emulator:** APK with `SHWEEAIN_AUTH_ISSUER=http://localhost:58080/realms/shweeain` and `adb reverse tcp:58080 tcp:58080`; migrations applied, services started and stopped again. Sign-in reached Keycloak and opened Chrome; cancelling left the app signed out. Not done: signing in and onboarding on the device. Chrome's first-run screen accepts Google's terms (the owner's to complete), and there is no local test user: the realm requires e-mail verification and has no mail server (K-82).
+
+**Open decisions:** approval of Phase 12; what the "contact verified" badge means (K-79: e-mail verified by Keycloak is effectively everyone); SMS provider D-09 with the abuse controls in K-78; legal and Myanmar review of the declarations (K-77); type change after publishing (K-80, publish phase).
+
+**Lessons:** a refresh racing sign-out can write tokens back, so guard async auth work with a session counter; never call an external sender inside a database transaction that may be retried; limits stored on a row the user can delete are no limits; a placeholder replica row must respect deletion tombstones; new tables inherit default privileges, so repeat REVOKEs in later migrations; Riverpod overrides can be given only once per container (pass test doubles as `pumpApp` parameters).
+
+**Next session should:** wait for the owner's approval of Phase 12. Before the device sign-in check (K-82), the owner completes Chrome's first-run screen on the emulator and creates a synthetic local Keycloak user with a verified e-mail.
 ## Session 2026-12-18 (15) — Phase 10 delivered locally (Claude Code, Windows)
 
 **Done:** owner approved Phase 04. Phase 10 (Tenant Mobile Search Experience) with the owner's scope decisions (map deferred, core filters, local stack plus fakes, details plus share): API client, search data and state, results, MRT picker, filters, sort, listing detail, share, en/my strings, Android `INTERNET` and debug-only cleartext. Code and security reviews run; all 3 high and all medium findings fixed or tracked (docs/reviews/PHASE_10_REVIEW.md).

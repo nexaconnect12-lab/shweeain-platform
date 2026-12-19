@@ -25,6 +25,7 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock,
             }
 
             Copy(document, version, row, clock.GetUtcNow());
+            await ApplyAdvertiserAsync(row, cancellationToken).ConfigureAwait(false);
         }, cancellationToken);
     }
 
@@ -70,6 +71,30 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock,
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return IndexOutcome.Applied;
     }
+
+    /// <summary>
+    /// Takes the advertiser's type and "contact verified" state from the replica (<c>profile.advertiser_changed</c>),
+    /// not from the listing event. The replica row is created as "unknown" when missing and share-locked, so an
+    /// advertiser event running at the same time waits for this transaction and then updates this row too.
+    /// </summary>
+    private async Task ApplyAdvertiserAsync(IndexedListing row, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        // A placeholder until the advertiser's first event arrives, but never for a deleted account (no data kept).
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO search.advertiser (user_id, advertiser_type, contact_verified, last_version, updated_at)
+            SELECT {row.AdvertiserId}, 'unknown', FALSE, 0, {now}
+            WHERE NOT EXISTS (SELECT 1 FROM search.user_block_state WHERE user_id = {row.AdvertiserId} AND deleted)
+            ON CONFLICT (user_id) DO NOTHING
+            """, cancellationToken).ConfigureAwait(false);
+        var advertiser = await db.Database.SqlQuery<AdvertiserValues>($"""
+            SELECT advertiser_type AS "Type", contact_verified AS "Verified" FROM search.advertiser WHERE user_id = {row.AdvertiserId} FOR SHARE
+            """).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        row.AdvertiserType = advertiser?.Type ?? "unknown";
+        row.ContactVerified = advertiser?.Verified ?? false;
+    }
+
+    private sealed record AdvertiserValues(string Type, bool Verified);
 
     private static void Copy(ListingIndexDocument d, long version, IndexedListing r, DateTimeOffset now)
     {

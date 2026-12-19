@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] — 2026-12-20 · Phase 12 Advertiser Onboarding (awaiting owner approval)
+### Added
+- Profile: advertiser type (owner, authorised tenant, agent), CEA number for agents (format-checked, shown as "declared"), versioned draft declarations in English and Myanmar with recorded acceptance, contacts (phone, WhatsApp, Telegram, Viber) with one-time-code verification behind a sender interface (Development logs the code; elsewhere 503 until a provider, D-09)
+- API under `/profile/v1/me/advertiser`, `/me/contacts` and public `/profile/v1/declarations/current` (API_DESIGN §9.1); settings section `Advertiser`; rate limit `profile-code`
+- Event `profile.advertiser_changed`; Search replica `search.advertiser` feeding `advertiser_type` / `contact_verified`; `publish-profile-blocks` also republishes advertisers
+- Public listing detail: `advertiser { type, ceaNumber, ceaNumberStatus, contactVerified }`
+- App: Keycloak sign-in (PKCE, system browser; `SHWEEAIN_AUTH_ISSUER`), secure token storage, Account sign-in section, advertiser profile screens (type and CEA, declarations, contacts, code verification), advertiser row on listing detail; packages `flutter_appauth`, `flutter_secure_storage`
+- Migrations `AdvertiserOnboarding`, `AdvertiserSendLimits` (profile), `AdvertiserReplica`, `SearchTruncatePrivileges` (search)
+### Changed
+- `ApiClient`: authenticated calls (bearer only to the API origin, one refresh and retry on 401), PUT/PATCH/DELETE, conflict/unauthorized/forbidden/unavailable failures
+- K-38 partly resolved (advertiser fields in the search index are real now)
 ## [Unreleased] — 2026-12-18 · Phase 10 Tenant Mobile Search Experience (approved by owner 2026-12-19)
 ### Added
 - Search tab in `apps/mobile`: results from the search API with price basis, station codes and straight-line distance, paging, pull to refresh, honest empty and error states

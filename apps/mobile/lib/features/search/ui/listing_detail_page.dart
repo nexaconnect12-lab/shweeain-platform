@@ -11,6 +11,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fact_row.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/station_code.dart';
+import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/search_models.dart';
 import '../state/search_state.dart';
@@ -102,6 +103,19 @@ class _Detail extends ConsumerWidget {
               ],
             ),
             DistanceLabel(meters: station.distanceM),
+          ],
+          if (listing.advertiser case final advertiser?) ...[
+            const SizedBox(height: Space.m),
+            FactRow(label: l10n.detailAdvertiser, value: SearchLabels.advertiserType(l10n, advertiser.type)),
+            if (advertiser.ceaNumber case final cea?)
+              Text(l10n.ceaNumberDeclared(cea), style: theme.textTheme.bodySmall),
+            if (advertiser.contactVerified) ...[
+              const SizedBox(height: Space.xs),
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: VerificationBadge(kind: VerificationKind.contact),
+              ),
+            ],
           ],
           _Section(l10n.detailCosts),
           FactRow(

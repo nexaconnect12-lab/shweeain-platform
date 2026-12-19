@@ -223,7 +223,7 @@ public sealed class ProfileServiceTests
         await service.BlockAdvertiserAsync(User, ListingA, null, default);
         await service.RequestDeletionAsync(User, default);
         var identity = new FakeIdentity(_closure);
-        var deletion = new AccountDeletionService(_store, _store, identity, [_closure], new ProfileOptions(), _clock);
+        var deletion = new AccountDeletionService(_store, _store, _store, identity, [_closure], new ProfileOptions(), _clock);
 
         Assert.Equal(new DeletionRunResult(0, 0), await deletion.RunAsync(null, default));
 
@@ -247,7 +247,7 @@ public sealed class ProfileServiceTests
         var service = Service(new ProfileOptions { DeletionGraceDays = 0 });
         await service.RequestDeletionAsync(User, default);
         var identity = new FakeIdentity(_closure) { FailNext = true };
-        var deletion = new AccountDeletionService(_store, _store, identity, [_closure], new ProfileOptions(), _clock);
+        var deletion = new AccountDeletionService(_store, _store, _store, identity, [_closure], new ProfileOptions(), _clock);
         var failures = new List<(Guid User, int Attempts)>();
 
         Assert.Equal(new DeletionRunResult(0, 1), await deletion.RunAsync((user, _, attempts) => failures.Add((user, attempts)), default));
@@ -272,7 +272,7 @@ public sealed class ProfileServiceTests
         Assert.False(view.Deletion!.ListingsHidden);
         Assert.Null(_store.Profiles[0].DeletionListingsHiddenAt);
 
-        var deletion = new AccountDeletionService(_store, _store, new FakeIdentity(_closure), [_closure], new ProfileOptions(), _clock);
+        var deletion = new AccountDeletionService(_store, _store, _store, new FakeIdentity(_closure), [_closure], new ProfileOptions(), _clock);
         Assert.Equal(new DeletionRunResult(0, 0), await deletion.RunAsync(null, default));
         Assert.True((await service.GetAsync(User, default)).Deletion!.ListingsHidden);
         Assert.Equal(2, _closure.Requested.Count);
@@ -300,7 +300,7 @@ public sealed class ProfileServiceTests
         await service.GetAsync(other, default);
         _store.Outbox.Clear();
 
-        var written = await new ProfileBlockRepublisher(_store, _store, _clock).RepublishAllAsync(1, default);
+        var written = await new ProfileBlockRepublisher(_store, _store, _store, _clock).RepublishAllAsync(1, default);
 
         Assert.Equal(2, written);
         var mine = Assert.Single(_store.Outbox, m => m.AggregateId == User);
@@ -312,7 +312,7 @@ public sealed class ProfileServiceTests
 
     private static JsonElement Payload(OutboxMessage message) => JsonDocument.Parse(message.Payload).RootElement;
 
-    private sealed class MutableClock(DateTimeOffset now) : TimeProvider
+    internal sealed class MutableClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;
 
@@ -376,7 +376,7 @@ public sealed class ProfileServiceTests
     }
 
     /// <summary>Repository and unit of work in memory; a failed command discards its changes (like a rolled-back transaction).</summary>
-    private sealed class FakeStore : IProfileRepository, IProfileUnitOfWork
+    internal sealed class FakeStore : IProfileRepository, IProfileUnitOfWork, IAdvertiserRepository
     {
         public List<UserProfile> Profiles { get; } = [];
 
@@ -386,9 +386,16 @@ public sealed class ProfileServiceTests
 
         public List<OutboxMessage> Outbox { get; } = [];
 
+        public List<AdvertiserProfile> Advertisers { get; } = [];
+
+        public List<ContactMethod> Contacts { get; } = [];
+
+        public List<DeclarationAcceptance> Acceptances { get; } = [];
+
         public async Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
         {
             var (profiles, blocks, deleted, outbox) = (Profiles.ToList(), Blocks.ToList(), Deleted.ToList(), Outbox.ToList());
+            var (advertisers, contacts, acceptances) = (Advertisers.ToList(), Contacts.ToList(), Acceptances.ToList());
             try
             {
                 return await work(cancellationToken);
@@ -399,6 +406,9 @@ public sealed class ProfileServiceTests
                 Restore(Blocks, blocks);
                 Restore(Deleted, deleted);
                 Restore(Outbox, outbox);
+                Restore(Advertisers, advertisers);
+                Restore(Contacts, contacts);
+                Restore(Acceptances, acceptances);
                 throw;
             }
 
@@ -435,5 +445,25 @@ public sealed class ProfileServiceTests
         public void AddDeleted(DeletedAccount account) => Deleted.Add(account);
 
         public void AddOutbox(OutboxMessage message) => Outbox.Add(message);
+
+        public Task<AdvertiserProfile?> FindAdvertiserAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(Advertisers.FirstOrDefault(a => a.UserId == userId));
+
+        public Task<IReadOnlyList<ContactMethod>> ListContactsAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ContactMethod>>([.. Contacts.Where(c => c.UserId == userId)]);
+
+        public void AddAdvertiser(AdvertiserProfile advertiser) => Advertisers.Add(advertiser);
+
+        public void AddContact(ContactMethod contact) => Contacts.Add(contact);
+
+        public void RemoveContact(ContactMethod contact) => Contacts.Remove(contact);
+
+        public void AddAcceptance(DeclarationAcceptance acceptance) => Acceptances.Add(acceptance);
+
+        public Task RemoveAdvertiserDataAsync(Guid userId, CancellationToken cancellationToken)
+        {
+            Advertisers.RemoveAll(a => a.UserId == userId);
+            Contacts.RemoveAll(c => c.UserId == userId);
+            Acceptances.RemoveAll(a => a.UserId == userId);
+            return Task.CompletedTask;
+        }
     }
 }

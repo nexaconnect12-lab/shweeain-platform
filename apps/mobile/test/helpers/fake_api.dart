@@ -47,6 +47,9 @@ class FakeApi {
 
   late final http.Client client = MockClient(_handle);
 
+  /// The signed-in user's profile endpoints (Phase 12).
+  final FakeProfileServer profile = FakeProfileServer();
+
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
     if (offline) {
@@ -59,6 +62,11 @@ class FakeApi {
     }
 
     final path = request.url.path;
+    if (path.startsWith('/profile/v1/')) {
+      final (status, body) = profile.handle(request);
+      return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);
+    }
+
     if (path.startsWith('/search/v1/listings') && request.method == 'POST') {
       final errors = validateSearch(jsonDecode(request.body) as Map<String, Object?>, request.url.queryParameters);
       if (errors.isNotEmpty) {
@@ -343,3 +351,180 @@ Map<String, Object?> syntheticDetail(int n, {Map<String, Object?> changes = cons
   'availabilityConfirmedAt': null,
   ...changes,
 };
+
+/// Core.Api's advertiser endpoints in memory, with the same rules and problem codes (FR-ACC-04, FR-TEN-03).
+/// Accepts any bearer token except those in [rejectedTokens]; the sent code is kept in [lastCode].
+class FakeProfileServer {
+  final Set<String> rejectedTokens = {};
+  final List<String> tokensSeen = [];
+
+  String? advertiserType;
+  String? ceaNumber;
+  int declarationsVersion = 1;
+  int? acceptedVersion;
+  bool emailVerified = false;
+  final List<Map<String, Object?>> contacts = [];
+
+  /// When true, sending a code answers 503 (no provider).
+  bool codesUnavailable = false;
+  String? lastCode;
+  int _attempts = 0;
+  int _ids = 0;
+
+  static const _declarations = [
+    {
+      'id': 'authorised',
+      'text': {'my': 'ဤနေရာကို ကျွန်ုပ် ပိုင်ဆိုင်ပါသည်။', 'en': 'I own this place or may rent it out.'},
+    },
+    {
+      'id': 'accurate',
+      'text': {'my': 'အချက်အလက်များ မှန်ကန်ပါသည်။', 'en': 'The details I post are true.'},
+    },
+  ];
+
+  bool get _contactVerified => emailVerified || contacts.any((c) => c['verified'] == true);
+
+  Map<String, Object?> get _view => {
+    'advertiserType': advertiserType,
+    'ceaNumber': ceaNumber,
+    'ceaNumberStatus': ceaNumber == null ? null : 'declared',
+    'declarations': {
+      'currentVersion': declarationsVersion,
+      'acceptedVersion': acceptedVersion,
+      'acceptedAt': acceptedVersion == null ? null : '2026-12-19T02:00:00Z',
+      'upToDate': acceptedVersion == declarationsVersion,
+    },
+    'emailVerified': emailVerified,
+    'contactVerified': _contactVerified,
+    'contacts': contacts,
+    'readyToPublish': acceptedVersion == declarationsVersion,
+  };
+
+  static (int, Map<String, Object?>) _problem(int status, String code) => (status, {'status': status, 'code': code});
+
+  (int, Map<String, Object?>?) handle(http.Request request) {
+    final path = request.url.path;
+    final method = request.method;
+    if (path == '/profile/v1/declarations/current' && method == 'GET') {
+      return (200, {'version': declarationsVersion, 'effectiveFrom': '2026-12-01', 'items': _declarations});
+    }
+
+    final auth = request.headers['Authorization'] ?? request.headers['authorization'];
+    if (auth == null || !auth.startsWith('Bearer ') || rejectedTokens.contains(auth.substring(7))) {
+      return _problem(401, 'auth.invalid_token');
+    }
+
+    tokensSeen.add(auth.substring(7));
+    final body = request.body.isEmpty ? const <String, Object?>{} : jsonDecode(request.body) as Map<String, Object?>;
+    if (path == '/profile/v1/me/advertiser' && method == 'GET') {
+      return advertiserType == null ? _problem(404, 'profile.advertiser_required') : (200, _view);
+    }
+
+    if (path == '/profile/v1/me/advertiser' && method == 'PUT') {
+      final type = body['advertiserType'];
+      if (type is! String || !{'owner', 'authorised_tenant', 'agent'}.contains(type)) {
+        return _problem(400, 'profile.invalid_request');
+      }
+
+      final cea = (body['ceaNumber'] as String?)?.replaceAll(' ', '').toUpperCase();
+      if (type == 'agent' && (cea == null || !RegExp(r'^(R[0-9]{6}|L[0-9]{7})[A-Z]$').hasMatch(cea))) {
+        return _problem(400, cea == null ? 'profile.cea_number_required' : 'profile.cea_number_invalid');
+      }
+
+      advertiserType = type;
+      ceaNumber = type == 'agent' ? cea : null;
+      return (200, _view);
+    }
+
+    if (advertiserType == null) {
+      return _problem(404, 'profile.advertiser_required');
+    }
+
+    if (path == '/profile/v1/me/advertiser/declarations' && method == 'POST') {
+      if (body['version'] != declarationsVersion) {
+        return _problem(409, 'profile.declarations_outdated');
+      }
+
+      acceptedVersion = declarationsVersion;
+      return (200, _view);
+    }
+
+    if (path == '/profile/v1/me/contacts' && method == 'POST') {
+      final kind = body['kind']! as String;
+      var value = (body['value']! as String).replaceAll(RegExp(r'[ \-().]'), '');
+      if (kind == 'telegram') {
+        value = value.replaceFirst('@', '').toLowerCase();
+      } else if (!value.startsWith('+') && value.length == 8) {
+        value = '+65$value';
+      }
+
+      if (kind != 'telegram' && !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(value)) {
+        return _problem(400, 'profile.contact_value_invalid');
+      }
+
+      if (contacts.any((c) => c['kind'] == kind && c['value'] == value)) {
+        return _problem(409, 'profile.contact_exists');
+      }
+
+      _ids++;
+      final contact = <String, Object?>{
+        'id': '00000000-0000-7000-8000-${_ids.toString().padLeft(12, '0')}',
+        'kind': kind,
+        'value': value,
+        'showOnListings': body['showOnListings'],
+        'verified': false,
+        'verifiedAt': null,
+        'canVerify': kind != 'telegram',
+        'codeExpiresAt': null,
+      };
+      contacts.add(contact);
+      return (201, contact);
+    }
+
+    final match = RegExp(r'^/profile/v1/me/contacts/([0-9a-f-]{36})(/verification(/confirm)?)?$').firstMatch(path);
+    final contact = match == null ? null : contacts.where((c) => c['id'] == match.group(1)).firstOrNull;
+    if (match == null || contact == null) {
+      return _problem(404, 'profile.contact_not_found');
+    }
+
+    if (match.group(2) == null && method == 'PATCH') {
+      contact['showOnListings'] = body['showOnListings'];
+      return (200, contact);
+    }
+
+    if (match.group(2) == null && method == 'DELETE') {
+      contacts.remove(contact);
+      return (204, null);
+    }
+
+    if (match.group(3) == null && method == 'POST') {
+      if (codesUnavailable) {
+        return _problem(503, 'profile.verification_unavailable');
+      }
+
+      lastCode = '246810';
+      _attempts = 0;
+      contact['codeExpiresAt'] = '2026-12-19T02:10:00Z';
+      return (202, {'expiresAt': '2026-12-19T02:10:00Z', 'resendAfter': '2026-12-19T02:01:00Z'});
+    }
+
+    if (method == 'POST') {
+      if (lastCode == null) {
+        return _problem(400, 'profile.code_missing');
+      }
+
+      if (body['code'] != lastCode) {
+        _attempts++;
+        return _problem(400, _attempts >= 5 ? 'profile.code_attempts' : 'profile.code_wrong');
+      }
+
+      lastCode = null;
+      contact['verified'] = true;
+      contact['verifiedAt'] = '2026-12-19T02:01:00Z';
+      contact['codeExpiresAt'] = null;
+      return (200, contact);
+    }
+
+    return _problem(404, 'profile.not_found');
+  }
+}

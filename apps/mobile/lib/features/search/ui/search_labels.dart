@@ -147,4 +147,10 @@ abstract final class SearchLabels {
     (final int min, final int max) when min == max => l10n.leaseMin(min),
     (final int min, final int max) => l10n.leaseRange(min, max),
   };
+
+  static String advertiserType(AppLocalizations l10n, String type) => switch (type) {
+    'owner' => l10n.advertiserTypeOwner,
+    'authorised_tenant' => l10n.advertiserTypeTenant,
+    _ => l10n.advertiserTypeAgent,
+  };
 }

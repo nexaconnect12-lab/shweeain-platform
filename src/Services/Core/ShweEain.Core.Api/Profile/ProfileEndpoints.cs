@@ -38,6 +38,7 @@ internal static class ProfileEndpoints
 
     public const string WritePolicy = "profile-write";
     public const string SensitivePolicy = "profile-sensitive";
+    public const string CodePolicy = "profile-code";
 
     /// <summary>
     /// Per-user limits (the token's subject; the client IP for requests without one, which the permission check then
@@ -55,6 +56,7 @@ internal static class ProfileEndpoints
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.AddPolicy(WritePolicy, context => Window(context, "w", Limits(context).WritesPerMinute, TimeSpan.FromMinutes(1)));
             limiter.AddPolicy(SensitivePolicy, context => Window(context, "s", Limits(context).SensitivePerHour, TimeSpan.FromHours(1)));
+            limiter.AddPolicy(CodePolicy, context => Window(context, "c", Limits(context).CodeRequestsPerHour, TimeSpan.FromHours(1)));
         });
         return builder;
     }
@@ -131,9 +133,9 @@ internal static class ProfileEndpoints
     }
 
     /// <summary>The policy already required a valid <c>sub</c>; a missing one here is a programming error.</summary>
-    private static Guid UserId(ICurrentUser user) => user.Id ?? throw new InvalidOperationException("Authenticated request without a user ID.");
+    internal static Guid UserId(ICurrentUser user) => user.Id ?? throw new InvalidOperationException("Authenticated request without a user ID.");
 
-    private static async Task<IResult> HandleAsync(Func<Task<IResult>> action)
+    internal static async Task<IResult> HandleAsync(Func<Task<IResult>> action)
     {
         try
         {
@@ -143,9 +145,12 @@ internal static class ProfileEndpoints
         {
             return ex.Code switch
             {
-                "profile.listing_not_found" => Problem(StatusCodes.Status404NotFound, ex.Code, ex.Message),
+                "profile.listing_not_found" or "profile.contact_not_found" or "profile.advertiser_required" => Problem(StatusCodes.Status404NotFound, ex.Code, ex.Message),
                 "profile.account_deleted" => Problem(StatusCodes.Status410Gone, ex.Code, ex.Message),
-                "profile.block_limit" or "profile.no_deletion_pending" or "profile.deletion_in_progress" => Problem(StatusCodes.Status409Conflict, ex.Code, ex.Message),
+                "profile.block_limit" or "profile.no_deletion_pending" or "profile.deletion_in_progress"
+                    or "profile.contact_limit" or "profile.contact_exists" or "profile.contact_already_verified" or "profile.declarations_outdated"
+                    => Problem(StatusCodes.Status409Conflict, ex.Code, ex.Message),
+                "profile.code_cooldown" or "profile.code_limit" => Problem(StatusCodes.Status429TooManyRequests, ex.Code, ex.Message),
                 _ => Problem(StatusCodes.Status400BadRequest, ex.Code, ex.Message),
             };
         }
@@ -153,9 +158,14 @@ internal static class ProfileEndpoints
         {
             return Problem(StatusCodes.Status409Conflict, "profile.concurrent_change", "The profile was changed at the same time; try again.");
         }
+        catch (VerificationUnavailableException)
+        {
+            // No provider (D-09) or it failed: nothing was counted, the client may offer to try later.
+            return Problem(StatusCodes.Status503ServiceUnavailable, "profile.verification_unavailable", "Codes cannot be sent at the moment; try again later.");
+        }
     }
 
-    private static ProblemHttpResult Problem(int status, string code, string title) =>
+    internal static ProblemHttpResult Problem(int status, string code, string title) =>
         TypedResults.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?> { ["code"] = code });
 }
 
@@ -386,4 +396,7 @@ public sealed class ProfileRateLimitOptions
 
     /// <summary>Deletion requests, cancellations and "sign out everywhere" per user and hour (each can call Keycloak or touch every listing).</summary>
     [Range(1, 1_000)] public int SensitivePerHour { get; set; } = 10;
+
+    /// <summary>Verification code requests and code checks per user and hour (on top of the per-contact limits).</summary>
+    [Range(1, 1_000)] public int CodeRequestsPerHour { get; set; } = 30;
 }

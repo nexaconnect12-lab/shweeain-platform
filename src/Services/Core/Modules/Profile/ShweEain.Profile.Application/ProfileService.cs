@@ -118,11 +118,26 @@ public sealed class ProfileService(
             return Task.FromResult(ProfileView.From(profile));
         }, cancellationToken);
 
+    private Task<T> RunAsync<T>(Guid userId, bool lockForUpdate, Func<UserProfile, DateTimeOffset, CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
+        ProfileScope.RunAsync(repository, unitOfWork, options, clock, userId, lockForUpdate, work, cancellationToken);
+}
+
+/// <summary>The transaction around every command on the caller's own profile, shared by the profile and advertiser use cases.</summary>
+internal static class ProfileScope
+{
     /// <summary>
     /// Loads (creating on first use) the caller's profile in a transaction and runs <paramref name="work"/>. A deleted
     /// account gets <c>profile.account_deleted</c>; a concurrent first use is retried once.
     /// </summary>
-    private async Task<T> RunAsync<T>(Guid userId, bool lockForUpdate, Func<UserProfile, DateTimeOffset, CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+    public static async Task<T> RunAsync<T>(
+        IProfileRepository repository,
+        IProfileUnitOfWork unitOfWork,
+        ProfileOptions options,
+        TimeProvider clock,
+        Guid userId,
+        bool lockForUpdate,
+        Func<UserProfile, DateTimeOffset, CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken)
     {
         if (userId == Guid.Empty)
         {
@@ -195,12 +210,13 @@ internal static class AccountClosure
 /// <summary>
 /// Completes account deletions whose grace period is over (run by the deletion worker). Steps per account, each safe
 /// to repeat: mark started → end the user's sessions → participants close the account's data → delete the Keycloak
-/// user → participants once more (anything created meanwhile) → in one transaction delete blocks and profile, keep a
+/// user → participants once more (anything created meanwhile) → in one transaction delete blocks, advertiser data and profile, keep a
 /// <see cref="DeletedAccount"/> record and publish <c>profile.account_deleted</c>. A failed run postpones the account
 /// with exponential backoff so it does not hold up others.
 /// </summary>
 public sealed class AccountDeletionService(
     IProfileRepository repository,
+    IAdvertiserRepository advertisers,
     IProfileUnitOfWork unitOfWork,
     IIdentityProviderAdmin identity,
     IEnumerable<IAccountClosureParticipant> participants,
@@ -306,6 +322,7 @@ public sealed class AccountDeletionService(
                 repository.RemoveBlock(block);
             }
 
+            await advertisers.RemoveAdvertiserDataAsync(userId, ct).ConfigureAwait(false);
             repository.Remove(profile);
             repository.AddDeleted(new DeletedAccount(userId, profile.DeletionRequestedAt ?? now, now));
             repository.AddOutbox(ProfileEvents.ForDeletion(userId, profile.BlocksVersion + 1, now, correlationId: null));
@@ -323,10 +340,11 @@ public sealed class AccountDeletionService(
 }
 
 /// <summary>
-/// Writes every profile's current block list as a new <c>profile.blocks_changed</c> snapshot (with a new version), so
-/// a recreated or restored search database gets its block replica back (<c>Core.Tools publish-profile-blocks</c>).
+/// Writes every profile's current block list as a new <c>profile.blocks_changed</c> snapshot and, for advertisers, a
+/// <c>profile.advertiser_changed</c> snapshot (each with a new version), so a recreated or restored search database
+/// gets its block and advertiser replicas back (<c>Core.Tools publish-profile-blocks</c>).
 /// </summary>
-public sealed class ProfileBlockRepublisher(IProfileRepository repository, IProfileUnitOfWork unitOfWork, TimeProvider clock)
+public sealed class ProfileBlockRepublisher(IProfileRepository repository, IAdvertiserRepository advertisers, IProfileUnitOfWork unitOfWork, TimeProvider clock)
 {
     public async Task<int> RepublishAllAsync(int batchSize, CancellationToken cancellationToken)
     {
@@ -351,8 +369,16 @@ public sealed class ProfileBlockRepublisher(IProfileRepository repository, IProf
                         return false;
                     }
 
+                    var now = clock.GetUtcNow();
                     var blocks = await repository.ListBlocksAsync(userId, ct).ConfigureAwait(false);
-                    repository.AddOutbox(ProfileEvents.ForBlocks(userId, profile.NextBlocksVersion(), blocks, clock.GetUtcNow(), correlationId: null));
+                    repository.AddOutbox(ProfileEvents.ForBlocks(userId, profile.NextBlocksVersion(), blocks, now, correlationId: null));
+                    if (await advertisers.FindAdvertiserAsync(userId, ct).ConfigureAwait(false) is { } advertiser)
+                    {
+                        var contacts = await advertisers.ListContactsAsync(userId, ct).ConfigureAwait(false);
+                        repository.AddOutbox(ProfileEvents.ForAdvertiser(
+                            userId, profile.NextBlocksVersion(), advertiser.Kind, AdvertiserService.ContactVerified(advertiser, contacts), now, correlationId: null));
+                    }
+
                     return true;
                 }, cancellationToken).ConfigureAwait(false);
                 written += done ? 1 : 0;

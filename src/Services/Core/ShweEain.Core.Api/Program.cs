@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ShweEain.BuildingBlocks.Hosting;
 using ShweEain.BuildingBlocks.Hosting.Security;
 using ShweEain.BuildingBlocks.Infrastructure;
@@ -30,6 +31,9 @@ builder.AddProfileOutboxRelay();
 builder.Services.AddScoped<IListingAdvertiserLookup, ListingAdvertiserLookup>();
 builder.Services.AddScoped<IAccountClosureParticipant, ListingAccountClosure>();
 
+// Listing reads advertiser standing and public advertiser details from Profile the same way (Phase 12).
+builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.IAdvertiserDirectory, ProfileAdvertiserDirectory>());
+
 var app = builder.Build();
 
 app.UseServiceDefaults();
@@ -38,5 +42,6 @@ app.UseRateLimiter();
 app.MapLocationEndpoints();
 app.MapListingEndpoints();
 app.MapProfileEndpoints();
+app.MapAdvertiserEndpoints();
 
 await app.RunAsync().ConfigureAwait(false);

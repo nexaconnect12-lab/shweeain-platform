@@ -38,6 +38,10 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Sign-in redirect (flutter_appauth, Phase 12): com.shweeain.app:/oauthredirect, as registered for the
+        // shweeain-mobile client in the Keycloak realm. Changes together with the realm and AuthConfig.
+        manifestPlaceholders["appAuthRedirectScheme"] =
+            providers.gradleProperty("shweeainAuthScheme").getOrElse("com.shweeain.app")
     }
 
     signingConfigs {

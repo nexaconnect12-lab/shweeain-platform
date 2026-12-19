@@ -738,4 +738,257 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get depositOneMonth => 'လခ 1 လစာ';
+
+  @override
+  String get accountSignInTitle => 'ShweEain သို့ အကောင့်ဝင်ပါ';
+
+  @override
+  String get accountSignInMessage => 'အခန်းတင်ရန်နှင့် ကြော်ငြာရှင် ပရိုဖိုင် သတ်မှတ်ရန် အကောင့်ဝင်ပါ။';
+
+  @override
+  String get signInButton => 'အကောင့်ဝင်မည်';
+
+  @override
+  String get signOutButton => 'အကောင့်မှ ထွက်မည်';
+
+  @override
+  String get signedInTitle => 'အကောင့်ဝင်ထားပါသည်';
+
+  @override
+  String get signInUnavailable => 'အကောင့်ဝင်၍ မရပါ။ အင်တာနက် ချိတ်ဆက်မှုကို စစ်ပြီး ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get sessionEnded => 'အကောင့်မှ ထွက်သွားပါပြီ။ ဆက်လုပ်ရန် ထပ်မံ အကောင့်ဝင်ပါ။';
+
+  @override
+  String get signInNotConfigured => 'ဤအက်ပ်ဗားရှင်းတွင် အကောင့်ဝင်ခြင်း မပြင်ဆင်ရသေးပါ။';
+
+  @override
+  String get signOutConfirmTitle => 'အကောင့်မှ ထွက်မလား။';
+
+  @override
+  String get signOutConfirmMessage => 'အခန်းတင်ရန် သို့မဟုတ် စီမံရန် ထပ်မံ အကောင့်ဝင်ရပါမည်။';
+
+  @override
+  String get accountSectionAccount => 'အကောင့်';
+
+  @override
+  String get advertiserProfileTitle => 'ကြော်ငြာရှင် ပရိုဖိုင်';
+
+  @override
+  String get advertiserProfileSubtitle => 'အခန်းမတင်မီ ဤအရာကို သတ်မှတ်ပါ';
+
+  @override
+  String get signInRequiredMessage => 'ကြော်ငြာရှင် ပရိုဖိုင် သတ်မှတ်ရန် အကောင့်ဝင်ပါ။';
+
+  @override
+  String get advertiserIntro => 'မည်သူ ကြော်ငြာနေကြောင်း အိမ်ငှားများကို ပြောပြပါ။ အခန်းမတင်မီ ဤအချက် လိုအပ်ပါသည်။';
+
+  @override
+  String get advertiserTypeTitle => 'မည်သူ ကြော်ငြာနေသနည်း။';
+
+  @override
+  String get advertiserTypeOwner => 'ပိုင်ရှင်';
+
+  @override
+  String get advertiserTypeOwnerHint => 'ဤနေရာကို သင် ပိုင်ဆိုင်သည်။';
+
+  @override
+  String get advertiserTypeTenant => 'အဓိက အိမ်ငှား';
+
+  @override
+  String get advertiserTypeTenantHint => 'သင် ငှားထားပြီး ပိုင်ရှင်က အခန်းများ ပြန်ငှားခွင့် ပေးထားသည်။';
+
+  @override
+  String get advertiserTypeAgent => 'အိမ်ခြံမြေ အေးဂျင့်';
+
+  @override
+  String get advertiserTypeAgentHint => 'အိမ်ခြံမြေ အေဂျင်စီများ ကောင်စီ (CEA) တွင် မှတ်ပုံတင်ထားသည်။';
+
+  @override
+  String get ceaNumberLabel => 'CEA မှတ်ပုံတင် နံပါတ်';
+
+  @override
+  String get ceaNumberHelp =>
+      'ဥပမာ R123456A။ သင်ကိုယ်တိုင် ထုတ်ပြန်ထားသည့်အတိုင်း ကြော်ငြာများတွင် ပြမည်။ ShweEain က CEA စာရင်းနှင့် မတိုက်စစ်ရသေးပါ။';
+
+  @override
+  String get ceaNumberInvalid => 'R123456A သို့မဟုတ် L1234567A ကဲ့သို့ နံပါတ်ကို ထည့်ပါ။';
+
+  @override
+  String ceaNumberDeclared(String number) {
+    return 'CEA $number (အေးဂျင့် ကိုယ်တိုင် ထုတ်ပြန်ချက်)';
+  }
+
+  @override
+  String get saveButton => 'သိမ်းမည်';
+
+  @override
+  String get changeButton => 'ပြောင်းမည်';
+
+  @override
+  String get declarationsTitle => 'ထုတ်ပြန်ချက်များ';
+
+  @override
+  String get declarationsAccepted => 'လက်ခံပြီး';
+
+  @override
+  String get declarationsNeeded => 'မတင်မီ ဖတ်ပြီး လက်ခံပါ။';
+
+  @override
+  String get declarationsUpdated => 'ထုတ်ပြန်ချက်များ ပြောင်းလဲသွားပါပြီ။ ဗားရှင်းအသစ်ကို ဖတ်ပြီး လက်ခံပါ။';
+
+  @override
+  String get declarationsIntro =>
+      'ဤအချက်များသည် သင်ကိုယ်တိုင်၏ ထုတ်ပြန်ချက်များ ဖြစ်သည်။ ShweEain သည် ပိုင်ဆိုင်မှုကို မစစ်ဆေးပါ။';
+
+  @override
+  String get declarationsAgree => 'ဤထုတ်ပြန်ချက်များကို ဖတ်ပြီးဖြစ်ပြီး မှန်ကန်ပါသည်။';
+
+  @override
+  String get declarationsAccept => 'လက်ခံမည်';
+
+  @override
+  String get declarationsOpen => 'ဖတ်ပြီး လက်ခံမည်';
+
+  @override
+  String get contactsTitle => 'ဆက်သွယ်ရန် အချက်အလက်';
+
+  @override
+  String get contactsIntro =>
+      'အိမ်ငှားများသည် အက်ပ်ထဲတွင် သင့်ထံ အမြဲ စာပို့နိုင်သည်။ ဖုန်း သို့မဟုတ် မက်ဆေ့ချ်အက်ပ်ဖြင့်လည်း ဆက်သွယ်စေလိုပါက ထည့်ပါ။';
+
+  @override
+  String get contactAdd => 'ဆက်သွယ်ရန် ထည့်မည်';
+
+  @override
+  String get contactKindPhone => 'ဖုန်း';
+
+  @override
+  String get contactKindLabel => 'အမျိုးအစား';
+
+  @override
+  String get contactValuePhoneLabel => 'နိုင်ငံကုဒ်ပါ ဖုန်းနံပါတ်';
+
+  @override
+  String get contactValuePhoneHelp => 'ဥပမာ +65 9123 4567။ စင်ကာပူ နံပါတ်ကို +65 မပါဘဲ ထည့်နိုင်သည်။';
+
+  @override
+  String get contactValueTelegramLabel => 'Telegram အသုံးပြုသူအမည်';
+
+  @override
+  String get contactShowOnListings => 'ကျွန်ုပ်၏ ကြော်ငြာများတွင် ပြမည်';
+
+  @override
+  String get contactShowOnListingsHint =>
+      'အိမ်ငှားများ သင့်ကြော်ငြာများတွင် ဤဆက်သွယ်ရန်ကို မြင်ရမည်။ အချိန်မရွေး ပြောင်းနိုင်သည်။';
+
+  @override
+  String get contactHidden => 'ကြော်ငြာများတွင် မပြပါ';
+
+  @override
+  String get contactVerify => 'အတည်ပြုမည်';
+
+  @override
+  String get contactNotVerifiable => 'အတည်မပြုနိုင်သေးပါ';
+
+  @override
+  String get contactRemove => 'ဖယ်ရှားမည်';
+
+  @override
+  String get contactRemoveConfirmTitle => 'ဤဆက်သွယ်ရန်ကို ဖယ်ရှားမလား။';
+
+  @override
+  String get contactRemoveConfirmMessage => 'သင့်ကြော်ငြာများတွင် မပြတော့ပါ။';
+
+  @override
+  String get contactExists => 'ဤဆက်သွယ်ရန်ကို ထည့်ပြီး ဖြစ်သည်။';
+
+  @override
+  String get contactLimit => 'ဆက်သွယ်ရန် ထပ်ထည့်၍ မရတော့ပါ။';
+
+  @override
+  String get contactValueInvalid => 'နံပါတ် သို့မဟုတ် အသုံးပြုသူအမည်ကို စစ်ဆေးပါ။';
+
+  @override
+  String get contactsEmpty => 'ဆက်သွယ်ရန် အချက်အလက် မရှိသေးပါ။';
+
+  @override
+  String get verifyTitle => 'ဆက်သွယ်ရန် အတည်ပြုခြင်း';
+
+  @override
+  String verifyIntro(String value) {
+    return '$value သို့ ဂဏန်း 6 လုံးပါ ကုဒ်တစ်ခု ပို့ပါမည်။';
+  }
+
+  @override
+  String get verifySend => 'ကုဒ် ပို့မည်';
+
+  @override
+  String get verifyResend => 'ကုဒ်အသစ် ပို့မည်';
+
+  @override
+  String verifyResendIn(int seconds) {
+    return '$seconds စက္ကန့်အကြာတွင် ကုဒ်အသစ် ရနိုင်မည်';
+  }
+
+  @override
+  String get verifyCodeLabel => 'ဂဏန်း 6 လုံးပါ ကုဒ်';
+
+  @override
+  String get verifyConfirm => 'အတည်ပြုမည်';
+
+  @override
+  String verifySent(String time) {
+    return 'ကုဒ် ပို့ပြီးပါပြီ။ $time မတိုင်မီ ထည့်ပါ။';
+  }
+
+  @override
+  String get verifyDone => 'ဆက်သွယ်ရန် အတည်ပြုပြီး';
+
+  @override
+  String get codeWrong => 'ကုဒ် မှားနေပါသည်။';
+
+  @override
+  String get codeExpired => 'ကုဒ် သက်တမ်း ကုန်သွားပါပြီ။ ကုဒ်အသစ် တောင်းပါ။';
+
+  @override
+  String get codeAttempts => 'ကုဒ်အမှား အကြိမ်များလွန်းပါသည်။ ကုဒ်အသစ် တောင်းပါ။';
+
+  @override
+  String get codeCooldown => 'ကုဒ် နောက်တစ်ခု မတောင်းမီ ခဏ စောင့်ပါ။';
+
+  @override
+  String get codeLimit => 'ယနေ့ ကုဒ် အကြိမ်များလွန်းပါသည်။ မနက်ဖြန် ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get codeUnavailable => 'ယခု ကုဒ် ပို့၍ မရသေးပါ။ နောက်မှ ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get codeCountryUnsupported => 'ဤနိုင်ငံရှိ ဖုန်းနံပါတ်များသို့ ကုဒ် မပို့နိုင်သေးပါ။';
+
+  @override
+  String get readyTitle => 'တင်ရန် အသင့်ဖြစ်ပါပြီ';
+
+  @override
+  String get readyMessage => 'သင့် ကြော်ငြာရှင် ပရိုဖိုင် ပြည့်စုံပါပြီ။ အခန်းတင်ခြင်းကို နောက်ဗားရှင်းတွင် ထည့်ပါမည်။';
+
+  @override
+  String get notReadyTitle => 'မတင်မီ';
+
+  @override
+  String get notReadyDeclarations => 'ထုတ်ပြန်ချက်များကို လက်ခံပါ။';
+
+  @override
+  String get contactVerifiedHint =>
+      'သင့်အီးမေးလ် သို့မဟုတ် ဆက်သွယ်ရန်တစ်ခု အတည်ပြုပြီးသဖြင့် ကြော်ငြာများတွင် ဤတံဆိပ်ကို ပြပါသည်။';
+
+  @override
+  String get contactUnverifiedHint => 'ကြော်ငြာများတွင် အတည်ပြုတံဆိပ် ပြရန် ဆက်သွယ်ရန်တစ်ခုကို အတည်ပြုပါ။';
+
+  @override
+  String get actionFailed => 'မအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get detailAdvertiser => 'ကြော်ငြာသူ';
 }

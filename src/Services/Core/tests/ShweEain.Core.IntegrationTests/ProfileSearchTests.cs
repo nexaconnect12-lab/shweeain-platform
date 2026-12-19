@@ -63,6 +63,36 @@ public sealed class ProfileSearchTests(DatabaseFixture db, RabbitMqFixture rabbi
     }
 
     [Fact]
+    public async Task The_advertiser_replica_keeps_its_own_version_and_updates_indexed_listings()
+    {
+        using var host = db.CreateSearchHost();
+        var early = ListingIndexProjection.Build(Snapshot("QV"));
+        var user = early.AdvertiserId;
+        await IndexAsync(host, early);
+        Assert.Equal("unknown", await AdvertiserTypeAsync(early.ListingId));
+
+        // Blocks and advertiser events share the user's counter but not their "last applied" version.
+        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.ReplaceBlocksAsync(user, 3, [], default)));
+        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 2, "owner", false, default)));
+        Assert.Equal("owner", await AdvertiserTypeAsync(early.ListingId));
+        Assert.Equal(IndexOutcome.Stale, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 1, "agent", true, default)));
+        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 4, "agent", true, default)));
+        Assert.Equal("agent", await AdvertiserTypeAsync(early.ListingId));
+        Assert.True(await db.ScalarAsync<bool>("admin", $"SELECT contact_verified FROM search.room_listing_index WHERE listing_id = '{early.ListingId}'"));
+
+        // A listing indexed later takes the replica's values, not the "unknown" of the listing event.
+        var late = ListingIndexProjection.Build(Snapshot("QV")) with { AdvertiserId = user };
+        await IndexAsync(host, late);
+        Assert.Equal("agent", await AdvertiserTypeAsync(late.ListingId));
+        Assert.Equal(2L, await CountByAsync("""{ "country": "QV", "advertiserTypes": ["agent"], "contactVerified": true }""", late.ListingId, early.ListingId));
+
+        // The deletion removes the replica and stops later advertiser events.
+        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.DeleteUserAsync(user, 5, default)));
+        Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM search.advertiser WHERE user_id = '{user}'"));
+        Assert.Equal(IndexOutcome.Stale, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 6, "owner", false, default)));
+    }
+
+    [Fact]
     public async Task Signed_in_searches_leave_out_blocked_advertisers_and_anonymous_ones_do_not()
     {
         using var host = db.CreateSearchHost();
@@ -152,6 +182,14 @@ public sealed class ProfileSearchTests(DatabaseFixture db, RabbitMqFixture rabbi
                 Assert.True(await scope.ServiceProvider.GetRequiredService<AccountDeletionService>().DeleteAsync(user, CancellationToken.None));
             }
 
+            // The advertiser's type reaches the advertiser replica the same way.
+            await using (var scope = core.Services.CreateAsyncScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<AdvertiserService>().SetupAsync(advertiser, ShweEain.Profile.Domain.AdvertiserKind.Owner, null, true, null, CancellationToken.None);
+            }
+
+            await Eventually(async () => await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM search.advertiser WHERE user_id = '{advertiser}' AND advertiser_type = 'owner' AND contact_verified") == 1, "the advertiser in the search replica");
+
             await Eventually(async () => await db.ScalarAsync<bool>("admin", $"SELECT COALESCE((SELECT deleted FROM search.user_block_state WHERE user_id = '{user}'), false)"), "the account deletion in the search replica");
             Assert.Equal(0L, await BlockCountAsync(user));
             Assert.Equal(4L, await db.ScalarAsync<long>("admin", $"SELECT last_version FROM search.user_block_state WHERE user_id = '{user}'"));
@@ -191,6 +229,11 @@ public sealed class ProfileSearchTests(DatabaseFixture db, RabbitMqFixture rabbi
         await using var scope = host.Services.CreateAsyncScope();
         return await action(scope.ServiceProvider.GetRequiredService<IUserBlockWriter>());
     }
+
+    private Task<string> AdvertiserTypeAsync(Guid listingId) => db.ScalarAsync<string>("admin", $"SELECT advertiser_type FROM search.room_listing_index WHERE listing_id = '{listingId}'");
+
+    /// <summary>How many of <paramref name="ids"/> the search with <paramref name="json"/> returns.</summary>
+    private async Task<long> CountByAsync(string json, params Guid[] ids) => (await SearchAsync(null, json)).Count(ids.Contains);
 
     private Task<long> BlockCountAsync(Guid user) => db.ScalarAsync<long>("admin", $"SELECT count(*) FROM search.user_block WHERE user_id = '{user}'");
 

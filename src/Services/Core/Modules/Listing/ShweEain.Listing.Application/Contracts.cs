@@ -37,6 +37,30 @@ public sealed record CountryInfo(string Code, string CurrencyCode, string TimeZo
 
 public sealed record PostalAddressInfo(string PostalCode, string? Block, string Street, string? Building, double Latitude, double Longitude);
 
+/// <summary>What tenants may see about the advertiser of a listing (Phase 12): the type, an agent's declared CEA number, the badge.</summary>
+public sealed record PublicAdvertiserInfo(AdvertiserType Type, string? CeaNumber, bool ContactVerified);
+
+/// <summary>
+/// Port to the advertiser data of the Profile module, implemented in Core.Api (ADR-0011); Listing does not know
+/// Profile. Without that host (seed tool, tests) nothing is known: standing is null, so publishing is refused.
+/// </summary>
+public interface IAdvertiserDirectory
+{
+    /// <summary>The advertiser's standing for INV-01, INV-09 and INV-11; null when the user is not an advertiser.</summary>
+    Task<AdvertiserStanding?> GetStandingAsync(Guid advertiserId, CancellationToken cancellationToken);
+
+    /// <summary>Null when the user is not (or no longer) an advertiser.</summary>
+    Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, CancellationToken cancellationToken);
+}
+
+/// <summary>Used where no Profile module runs: every advertiser is unknown.</summary>
+public sealed class UnknownAdvertiserDirectory : IAdvertiserDirectory
+{
+    public Task<AdvertiserStanding?> GetStandingAsync(Guid advertiserId, CancellationToken cancellationToken) => Task.FromResult<AdvertiserStanding?>(null);
+
+    public Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, CancellationToken cancellationToken) => Task.FromResult<PublicAdvertiserInfo?>(null);
+}
+
 /// <summary>Port to the Location module (countries, postal lookup).</summary>
 public interface ILocationDirectory
 {

@@ -2,12 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_controller.dart';
+import '../../core/auth/authenticator.dart';
 import '../../core/routing/app_routes.dart';
+import '../../core/widgets/adaptive_dialog.dart';
 import '../../core/design/tokens.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-/// Account tab: language and appearance now; sign-in and profile later.
+/// Account tab: sign-in and the advertiser profile (Phase 12), language and appearance.
 class AccountPage extends ConsumerWidget {
   const AccountPage({super.key});
 
@@ -21,6 +24,8 @@ class AccountPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.accountTitle)),
       body: ListView(
         children: [
+          const _AccountSection(),
+          const Divider(),
           _SectionTitle(l10n.languageTitle),
           _Choice(label: l10n.languageSystem, selected: settings.locale == null, onTap: () => notifier.setLocale(null)),
           _Choice(
@@ -53,6 +58,92 @@ class AccountPage extends ConsumerWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Signed out: why and how to sign in. Signed in: the advertiser profile and signing out.
+class _AccountSection extends ConsumerWidget {
+  const _AccountSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final auth = ref.watch(authControllerProvider);
+    final controller = ref.read(authControllerProvider.notifier);
+
+    if (auth.status == AuthStatus.restoring) {
+      return const Padding(
+        padding: EdgeInsets.all(Space.l),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (!auth.signedIn) {
+      final note = switch (auth.failure) {
+        AuthFailure.notConfigured => l10n.signInNotConfigured,
+        AuthFailure.unavailable => l10n.signInUnavailable,
+        AuthFailure.sessionEnded => l10n.sessionEnded,
+        null => null,
+      };
+      return Padding(
+        padding: const EdgeInsets.all(Space.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Space.s,
+          children: [
+            Semantics(header: true, child: Text(l10n.accountSignInTitle, style: theme.textTheme.titleMedium)),
+            Text(l10n.accountSignInMessage, style: theme.textTheme.bodyMedium),
+            if (note != null)
+              Text(
+                note,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: auth.failure == AuthFailure.notConfigured
+                      ? theme.colorScheme.onSurfaceVariant
+                      : theme.colorScheme.error,
+                ),
+              ),
+            const SizedBox(height: Space.xs),
+            FilledButton(
+              onPressed: auth.busy || auth.failure == AuthFailure.notConfigured ? null : controller.signIn,
+              child: Text(l10n.signInButton),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle(l10n.accountSectionAccount),
+        ListTile(leading: const Icon(Icons.account_circle_outlined), title: Text(l10n.signedInTitle)),
+        ListTile(
+          leading: const Icon(Icons.storefront_outlined),
+          title: Text(l10n.advertiserProfileTitle),
+          subtitle: Text(l10n.advertiserProfileSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.advertiser),
+        ),
+        ListTile(
+          leading: const Icon(Icons.logout),
+          title: Text(l10n.signOutButton),
+          enabled: !auth.busy,
+          onTap: () async {
+            final confirmed = await showConfirmDialog(
+              context,
+              title: l10n.signOutConfirmTitle,
+              message: l10n.signOutConfirmMessage,
+              cancelLabel: l10n.dialogCancel,
+              confirmLabel: l10n.signOutButton,
+            );
+            if (confirmed) {
+              await controller.signOut();
+            }
+          },
+        ),
+      ],
     );
   }
 }

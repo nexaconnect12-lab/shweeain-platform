@@ -27,6 +27,42 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.AdvertiserReplica", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("AdvertiserType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("advertiser_type");
+
+                    b.Property<bool>("ContactVerified")
+                        .HasColumnType("boolean")
+                        .HasColumnName("contact_verified");
+
+                    b.Property<long>("LastVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_advertiser");
+
+                    b.ToTable("advertiser", "search", t =>
+                        {
+                            t.HasCheckConstraint("ck_advertiser_type", "advertiser_type IN ('unknown', 'owner', 'authorised_tenant', 'agent')");
+
+                            t.HasCheckConstraint("ck_advertiser_version", "last_version >= 0");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.IndexSetting", b =>
                 {
                     b.Property<string>("Name")

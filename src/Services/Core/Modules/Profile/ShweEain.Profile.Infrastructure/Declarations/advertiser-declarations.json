@@ -1,0 +1,36 @@
+{
+  "_comment": "Advertiser declarations (FR-ACC-04). DRAFT wording by the assistant: needs legal review (D-19) and native-speaker review of the Myanmar text (D-20) before release (K-77). Add a new version instead of editing a published one; acceptances name the version.",
+  "versions": [
+    {
+      "version": 1,
+      "effectiveFrom": "2026-12-01",
+      "items": [
+        {
+          "id": "authorised",
+          "en": "I own this place, or the owner or landlord has allowed me to rent it out.",
+          "my": "ဤနေရာကို ကျွန်ုပ်ပိုင်ဆိုင်ပါသည်၊ သို့မဟုတ် ပိုင်ရှင် သို့မဟုတ် အိမ်ရှင်က ငှားရမ်းခွင့် ပေးထားပါသည်။"
+        },
+        {
+          "id": "accurate",
+          "en": "The details, prices and photos I post are true and kept up to date.",
+          "my": "ကျွန်ုပ်တင်သော အချက်အလက်၊ ဈေးနှုန်းနှင့် ဓာတ်ပုံများသည် မှန်ကန်ပြီး အမြဲ နောက်ဆုံးအခြေအနေအတိုင်း ထားပါမည်။"
+        },
+        {
+          "id": "rules",
+          "en": "I will follow the rules for renting out this place, such as HDB and URA rules on minimum stays and the number of occupants.",
+          "my": "အနည်းဆုံး ငှားရမ်းကာလနှင့် နေထိုင်သူ ဦးရေဆိုင်ရာ HDB နှင့် URA စည်းမျဉ်းများကဲ့သို့ ဤနေရာ ငှားရမ်းခြင်းဆိုင်ရာ စည်းမျဉ်းများကို လိုက်နာပါမည်။"
+        },
+        {
+          "id": "no_advance_payment",
+          "en": "I will not ask anyone to pay a deposit or rent before they have viewed the place and signed an agreement.",
+          "my": "နေရာကို မကြည့်ရှုရသေးမီနှင့် စာချုပ် မချုပ်ရသေးမီ မည်သူ့ကိုမျှ စပေါ်ငွေ သို့မဟုတ် အခန်းခ ကြိုပေးရန် မတောင်းဆိုပါ။"
+        },
+        {
+          "id": "own_statement",
+          "en": "I understand that ShweEain does not check ownership and that these statements are my own.",
+          "my": "ShweEain သည် ပိုင်ဆိုင်မှုကို မစစ်ဆေးကြောင်းနှင့် ဤထုတ်ပြန်ချက်များသည် ကျွန်ုပ်ကိုယ်တိုင်၏ ထုတ်ပြန်ချက်များ ဖြစ်ကြောင်း နားလည်ပါသည်။"
+        }
+      ]
+    }
+  ]
+}

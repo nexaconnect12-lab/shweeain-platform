@@ -10,6 +10,13 @@ abstract final class AppRoutes {
   static const account = '/account';
   static const gallery = '/account/gallery';
 
+  /// Advertiser onboarding (Phase 12), inside the Account tab.
+  static const advertiser = '/account/advertiser';
+  static const advertiserType = '$advertiser/type';
+  static const advertiserDeclarations = '$advertiser/declarations';
+  static const advertiserAddContact = '$advertiser/contacts/new';
+  static String advertiserVerifyContact(String id) => '$advertiser/contacts/$id/verify';
+
   /// Full-screen pickers above the tabs.
   static const stationPicker = '/stations';
   static const searchFilters = '/filters';

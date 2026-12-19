@@ -8,11 +8,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/app/app.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/api/api_config.dart';
+import 'package:shweeain_mobile/core/auth/auth_config.dart';
+import 'package:shweeain_mobile/core/auth/authenticator.dart';
 import 'package:shweeain_mobile/core/design/theme.dart';
 import 'package:shweeain_mobile/core/settings/app_settings.dart';
 import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 
 import 'fake_api.dart';
+import 'fake_auth.dart';
 
 class _FixedSettings extends AppSettingsNotifier {
   _FixedSettings(this._initial);
@@ -33,6 +36,9 @@ void setSurface(WidgetTester tester, Size size, {double textScale = 1}) {
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
+/// Sign-in is set up in tests, against [FakeAuthenticator].
+final testAuthConfig = AuthConfig(issuer: Uri.parse('https://auth.test/realms/shweeain'));
+
 /// The API address in tests; requests never leave the process (see [FakeApi]).
 final testApiBase = Uri.parse('https://api.test/');
 
@@ -45,6 +51,8 @@ Future<void> pumpApp(
   Size size = const Size(400, 800),
   double textScale = 1,
   FakeApi? api,
+  TokenStore? tokenStore,
+  Authenticator? authenticator,
   List<Override> overrides = const [],
 }) async {
   setSurface(tester, size, textScale: textScale);
@@ -55,6 +63,10 @@ Future<void> pumpApp(
         appSettingsProvider.overrideWith(() => _FixedSettings(AppSettings(locale: locale, themeMode: themeMode))),
         apiConfigProvider.overrideWithValue(ApiConfig(apiBaseUrl: testApiBase)),
         httpClientProvider.overrideWithValue(fake.client),
+        // Signed out unless a test overrides these: no browser and no platform keystore in tests.
+        authConfigProvider.overrideWithValue(testAuthConfig),
+        authenticatorProvider.overrideWithValue(authenticator ?? FakeAuthenticator()),
+        tokenStoreProvider.overrideWithValue(tokenStore ?? MemoryTokenStore()),
         ...overrides,
       ],
       child: const ShweEainApp(),

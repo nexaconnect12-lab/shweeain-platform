@@ -344,6 +344,27 @@ class ListingRoom {
   final int? maxOccupancy;
 }
 
+/// What a listing shows about its advertiser: the type, an agent's CEA number (declared by the agent, not checked
+/// against the register) and the "contact verified" badge. Never an ID or a name.
+class ListingAdvertiser {
+  const ListingAdvertiser({required this.type, required this.ceaNumber, required this.contactVerified});
+
+  static const types = {'owner', 'authorised_tenant', 'agent'};
+
+  static ListingAdvertiser? fromJson(Object? json) => switch (json) {
+    {'type': final String type, 'contactVerified': final bool verified} when types.contains(type) => ListingAdvertiser(
+      type: type,
+      ceaNumber: type == 'agent' && json['ceaNumber'] is String ? json['ceaNumber']! as String : null,
+      contactVerified: verified,
+    ),
+    _ => null,
+  };
+
+  final String type;
+  final String? ceaNumber;
+  final bool contactVerified;
+}
+
 /// The public listing (API_DESIGN §7). It has no contact details and no unit number.
 @immutable
 class ListingDetail {
@@ -379,6 +400,7 @@ class ListingDetail {
     required this.street,
     required this.building,
     required this.availabilityConfirmedAt,
+    this.advertiser,
   });
 
   /// Null when the listing cannot be shown honestly (no ID, unreadable price or unknown price basis).
@@ -448,8 +470,12 @@ class ListingDetail {
       street: address['street'] is String ? address['street']! as String : null,
       building: address['building'] is String ? address['building']! as String : null,
       availabilityConfirmedAt: DateTime.tryParse('${json['availabilityConfirmedAt']}'),
+      advertiser: ListingAdvertiser.fromJson(json['advertiser']),
     );
   }
+
+  /// Who posted it (Phase 12); null when the advertiser has no profile or the data cannot be read.
+  final ListingAdvertiser? advertiser;
 
   final String id;
   final LocalizedText title;

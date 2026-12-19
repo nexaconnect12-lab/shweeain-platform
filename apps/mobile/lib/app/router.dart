@@ -4,6 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/routing/app_routes.dart';
 import '../features/account/account_page.dart';
+import '../features/advertiser/ui/advertiser_page.dart';
+import '../features/advertiser/ui/advertiser_type_page.dart';
+import '../features/advertiser/ui/contact_pages.dart';
+import '../features/advertiser/ui/declarations_page.dart';
 import '../features/gallery/gallery_page.dart';
 import '../features/search/data/search_models.dart';
 import '../features/search/ui/filters_page.dart';
@@ -14,6 +18,8 @@ import '../features/shell/app_shell.dart';
 import '../features/shell/coming_soon_page.dart';
 import '../features/shell/not_found_page.dart';
 import '../l10n/generated/app_localizations.dart';
+
+final _uuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 final routerProvider = Provider<GoRouter>((ref) {
   ComingSoonPage page(String Function(AppLocalizations l10n) title, IconData icon) =>
@@ -80,6 +86,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, _) => const AccountPage(),
                 routes: [
                   if (AppRoutes.galleryAvailable) GoRoute(path: 'gallery', builder: (_, _) => const GalleryPage()),
+                  GoRoute(
+                    path: 'advertiser',
+                    builder: (_, _) => const AdvertiserPage(),
+                    routes: [
+                      GoRoute(path: 'type', builder: (_, _) => const ChangeAdvertiserTypePage()),
+                      GoRoute(path: 'declarations', builder: (_, _) => const DeclarationsPage()),
+                      GoRoute(path: 'contacts/new', builder: (_, _) => const AddContactPage()),
+                      GoRoute(
+                        path: 'contacts/:id/verify',
+                        builder: (_, state) {
+                          final id = state.pathParameters['id'] ?? '';
+                          return _uuid.hasMatch(id) ? VerifyContactPage(contactId: id) : const NotFoundPage();
+                        },
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ],

@@ -317,7 +317,10 @@ void main() {
       expect(await _failureFor(400), ApiFailure.invalid);
       expect(await _failureFor(404), ApiFailure.notFound);
       expect(await _failureFor(409, code: 'search.stale_cursor'), ApiFailure.staleCursor);
-      expect(await _failureFor(409, code: 'listing.something_else'), ApiFailure.server);
+      expect(await _failureFor(409, code: 'listing.something_else'), ApiFailure.conflict);
+      expect(await _failureFor(401), ApiFailure.unauthorized);
+      expect(await _failureFor(403), ApiFailure.forbidden);
+      expect(await _failureFor(503, body: '{"code": "profile.verification_unavailable"}'), ApiFailure.unavailable);
       expect(await _failureFor(410), ApiFailure.gone);
       expect(await _failureFor(413), ApiFailure.invalid);
       expect(await _failureFor(429), ApiFailure.rateLimited);

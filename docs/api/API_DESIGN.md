@@ -126,3 +126,23 @@ All routes are in Core.Api under `/profile/v1/me`, need a Keycloak **access toke
 | `POST /sessions/revoke` | 204; ends every Keycloak session of the user (refresh tokens stop working; access tokens expire within their lifetime) | 502 `profile.identity_provider_unavailable` when Keycloak refuses, fails or times out |
 
 Bodies are read in chunks and refused beyond 16 KB, with or without Content-Length. Rate limits per user (token subject), from `ProfileRateLimits`: `PATCH`, `POST /blocks` and `DELETE /blocks/{id}` share `WritesPerMinute` (30); `POST`/`DELETE /deletion` and `/sessions/revoke` share `SensitivePerHour` (10); beyond them 429. Concurrent changes of one profile are serialised by a row lock; a lost race on creation is retried once, then 409 `profile.concurrent_change`. Search.Api reads the optional bearer token on `POST /search/v1/listings` and `/count`: with a valid token, listings of advertisers the caller blocked are left out (and the count is not cached); an invalid or expired token gives 401 `auth.invalid_token` rather than a silently anonymous search.
+
+### 9.1 Advertiser onboarding as built (Phase 12)
+
+Same rules as §9 (token subject only, `profile.manage`, strict 16 KB bodies with unknown fields refused). Problem codes are listed per route.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /profile/v1/declarations/current` (public) | 200 `{ version, effectiveFrom (date), items: [{ id, text { my, en } }] }`: the latest version whose `effectiveFrom` ≤ today in **UTC** (a version dated 2027-01-01 applies from 08:00 Singapore time) | |
+| `GET /me/advertiser` | 200 `AdvertiserResponse` `{ advertiserType (owner/authorised_tenant/agent), ceaNumber, ceaNumberStatus ("declared" — format-checked only, never "verified", K-76), declarations { currentVersion, acceptedVersion, acceptedAt, upToDate }, emailVerified, contactVerified, contacts [ContactResponse], readyToPublish }` | 404 `profile.advertiser_required` (not an advertiser yet) |
+| `PUT /me/advertiser` | `{ advertiserType, ceaNumber? }` → 200. Agents need a CEA number matching `R\d{6}[A-Z]` or `L\d{7}[A-Z]` (spaces removed, upper-cased); other types must not send one | 400 `profile.cea_number_required`, `profile.cea_number_invalid`, `profile.cea_number_not_applicable`, `profile.advertiser_type_invalid` |
+| `POST /me/advertiser/declarations` | `{ version }` of the current set → 200; accepting the same version again changes nothing. Each new acceptance is kept in `declaration_acceptance` | 409 `profile.declarations_outdated`; 404 `profile.advertiser_required` |
+| `POST /me/contacts` | `{ kind (phone/whatsapp/telegram/viber), value, showOnListings }` → 201 `ContactResponse { id, kind, value, showOnListings, verified, verifiedAt, canVerify, codeExpiresAt }`. Phones in E.164 (8 digits without `+` get `Advertiser:DefaultCallingCode`); Telegram usernames 5–32 characters, stored lower-case | 400 `profile.contact_value_invalid`; 409 `profile.contact_exists`, `profile.contact_limit` (`Advertiser:MaxContacts`) |
+| `PATCH /me/contacts/{id}` | `{ showOnListings }` → 200 | 404 `profile.contact_not_found` (also another user's ID) |
+| `DELETE /me/contacts/{id}` | 204 | 404 |
+| `POST /me/contacts/{id}/verification` | 202 `{ expiresAt, resendAfter }`; never contains the code | 400 `profile.contact_not_verifiable` (Telegram, or a calling code outside `Advertiser:VerifiableCallingCodes`); 409 `profile.contact_already_verified`; 429 `profile.code_cooldown`, `profile.code_limit` (per contact `MaxSendsPerDay`, per advertiser `MaxSendsPerUserPerDay`); 503 `profile.verification_unavailable` (no provider, D-09) |
+| `POST /me/contacts/{id}/verification/confirm` | `{ code }` → 200 `ContactResponse` | 400 `profile.code_wrong` (attempt stored first), `profile.code_expired`, `profile.code_missing`, `profile.code_attempts` |
+
+Settings (section `Advertiser`): `CodeLifetimeMinutes` 10, `ResendCooldownSeconds` 60, `MaxSendsPerDay` 5, `MaxCodeAttempts` 5, `MaxSendsPerUserPerDay` 10, `VerifiableCallingCodes` ["65","95"], `MaxContacts` 5, `DefaultCallingCode` "65", `DevelopmentCodeLog` false (only honoured in Development, where the code is written to the log). Rate limit `profile-code` (`ProfileRateLimits:CodeRequestsPerHour`, 30) covers both code routes; the others share `WritesPerMinute`.
+
+The public listing detail (`GET /listings/v1/listings/{id}`) adds `advertiser { type, ceaNumber, ceaNumberStatus, contactVerified }`, or null when the advertiser has no profile. It never includes the advertiser's ID or any contact value.

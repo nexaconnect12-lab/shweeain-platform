@@ -7,10 +7,10 @@ using ShweEain.Profile.Domain;
 namespace ShweEain.Profile.Infrastructure.Persistence;
 
 /// <summary>
-/// EF Core model of schema <c>profile</c> (DATABASE_DESIGN.md §3, Phase 11 part). Conventions from DATABASE_DESIGN.md
+/// EF Core model of schema <c>profile</c> (DATABASE_DESIGN.md §3, Phases 11–12). Conventions from DATABASE_DESIGN.md
 /// §1: snake_case names, enums as text with a CHECK constraint, no foreign keys to other schemas. Deviation: no
 /// <c>version</c> column on <c>user_profile</c>; every write locks the row (<c>SELECT … FOR UPDATE</c>) instead.
-/// No e-mail, phone or credential is stored here (ADR-0004).
+/// No e-mail or credential is stored here (ADR-0004); phone numbers only as contacts the advertiser chose to offer.
 /// </summary>
 public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options) : DbContext(options)
 {
@@ -18,6 +18,8 @@ public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options)
     public const string MigrationsHistoryTable = "__ef_migrations_history";
     public const string ProfileKey = "pk_user_profile";
     public const string BlockPairIndex = "ux_user_block_user_id_blocked_user_id";
+    public const string AdvertiserKey = "pk_advertiser_profile";
+    public const string ContactValueIndex = "ux_contact_channel_user_id_kind_value";
 
     public DbSet<UserProfile> Profiles => Set<UserProfile>();
 
@@ -27,6 +29,12 @@ public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options)
 
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
 
+    public DbSet<AdvertiserProfile> Advertisers => Set<AdvertiserProfile>();
+
+    public DbSet<ContactMethod> Contacts => Set<ContactMethod>();
+
+    public DbSet<DeclarationAcceptance> Acceptances => Set<DeclarationAcceptance>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -35,6 +43,71 @@ public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options)
         ConfigureBlock(modelBuilder.Entity<UserBlock>());
         ConfigureDeleted(modelBuilder.Entity<DeletedAccount>());
         ConfigureOutbox(modelBuilder.Entity<OutboxMessage>());
+        ConfigureAdvertiser(modelBuilder.Entity<AdvertiserProfile>());
+        ConfigureContact(modelBuilder.Entity<ContactMethod>());
+        ConfigureAcceptance(modelBuilder.Entity<DeclarationAcceptance>());
+    }
+
+    /// <summary>Phase 12. Agents need a CEA number, other types have none (INV-09, also enforced in the domain).</summary>
+    private static void ConfigureAdvertiser(EntityTypeBuilder<AdvertiserProfile> e)
+    {
+        e.ToTable("advertiser_profile", t =>
+        {
+            t.HasCheckConstraint("ck_advertiser_profile_kind", EnumText.CheckSql<AdvertiserKind>("advertiser_type"));
+            t.HasCheckConstraint("ck_advertiser_profile_cea", "(advertiser_type = 'agent') = (cea_number IS NOT NULL)");
+            t.HasCheckConstraint("ck_advertiser_profile_declarations", "(declarations_version IS NULL) = (declarations_accepted_at IS NULL)");
+            t.HasCheckConstraint("ck_advertiser_profile_code_sends", "code_send_count >= 0 AND (code_send_count = 0 OR code_send_window_started_at IS NOT NULL)");
+        });
+        e.HasKey(x => x.UserId).HasName(AdvertiserKey);
+        e.Property(x => x.UserId).HasColumnName("user_id").ValueGeneratedNever();
+        e.Property(x => x.Kind).HasColumnName("advertiser_type").HasMaxLength(30).HasConversion(EnumText.Converter<AdvertiserKind>());
+        e.Property(x => x.CeaNumber).HasColumnName("cea_number").HasMaxLength(12);
+        e.Property(x => x.DeclarationsVersion).HasColumnName("declarations_version");
+        e.Property(x => x.DeclarationsAcceptedAt).HasColumnName("declarations_accepted_at");
+        e.Property(x => x.EmailVerifiedAt).HasColumnName("email_verified_at");
+        e.Property(x => x.CodeSendCount).HasColumnName("code_send_count");
+        e.Property(x => x.CodeSendWindowStartedAt).HasColumnName("code_send_window_started_at");
+        e.Property(x => x.CreatedAt).HasColumnName("created_at");
+        e.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+    }
+
+    /// <summary>Phase 12. Only a salted hash of the current code is stored, never the code.</summary>
+    private static void ConfigureContact(EntityTypeBuilder<ContactMethod> e)
+    {
+        e.ToTable("contact_channel", t =>
+        {
+            t.HasCheckConstraint("ck_contact_channel_kind", EnumText.CheckSql<ContactKind>("kind"));
+            t.HasCheckConstraint("ck_contact_channel_code", "(code_hash IS NULL) = (code_expires_at IS NULL) AND (code_hash IS NULL) = (code_salt IS NULL)");
+            t.HasCheckConstraint("ck_contact_channel_counts", "code_attempts >= 0 AND send_count >= 0");
+        });
+        e.HasKey(x => x.Id).HasName("pk_contact_channel");
+        e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        e.Property(x => x.UserId).HasColumnName("user_id");
+        e.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(20).HasConversion(EnumText.Converter<ContactKind>());
+        e.Property(x => x.Value).HasColumnName("value").HasMaxLength(40);
+        e.Property(x => x.ShowOnListings).HasColumnName("show_on_listings");
+        e.Property(x => x.VerifiedAt).HasColumnName("verified_at");
+        e.Property(x => x.CodeHash).HasColumnName("code_hash");
+        e.Property(x => x.CodeSalt).HasColumnName("code_salt");
+        e.Property(x => x.CodeExpiresAt).HasColumnName("code_expires_at");
+        e.Property(x => x.CodeAttempts).HasColumnName("code_attempts");
+        e.Property(x => x.CodeSentAt).HasColumnName("code_sent_at");
+        e.Property(x => x.SendCount).HasColumnName("send_count");
+        e.Property(x => x.SendWindowStartedAt).HasColumnName("send_window_started_at");
+        e.Property(x => x.CreatedAt).HasColumnName("created_at");
+        e.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+        e.Ignore(x => x.IsVerified);
+        e.Ignore(x => x.CanVerify);
+        e.HasIndex(x => new { x.UserId, x.Kind, x.Value }).IsUnique().HasDatabaseName(ContactValueIndex);
+    }
+
+    private static void ConfigureAcceptance(EntityTypeBuilder<DeclarationAcceptance> e)
+    {
+        e.ToTable("declaration_acceptance", t => t.HasCheckConstraint("ck_declaration_acceptance_version", "version > 0"));
+        e.HasKey(x => new { x.UserId, x.Version, x.AcceptedAt }).HasName("pk_declaration_acceptance");
+        e.Property(x => x.UserId).HasColumnName("user_id");
+        e.Property(x => x.Version).HasColumnName("version");
+        e.Property(x => x.AcceptedAt).HasColumnName("accepted_at");
     }
 
     private static void ConfigureProfile(EntityTypeBuilder<UserProfile> e)

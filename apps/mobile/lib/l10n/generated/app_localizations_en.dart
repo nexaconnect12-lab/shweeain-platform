@@ -750,4 +750,254 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get depositOneMonth => '1 month of rent';
+
+  @override
+  String get accountSignInTitle => 'Sign in to ShweEain';
+
+  @override
+  String get accountSignInMessage => 'Sign in to post rooms and set up your advertiser profile.';
+
+  @override
+  String get signInButton => 'Sign in';
+
+  @override
+  String get signOutButton => 'Sign out';
+
+  @override
+  String get signedInTitle => 'You are signed in';
+
+  @override
+  String get signInUnavailable => 'Signing in did not work. Check your connection and try again.';
+
+  @override
+  String get sessionEnded => 'You were signed out. Sign in again to continue.';
+
+  @override
+  String get signInNotConfigured => 'Sign-in is not set up in this build of the app.';
+
+  @override
+  String get signOutConfirmTitle => 'Sign out?';
+
+  @override
+  String get signOutConfirmMessage => 'You will need to sign in again to post or manage rooms.';
+
+  @override
+  String get accountSectionAccount => 'Account';
+
+  @override
+  String get advertiserProfileTitle => 'Advertiser profile';
+
+  @override
+  String get advertiserProfileSubtitle => 'Set this up before you post a room';
+
+  @override
+  String get signInRequiredMessage => 'Sign in to set up your advertiser profile.';
+
+  @override
+  String get advertiserIntro => 'Tell tenants who is advertising. You need this before you can post a room.';
+
+  @override
+  String get advertiserTypeTitle => 'Who is advertising?';
+
+  @override
+  String get advertiserTypeOwner => 'Owner';
+
+  @override
+  String get advertiserTypeOwnerHint => 'You own the place.';
+
+  @override
+  String get advertiserTypeTenant => 'Main tenant';
+
+  @override
+  String get advertiserTypeTenantHint => 'You rent the place, and the owner allows you to rent out rooms.';
+
+  @override
+  String get advertiserTypeAgent => 'Property agent';
+
+  @override
+  String get advertiserTypeAgentHint => 'You are registered with the Council for Estate Agencies (CEA).';
+
+  @override
+  String get ceaNumberLabel => 'CEA registration number';
+
+  @override
+  String get ceaNumberHelp =>
+      'For example R123456A. Your ads show it as declared by you: ShweEain does not check it against the CEA register yet.';
+
+  @override
+  String get ceaNumberInvalid => 'Enter a number like R123456A or L1234567A.';
+
+  @override
+  String ceaNumberDeclared(String number) {
+    return 'CEA $number (declared by the agent)';
+  }
+
+  @override
+  String get saveButton => 'Save';
+
+  @override
+  String get changeButton => 'Change';
+
+  @override
+  String get declarationsTitle => 'Declarations';
+
+  @override
+  String get declarationsAccepted => 'Accepted';
+
+  @override
+  String get declarationsNeeded => 'Read and accept them before you post.';
+
+  @override
+  String get declarationsUpdated => 'The declarations have changed. Read and accept the new version.';
+
+  @override
+  String get declarationsIntro => 'These are your own statements. ShweEain does not check ownership.';
+
+  @override
+  String get declarationsAgree => 'I have read these statements and they are true.';
+
+  @override
+  String get declarationsAccept => 'Accept';
+
+  @override
+  String get declarationsOpen => 'Read and accept';
+
+  @override
+  String get contactsTitle => 'Contact details';
+
+  @override
+  String get contactsIntro =>
+      'Tenants can always message you in the app. Add a phone number or messaging account if you also want to be reached there.';
+
+  @override
+  String get contactAdd => 'Add contact';
+
+  @override
+  String get contactKindPhone => 'Phone';
+
+  @override
+  String get contactKindLabel => 'Type';
+
+  @override
+  String get contactValuePhoneLabel => 'Number with country code';
+
+  @override
+  String get contactValuePhoneHelp => 'For example +65 9123 4567. Singapore numbers can be entered without +65.';
+
+  @override
+  String get contactValueTelegramLabel => 'Telegram user name';
+
+  @override
+  String get contactShowOnListings => 'Show on my listings';
+
+  @override
+  String get contactShowOnListingsHint => 'Tenants see this contact on your ads. You can change this at any time.';
+
+  @override
+  String get contactHidden => 'Not shown on listings';
+
+  @override
+  String get contactVerify => 'Verify';
+
+  @override
+  String get contactNotVerifiable => 'Cannot be verified yet';
+
+  @override
+  String get contactRemove => 'Remove';
+
+  @override
+  String get contactRemoveConfirmTitle => 'Remove this contact?';
+
+  @override
+  String get contactRemoveConfirmMessage => 'It will no longer be shown on your listings.';
+
+  @override
+  String get contactExists => 'You have already added this contact.';
+
+  @override
+  String get contactLimit => 'You cannot add more contacts.';
+
+  @override
+  String get contactValueInvalid => 'Check the number or user name.';
+
+  @override
+  String get contactsEmpty => 'No contact details yet.';
+
+  @override
+  String get verifyTitle => 'Verify contact';
+
+  @override
+  String verifyIntro(String value) {
+    return 'We will send a 6-digit code to $value.';
+  }
+
+  @override
+  String get verifySend => 'Send code';
+
+  @override
+  String get verifyResend => 'Send a new code';
+
+  @override
+  String verifyResendIn(int seconds) {
+    return 'New code possible in $seconds s';
+  }
+
+  @override
+  String get verifyCodeLabel => '6-digit code';
+
+  @override
+  String get verifyConfirm => 'Confirm';
+
+  @override
+  String verifySent(String time) {
+    return 'Code sent. Enter it before $time.';
+  }
+
+  @override
+  String get verifyDone => 'Contact verified';
+
+  @override
+  String get codeWrong => 'That code is not right.';
+
+  @override
+  String get codeExpired => 'The code has expired. Ask for a new one.';
+
+  @override
+  String get codeAttempts => 'Too many wrong codes. Ask for a new one.';
+
+  @override
+  String get codeCooldown => 'Wait a moment before asking for another code.';
+
+  @override
+  String get codeLimit => 'Too many codes today. Try again tomorrow.';
+
+  @override
+  String get codeUnavailable => 'Codes cannot be sent at the moment. Try again later.';
+
+  @override
+  String get codeCountryUnsupported => 'Codes cannot be sent to numbers in this country yet.';
+
+  @override
+  String get readyTitle => 'Ready to post';
+
+  @override
+  String get readyMessage => 'Your advertiser profile is complete. Posting rooms comes in a later update.';
+
+  @override
+  String get notReadyTitle => 'Before you post';
+
+  @override
+  String get notReadyDeclarations => 'Accept the declarations.';
+
+  @override
+  String get contactVerifiedHint => 'Your ads show this badge because your e-mail address or a contact is verified.';
+
+  @override
+  String get contactUnverifiedHint => 'Verify a contact to show the contact verified badge on your ads.';
+
+  @override
+  String get actionFailed => 'That did not work. Try again.';
+
+  @override
+  String get detailAdvertiser => 'Posted by';
 }

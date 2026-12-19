@@ -40,7 +40,9 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal("building", root.GetProperty("location").GetProperty("precision").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("lease").GetProperty("maxMonths").ValueKind);
         Assert.Equal(["in_app_chat"], root.GetProperty("contactChannels").EnumerateArray().Select(c => c.GetString()));
-        Assert.DoesNotContain("advertiser", body, StringComparison.OrdinalIgnoreCase);
+        // Phase 12: only the public advertiser summary (type, declared CEA number, badge); null without a profile. Never an ID.
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("advertiser").ValueKind);
+        Assert.DoesNotContain("advertiserId", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("review", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(property.PropertyId.ToString(), body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(property.RoomIds[0].ToString(), body, StringComparison.OrdinalIgnoreCase);

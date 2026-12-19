@@ -106,6 +106,172 @@ namespace ShweEain.Profile.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Profile.Domain.AdvertiserProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("CeaNumber")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("cea_number");
+
+                    b.Property<int>("CodeSendCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("code_send_count");
+
+                    b.Property<DateTimeOffset?>("CodeSendWindowStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_send_window_started_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeclarationsAcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("declarations_accepted_at");
+
+                    b.Property<int?>("DeclarationsVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("declarations_version");
+
+                    b.Property<DateTimeOffset?>("EmailVerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("email_verified_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("advertiser_type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_advertiser_profile");
+
+                    b.ToTable("advertiser_profile", "profile", t =>
+                        {
+                            t.HasCheckConstraint("ck_advertiser_profile_cea", "(advertiser_type = 'agent') = (cea_number IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_advertiser_profile_code_sends", "code_send_count >= 0 AND (code_send_count = 0 OR code_send_window_started_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_advertiser_profile_declarations", "(declarations_version IS NULL) = (declarations_accepted_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_advertiser_profile_kind", "advertiser_type IN ('owner', 'authorised_tenant', 'agent')");
+                        });
+                });
+
+            modelBuilder.Entity("ShweEain.Profile.Domain.ContactMethod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CodeAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("code_attempts");
+
+                    b.Property<DateTimeOffset?>("CodeExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_expires_at");
+
+                    b.Property<byte[]>("CodeHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("code_hash");
+
+                    b.Property<byte[]>("CodeSalt")
+                        .HasColumnType("bytea")
+                        .HasColumnName("code_salt");
+
+                    b.Property<DateTimeOffset?>("CodeSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_sent_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("SendCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("send_count");
+
+                    b.Property<DateTimeOffset?>("SendWindowStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("send_window_started_at");
+
+                    b.Property<bool>("ShowOnListings")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_on_listings");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("value");
+
+                    b.Property<DateTimeOffset?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contact_channel");
+
+                    b.HasIndex("UserId", "Kind", "Value")
+                        .IsUnique()
+                        .HasDatabaseName("ux_contact_channel_user_id_kind_value");
+
+                    b.ToTable("contact_channel", "profile", t =>
+                        {
+                            t.HasCheckConstraint("ck_contact_channel_code", "(code_hash IS NULL) = (code_expires_at IS NULL) AND (code_hash IS NULL) = (code_salt IS NULL)");
+
+                            t.HasCheckConstraint("ck_contact_channel_counts", "code_attempts >= 0 AND send_count >= 0");
+
+                            t.HasCheckConstraint("ck_contact_channel_kind", "kind IN ('phone', 'whatsapp', 'telegram', 'viber')");
+                        });
+                });
+
+            modelBuilder.Entity("ShweEain.Profile.Domain.DeclarationAcceptance", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<DateTimeOffset>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.HasKey("UserId", "Version", "AcceptedAt")
+                        .HasName("pk_declaration_acceptance");
+
+                    b.ToTable("declaration_acceptance", "profile", t =>
+                        {
+                            t.HasCheckConstraint("ck_declaration_acceptance_version", "version > 0");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Profile.Domain.UserBlock", b =>
                 {
                     b.Property<Guid>("Id")

@@ -39,6 +39,7 @@ public static class ListingModule
         builder.Services.AddScoped<IListingUnitOfWork, ListingUnitOfWork>();
         builder.Services.AddScoped<ILocationDirectory, LocationDirectory>();
         builder.Services.AddScoped<IListingReferenceData, ListingReferenceData>();
+        builder.Services.TryAddScoped<IAdvertiserDirectory, UnknownAdvertiserDirectory>();
         builder.Services.AddScoped<ListingService>();
         builder.Services.AddScoped<ListingModerationService>();
         return builder;

@@ -37,8 +37,11 @@ public enum PublicListingOutcome
 
 public sealed record PublicListingResult(PublicListingOutcome Outcome, PublicListingView? Listing = null);
 
-/// <summary>What anyone may see of an active listing (no advertiser ID, contact details, unit number or review data).</summary>
-public sealed record PublicListingView(ListingSnapshot Snapshot, string PostalCode, string? Block, string Street, string? Building, string? DescriptionMy, string? DescriptionEn, IReadOnlyList<string> ContactChannels);
+/// <summary>
+/// What anyone may see of an active listing (no advertiser ID, contact details, unit number or review data).
+/// <see cref="Advertiser"/> is null when the advertiser's profile is not known (Phase 12 composes it).
+/// </summary>
+public sealed record PublicListingView(ListingSnapshot Snapshot, string PostalCode, string? Block, string Street, string? Building, string? DescriptionMy, string? DescriptionEn, IReadOnlyList<string> ContactChannels, PublicAdvertiserInfo? Advertiser = null);
 
 /// <summary>
 /// Listing use cases (DOMAIN_MODEL.md §1). Each command runs in one transaction: it loads the aggregates, lets them
@@ -50,6 +53,7 @@ public sealed class ListingService(
     IListingUnitOfWork unitOfWork,
     ILocationDirectory location,
     IListingReferenceData reference,
+    IAdvertiserDirectory advertisers,
     ListingOptions options,
     TimeProvider clock)
 {
@@ -379,8 +383,11 @@ public sealed class ListingService(
     public const int RepublishBatchSize = 100;
 
     /// <summary>Public detail: active listings only; 404 for drafts and hidden ones, 410 once no longer available.</summary>
-    public Task<PublicListingResult> GetPublicListingAsync(Guid listingId, CancellationToken cancellationToken) =>
-        unitOfWork.ExecuteAsync(async ct =>
+    /// <summary>The listing as anyone may see it, with what is public about its advertiser (read after the listing transaction).</summary>
+    public async Task<PublicListingResult> GetPublicListingAsync(Guid listingId, CancellationToken cancellationToken)
+    {
+        Guid advertiserId = default;
+        var result = await unitOfWork.ExecuteAsync(async ct =>
         {
             var listing = await repository.FindListingAsync(listingId, ct).ConfigureAwait(false);
             if (listing is null)
@@ -411,8 +418,18 @@ public sealed class ListingService(
                 listing.Description?.My,
                 listing.Description?.En,
                 listing.ContactChannels.Select(WireText.Of).ToList());
+            advertiserId = listing.AdvertiserId;
             return new PublicListingResult(PublicListingOutcome.Found, view);
-        }, cancellationToken);
+        }, cancellationToken).ConfigureAwait(false);
+
+        if (result.Listing is not { } found)
+        {
+            return result;
+        }
+
+        var advertiser = await advertisers.FindPublicAsync(advertiserId, cancellationToken).ConfigureAwait(false);
+        return result with { Listing = found with { Advertiser = advertiser } };
+    }
 
     private Task<bool> RunAsync(Guid? advertiserId, Guid listingId, bool lockProperty, Func<ListingAggregate, Property, DateTimeOffset, CancellationToken, Task> action, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(async ct =>

@@ -427,5 +427,114 @@
       }
     }
   },
-  "depositOneMonth": "1 month of rent"
+  "depositOneMonth": "1 month of rent",
+  "accountSignInTitle": "Sign in to ShweEain",
+  "accountSignInMessage": "Sign in to post rooms and set up your advertiser profile.",
+  "signInButton": "Sign in",
+  "signOutButton": "Sign out",
+  "signedInTitle": "You are signed in",
+  "signInUnavailable": "Signing in did not work. Check your connection and try again.",
+  "sessionEnded": "You were signed out. Sign in again to continue.",
+  "signInNotConfigured": "Sign-in is not set up in this build of the app.",
+  "signOutConfirmTitle": "Sign out?",
+  "signOutConfirmMessage": "You will need to sign in again to post or manage rooms.",
+  "accountSectionAccount": "Account",
+  "advertiserProfileTitle": "Advertiser profile",
+  "advertiserProfileSubtitle": "Set this up before you post a room",
+  "signInRequiredMessage": "Sign in to set up your advertiser profile.",
+  "advertiserIntro": "Tell tenants who is advertising. You need this before you can post a room.",
+  "advertiserTypeTitle": "Who is advertising?",
+  "advertiserTypeOwner": "Owner",
+  "advertiserTypeOwnerHint": "You own the place.",
+  "advertiserTypeTenant": "Main tenant",
+  "advertiserTypeTenantHint": "You rent the place, and the owner allows you to rent out rooms.",
+  "advertiserTypeAgent": "Property agent",
+  "advertiserTypeAgentHint": "You are registered with the Council for Estate Agencies (CEA).",
+  "ceaNumberLabel": "CEA registration number",
+  "ceaNumberHelp": "For example R123456A. Your ads show it as declared by you: ShweEain does not check it against the CEA register yet.",
+  "ceaNumberInvalid": "Enter a number like R123456A or L1234567A.",
+  "ceaNumberDeclared": "CEA {number} (declared by the agent)",
+  "@ceaNumberDeclared": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "saveButton": "Save",
+  "changeButton": "Change",
+  "declarationsTitle": "Declarations",
+  "declarationsAccepted": "Accepted",
+  "declarationsNeeded": "Read and accept them before you post.",
+  "declarationsUpdated": "The declarations have changed. Read and accept the new version.",
+  "declarationsIntro": "These are your own statements. ShweEain does not check ownership.",
+  "declarationsAgree": "I have read these statements and they are true.",
+  "declarationsAccept": "Accept",
+  "declarationsOpen": "Read and accept",
+  "contactsTitle": "Contact details",
+  "contactsIntro": "Tenants can always message you in the app. Add a phone number or messaging account if you also want to be reached there.",
+  "contactAdd": "Add contact",
+  "contactKindPhone": "Phone",
+  "contactKindLabel": "Type",
+  "contactValuePhoneLabel": "Number with country code",
+  "contactValuePhoneHelp": "For example +65 9123 4567. Singapore numbers can be entered without +65.",
+  "contactValueTelegramLabel": "Telegram user name",
+  "contactShowOnListings": "Show on my listings",
+  "contactShowOnListingsHint": "Tenants see this contact on your ads. You can change this at any time.",
+  "contactHidden": "Not shown on listings",
+  "contactVerify": "Verify",
+  "contactNotVerifiable": "Cannot be verified yet",
+  "contactRemove": "Remove",
+  "contactRemoveConfirmTitle": "Remove this contact?",
+  "contactRemoveConfirmMessage": "It will no longer be shown on your listings.",
+  "contactExists": "You have already added this contact.",
+  "contactLimit": "You cannot add more contacts.",
+  "contactValueInvalid": "Check the number or user name.",
+  "contactsEmpty": "No contact details yet.",
+  "verifyTitle": "Verify contact",
+  "verifyIntro": "We will send a 6-digit code to {value}.",
+  "@verifyIntro": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "verifySend": "Send code",
+  "verifyResend": "Send a new code",
+  "verifyResendIn": "New code possible in {seconds} s",
+  "@verifyResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "verifyCodeLabel": "6-digit code",
+  "verifyConfirm": "Confirm",
+  "verifySent": "Code sent. Enter it before {time}.",
+  "@verifySent": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyDone": "Contact verified",
+  "codeWrong": "That code is not right.",
+  "codeExpired": "The code has expired. Ask for a new one.",
+  "codeAttempts": "Too many wrong codes. Ask for a new one.",
+  "codeCooldown": "Wait a moment before asking for another code.",
+  "codeLimit": "Too many codes today. Try again tomorrow.",
+  "codeUnavailable": "Codes cannot be sent at the moment. Try again later.",
+  "codeCountryUnsupported": "Codes cannot be sent to numbers in this country yet.",
+  "@codeCountryUnsupported": { "description": "A code was requested for a phone number whose country code is not in the supported list." },
+  "readyTitle": "Ready to post",
+  "readyMessage": "Your advertiser profile is complete. Posting rooms comes in a later update.",
+  "notReadyTitle": "Before you post",
+  "notReadyDeclarations": "Accept the declarations.",
+  "contactVerifiedHint": "Your ads show this badge because your e-mail address or a contact is verified.",
+  "contactUnverifiedHint": "Verify a contact to show the contact verified badge on your ads.",
+  "actionFailed": "That did not work. Try again.",
+  "detailAdvertiser": "Posted by"
 }
