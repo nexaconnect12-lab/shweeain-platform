@@ -13,6 +13,6 @@
 | 0009 | Myanmar Unicode only for storage; legacy Zawgyi input handling TBD | Accepted | 2026-12-16 |
 | 0010 | Location master data replicated into Search through events | Accepted | 2026-12-17 |
 | 0011 | In-process module ports for account closure and blocks (Profile → Listing) | Accepted | 2026-12-18 |
-| 0012 | Public website: server-rendered Next.js over the public APIs, noindex until go-live | Proposed (Phase 19) | 2026-12-20 |
+| 0012 | Public website: server-rendered Next.js over the public APIs, noindex until go-live | Accepted | 2026-12-20 |
 
 The full rationale for each is in `ADR-00NN-*.md`. 0001–0009 were **Accepted** on 2026-12-16 when the owner approved Phase 00.

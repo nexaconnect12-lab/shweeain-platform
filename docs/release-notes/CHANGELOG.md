@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-20 · Phase 19 Public Website and SEO (awaiting owner approval)
+## [Unreleased] — 2026-12-20 · Phase 19 Public Website and SEO (approved by owner 2026-12-20)
 ### Added
 - `apps/web`: Next.js 16 public website rendered on the server: home with search form, search results (filters in the query string, cursor paging), listing pages, MRT index and station landing pages, in Myanmar (`/my`, first) and English (`/en`) with hreflang; `/` picks the language from the browser
 - Sitemap index (`/sitemap.xml`) with `/sitemaps/pages.xml` and `/sitemaps/listings-N.xml`, robots.txt, Open Graph metadata, share button, app-link association files when configured

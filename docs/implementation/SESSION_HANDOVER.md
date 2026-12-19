@@ -12,7 +12,9 @@
 
 **Lessons:** in Next.js 16, `force-cache` fetches still cache under `force-dynamic` and serve stale copies while keeping the last 200, so a removed page lives on; test with caching on. Next.js pages cannot send 410. Read the bundled docs in `node_modules/next/dist/docs`: proxy replaced middleware.
 
-**Next session should:** wait for the owner's decision on Phase 19; on approval record it and start the next phase the owner names.
+**Approved:** the owner approved Phase 19 on 2026-12-20 (commit `35c1456`).
+
+**Next session should:** start the next phase when the owner says so. Indexing stays off until K-85, K-89 and a domain (D-02).
 
 ## Session 2026-12-19/20 (16) — Phase 12 delivered locally (Claude Code, Windows)
 
