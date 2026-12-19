@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-20 · Phase 12 Advertiser Onboarding (awaiting owner approval)
+## [Unreleased] — 2026-12-20 · Phase 12 Advertiser Onboarding (approved by owner 2026-12-20)
 ### Added
 - Profile: advertiser type (owner, authorised tenant, agent), CEA number for agents (format-checked, shown as "declared"), versioned draft declarations in English and Myanmar with recorded acceptance, contacts (phone, WhatsApp, Telegram, Viber) with one-time-code verification behind a sender interface (Development logs the code; elsewhere 503 until a provider, D-09)
 - API under `/profile/v1/me/advertiser`, `/me/contacts` and public `/profile/v1/declarations/current` (API_DESIGN §9.1); settings section `Advertiser`; rate limit `profile-code`

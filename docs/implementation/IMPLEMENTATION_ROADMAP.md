@@ -16,7 +16,7 @@ Phases follow master instructions section 33. Each phase needs owner approval to
 | 09 | Search Ranking and Performance | Ranking, sorting, count, autocomplete, cache, sync, reconciliation, load test | 08 | **Approved 2026-12-18** |
 | 10 | Tenant Mobile Search Experience | Explore, MRT picker, filters, results, map, detail | 04, 09 | **Approved 2026-12-19** (map deferred, K-66) |
 | 11 | Authentication and User Profiles | Keycloak integration, profiles, settings | 03 | **Approved 2026-12-18** |
-| 12 | Advertiser Onboarding | Capability, contact verification, declarations, profile | 11 | Implemented 2026-12-20, awaiting owner approval |
+| 12 | Advertiser Onboarding | Capability, contact verification, declarations, profile | 11 | Approved by owner 2026-12-20 |
 | 13 | Advertisement Creation and Media | Wizard, drafts, media, preview, publish | 12, 06 | Not started |
 | 14 | Advertisement Management and Reposting | My Ads, lifecycle actions, repost, stats | 13 | Not started |
 | 15 | Room Wanted and Roommate | Requests, roommate ads, matching | 14 | Not started |
