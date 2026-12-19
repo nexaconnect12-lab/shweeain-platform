@@ -324,7 +324,7 @@
     }
   },
   "factLease": "Lease",
-  "leaseMin": "At least {months} months",
+  "leaseMin": "{months, plural, =1{At least 1 month} other{At least {months} months}}",
   "@leaseMin": {
     "placeholders": {
       "months": {
@@ -332,7 +332,7 @@
       }
     }
   },
-  "leaseMax": "Up to {months} months",
+  "leaseMax": "{months, plural, =1{Up to 1 month} other{Up to {months} months}}",
   "@leaseMax": {
     "placeholders": {
       "months": {
@@ -426,5 +426,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "depositOneMonth": "1 month of rent"
 }

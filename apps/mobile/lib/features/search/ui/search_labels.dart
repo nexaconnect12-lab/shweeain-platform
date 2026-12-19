@@ -119,7 +119,11 @@ abstract final class SearchLabels {
       return derived ? l10n.depositAbout(money(amount)) : money(amount);
     }
 
-    return months == null ? null : l10n.depositMonths(Formatters.decimal(months));
+    return switch (months) {
+      null => null,
+      1 => l10n.depositOneMonth,
+      _ => l10n.depositMonths(Formatters.decimal(months)),
+    };
   }
 
   /// Agent fee: "None" or the amount. "Required" without an amount stays "not stated".

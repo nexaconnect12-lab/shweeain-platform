@@ -4,11 +4,11 @@
 
 **Done:** owner approved Phase 04. Phase 10 (Tenant Mobile Search Experience) with the owner's scope decisions (map deferred, core filters, local stack plus fakes, details plus share): API client, search data and state, results, MRT picker, filters, sort, listing detail, share, en/my strings, Android `INTERNET` and debug-only cleartext. Code and security reviews run; all 3 high and all medium findings fixed or tracked (docs/reviews/PHASE_10_REVIEW.md).
 
-**Tests:** analyze and format clean, 157/157 tests (8 golden images, unchanged by the fixes), repo checks pass. CI not run (K-08).
+**Tests:** analyze and format clean, 158/158 tests (8 golden images, unchanged by the fixes), repo checks pass. CI not run (K-08).
 
 **Android:** debug APK built (NDK r30, K-60; Kotlin incremental compilation off after `share_plus` failed to compile, K-74) and run on `Pixel_10a` with `SHWEEAIN_API_BASE_URL=http://10.0.2.2:5110`: search screen and "No connection", because the gateway is not running.
 
-**Not done:** running against the local stack (K-72). Infra containers are up; the services are not running; four user-secrets are missing (`check-user-secrets.ps1` compare only); the database is not migrated or seeded. Needs the owner's permission for `check-user-secrets.ps1 -Fix` and the migrate/seed steps (infrastructure/docker/README.md), then the app on the emulator.
+**Local stack (2026-12-19, owner approved):** three user-secrets copied; migrate, import-location, import-reference, seed-listings, publish-location; indexer, Core.Api, Search.Api, gateway healthy. The app on the emulator showed the 5 synthetic listings, detail, MRT picker and distances, matching direct API calls. Fixed from the device: "1 months of rent" and the off-screen selected distance chip; 158/158 tests. `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET` is empty in `.env`, so Core.Api ran with `KeycloakAdmin__Enabled=false` (K-72). Run Core.Tools from its own folder.
 
 **Open decisions:** approval of Phase 10; map provider (K-66); public detail API minimisation (K-70); more filters (K-71); Myanmar copy (K-61).
 

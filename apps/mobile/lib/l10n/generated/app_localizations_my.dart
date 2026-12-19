@@ -735,4 +735,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String stationLimit(int stations, int lines) {
     return 'ဘူတာ $stations ခုနှင့် လိုင်း $lines ခုအထိ ရွေးနိုင်ပါသည်။';
   }
+
+  @override
+  String get depositOneMonth => 'လခ 1 လစာ';
 }

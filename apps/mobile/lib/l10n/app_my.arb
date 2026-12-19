@@ -222,5 +222,6 @@
   "loadMoreButton": "နောက်ထပ် အခန်းများ ပြရန်",
   "resultsChanged": "ကြည့်နေစဉ် ရလဒ်များ ပြောင်းသွားပါသည်။",
   "searchAgain": "ပြန်ရှာရန်",
-  "stationLimit": "ဘူတာ {stations} ခုနှင့် လိုင်း {lines} ခုအထိ ရွေးနိုင်ပါသည်။"
+  "stationLimit": "ဘူတာ {stations} ခုနှင့် လိုင်း {lines} ခုအထိ ရွေးနိုင်ပါသည်။",
+  "depositOneMonth": "လခ 1 လစာ"
 }

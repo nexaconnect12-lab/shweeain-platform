@@ -646,12 +646,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String leaseMin(int months) {
-    return 'At least $months months';
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: 'At least $months months',
+      one: 'At least 1 month',
+    );
+    return '$_temp0';
   }
 
   @override
   String leaseMax(int months) {
-    return 'Up to $months months';
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: 'Up to $months months',
+      one: 'Up to 1 month',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -735,4 +747,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String stationLimit(int stations, int lines) {
     return 'You can choose up to $stations stations and $lines lines.';
   }
+
+  @override
+  String get depositOneMonth => '1 month of rent';
 }

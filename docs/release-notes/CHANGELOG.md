@@ -6,7 +6,7 @@
 - MRT picker (stations by name or code, whole lines, distance chips), filters (price with basis, deposit, agent fee, room type, arrangement, property type, cooking, move-in date) with a live count, sort
 - Listing detail with "Not stated" for unknowns, street and building only, share (text only) and a "coming soon" contact button
 - API client (`SHWEEAIN_API_BASE_URL`, `SHWEEAIN_COUNTRY`, `SHWEEAIN_CURRENCY`, `SHWEEAIN_SEARCH_PAGE_SIZE` build settings); packages `http`, `share_plus`
-- 157 tests, including a fake API that applies the server's filter rules and a contract test against the Search.Api settings
+- 158 tests, including a fake API that applies the server's filter rules and a contract test against the Search.Api settings
 ### Changed
 - Android: `INTERNET` permission in release builds; debug-only cleartext for the emulator host; Kotlin incremental compilation off (K-74)
 - `ListingCard` shows station code pills, arrangement and an unstated lease; `VerificationBadge` has "Contact verified"

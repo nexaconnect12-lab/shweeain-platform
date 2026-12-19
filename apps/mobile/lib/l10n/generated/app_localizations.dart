@@ -1280,13 +1280,13 @@ abstract class AppLocalizations {
   /// No description provided for @leaseMin.
   ///
   /// In en, this message translates to:
-  /// **'At least {months} months'**
+  /// **'{months, plural, =1{At least 1 month} other{At least {months} months}}'**
   String leaseMin(int months);
 
   /// No description provided for @leaseMax.
   ///
   /// In en, this message translates to:
-  /// **'Up to {months} months'**
+  /// **'{months, plural, =1{Up to 1 month} other{Up to {months} months}}'**
   String leaseMax(int months);
 
   /// No description provided for @leaseRange.
@@ -1426,6 +1426,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can choose up to {stations} stations and {lines} lines.'**
   String stationLimit(int stations, int lines);
+
+  /// No description provided for @depositOneMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month of rent'**
+  String get depositOneMonth;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

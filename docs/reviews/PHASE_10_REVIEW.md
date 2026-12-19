@@ -5,7 +5,7 @@ Phase 10 work in `apps/mobile` (API client, search data and state, search result
 detail, share, strings, Android network configuration, tests).
 
 Before the reviews: `flutter analyze` clean, **148/148 tests** (8 golden images). After fixes: analyze clean, format
-clean, **157/157 tests** (8 golden images unchanged), repository checks pass. CI not run (K-08). Android debug build
+clean, **157/157 tests** (8 golden images unchanged; 158 after the local-stack run), repository checks pass. CI not run (K-08). Android debug build
 installed and run on the `Pixel_10a` emulator against `http://10.0.2.2:5110` (the gateway was not running, so the app
 showed "No connection", K-72).
 
@@ -14,6 +14,11 @@ before the reviews: a base address without a trailing slash lost its path (fixed
 manifest had no `INTERNET` permission (added, tested). Found after the reviews: the Android build failed in
 `share_plus` because Kotlin incremental caches break when the project and the pub cache are on different drives
 (`kotlin.incremental=false`, K-74). Widget tests do not compile Android code, so only the build showed it.
+
+Local-stack run after the reviews (2026-12-19): results, detail, MRT picker and distances on the emulator match direct
+API calls; Search.Api answered 400 to a price sort without a basis, confirming Code H1. Two more fixes came from the
+device: "1 months of rent" (singular deposit and lease wording, tested) and the selected distance chip hidden in a
+sideways-scrolling row (chips now wrap). 158/158 tests after them.
 
 ## Fixed in Phase 10
 

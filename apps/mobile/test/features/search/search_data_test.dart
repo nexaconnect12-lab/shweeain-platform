@@ -10,6 +10,8 @@ import 'package:shweeain_mobile/core/widgets/price_label.dart';
 import 'package:shweeain_mobile/features/search/data/search_filter.dart';
 import 'package:shweeain_mobile/features/search/data/search_models.dart';
 import 'package:shweeain_mobile/features/search/data/search_repository.dart';
+import 'package:shweeain_mobile/features/search/ui/search_labels.dart';
+import 'package:shweeain_mobile/l10n/generated/app_localizations_en.dart';
 
 import '../../helpers/fake_api.dart';
 
@@ -119,6 +121,19 @@ void main() {
       expect(parseLineColour('red'), isNull);
       expect(parseLineColour('#FFF'), isNull);
       expect(parseLineColour(null), isNull);
+    });
+  });
+
+  group('labels', () {
+    final l10n = AppLocalizationsEn();
+
+    test('one month is singular; more months plural (found on the emulator: "1 months of rent")', () {
+      expect(SearchLabels.deposit(l10n, 'required', null, months: 1), '1 month of rent');
+      expect(SearchLabels.deposit(l10n, 'required', null, months: 1.5), '1.5 months of rent');
+      expect(SearchLabels.lease(l10n, 1, null), 'At least 1 month');
+      expect(SearchLabels.lease(l10n, 3, null), 'At least 3 months');
+      expect(SearchLabels.lease(l10n, null, 1), 'Up to 1 month');
+      expect(SearchLabels.lease(l10n, 6, 12), '6 to 12 months');
     });
   });
 

@@ -97,21 +97,18 @@ class _SearchControls extends ConsumerWidget {
             const SizedBox(height: Space.m),
             Text(l10n.searchDistanceNote, style: theme.textTheme.bodySmall),
             const SizedBox(height: Space.xs),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final meters in [...SearchOptions.distances, SearchOptions.anyDistance])
-                    Padding(
-                      padding: const EdgeInsets.only(right: Space.s),
-                      child: ChoiceChip(
-                        label: Text(SearchLabels.distance(l10n, meters)),
-                        selected: filter.distanceM == meters,
-                        onSelected: (_) => notifier.update((f) => f.copyWith(maxDistanceM: () => meters)),
-                      ),
-                    ),
-                ],
-              ),
+            // Wrapped, not scrolled sideways: the chosen distance is always on screen.
+            Wrap(
+              spacing: Space.s,
+              runSpacing: Space.s,
+              children: [
+                for (final meters in [...SearchOptions.distances, SearchOptions.anyDistance])
+                  ChoiceChip(
+                    label: Text(SearchLabels.distance(l10n, meters)),
+                    selected: filter.distanceM == meters,
+                    onSelected: (_) => notifier.update((f) => f.copyWith(maxDistanceM: () => meters)),
+                  ),
+              ],
             ),
           ],
           const SizedBox(height: Space.s),
