@@ -137,6 +137,9 @@ public sealed class CursorAndServiceTests
 
         public Task<IReadOnlyList<TransitLineSummary>> ListLinesAsync(string countryCode, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<TransitLineSummary>>([]);
+
+        public Task<IReadOnlyList<StationSuggestion>> ListStationsAsync(string countryCode, DateOnly today, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StationSuggestion>>([]);
     }
 
     internal sealed class ManualClock(DateTimeOffset now) : TimeProvider

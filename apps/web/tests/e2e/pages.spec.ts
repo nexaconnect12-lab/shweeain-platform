@@ -1,0 +1,175 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, GONE_ID, listingId, test } from './fixtures';
+
+test.describe('language', () => {
+  test('/ picks the language from the browser, Myanmar first', async ({ request }) => {
+    const en = await request.get('/', { headers: { 'Accept-Language': 'en-GB,en;q=0.9' }, maxRedirects: 0 });
+    expect(en.status()).toBe(302);
+    expect(en.headers()['location']).toMatch(/\/en$/);
+    expect(en.headers()['vary']).toContain('Accept-Language');
+    const other = await request.get('/', { headers: { 'Accept-Language': 'fr-FR' }, maxRedirects: 0 });
+    expect(other.headers()['location']).toMatch(/\/my$/);
+  });
+
+  test('pages link both languages with hreflang and switch language in place', async ({ watched: page }) => {
+    await page.goto('/my/mrt');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'my');
+    await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute('href', 'http://localhost:3100/en/mrt');
+    await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', 'http://localhost:3100/my/mrt');
+    await page.getByRole('link', { name: 'English' }).click();
+    await expect(page).toHaveURL(/\/en\/mrt$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near MRT and LRT stations');
+  });
+
+  test('unknown languages and pages are 404 with noindex', async ({ request }) => {
+    for (const path of ['/fr/search', '/en/nothing-here']) {
+      const response = await request.get(path);
+      expect(response.status()).toBe(404);
+      expect(await response.text()).toContain('noindex');
+    }
+  });
+});
+
+test.describe('search', () => {
+  test('home page form searches by station and keeps the filters in the URL', async ({ watched: page, request }) => {
+    await page.goto('/en');
+    await page.getByLabel('MRT station', { exact: true }).selectOption({ label: 'Synthetic Harbourside (SN1 / SE4)' });
+    await page.getByLabel('Distance from the station').selectOption('800');
+    await page.getByLabel('What the price covers').selectOption('per_room');
+    await page.getByLabel('Maximum monthly price (S$)').fill('1200');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&basis=per_room&min=&max=1200/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near Synthetic Harbourside (SN1 / SE4)');
+    await expect(page.getByRole('article')).toHaveCount(20);
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(
+      expect.objectContaining({
+        filter: { filterVersion: 1, country: 'SG', location: { stations: [101], maxDistanceM: 800 }, price: { basis: 'per_room', max: 1200 }, sort: 'best_match' },
+        language: 'en',
+      }),
+    );
+  });
+
+  test('results page through with the cursor and are never indexed', async ({ watched: page }) => {
+    await page.goto('/en/search?station=101');
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
+    const card = page.getByRole('article').first();
+    await expect(card).toContainText('S$801 / month');
+    await expect(card).toContainText('whole room');
+    await expect(card).toContainText('Nearest MRT: Synthetic Harbourside');
+    await expect(card).toContainText('About 410 m (straight line)');
+    await page.getByRole('link', { name: 'More rooms →' }).click();
+    await expect(page).toHaveURL(/cursor=c2/);
+    // 21–25, without item 25, whose price has no known basis.
+    await expect(page.getByRole('article')).toHaveCount(4);
+    await expect(page.getByText('That is all the rooms for this search.')).toBeVisible();
+  });
+
+  test('a stale cursor offers a fresh search; empty results say so', async ({ watched: page }) => {
+    await page.goto('/en/search?station=101&cursor=stale');
+    await expect(page.getByRole('status')).toContainText('The results changed while you were scrolling.');
+    await page.getByRole('link', { name: 'Search again' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=101$/);
+    await page.goto('/en/search?station=101&cursor=forged');
+    await expect(page.getByRole('link', { name: 'Search again' })).toBeVisible();
+    await page.goto('/en/search?station=105');
+    await expect(page.getByRole('heading', { name: 'No rooms match' })).toBeVisible();
+  });
+
+  test('a rate-limited search shows a message, not an error page', async ({ watched: page }) => {
+    await page.goto('/my/search?station=106');
+    await expect(page.getByRole('status')).toContainText('အချိန်တိုအတွင်း');
+  });
+});
+
+test.describe('listing page', () => {
+  test('shows the listing with unknowns as "Not stated" and only street and building', async ({ watched: page }) => {
+    const response = await page.goto(`/en/listings/${listingId(3)}`);
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveTitle('Synthetic room 3 · ShweEain');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'S$803 a month (whole room). Whole room, HDB flat. Available from Jan 15, 2027.');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://localhost:3100/en/listings/${listingId(3)}`);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Synthetic room 3');
+    const agentFee = page.locator('.fact').filter({ hasText: 'Agent fee' });
+    await expect(agentFee.locator('dd')).toHaveText('Not stated');
+    await expect(page.locator('.fact').filter({ hasText: 'Deposit' }).locator('dd')).toHaveText('1 month of rent');
+    await expect(page.getByText('Synthetic Court, Synthetic Avenue 1')).toBeVisible();
+    await expect(page.getByText('CEA R000000Z (declared by the agent)')).toBeVisible();
+    // Description markup is text, never HTML.
+    await expect(page.getByText('<script>window.__xss = 1</script>', { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+  });
+
+  test('Myanmar page falls back to the English description', async ({ watched: page }) => {
+    await page.goto(`/my/listings/${listingId(3)}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ဆင်သက်တစ် အခန်း 3');
+    await expect(page.getByText('A synthetic description.')).toBeVisible();
+  });
+
+  test('an API failure or a price without a basis is a server error, not a page', async ({ request }) => {
+    expect((await request.get(`/en/listings/${listingId(902)}`)).status()).toBe(500);
+    expect((await request.get(`/en/listings/${listingId(903)}`)).status()).toBe(500);
+  });
+
+  test('removed, unknown and malformed listings are 404 with noindex (FR-WEB-03)', async ({ request }) => {
+    for (const id of [GONE_ID, listingId(901), 'not-a-uuid', '../../search/v1/sitemap/listings']) {
+      const response = await request.get(`/en/listings/${encodeURIComponent(id)}`);
+      expect(response.status(), id).toBe(404);
+      const html = await response.text();
+      expect(html).toContain('<meta name="robots" content="noindex');
+      expect(html).toContain('Room not found');
+    }
+  });
+});
+
+test.describe('MRT pages', () => {
+  test('index groups stations by line and links every station page', async ({ watched: page }) => {
+    await page.goto('/en/mrt');
+    await expect(page.getByRole('heading', { name: 'Synthetic North Line' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'SN2 Synthetic Garden' })).toHaveAttribute('href', '/en/mrt/synthetic-garden-sn2');
+    await expect(page.getByRole('link', { name: 'SE2 Synthetic Garden' })).toHaveAttribute('href', '/en/mrt/synthetic-garden-se2');
+    // Natural order: SN1, SN2, SN10.
+    const codes = await page.locator('section').filter({ hasText: 'Synthetic North Line' }).locator('.code').allTextContents();
+    expect(codes).toEqual(['SN1', 'SN2', 'SN10']);
+  });
+
+  test('station page lists the nearest rooms and is indexable metadata-wise', async ({ watched: page, request }) => {
+    await page.goto('/en/mrt/synthetic-harbourside');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms for rent near Synthetic Harbourside MRT');
+    await expect(page.getByText('Interchange')).toBeVisible();
+    await expect(page.getByRole('article')).toHaveCount(20);
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(
+      expect.objectContaining({ filter: { filterVersion: 1, country: 'SG', location: { stations: [101], maxDistanceM: 1000 }, sort: 'nearest_mrt' } }),
+    );
+    await page.getByRole('link', { name: 'Search all rooms near Synthetic Harbourside' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=1000&sort=nearest_mrt$/);
+  });
+
+  test('light-rail stations say LRT, and empty stations say so', async ({ watched: page }) => {
+    await page.goto('/en/mrt/synthetic-hill');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms for rent near Synthetic Hill LRT');
+    await page.goto('/my/mrt/synthetic-quiet');
+    await expect(page.getByText('ယခု ဆင်သက်တစ် တိတ်ဆိတ် အနီးတွင် အခန်း မရှိသေးပါ။')).toBeVisible();
+  });
+
+  test('unknown station is 404', async ({ request }) => {
+    expect((await request.get('/en/mrt/nowhere')).status()).toBe(404);
+  });
+
+  test('a station page whose search is rate-limited is a server error, never an indexable page', async ({ request }) => {
+    const response = await request.get('/en/mrt/synthetic-busy');
+    expect(response.status()).toBe(500);
+    expect(await response.text()).not.toContain('index, follow');
+  });
+});
+
+test.describe('accessibility', () => {
+  for (const path of ['/my', '/en/search?station=101', `/en/listings/${listingId(2)}`, '/my/mrt', '/en/mrt/synthetic-harbourside']) {
+    test(`no axe violations on ${path}`, async ({ watched: page }) => {
+      await page.goto(path);
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    });
+  }
+});

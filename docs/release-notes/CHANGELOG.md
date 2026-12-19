@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] — 2026-12-20 · Phase 19 Public Website and SEO (awaiting owner approval)
+### Added
+- `apps/web`: Next.js 16 public website rendered on the server: home with search form, search results (filters in the query string, cursor paging), listing pages, MRT index and station landing pages, in Myanmar (`/my`, first) and English (`/en`) with hreflang; `/` picks the language from the browser
+- Sitemap index (`/sitemap.xml`) with `/sitemaps/pages.xml` and `/sitemaps/listings-N.xml`, robots.txt, Open Graph metadata, share button, app-link association files when configured
+- Noindex everywhere until `SHWEEAIN_SITE_INDEXING=allow` with an https production address; nonce Content-Security-Policy and security headers; bounded in-memory API cache with a hard expiry
+- Search.Api: `GET /search/v1/transit/directory` and `GET /search/v1/sitemap/listings`; setting `Search:SitemapPageSize`
+- Tests: Vitest unit tests, Playwright end-to-end tests (desktop and phone, axe) against a synthetic fake API; `ci-web.yml`; Dependabot for npm
+- ADR-0012
+### Changed
+- Public listing detail: the address is street and building only; block, postal code and the map point removed (K-70 resolved)
+
 ## [Unreleased] — 2026-12-20 · Phase 12 Advertiser Onboarding (approved by owner 2026-12-20)
 ### Added
 - Profile: advertiser type (owner, authorised tenant, agent), CEA number for agents (format-checked, shown as "declared"), versioned draft declarations in English and Myanmar with recorded acceptance, contacts (phone, WhatsApp, Telegram, Viber) with one-time-code verification behind a sender interface (Development logs the code; elsewhere 503 until a provider, D-09)

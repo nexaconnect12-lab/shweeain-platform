@@ -95,6 +95,8 @@ public static partial class SearchModule
         builder.Services.AddSingleton<ITransitDirectory>(sp => ActivatorUtilities.CreateInstance<CachingTransitDirectory>(sp, sp.GetRequiredService<SqlTransitDirectory>()));
         builder.Services.AddHealthChecks().AddCheck<StationDistanceRadiusHealthCheck>("search-station-radius", tags: [HealthCheckTags.Ready]);
         builder.Services.AddScoped<TransitService>();
+        builder.Services.AddSingleton<ISitemapSource, SqlSitemapSource>();
+        builder.Services.AddScoped<SitemapService>();
         return builder;
     }
 

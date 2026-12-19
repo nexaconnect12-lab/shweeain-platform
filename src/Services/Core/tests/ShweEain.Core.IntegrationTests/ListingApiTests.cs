@@ -37,7 +37,13 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(id, root.GetProperty("id").GetGuid());
         Assert.Equal("per_room", root.GetProperty("price").GetProperty("basis").GetString());
         Assert.Equal("Synthetic Central Avenue", root.GetProperty("address").GetProperty("street").GetString());
-        Assert.Equal("building", root.GetProperty("location").GetProperty("precision").GetString());
+        // K-70: no block, postal code or map point in the public response.
+        Assert.Equal(["street", "building"], root.GetProperty("address").EnumerateObject().Select(p => p.Name));
+        Assert.False(root.TryGetProperty("location", out _));
+        Assert.DoesNotContain("990001", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("postalCode", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("latitude", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("\"block\"", body, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("lease").GetProperty("maxMonths").ValueKind);
         Assert.Equal(["in_app_chat"], root.GetProperty("contactChannels").EnumerateArray().Select(c => c.GetString()));
         // Phase 12: only the public advertiser summary (type, declared CEA number, badge); null without a profile. Never an ID.

@@ -66,6 +66,11 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
             await writer.UpsertLineAsync(C, new TransitLineContract(1, "TLL", "mrt", "#112233", new NameContract("Teal Line", "တီးလ်"), 1), 1, default);
             await writer.UpsertStationAsync(C, new TransitStationContract(940_001, "SYN-STN-TEAL", new NameContract("Teal Point", null), new GeoContract(1.301, 103.80), new DateOnly(2000, 1, 1), null,
                 [new StationLineContract("TLL", "TL1", 1)]), 1, default);
+            // Phase 19: a closed and a not-yet-open station, which the directory leaves out.
+            await writer.UpsertStationAsync(C, new TransitStationContract(940_002, "SYN-STN-OLD", new NameContract("Old Teal", null), new GeoContract(1.302, 103.80), new DateOnly(2000, 1, 1), new DateOnly(2001, 1, 1),
+                [new StationLineContract("TLL", "TL2", 1)]), 1, default);
+            await writer.UpsertStationAsync(C, new TransitStationContract(940_003, "SYN-STN-NEW", new NameContract("New Teal", null), new GeoContract(1.303, 103.80), new DateOnly(2999, 1, 1), null,
+                [new StationLineContract("TLL", "TL3", 1)]), 1, default);
         }
 
         await IndexAsync(host, ListingIndexProjection.Build(Snapshot(C)));
@@ -93,6 +98,40 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
         Assert.Contains("\"TLL\"", await lines.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         using var missing = await client.GetAsync(new Uri("/search/v1/transit/stations?country=QP", UriKind.Relative));
         Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+
+        // Phase 19: the whole open-station directory for the website's MRT pages.
+        using var directory = await client.GetAsync(new Uri("/search/v1/transit/directory?country=QP", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, directory.StatusCode);
+        var stations = JsonDocument.Parse(await directory.Content.ReadAsStringAsync()).RootElement.GetProperty("items");
+        Assert.Contains(stations.EnumerateArray(), s => s.GetProperty("stationId").GetInt32() == 940_001);
+        Assert.DoesNotContain(stations.EnumerateArray(), s => s.GetProperty("stationId").GetInt32() is 940_002 or 940_003);
+        var teal = stations.EnumerateArray().Single(s => s.GetProperty("stationId").GetInt32() == 940_001);
+        Assert.Equal("TL1", teal.GetProperty("lines")[0].GetProperty("stationCode").GetString());
+        Assert.Equal("#112233", teal.GetProperty("lines")[0].GetProperty("colour").GetString());
+        using var badCountry = await client.GetAsync(new Uri("/search/v1/transit/directory?country=sg", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.BadRequest, badCountry.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_sitemap_lists_only_searchable_listings()
+    {
+        using var host = db.CreateSearchHost();
+        var visible = ListingIndexProjection.Build(Snapshot("QS"));
+        await IndexAsync(host, visible);
+        var expired = Snapshot("QS") with { ExpiresAt = DatabaseFixture.Now.AddDays(-1) };
+        await IndexAsync(host, ListingIndexProjection.Build(expired));
+
+        using var client = _factory.CreateClient();
+        using var response = await client.GetAsync(new Uri("/search/v1/sitemap/listings?country=QS", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var root = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        var ids = root.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("listingId").GetGuid()).ToList();
+        Assert.Equal([visible.ListingId], ids);
+        Assert.Equal(1, root.GetProperty("pageCount").GetInt32());
+        using var past = await client.GetAsync(new Uri("/search/v1/sitemap/listings?country=QS&page=5", UriKind.Relative));
+        Assert.Empty(JsonDocument.Parse(await past.Content.ReadAsStringAsync()).RootElement.GetProperty("items").EnumerateArray());
+        using var negative = await client.GetAsync(new Uri("/search/v1/sitemap/listings?country=QS&page=-1", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.BadRequest, negative.StatusCode);
     }
 
     [Fact]

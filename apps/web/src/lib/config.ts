@@ -1,0 +1,80 @@
+// Runtime configuration from environment variables (read per request on the server, never inlined into browser code).
+
+export interface SiteConfig {
+  /** API base address, without a trailing slash, or null when not configured. */
+  apiUrl: string | null;
+  /** The public site origin, without a trailing slash. */
+  siteUrl: string;
+  /** True only when indexing is allowed and the site has a public https address (D-02). */
+  indexable: boolean;
+  country: string;
+  cacheSeconds: number;
+  /** Most API answers kept in memory at once. */
+  cacheEntries: number;
+  directoryCacheSeconds: number;
+  stationPageDistanceM: number;
+  https: boolean;
+}
+
+type Env = Record<string, string | undefined>;
+
+/** Search distances the API accepts (Search:Location:DistanceOptionsMeters plus the 2 km maximum, K-65). */
+export const DISTANCES = [250, 500, 800, 1000, 1500, 2000] as const;
+
+function origin(value: string | undefined, fallback: string): string {
+  try {
+    const url = new URL(value && value.trim() !== '' ? value : fallback);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return fallback;
+    }
+
+    return url.origin;
+  } catch {
+    return fallback;
+  }
+}
+
+function integer(value: string | undefined, fallback: number, min: number, max: number): number {
+  if (value === undefined || !/^\d+$/.test(value)) {
+    return fallback;
+  }
+
+  const n = Number(value);
+  return n >= min && n <= max ? n : fallback;
+}
+
+function isLocalHost(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname.endsWith('.localhost') || hostname.endsWith('.test');
+}
+
+export function readConfig(env: Env = process.env): SiteConfig {
+  const siteUrl = origin(env.SHWEEAIN_SITE_URL, 'http://localhost:3000');
+  const site = new URL(siteUrl);
+  const https = site.protocol === 'https:';
+  const apiRaw = env.SHWEEAIN_API_URL?.trim();
+  let apiUrl: string | null = null;
+  if (apiRaw) {
+    try {
+      const api = new URL(apiRaw);
+      if (api.protocol === 'http:' || api.protocol === 'https:') {
+        apiUrl = api.href.replace(/\/+$/, '');
+      }
+    } catch {
+      apiUrl = null;
+    }
+  }
+
+  const country = (env.SHWEEAIN_COUNTRY ?? 'SG').trim();
+  const distance = integer(env.SHWEEAIN_STATION_PAGE_DISTANCE_M, 1000, 0, 100_000);
+  return {
+    apiUrl,
+    siteUrl,
+    indexable: env.SHWEEAIN_SITE_INDEXING === 'allow' && https && !isLocalHost(site.hostname),
+    country: /^[A-Z]{2}$/.test(country) ? country : 'SG',
+    cacheSeconds: integer(env.SHWEEAIN_CACHE_SECONDS, 60, 0, 86_400),
+    cacheEntries: integer(env.SHWEEAIN_CACHE_ENTRIES, 500, 0, 100_000),
+    directoryCacheSeconds: integer(env.SHWEEAIN_DIRECTORY_CACHE_SECONDS, 3600, 0, 604_800),
+    stationPageDistanceM: (DISTANCES as readonly number[]).includes(distance) ? distance : 1000,
+    https,
+  };
+}

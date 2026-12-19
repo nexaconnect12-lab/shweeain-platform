@@ -1,0 +1,94 @@
+// The API shapes the site reads (Search.Api and Core.Api, API_DESIGN §7 and §8). Unknown values are null or
+// "unknown", never 0 or false.
+
+export interface Text {
+  my: string | null;
+  en: string | null;
+}
+
+export interface StationLine {
+  lineCode: string;
+  stationCode: string;
+  colour: string | null;
+}
+
+export interface Station {
+  stationId: number;
+  name: Text;
+  lines: StationLine[];
+  interchange: boolean;
+}
+
+export interface TransitLine {
+  code: string;
+  transportType: string;
+  colour: string;
+  name: Text;
+}
+
+export interface Money {
+  amount: string;
+  currency: string;
+}
+
+export interface SearchItem {
+  listingId: string;
+  title: Text;
+  propertyType: string;
+  flatType: string;
+  arrangement: string;
+  roomTypes: string[];
+  price: { amount: string; currency: string; basis: string; period: string };
+  deposit: { status: string; amount: Money | null; amountDerived: boolean };
+  agentFee: { status: string; amount: Money | null };
+  utilities: string;
+  lease: { availableFrom: string; minMonths: number | null; maxMonths: number | null; termsStated: boolean };
+  advertiserType: string;
+  contactVerified: boolean;
+  nearestStation: {
+    stationId: number;
+    name: Text;
+    codes: string[];
+    lineColours: (string | null)[];
+    distanceM: number;
+    straightLine: boolean;
+  } | null;
+}
+
+export interface SearchPage {
+  items: SearchItem[];
+  nextCursor: string | null;
+  sort: string;
+}
+
+export interface Listing {
+  id: string;
+  countryCode: string;
+  state: string;
+  title: Text;
+  description: Text;
+  propertyType: string;
+  flatType: string;
+  floorAreaSqm: number | null;
+  ownerStaying: string;
+  arrangement: string;
+  rooms: { roomType: string; bathroomType: string; bedType: string; furnishing: string; maxOccupancy: number | null }[];
+  price: { amount: number; currency: string; basis: string; period: string };
+  deposit: { status: string; amount: number | null; months: number | null };
+  agentFee: { status: string; amount: number | null };
+  utilities: { status: string; amount: number | null };
+  occupancy: { max: number | null; current: number | null; available: number | null };
+  lease: { availableFrom: string; minMonths: number | null; maxMonths: number | null };
+  houseRules: { cooking: string; smoking: string; visitors: string; pets: string };
+  address: { street: string; building: string | null };
+  advertiser: { type: string; ceaNumber: string | null; ceaNumberStatus: string | null; contactVerified: boolean } | null;
+  publishedAt: string | null;
+  availabilityConfirmedAt: string | null;
+}
+
+export interface SitemapPage {
+  items: { listingId: string; updatedAt: string }[];
+  page: number;
+  pageCount: number;
+  pageSize: number;
+}

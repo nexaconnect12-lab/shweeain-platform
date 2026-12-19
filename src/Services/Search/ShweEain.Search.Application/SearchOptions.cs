@@ -27,6 +27,10 @@ public sealed class SearchOptions
 
     [Range(1, 100_000)] public int CountRequestsPerMinute { get; set; } = 60;
 
+    /// <summary>Listings per sitemap file. The website writes each listing once per language (two URLs), and the sitemap
+    /// protocol allows at most 50,000 URLs per file, so at most 25,000.</summary>
+    [Range(100, 25_000)] public int SitemapPageSize { get; set; } = 10_000;
+
     /// <summary>Seconds a result count is reused for the same filter (SEARCH_PERFORMANCE_PLAN §4); 0 disables.</summary>
     [Range(0, 300)] public int CountCacheSeconds { get; set; } = 30;
 

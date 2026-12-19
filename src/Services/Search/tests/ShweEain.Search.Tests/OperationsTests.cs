@@ -231,6 +231,9 @@ public sealed class SearchCacheTests
             Lines++;
             return Task.FromResult<IReadOnlyList<TransitLineSummary>>([new TransitLineSummary("NSL", "mrt", "#D42E12", "North South Line", null, 1)]);
         }
+
+        public Task<IReadOnlyList<StationSuggestion>> ListStationsAsync(string countryCode, DateOnly today, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StationSuggestion>>([new StationSuggestion(1, "Bishan", null, [])]);
     }
 }
 

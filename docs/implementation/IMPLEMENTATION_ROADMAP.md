@@ -23,7 +23,7 @@ Phases follow master instructions section 33. Each phase needs owner approval to
 | 16 | Saved Rooms and Search Alerts | Favourites, saved searches, push alerts | 09, 11 | Not started |
 | 17 | Messaging and Social Sharing | Chat, blocking, contacts, share, deep links | 11 | Not started |
 | 18 | AI Advertisement Assistant | Templates, AI provider, translation, controls | 13 | Not started |
-| 19 | Public Website and SEO | Next.js site, MRT pages, sitemap | 09 | Not started |
+| 19 | Public Website and SEO | Next.js site, MRT pages, sitemap | 09 | **Delivered locally 2026-12-20, awaiting owner approval** (noindex until go-live, K-85, K-89; CI not run, K-08) |
 | 20 | Administration and Moderation | Admin portal, moderation, master data, audit | 14 | Not started |
 | 21 | Security, Localisation and Quality | Security review, l10n, accessibility, E2E, performance, DR test | all | Not started |
 | 22 | Mobile Beta | Signing, devices, TestFlight, Play testing | 21 | Not started |

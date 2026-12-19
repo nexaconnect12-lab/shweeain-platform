@@ -66,15 +66,15 @@ internal sealed record LeaseResponse(DateOnly AvailableFrom, int? MinMonths, int
 
 internal sealed record HouseRulesResponse(string Cooking, string Smoking, string Visitors, string Pets);
 
-internal sealed record AddressResponse(string? Block, string Street, string? Building, string PostalCode);
-
-internal sealed record LocationResponse(double Latitude, double Longitude, string Precision);
+/// <summary>Street and building name only: block, postal code and the map point are not public (K-70, T-46).</summary>
+internal sealed record AddressResponse(string Street, string? Building);
 
 internal sealed record RoomResponse(string RoomType, string BathroomType, string BedType, string Furnishing, int? MaxOccupancy);
 
 /// <summary>
 /// Public projection. Unknown values are <c>null</c> (never 0 or false); <c>advertiser</c> is null when the advertiser has no profile. It carries no advertiser ID, contact details,
-/// unit number or moderation data; the location is the block or building point (INV-10).
+/// unit number, moderation data, block, postal code or map point: the address is the street and building name only
+/// (data minimisation, K-70; the website indexes this page). The nearest MRT comes from search results.
 /// </summary>
 internal sealed record PublicListingResponse(
     Guid Id,
@@ -97,7 +97,6 @@ internal sealed record PublicListingResponse(
     HouseRulesResponse HouseRules,
     IReadOnlyList<int> AmenityIds,
     AddressResponse Address,
-    LocationResponse Location,
     IReadOnlyList<string> ContactChannels,
     ListingAdvertiserResponse? Advertiser,
     DateTimeOffset? PublishedAt,
@@ -128,8 +127,7 @@ internal sealed record PublicListingResponse(
             new LeaseResponse(s.AvailableFrom, s.MinLeaseMonths, s.MaxLeaseMonths),
             new HouseRulesResponse(s.CookingPolicy, s.SmokingPolicy, s.VisitorPolicy, s.PetPolicy),
             s.AmenityIds,
-            new AddressResponse(view.Block, view.Street, view.Building, view.PostalCode),
-            new LocationResponse(s.Location.Latitude, s.Location.Longitude, "building"),
+            new AddressResponse(view.Street, view.Building),
             view.ContactChannels,
             view.Advertiser is { } a ? ListingAdvertiserResponse.From(a) : null,
             s.PublishedAt,

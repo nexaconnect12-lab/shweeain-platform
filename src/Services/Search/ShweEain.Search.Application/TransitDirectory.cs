@@ -16,6 +16,9 @@ public interface ITransitDirectory
     Task<IReadOnlyList<StationSuggestion>> SuggestStationsAsync(string countryCode, string query, DateOnly today, int limit, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<TransitLineSummary>> ListLinesAsync(string countryCode, CancellationToken cancellationToken);
+
+    /// <summary>Every station open on <paramref name="today"/>, by English name (MRT landing pages and the sitemap, Phase 19).</summary>
+    Task<IReadOnlyList<StationSuggestion>> ListStationsAsync(string countryCode, DateOnly today, CancellationToken cancellationToken);
 }
 
 /// <summary>Station autocomplete and line list for the MRT picker (<c>GET /search/v1/transit/…</c>).</summary>
@@ -34,13 +37,21 @@ public sealed class TransitService(ITransitDirectory directory, SearchOptions op
             return null;
         }
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(options.Location.TimeZoneId);
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
-        return await directory.SuggestStationsAsync(code, q, today, limit ?? 10, cancellationToken).ConfigureAwait(false);
+        return await directory.SuggestStationsAsync(code, q, Today(), limit ?? 10, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<TransitLineSummary>?> ListLinesAsync(string? country, CancellationToken cancellationToken) =>
         Country(country) is { } code ? await directory.ListLinesAsync(code, cancellationToken).ConfigureAwait(false) : null;
+
+    /// <summary>All open stations; <c>null</c> for an invalid country.</summary>
+    public async Task<IReadOnlyList<StationSuggestion>?> ListStationsAsync(string? country, CancellationToken cancellationToken) =>
+        Country(country) is { } code ? await directory.ListStationsAsync(code, Today(), cancellationToken).ConfigureAwait(false) : null;
+
+    private DateOnly Today()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(options.Location.TimeZoneId);
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
+    }
 
     private string? Country(string? country)
     {

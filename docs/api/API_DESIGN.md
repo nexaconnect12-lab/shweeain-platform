@@ -86,7 +86,9 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 
 The public listing response never contains: unit number (unless opted in), exact coordinates (block-level only), email, phone, or Keycloak IDs. Contact channels are revealed by a separate, authenticated, rate-limited call (`POST …/listings/{id}/contact-reveal`) that is logged — this limits scraping (THREAT_MODEL T-05).
 
-Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs). The projection has no advertiser ID, review flags or removal reason; the location is the block/building point (`precision: "building"`) with block, street, building and postal code; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
+Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs). The projection has no advertiser ID, review flags or removal reason; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
+
+Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. Block, postal code and the map point are no longer public (the website indexes these pages); they will come with the contact step. The nearest MRT for a listing comes from search results.
 
 ## 8. Search API as built (Phases 07–08)
 
@@ -96,6 +98,8 @@ Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with 
 | `POST /search/v1/listings/count` | Body: `SearchFilter` v1 | 200 `{ count }`; same 400/413/415 |
 | `GET /search/v1/transit/stations` (Phase 08) | Query: `q` (1–40 characters, required), `country` (default `Search:DefaultCountryCode`), `limit` (1–20, default 10) | 200 `{ items: [{ stationId, name {my, en}, lines [{ lineCode, stationCode, colour }], interchange }] }`, open stations only, ordered: exact code, code prefix, English-name prefix, then English/Myanmar name similarity; 400 `search.invalid_query` |
 | `GET /search/v1/transit/lines` (Phase 08) | Query: `country` | 200 `{ items: [{ code, transportType, colour, name {my, en} }] }` in line order; 400 `search.invalid_query` |
+| `GET /search/v1/transit/directory` (Phase 19) | Query: `country` | 200 `{ items: [...] }`: every station open today (Search time zone), same item shape as `/transit/stations`, ordered by English name; cached like the suggestions; 400 `search.invalid_query` |
+| `GET /search/v1/sitemap/listings` (Phase 19) | Query: `country`, `page` (0 or more, default 0) | 200 `{ items: [{ listingId, updatedAt }], page, pageCount, pageSize }`: what search shows (country, not expired), by listing ID, `Search:SitemapPageSize` (default 10,000, at most 25,000, because the website writes two URLs per listing) per page; a page past the end is empty; 400 `search.invalid_query` |
 
 - Anonymous, rate-limited per IP (the transit endpoints share the search limit). Result items carry no advertiser ID, address, postal code or coordinates. Money is the string form of §3; `score` (4 decimals, as a string) is present only for `best_match`.
 - Phase 08: each item has `nearestStation { stationId, name {my, en}, codes[], lineColours[], distanceM, straightLine: true }` or `null` — among the selected stations when stations or lines are filtered, otherwise the nearest open station within 2 km. Location inputs (`location.*`, `SEARCH_FILTER_SPECIFICATION.md` §3.1) and `sort = nearest_mrt` work; unknown or not-open stations, unknown lines and areas, and unknown postal codes give 400 `search.invalid_filter` with the field. `excludeViewed = true` is still rejected (viewing history is not recorded yet, K-40); nothing is silently ignored.
@@ -109,6 +113,18 @@ Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with 
 - 409 `search.stale_cursor` → "The results changed" with a new search from page one; 404 and 410 on detail have their
   own pages; 429 shows a wait message and is never retried automatically.
 - The detail endpoint returns money as numbers, not the strings of §3 (K-68).
+
+### 8.2 Website notes (Phase 19)
+
+- `apps/web` calls these APIs from its server only (ADR-0012), never from browsers, and caches the answers in
+  memory with a hard expiry (`SHWEEAIN_CACHE_SECONDS`, station lists `SHWEEAIN_DIRECTORY_CACHE_SECONDS`). Every call comes from the web server's
+  address, which the rate limits treat as one client (K-85).
+- Search pages carry the filter in the query string (`station`, `line`, `distance`, `basis`, `min`, `max`,
+  `arrangement`, `type`, `room`, `cooking`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
+  v1; values the API would refuse are dropped, never guessed. 409 `search.stale_cursor` and 400 `search.invalid_cursor`
+  offer a new search from page one; 429 shows a wait message.
+- Deviation from the 410 row of §4: website listing pages answer **404** with `noindex` for listings the API reports
+  as 410, because Next.js pages cannot send 410 (K-86). Search engines drop both.
 
 ## 9. Profile API as built (Phase 11)
 

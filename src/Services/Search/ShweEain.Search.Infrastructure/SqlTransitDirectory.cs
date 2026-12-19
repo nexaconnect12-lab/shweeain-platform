@@ -59,6 +59,39 @@ internal sealed class SqlTransitDirectory(SearchDataSource dataSource, SearchOpt
         return results;
     }
 
+    public async Task<IReadOnlyList<StationSuggestion>> ListStationsAsync(string countryCode, DateOnly today, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.Value.CreateCommand("""
+            SELECT s.station_id, s.name_en, s.name_my,
+              ARRAY(SELECT sl.line_code FROM search.transit_station_line sl LEFT JOIN search.transit_line tl ON tl.country_code = @c AND tl.code = sl.line_code
+                    WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code),
+              ARRAY(SELECT sl.station_code FROM search.transit_station_line sl LEFT JOIN search.transit_line tl ON tl.country_code = @c AND tl.code = sl.line_code
+                    WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code),
+              ARRAY(SELECT COALESCE(tl.colour::text, '') FROM search.transit_station_line sl LEFT JOIN search.transit_line tl ON tl.country_code = @c AND tl.code = sl.line_code
+                    WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code)
+            FROM search.transit_station s
+            WHERE s.country_code = @c AND s.opened_on <= @today AND (s.closed_on IS NULL OR s.closed_on > @today)
+            ORDER BY s.name_en, s.station_id
+            """);
+        command.Parameters.Add(new NpgsqlParameter("c", NpgsqlDbType.Char) { Value = countryCode });
+        command.Parameters.Add(new NpgsqlParameter("today", NpgsqlDbType.Date) { Value = today });
+        var results = new List<StationSuggestion>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var lines = reader.GetFieldValue<string[]>(3);
+            var codes = reader.GetFieldValue<string[]>(4);
+            var colours = reader.GetFieldValue<string[]>(5);
+            results.Add(new StationSuggestion(
+                reader.GetInt32(0),
+                reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetString(2),
+                [.. lines.Select((l, i) => new StationLineSuggestion(l, codes[i], colours[i].Length == 0 ? null : colours[i].Trim()))]));
+        }
+
+        return results;
+    }
+
     public async Task<IReadOnlyList<TransitLineSummary>> ListLinesAsync(string countryCode, CancellationToken cancellationToken)
     {
         await using var command = dataSource.Value.CreateCommand("""

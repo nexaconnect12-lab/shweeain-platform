@@ -1,5 +1,19 @@
 # Session Handover
 
+## Session 2026-12-20 (17) — Phase 19 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 12. Phase 19 (Public Website and SEO) with the owner's scope (public pages only; npm and Playwright allowed; `/my` and `/en` URLs; noindex until a production address; K-70 now): K-70 fixed in Core.Api; Search.Api station directory and sitemap endpoints; `apps/web` Next.js 16 site (home, search, listing, MRT pages, sitemaps, robots, app-link files, nonce CSP, hard-expiry API cache); ADR-0012; `ci-web.yml`; Dependabot npm. Reviews in docs/reviews/PHASE_19_REVIEW.md.
+
+**Tests:** .NET 565/565 (0 warnings); web ESLint and TypeScript clean, Vitest 50/50, Playwright 41/41 (run twice); Flutter 192/192; repo checks pass. CI not run (K-08).
+
+**Local stack:** Core, Search, Indexer and Gateway started with `--no-build` (`KeycloakAdmin__Enabled=false`), the site on port 3200 against the gateway: all page types and sitemaps rendered (5 synthetic listings, 18 stations), no CSP errors; everything stopped again (K-93).
+
+**Open decisions:** before indexing: K-85 (shared rate limit: forwarded IP or a service partition), K-89 (personal data in listing text), K-88 (location inference), a domain (D-02). Myanmar web strings need the native review (K-92). App links need the app side (K-84).
+
+**Lessons:** in Next.js 16, `force-cache` fetches still cache under `force-dynamic` and serve stale copies while keeping the last 200, so a removed page lives on; test with caching on. Next.js pages cannot send 410. Read the bundled docs in `node_modules/next/dist/docs`: proxy replaced middleware.
+
+**Next session should:** wait for the owner's decision on Phase 19; on approval record it and start the next phase the owner names.
+
 ## Session 2026-12-19/20 (16) — Phase 12 delivered locally (Claude Code, Windows)
 
 **Done:** owner approved Phase 10. Phase 12 (Advertiser Onboarding) with the owner's scope decisions (sign-in plus onboarding, code flow without a provider, draft versioned declarations, CEA format check shown as declared): Profile domain, persistence, API, declarations catalogue, code senders; `profile.advertiser_changed` and the `search.advertiser` replica; advertiser on the public listing detail through a Listing port; app sign-in (flutter_appauth, secure storage), API client auth, Account sign-in section, onboarding screens, listing detail row. Code and security reviews run; both highs fixed (the SMS-abuse one partly, rest K-78), mediums fixed or tracked (docs/reviews/PHASE_12_REVIEW.md).

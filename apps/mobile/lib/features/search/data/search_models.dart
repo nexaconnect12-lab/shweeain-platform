@@ -506,7 +506,7 @@ class ListingDetail {
   final String visitors;
   final String pets;
 
-  /// Street and building only: the block, postal code and coordinates are never shown in the app before contact.
+  /// Street and building only: the public API returns nothing more (K-70).
   final String? street;
   final String? building;
   final DateTime? availabilityConfirmedAt;
