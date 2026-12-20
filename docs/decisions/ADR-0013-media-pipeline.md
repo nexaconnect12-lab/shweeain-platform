@@ -1,5 +1,5 @@
 # ADR-0013 Photo pipeline: uploads through the API, server-side re-encoding, S3-compatible storage, served by the API
-Status: Proposed · 2026-12-20 (Phase 13; accepted with the owner's Phase 13 approval)
+Status: Accepted · 2026-12-20 (Phase 13; accepted with the owner's Phase 13 approval)
 
 **Context:** Advertisers add photos to their ads (FR-LST-04: compression, EXIF stripping, reorder, cover). Phone photos carry GPS coordinates and camera details in EXIF metadata. That is personal data and could reveal the home's exact location, which the public listing hides on purpose (K-70, FR-LST-12). D-21 calls for object storage, but the production store is decided together with hosting (D-16). API_DESIGN §6 planned `POST /media/v1/uploads` with pre-signed URLs and a `complete` call. Photos may be public only while an active listing shows them: drafts, paused, rejected and removed listings must not leak them.
 

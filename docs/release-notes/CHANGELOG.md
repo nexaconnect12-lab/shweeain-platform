@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-20 · Phase 13 Advertisement Creation and Media (awaiting owner approval)
+## [Unreleased] — 2026-12-20 · Phase 13 Advertisement Creation and Media (approved by owner 2026-12-20)
 ### Added
 - Listing drafts: JSON documents of partial answers with version-checked autosave, a check that lists what is missing, and publish in one transaction (`/listings/v1/drafts`, API_DESIGN §10). Settings: `Listing:MaxDrafts`, `DraftRetentionDays`, `MaxPhotos`, maintenance worker.
 - Review on publish: `Listing:ReviewMode` (`Flagged` by default, `All`, `None`). Risk reasons are contact details, a link or a unit number in the text, a possible duplicate, and a first listing. Held listings are approved or rejected through a minimal moderation API (`/moderation/v1/listings`, permission `listing.moderate`, realm role `moderator`).

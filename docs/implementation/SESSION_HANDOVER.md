@@ -46,7 +46,9 @@ Code and security reviews were run. All highs and most mediums are fixed; the re
 - In JavaScript `String.replace`, replacement patterns (`$$`, `$'`) corrupt C# and SQL text. Use a function or split/join.
 - A Markdown table row must stay on one line.
 
-**Next session should:** wait for the owner's decision on Phase 13. After approval, commit the approval and start the next phase when the owner says so. Phase 14 (My Ads, reposting) builds directly on this phase (K-97, K-103, K-106).
+**Approved:** the owner approved Phase 13 on 2026-12-20 (commit `23e01a1`).
+
+**Next session should:** start the next phase when the owner says so. Phase 14 (My Ads, reposting) builds directly on Phase 13 (K-97, K-103, K-106).
 
 
 ## Session 2026-12-20 (17) — Phase 19 delivered locally (Claude Code, Windows)
