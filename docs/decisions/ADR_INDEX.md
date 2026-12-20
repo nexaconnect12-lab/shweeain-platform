@@ -15,6 +15,6 @@
 | 0011 | In-process module ports for account closure and blocks (Profile → Listing) | Accepted | 2026-12-18 |
 | 0012 | Public website: server-rendered Next.js over the public APIs, noindex until go-live | Accepted | 2026-12-20 |
 | 0013 | Photo pipeline: uploads through the API, server-side re-encoding, S3-compatible storage, served by the API | Accepted | 2026-12-20 |
-| 0014 | Listing management: re-screened live edits, reinstatement that keeps the expiry, soft delete, append-only history and aggregate-only statistics | Proposed | 2026-12-20 |
+| 0014 | Listing management: re-screened live edits, reinstatement that keeps the expiry, soft delete, append-only history and aggregate-only statistics | Accepted | 2026-12-20 |
 
 The full rationale for each is in `ADR-00NN-*.md`. 0001–0009 were **Accepted** on 2026-12-16 when the owner approved Phase 00.

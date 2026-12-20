@@ -1,5 +1,5 @@
 # ADR-0014 Listing management: re-screened live edits, reinstatement that keeps the expiry, soft delete, append-only history and aggregate-only statistics
-Status: Proposed · 2026-12-20 (Phase 14)
+Status: Accepted · 2026-12-20 (Phase 14; accepted with the owner's Phase 14 approval)
 
 **Context:** Phase 14 adds My Ads (FR-LST-08), repost (FR-LST-09), revision and publication history (FR-LST-10), and configurable expiry with a reminder (FR-LST-07). Agreement §7 fixes the states `Draft → PendingReview → Active ⇄ Paused → Rented | Expired → Archived`, plus Rejected and Removed. A repost keeps the ad, has the advertiser confirm price and availability, never creates a second live ad for the same offer, and is always recorded.
 

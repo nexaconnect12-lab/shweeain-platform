@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-20 · Phase 14 Advertisement Management and Reposting (awaiting owner approval)
+## [Unreleased] — 2026-12-20 · Phase 14 Advertisement Management and Reposting (approved by owner 2026-12-20)
 ### Added
 - My Ads API (`/listings/v1/my-listings`, API_DESIGN §11): the advertiser's listings with the commands each allows; edit of a published listing (version-checked); pause, resume, mark rented, confirm availability, archive, resubmit; repost with confirmed rent, basis and move-in date; soft delete; revision and publication history; daily view and share statistics (FR-LST-07…10, ADR-0014).
 - Edits of live listings go live at once unless the content screen flags them; flagged edits are held for review (`listing.held_for_review`, a visibility event for Search). Flagged edits of hidden listings are reviewed before the listing shows again. Approval keeps the original expiry.

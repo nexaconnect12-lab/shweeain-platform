@@ -2,6 +2,8 @@
 
 ## Session 2026-12-20 (19) — Phase 14 delivered locally (Claude Code, Windows)
 
+**Approved by the owner 2026-12-20** (commit `d19bbe2`); ADR-0014 accepted. Next phase by owner choice (roadmap: 15 Room Wanted and Roommate and 20 Administration and Moderation depend on 14; 16 Saved Rooms and Search Alerts and 17 Messaging need only earlier phases).
+
 **Done:** Phase 14 (Advertisement Management and Reposting), with the owner's scope:
 - **Scope:** full (API, app, history and statistics).
 - **Statistics:** daily views and shares, no personal data, own views excluded.
@@ -28,7 +30,7 @@ Code and security reviews were run. All highs and mediums are fixed; the rest ar
 
 **Owner actions:**
 1. Run `Core.Tools migrate` against the local database before starting Core.Api.
-2. Decide on ADR-0014 (Proposed) with the phase approval.
+2. ADR-0014 accepted with the phase approval.
 
 **Open decisions:**
 - Review of resubmitted ads in `ReviewMode=None` (they go live without review).
