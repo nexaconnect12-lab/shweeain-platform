@@ -9,6 +9,7 @@ using Npgsql;
 using ShweEain.BuildingBlocks.Infrastructure;
 using ShweEain.Listing.Infrastructure;
 using ShweEain.Media.Infrastructure;
+using ShweEain.Notification.Infrastructure;
 using ShweEain.Wanted.Infrastructure;
 using ShweEain.Reference.Application;
 using ShweEain.Reference.Infrastructure;
@@ -133,6 +134,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         builder.AddListingModule();
         builder.AddMediaModule();
         builder.AddWantedModule();
+        builder.AddNotificationDatabase();
         builder.AddProfileDatabase();
         builder.AddSearchDatabase();
         configure?.Invoke(builder);
@@ -158,6 +160,10 @@ public sealed class DatabaseFixture : IAsyncLifetime
             ["SearchIndexer:RetryDelaysMilliseconds:0"] = "50",
             ["SearchIndexer:RetryDelaysMilliseconds:1"] = "50",
             ["SearchIndexer:ConnectRetrySeconds"] = "1",
+            // Tests run the alert matcher themselves (AlertMatching.RunOnceAsync) unless they turn the service on.
+            ["Alerts:MatcherEnabled"] = "false",
+            ["AlertOutbox:Enabled"] = rabbit is null ? "false" : "true",
+            ["AlertOutbox:PollIntervalMilliseconds"] = "100",
             ["RabbitMq:Host"] = "127.0.0.1",
             ["RabbitMq:Port"] = "1",
             ["RabbitMq:VirtualHost"] = "/",
@@ -178,6 +184,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         builder.AddRabbitMq();
         builder.Services.Replace(ServiceDescriptor.Singleton(clock ?? new FixedClock(Now)));
         builder.AddSearchQueries();
+        builder.AddSearchAlerts();
         builder.AddSearchIndexer();
         services?.Invoke(builder.Services);
         return builder.Build();
@@ -232,6 +239,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await owner.Services.MigrateProfileDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateMediaDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateWantedDatabaseAsync(CancellationToken.None);
+        await owner.Services.MigrateNotificationDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateSearchDatabaseAsync(CancellationToken.None);
         var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(ReferenceDatasetPath, CancellationToken.None);
         await using var scope = owner.Services.CreateAsyncScope();

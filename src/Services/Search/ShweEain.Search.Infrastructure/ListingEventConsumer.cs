@@ -59,6 +59,9 @@ internal static class IndexerTopology
     /// <summary>Block lists and account deletions from <c>profile.events</c> (K-40).</summary>
     public static string ProfileQueue(string queue) => queue + ".profile";
 
+    /// <summary>Room Wanted requests from <c>wanted.events</c> (ADR-0016).</summary>
+    public static string WantedQueue(string queue) => queue + ".wanted";
+
     public static string DeadLetterQueue(string queue) => queue + ".dlq";
 
     /// <summary>The delay is part of the name, so changing the configured delays never conflicts with existing queues.</summary>
@@ -70,11 +73,12 @@ internal static class IndexerTopology
         (VisibilityQueue(queue), EventExchanges.Listing, ListingEventProcessor.VisibilityEvents),
         (LocationQueue(queue), EventExchanges.Location, LocationEventProcessor.Events),
         (ProfileQueue(queue), EventExchanges.Profile, ProfileEventProcessor.Events),
+        (WantedQueue(queue), EventExchanges.Wanted, WantedEventProcessor.Events),
     ];
 
     public static async Task DeclareAsync(IChannel channel, SearchIndexerOptions options, CancellationToken cancellationToken)
     {
-        foreach (var exchange in new[] { EventExchanges.Listing, EventExchanges.Location, EventExchanges.Profile })
+        foreach (var exchange in new[] { EventExchanges.Listing, EventExchanges.Location, EventExchanges.Profile, EventExchanges.Wanted })
         {
             await channel.ExchangeDeclareAsync(exchange, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
@@ -304,7 +308,9 @@ internal sealed partial class ListingEventConsumer(
                 ? await scope.ServiceProvider.GetRequiredService<LocationEventProcessor>().HandleAsync(delivery.Body, cancellationToken).ConfigureAwait(false)
                 : queue == IndexerTopology.ProfileQueue(settings.Queue)
                     ? await scope.ServiceProvider.GetRequiredService<ProfileEventProcessor>().HandleAsync(delivery.Body, cancellationToken).ConfigureAwait(false)
-                    : await scope.ServiceProvider.GetRequiredService<ListingEventProcessor>().HandleAsync(delivery.Body, cancellationToken).ConfigureAwait(false);
+                    : queue == IndexerTopology.WantedQueue(settings.Queue)
+                        ? await scope.ServiceProvider.GetRequiredService<WantedEventProcessor>().HandleAsync(delivery.Body, cancellationToken).ConfigureAwait(false)
+                        : await scope.ServiceProvider.GetRequiredService<ListingEventProcessor>().HandleAsync(delivery.Body, cancellationToken).ConfigureAwait(false);
             LogProcessed(logger, delivery.BasicProperties.Type, messageId, outcome);
             metrics.Processed(queue, outcome.ToString());
             if (outcome == IndexOutcome.Applied)
@@ -312,7 +318,7 @@ internal sealed partial class ListingEventConsumer(
                 metrics.Applied(queue, delivery.BasicProperties, clock.GetUtcNow());
             }
         }
-        catch (Exception ex) when (ex is InvalidListingEventException or InvalidLocationEventException or InvalidProfileEventException)
+        catch (Exception ex) when (ex is InvalidListingEventException or InvalidLocationEventException or InvalidProfileEventException or InvalidWantedEventException)
         {
             LogInvalid(logger, ex, messageId);
             metrics.Processed(queue, "Invalid");

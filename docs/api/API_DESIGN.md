@@ -77,8 +77,9 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Location | `GET /location/v1/postal-codes/{code}`, `GET …/countries/{code}` | 05 |
 | Media | `POST /media/v1/photos` (image body through the API, ADR-0013; replaces the planned pre-signed uploads), `GET …/photos/{id}/{variant}`, `DELETE …/photos/{id}` (built, §10) | 13 |
 | Profile | `GET/PATCH /profile/v1/me`, `…/me/blocks`, `…/me/deletion`, `…/me/sessions/revoke` (built, Phase 11, §9); `POST …/me/advertiser`, `POST …/me/contact-channels/{id}/verify` | 11–12 |
-| Alerts | `GET/POST/DELETE /alerts/v1/saved-searches` | 16 |
-| Wanted | `GET /wanted/v1/lifestyle-options`, `GET /wanted/v1/requests[/{id}]`, `GET …/requests/matching?listingId=`, `GET/POST/PUT/DELETE …/my-requests[/{id}]`, `POST …/my-requests/{id}/{pause|resume|mark-found|archive|resubmit|repost}`; moderation under `/moderation/v1/wanted` (built, §12; roommate ads are kinds of request, so there is no separate `/roommates`) | 15 (built) |
+| Saved & alerts | `GET /search/v1/saved-listings[/ids]`, `PUT/DELETE …/saved-listings/{id}`, `GET/POST /search/v1/saved-searches`, `PATCH/DELETE …/saved-searches/{id}`, `GET /search/v1/listings/{id}/wanted-matches` (built, §13; in Search.Api, ADR-0016, replacing the planned `/alerts/v1`) | 16 (built) |
+| Notifications | `GET /notifications/v1/inbox[/unread-count]`, `POST …/inbox/{id}/read`, `POST …/inbox/read-all`, `GET/PUT …/preferences`, `PUT …/devices`, `POST …/devices/unregister` (built, §14; in Core.Api until Messaging.Api exists) | 16 (built) |
+| Wanted | `GET /wanted/v1/lifestyle-options`, `GET /wanted/v1/requests[/{id}]`, `GET …/requests/batch?ids=` (Phase 16; replaces `…/requests/matching`), `GET/POST/PUT/DELETE …/my-requests[/{id}]`, `POST …/my-requests/{id}/{pause|resume|mark-found|archive|resubmit|repost}`; moderation under `/moderation/v1/wanted` (built, §12; roommate ads are kinds of request, so there is no separate `/roommates`) | 15 (built) |
 | Messaging | `/messaging/v1/conversations`, SignalR hub `/messaging/hub` | 17 |
 | Moderation | `GET /moderation/v1/listings`, `POST …/listings/{id}/approve\|reject` (minimal, built, Phase 13, §10); `POST /moderation/v1/reports`; admin endpoints under `/admin/v1/...` (admin client only) | 20 |
 
@@ -288,7 +289,7 @@ ADR-0015. Requests are visible to signed-in users only. The website neither show
 | Route | Result | Errors |
 |---|---|---|
 | `GET /?kind=&station=&basis=&price=&cursor=&limit=` | 200 `{ items: [WantedAd], nextCursor }`, freshest first (keyset on publication or repost time). `kind` and `station` take comma-separated values (OR). `basis` with `price` keeps requests with the same basis whose budget reaches the price. An existing tenant's ad is hidden while its listing is not live. `limit` is at most `Wanted:BrowsePageSize` (20) | 400 `wanted.validation_failed` |
-| `GET /matching?listingId=` | 200 `{ items: [WantedAd] }`: the active requests the caller's own live listing satisfies (FR-WNT-02), with the search filter semantics applied in reverse (ADR-0015). It scans the newest `Wanted:MatchScanLimit` (500) requests and returns at most `MatchResultLimit` (50) | 400; 404 `wanted.listing_not_found` (not the caller's live listing) |
+| `GET /batch?ids=` | 200 `{ items: [WantedAd] }`: the active requests among the comma-separated IDs, in the order asked; IDs that are not active are left out (Phase 16). The app gets the IDs from Search (§13) | 400 `wanted.validation_failed` (an ID that is not a UUID); 422 `wanted.batch_too_large` (more than `Wanted:BatchLimit`, 50) |
 | `GET /{id}` | 200 `WantedAd` for an active ad, or for the caller's own ad in any state except deleted | 404 `wanted.not_found` |
 
 **Group `/wanted/v1/my-requests`:** `wanted.use`, `no-store`. Reads share the read limit. Bodies are read strictly: at most 32 KB, and unknown fields, values of the wrong type or invalid JSON answer 400 `wanted.validation_failed` with the field. Every write except pause, mark-found, archive and delete needs a verified email address (403 `wanted.email_unverified`).
@@ -313,3 +314,49 @@ Edits and lifecycle commands use `DraftWritesPerMinute`; post, resubmit and repo
 **Group `/moderation/v1/wanted`:** `wanted.moderate` (role `moderator`), under the read limit. `GET /` lists ads waiting for review, oldest first; `GET /{id}` returns one with its reasons; `POST /{id}/approve` and `POST /{id}/reject` decide. A moderator cannot decide their own ad (403 `wanted.own_ad`). Decisions are logged (event 1501) and are not audited yet (K-102).
 
 **Worker:** the Wanted maintenance worker expires ads past their validity in batches of `Wanted:ExpiryBatchSize` every `MaintenanceIntervalSeconds`.
+
+## 13. Saved rooms, saved searches and alerts as built (Phase 16)
+
+ADR-0016. Served by Search.Api. Every route needs `alerts.use` (any signed-in member), answers `no-store`, and is rate-limited per user: reads `Alerts:ReadsPerMinute` (120), writes `Alerts:WritesPerMinute` (30). An account that has been deleted gets 403 `search.account_closed` on writes.
+
+**Group `/search/v1/saved-listings`:**
+
+| Route | Result | Errors |
+|---|---|---|
+| `GET /?cursor=` | 200 `{ items: [{ listingId, savedAt, available, listing: SearchResultItem \| null }], nextCursor }`, newest first, `Alerts:SavedListingsPageSize` (50) a page. A room that is no longer live has `available: false` and no card; it is dropped after `Alerts:UnavailableRetentionDays` (90) | 400 `search.invalid_cursor` |
+| `GET /ids` | 200 `{ ids }`: every saved listing ID, for the hearts | |
+| `PUT /{listingId}` | 204. Idempotent; only a live listing can be saved | 404 `search.listing_not_found`; 409 `search.saved_listings_limit` (`Alerts:MaxSavedListings`, 500) |
+| `DELETE /{listingId}` | 204, also when it was not saved | |
+
+**Group `/search/v1/saved-searches`:** bodies are strict JSON, at most 16 KB (415 `search.json_required`, 413 `search.body_too_large`).
+
+`SavedSearch` = `{ id, name, filter: SearchFilter v1, frequency: instant | daily, alertsEnabled, createdAt, updatedAt }`
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /` | 200 `{ items: [SavedSearch] }` | |
+| `POST /` | `{ name, filter, frequency, alertsEnabled? }` → 201 `SavedSearch`. The filter is checked by the search validator (§8); a sort is not stored. The same filter saved twice returns the existing search | 400 `search.invalid_saved_search` with `errors`; 409 `search.saved_searches_limit` (`Alerts:MaxSavedSearches`, 10) |
+| `PATCH /{id}` | any of `{ name, filter, frequency, alertsEnabled }` → 200 `SavedSearch` | 400; 404 `search.saved_search_not_found` |
+| `DELETE /{id}` | 204; removes its alert history too | 404 |
+
+**`GET /search/v1/listings/{listingId}/wanted-matches`** (`wanted.use`, its own limit `Alerts:WantedMatchesPerMinute`, 10): 200 `{ requestIds }`, the active Room Wanted requests that fit one of the caller's own live listings, newest first, at most `Alerts:WantedMatchLimit` (50), checking at most `Alerts:WantedMatchMaxScan` (2000) requests. No owner ID is returned. 404 `search.listing_not_found` when the listing is not the caller's or not live.
+
+**Matching (Search.Indexer):** a listing that becomes visible is matched against every saved search with alerts on, through the search SQL with the search owner as viewer; a new request is matched against live listings (excluding the requester's own and blocked either way). Each match writes `alert.matched` v1 to the outbox, once per saved search and listing, and once per request and advertiser.
+
+## 14. Notifications as built (Phase 16)
+
+ADR-0016. Served by Core.Api through the gateway. Group `/notifications/v1`: `alerts.use`, `no-store`, per-user limits `Notifications:ReadsPerMinute` (120) and `WritesPerMinute` (30). Bodies are strict JSON.
+
+`Notification` = `{ id, kind: saved_search_match | wanted_match | expiry_reminder, data: { savedSearchId?, savedSearchName?, listingId?, requestId?, titleEn?, titleMy?, expiresAt? }, createdAt, readAt }`. The app writes the text in the reader's language; unknown kinds are shown generically.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /inbox?cursor=` | 200 `{ items: [Notification], nextCursor, unreadCount }`, newest first, `Notifications:InboxPageSize` (30) a page; items older than `RetentionDays` (90) are deleted | 400 `notification.invalid_cursor` |
+| `GET /inbox/unread-count` | 200 `{ count }` | |
+| `POST /inbox/{id}/read` | 204 | 404 `notification.not_found` |
+| `POST /inbox/read-all` | 204 | |
+| `GET /preferences`, `PUT /preferences` | `{ pushEnabled, savedSearchAlerts, wantedAlerts, expiryReminders }`; everything is on until changed. Preferences govern push only; the inbox always records | 400 `notification.validation_failed` |
+| `PUT /devices` | `{ token, platform: android \| ios, language: my \| en }` → 204. Registers or refreshes an FCM token (20–`MaxTokenLength` (512) letters, digits, `-`, `_` or `:`). At most `MaxDevicesPerUser` (10); the one seen longest ago is dropped | 400; 409 `notification.account_closing` |
+| `POST /devices/unregister` | `{ token }` → 204, only the caller's own token | 400 |
+
+**Workers (Core.Api):** a RabbitMQ consumer on `Notifications:Queue` takes `alert.matched` and `listing.expiry_reminder_due`, records one inbox item per source event, retries with `RetryDelaySeconds` up to `MaxDeliveryAttempts`, then dead-letters. The push dispatcher (every `DispatchIntervalSeconds`) honours preferences, quiet hours (22:00–08:00 Asia/Singapore), the daily cap (`MaxPushesPerDay`, 10) and the daily digest (`DigestTime`, 19:00); it claims, sends and settles in separate steps, and a push shows a generic title and the listing title, never the saved search's name. With `Push:Enabled` false (the default) nothing is sent and items are marked `off` (K-122).

@@ -1,0 +1,212 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/api/api_error_view.dart';
+import '../../../core/auth/auth_controller.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/format/formatters.dart';
+import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../data/notification_models.dart';
+import '../state/notification_state.dart';
+
+/// The in-app inbox (FR-NTF-01): saved-search alerts, people looking for a room like the advertiser's, and expiry
+/// reminders. Everything here also arrives as a push once push is set up; the inbox has it even when pushes are off.
+class InboxPage extends ConsumerWidget {
+  const InboxPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final signedIn = ref.watch(authControllerProvider.select((auth) => auth.signedIn));
+    final inbox = signedIn ? ref.watch(inboxProvider) : null;
+    final hasUnread = (inbox?.value?.unreadCount ?? 0) > 0;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.inboxTitle),
+        actions: [
+          if (hasUnread)
+            IconButton(
+              tooltip: l10n.inboxMarkAllRead,
+              icon: const Icon(Icons.done_all),
+              onPressed: () => ref.read(inboxProvider.notifier).markAllRead().catchError((_) {}),
+            ),
+          if (signedIn)
+            IconButton(
+              tooltip: l10n.notificationSettingsTitle,
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => context.push(AppRoutes.notificationSettings),
+            ),
+        ],
+      ),
+      body: switch (inbox) {
+        null => EmptyState(
+          icon: Icons.notifications_none,
+          title: l10n.accountSignInTitle,
+          message: l10n.inboxSignInMessage,
+          action: FilledButton(
+            onPressed: () => ref.read(authControllerProvider.notifier).signIn(),
+            child: Text(l10n.signInButton),
+          ),
+        ),
+        AsyncData(:final value) when value.items.isEmpty => EmptyState(
+          icon: Icons.notifications_none,
+          title: l10n.inboxEmptyTitle,
+          message: l10n.inboxEmptyMessage,
+        ),
+        AsyncData(:final value) => RefreshIndicator(
+          onRefresh: () => ref.refresh(inboxProvider.future),
+          child: ListView(
+            children: [
+              for (final item in value.items) _InboxTile(item: item),
+              if (value.nextCursor != null)
+                Padding(
+                  padding: const EdgeInsets.all(Space.l),
+                  child: OutlinedButton(
+                    onPressed: () => ref.read(inboxProvider.notifier).loadMore(),
+                    child: Text(l10n.inboxLoadMore),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(inboxProvider)),
+        _ => const Center(child: CircularProgressIndicator()),
+      },
+    );
+  }
+}
+
+class _InboxTile extends ConsumerWidget {
+  const _InboxTile({required this.item});
+
+  final InboxItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    final (icon, title, subtitle) = switch (item.kind) {
+      NotificationKind.savedSearchMatch => (
+        Icons.bookmark_outline,
+        l10n.inboxSavedSearchTitle(item.savedSearchName ?? ''),
+        item.title(language) ?? l10n.inboxSavedSearchMessage,
+      ),
+      NotificationKind.wantedMatch => (Icons.person_search_outlined, l10n.inboxWantedTitle, l10n.inboxWantedMessage),
+      NotificationKind.expiryReminder => (Icons.schedule, l10n.inboxExpiryTitle, l10n.inboxExpiryMessage),
+    };
+    final target = switch (item.kind) {
+      NotificationKind.savedSearchMatch when item.listingId != null => AppRoutes.listing(item.listingId!),
+      NotificationKind.wantedMatch when item.listingId != null => AppRoutes.matchingRequests(item.listingId!),
+      NotificationKind.expiryReminder when item.listingId != null => AppRoutes.myAd(item.listingId!),
+      _ => null,
+    };
+
+    return Semantics(
+      label: item.read ? null : l10n.inboxUnread,
+      child: ListTile(
+        leading: Icon(icon, color: item.read ? null : theme.colorScheme.primary),
+        title: Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: item.read ? null : const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          '$subtitle\n${Formatters.date(item.createdAt.toLocal(), language)}',
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+        ),
+        isThreeLine: true,
+        trailing: item.read ? null : Badge(backgroundColor: theme.colorScheme.primary, smallSize: 10),
+        onTap: () {
+          ref.read(inboxProvider.notifier).markRead(item.id).catchError((_) {});
+          if (target != null) {
+            context.push(target);
+          }
+        },
+      ),
+    );
+  }
+}
+
+/// The bell with the number of unread items; opens the inbox.
+class InboxBell extends ConsumerWidget {
+  const InboxBell({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final unread = ref.watch(unreadCountProvider).value ?? 0;
+    return IconButton(
+      tooltip: unread > 0 ? l10n.inboxBellUnread(unread) : l10n.inboxTitle,
+      onPressed: () => context.push(AppRoutes.inbox),
+      icon: Badge.count(count: unread, isLabelVisible: unread > 0, child: const Icon(Icons.notifications_none)),
+    );
+  }
+}
+
+/// Which pushes the person gets. The inbox keeps everything regardless.
+class NotificationSettingsPage extends ConsumerWidget {
+  const NotificationSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final preferences = ref.watch(notificationPreferencesProvider);
+    Future<void> change(Future<void> Function(PreferencesNotifier n) action) async {
+      try {
+        await action(ref.read(notificationPreferencesProvider.notifier));
+      } on Exception {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorServerMessage)));
+        }
+      }
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.notificationSettingsTitle)),
+      body: switch (preferences) {
+        AsyncData(:final value) => ListView(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, Space.s),
+              child: Text(l10n.notificationSettingsIntro),
+            ),
+            SwitchListTile(
+              title: Text(l10n.notificationPushEnabled),
+              subtitle: Text(l10n.notificationQuietHours),
+              value: value.pushEnabled,
+              onChanged: (v) => change((n) => n.change(pushEnabled: v)),
+            ),
+            const Divider(),
+            SwitchListTile(
+              title: Text(l10n.notificationSavedSearches),
+              value: value.savedSearchAlerts,
+              onChanged: value.pushEnabled ? (v) => change((n) => n.change(savedSearchAlerts: v)) : null,
+            ),
+            SwitchListTile(
+              title: Text(l10n.notificationWanted),
+              value: value.wantedAlerts,
+              onChanged: value.pushEnabled ? (v) => change((n) => n.change(wantedAlerts: v)) : null,
+            ),
+            SwitchListTile(
+              title: Text(l10n.notificationExpiry),
+              value: value.expiryReminders,
+              onChanged: value.pushEnabled ? (v) => change((n) => n.change(expiryReminders: v)) : null,
+            ),
+          ],
+        ),
+        AsyncError(:final error) => ApiErrorView(
+          error: error,
+          onRetry: () => ref.invalidate(notificationPreferencesProvider),
+        ),
+        _ => const Center(child: CircularProgressIndicator()),
+      },
+    );
+  }
+}

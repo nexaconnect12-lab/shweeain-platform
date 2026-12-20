@@ -40,6 +40,9 @@ public sealed class DependencyRulesTests
     private static readonly Assembly WantedDomain = typeof(ShweEain.Wanted.Domain.WantedAd).Assembly;
     private static readonly Assembly WantedApplication = typeof(ShweEain.Wanted.Application.WantedService).Assembly;
     private static readonly Assembly WantedInfrastructure = typeof(ShweEain.Wanted.Infrastructure.WantedModule).Assembly;
+    private static readonly Assembly NotificationDomain = typeof(ShweEain.Notification.Domain.InboxNotification).Assembly;
+    private static readonly Assembly NotificationApplication = typeof(ShweEain.Notification.Application.NotificationService).Assembly;
+    private static readonly Assembly NotificationInfrastructure = typeof(ShweEain.Notification.Infrastructure.NotificationModule).Assembly;
 
     private static readonly string[] HostNamespaces = ["ShweEain.Gateway", "ShweEain.Core", "ShweEain.Search"];
     private static readonly string[] DataClients = ["Npgsql", "RabbitMQ.Client", "StackExchange.Redis"];
@@ -99,6 +102,24 @@ public sealed class DependencyRulesTests
         AssertNoDependency(Types.InAssembly(ProfileInfrastructure), ["ShweEain.Listing", "ShweEain.Reference", "ShweEain.Location", "ShweEain.Search"]);
         AssertNoDependency(Types.InAssemblies([ListingDomain, ListingApplication, ListingInfrastructure, LocationInfrastructure, ReferenceInfrastructure]), ["ShweEain.Profile"]);
         AssertNoDependency(Types.InAssemblies([SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]), ["ShweEain.Profile"]);
+    }
+
+    [Fact]
+    public void Notification_knows_no_other_module_and_no_module_knows_notification()
+    {
+        // Notification reaches Profile only through its port, with the adapter in Core.Api (ADR-0016); it reads events
+        // from Search and Listing as JSON, never their types. Its domain and application layers know no framework.
+        string[] others = ["ShweEain.Listing", "ShweEain.Profile", "ShweEain.Location", "ShweEain.Reference", "ShweEain.Media", "ShweEain.Search", "ShweEain.Wanted"];
+        AssertNoDependency(Types.InAssembly(NotificationDomain),
+            [.. DataClients, .. Frameworks, .. others, "ShweEain.Notification.Application", "ShweEain.Notification.Infrastructure", "ShweEain.BuildingBlocks"]);
+        AssertNoDependency(Types.InAssembly(NotificationApplication), [.. DataClients, .. Frameworks, .. others, "ShweEain.Notification.Infrastructure", "ShweEain.BuildingBlocks"]);
+        AssertNoDependency(Types.InAssembly(NotificationInfrastructure), others);
+        AssertNoDependency(
+            Types.InAssemblies([ListingDomain, ListingApplication, ListingInfrastructure, ProfileDomain, ProfileApplication, ProfileInfrastructure,
+                LocationDomain, LocationApplication, LocationInfrastructure, ReferenceDomain, ReferenceApplication, ReferenceInfrastructure,
+                MediaDomain, MediaApplication, MediaInfrastructure, WantedDomain, WantedApplication, WantedInfrastructure,
+                SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]),
+            ["ShweEain.Notification"]);
     }
 
     [Fact]
@@ -181,7 +202,8 @@ public sealed class DependencyRulesTests
         var offenders = new[] { Hosting, Infrastructure, Gateway, CoreApi, SearchApi, LocationDomain, LocationApplication, LocationInfrastructure,
                 ReferenceDomain, ReferenceApplication, ReferenceInfrastructure, ListingDomain, ListingApplication, ListingInfrastructure,
                 ProfileDomain, ProfileApplication, ProfileInfrastructure, MediaDomain, MediaApplication, MediaInfrastructure,
-                WantedDomain, WantedApplication, WantedInfrastructure, SearchIndexer, SearchApplication, SearchInfrastructure }
+                WantedDomain, WantedApplication, WantedInfrastructure, NotificationDomain, NotificationApplication, NotificationInfrastructure,
+                SearchIndexer, SearchApplication, SearchInfrastructure }
             .SelectMany(a => a.GetTypes())
             .Where(t => t.Namespace is not null && !t.Namespace.StartsWith("ShweEain", StringComparison.Ordinal))
             .Where(t => !t.Name.StartsWith('<') && !t.Namespace!.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal)

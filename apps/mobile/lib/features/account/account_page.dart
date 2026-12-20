@@ -127,6 +127,13 @@ class _AccountSection extends ConsumerWidget {
           onTap: () => context.go(AppRoutes.advertiser),
         ),
         ListTile(
+          leading: const Icon(Icons.notifications_none),
+          title: Text(l10n.notificationSettingsTitle),
+          subtitle: Text(l10n.notificationSettingsSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.notificationSettings),
+        ),
+        ListTile(
           leading: const Icon(Icons.logout),
           title: Text(l10n.signOutButton),
           enabled: !auth.busy,

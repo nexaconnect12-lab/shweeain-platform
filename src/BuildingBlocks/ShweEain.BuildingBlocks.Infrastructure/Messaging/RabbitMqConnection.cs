@@ -12,6 +12,12 @@ public static class EventExchanges
     public const string Location = "location.events";
 
     public const string Profile = "profile.events";
+
+    /// <summary>Room Wanted requests published and withdrawn (Phase 16, ADR-0016).</summary>
+    public const string Wanted = "wanted.events";
+
+    /// <summary>Saved-search and Room Wanted alerts from the Search service's matcher (Phase 16, ADR-0016).</summary>
+    public const string Alert = "alert.events";
 }
 
 /// <summary>

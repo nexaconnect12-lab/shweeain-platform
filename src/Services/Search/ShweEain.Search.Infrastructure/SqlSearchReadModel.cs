@@ -641,6 +641,112 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 
     private sealed record SortKey(string Sql, KeyType Type, bool Descending);
 
+    /// <summary>
+    /// Alert matching (ADR-0016): for each filter, which of <paramref name="listingIds"/> it returns, in one statement.
+    /// The filters are normalised SearchFilters; each runs through the same WHERE builder as search.
+    /// </summary>
+    internal async Task<IReadOnlyList<(int Index, Guid ListingId)>> MatchAsync(
+        IReadOnlyList<(SearchFilter Filter, ResolvedLocation Location)> filters, IReadOnlyCollection<Guid> listingIds, DateTimeOffset asOf, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filters);
+        ArgumentNullException.ThrowIfNull(listingIds);
+        if (filters.Count == 0 || listingIds.Count == 0)
+        {
+            return [];
+        }
+
+        var p = new Parameters();
+        var ids = p.Add(listingIds.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid);
+        var sql = new StringBuilder();
+        for (var i = 0; i < filters.Count; i++)
+        {
+            if (i > 0)
+            {
+                sql.Append(" UNION ALL ");
+            }
+
+            sql.Append("SELECT ").Append(i.ToString(CultureInfo.InvariantCulture))
+                .Append(" AS i, r.listing_id FROM search.room_listing_index r WHERE r.listing_id = ANY(").Append(ids).Append(") AND ")
+                .Append(Where(filters[i].Filter, asOf, filters[i].Location, p));
+            if (filters[i].Filter.ViewerId is { } viewer)
+            {
+                // An alert is a push to the viewer: an advertiser who blocked them is never announced to them either.
+                sql.Append(" AND NOT EXISTS (SELECT 1 FROM search.user_block ab WHERE ab.user_id = r.advertiser_id AND ab.blocked_advertiser_id = ")
+                    .Append(p.Add(viewer, NpgsqlDbType.Uuid)).Append(')');
+            }
+        }
+
+        var matches = new List<(int, Guid)>();
+        await using var command = dataSource.Value.CreateCommand(sql.ToString());
+        command.Parameters.AddRange(p.ToArray());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            matches.Add((reader.GetInt32(0), reader.GetGuid(1)));
+        }
+
+        return matches;
+    }
+
+    /// <summary>
+    /// Live listings a Room Wanted request's filter returns, newest first (ADR-0016). Leaves out the requester's own
+    /// listings and those of advertisers who blocked the requester; the filter's viewer leaves out advertisers the
+    /// requester blocked.
+    /// </summary>
+    internal async Task<IReadOnlyList<(Guid ListingId, Guid AdvertiserId)>> FittingListingsAsync(
+        SearchFilter filter, ResolvedLocation location, DateTimeOffset asOf, Guid requester, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var p = new Parameters();
+        var where = Where(filter with { ViewerId = requester }, asOf, location, p);
+        var owner = p.Add(requester, NpgsqlDbType.Uuid);
+        // One row per advertiser (their newest fitting listing) before the limit, so the limit counts advertisers.
+        var sql = $"""
+            SELECT listing_id, advertiser_id FROM (
+                SELECT DISTINCT ON (r.advertiser_id) r.listing_id, r.advertiser_id, r.listed_at FROM search.room_listing_index r
+                WHERE {where} AND r.advertiser_id <> {owner}
+                  AND NOT EXISTS (SELECT 1 FROM search.user_block ab WHERE ab.user_id = r.advertiser_id AND ab.blocked_advertiser_id = {owner})
+                ORDER BY r.advertiser_id, r.listed_at DESC, r.listing_id) a
+            ORDER BY listed_at DESC, listing_id LIMIT {p.Add(limit, NpgsqlDbType.Integer)}
+            """;
+        var listings = new List<(Guid, Guid)>();
+        await using var command = dataSource.Value.CreateCommand(sql);
+        command.Parameters.AddRange(p.ToArray());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            listings.Add((reader.GetGuid(0), reader.GetGuid(1)));
+        }
+
+        return listings;
+    }
+
+    /// <summary>Result cards of those of <paramref name="ids"/> that are live (saved rooms), with their nearest station.</summary>
+    internal async Task<IReadOnlyDictionary<Guid, SearchItem>> ItemsAsync(IReadOnlyCollection<Guid> ids, DateTimeOffset asOf, DateOnly today, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, SearchItem>();
+        }
+
+        var p = new Parameters();
+        var sql = $"SELECT {Columns} FROM search.room_listing_index r WHERE r.listing_id = ANY({p.Add(ids.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid)}) AND r.expires_at > {p.Add(asOf, NpgsqlDbType.TimestampTz)}";
+        var items = new List<SearchItem>(ids.Count);
+        await using (var command = dataSource.Value.CreateCommand(sql))
+        {
+            command.Parameters.AddRange(p.ToArray());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                items.Add(Read(reader, null));
+            }
+        }
+
+        items = await WithStationsAsync(items, new SearchFilter(), new ResolvedLocation(today), cancellationToken).ConfigureAwait(false);
+        return items.ToDictionary(i => i.ListingId);
+    }
+
     private sealed class Parameters
     {
         private readonly List<NpgsqlParameter> _list = [];

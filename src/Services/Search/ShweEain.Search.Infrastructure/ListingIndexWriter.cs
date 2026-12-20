@@ -22,6 +22,13 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock,
             {
                 row = new IndexedListing { ListingId = document.ListingId };
                 db.Listings.Add(row);
+
+                // The listing becomes visible (published, reposted, resumed or approved): the alert matcher checks it
+                // against saved searches (ADR-0016). Deduplication there makes a repeated candidate harmless.
+                await db.Database.ExecuteSqlAsync($"""
+                    INSERT INTO alert.listing_candidate (listing_id, enqueued_at) VALUES ({document.ListingId}, {clock.GetUtcNow()})
+                    ON CONFLICT (listing_id) DO NOTHING
+                    """, cancellationToken).ConfigureAwait(false);
             }
 
             Copy(document, version, row, clock.GetUtcNow());

@@ -41,6 +41,9 @@ class HttpWantedRepository implements WantedRepository {
   static const _base = '/wanted/v1';
   static const _mine = '$_base/my-requests';
 
+  /// Core.Api's `Wanted:BatchLimit`.
+  static const _batchLimit = 50;
+
   @override
   Future<List<LifestyleOption>> lifestyleOptions() async {
     final json = await _api.getJson('$_base/lifestyle-options');
@@ -70,14 +73,26 @@ class HttpWantedRepository implements WantedRepository {
     return _parse(() => WantedAd.fromJson(json));
   }
 
+  /// Search finds the requests (ADR-0016: the search rules, Search.Api); Core returns them, in that order.
   @override
   Future<List<WantedAd>> matching(String listingId) async {
-    final json = await _api.getJson(
-      '$_base/requests/matching',
-      query: {'listingId': _id(listingId)},
-      authenticated: true,
-    );
-    return _parse(() => [for (final item in json['items']! as List) WantedAd.fromJson(item! as Map<String, Object?>)]);
+    final found = await _api.getJson('/search/v1/listings/${_id(listingId)}/wanted-matches', authenticated: true);
+    final ids = _parse(() => [for (final id in found['requestIds']! as List) _id(id! as String)]);
+    if (ids.isEmpty) {
+      return const [];
+    }
+
+    final ads = <WantedAd>[];
+    for (var i = 0; i < ids.length; i += _batchLimit) {
+      final json = await _api.getJson(
+        '$_base/requests/batch',
+        query: {'ids': ids.skip(i).take(_batchLimit).join(',')},
+        authenticated: true,
+      );
+      ads.addAll(_parse(() => [for (final item in json['items']! as List) WantedAd.fromJson(item! as Map<String, Object?>)]));
+    }
+
+    return ads;
   }
 
   @override

@@ -43,15 +43,8 @@ public sealed class WantedOptions
 
     [Range(5, 50)] public int BrowsePageSize { get; set; } = 20;
 
-    /// <summary>Most recent requests looked at when matching one listing (K-114: matching scans, it is not indexed).</summary>
-    [Range(50, 5000)] public int MatchScanLimit { get; set; } = 500;
-
-    [Range(5, 100)] public int MatchResultLimit { get; set; } = 50;
-
-    /// <summary>Radius for the stations near a listing when matching (the largest request distance).</summary>
-    [Range(500, 5000)] public int MatchStationRadiusMeters { get; set; } = 2000;
-
-    [Range(1, 100)] public int MatchStationLimit { get; set; } = 40;
+    /// <summary>Requests one batch read may ask for (the Search service's matches for a listing, ADR-0016).</summary>
+    [Range(1, 200)] public int BatchLimit { get; set; } = 50;
 
     public bool MaintenanceEnabled { get; set; } = true;
 
@@ -106,9 +99,6 @@ public interface IWantedContentScreen
 /// <summary>Listings, owned by the Listing context (adapter in Core.Api, ADR-0011).</summary>
 public interface IWantedListingDirectory
 {
-    /// <summary>One of the owner's own live listings with the stations near it; null when not theirs or not live.</summary>
-    Task<ListingFacts?> GetOwnLiveListingAsync(Guid ownerId, Guid listingId, CancellationToken cancellationToken);
-
     Task<bool> IsOwnLiveListingAsync(Guid ownerId, Guid listingId, CancellationToken cancellationToken);
 
     Task<IReadOnlySet<Guid>> LiveListingIdsAsync(IReadOnlyCollection<Guid> listingIds, CancellationToken cancellationToken);
@@ -167,8 +157,8 @@ public interface IWantedRepository
     /// <summary>Visible ads, freshest first, after the cursor.</summary>
     Task<IReadOnlyList<WantedAd>> BrowseAsync(string countryCode, WantedBrowseQuery query, DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>Visible demand ads of others whose budget is on the listing's basis and covers its price, freshest first.</summary>
-    Task<IReadOnlyList<WantedAd>> MatchCandidatesAsync(string countryCode, Guid exceptOwnerId, PriceBasis basis, string currency, decimal price, DateTimeOffset now, int limit, CancellationToken cancellationToken);
+    /// <summary>The visible ads among <paramref name="ids"/>.</summary>
+    Task<IReadOnlyList<WantedAd>> ListVisibleAsync(string countryCode, IReadOnlyCollection<Guid> ids, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<WantedAd>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken);
 

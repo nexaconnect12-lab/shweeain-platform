@@ -197,19 +197,94 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
         var wrongRoom = await IdOf(PostAsync(User(), Request(budget: price + 50, basis: "per_room", rooms: ["master"])));
         var bigGroup = await IdOf(PostAsync(User(), Request(kind: "group_seeking", budget: price + 50, basis: "per_room", groupSize: 2)));
 
-        var matches = await SendAsync(HttpMethod.Get, $"{Others}/matching?listingId={listingId}", advertiser.Token);
-        Assert.Equal(HttpStatusCode.OK, matches.Status);
-        var ids = matches.Body.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()).ToList();
-        Assert.Contains(fits, ids);
-        Assert.DoesNotContain(tooFar, ids);
-        Assert.DoesNotContain(tooCheap, ids);
-        Assert.DoesNotContain(otherBasis, ids);
-        Assert.DoesNotContain(wrongRoom, ids);
-        Assert.DoesNotContain(bigGroup, ids);
+        // The real event payloads reach Search (ADR-0016): the listing index and the request replica.
+        using var search = db.CreateSearchHost(clock: _clock);
+        await IndexLocationsAsync(search);
+        await IndexAsync(search, "listing.outbox", [listingId]);
+        await IndexAsync(search, "wanted.outbox", [fits, tooFar, tooCheap, otherBasis, wrongRoom, bigGroup]);
 
-        var notMine = await SendAsync(HttpMethod.Get, $"{Others}/matching?listingId={listingId}", seeker.Token);
-        Assert.Equal(HttpStatusCode.NotFound, notMine.Status);
-        Assert.Equal("wanted.listing_not_found", notMine.Body.GetProperty("code").GetString());
+        Assert.True(await db.ScalarAsync<bool>("admin", $"SELECT EXISTS (SELECT 1 FROM search.room_listing_index WHERE listing_id = '{listingId}')"), "listing indexed");
+        IReadOnlyList<Guid>? ids;
+        await using (var scope = search.Services.CreateAsyncScope())
+        {
+            var query = scope.ServiceProvider.GetRequiredService<ShweEain.Search.Application.IWantedMatchQuery>();
+            ids = await query.MatchListingAsync(advertiser.Subject, listingId, CancellationToken.None);
+            Assert.NotNull(ids);
+            Assert.Contains(fits, ids);
+            Assert.DoesNotContain(tooFar, ids);
+            Assert.DoesNotContain(tooCheap, ids);
+            Assert.DoesNotContain(otherBasis, ids);
+            Assert.DoesNotContain(wrongRoom, ids);
+            Assert.DoesNotContain(bigGroup, ids);
+
+            // Someone else's listing: nothing.
+            Assert.Null(await query.MatchListingAsync(seeker.Subject, listingId, CancellationToken.None));
+        }
+
+        // Core returns the requests themselves, in the order asked, without their owners.
+        var batch = await SendAsync(HttpMethod.Get, $"{Others}/batch?ids={fits},{tooCheap}", advertiser.Token);
+        Assert.Equal(HttpStatusCode.OK, batch.Status);
+        Assert.Equal([fits, tooCheap], batch.Body.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()));
+        Assert.DoesNotContain("ownerId", batch.Raw, StringComparison.OrdinalIgnoreCase);
+        var tooMany = string.Join(',', Enumerable.Range(0, 51).Select(_ => Guid.NewGuid()));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await SendAsync(HttpMethod.Get, $"{Others}/batch?ids={tooMany}", advertiser.Token)).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Get, $"{Others}/batch?ids=nope", advertiser.Token)).Status);
+
+        // The matcher alerts the advertiser once about the request that fits (and only that one).
+        await SavedApiTests.MatchAsync(search);
+        await SavedApiTests.MatchAsync(search);
+
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM alert.wanted_alert WHERE request_id = '{fits}' AND listing_id = '{listingId}'"));
+        Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM alert.wanted_alert WHERE request_id = '{tooCheap}'"));
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin",
+            $"SELECT count(*) FROM alert.outbox WHERE payload->'data'->>'requestId' = '{fits}' AND payload->'data'->>'userId' = '{advertiser.Subject}'"));
+
+        // Editing the request while it stays active queues it again, so advertisers who fit now are told; each advertiser
+        // still hears about a request once.
+        var edit = JsonNode.Parse(Request(budget: price + 100, basis: "per_room", stations: [station], distance: 1500, rooms: ["common"]))!;
+        edit["version"] = (await SendAsync(HttpMethod.Get, $"{Mine}/{fits}", seeker.Token)).Body.GetProperty("version").GetInt64();
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Put, $"{Mine}/{fits}", seeker.Token, edit.ToJsonString())).Status);
+        await IndexAsync(search, "wanted.outbox", [fits]);
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM alert.wanted_candidate WHERE request_id = '{fits}'"));
+        await SavedApiTests.MatchAsync(search);
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM alert.wanted_alert WHERE request_id = '{fits}'"));
+
+        // Withdrawing the request takes it out of the replica.
+        await SendAsync(HttpMethod.Post, $"{Mine}/{fits}/pause", seeker.Token);
+        await IndexAsync(search, "wanted.outbox", [fits]);
+        await using (var scope = search.Services.CreateAsyncScope())
+        {
+            Assert.DoesNotContain(fits, (await scope.ServiceProvider.GetRequiredService<ShweEain.Search.Application.IWantedMatchQuery>()
+                .MatchListingAsync(advertiser.Subject, listingId, CancellationToken.None))!);
+        }
+    }
+
+    /// <summary>The station replica Search needs for distances, from the events of the fixture's location import.</summary>
+    private async Task IndexLocationsAsync(Microsoft.Extensions.Hosting.IHost search)
+    {
+        var json = await db.ScalarAsync<string>("admin", "SELECT COALESCE(json_agg(payload ORDER BY aggregate_version, occurred_at, id), '[]')::text FROM location.outbox");
+        await using var scope = search.Services.CreateAsyncScope();
+        var processor = scope.ServiceProvider.GetRequiredService<ShweEain.Search.Application.LocationEventProcessor>();
+        foreach (var payload in JsonDocument.Parse(json).RootElement.EnumerateArray())
+        {
+            await processor.HandleAsync(Encoding.UTF8.GetBytes(payload.GetRawText()), CancellationToken.None);
+        }
+    }
+
+    /// <summary>Feeds the outbox rows of the given aggregates to the Search indexer's processors, in order.</summary>
+    private async Task IndexAsync(Microsoft.Extensions.Hosting.IHost search, string table, Guid[] aggregates)
+    {
+        var list = string.Join(',', aggregates.Select(a => $"'{a}'"));
+        var json = await db.ScalarAsync<string>("admin",
+            $"SELECT COALESCE(json_agg(payload ORDER BY aggregate_version, occurred_at), '[]')::text FROM {table} WHERE aggregate_id IN ({list})");
+        await using var scope = search.Services.CreateAsyncScope();
+        foreach (var payload in JsonDocument.Parse(json).RootElement.EnumerateArray())
+        {
+            var body = Encoding.UTF8.GetBytes(payload.GetRawText());
+            _ = table == "listing.outbox"
+                ? await scope.ServiceProvider.GetRequiredService<ShweEain.Search.Application.ListingEventProcessor>().HandleAsync(body, CancellationToken.None)
+                : await scope.ServiceProvider.GetRequiredService<ShweEain.Search.Application.WantedEventProcessor>().HandleAsync(body, CancellationToken.None);
+        }
     }
 
     [Fact]
@@ -506,6 +581,9 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
                 ["RabbitMq:Password"] = "unused",
                 ["ListingOutbox:Enabled"] = "false",
                 ["ProfileOutbox:Enabled"] = "false",
+                ["WantedOutbox:Enabled"] = "false",
+                ["Notifications:ConsumerEnabled"] = "false",
+                ["Notifications:DispatcherEnabled"] = "false",
                 ["Profile:DeletionWorkerEnabled"] = "false",
                 ["Listing:MaintenanceEnabled"] = "false",
                 ["Listing:ReviewFirstListing"] = "false",

@@ -59,7 +59,7 @@ internal static partial class WantedEndpoints
         var others = app.MapGroup("/wanted/v1/requests").WithTags("Wanted").RequirePermission(Permissions.WantedUse).RequireRateLimiting(ReadPolicy);
         others.AddEndpointFilter(NoStore);
         others.MapGet("/", BrowseAsync).WithName("BrowseWantedAds");
-        others.MapGet("/matching", MatchingAsync).WithName("MatchWantedAdsToListing");
+        others.MapGet("/batch", BatchAsync).WithName("GetWantedAdsBatch");
         others.MapGet("/{id:guid}", GetAsync).WithName("GetWantedAd");
 
         var mine = app.MapGroup("/wanted/v1/my-requests").WithTags("Wanted").RequirePermission(Permissions.WantedUse);
@@ -158,16 +158,25 @@ internal static partial class WantedEndpoints
             ? TypedResults.Ok(WantedResponse.From(view))
             : NotFound());
 
-    private static Task<IResult> MatchingAsync(Guid? listingId, ICurrentUser user, WantedService wanted, CancellationToken cancellationToken)
+    /// <summary>
+    /// <c>GET /wanted/v1/requests/batch?ids=a,b,c</c>: the visible requests among the IDs, in their order. The app uses
+    /// it for the requests the Search service matched to one of the caller's listings (ADR-0016).
+    /// </summary>
+    private static Task<IResult> BatchAsync(string? ids, ICurrentUser user, WantedService wanted, CancellationToken cancellationToken)
     {
-        if (listingId is not { } id || id == Guid.Empty)
+        var parsed = new List<Guid>();
+        foreach (var part in (ids ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            return Task.FromResult<IResult>(Invalid(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["listingId"] = ["The ID of one of your live listings."] }));
+            if (!Guid.TryParse(part, out var id) || id == Guid.Empty)
+            {
+                return Task.FromResult<IResult>(Invalid(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["ids"] = ["Comma-separated request IDs."] }));
+            }
+
+            parsed.Add(id);
         }
 
-        return HandleAsync(async () => await wanted.MatchListingAsync(ProfileEndpoints.UserId(user), id, cancellationToken).ConfigureAwait(false) is { } matches
-            ? TypedResults.Ok(new WantedListResponse([.. matches.Select(WantedResponse.From)]))
-            : ProfileEndpoints.Problem(StatusCodes.Status404NotFound, "wanted.listing_not_found", "Choose one of your own live listings."));
+        return HandleAsync(async () => TypedResults.Ok(new WantedListResponse(
+            [.. (await wanted.GetBatchAsync(ProfileEndpoints.UserId(user), parsed, cancellationToken).ConfigureAwait(false)).Select(WantedResponse.From)])));
     }
 
     private static Task<IResult> ListMineAsync(ICurrentUser user, WantedService wanted, CancellationToken cancellationToken) =>

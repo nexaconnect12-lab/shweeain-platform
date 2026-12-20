@@ -3934,6 +3934,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some details could not be saved. Check the form and try again.'**
   String get wantedCheckFields;
+
+  /// No description provided for @savedSignInMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to save rooms and searches. They are kept with your account on all your phones.'**
+  String get savedSignInMessage;
+
+  /// No description provided for @savedRoomsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms'**
+  String get savedRoomsTab;
+
+  /// No description provided for @savedSearchesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Searches'**
+  String get savedSearchesTab;
+
+  /// No description provided for @savedRoomsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved rooms yet'**
+  String get savedRoomsEmptyTitle;
+
+  /// No description provided for @savedRoomsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the heart on a room to keep it here.'**
+  String get savedRoomsEmptyMessage;
+
+  /// No description provided for @savedRoomUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer available'**
+  String get savedRoomUnavailableTitle;
+
+  /// No description provided for @savedRoomUnavailableMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This room was rented out, expired or removed.'**
+  String get savedRoomUnavailableMessage;
+
+  /// No description provided for @savedRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get savedRemove;
+
+  /// No description provided for @savedSearchesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved searches yet'**
+  String get savedSearchesEmptyTitle;
+
+  /// No description provided for @savedSearchesEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a search from the results to be told about new rooms that fit.'**
+  String get savedSearchesEmptyMessage;
+
+  /// No description provided for @alertFrequencyInstant.
+  ///
+  /// In en, this message translates to:
+  /// **'Right away'**
+  String get alertFrequencyInstant;
+
+  /// No description provided for @alertFrequencyDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a day'**
+  String get alertFrequencyDaily;
+
+  /// No description provided for @savedSearchAlertsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts: {frequency}'**
+  String savedSearchAlertsOn(String frequency);
+
+  /// No description provided for @savedSearchAlertsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts off'**
+  String get savedSearchAlertsOff;
+
+  /// No description provided for @savedSearchOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Search options'**
+  String get savedSearchOptions;
+
+  /// No description provided for @savedSearchDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this search?'**
+  String get savedSearchDeleteTitle;
+
+  /// No description provided for @savedSearchDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" and its alerts will be removed.'**
+  String savedSearchDeleteMessage(String name);
+
+  /// No description provided for @savedSearchTurnAlertsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn alerts off'**
+  String get savedSearchTurnAlertsOff;
+
+  /// No description provided for @savedSearchTurnAlertsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn alerts on'**
+  String get savedSearchTurnAlertsOn;
+
+  /// No description provided for @savedRemoveRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved'**
+  String get savedRemoveRoom;
+
+  /// No description provided for @savedSaveRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Save room'**
+  String get savedSaveRoom;
+
+  /// No description provided for @savedSearchSignInMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to save searches and get alerts.'**
+  String get savedSearchSignInMessage;
+
+  /// No description provided for @savedSearchSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Search saved. We will tell you about new rooms that fit.'**
+  String get savedSearchSaved;
+
+  /// No description provided for @savedSearchDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save search'**
+  String get savedSearchDialogTitle;
+
+  /// No description provided for @savedSearchNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get savedSearchNameLabel;
+
+  /// No description provided for @savedSearchNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Near work'**
+  String get savedSearchNameHint;
+
+  /// No description provided for @savedSearchAlertLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me about new rooms'**
+  String get savedSearchAlertLabel;
+
+  /// No description provided for @savedSearchAlertHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts are free. No pushes between 22:00 and 08:00; they wait until morning.'**
+  String get savedSearchAlertHint;
+
+  /// No description provided for @savedSearchSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get savedSearchSave;
+
+  /// No description provided for @savedRoomsLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have saved the most rooms allowed. Remove some first.'**
+  String get savedRoomsLimit;
+
+  /// No description provided for @savedSearchesLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have saved the most searches allowed. Remove one first.'**
+  String get savedSearchesLimit;
+
+  /// No description provided for @inboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get inboxTitle;
+
+  /// No description provided for @inboxMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get inboxMarkAllRead;
+
+  /// No description provided for @inboxSignInMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see alerts about new rooms and your ads.'**
+  String get inboxSignInMessage;
+
+  /// No description provided for @inboxEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get inboxEmptyTitle;
+
+  /// No description provided for @inboxEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts for your saved searches and your ads will appear here.'**
+  String get inboxEmptyMessage;
+
+  /// No description provided for @inboxLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show older notifications'**
+  String get inboxLoadMore;
+
+  /// No description provided for @inboxSavedSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New room for \"{name}\"'**
+  String inboxSavedSearchTitle(String name);
+
+  /// No description provided for @inboxSavedSearchMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A new room fits your saved search.'**
+  String get inboxSavedSearchMessage;
+
+  /// No description provided for @inboxWantedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone is looking for a room like yours'**
+  String get inboxWantedTitle;
+
+  /// No description provided for @inboxWantedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A new room request fits one of your ads.'**
+  String get inboxWantedMessage;
+
+  /// No description provided for @inboxExpiryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ad expires soon'**
+  String get inboxExpiryTitle;
+
+  /// No description provided for @inboxExpiryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Repost it or confirm it is still available to keep it live.'**
+  String get inboxExpiryMessage;
+
+  /// No description provided for @inboxUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get inboxUnread;
+
+  /// No description provided for @inboxBellUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Notifications, 1 unread} other{Notifications, {count} unread}}'**
+  String inboxBellUnread(int count);
+
+  /// No description provided for @notificationSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationSettingsTitle;
+
+  /// No description provided for @notificationSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts on this phone'**
+  String get notificationSettingsSubtitle;
+
+  /// No description provided for @notificationSettingsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which alerts come to your phone. Your inbox keeps all of them.'**
+  String get notificationSettingsIntro;
+
+  /// No description provided for @notificationPushEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone notifications'**
+  String get notificationPushEnabled;
+
+  /// No description provided for @notificationQuietHours.
+  ///
+  /// In en, this message translates to:
+  /// **'None between 22:00 and 08:00 Singapore time.'**
+  String get notificationQuietHours;
+
+  /// No description provided for @notificationSavedSearches.
+  ///
+  /// In en, this message translates to:
+  /// **'New rooms for saved searches'**
+  String get notificationSavedSearches;
+
+  /// No description provided for @notificationWanted.
+  ///
+  /// In en, this message translates to:
+  /// **'People looking for a room like yours'**
+  String get notificationWanted;
+
+  /// No description provided for @notificationExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads about to expire'**
+  String get notificationExpiry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

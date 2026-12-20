@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Notification use cases (inbox, preferences, devices, recording incoming events, push dispatch) and their ports:
+       persistence, the push sender and the account state owned by Profile. Depends on the domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Notification.Domain\ShweEain.Notification.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Notification.Tests" />
+  </ItemGroup>
+</Project>

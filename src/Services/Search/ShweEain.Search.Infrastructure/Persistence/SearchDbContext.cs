@@ -42,6 +42,26 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
     /// <summary>Each advertiser's type and "contact verified" state (replicated from <c>profile.advertiser_changed</c>, K-38).</summary>
     public DbSet<AdvertiserReplica> Advertisers => Set<AdvertiserReplica>();
 
+    /// <summary>Schema of the Saved Search &amp; Alerts context, hosted by the Search service (ADR-0016).</summary>
+    public const string AlertSchema = "alert";
+
+    public DbSet<SavedListingRow> SavedListings => Set<SavedListingRow>();
+
+    public DbSet<SavedSearchRow> SavedSearches => Set<SavedSearchRow>();
+
+    public DbSet<ListingCandidate> ListingCandidates => Set<ListingCandidate>();
+
+    public DbSet<WantedCandidate> WantedCandidates => Set<WantedCandidate>();
+
+    public DbSet<AlertDelivery> AlertDeliveries => Set<AlertDelivery>();
+
+    public DbSet<WantedAlert> WantedAlerts => Set<WantedAlert>();
+
+    public DbSet<AlertOutboxMessage> AlertOutbox => Set<AlertOutboxMessage>();
+
+    /// <summary>Active Room Wanted requests (replicated from <c>wanted.events</c>, ADR-0016).</summary>
+    public DbSet<WantedRequestRow> WantedRequests => Set<WantedRequestRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -81,10 +101,93 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
             e.Property(x => x.AdvertiserType).HasMaxLength(30);
         });
 
+        ConfigureAlerts(modelBuilder);
+
         foreach (var property in modelBuilder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
         {
             property.SetColumnName(SnakeCase(property.Name));
         }
+    }
+
+    private static void ConfigureAlerts(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<SavedListingRow>(e =>
+        {
+            e.ToTable("saved_listing", AlertSchema);
+            e.HasKey(x => new { x.UserId, x.ListingId }).HasName("pk_saved_listing");
+            e.HasIndex(x => new { x.UserId, x.SavedAt, x.ListingId }).HasDatabaseName("ix_saved_listing_user_saved");
+            e.HasIndex(x => x.ListingId).HasDatabaseName("ix_saved_listing_listing");
+        });
+        modelBuilder.Entity<SavedSearchRow>(e =>
+        {
+            e.ToTable("saved_search", AlertSchema, t =>
+            {
+                t.HasCheckConstraint("ck_saved_search_frequency", "frequency IN ('instant', 'daily')");
+                t.HasCheckConstraint("ck_saved_search_name", "char_length(name) BETWEEN 1 AND 200");
+            });
+            e.HasKey(x => x.Id).HasName("pk_saved_search");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Filter).HasColumnType("jsonb");
+            e.Property(x => x.CountryCode).HasMaxLength(2).IsFixedLength();
+            e.Property(x => x.PriceBasis).HasMaxLength(20);
+            e.Property(x => x.PriceMax).HasPrecision(12, 2);
+            e.Property(x => x.Frequency).HasMaxLength(10);
+            e.HasIndex(x => x.UserId).HasDatabaseName("ix_saved_search_user");
+            // The matcher reads searches with alerts on, by country, in ID order.
+            e.HasIndex(x => new { x.CountryCode, x.Id }).HasDatabaseName("ix_saved_search_alerts").HasFilter("alerts_enabled");
+        });
+        modelBuilder.Entity<ListingCandidate>(e =>
+        {
+            e.ToTable("listing_candidate", AlertSchema);
+            e.HasKey(x => x.ListingId).HasName("pk_listing_candidate");
+            e.HasIndex(x => x.EnqueuedAt).HasDatabaseName("ix_listing_candidate_enqueued");
+        });
+        modelBuilder.Entity<WantedCandidate>(e =>
+        {
+            e.ToTable("wanted_candidate", AlertSchema);
+            e.HasKey(x => x.RequestId).HasName("pk_wanted_candidate");
+            e.HasIndex(x => x.EnqueuedAt).HasDatabaseName("ix_wanted_candidate_enqueued");
+        });
+        modelBuilder.Entity<AlertDelivery>(e =>
+        {
+            e.ToTable("alert_delivery", AlertSchema);
+            e.HasKey(x => new { x.SavedSearchId, x.ListingId }).HasName("pk_alert_delivery");
+            e.HasIndex(x => x.UserId).HasDatabaseName("ix_alert_delivery_user");
+        });
+        modelBuilder.Entity<WantedAlert>(e =>
+        {
+            e.ToTable("wanted_alert", AlertSchema);
+            e.HasKey(x => new { x.RequestId, x.AdvertiserId }).HasName("pk_wanted_alert");
+            e.HasIndex(x => x.AdvertiserId).HasDatabaseName("ix_wanted_alert_advertiser");
+        });
+        modelBuilder.Entity<AlertOutboxMessage>(e =>
+        {
+            e.ToTable("outbox", AlertSchema, t => t.HasCheckConstraint("ck_alert_outbox_priority", "priority IN ('normal', 'visibility')"));
+            e.HasKey(x => x.Id).HasName("pk_alert_outbox");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.EventType).HasMaxLength(80);
+            e.Property(x => x.Priority).HasMaxLength(20);
+            e.Property(x => x.Payload).HasColumnType("jsonb");
+            e.Property(x => x.Attempts).HasDefaultValue(0);
+            e.HasIndex(x => x.OccurredAt).HasDatabaseName("ix_alert_outbox_unpublished").HasFilter("published_at IS NULL");
+        });
+        modelBuilder.Entity<WantedRequestRow>(e =>
+        {
+            e.ToTable("wanted_request", t =>
+            {
+                t.HasCheckConstraint("ck_wanted_request_version", "last_version >= 0");
+                t.HasCheckConstraint("ck_wanted_request_active", "NOT active OR (filter IS NOT NULL AND published_at IS NOT NULL AND expires_at IS NOT NULL)");
+            });
+            e.HasKey(x => x.RequestId).HasName("pk_wanted_request");
+            e.Property(x => x.RequestId).ValueGeneratedNever();
+            e.Property(x => x.CountryCode).HasMaxLength(2).IsFixedLength();
+            e.Property(x => x.Filter).HasColumnType("jsonb");
+            e.Property(x => x.PriceBasis).HasMaxLength(20);
+            e.Property(x => x.PriceMax).HasPrecision(12, 2);
+            e.HasIndex(x => x.OwnerId).HasDatabaseName("ix_wanted_request_owner");
+            e.HasIndex(x => new { x.CountryCode, x.PublishedAt }).HasDatabaseName("ix_wanted_request_active").HasFilter("active");
+        });
     }
 
     private static void ConfigureListing(EntityTypeBuilder<IndexedListing> e)

@@ -10,7 +10,9 @@ import '../features/advertiser/ui/contact_pages.dart';
 import '../features/advertiser/ui/declarations_page.dart';
 import '../features/gallery/gallery_page.dart';
 import '../features/my_ads/ui/my_ads_page.dart';
+import '../features/notifications/ui/inbox_page.dart';
 import '../features/post/data/post_models.dart';
+import '../features/saved/ui/saved_page.dart';
 import '../features/post/ui/post_page.dart';
 import '../features/post/ui/wizard_page.dart';
 import '../features/search/data/search_models.dart';
@@ -66,6 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                           )
                         : const NotFoundPage(),
                   ),
+                  GoRoute(path: 'notifications', builder: (_, _) => const InboxPage()),
                   GoRoute(
                     path: 'requests',
                     builder: (_, _) => const WantedBrowsePage(),
@@ -85,7 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: AppRoutes.saved, builder: (_, _) => page((l10n) => l10n.savedTitle, Icons.favorite_border)),
+              GoRoute(path: AppRoutes.saved, builder: (_, _) => const SavedPage()),
             ],
           ),
           StatefulShellBranch(
@@ -177,6 +180,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, _) => const AccountPage(),
                 routes: [
                   if (AppRoutes.galleryAvailable) GoRoute(path: 'gallery', builder: (_, _) => const GalleryPage()),
+                  GoRoute(path: 'notifications', builder: (_, _) => const NotificationSettingsPage()),
                   GoRoute(
                     path: 'advertiser',
                     builder: (_, _) => const AdvertiserPage(),

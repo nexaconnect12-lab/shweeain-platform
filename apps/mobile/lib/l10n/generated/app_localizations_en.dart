@@ -2118,4 +2118,178 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wantedCheckFields => 'Some details could not be saved. Check the form and try again.';
+
+  @override
+  String get savedSignInMessage =>
+      'Sign in to save rooms and searches. They are kept with your account on all your phones.';
+
+  @override
+  String get savedRoomsTab => 'Rooms';
+
+  @override
+  String get savedSearchesTab => 'Searches';
+
+  @override
+  String get savedRoomsEmptyTitle => 'No saved rooms yet';
+
+  @override
+  String get savedRoomsEmptyMessage => 'Tap the heart on a room to keep it here.';
+
+  @override
+  String get savedRoomUnavailableTitle => 'No longer available';
+
+  @override
+  String get savedRoomUnavailableMessage => 'This room was rented out, expired or removed.';
+
+  @override
+  String get savedRemove => 'Remove';
+
+  @override
+  String get savedSearchesEmptyTitle => 'No saved searches yet';
+
+  @override
+  String get savedSearchesEmptyMessage => 'Save a search from the results to be told about new rooms that fit.';
+
+  @override
+  String get alertFrequencyInstant => 'Right away';
+
+  @override
+  String get alertFrequencyDaily => 'Once a day';
+
+  @override
+  String savedSearchAlertsOn(String frequency) {
+    return 'Alerts: $frequency';
+  }
+
+  @override
+  String get savedSearchAlertsOff => 'Alerts off';
+
+  @override
+  String get savedSearchOptions => 'Search options';
+
+  @override
+  String get savedSearchDeleteTitle => 'Remove this search?';
+
+  @override
+  String savedSearchDeleteMessage(String name) {
+    return '\"$name\" and its alerts will be removed.';
+  }
+
+  @override
+  String get savedSearchTurnAlertsOff => 'Turn alerts off';
+
+  @override
+  String get savedSearchTurnAlertsOn => 'Turn alerts on';
+
+  @override
+  String get savedRemoveRoom => 'Remove from saved';
+
+  @override
+  String get savedSaveRoom => 'Save room';
+
+  @override
+  String get savedSearchSignInMessage => 'Sign in to save searches and get alerts.';
+
+  @override
+  String get savedSearchSaved => 'Search saved. We will tell you about new rooms that fit.';
+
+  @override
+  String get savedSearchDialogTitle => 'Save search';
+
+  @override
+  String get savedSearchNameLabel => 'Name';
+
+  @override
+  String get savedSearchNameHint => 'For example: Near work';
+
+  @override
+  String get savedSearchAlertLabel => 'Tell me about new rooms';
+
+  @override
+  String get savedSearchAlertHint => 'Alerts are free. No pushes between 22:00 and 08:00; they wait until morning.';
+
+  @override
+  String get savedSearchSave => 'Save';
+
+  @override
+  String get savedRoomsLimit => 'You have saved the most rooms allowed. Remove some first.';
+
+  @override
+  String get savedSearchesLimit => 'You have saved the most searches allowed. Remove one first.';
+
+  @override
+  String get inboxTitle => 'Notifications';
+
+  @override
+  String get inboxMarkAllRead => 'Mark all as read';
+
+  @override
+  String get inboxSignInMessage => 'Sign in to see alerts about new rooms and your ads.';
+
+  @override
+  String get inboxEmptyTitle => 'Nothing here yet';
+
+  @override
+  String get inboxEmptyMessage => 'Alerts for your saved searches and your ads will appear here.';
+
+  @override
+  String get inboxLoadMore => 'Show older notifications';
+
+  @override
+  String inboxSavedSearchTitle(String name) {
+    return 'New room for \"$name\"';
+  }
+
+  @override
+  String get inboxSavedSearchMessage => 'A new room fits your saved search.';
+
+  @override
+  String get inboxWantedTitle => 'Someone is looking for a room like yours';
+
+  @override
+  String get inboxWantedMessage => 'A new room request fits one of your ads.';
+
+  @override
+  String get inboxExpiryTitle => 'Your ad expires soon';
+
+  @override
+  String get inboxExpiryMessage => 'Repost it or confirm it is still available to keep it live.';
+
+  @override
+  String get inboxUnread => 'Unread';
+
+  @override
+  String inboxBellUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notifications, $count unread',
+      one: 'Notifications, 1 unread',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationSettingsTitle => 'Notifications';
+
+  @override
+  String get notificationSettingsSubtitle => 'Alerts on this phone';
+
+  @override
+  String get notificationSettingsIntro => 'Choose which alerts come to your phone. Your inbox keeps all of them.';
+
+  @override
+  String get notificationPushEnabled => 'Phone notifications';
+
+  @override
+  String get notificationQuietHours => 'None between 22:00 and 08:00 Singapore time.';
+
+  @override
+  String get notificationSavedSearches => 'New rooms for saved searches';
+
+  @override
+  String get notificationWanted => 'People looking for a room like yours';
+
+  @override
+  String get notificationExpiry => 'Ads about to expire';
 }

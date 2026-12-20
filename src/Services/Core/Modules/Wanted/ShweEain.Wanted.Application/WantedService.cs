@@ -214,25 +214,24 @@ public sealed class WantedService(
         }, cancellationToken);
 
     /// <summary>
-    /// Requests that one of the advertiser's live listings fits (FR-WNT-02): the request's criteria applied to the
-    /// listing with the search semantics. Null when the listing is not theirs or not live.
+    /// The visible ads among <paramref name="ids"/>, in the given order (FR-WNT-02): the Search service finds the
+    /// requests that fit a listing (ADR-0016), and this renders them. Unknown, hidden and expired IDs are left out.
     /// </summary>
-    public Task<IReadOnlyList<WantedView>?> MatchListingAsync(Guid ownerId, Guid listingId, CancellationToken cancellationToken) =>
-        unitOfWork.ExecuteAsync<IReadOnlyList<WantedView>?>(async ct =>
+    public Task<IReadOnlyList<WantedView>> GetBatchAsync(Guid viewerId, IReadOnlyList<Guid> ids, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<IReadOnlyList<WantedView>>(async ct =>
         {
-            if (await listings.GetOwnLiveListingAsync(ownerId, listingId, ct).ConfigureAwait(false) is not { } facts)
+            ArgumentNullException.ThrowIfNull(ids);
+            if (ids.Count > options.BatchLimit)
             {
-                return null;
+                throw new WantedDomainException("wanted.batch_too_large", $"Ask for at most {options.BatchLimit} requests at once.");
             }
 
-            var candidates = await repository.MatchCandidatesAsync(
-                options.CountryCode, ownerId, facts.Basis, facts.Currency, facts.Price, clock.GetUtcNow(), options.MatchScanLimit, ct).ConfigureAwait(false);
-            var matches = candidates
-                .Where(a => a.Criteria is { } criteria && WantedMatcher.Matches(criteria, facts, options.DefaultStationDistanceMeters))
-                .Take(options.MatchResultLimit)
-                .ToList();
-            var stations = await StationsAsync(matches, ct).ConfigureAwait(false);
-            return [.. matches.Select(a => View(a, stations, ownerId))];
+            var found = await repository.ListVisibleAsync(options.CountryCode, [.. ids.Distinct()], clock.GetUtcNow(), ct).ConfigureAwait(false);
+            var visible = await WithLiveListingsAsync(found, ct).ConfigureAwait(false);
+            var byId = visible.ToDictionary(a => a.Id);
+            var ordered = ids.Distinct().Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+            var stations = await StationsAsync(ordered, ct).ConfigureAwait(false);
+            return [.. ordered.Select(a => View(a, stations, viewerId))];
         }, cancellationToken);
 
     public Task<IReadOnlyList<MyWantedView>> ListPendingReviewAsync(CancellationToken cancellationToken) =>

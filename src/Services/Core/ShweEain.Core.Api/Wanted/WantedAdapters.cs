@@ -26,42 +26,9 @@ internal sealed class WantedContentScreen : IWantedContentScreen
     };
 }
 
-/// <summary>Live listings from Listing, with the stations near them from Location (for matching).</summary>
-internal sealed class WantedListingDirectory(ListingService listings, LocationService locations, WantedOptions options) : IWantedListingDirectory
+/// <summary>Live listings from Listing (linked listings of existing-tenant ads).</summary>
+internal sealed class WantedListingDirectory(ListingService listings) : IWantedListingDirectory
 {
-    public async Task<ListingFacts?> GetOwnLiveListingAsync(Guid ownerId, Guid listingId, CancellationToken cancellationToken)
-    {
-        if (await listings.GetOwnLiveSnapshotAsync(ownerId, listingId, cancellationToken).ConfigureAwait(false) is not { } s
-            || !Wire.TryParse<PriceBasis>(s.Price.Basis, out var basis)
-            || !Wire.TryParse<Arrangement>(s.Arrangement, out var arrangement)
-            || !Wire.TryParse<PropertyType>(s.PropertyType, out var propertyType))
-        {
-            return null;
-        }
-
-        var stations = await locations.FindStationsNearAsync(
-            s.CountryCode, s.Location.Latitude, s.Location.Longitude, options.MatchStationRadiusMeters, options.MatchStationLimit, cancellationToken).ConfigureAwait(false);
-        return new ListingFacts(
-            s.ListingId,
-            s.CountryCode,
-            s.Price.Amount,
-            s.Price.Currency,
-            basis,
-            arrangement,
-            [.. s.Rooms.Select(r => Wire.TryParse<RoomType>(r.RoomType, out var t) ? (RoomType?)t : null).OfType<RoomType>()],
-            propertyType,
-            Wire.TryParse<Cooking>(s.CookingPolicy, out var cooking) ? cooking : null,
-            Wire.TryParse<DepositTerms>(s.DepositStatus, out var deposit) ? deposit : DepositTerms.Unknown,
-            s.DepositAmount,
-            s.DepositMonths,
-            s.AvailableSpaces,
-            s.MaxOccupancy,
-            s.AvailableFrom,
-            s.MinLeaseMonths,
-            s.MaxLeaseMonths,
-            [.. stations.Select(n => new StationDistance(n.StationId, [.. n.Lines.Select(l => l.LineCode)], n.DistanceMeters))]);
-    }
-
     public Task<bool> IsOwnLiveListingAsync(Guid ownerId, Guid listingId, CancellationToken cancellationToken) =>
         listings.IsOwnLiveListingAsync(ownerId, listingId, cancellationToken);
 

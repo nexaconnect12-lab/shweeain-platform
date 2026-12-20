@@ -105,6 +105,12 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
                 ["RabbitMq:Password"] = "unused",
                 ["ListingOutbox:Enabled"] = "false",
                 ["ProfileOutbox:Enabled"] = "false",
+
+                ["WantedOutbox:Enabled"] = "false",
+
+                ["Notifications:ConsumerEnabled"] = "false",
+
+                ["Notifications:DispatcherEnabled"] = "false",
                 ["Profile:DeletionWorkerEnabled"] = "false",
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,

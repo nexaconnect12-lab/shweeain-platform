@@ -27,6 +27,20 @@ internal sealed class UserBlockWriter(SearchDbContext db, TimeProvider clock) : 
         {
             await db.Database.ExecuteSqlAsync($"DELETE FROM search.user_block WHERE user_id = {userId}", ct).ConfigureAwait(false);
             await db.Database.ExecuteSqlAsync($"DELETE FROM search.advertiser WHERE user_id = {userId}", ct).ConfigureAwait(false);
+            // Saved rooms, saved searches and alerts of the person (ADR-0016), and their Room Wanted requests (Wanted
+            // withdraws them too; the replica forgets the owner at once). Unpublished alerts for them are dropped.
+            await db.Database.ExecuteSqlAsync($"DELETE FROM alert.saved_listing WHERE user_id = {userId}", ct).ConfigureAwait(false);
+            await db.Database.ExecuteSqlAsync($"DELETE FROM alert.saved_search WHERE user_id = {userId}", ct).ConfigureAwait(false);
+            await db.Database.ExecuteSqlAsync($"DELETE FROM alert.alert_delivery WHERE user_id = {userId}", ct).ConfigureAwait(false);
+            await db.Database.ExecuteSqlAsync($"DELETE FROM alert.wanted_alert WHERE advertiser_id = {userId}", ct).ConfigureAwait(false);
+            await db.Database.ExecuteSqlAsync($"DELETE FROM alert.outbox WHERE published_at IS NULL AND payload -> 'data' ->> 'userId' = {userId.ToString()}", ct).ConfigureAwait(false);
+            await db.Database.ExecuteSqlAsync($"""
+                DELETE FROM alert.wanted_candidate c USING search.wanted_request w WHERE w.request_id = c.request_id AND w.owner_id = {userId}
+                """, ct).ConfigureAwait(false);
+            await db.Database.ExecuteSqlAsync($"""
+                UPDATE search.wanted_request SET active = FALSE, filter = NULL, price_basis = NULL, price_max = NULL, owner_id = '00000000-0000-0000-0000-000000000000'
+                WHERE owner_id = {userId}
+                """, ct).ConfigureAwait(false);
         }, cancellationToken);
 
     /// <summary>

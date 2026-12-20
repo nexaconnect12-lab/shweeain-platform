@@ -15,7 +15,9 @@ builder.AddShweEainAuthentication();
 builder.AddPostgres();
 builder.AddRedis();
 builder.AddSearchQueries();
+builder.AddSearchAlerts();
 builder.Services.AddSearchRateLimits();
+builder.Services.AddSavedRateLimits();
 
 var app = builder.Build();
 
@@ -24,5 +26,6 @@ app.UseShweEainAuthentication();
 app.UseRateLimiter();
 app.MapSearchEndpoints();
 app.MapTransitEndpoints();
+app.MapSavedEndpoints();
 
 await app.RunAsync().ConfigureAwait(false);

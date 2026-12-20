@@ -176,10 +176,22 @@ Built in Phase 15 as the Wanted module (ADR-0015). The planned `RoomWantedReques
 
 ## 6. Saved Search & Alerts context
 
+Built in Phase 16 in the Search service (schema `alert`, ADR-0016).
+
 | Aggregate | Key fields |
 |---|---|
-| `SavedSearch` | id, user_id, name, filter (versioned `SearchFilter` JSON, see the filter spec), frequency (`instant`, `daily`), active flag |
-| `AlertDelivery` | saved_search_id, listing_id, offer_version, delivered_at — unique on (saved_search_id, listing_id, offer_version) |
+| `SavedListing` | user_id, listing_id, saved_at, unavailable_since — at most `Alerts:MaxSavedListings` per person |
+| `SavedSearch` | id, user_id, name (1–60), filter (versioned `SearchFilter` JSON, see the filter spec), frequency (`instant`, `daily`), alerts_enabled — at most `Alerts:MaxSavedSearches` per person |
+| `AlertDelivery` | saved_search_id, listing_id, user_id, delivered_at — unique on (saved_search_id, listing_id): one alert per search and listing, ever (a repost does not alert again; replaces the planned offer version) |
+| `WantedAlert` | request_id, advertiser_id, listing_id, delivered_at — unique on (request_id, advertiser_id) |
+
+### 6.1 Notification context (Core module until Messaging.Api, ADR-0016)
+
+| Aggregate | Key fields |
+|---|---|
+| `InboxNotification` | id, user_id, kind (`saved_search_match`, `wanted_match`, `expiry_reminder`), source_event_id (unique), structured data, read_at, push status, due time, claim, push ID |
+| `NotificationPreference` | user_id, push on/off, a switch per kind — no row means all on; governs push only |
+| `PushDevice` | token (unique), user_id, platform, language, last seen — at most 10 per person |
 
 ## 7. Moderation & Trust context
 

@@ -11,6 +11,8 @@ import '../../../core/widgets/listing_card.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/search_models.dart';
+import '../../notifications/ui/inbox_page.dart';
+import '../../saved/ui/saved_page.dart';
 import '../state/search_state.dart';
 import 'search_labels.dart';
 
@@ -48,6 +50,12 @@ class SearchPage extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.searchTitle),
         actions: [
+          IconButton(
+            onPressed: () => showSaveSearchDialog(context, ref, ref.read(searchFilterProvider)),
+            tooltip: l10n.savedSearchDialogTitle,
+            icon: const Icon(Icons.bookmark_add_outlined),
+          ),
+          const InboxBell(),
           IconButton(
             onPressed: () => context.push(AppRoutes.wanted),
             tooltip: l10n.wantedBrowseTitle,

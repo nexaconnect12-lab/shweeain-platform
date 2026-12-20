@@ -1,17 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../notifications/state/notification_state.dart';
 
 /// The five-tab frame of the app. Each tab keeps its own navigation stack.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Registers this install for pushes while signed in (a no-op until push is set up, K-122).
+    ref.watch(deviceRegistrationProvider);
 
     return Scaffold(
       body: navigationShell,

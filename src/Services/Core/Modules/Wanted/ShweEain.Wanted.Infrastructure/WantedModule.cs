@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using ShweEain.BuildingBlocks.Infrastructure;
+using ShweEain.BuildingBlocks.Infrastructure.Messaging;
 using ShweEain.Wanted.Application;
 using ShweEain.Wanted.Infrastructure.Persistence;
 
@@ -27,8 +28,6 @@ public static class WantedModule
             .Validate(o => o.DistanceOptionsMeters.All(d => d is >= 100 and <= 2000) && o.DistanceOptionsMeters.Contains(o.DefaultStationDistanceMeters),
                 "Wanted:DistanceOptionsMeters must be 100–2000 m and include DefaultStationDistanceMeters.")
             .Validate(o => TimeZoneExists(o.TimeZone), "Wanted:TimeZone is not a known time zone.")
-            .Validate(o => o.MatchStationRadiusMeters >= o.DistanceOptionsMeters.Max(),
-                "Wanted:MatchStationRadiusMeters must cover the largest of DistanceOptionsMeters, or requests with that distance never match.")
             .Validate(o => o.ReviewTerms.All(t => t.Length <= 60) && o.ReviewTerms.Length <= 500, "Wanted:ReviewTerms: at most 500 terms of 60 characters.")
             .ValidateOnStart();
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<WantedOptions>>().Value);
@@ -50,6 +49,16 @@ public static class WantedModule
         }
 
         return builder;
+    }
+
+    /// <summary>The outbox of Wanted events (<c>wanted.outbox</c> → <c>wanted.events</c>, ADR-0016).</summary>
+    public static readonly OutboxDefinition Outbox = new("WantedOutbox", "wanted.outbox", EventExchanges.Wanted);
+
+    /// <summary>Runs the outbox relay unless <c>WantedOutbox:Enabled</c> is false. Requires <c>AddRabbitMq()</c>.</summary>
+    public static IHostApplicationBuilder AddWantedOutboxRelay(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        return builder.AddOutboxRelay<WantedDbContext>(Outbox);
     }
 
     /// <summary>Applies pending migrations of schema <c>wanted</c>. Run as the migrator role (see Core tools).</summary>

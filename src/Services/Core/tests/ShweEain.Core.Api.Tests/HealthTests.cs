@@ -53,6 +53,9 @@ public sealed class HealthTests : IClassFixture<HealthTests.UnreachableDependenc
             builder.UseSetting("RabbitMq:Password", "test-only");
             builder.UseSetting("ListingOutbox:Enabled", "false");
             builder.UseSetting("ProfileOutbox:Enabled", "false");
+            builder.UseSetting("WantedOutbox:Enabled", "false");
+            builder.UseSetting("Notifications:ConsumerEnabled", "false");
+            builder.UseSetting("Notifications:DispatcherEnabled", "false");
             builder.UseSetting("Profile:DeletionWorkerEnabled", "false");
             builder.UseSetting("KeycloakAdmin:Enabled", "false");
             builder.UseSetting("Auth:Authority", "https://keycloak.test/realms/shweeain");

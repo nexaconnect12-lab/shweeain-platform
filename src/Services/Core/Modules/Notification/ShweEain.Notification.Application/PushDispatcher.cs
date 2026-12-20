@@ -1,0 +1,187 @@
+using ShweEain.Notification.Domain;
+
+namespace ShweEain.Notification.Application;
+
+/// <summary>What one dispatch pass did.</summary>
+public sealed record DispatchResult(int Claimed, int Sent, int Postponed);
+
+/// <summary>
+/// Sends due pushes (ADR-0016) in three steps, so a database retry can never send a push twice and no row lock is held
+/// while the push service is called:
+/// 1. one short transaction claims the due rows and settles what needs no push (sender off, kind muted, no device,
+///    quiet hours postpone, daily cap);
+/// 2. the pushes are sent with no transaction open;
+/// 3. a second short transaction settles them (sent or failed) and removes devices the push service rejected.
+/// A claim left unsettled longer than <see cref="NotificationOptions.PushClaimLeaseSeconds"/> is settled as failed, not
+/// sent again (at most once; the inbox always has the item). Daily saved searches go out as one digest push.
+/// </summary>
+public sealed class PushDispatcher(
+    INotificationRepository repository,
+    INotificationUnitOfWork unitOfWork,
+    IPushSender sender,
+    NotificationOptions options,
+    TimeProvider clock)
+{
+    private sealed record Outgoing(Guid PushId, IReadOnlyList<Guid> NotificationIds, IReadOnlyList<(string Token, DevicePlatform Platform, string Title, string Body)> Messages, IReadOnlyDictionary<string, string> Data);
+
+    public async Task<DispatchResult> DispatchOnceAsync(CancellationToken cancellationToken)
+    {
+        var (claimed, postponed, outgoing) = await unitOfWork.ExecuteAsync(PlanAsync, cancellationToken).ConfigureAwait(false);
+        if (outgoing.Count == 0)
+        {
+            return new DispatchResult(claimed, 0, postponed);
+        }
+
+        var delivered = new HashSet<Guid>();
+        var invalidTokens = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var push in outgoing)
+        {
+            foreach (var (token, platform, title, body) in push.Messages)
+            {
+                if (invalidTokens.Contains(token))
+                {
+                    continue;
+                }
+
+                var result = await sender.SendAsync(new PushMessage(token, platform, title, body, push.Data), cancellationToken).ConfigureAwait(false);
+                if (result == PushResult.InvalidToken)
+                {
+                    invalidTokens.Add(token);
+                }
+                else if (result == PushResult.Sent)
+                {
+                    delivered.Add(push.PushId);
+                }
+            }
+        }
+
+        // Settling must not be skipped because the pass is being cancelled: the pushes have gone out.
+        await unitOfWork.ExecuteAsync(async ct =>
+        {
+            var now = clock.GetUtcNow();
+            var rows = (await repository.ClaimedAsync([.. outgoing.SelectMany(p => p.NotificationIds)], ct).ConfigureAwait(false)).ToDictionary(n => n.Id);
+            foreach (var push in outgoing)
+            {
+                var ok = delivered.Contains(push.PushId);
+                foreach (var id in push.NotificationIds)
+                {
+                    if (rows.TryGetValue(id, out var row))
+                    {
+                        row.SettlePush(ok ? PushStatus.Sent : PushStatus.Failed, now, ok ? push.PushId : null);
+                    }
+                }
+            }
+
+            if (invalidTokens.Count > 0)
+            {
+                await repository.RemoveDevicesByTokenAsync(invalidTokens, ct).ConfigureAwait(false);
+            }
+
+            return true;
+        }, CancellationToken.None).ConfigureAwait(false);
+
+        return new DispatchResult(claimed, delivered.Count, postponed);
+    }
+
+    private async Task<(int Claimed, int Postponed, List<Outgoing> Outgoing)> PlanAsync(CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        await repository.FailStaleClaimsAsync(now.AddSeconds(-options.PushClaimLeaseSeconds), ct).ConfigureAwait(false);
+        var due = await repository.ClaimDuePushesAsync(now, options.DispatchBatchSize, ct).ConfigureAwait(false);
+        var outgoing = new List<Outgoing>();
+        if (due.Count == 0)
+        {
+            return (0, 0, outgoing);
+        }
+
+        if (!sender.Enabled)
+        {
+            foreach (var notification in due)
+            {
+                notification.SettlePush(PushStatus.Off, now);
+            }
+
+            return (due.Count, 0, outgoing);
+        }
+
+        var schedule = options.Schedule();
+        var postponed = 0;
+        foreach (var group in due.GroupBy(n => n.UserId))
+        {
+            var preference = await repository.FindPreferenceAsync(group.Key, ct).ConfigureAwait(false) ?? NotificationPreference.Default(group.Key);
+            var allowed = new List<InboxNotification>();
+            foreach (var notification in group)
+            {
+                if (preference.AllowsPush(notification.Kind))
+                {
+                    allowed.Add(notification);
+                }
+                else
+                {
+                    notification.SettlePush(PushStatus.Muted, now);
+                }
+            }
+
+            if (allowed.Count == 0)
+            {
+                continue;
+            }
+
+            var devices = await repository.DevicesAsync(group.Key, ct).ConfigureAwait(false);
+            if (devices.Count == 0)
+            {
+                allowed.ForEach(n => n.SettlePush(PushStatus.NoDevice, now));
+                continue;
+            }
+
+            if (schedule.IsQuiet(now))
+            {
+                var until = schedule.QuietEnds(now);
+                allowed.ForEach(n => n.PostponePush(until));
+                postponed += allowed.Count;
+                continue;
+            }
+
+            var left = options.MaxPushesPerDay - await repository.PushesSentSinceAsync(group.Key, schedule.StartOfDay(now), ct).ConfigureAwait(false);
+            foreach (var notification in allowed.Where(n => n.PushStatus == PushStatus.Pending))
+            {
+                if (left-- <= 0)
+                {
+                    notification.SettlePush(PushStatus.Capped, now);
+                    continue;
+                }
+
+                outgoing.Add(new Outgoing(
+                    Guid.CreateVersion7(now),
+                    [notification.Id],
+                    [.. devices.Select(d => Message(d, PushTemplates.For(notification, d.Language)))],
+                    PushTemplates.Data(notification)));
+            }
+
+            var digest = allowed.Where(n => n.PushStatus == PushStatus.Digest).ToList();
+            if (digest.Count > 0)
+            {
+                if (left <= 0)
+                {
+                    digest.ForEach(n => n.SettlePush(PushStatus.Capped, now));
+                    continue;
+                }
+
+                outgoing.Add(new Outgoing(
+                    Guid.CreateVersion7(now),
+                    [.. digest.Select(n => n.Id)],
+                    [.. devices.Select(d => Message(d, PushTemplates.Digest(digest.Count, d.Language)))],
+                    new Dictionary<string, string>(StringComparer.Ordinal) { ["kind"] = "saved_search_digest" }));
+            }
+        }
+
+        return (due.Count, postponed, outgoing);
+    }
+
+    private static (string, DevicePlatform, string, string) Message(PushDevice device, (string Title, string Body) text) =>
+        (device.Token, device.Platform, text.Title, text.Body);
+
+    /// <summary>Deletes inbox items older than <see cref="NotificationOptions.RetentionDays"/>.</summary>
+    public Task<int> CleanUpAsync(CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(ct => repository.DeleteOlderThanAsync(clock.GetUtcNow().AddDays(-options.RetentionDays), ct), cancellationToken);
+}

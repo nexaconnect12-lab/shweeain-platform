@@ -1158,5 +1158,86 @@
   "wantedStationsInvalid": "Check the stations, lines and distance you chose.",
   "wantedLifestyleInvalid": "One of the lifestyle choices is no longer offered. Choose again.",
   "wantedGroupSizeInvalid": "A group is 2 to 8 people.",
-  "wantedCheckFields": "Some details could not be saved. Check the form and try again."
+  "wantedCheckFields": "Some details could not be saved. Check the form and try again.",
+  "savedSignInMessage": "Sign in to save rooms and searches. They are kept with your account on all your phones.",
+  "savedRoomsTab": "Rooms",
+  "savedSearchesTab": "Searches",
+  "savedRoomsEmptyTitle": "No saved rooms yet",
+  "savedRoomsEmptyMessage": "Tap the heart on a room to keep it here.",
+  "savedRoomUnavailableTitle": "No longer available",
+  "savedRoomUnavailableMessage": "This room was rented out, expired or removed.",
+  "savedRemove": "Remove",
+  "savedSearchesEmptyTitle": "No saved searches yet",
+  "savedSearchesEmptyMessage": "Save a search from the results to be told about new rooms that fit.",
+  "alertFrequencyInstant": "Right away",
+  "alertFrequencyDaily": "Once a day",
+  "savedSearchAlertsOn": "Alerts: {frequency}",
+  "@savedSearchAlertsOn": {
+    "placeholders": {
+      "frequency": {
+        "type": "String"
+      }
+    }
+  },
+  "savedSearchAlertsOff": "Alerts off",
+  "savedSearchOptions": "Search options",
+  "savedSearchDeleteTitle": "Remove this search?",
+  "savedSearchDeleteMessage": "\"{name}\" and its alerts will be removed.",
+  "@savedSearchDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savedSearchTurnAlertsOff": "Turn alerts off",
+  "savedSearchTurnAlertsOn": "Turn alerts on",
+  "savedRemoveRoom": "Remove from saved",
+  "savedSaveRoom": "Save room",
+  "savedSearchSignInMessage": "Sign in to save searches and get alerts.",
+  "savedSearchSaved": "Search saved. We will tell you about new rooms that fit.",
+  "savedSearchDialogTitle": "Save search",
+  "savedSearchNameLabel": "Name",
+  "savedSearchNameHint": "For example: Near work",
+  "savedSearchAlertLabel": "Tell me about new rooms",
+  "savedSearchAlertHint": "Alerts are free. No pushes between 22:00 and 08:00; they wait until morning.",
+  "savedSearchSave": "Save",
+  "savedRoomsLimit": "You have saved the most rooms allowed. Remove some first.",
+  "savedSearchesLimit": "You have saved the most searches allowed. Remove one first.",
+  "inboxTitle": "Notifications",
+  "inboxMarkAllRead": "Mark all as read",
+  "inboxSignInMessage": "Sign in to see alerts about new rooms and your ads.",
+  "inboxEmptyTitle": "Nothing here yet",
+  "inboxEmptyMessage": "Alerts for your saved searches and your ads will appear here.",
+  "inboxLoadMore": "Show older notifications",
+  "inboxSavedSearchTitle": "New room for \"{name}\"",
+  "@inboxSavedSearchTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxSavedSearchMessage": "A new room fits your saved search.",
+  "inboxWantedTitle": "Someone is looking for a room like yours",
+  "inboxWantedMessage": "A new room request fits one of your ads.",
+  "inboxExpiryTitle": "Your ad expires soon",
+  "inboxExpiryMessage": "Repost it or confirm it is still available to keep it live.",
+  "inboxUnread": "Unread",
+  "inboxBellUnread": "{count, plural, =1{Notifications, 1 unread} other{Notifications, {count} unread}}",
+  "@inboxBellUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationSettingsTitle": "Notifications",
+  "notificationSettingsSubtitle": "Alerts on this phone",
+  "notificationSettingsIntro": "Choose which alerts come to your phone. Your inbox keeps all of them.",
+  "notificationPushEnabled": "Phone notifications",
+  "notificationQuietHours": "None between 22:00 and 08:00 Singapore time.",
+  "notificationSavedSearches": "New rooms for saved searches",
+  "notificationWanted": "People looking for a room like yours",
+  "notificationExpiry": "Ads about to expire"
 }

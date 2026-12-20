@@ -39,8 +39,9 @@ Rules:
 
 | Exchange (topic) | Routing key pattern | Consumers (queue) |
 |---|---|---|
-| `listing.events` | `listing.<event>` | `search.indexer`, `search.indexer.visibility`, `moderation.intake`, `notification.lifecycle` |
-| `search.events` | `search.<event>` | `alert.matcher` |
+| `listing.events` | `listing.<event>` | `search.indexer`, `search.indexer.visibility`, `moderation.intake`, `notification.dispatch` (`listing.expiry_reminder_due`, Phase 16) |
+| `search.events` | `search.<event>` | none yet (the Phase 16 matcher reads `alert.listing_candidate` instead, §6) |
+| `wanted.events` | `wanted.<event>` | `search.indexer` (Phase 16: `wanted.request_published` / `withdrawn` keep `search.wanted_request`) |
 | `location.events` | `location.<event>` | `search.indexer.location` (replica of areas, lines, stations and postal points; station and postal changes recompute listing distances and areas) |
 | `moderation.events` | `moderation.<event>` | `search.indexer.visibility`, `listing.moderation` |
 | `profile.events` | `profile.<event>` | `search.indexer.profile` (block lists and account deletions, Phase 11), `messaging` (later) |
@@ -112,9 +113,10 @@ Location events (Phase 08) use `aggregateId` = `area:{id}`, `line:{CC}:{code}`, 
 | `location.transit_line_changed` v1 | Location | lineId, code, transportType, colour, name, sortOrder | normal |
 | `location.transit_station_changed` v1 | Location | stationId, key, name, point, openedOn, closedOn, lines [{lineCode, stationCode, sequence}] | normal |
 | `location.postal_address_changed` v1 | Location | postalCode, point, areaId — **never** street, block or building | normal |
-| `alert.matched` v1 | Alerts | savedSearchId, userId, listingId, frequency | normal |
+| `alert.matched` v1 (built Phase 16) | Search.Indexer (Saved Search & Alerts, `alert.outbox`) | kind (`saved_search` or `wanted_request`), userId (the person to notify), listingId, frequency (`instant`/`daily`); for `saved_search` also savedSearchId, savedSearchName, titleEn, titleMy; for `wanted_request` also requestId. Aggregate = the saved search or the request. Core's Notification consumer records one inbox item per event ID | normal |
 | `messaging.message_received` v1 | Messaging | conversationId, recipientId (no message body) | normal |
-| `wanted.request_published` v1 | Wanted | requestId, filter | normal |
+| `wanted.request_published` v1 (built Phase 16) | Wanted (`wanted.outbox`) | requestId, ownerId, countryCode, publishedAt, expiresAt, filter (SearchFilter v1; null for an existing tenant's ad, which never matches). Written whenever an active request is posted, edited, resumed, reposted or approved; aggregateVersion = the ad's version | normal |
+| `wanted.request_withdrawn` v1 (built Phase 16) | Wanted | requestId — the request stopped being active (paused, found, expired, archived, rejected, deleted, account deleted) | normal |
 
 ## 5. Consumer obligations
 
@@ -133,6 +135,8 @@ Location events (Phase 08) use `aggregateId` = `area:{id}`, `line:{CC}:{code}`, 
 ## 6. Saved-search alert matching
 
 The alert matcher consumes `search.listing_indexed` (trigger `published` or `reposted`), **not** the listing events directly. It then runs each candidate saved search through the **same SQL predicate builder** as the Search API, restricted to `room_listing_index WHERE listing_id = :id`. This gives one implementation of the filter rules (`SEARCH_FILTER_SPECIFICATION.md`), tested once, and guarantees the listing is already searchable when the alert is sent. Candidate saved searches are pre-selected cheaply (country, price basis, station overlap) before the predicate check. Target: alert within 60 s of publish (NFR-PERF-05).
+
+**As built (Phase 16, ADR-0016):** the matcher does not consume `search.listing_indexed`. When the indexer adds a listing to the read model, it inserts `alert.listing_candidate` in the same transaction; a new request inserts `alert.wanted_candidate`. `AlertMatcher` in Search.Indexer polls every `Alerts:PollIntervalMilliseconds` (2000), takes `CandidateBatchSize` (100) candidates and runs the saved searches with alerts on (pre-filtered by country, price basis and maximum price) in chunks of `MatchChunkSize` (50) through the search SQL with `listing_id = ANY(:batch)` and the search owner as viewer, so blocks apply. Deduplication is one alert per saved search and listing (`alert.alert_delivery`) and per request and advertiser (`alert.wanted_alert`); each new delivery writes `alert.matched` to `alert.outbox` in the same transaction. The 60 s target is not measured yet: the integration tests show the path works end to end, not its latency at scale (K-121).
 
 ## 7. Reconciliation
 

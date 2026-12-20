@@ -2113,4 +2113,177 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get wantedCheckFields => 'အချက်အချို့ကို သိမ်း၍ မရပါ။ ဖောင်ကို စစ်ပြီး ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get savedSignInMessage =>
+      'အခန်းများနှင့် ရှာဖွေမှုများကို သိမ်းရန် ဝင်ရောက်ပါ။ သင့်ဖုန်းအားလုံးတွင် သင့်အကောင့်နှင့်အတူ သိမ်းထားပါမည်။';
+
+  @override
+  String get savedRoomsTab => 'အခန်းများ';
+
+  @override
+  String get savedSearchesTab => 'ရှာဖွေမှုများ';
+
+  @override
+  String get savedRoomsEmptyTitle => 'သိမ်းထားသော အခန်း မရှိသေးပါ';
+
+  @override
+  String get savedRoomsEmptyMessage => 'အခန်းတစ်ခုရှိ နှလုံးပုံကို နှိပ်၍ ဤနေရာတွင် သိမ်းထားပါ။';
+
+  @override
+  String get savedRoomUnavailableTitle => 'မရရှိနိုင်တော့ပါ';
+
+  @override
+  String get savedRoomUnavailableMessage => 'ဤအခန်းကို ငှားပြီး၊ သက်တမ်းကုန် သို့မဟုတ် ဖယ်ရှားပြီးပါပြီ။';
+
+  @override
+  String get savedRemove => 'ဖယ်ရှားရန်';
+
+  @override
+  String get savedSearchesEmptyTitle => 'သိမ်းထားသော ရှာဖွေမှု မရှိသေးပါ';
+
+  @override
+  String get savedSearchesEmptyMessage =>
+      'ကိုက်ညီသော အခန်းအသစ်များအကြောင်း အသိပေးချက်ရရန် ရလဒ်များမှ ရှာဖွေမှုကို သိမ်းပါ။';
+
+  @override
+  String get alertFrequencyInstant => 'ချက်ချင်း';
+
+  @override
+  String get alertFrequencyDaily => 'တစ်နေ့တစ်ကြိမ်';
+
+  @override
+  String savedSearchAlertsOn(String frequency) {
+    return 'အသိပေးချက်: $frequency';
+  }
+
+  @override
+  String get savedSearchAlertsOff => 'အသိပေးချက် ပိတ်ထားသည်';
+
+  @override
+  String get savedSearchOptions => 'ရှာဖွေမှု ရွေးချယ်စရာများ';
+
+  @override
+  String get savedSearchDeleteTitle => 'ဤရှာဖွေမှုကို ဖယ်ရှားမလား။';
+
+  @override
+  String savedSearchDeleteMessage(String name) {
+    return '\"$name\" နှင့် ၎င်း၏ အသိပေးချက်များကို ဖယ်ရှားပါမည်။';
+  }
+
+  @override
+  String get savedSearchTurnAlertsOff => 'အသိပေးချက် ပိတ်ရန်';
+
+  @override
+  String get savedSearchTurnAlertsOn => 'အသိပေးချက် ဖွင့်ရန်';
+
+  @override
+  String get savedRemoveRoom => 'သိမ်းထားမှုမှ ဖယ်ရန်';
+
+  @override
+  String get savedSaveRoom => 'အခန်းကို သိမ်းရန်';
+
+  @override
+  String get savedSearchSignInMessage => 'ရှာဖွေမှုများ သိမ်းရန်နှင့် အသိပေးချက်များ ရရန် ဝင်ရောက်ပါ။';
+
+  @override
+  String get savedSearchSaved => 'ရှာဖွေမှုကို သိမ်းပြီးပါပြီ။ ကိုက်ညီသော အခန်းအသစ်များအကြောင်း အသိပေးပါမည်။';
+
+  @override
+  String get savedSearchDialogTitle => 'ရှာဖွေမှုကို သိမ်းရန်';
+
+  @override
+  String get savedSearchNameLabel => 'အမည်';
+
+  @override
+  String get savedSearchNameHint => 'ဥပမာ - အလုပ်နား';
+
+  @override
+  String get savedSearchAlertLabel => 'အခန်းအသစ်များအကြောင်း အသိပေးပါ';
+
+  @override
+  String get savedSearchAlertHint =>
+      'အသိပေးချက်များ အခမဲ့ ဖြစ်သည်။ 22:00 မှ 08:00 အတွင်း မပို့ဘဲ နံနက်အထိ စောင့်ပါမည်။';
+
+  @override
+  String get savedSearchSave => 'သိမ်းရန်';
+
+  @override
+  String get savedRoomsLimit => 'သိမ်းနိုင်သော အခန်းအရေအတွက် အများဆုံး ပြည့်သွားပါပြီ။ အချို့ကို အရင် ဖယ်ရှားပါ။';
+
+  @override
+  String get savedSearchesLimit => 'သိမ်းနိုင်သော ရှာဖွေမှု အများဆုံး ပြည့်သွားပါပြီ။ တစ်ခုကို အရင် ဖယ်ရှားပါ။';
+
+  @override
+  String get inboxTitle => 'အသိပေးချက်များ';
+
+  @override
+  String get inboxMarkAllRead => 'အားလုံး ဖတ်ပြီးအဖြစ် မှတ်ရန်';
+
+  @override
+  String get inboxSignInMessage => 'အခန်းအသစ်များနှင့် သင့်ကြော်ငြာများအကြောင်း အသိပေးချက်များ ကြည့်ရန် ဝင်ရောက်ပါ။';
+
+  @override
+  String get inboxEmptyTitle => 'ဘာမှ မရှိသေးပါ';
+
+  @override
+  String get inboxEmptyMessage =>
+      'သိမ်းထားသော ရှာဖွေမှုများနှင့် သင့်ကြော်ငြာများအတွက် အသိပေးချက်များ ဤနေရာတွင် ပေါ်လာပါမည်။';
+
+  @override
+  String get inboxLoadMore => 'ယခင် အသိပေးချက်များ ပြရန်';
+
+  @override
+  String inboxSavedSearchTitle(String name) {
+    return '\"$name\" အတွက် အခန်းအသစ်';
+  }
+
+  @override
+  String get inboxSavedSearchMessage => 'သိမ်းထားသော ရှာဖွေမှုနှင့် ကိုက်ညီသော အခန်းအသစ် ရှိပါသည်။';
+
+  @override
+  String get inboxWantedTitle => 'သင့်အခန်းကဲ့သို့ အခန်း ရှာနေသူ ရှိပါသည်';
+
+  @override
+  String get inboxWantedMessage => 'သင့်ကြော်ငြာတစ်ခုနှင့် ကိုက်ညီသော အခန်းရှာဖွေမှု အသစ် ရှိပါသည်။';
+
+  @override
+  String get inboxExpiryTitle => 'သင့်ကြော်ငြာ မကြာမီ သက်တမ်းကုန်ပါမည်';
+
+  @override
+  String get inboxExpiryMessage => 'ဆက်လက်ပြသရန် ပြန်တင်ပါ သို့မဟုတ် ရရှိနိုင်ကြောင်း အတည်ပြုပါ။';
+
+  @override
+  String get inboxUnread => 'မဖတ်ရသေး';
+
+  @override
+  String inboxBellUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'အသိပေးချက်များ၊ မဖတ်ရသေး $count ခု');
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationSettingsTitle => 'အသိပေးချက်များ';
+
+  @override
+  String get notificationSettingsSubtitle => 'ဤဖုန်းရှိ အသိပေးချက်များ';
+
+  @override
+  String get notificationSettingsIntro =>
+      'သင့်ဖုန်းသို့ လာမည့် အသိပေးချက်များကို ရွေးပါ။ အသိပေးချက်စာရင်းတွင် အားလုံးကို သိမ်းထားပါသည်။';
+
+  @override
+  String get notificationPushEnabled => 'ဖုန်း အသိပေးချက်များ';
+
+  @override
+  String get notificationQuietHours => 'စင်ကာပူစံတော်ချိန် 22:00 မှ 08:00 အတွင်း မပို့ပါ။';
+
+  @override
+  String get notificationSavedSearches => 'သိမ်းထားသော ရှာဖွေမှုများအတွက် အခန်းအသစ်များ';
+
+  @override
+  String get notificationWanted => 'သင့်အခန်းကဲ့သို့ ရှာနေသူများ';
+
+  @override
+  String get notificationExpiry => 'သက်တမ်းကုန်တော့မည့် ကြော်ငြာများ';
 }

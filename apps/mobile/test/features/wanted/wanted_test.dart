@@ -262,7 +262,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 person is looking for a room like yours.'), findsOneWidget);
       expect(find.text('Nurse near Test Central'), findsOneWidget);
-      expect(api.requests.last.url.queryParameters['listingId'], _listing);
+      // Search finds the requests; Core returns them (Phase 16).
+      expect(api.requests.any((r) => r.url.path == '/search/v1/listings/$_listing/wanted-matches'), isTrue);
+      expect(api.requests.last.url.path, '/wanted/v1/requests/batch');
     });
   });
 }

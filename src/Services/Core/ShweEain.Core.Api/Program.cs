@@ -16,6 +16,9 @@ using ShweEain.Profile.Infrastructure;
 using ShweEain.Reference.Infrastructure;
 using ShweEain.Wanted.Application;
 using ShweEain.Wanted.Infrastructure;
+using ShweEain.Core.Api.Notifications;
+using ShweEain.Notification.Application;
+using ShweEain.Notification.Infrastructure;
 
 // Core.Api hosts the transactional bounded-context modules (BOUNDED_CONTEXTS.md §2).
 var builder = WebApplication.CreateBuilder(args);
@@ -30,18 +33,22 @@ builder.AddListingModule();
 builder.AddProfileModule();
 builder.AddMediaModule();
 builder.AddWantedModule();
+builder.AddNotificationModule();
 builder.AddProfileRateLimits();
 builder.AddListingRateLimits();
 builder.AddWantedRateLimits();
+builder.AddNotificationRateLimits();
 builder.AddListingOutboxRelay();
 builder.AddLocationOutboxRelay();
 builder.AddProfileOutboxRelay();
+builder.AddWantedOutboxRelay();
 
 // Profile reaches the Listing module through its application API, in-process (ADR-0011).
 builder.Services.AddScoped<IListingAdvertiserLookup, ListingAdvertiserLookup>();
 builder.Services.AddScoped<IAccountClosureParticipant, ListingAccountClosure>();
 builder.Services.AddScoped<IAccountClosureParticipant, MediaAccountClosure>();
 builder.Services.AddScoped<IAccountClosureParticipant, WantedAccountClosure>();
+builder.Services.AddScoped<IAccountClosureParticipant, NotificationAccountClosure>();
 
 // Listing reads advertiser standing and public advertiser details from Profile the same way (Phase 12).
 builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.IAdvertiserDirectory, ProfileAdvertiserDirectory>());
@@ -57,6 +64,9 @@ builder.Services.AddScoped<IWantedLocationDirectory, WantedLocationDirectory>();
 builder.Services.AddScoped<IWantedLifestyleCatalog, WantedLifestyleCatalog>();
 builder.Services.AddScoped<IWantedMemberDirectory, WantedMemberDirectory>();
 
+// Notification (Phase 16, ADR-0016) checks account state through its port.
+builder.Services.AddScoped<INotificationMemberDirectory, NotificationMemberDirectory>();
+
 var app = builder.Build();
 
 app.UseServiceDefaults();
@@ -69,6 +79,7 @@ app.MapMyListingEndpoints();
 app.MapModerationEndpoints();
 app.MapMediaEndpoints();
 app.MapWantedEndpoints();
+app.MapNotificationEndpoints();
 app.MapProfileEndpoints();
 app.MapAdvertiserEndpoints();
 

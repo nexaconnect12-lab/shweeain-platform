@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ShweEain.BuildingBlocks.Infrastructure.Persistence;
+using ShweEain.Wanted.Application;
 using ShweEain.Wanted.Domain;
 
 namespace ShweEain.Wanted.Infrastructure.Persistence;
@@ -15,10 +16,45 @@ public sealed class WantedDbContext(DbContextOptions<WantedDbContext> options) :
 
     public DbSet<WantedAd> Ads => Set<WantedAd>();
 
+    /// <summary>Integration events (<c>wanted.outbox</c> → <c>wanted.events</c>, ADR-0016).</summary>
+    public DbSet<WantedOutboxMessage> Outbox => Set<WantedOutboxMessage>();
+
+    /// <summary>
+    /// Writes the current state of every added, changed or deleted ad to the outbox in the same transaction (ADR-0016),
+    /// so the Search service's copy follows every path that changes an ad, the maintenance worker's included.
+    /// </summary>
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        foreach (var entry in ChangeTracker.Entries<WantedAd>().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList())
+        {
+            Outbox.Add(WantedEvents.For(entry.Entity, entry.State == EntityState.Deleted));
+        }
+
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
+        throw new NotSupportedException("Use SaveChangesAsync, which writes the outbox.");
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
         modelBuilder.HasDefaultSchema(Schema);
+        var o = modelBuilder.Entity<WantedOutboxMessage>();
+        o.ToTable("outbox", t => t.HasCheckConstraint("ck_outbox_priority", "priority IN ('normal', 'visibility')"));
+        o.HasKey(x => x.Id).HasName("pk_outbox");
+        o.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        o.Property(x => x.EventType).HasColumnName("event_type").HasMaxLength(80);
+        o.Property(x => x.EventVersion).HasColumnName("event_version");
+        o.Property(x => x.AggregateId).HasColumnName("aggregate_id");
+        o.Property(x => x.AggregateVersion).HasColumnName("aggregate_version");
+        o.Property(x => x.Priority).HasColumnName("priority").HasMaxLength(20);
+        o.Property(x => x.Payload).HasColumnName("payload").HasColumnType("jsonb");
+        o.Property(x => x.OccurredAt).HasColumnName("occurred_at");
+        o.Property<DateTimeOffset?>("PublishedAt").HasColumnName("published_at");
+        o.Property<int>("Attempts").HasColumnName("attempts").HasDefaultValue(0);
+        o.HasIndex(x => x.OccurredAt).HasDatabaseName("ix_outbox_unpublished").HasFilter("published_at IS NULL");
+
         var e = modelBuilder.Entity<WantedAd>();
         e.ToTable("wanted_ad", t =>
         {

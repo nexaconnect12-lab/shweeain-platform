@@ -1,5 +1,26 @@
 # Changelog
 
+## [Unreleased] — 2026-12-20 · Phase 16 Saved Rooms and Search Alerts (awaiting owner approval)
+### Added
+- Saved rooms synced to the account (FR-TEN-01): `/search/v1/saved-listings`, at most 500, rooms that are no longer live stay listed as unavailable for 90 days (ADR-0016, API_DESIGN §13).
+- Saved searches (FR-SRCH-17): `/search/v1/saved-searches`, named, at most 10, instant or daily alerts with an on/off switch, the filter checked by the search validator.
+- Alert matching in Search.Indexer (`AlertMatcher`): new listings are matched against saved searches through the search SQL, with blocks applied and own listings left out; one alert per saved search and listing; `alert.matched` v1 through `alert.outbox`. Schema `alert` (migration `SavedSearchAlerts`).
+- Room Wanted matching moved to Search: `wanted.request_published` / `wanted.request_withdrawn` v1 through `wanted.outbox` (migration `WantedOutbox`), `search.wanted_request`, `GET /search/v1/listings/{id}/wanted-matches` over every active request (closes the scan limit of K-114), and alerts to advertisers when a new request fits one of their live listings.
+- Notification module in Core (`ShweEain.Notification.*`, schema `notification`, migration `NotificationInbox`; FR-NTF-01): an inbox, preferences, device registration, a RabbitMQ consumer for `alert.matched` and `listing.expiry_reminder_due` with retry and dead-letter queue, and a push dispatcher with quiet hours (22:00–08:00 Singapore), a daily cap (10) and a daily digest (19:00). API `/notifications/v1` (API_DESIGN §14), routed by the gateway.
+- Push: Firebase Cloud Messaging HTTP v1 adapter with service-account signing, behind `Push:Enabled` (off). No Firebase project exists yet (K-122).
+- Permission `alerts.use` for every signed-in member.
+- App: a heart on the listing detail, the Saved tab (rooms and searches), "Save search" on the results, an inbox behind a bell with an unread count, notification settings in Account. Push registration point without the Firebase SDK. 54 new strings in English and Myanmar.
+- Tests: `SavedApiTests`, `NotificationTests`, new `WantedApiTests`, `ShweEain.Notification.Tests`, `WantedEventTests`, `WantedEventsTests`, the Notification architecture rule, app `saved_test.dart`.
+### Changed
+- `GET /wanted/v1/requests/matching` is replaced by `GET /wanted/v1/requests/batch?ids=` (at most 50 IDs); the app asks Search for the IDs first. The Phase 15 in-memory matcher is unused (K-124).
+- Settings: `Alerts` (Search.Api and Search.Indexer), `Notifications`, `Push`, `WantedOutbox`; `Wanted:BatchLimit`.
+### Security and fixes (Phase 16 review)
+- Push dispatch claims, sends and settles in separate steps (no duplicate sends on a retry; migration `NotificationPushClaims`); the daily cap counts pushes, a digest once.
+- Alerts honour blocks both ways; nothing is recorded for an account already deleted; a deleted saved search drops its unsent alerts.
+- Pushes never show the saved search's own name; tokens must match the FCM format; only FCM's "unregistered" answer removes a device.
+- Wanted-matches checks at most 2000 requests with its own rate limit; edited or reposted requests alert advertisers who now fit; request alerts reach one listing per advertiser.
+- The app rebuilds per-account state (saved searches, inbox, preferences) on every sign-out and sign-in.
+
 ## [Unreleased] — 2026-12-20 · Phase 15 Room Wanted and Roommate (approved by owner 2026-12-20)
 ### Added
 - Wanted module (`ShweEain.Wanted.*`, schema `wanted`, migration `InitialWanted`, ADR-0015): one `WantedAd` aggregate for room wanted, roommate wanted, existing tenant and group requests; structured criteria (stations, lines, distance, budget with basis, deposit, room facts, group size, sharing, move-in with flexible days, lease); lifecycle with review, repost cooldown, soft delete and an expiry worker (FR-WNT-01, FR-RMT-01).

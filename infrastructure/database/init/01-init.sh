@@ -61,14 +61,16 @@ DECLARE
   s text;
 BEGIN
   -- Core.Api hosts these modules (BOUNDED_CONTEXTS.md §2). admin is excluded: audit-log grants come with Phase 20.
-  FOREACH s IN ARRAY ARRAY['location','reference','profile','listing','media','wanted','moderation'] LOOP
+  FOREACH s IN ARRAY ARRAY['location','reference','profile','listing','media','wanted','moderation','notification'] LOOP
     EXECUTE format('GRANT USAGE ON SCHEMA %I TO shweeain_core', s);
     EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE shweeain_owner IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO shweeain_core', s);
     EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE shweeain_owner IN SCHEMA %I GRANT USAGE, SELECT ON SEQUENCES TO shweeain_core', s);
   END LOOP;
 
-  -- Search owns only its read model.
+  -- Search owns its read model and the Saved Search & Alerts context (ADR-0016).
   EXECUTE 'GRANT USAGE ON SCHEMA search TO shweeain_search';
+  EXECUTE 'GRANT USAGE ON SCHEMA alert TO shweeain_search';
+  EXECUTE 'ALTER DEFAULT PRIVILEGES FOR ROLE shweeain_owner IN SCHEMA alert GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO shweeain_search';
   EXECUTE 'ALTER DEFAULT PRIVILEGES FOR ROLE shweeain_owner IN SCHEMA search GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO shweeain_search';
   EXECUTE 'ALTER DEFAULT PRIVILEGES FOR ROLE shweeain_owner IN SCHEMA search GRANT USAGE, SELECT ON SEQUENCES TO shweeain_search';
 END

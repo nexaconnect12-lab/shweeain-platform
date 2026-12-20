@@ -48,10 +48,13 @@ public static class Permissions
     /// <summary>See Wanted ads held for review and approve or reject them (Phase 15).</summary>
     public const string WantedModerate = "wanted.moderate";
 
+    /// <summary>Save rooms and searches, get alerts, and read and manage one's own notifications and devices (Phase 16).</summary>
+    public const string AlertsUse = "alerts.use";
+
     /// <summary>Realm roles and what they grant. Roles not listed grant nothing; administrative permissions arrive with their phases.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> ByRole = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
     {
-        ["user"] = new HashSet<string>(StringComparer.Ordinal) { ProfileManage, ListingManage, WantedUse },
+        ["user"] = new HashSet<string>(StringComparer.Ordinal) { ProfileManage, ListingManage, WantedUse, AlertsUse },
         ["moderator"] = new HashSet<string>(StringComparer.Ordinal) { ListingModerate, WantedModerate },
     };
 

@@ -1,5 +1,36 @@
 # Session Handover
 
+## Session 2026-12-20 (21) — Phase 16 delivered locally (Claude Code, Windows)
+
+**Awaiting owner approval.** ADR-0016 is Proposed.
+
+**Done:** Phase 16 (Saved Rooms and Search Alerts), with the owner's scope: full scope, FCM behind a switch (off), instant or daily alerts with a cap and quiet hours, matching moved to Search.
+
+Built:
+- saved rooms and saved searches in Search.Api (schema `alert`, API_DESIGN §13);
+- the alert matcher in Search.Indexer, for saved searches and for Room Wanted requests (advertiser alerts);
+- the Wanted outbox and events, the request replica in Search, wanted-matches and the batch endpoint (replaces `/requests/matching`);
+- the Notification module in Core (schema `notification`, API_DESIGN §14): inbox, preferences, devices, consumer, dispatcher, FCM adapter;
+- the app's heart, Saved tab, save search, inbox with bell and notification settings.
+
+Code and security reviews were run: both high findings and all mediums are fixed, except proof for token moves (K-126). The rest is tracked in K-121…K-129 and T-71…T-78 (docs/reviews/PHASE_16_REVIEW.md). The fixes were not re-reviewed by the agents; tests cover them.
+
+**Tests:**
+- .NET 810/810, build 0 warnings, including 195 Core integration tests.
+- Flutter 245/245, analyzer clean.
+- CI not run (K-08).
+
+**Not done:**
+- Applying the new migrations to the local database (`SavedSearchAlerts`, `WantedOutbox`, `NotificationInbox`, `NotificationPushClaims`) and a signed-in run on the local stack or a device (K-100).
+- Push delivery: needs the owner's Firebase project and APNs key, then the SDK, a token source and unregister on sign-out (K-122).
+- A benchmark for the 60 s alert target (K-121).
+
+**Next:** owner approval of Phase 16; then the next phase by owner choice.
+
+**Open for the owner:**
+- Create a Firebase project when push is wanted (no cost was incurred).
+- Decide whether to delete the unused Phase 15 matcher (`WantedMatcher.cs` and its tests, K-124).
+
 ## Session 2026-12-20 (20) — Phase 15 delivered locally (Claude Code, Windows)
 
 **Approved by the owner 2026-12-20** (commit `ae93a77`); ADR-0015 accepted. Next phase by owner choice (roadmap: 16 Saved Search and Alerts, which moves matching to Search, or 20 Administration and Moderation).

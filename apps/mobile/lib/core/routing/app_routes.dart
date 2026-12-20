@@ -35,6 +35,10 @@ abstract final class AppRoutes {
   static String editWanted(String id) => '$myWanted/$id/edit';
   static String matchingRequests(String listingId) => '$myAds/$listingId/requests';
 
+  /// The inbox (Phase 16), inside the Search tab, and its settings inside the Account tab.
+  static const inbox = '$search/notifications';
+  static const notificationSettings = '$account/notifications';
+
   /// Full-screen pickers above the tabs.
   static const stationPicker = '/stations';
   static const searchFilters = '/filters';

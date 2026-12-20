@@ -63,6 +63,95 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.AlertDelivery", b =>
+                {
+                    b.Property<Guid>("SavedSearchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("saved_search_id");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
+                    b.Property<DateTimeOffset>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("SavedSearchId", "ListingId")
+                        .HasName("pk_alert_delivery");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_alert_delivery_user");
+
+                    b.ToTable("alert_delivery", "alert");
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.AlertOutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AggregateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("aggregate_id");
+
+                    b.Property<long>("AggregateVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("aggregate_version");
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("event_type");
+
+                    b.Property<int>("EventVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("event_version");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("priority");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_alert_outbox");
+
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("ix_alert_outbox_unpublished")
+                        .HasFilter("published_at IS NULL");
+
+                    b.ToTable("outbox", "alert", t =>
+                        {
+                            t.HasCheckConstraint("ck_alert_outbox_priority", "priority IN ('normal', 'visibility')");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.IndexSetting", b =>
                 {
                     b.Property<string>("Name")
@@ -453,6 +542,26 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.ListingCandidate", b =>
+                {
+                    b.Property<Guid>("ListingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
+                    b.Property<DateTimeOffset>("EnqueuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enqueued_at");
+
+                    b.HasKey("ListingId")
+                        .HasName("pk_listing_candidate");
+
+                    b.HasIndex("EnqueuedAt")
+                        .HasDatabaseName("ix_listing_candidate_enqueued");
+
+                    b.ToTable("listing_candidate", "alert");
+                });
+
             modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.ListingStationDistance", b =>
                 {
                     b.Property<int>("StationId")
@@ -476,6 +585,118 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                     b.ToTable("listing_station_distance", "search", t =>
                         {
                             t.HasCheckConstraint("ck_listing_station_distance_m", "distance_m >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.SavedListingRow", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("saved_at");
+
+                    b.Property<DateTimeOffset?>("UnavailableSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("unavailable_since");
+
+                    b.HasKey("UserId", "ListingId")
+                        .HasName("pk_saved_listing");
+
+                    b.HasIndex("ListingId")
+                        .HasDatabaseName("ix_saved_listing_listing");
+
+                    b.HasIndex("UserId", "SavedAt", "ListingId")
+                        .HasDatabaseName("ix_saved_listing_user_saved");
+
+                    b.ToTable("saved_listing", "alert");
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.SavedSearchRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AlertsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("alerts_enabled");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .HasColumnName("country_code")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Filter")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("filter");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("frequency");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<double?>("PostalLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("postal_latitude");
+
+                    b.Property<double?>("PostalLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("postal_longitude");
+
+                    b.Property<string>("PriceBasis")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("price_basis");
+
+                    b.Property<decimal?>("PriceMax")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price_max");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_saved_search");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_saved_search_user");
+
+                    b.HasIndex("CountryCode", "Id")
+                        .HasDatabaseName("ix_saved_search_alerts")
+                        .HasFilter("alerts_enabled");
+
+                    b.ToTable("saved_search", "alert", t =>
+                        {
+                            t.HasCheckConstraint("ck_saved_search_frequency", "frequency IN ('instant', 'daily')");
+
+                            t.HasCheckConstraint("ck_saved_search_name", "char_length(name) BETWEEN 1 AND 200");
                         });
                 });
 
@@ -755,6 +976,122 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                     b.ToTable("user_block_state", "search", t =>
                         {
                             t.HasCheckConstraint("ck_user_block_state_version", "last_version >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.WantedAlert", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid>("AdvertiserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("advertiser_id");
+
+                    b.Property<DateTimeOffset>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
+                    b.HasKey("RequestId", "AdvertiserId")
+                        .HasName("pk_wanted_alert");
+
+                    b.HasIndex("AdvertiserId")
+                        .HasDatabaseName("ix_wanted_alert_advertiser");
+
+                    b.ToTable("wanted_alert", "alert");
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.WantedCandidate", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<DateTimeOffset>("EnqueuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enqueued_at");
+
+                    b.HasKey("RequestId")
+                        .HasName("pk_wanted_candidate");
+
+                    b.HasIndex("EnqueuedAt")
+                        .HasDatabaseName("ix_wanted_candidate_enqueued");
+
+                    b.ToTable("wanted_candidate", "alert");
+                });
+
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.WantedRequestRow", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .HasColumnName("country_code")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Filter")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("filter");
+
+                    b.Property<long>("LastVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_version");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("PriceBasis")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("price_basis");
+
+                    b.Property<decimal?>("PriceMax")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price_max");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("RequestId")
+                        .HasName("pk_wanted_request");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_wanted_request_owner");
+
+                    b.HasIndex("CountryCode", "PublishedAt")
+                        .HasDatabaseName("ix_wanted_request_active")
+                        .HasFilter("active");
+
+                    b.ToTable("wanted_request", "search", t =>
+                        {
+                            t.HasCheckConstraint("ck_wanted_request_active", "NOT active OR (filter IS NOT NULL AND published_at IS NOT NULL AND expires_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_wanted_request_version", "last_version >= 0");
                         });
                 });
 #pragma warning restore 612, 618

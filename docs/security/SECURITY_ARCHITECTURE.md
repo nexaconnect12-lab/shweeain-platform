@@ -131,3 +131,14 @@ Secure token storage; no secrets in the app bundle; certificate validation (no p
 - The bearer token goes only to the configured API origin and path.
 - Photos are compressed on the phone (image_picker) before upload.
 - iOS shows photo-library and camera usage texts.
+
+## 11. Saved searches, alerts and notifications (Phase 16, ADR-0016)
+
+- Every saved-room, saved-search, inbox, preference and device route needs `alerts.use` and is scoped to the token subject; answers are `no-store`; per-user rate limits (wanted-matches has its own, lower limit).
+- Saved-search bodies and notification bodies are strict JSON, at most 16 KB; names refuse control and invisible characters; filters pass the search validator.
+- Alerts honour blocks in both directions and never announce a person's own listings (T-74).
+- Push tokens must match the FCM alphabet (20–512 characters). Pushes carry IDs and a public listing title only; the saved search's own name never reaches the lock screen (T-72).
+- Push dispatch claims, sends and settles in separate steps, so a retry never sends twice (T-77). FCM answers delete a device only when FCM names the token (`UNREGISTERED`, or `INVALID_ARGUMENT` about the token).
+- The FCM service-account key is a file outside the repository, read from `Push:Fcm:CredentialsFile`; the token endpoint is pinned. `Push:Enabled` is false until the owner creates the Firebase project (K-122).
+- Account deletion: Search removes saved rooms, searches, deliveries and unsent alerts; Core stops pushes on the request, then removes inbox, preferences and devices; late events for a deleted account are not recorded (T-76). Published outbox rows are a known gap (K-127).
+- On the phone, per-account state (saved searches, inbox, preferences) is rebuilt on every sign-out and sign-in.

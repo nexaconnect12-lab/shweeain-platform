@@ -18,6 +18,7 @@ import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../my_ads/data/my_ads_repository.dart';
 import '../data/search_models.dart';
+import '../../saved/ui/saved_page.dart';
 import '../state/search_state.dart';
 import 'search_labels.dart';
 
@@ -87,7 +88,10 @@ class _Detail extends ConsumerWidget {
     final station = this.station;
 
     return Scaffold(
-      appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [SaveRoomButton(listingId: listing.id)],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl),
         children: [

@@ -68,20 +68,11 @@ internal sealed class WantedRepository(WantedDbContext db) : IWantedRepository
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<WantedAd>> MatchCandidatesAsync(
-        string countryCode, Guid exceptOwnerId, PriceBasis basis, string currency, decimal price, DateTimeOffset now, int limit, CancellationToken cancellationToken)
-    {
-        var text = Wire.Of(basis);
-        return await Live(countryCode, now)
-            .Where(a => a.OwnerId != exceptOwnerId && a.Kind != WantedKind.ExistingTenantSeeking
-                && EF.Property<string?>(a, Fields.BudgetBasis) == text
-                && EF.Property<string?>(a, Fields.BudgetCurrency) == currency
-                && EF.Property<decimal?>(a, Fields.BudgetMax) >= price)
-            .OrderByDescending(a => a.FreshAt).ThenByDescending(a => a.Id)
-            .Take(limit)
+    public async Task<IReadOnlyList<WantedAd>> ListVisibleAsync(string countryCode, IReadOnlyCollection<Guid> ids, DateTimeOffset now, CancellationToken cancellationToken) =>
+        await Live(countryCode, now)
+            .Where(a => ids.Contains(a.Id))
             .AsNoTracking()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-    }
 
     public async Task<IReadOnlyList<WantedAd>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) =>
         await db.Ads.Where(a => a.State == WantedState.PendingReview && a.DeletedAt == null)

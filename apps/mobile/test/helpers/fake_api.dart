@@ -4,9 +4,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'fake_alerts_server.dart';
 import 'fake_post_server.dart';
 import 'fake_wanted_server.dart';
 
+export 'fake_alerts_server.dart';
 export 'fake_post_server.dart';
 export 'fake_wanted_server.dart';
 
@@ -62,6 +64,9 @@ class FakeApi {
   /// Room Wanted and roommate ads (Phase 15).
   final FakeWantedServer wanted = FakeWantedServer();
 
+  /// Saved rooms and searches, and the inbox (Phase 16).
+  final FakeAlertsServer alerts = FakeAlertsServer();
+
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
     if (offline) {
@@ -88,9 +93,15 @@ class FakeApi {
       };
     }
 
-    if (path.startsWith('/wanted/v1/')) {
+    if (path.startsWith('/wanted/v1/') || RegExp(r'^/search/v1/listings/[0-9a-f-]{36}/wanted-matches$').hasMatch(path)) {
       final auth = request.headers['authorization'] ?? request.headers['Authorization'];
       final (status, body) = wanted.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
+      return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);
+    }
+
+    if (path.startsWith('/search/v1/saved-') || path.startsWith('/notifications/v1/')) {
+      final auth = request.headers['authorization'] ?? request.headers['Authorization'];
+      final (status, body) = alerts.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
       return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);
     }
 

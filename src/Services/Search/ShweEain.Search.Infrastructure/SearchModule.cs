@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using Npgsql;
 using ShweEain.BuildingBlocks.Hosting;
 using ShweEain.BuildingBlocks.Infrastructure;
+using ShweEain.BuildingBlocks.Infrastructure.Messaging;
 using ShweEain.Search.Application;
 using ShweEain.Search.Infrastructure.Persistence;
 
@@ -53,17 +54,9 @@ public static partial class SearchModule
     {
         ArgumentNullException.ThrowIfNull(builder);
         var ephemeralKeyAllowed = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
+        builder.AddSearchReadModel();
         builder.Services.AddOptions<SearchOptions>()
-            .Bind(builder.Configuration.GetSection(SearchOptions.SectionName))
-            .ValidateDataAnnotations()
-            .Validate(o => o.Ranking.FreshnessWeight + o.Ranking.CompletenessWeight + o.Ranking.TrustWeight + o.Ranking.ProximityWeight > 0, "Search:Ranking weights must not all be zero.")
-            .Validate(o => o.DefaultPageSize <= o.MaxPageSize, "Search:DefaultPageSize must not exceed Search:MaxPageSize.")
-            .Validate(o => System.ComponentModel.DataAnnotations.Validator.TryValidateObject(o.Location, new(o.Location), null, validateAllProperties: true), "Search:Location has a value out of range.")
-            .Validate(o => LocationOptionsAreConsistent(o.Location), "Search:Location: DefaultStationDistanceMeters must be one of DistanceOptionsMeters, no distance option may exceed MaxStationDistanceMeters, MinPointRadiusMeters must not exceed MaxPointRadiusMeters, MinViewportSpanDegrees must be below MaxViewportSpanDegrees, and TimeZoneId must be a known time zone.")
-            .Validate(o => string.IsNullOrEmpty(o.CursorSigningKey) ? ephemeralKeyAllowed : DecodeKey(o.CursorSigningKey) is not null, "Search:CursorSigningKey must be base64 of at least 32 bytes (set it in user-secrets or the environment).")
-            .ValidateOnStart();
-        builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<SearchOptions>>().Value);
-        builder.Services.TryAddSingleton(TimeProvider.System);
+            .Validate(o => string.IsNullOrEmpty(o.CursorSigningKey) ? ephemeralKeyAllowed : DecodeKey(o.CursorSigningKey) is not null, "Search:CursorSigningKey must be base64 of at least 32 bytes (set it in user-secrets or the environment).");
         builder.Services.AddSingleton(sp =>
         {
             var key = DecodeKey(sp.GetRequiredService<SearchOptions>().CursorSigningKey);
@@ -75,6 +68,67 @@ public static partial class SearchModule
 
             return new SearchCursorProtector(key);
         });
+        builder.Services.AddMetrics();
+        builder.Services.AddSingleton<SearchCache>();
+        builder.Services.AddSingleton<ISearchReadModel>(sp => ActivatorUtilities.CreateInstance<CachingSearchReadModel>(sp, sp.GetRequiredService<SqlSearchReadModel>()));
+        builder.Services.AddScoped<SearchService>();
+        builder.Services.AddSingleton<SqlTransitDirectory>();
+        builder.Services.AddSingleton<ITransitDirectory>(sp => ActivatorUtilities.CreateInstance<CachingTransitDirectory>(sp, sp.GetRequiredService<SqlTransitDirectory>()));
+        builder.Services.AddHealthChecks().AddCheck<StationDistanceRadiusHealthCheck>("search-station-radius", tags: [HealthCheckTags.Ready]);
+        builder.Services.AddScoped<TransitService>();
+        builder.Services.AddSingleton<ISitemapSource, SqlSitemapSource>();
+        builder.Services.AddScoped<SitemapService>();
+        return builder;
+    }
+
+    /// <summary>
+    /// Saved rooms, saved searches and the requests that fit a listing, for Search.Api (ADR-0016). Requires
+    /// <see cref="AddSearchQueries"/>.
+    /// </summary>
+    public static IHostApplicationBuilder AddSearchAlerts(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.AddSearchDatabase();
+        builder.AddAlertOptions();
+        builder.Services.AddScoped<IAlertStore, SqlAlertStore>();
+        builder.Services.AddScoped<IWantedMatchQuery, SqlWantedMatchQuery>();
+        builder.Services.AddScoped<SavedService>();
+        return builder;
+    }
+
+    /// <summary>The outbox of <c>alert.matched</c> events (schema <c>alert</c> → exchange <c>alert.events</c>).</summary>
+    public static readonly OutboxDefinition AlertOutbox = new("AlertOutbox", "alert.outbox", EventExchanges.Alert);
+
+    private static void AddAlertOptions(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<AlertOptions>()
+            .Bind(builder.Configuration.GetSection(AlertOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        builder.Services.TryAddSingleton(sp => sp.GetRequiredService<IOptions<AlertOptions>>().Value);
+    }
+
+    /// <summary>
+    /// Search options, the pooled data source and the SQL read model: what both Search.Api and the indexer's alert
+    /// matcher need (the matcher needs no cursor key).
+    /// </summary>
+    private static IHostApplicationBuilder AddSearchReadModel(this IHostApplicationBuilder builder)
+    {
+        if (builder.Services.Any(d => d.ServiceType == typeof(SqlSearchReadModel)))
+        {
+            return builder;
+        }
+
+        builder.Services.AddOptions<SearchOptions>()
+            .Bind(builder.Configuration.GetSection(SearchOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(o => o.Ranking.FreshnessWeight + o.Ranking.CompletenessWeight + o.Ranking.TrustWeight + o.Ranking.ProximityWeight > 0, "Search:Ranking weights must not all be zero.")
+            .Validate(o => o.DefaultPageSize <= o.MaxPageSize, "Search:DefaultPageSize must not exceed Search:MaxPageSize.")
+            .Validate(o => System.ComponentModel.DataAnnotations.Validator.TryValidateObject(o.Location, new(o.Location), null, validateAllProperties: true), "Search:Location has a value out of range.")
+            .Validate(o => LocationOptionsAreConsistent(o.Location), "Search:Location: DefaultStationDistanceMeters must be one of DistanceOptionsMeters, no distance option may exceed MaxStationDistanceMeters, MinPointRadiusMeters must not exceed MaxPointRadiusMeters, MinViewportSpanDegrees must be below MaxViewportSpanDegrees, and TimeZoneId must be a known time zone.")
+            .ValidateOnStart();
+        builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<SearchOptions>>().Value);
+        builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton(sp =>
         {
             var postgres = sp.GetRequiredService<IOptions<PostgresOptions>>().Value;
@@ -86,17 +140,7 @@ public static partial class SearchModule
             connection.Options = $"{connection.Options} -c statement_timeout={search.StatementTimeoutMilliseconds} -c pg_trgm.word_similarity_threshold={threshold}".Trim();
             return new SearchDataSource(NpgsqlDataSource.Create(connection.ConnectionString));
         });
-        builder.Services.AddMetrics();
-        builder.Services.AddSingleton<SearchCache>();
         builder.Services.AddSingleton<SqlSearchReadModel>();
-        builder.Services.AddSingleton<ISearchReadModel>(sp => ActivatorUtilities.CreateInstance<CachingSearchReadModel>(sp, sp.GetRequiredService<SqlSearchReadModel>()));
-        builder.Services.AddScoped<SearchService>();
-        builder.Services.AddSingleton<SqlTransitDirectory>();
-        builder.Services.AddSingleton<ITransitDirectory>(sp => ActivatorUtilities.CreateInstance<CachingTransitDirectory>(sp, sp.GetRequiredService<SqlTransitDirectory>()));
-        builder.Services.AddHealthChecks().AddCheck<StationDistanceRadiusHealthCheck>("search-station-radius", tags: [HealthCheckTags.Ready]);
-        builder.Services.AddScoped<TransitService>();
-        builder.Services.AddSingleton<ISitemapSource, SqlSitemapSource>();
-        builder.Services.AddScoped<SitemapService>();
         return builder;
     }
 
@@ -127,6 +171,19 @@ public static partial class SearchModule
         builder.Services.AddScoped<ListingEventProcessor>();
         builder.Services.AddScoped<IUserBlockWriter, UserBlockWriter>();
         builder.Services.AddScoped<ProfileEventProcessor>();
+        builder.Services.AddScoped<IWantedReplicaWriter, WantedReplicaWriter>();
+        builder.Services.AddScoped<WantedEventProcessor>();
+
+        // The alert matcher and its outbox relay (ADR-0016). The matcher needs the search options and SQL read model.
+        builder.AddSearchReadModel();
+        builder.AddAlertOptions();
+        builder.Services.AddScoped<AlertMatching>();
+        if (builder.Configuration.GetValue("Alerts:MatcherEnabled", true))
+        {
+            builder.Services.AddHostedService<AlertMatcherService>();
+        }
+
+        builder.AddOutboxRelay<SearchDbContext>(AlertOutbox);
         builder.Services.AddSingleton<IndexerStatus>();
         builder.Services.AddHealthChecks().AddCheck<IndexerHealthCheck>("search-indexer", tags: [HealthCheckTags.Ready]);
         builder.Services.AddHostedService<ListingEventConsumer>();

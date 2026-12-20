@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 /// An in-memory Wanted API (Phase 15) with the rules the app relies on: signed-in only, no owner identity in
 /// answers, the commands each state allows, version checks, review of text with a phone number, and matching by
-/// listing. Synthetic data only.
+/// listing (found by Search, returned by Core). Synthetic data only.
 class FakeWantedServer {
   /// Ads by ID; `owner` is 'me' for the signed-in user's own ads and never sent to the app.
   final Map<String, Map<String, Object?>> ads = {};
@@ -153,12 +153,25 @@ class FakeWantedServer {
       return (200, {'items': all.sublist(start, end), 'nextCursor': end < all.length ? '$end' : null});
     }
 
-    if (path == '/wanted/v1/requests/matching') {
-      final listing = request.url.queryParameters['listingId'];
+    // Search finds the requests (Phase 16); Core returns them in the order asked.
+    final matching = RegExp(r'^/search/v1/listings/([0-9a-f-]{36})/wanted-matches$').firstMatch(path);
+    if (matching != null) {
+      return (200, {'requestIds': matches[matching.group(1)] ?? const <String>[]});
+    }
+
+    if (path == '/wanted/v1/requests/batch') {
+      final ids = request.url.queryParameters['ids']?.split(',') ?? const <String>[];
+      if (ids.length > 50) {
+        return (422, {'code': 'wanted.batch_too_large'});
+      }
+
       return (
         200,
         {
-          'items': [for (final id in matches[listing] ?? const <String>[]) _public(ads[id]!, viewerIsOwner: false)],
+          'items': [
+            for (final id in ids)
+              if (ads[id] case final a? when a['state'] == 'active') _public(a, viewerIsOwner: false),
+          ],
         },
       );
     }

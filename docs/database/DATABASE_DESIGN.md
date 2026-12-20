@@ -292,21 +292,27 @@ As built, `search.room_listing_index` differs from the sketch above:
 - Migration history is kept in `wanted.__ef_migrations_history`. The migration revokes TRUNCATE on the table and writes to the history table from `shweeain_core` (tested).
 - A transaction-scoped advisory lock per owner (`pg_advisory_xact_lock(1501, hash(owner))`) serialises posting, so `Wanted:MaxOpenAds` cannot be raced.
 
-## 5. Alert schema
+## 5. Alert and notification schemas (built in Phase 16)
 
-```sql
-CREATE TABLE alert.saved_search (
-  id uuid PRIMARY KEY, user_id uuid NOT NULL, name text NOT NULL,
-  filter jsonb NOT NULL, filter_version int NOT NULL,
-  frequency text NOT NULL CHECK (frequency IN ('instant','daily')),
-  active boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL
-);
-CREATE TABLE alert.alert_delivery (
-  saved_search_id uuid NOT NULL, listing_id uuid NOT NULL, offer_version bigint NOT NULL,
-  matched_at timestamptz NOT NULL, delivered_at timestamptz,
-  PRIMARY KEY (saved_search_id, listing_id, offer_version)
-);
-```
+ADR-0016. Search migration `SavedSearchAlerts`; Notification migration `NotificationInbox`. The planned `offer_version` deduplication was replaced by one alert per saved search and listing, ever.
+
+**Schema `alert`** (owned by the Search service; `shweeain_search` gets DML by migration):
+- `saved_listing (user_id, listing_id) PK, saved_at, unavailable_since NULL`; indexes on `(user_id, saved_at)` and `listing_id`. `unavailable_since` is set when the listing leaves the read model, cleared when it returns, and rows are deleted `Alerts:UnavailableRetentionDays` after it.
+- `saved_search (id PK, user_id, name varchar(200), filter jsonb, country_code, price_basis, price_max, postal_latitude, postal_longitude, frequency, alerts_enabled, created_at, updated_at)`: the filter as SearchFilter v1 JSON, plus the columns the matcher pre-filters on. Indexes on `user_id` and a partial index `WHERE alerts_enabled`.
+- `listing_candidate (listing_id PK, enqueued_at)`, `wanted_candidate (request_id PK, enqueued_at)`: work queues, written in the same transaction as the read-model change and deleted once matched.
+- `alert_delivery (saved_search_id, listing_id) PK, user_id, delivered_at` and `wanted_alert (request_id, advertiser_id) PK, listing_id, delivered_at`: deduplication and history.
+- `outbox` (`alert.matched` v1), shaped like the other outboxes (ADR-0005), with a partial index on unpublished rows.
+- Account deletion (`UserBlockWriter.DeleteUserAsync`) removes the person's saved listings, saved searches, deliveries, request alerts and the unpublished outbox rows addressed to them.
+
+**`search.wanted_request`** (read model replica of active Room Wanted requests): `request_id PK, owner_id, country_code, filter jsonb NULL, price_basis, price_max, published_at, expires_at, active, last_version, updated_at`; partial index `WHERE active` and an index on `owner_id`. Updated from `wanted.request_published` / `wanted.request_withdrawn`, version-checked. The owner ID stays inside Search and is never returned.
+
+**Schema `notification`** (Core; `shweeain_core` gets DML by migration):
+- `notification (id PK, user_id, kind, source_event_id unique, data jsonb, created_at, read_at NULL, push_status, push_due_at, pushed_at NULL, push_claimed_at NULL, push_id NULL)`. A sent row has both `pushed_at` and `push_id` (check); the rows of one digest share a `push_id`. Migration `NotificationPushClaims` adds the claim, the push ID and `ix_notification_user_pushed (user_id, pushed_at) WHERE push_status = 'sent'` for the daily cap. Indexes: `(user_id, created_at, id)` for the inbox keyset, `(user_id) WHERE read_at IS NULL` for the count, `push_due_at WHERE push_status IN ('pending', 'digest')` for the dispatcher (claimed by an `UPDATE … RETURNING` over `FOR UPDATE SKIP LOCKED` that sets `push_claimed_at`; sending happens after that transaction commits), and `created_at` for the retention clean-up. Recording is `INSERT … ON CONFLICT (source_event_id) DO NOTHING`, so a redelivered event adds nothing.
+- `preference (user_id PK, push_enabled, saved_search_alerts, wanted_alerts, expiry_reminders, updated_at)`; no row means everything on.
+- `device (id PK, user_id, token unique, platform, language, created_at, last_seen_at)`; index on `user_id`. A token belongs to one account: registering it again moves it.
+- Check constraints cover every enum column. Account closure removes all three tables' rows for the person.
+
+**Wanted outbox** (Wanted migration `WantedOutbox`): `wanted.outbox` for `wanted.request_published` / `wanted.request_withdrawn` v1.
 
 ## 6. Data retention (proposed, needs PDPA review C-06)
 

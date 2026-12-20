@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Notification domain (BOUNDED_CONTEXTS.md, ADR-0016): the in-app inbox, push preferences, devices and the push
+       schedule (quiet hours, daily cap, daily digest). No framework or persistence dependencies. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Notification.Infrastructure" />
+    <InternalsVisibleTo Include="ShweEain.Notification.Tests" />
+  </ItemGroup>
+</Project>

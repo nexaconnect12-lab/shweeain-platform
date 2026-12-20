@@ -74,12 +74,10 @@ void main() {
     testWidgets('a session that ended says so', (tester) async {
       final authenticator = FakeAuthenticator()..failRefresh = AuthFailure.sessionEnded;
       await openAccount(tester, authenticator: authenticator);
-      await openAdvertiser(tester);
 
-      expect(find.text('Sign in to set up your advertiser profile.'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      // The first signed-in request (the unread count on the Search tab, Phase 16) finds the session ended.
       expect(find.text('You were signed out. Sign in again to continue.'), findsOneWidget);
+      expect(find.text('Advertiser profile'), findsNothing);
     });
   });
 
