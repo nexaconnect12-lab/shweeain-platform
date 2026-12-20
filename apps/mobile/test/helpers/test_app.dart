@@ -12,6 +12,7 @@ import 'package:shweeain_mobile/core/auth/auth_config.dart';
 import 'package:shweeain_mobile/core/auth/authenticator.dart';
 import 'package:shweeain_mobile/core/design/theme.dart';
 import 'package:shweeain_mobile/core/settings/app_settings.dart';
+import 'package:shweeain_mobile/features/messages/state/messaging_state.dart';
 import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 
 import 'fake_api.dart';
@@ -67,6 +68,7 @@ Future<void> pumpApp(
         authConfigProvider.overrideWithValue(testAuthConfig),
         authenticatorProvider.overrideWithValue(authenticator ?? FakeAuthenticator()),
         tokenStoreProvider.overrideWithValue(tokenStore ?? MemoryTokenStore()),
+        liveSocketFactoryProvider.overrideWithValue(fake.live),
         ...overrides,
       ],
       child: const ShweEainApp(),

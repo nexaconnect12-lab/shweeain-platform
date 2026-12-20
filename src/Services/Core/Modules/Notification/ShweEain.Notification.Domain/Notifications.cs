@@ -11,6 +11,12 @@ public enum NotificationKind
 
     /// <summary>One of the advertiser's listings expires soon (Phase 14 reminder).</summary>
     ExpiryReminder,
+
+    /// <summary>
+    /// A new chat message (Phase 17, ADR-0017). Push only: it is not an inbox item (the conversation list shows it),
+    /// it is recorded as read, and it does not count towards the daily push limit.
+    /// </summary>
+    MessageReceived,
 }
 
 /// <summary>Where a notification's push stands. The inbox records every notification whatever this says.</summary>
@@ -100,8 +106,15 @@ public sealed class InboxNotification
             CreatedAt = now,
             PushStatus = digest ? PushStatus.Digest : PushStatus.Pending,
             PushDueAt = pushDueAt,
+            ReadAt = IsInboxKind(kind) ? null : now,
         };
     }
+
+    /// <summary>Whether items of this kind are shown in the inbox and counted as unread (chat messages are not).</summary>
+    public static bool IsInboxKind(NotificationKind kind) => kind != NotificationKind.MessageReceived;
+
+    /// <summary>Whether a sent push of this kind counts towards the daily limit (chat messages do not).</summary>
+    public static bool CountsTowardsCap(NotificationKind kind) => kind != NotificationKind.MessageReceived;
 
     /// <summary>Idempotent.</summary>
     public void MarkRead(DateTimeOffset now) => ReadAt ??= now;
@@ -157,12 +170,16 @@ public sealed class NotificationPreference
 
     public bool ExpiryReminders { get; private set; } = true;
 
+    /// <summary>Pushes for new chat messages (Phase 17).</summary>
+    public bool Messages { get; private set; } = true;
+
     public DateTimeOffset UpdatedAt { get; private set; }
 
     public static NotificationPreference Default(Guid userId) => new() { UserId = userId };
 
-    public void Change(bool? pushEnabled, bool? savedSearchAlerts, bool? wantedAlerts, bool? expiryReminders, DateTimeOffset now)
+    public void Change(bool? pushEnabled, bool? savedSearchAlerts, bool? wantedAlerts, bool? expiryReminders, bool? messages, DateTimeOffset now)
     {
+        Messages = messages ?? Messages;
         PushEnabled = pushEnabled ?? PushEnabled;
         SavedSearchAlerts = savedSearchAlerts ?? SavedSearchAlerts;
         WantedAlerts = wantedAlerts ?? WantedAlerts;
@@ -175,6 +192,7 @@ public sealed class NotificationPreference
         NotificationKind.SavedSearchMatch => SavedSearchAlerts,
         NotificationKind.WantedMatch => WantedAlerts,
         NotificationKind.ExpiryReminder => ExpiryReminders,
+        NotificationKind.MessageReceived => Messages,
         _ => false,
     };
 }

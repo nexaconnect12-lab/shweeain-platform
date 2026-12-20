@@ -9,6 +9,9 @@ import '../features/advertiser/ui/advertiser_type_page.dart';
 import '../features/advertiser/ui/contact_pages.dart';
 import '../features/advertiser/ui/declarations_page.dart';
 import '../features/gallery/gallery_page.dart';
+import '../features/messages/data/messaging_models.dart';
+import '../features/messages/ui/conversations_page.dart';
+import '../features/messages/ui/thread_page.dart';
 import '../features/my_ads/ui/my_ads_page.dart';
 import '../features/notifications/ui/inbox_page.dart';
 import '../features/post/data/post_models.dart';
@@ -21,19 +24,14 @@ import '../features/search/ui/listing_detail_page.dart';
 import '../features/search/ui/search_page.dart';
 import '../features/search/ui/station_picker_page.dart';
 import '../features/shell/app_shell.dart';
-import '../features/shell/coming_soon_page.dart';
 import '../features/shell/not_found_page.dart';
 import '../features/wanted/ui/my_wanted_page.dart';
 import '../features/wanted/ui/wanted_browse_page.dart';
 import '../features/wanted/ui/wanted_form_page.dart';
-import '../l10n/generated/app_localizations.dart';
 
 final _uuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 final routerProvider = Provider<GoRouter>((ref) {
-  ComingSoonPage page(String Function(AppLocalizations l10n) title, IconData icon) =>
-      ComingSoonPage(title: title, icon: icon);
-
   final router = GoRouter(
     initialLocation: AppRoutes.search,
     // Unknown locations never show or log the link itself (T-39).
@@ -48,6 +46,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.searchFilters,
         pageBuilder: (_, state) => MaterialPage(key: state.pageKey, fullscreenDialog: true, child: const FiltersPage()),
+      ),
+      GoRoute(
+        path: '/compose/:kind/:id',
+        builder: (_, state) {
+          final kind = SubjectKind.parse(state.pathParameters['kind']);
+          final id = state.pathParameters['id'] ?? '';
+          final title = state.extra is String ? state.extra! as String : null;
+          return kind != null && _uuid.hasMatch(id)
+              ? NewConversationPage(kind: kind, subjectId: id, title: title)
+              : const NotFoundPage();
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell),
@@ -169,7 +178,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.messages,
-                builder: (_, _) => page((l10n) => l10n.messagesTitle, Icons.chat_bubble_outline),
+                builder: (_, _) => const ConversationsPage(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) {
+                      final id = state.pathParameters['id'] ?? '';
+                      return _uuid.hasMatch(id) ? ThreadPage(id: id) : const NotFoundPage();
+                    },
+                  ),
+                ],
               ),
             ],
           ),

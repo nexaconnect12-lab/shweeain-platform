@@ -43,6 +43,11 @@
     <Project Path="Services/Core/Modules/Reference/ShweEain.Reference.Domain/ShweEain.Reference.Domain.csproj" />
     <Project Path="Services/Core/Modules/Reference/ShweEain.Reference.Infrastructure/ShweEain.Reference.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Services/Core/Modules/Messaging/">
+    <Project Path="Services/Core/Modules/Messaging/ShweEain.Messaging.Application/ShweEain.Messaging.Application.csproj" />
+    <Project Path="Services/Core/Modules/Messaging/ShweEain.Messaging.Domain/ShweEain.Messaging.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Messaging/ShweEain.Messaging.Infrastructure/ShweEain.Messaging.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/Services/Core/Modules/Notification/">
     <Project Path="Services/Core/Modules/Notification/ShweEain.Notification.Application/ShweEain.Notification.Application.csproj" />
     <Project Path="Services/Core/Modules/Notification/ShweEain.Notification.Domain/ShweEain.Notification.Domain.csproj" />
@@ -60,6 +65,7 @@
     <Project Path="Services/Core/tests/ShweEain.Location.Tests/ShweEain.Location.Tests.csproj" />
     <Project Path="Services/Core/tests/ShweEain.Media.Tests/ShweEain.Media.Tests.csproj" />
     <Project Path="Services/Core/tests/ShweEain.Profile.Tests/ShweEain.Profile.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Messaging.Tests/ShweEain.Messaging.Tests.csproj" />
     <Project Path="Services/Core/tests/ShweEain.Notification.Tests/ShweEain.Notification.Tests.csproj" />
     <Project Path="Services/Core/tests/ShweEain.Wanted.Tests/ShweEain.Wanted.Tests.csproj" />
   </Folder>

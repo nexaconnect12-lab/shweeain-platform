@@ -402,6 +402,7 @@ class ListingDetail {
     required this.availabilityConfirmedAt,
     this.advertiser,
     this.photoIds = const [],
+    this.contactChannels = const [],
   });
 
   /// Null when the listing cannot be shown honestly (no ID, unreadable price or unknown price basis).
@@ -476,6 +477,10 @@ class ListingDetail {
         for (final photo in (json['photos'] as List? ?? const []))
           if (photo is Map && photo['id'] is String && _photoId.hasMatch(photo['id']! as String)) photo['id']! as String,
       ],
+      contactChannels: [
+        for (final channel in (json['contactChannels'] as List? ?? const []))
+          if (channel is String) channel,
+      ],
     );
   }
 
@@ -483,6 +488,10 @@ class ListingDetail {
 
   /// Photos in the advertiser's order; the first is the cover (Phase 13).
   final List<String> photoIds;
+
+  /// How the advertiser accepts contact: `in_app_chat`, `phone`, `whatsapp`, `telegram` or `viber` (Phase 13). The
+  /// numbers and names themselves are fetched only on request (FR-MSG-03).
+  final List<String> contactChannels;
 
   /// Who posted it (Phase 12); null when the advertiser has no profile or the data cannot be read.
   final ListingAdvertiser? advertiser;

@@ -89,7 +89,7 @@ internal static class NotificationEndpoints
             return problem;
         }
 
-        var preference = await notifications.ChangePreferencesAsync(ProfileEndpoints.UserId(user), body!.PushEnabled, body.SavedSearchAlerts, body.WantedAlerts, body.ExpiryReminders, cancellationToken).ConfigureAwait(false);
+        var preference = await notifications.ChangePreferencesAsync(ProfileEndpoints.UserId(user), body!.PushEnabled, body.SavedSearchAlerts, body.WantedAlerts, body.ExpiryReminders, body.Messages, cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(PreferenceResponse.From(preference));
     }
 
@@ -182,7 +182,7 @@ internal static class NotificationEndpoints
         TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] }, title: "The request is not valid.",
             extensions: new Dictionary<string, object?> { ["code"] = code });
 
-    private sealed record PreferenceBody(bool? PushEnabled, bool? SavedSearchAlerts, bool? WantedAlerts, bool? ExpiryReminders);
+    private sealed record PreferenceBody(bool? PushEnabled, bool? SavedSearchAlerts, bool? WantedAlerts, bool? ExpiryReminders, bool? Messages);
 
     private sealed record DeviceBody(string? Token, string? Platform, string? Language);
 
@@ -203,7 +203,7 @@ internal sealed record NotificationResponse(Guid Id, string Kind, JsonElement Da
     }
 }
 
-internal sealed record PreferenceResponse(bool PushEnabled, bool SavedSearchAlerts, bool WantedAlerts, bool ExpiryReminders)
+internal sealed record PreferenceResponse(bool PushEnabled, bool SavedSearchAlerts, bool WantedAlerts, bool ExpiryReminders, bool Messages)
 {
-    public static PreferenceResponse From(NotificationPreference p) => new(p.PushEnabled, p.SavedSearchAlerts, p.WantedAlerts, p.ExpiryReminders);
+    public static PreferenceResponse From(NotificationPreference p) => new(p.PushEnabled, p.SavedSearchAlerts, p.WantedAlerts, p.ExpiryReminders, p.Messages);
 }

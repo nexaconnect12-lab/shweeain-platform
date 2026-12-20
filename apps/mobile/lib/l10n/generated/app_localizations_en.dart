@@ -565,9 +565,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailContact => 'Contact the advertiser';
 
   @override
-  String get detailContactSoon => 'Contacting advertisers is coming soon.';
-
-  @override
   String get detailCosts => 'Costs';
 
   @override
@@ -2018,10 +2015,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wantedContactLabel => 'How people may contact you';
 
   @override
-  String get wantedContactLater =>
-      'Your name and contact details are never shown on a request. Messaging comes in a later update.';
-
-  @override
   String get wantedPost => 'Post request';
 
   @override
@@ -2292,4 +2285,198 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationExpiry => 'Ads about to expire';
+
+  @override
+  String get messagesSignInMessage => 'Sign in to message advertisers and people looking for rooms. Messaging is free.';
+
+  @override
+  String get messagesEmptyTitle => 'No messages yet';
+
+  @override
+  String get messagesEmptyMessage => 'Open a room or a room request and tap Message to start a conversation.';
+
+  @override
+  String get messagesLoadMore => 'Show older conversations';
+
+  @override
+  String get messagesRoomRequest => 'Room request';
+
+  @override
+  String get messagesYourRoomRequest => 'Your room request';
+
+  @override
+  String messagesYou(String text) {
+    return 'You: $text';
+  }
+
+  @override
+  String messagesUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread messages',
+      one: '1 unread message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messagesHide => 'Remove from list';
+
+  @override
+  String get messagesHidden => 'Conversation removed. It comes back if a new message arrives.';
+
+  @override
+  String get messagesErrorBlocked => 'You cannot message this person.';
+
+  @override
+  String get messagesErrorLimit => 'You have started the most conversations allowed today. Try again tomorrow.';
+
+  @override
+  String get messagesErrorUnverified => 'Verify your email address before contacting someone new.';
+
+  @override
+  String get messagesErrorNotOffered => 'This advertiser does not take messages in the app.';
+
+  @override
+  String get messagesErrorUnavailable => 'This ad is no longer available.';
+
+  @override
+  String get messagesErrorClosing => 'Your account is being deleted, so you cannot send messages.';
+
+  @override
+  String get messagesErrorCharacters => 'The message has characters that cannot be sent.';
+
+  @override
+  String get messagesErrorTooFast => 'You are sending too fast. Wait a moment.';
+
+  @override
+  String get messagesSendFailed => 'The message was not sent. Try again.';
+
+  @override
+  String get messagesCannotSend => 'You can no longer send messages in this conversation.';
+
+  @override
+  String get messagesLoadOlder => 'Show earlier messages';
+
+  @override
+  String get messagesSeen => 'Seen';
+
+  @override
+  String get messagesSafety =>
+      'Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.';
+
+  @override
+  String get messagesComposerHint => 'Write a message';
+
+  @override
+  String get messagesSend => 'Send';
+
+  @override
+  String get messagesMoreActions => 'More actions';
+
+  @override
+  String get messagesViewListing => 'View the room';
+
+  @override
+  String get messagesViewRequest => 'View the request';
+
+  @override
+  String get messagesReport => 'Report';
+
+  @override
+  String get messagesBlock => 'Block';
+
+  @override
+  String get messagesBlockConfirmTitle => 'Block this person?';
+
+  @override
+  String get messagesBlockConfirmMessage => 'Neither of you will be able to message the other.';
+
+  @override
+  String get messagesBlocked => 'Blocked.';
+
+  @override
+  String get messagesReportSent => 'Thank you. We will review your report.';
+
+  @override
+  String get messagesReportTitle => 'Why are you reporting this?';
+
+  @override
+  String get messagesReportSpam => 'Spam';
+
+  @override
+  String get messagesReportScam => 'Scam or asking for money';
+
+  @override
+  String get messagesReportHarassment => 'Harassment';
+
+  @override
+  String get messagesReportOther => 'Something else';
+
+  @override
+  String get messagesReportAlsoBlock => 'Also block this person';
+
+  @override
+  String get messagesNewTitle => 'New message';
+
+  @override
+  String get messagesFirstHint =>
+      'Introduce yourself and ask about the room. Your email and phone number are not shared.';
+
+  @override
+  String get messagesFirstHintRequest => 'Tell them about your room. Your email and phone number are not shared.';
+
+  @override
+  String get contactTitle => 'Contact the advertiser';
+
+  @override
+  String get contactSignIn => 'Sign in to message the advertiser or see their contact details.';
+
+  @override
+  String get contactMessage => 'Message in the app';
+
+  @override
+  String get contactShowDetails => 'Show contact details';
+
+  @override
+  String get contactNone => 'No contact details are available for this room.';
+
+  @override
+  String get contactDetailsNote =>
+      'Shown with the consent of the advertiser. Do not pay before you have seen the room.';
+
+  @override
+  String get contactCopy => 'Copy';
+
+  @override
+  String get contactCopied => 'Copied';
+
+  @override
+  String get contactRevealLimit => 'You have seen the most contact details allowed today. Try again tomorrow.';
+
+  @override
+  String get shareSheetTitle => 'Share this room';
+
+  @override
+  String get shareQrLabel => 'QR code of the link to this room';
+
+  @override
+  String get shareQrHint => 'Someone nearby can scan this to open the room.';
+
+  @override
+  String get shareSheetLink => 'Share link';
+
+  @override
+  String get wantedMessage => 'Message';
+
+  @override
+  String get wantedContactNote =>
+      'Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.';
+
+  @override
+  String get notificationMessages => 'New messages';
+
+  @override
+  String get messagesErrorTooLong => 'The message is too long. Shorten it and try again.';
 }

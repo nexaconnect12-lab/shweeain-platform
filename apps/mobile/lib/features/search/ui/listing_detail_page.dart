@@ -8,6 +8,8 @@ import '../../../core/api/api_config.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/share/share_links.dart';
+import '../../../core/share/share_sheet.dart';
 import '../../../core/share/sharer.dart';
 import '../../../core/widgets/distance_label.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -16,6 +18,7 @@ import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/station_code.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../messages/ui/contact_sheet.dart';
 import '../../my_ads/data/my_ads_repository.dart';
 import '../data/search_models.dart';
 import '../../saved/ui/saved_page.dart';
@@ -224,9 +227,8 @@ class _Detail extends ConsumerWidget {
               const SizedBox(width: Space.m),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () => ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(SnackBar(content: Text(l10n.detailContactSoon))),
+                  onPressed: () =>
+                      showContactSheet(context, listingId: listing.id, title: title, channels: listing.contactChannels),
                   icon: const Icon(Icons.chat_bubble_outline),
                   label: Text(l10n.detailContact),
                 ),
@@ -238,21 +240,30 @@ class _Detail extends ConsumerWidget {
     );
   }
 
-  /// Shares the title, price and basis only: no address, and no link until the website exists (Phase 19).
-  /// A share sheet that fails to open changes nothing on the page.
+  /// Shares the title, price and basis, and the listing's public website page when the website address is set up
+  /// (FR-SHR-01): first a sheet with its QR code, then the system share sheet. Never the address. A share sheet that
+  /// fails to open changes nothing on the page.
   Future<void> _share(BuildContext button, WidgetRef ref, String title) async {
     final l10n = AppLocalizations.of(button);
     final box = button.findRenderObject() as RenderBox?;
     final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
     final price = SearchLabels.money(listing.price);
-    // Counted for the advertiser's statistics (a number per day, nothing about who shared); failures are ignored.
-    unawaited(ref.read(myAdsRepositoryProvider).countShare(listing.id).catchError((Object _) {}));
-    try {
-      await ref
-          .read(sharerProvider)
-          .shareText(l10n.shareText(title, price, listing.basis.label(l10n)), subject: title, origin: origin);
-    } on Exception {
-      // Nothing to tell: the person can simply try again.
+    final link = ref.read(shareLinksProvider).listing(listing.id, Localizations.localeOf(button).languageCode);
+    final text = l10n.shareText(title, price, listing.basis.label(l10n));
+    Future<void> shareNow() async {
+      // Counted for the advertiser's statistics (a number per day, nothing about who shared); failures are ignored.
+      unawaited(ref.read(myAdsRepositoryProvider).countShare(listing.id).catchError((Object _) {}));
+      try {
+        await ref.read(sharerProvider).shareText(link == null ? text : '$text\n$link', subject: title, origin: origin);
+      } on Exception {
+        // Nothing to tell: the person can simply try again.
+      }
+    }
+
+    if (link == null) {
+      await shareNow();
+    } else {
+      await showShareSheet(button, link: link, shareLink: shareNow);
     }
   }
 }

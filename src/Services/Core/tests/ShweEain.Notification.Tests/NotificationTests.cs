@@ -79,11 +79,28 @@ public sealed class InboxNotificationTests
     {
         var p = NotificationPreference.Default(Guid.NewGuid());
         Assert.True(p.AllowsPush(NotificationKind.ExpiryReminder));
-        p.Change(null, false, null, null, Now);
+        p.Change(null, false, null, null, null, Now);
         Assert.False(p.AllowsPush(NotificationKind.SavedSearchMatch));
         Assert.True(p.AllowsPush(NotificationKind.WantedMatch));
-        p.Change(false, null, null, null, Now);
+        p.Change(false, null, null, null, null, Now);
         Assert.False(p.AllowsPush(NotificationKind.WantedMatch));
+    }
+
+    [Fact]
+    public void Message_pushes_have_their_own_switch_are_not_inbox_items_and_skip_the_cap()
+    {
+        var p = NotificationPreference.Default(Guid.NewGuid());
+        Assert.True(p.AllowsPush(NotificationKind.MessageReceived));
+        p.Change(null, null, null, null, false, Now);
+        Assert.False(p.AllowsPush(NotificationKind.MessageReceived));
+        Assert.True(p.AllowsPush(NotificationKind.SavedSearchMatch));
+
+        var message = InboxNotification.Create(Guid.NewGuid(), Guid.NewGuid(), NotificationKind.MessageReceived, Guid.NewGuid(), "{}", false, Now, Now);
+        Assert.Equal(Now, message.ReadAt);
+        Assert.False(InboxNotification.IsInboxKind(NotificationKind.MessageReceived));
+        Assert.False(InboxNotification.CountsTowardsCap(NotificationKind.MessageReceived));
+        Assert.True(InboxNotification.CountsTowardsCap(NotificationKind.WantedMatch));
+        Assert.Null(InboxNotification.Create(Guid.NewGuid(), Guid.NewGuid(), NotificationKind.WantedMatch, Guid.NewGuid(), "{}", false, Now, Now).ReadAt);
     }
 }
 
@@ -124,6 +141,31 @@ public sealed class NotificationEventsTests
         var reminder = NotificationEvents.Parse(Event("listing.expiry_reminder_due", new { listingId = Guid.NewGuid(), advertiserId = advertiser, expiresAt = DateTimeOffset.UnixEpoch }))!;
         Assert.Equal(NotificationKind.ExpiryReminder, reminder.Kind);
         Assert.Equal(advertiser, reminder.UserId);
+    }
+
+    [Fact]
+    public void A_message_event_keeps_ids_only_and_a_push_never_shows_the_text()
+    {
+        var recipient = Guid.NewGuid();
+        var conversation = Guid.NewGuid();
+        var parsed = NotificationEvents.Parse(Event("messaging.message_received", new
+        {
+            conversationId = conversation, recipientId = recipient, subjectKind = "listing", subjectId = Guid.NewGuid(), body = "dropped",
+        }))!;
+        Assert.Equal(NotificationKind.MessageReceived, parsed.Kind);
+        Assert.Equal(recipient, parsed.UserId);
+        Assert.False(parsed.Daily);
+        Assert.DoesNotContain("dropped", parsed.Data, StringComparison.Ordinal);
+
+        var n = InboxNotification.Create(Guid.NewGuid(), recipient, parsed.Kind, parsed.SourceEventId, parsed.Data, false, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
+        Assert.Equal(("New message", "Open ShweEain to read it."), PushTemplates.For(n, NotificationLanguage.En));
+        var data = PushTemplates.Data(n);
+        Assert.Equal("message_received", data["kind"]);
+        Assert.Equal(conversation.ToString(), data["conversationId"]);
+        Assert.Throws<InvalidNotificationEventException>(() => NotificationEvents.Parse(Event("messaging.message_received", new
+        {
+            conversationId = conversation, recipientId = recipient, subjectKind = "other", subjectId = Guid.NewGuid(),
+        })));
     }
 
     [Fact]

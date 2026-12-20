@@ -43,6 +43,9 @@ public sealed class DependencyRulesTests
     private static readonly Assembly NotificationDomain = typeof(ShweEain.Notification.Domain.InboxNotification).Assembly;
     private static readonly Assembly NotificationApplication = typeof(ShweEain.Notification.Application.NotificationService).Assembly;
     private static readonly Assembly NotificationInfrastructure = typeof(ShweEain.Notification.Infrastructure.NotificationModule).Assembly;
+    private static readonly Assembly MessagingDomain = typeof(ShweEain.Messaging.Domain.Conversation).Assembly;
+    private static readonly Assembly MessagingApplication = typeof(ShweEain.Messaging.Application.MessagingService).Assembly;
+    private static readonly Assembly MessagingInfrastructure = typeof(ShweEain.Messaging.Infrastructure.MessagingModule).Assembly;
 
     private static readonly string[] HostNamespaces = ["ShweEain.Gateway", "ShweEain.Core", "ShweEain.Search"];
     private static readonly string[] DataClients = ["Npgsql", "RabbitMQ.Client", "StackExchange.Redis"];
@@ -109,7 +112,7 @@ public sealed class DependencyRulesTests
     {
         // Notification reaches Profile only through its port, with the adapter in Core.Api (ADR-0016); it reads events
         // from Search and Listing as JSON, never their types. Its domain and application layers know no framework.
-        string[] others = ["ShweEain.Listing", "ShweEain.Profile", "ShweEain.Location", "ShweEain.Reference", "ShweEain.Media", "ShweEain.Search", "ShweEain.Wanted"];
+        string[] others = ["ShweEain.Listing", "ShweEain.Profile", "ShweEain.Location", "ShweEain.Reference", "ShweEain.Media", "ShweEain.Search", "ShweEain.Wanted", "ShweEain.Messaging"];
         AssertNoDependency(Types.InAssembly(NotificationDomain),
             [.. DataClients, .. Frameworks, .. others, "ShweEain.Notification.Application", "ShweEain.Notification.Infrastructure", "ShweEain.BuildingBlocks"]);
         AssertNoDependency(Types.InAssembly(NotificationApplication), [.. DataClients, .. Frameworks, .. others, "ShweEain.Notification.Infrastructure", "ShweEain.BuildingBlocks"]);
@@ -120,6 +123,25 @@ public sealed class DependencyRulesTests
                 MediaDomain, MediaApplication, MediaInfrastructure, WantedDomain, WantedApplication, WantedInfrastructure,
                 SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]),
             ["ShweEain.Notification"]);
+    }
+
+    [Fact]
+    public void Messaging_knows_no_other_module_and_no_module_knows_messaging()
+    {
+        // Messaging reaches Listing, Wanted and Profile only through its ports, with adapters in Core.Api (ADR-0017);
+        // Notification reads its event as JSON. Its domain and application layers know no framework.
+        string[] others = ["ShweEain.Listing", "ShweEain.Profile", "ShweEain.Location", "ShweEain.Reference", "ShweEain.Media", "ShweEain.Search", "ShweEain.Wanted", "ShweEain.Notification"];
+        AssertNoDependency(Types.InAssembly(MessagingDomain),
+            [.. DataClients, .. Frameworks, .. others, "ShweEain.Messaging.Application", "ShweEain.Messaging.Infrastructure", "ShweEain.BuildingBlocks"]);
+        AssertNoDependency(Types.InAssembly(MessagingApplication), [.. DataClients, .. Frameworks, .. others, "ShweEain.Messaging.Infrastructure", "ShweEain.BuildingBlocks"]);
+        AssertNoDependency(Types.InAssembly(MessagingInfrastructure), others);
+        AssertNoDependency(
+            Types.InAssemblies([ListingDomain, ListingApplication, ListingInfrastructure, ProfileDomain, ProfileApplication, ProfileInfrastructure,
+                LocationDomain, LocationApplication, LocationInfrastructure, ReferenceDomain, ReferenceApplication, ReferenceInfrastructure,
+                MediaDomain, MediaApplication, MediaInfrastructure, WantedDomain, WantedApplication, WantedInfrastructure,
+                NotificationDomain, NotificationApplication, NotificationInfrastructure,
+                SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]),
+            ["ShweEain.Messaging"]);
     }
 
     [Fact]
@@ -203,7 +225,7 @@ public sealed class DependencyRulesTests
                 ReferenceDomain, ReferenceApplication, ReferenceInfrastructure, ListingDomain, ListingApplication, ListingInfrastructure,
                 ProfileDomain, ProfileApplication, ProfileInfrastructure, MediaDomain, MediaApplication, MediaInfrastructure,
                 WantedDomain, WantedApplication, WantedInfrastructure, NotificationDomain, NotificationApplication, NotificationInfrastructure,
-                SearchIndexer, SearchApplication, SearchInfrastructure }
+                MessagingDomain, MessagingApplication, MessagingInfrastructure, SearchIndexer, SearchApplication, SearchInfrastructure }
             .SelectMany(a => a.GetTypes())
             .Where(t => t.Namespace is not null && !t.Namespace.StartsWith("ShweEain", StringComparison.Ordinal))
             .Where(t => !t.Name.StartsWith('<') && !t.Namespace!.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal)

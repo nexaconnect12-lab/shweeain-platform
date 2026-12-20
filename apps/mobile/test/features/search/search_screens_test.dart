@@ -409,7 +409,7 @@ void main() {
       expect(find.textContaining('103.8'), findsNothing);
     });
 
-    testWidgets('shares the title, price and basis; contact says it is coming', (tester) async {
+    testWidgets('without the website set up, shares the title, price and basis only; contact opens the sheet', (tester) async {
       final sharer = _FakeSharer();
       await openDetail(tester, sharer: sharer);
       await tester.tap(find.text('Share'));
@@ -417,8 +417,8 @@ void main() {
       expect(sharer.shared.single, r'Synthetic room 1, S$801 a month (whole room)');
 
       await tester.tap(find.text('Contact the advertiser'));
-      await tester.pump();
-      expect(find.text('Contacting advertisers is coming soon.'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in to message the advertiser or see their contact details.'), findsOneWidget);
     });
 
     testWidgets('a rented or removed listing says it is no longer available', (tester) async {

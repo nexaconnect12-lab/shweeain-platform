@@ -1,13 +1,20 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
 
 /// Route paths, shared by features without importing the router itself.
-/// Deep links to listings come with Phase 17; until then these are reached only from inside the app.
+/// Incoming app links stay switched off (Phase 17, T-39): these are reached only from inside the app. The parser for
+/// listing links is ready in app_links.dart.
 abstract final class AppRoutes {
   static const search = '/search';
   static const saved = '/saved';
   static const post = '/post';
   static const messages = '/messages';
   static const account = '/account';
+
+  /// A conversation (Phase 17), inside the Messages tab.
+  static String conversation(String id) => '$messages/$id';
+
+  /// The first message about a listing or room request (`listing` or `wanted_request`), above the tabs.
+  static String newMessage(String kind, String subjectId) => '/compose/$kind/$subjectId';
   static const gallery = '/account/gallery';
 
   /// Advertiser onboarding (Phase 12), inside the Account tab.

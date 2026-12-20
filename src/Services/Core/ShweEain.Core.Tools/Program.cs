@@ -16,6 +16,7 @@ using ShweEain.Location.Infrastructure.Persistence;
 using ShweEain.Media.Infrastructure;
 using ShweEain.Wanted.Infrastructure;
 using ShweEain.Notification.Infrastructure;
+using ShweEain.Messaging.Infrastructure;
 using ShweEain.Profile.Application;
 using ShweEain.Profile.Infrastructure;
 using ShweEain.Profile.Infrastructure.Persistence;
@@ -52,6 +53,7 @@ builder.AddListingModule();
 builder.AddMediaModule();
 builder.AddWantedModule();
 builder.AddNotificationDatabase();
+builder.AddMessagingModule();
 builder.AddProfileDatabase();
 builder.AddProfileMaintenance();
 // Ops tool: it also migrates the Search service's schema (one migrator role for all schemas, DATABASE_DESIGN.md §1).
@@ -82,8 +84,9 @@ try
             await host.Services.MigrateMediaDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateWantedDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateNotificationDatabaseAsync(cancellation.Token).ConfigureAwait(false);
+            await host.Services.MigrateMessagingDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateSearchDatabaseAsync(cancellation.Token).ConfigureAwait(false);
-            Console.WriteLine("Location, reference, listing, profile, media, wanted and search schemas are up to date.");
+            Console.WriteLine("Location, reference, listing, profile, media, wanted, notification, messaging and search schemas are up to date.");
             return 0;
 
         case "import-location" when args.Length == 2:

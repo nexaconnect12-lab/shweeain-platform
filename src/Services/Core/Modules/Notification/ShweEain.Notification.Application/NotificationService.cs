@@ -75,7 +75,7 @@ public sealed class NotificationService(
     public Task<NotificationPreference> PreferencesAsync(Guid userId, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(async ct => await repository.FindPreferenceAsync(userId, ct).ConfigureAwait(false) ?? NotificationPreference.Default(userId), cancellationToken);
 
-    public Task<NotificationPreference> ChangePreferencesAsync(Guid userId, bool? pushEnabled, bool? savedSearchAlerts, bool? wantedAlerts, bool? expiryReminders, CancellationToken cancellationToken) =>
+    public Task<NotificationPreference> ChangePreferencesAsync(Guid userId, bool? pushEnabled, bool? savedSearchAlerts, bool? wantedAlerts, bool? expiryReminders, bool? messages, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(async ct =>
         {
             var preference = await repository.FindPreferenceAsync(userId, ct).ConfigureAwait(false);
@@ -85,7 +85,7 @@ public sealed class NotificationService(
                 repository.AddPreference(preference);
             }
 
-            preference.Change(pushEnabled, savedSearchAlerts, wantedAlerts, expiryReminders, clock.GetUtcNow());
+            preference.Change(pushEnabled, savedSearchAlerts, wantedAlerts, expiryReminders, messages, clock.GetUtcNow());
             return preference;
         }, cancellationToken);
 

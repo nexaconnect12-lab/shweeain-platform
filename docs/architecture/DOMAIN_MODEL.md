@@ -189,9 +189,20 @@ Built in Phase 16 in the Search service (schema `alert`, ADR-0016).
 
 | Aggregate | Key fields |
 |---|---|
-| `InboxNotification` | id, user_id, kind (`saved_search_match`, `wanted_match`, `expiry_reminder`), source_event_id (unique), structured data, read_at, push status, due time, claim, push ID |
-| `NotificationPreference` | user_id, push on/off, a switch per kind — no row means all on; governs push only |
+| `InboxNotification` | id, user_id, kind (`saved_search_match`, `wanted_match`, `expiry_reminder`, and `message_received` since Phase 17: recorded already read, never listed, outside the daily cap), source_event_id (unique), structured data, read_at, push status, due time, claim, push ID |
+| `NotificationPreference` | user_id, push on/off, a switch per kind (including `messages`, Phase 17) — no row means all on; governs push only |
 | `PushDevice` | token (unique), user_id, platform, language, last seen — at most 10 per person |
+
+### 6.2 Messaging context (Core module, ADR-0017, Phase 17)
+
+| Aggregate | Key fields |
+|---|---|
+| `Conversation` | id, subject (listing or Room Wanted request, by ID), starter, owner (never the same person), title snapshot, last message time and sequence, per-side read position, last-notified position and hidden time. One per subject and starter. `Append` moves the sender's read position and says whether to notify; `MarkRead` never moves back; `Hide` lasts until the next message |
+| `Message` | id, conversation, sequence, sender, text (`MessageText`: trimmed, NFC, 1–2000 characters, no control, format or separator characters except line feed, tab, ZWJ and ZWNJ), sent at |
+| `ConversationReport` | reporter (a participant), reported user (the other one), conversation, optional message, reason (`spam`, `scam`, `harassment`, `other`), details, copied evidence. Moderation comes with Phase 20 |
+| `ContactReveal` | (user, listing) key, advertiser, revealed at — counts reveals for the daily limit; holds no contact value |
+
+Policies: starting needs a subject that offers in-app chat and a verified email; blocks apply both ways to starting and sending; people closing their account cannot start or send; daily limits for new conversations and reveals.
 
 ## 7. Moderation & Trust context
 

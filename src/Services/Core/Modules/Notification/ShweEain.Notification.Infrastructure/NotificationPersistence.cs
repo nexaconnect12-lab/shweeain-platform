@@ -16,14 +16,14 @@ internal sealed class NotificationRepository(NotificationDbContext db) : INotifi
         var status = EnumText.ToText(notification.PushStatus);
         return await db.Database.ExecuteSqlAsync($"""
             INSERT INTO notification.notification (id, user_id, kind, source_event_id, data, created_at, read_at, push_status, push_due_at, pushed_at)
-            VALUES ({notification.Id}, {notification.UserId}, {kind}, {notification.SourceEventId}, {notification.Data}::jsonb, {notification.CreatedAt}, NULL, {status}, {notification.PushDueAt}, NULL)
+            VALUES ({notification.Id}, {notification.UserId}, {kind}, {notification.SourceEventId}, {notification.Data}::jsonb, {notification.CreatedAt}, {notification.ReadAt}, {status}, {notification.PushDueAt}, NULL)
             ON CONFLICT (source_event_id) DO NOTHING
             """, cancellationToken).ConfigureAwait(false) == 1;
     }
 
     public async Task<IReadOnlyList<InboxNotification>> PageAsync(Guid userId, DateTimeOffset? beforeCreatedAt, Guid? beforeId, int limit, CancellationToken cancellationToken)
     {
-        var query = db.Notifications.AsNoTracking().Where(x => x.UserId == userId);
+        var query = db.Notifications.AsNoTracking().Where(x => x.UserId == userId && x.Kind != NotificationKind.MessageReceived);
         if (beforeCreatedAt is { } at && beforeId is { } id)
         {
             query = query.Where(x => EF.Functions.LessThan(ValueTuple.Create(x.CreatedAt, x.Id), ValueTuple.Create(at, id)));
@@ -90,7 +90,8 @@ internal sealed class NotificationRepository(NotificationDbContext db) : INotifi
 
     public Task<int> PushesSentSinceAsync(Guid userId, DateTimeOffset since, CancellationToken cancellationToken) =>
         // One per push: the rows of a digest share one push ID.
-        db.Notifications.Where(x => x.UserId == userId && x.PushStatus == PushStatus.Sent && x.PushedAt >= since)
+        // Chat message pushes are exempt from the daily limit (ADR-0017).
+        db.Notifications.Where(x => x.UserId == userId && x.PushStatus == PushStatus.Sent && x.PushedAt >= since && x.Kind != NotificationKind.MessageReceived)
             .Select(x => x.PushId).Distinct().CountAsync(cancellationToken);
 
     public Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff, CancellationToken cancellationToken) =>

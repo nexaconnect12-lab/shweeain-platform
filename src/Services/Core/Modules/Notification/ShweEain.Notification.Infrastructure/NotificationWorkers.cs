@@ -20,7 +20,7 @@ internal static class NotificationTopology
 
     public static async Task DeclareAsync(IChannel channel, NotificationOptions options, CancellationToken cancellationToken)
     {
-        foreach (var exchange in new[] { EventExchanges.Alert, EventExchanges.Listing })
+        foreach (var exchange in new[] { EventExchanges.Alert, EventExchanges.Listing, EventExchanges.Messaging })
         {
             await channel.ExchangeDeclareAsync(exchange, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
@@ -28,6 +28,7 @@ internal static class NotificationTopology
         await channel.QueueDeclareAsync(options.Queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         await channel.QueueBindAsync(options.Queue, EventExchanges.Alert, NotificationEvents.AlertMatched, cancellationToken: cancellationToken).ConfigureAwait(false);
         await channel.QueueBindAsync(options.Queue, EventExchanges.Listing, NotificationEvents.ExpiryReminderDue, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await channel.QueueBindAsync(options.Queue, EventExchanges.Messaging, NotificationEvents.MessageReceived, cancellationToken: cancellationToken).ConfigureAwait(false);
         await channel.QueueDeclareAsync(DeadLetterQueue(options.Queue), durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         var retry = new Dictionary<string, object?>
         {

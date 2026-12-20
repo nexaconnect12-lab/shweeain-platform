@@ -145,7 +145,7 @@ public sealed class PushDispatcher(
             var left = options.MaxPushesPerDay - await repository.PushesSentSinceAsync(group.Key, schedule.StartOfDay(now), ct).ConfigureAwait(false);
             foreach (var notification in allowed.Where(n => n.PushStatus == PushStatus.Pending))
             {
-                if (left-- <= 0)
+                if (InboxNotification.CountsTowardsCap(notification.Kind) && left-- <= 0)
                 {
                     notification.SettlePush(PushStatus.Capped, now);
                     continue;

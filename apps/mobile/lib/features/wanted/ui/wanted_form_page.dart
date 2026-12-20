@@ -569,7 +569,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
       section(
         l10n.wantedContactLabel,
         chips(WantedOptions.channels, _channels, (c) => WantedLabels.channel(l10n, c), (s) => _channels = s),
-        hint: l10n.wantedContactLater,
+        hint: l10n.wantedContactNote,
       ),
       if (_error != null)
         Padding(

@@ -18,5 +18,6 @@
 | 0014 | Listing management: re-screened live edits, reinstatement that keeps the expiry, soft delete, append-only history and aggregate-only statistics | Accepted | 2026-12-20 |
 | 0015 | Room Wanted and roommate ads: one Wanted module, signed-in only, lifestyle from reference data, protected-attribute terms to review, matching with search semantics | Accepted | 2026-12-20 |
 | 0016 | Saved rooms, saved searches and alerts in the Search service; notifications in a Core module; push behind a switch | Accepted | 2026-12-20 |
+| 0017 | Messaging in a Core module with a SignalR hub; consent-based contact reveal; share links and QR with app links off | Proposed | 2026-12-20 |
 
 The full rationale for each is in `ADR-00NN-*.md`. 0001–0009 were **Accepted** on 2026-12-16 when the owner approved Phase 00.

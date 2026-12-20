@@ -133,7 +133,7 @@ class WantedSummary extends ConsumerWidget {
           value: ad.contactChannels.map((ch) => WantedLabels.channel(l10n, ch)).join(', '),
         ),
         const SizedBox(height: Space.m),
-        Text(l10n.wantedContactLater, style: theme.textTheme.bodySmall),
+        Text(l10n.wantedContactNote, style: theme.textTheme.bodySmall),
       ],
     );
   }

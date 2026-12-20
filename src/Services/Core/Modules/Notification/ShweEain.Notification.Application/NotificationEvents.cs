@@ -22,15 +22,16 @@ public sealed class InvalidNotificationEventException : Exception
 }
 
 /// <summary>
-/// Turns <c>alert.matched</c> v1 (Search's matcher) and <c>listing.expiry_reminder_due</c> v1 (Listing) into inbox items
-/// (ADR-0016). Only known fields are kept, with their lengths checked, so the inbox never stores what a producer added.
+/// Turns <c>alert.matched</c> v1 (Search's matcher), <c>listing.expiry_reminder_due</c> v1 (Listing) and
+/// <c>messaging.message_received</c> v1 (Messaging, ADR-0017) into notifications (ADR-0016). Only known fields are kept, with their lengths checked, so the inbox never stores what a producer added.
 /// </summary>
 public static class NotificationEvents
 {
     public const string AlertMatched = "alert.matched";
     public const string ExpiryReminderDue = "listing.expiry_reminder_due";
+    public const string MessageReceived = "messaging.message_received";
 
-    public static readonly IReadOnlySet<string> Types = new HashSet<string>(StringComparer.Ordinal) { AlertMatched, ExpiryReminderDue };
+    public static readonly IReadOnlySet<string> Types = new HashSet<string>(StringComparer.Ordinal) { AlertMatched, ExpiryReminderDue, MessageReceived };
 
     private const int MaxTextLength = 200;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -65,6 +66,22 @@ public static class NotificationEvents
         if (!root.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
         {
             throw new InvalidNotificationEventException("Missing data.");
+        }
+
+        if (type == MessageReceived)
+        {
+            var subjectKind = String(data, "subjectKind", required: true);
+            if (subjectKind is not ("listing" or "wanted_request"))
+            {
+                throw new InvalidNotificationEventException("Unknown subject kind.");
+            }
+
+            return new IncomingNotification(eventId, Id(data, "recipientId"), NotificationKind.MessageReceived, JsonSerializer.Serialize(new
+            {
+                ConversationId = Id(data, "conversationId"),
+                SubjectKind = subjectKind,
+                SubjectId = Id(data, "subjectId"),
+            }, Json), Daily: false);
         }
 
         if (type == ExpiryReminderDue)

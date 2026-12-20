@@ -58,10 +58,19 @@ public sealed class ProfileService(
     {
         var advertiser = await listings.FindAdvertiserAsync(listingId, cancellationToken).ConfigureAwait(false)
             ?? throw new ProfileDomainException("profile.listing_not_found", "The listing does not exist.");
-        return await RunAsync(userId, lockForUpdate: true, async (profile, now, ct) =>
+        return await BlockUserAsync(userId, advertiser, listingId, correlationId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Blocks a person met in a conversation (Phase 17, ADR-0017), with the listing it was about when there is one.
+    /// The caller has already checked that the two people are in a conversation; the blocked person's ID never comes
+    /// from a request.
+    /// </summary>
+    public Task<BlockView> BlockUserAsync(Guid userId, Guid blockedUserId, Guid? sourceListingId, string? correlationId, CancellationToken cancellationToken) =>
+        RunAsync(userId, lockForUpdate: true, async (profile, now, ct) =>
         {
             var blocks = await repository.ListBlocksAsync(userId, ct).ConfigureAwait(false);
-            if (blocks.FirstOrDefault(b => b.BlockedUserId == advertiser) is { } existing)
+            if (blocks.FirstOrDefault(b => b.BlockedUserId == blockedUserId) is { } existing)
             {
                 return new BlockView(existing.Id, existing.SourceListingId, existing.CreatedAt);
             }
@@ -71,12 +80,11 @@ public sealed class ProfileService(
                 throw new ProfileDomainException("profile.block_limit", $"You can block at most {options.MaxBlocks} advertisers; unblock some first.");
             }
 
-            var block = UserBlock.Create(Guid.CreateVersion7(now), userId, advertiser, listingId, now);
+            var block = UserBlock.Create(Guid.CreateVersion7(now), userId, blockedUserId, sourceListingId, now);
             repository.AddBlock(block);
             repository.AddOutbox(ProfileEvents.ForBlocks(userId, profile.NextBlocksVersion(), [.. blocks, block], now, correlationId));
             return new BlockView(block.Id, block.SourceListingId, block.CreatedAt);
-        }, cancellationToken).ConfigureAwait(false);
-    }
+        }, cancellationToken);
 
     /// <summary>Returns false when the user has no such block.</summary>
     public Task<bool> UnblockAsync(Guid userId, Guid blockId, string? correlationId, CancellationToken cancellationToken) =>

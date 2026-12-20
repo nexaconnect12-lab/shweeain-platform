@@ -44,9 +44,9 @@ Rules:
 | `wanted.events` | `wanted.<event>` | `search.indexer` (Phase 16: `wanted.request_published` / `withdrawn` keep `search.wanted_request`) |
 | `location.events` | `location.<event>` | `search.indexer.location` (replica of areas, lines, stations and postal points; station and postal changes recompute listing distances and areas) |
 | `moderation.events` | `moderation.<event>` | `search.indexer.visibility`, `listing.moderation` |
-| `profile.events` | `profile.<event>` | `search.indexer.profile` (block lists and account deletions, Phase 11), `messaging` (later) |
+| `profile.events` | `profile.<event>` | `search.indexer.profile` (block lists and account deletions, Phase 11). Messaging reads blocks through a port instead (Phase 17) |
 | `alert.events` | `alert.<event>` | `notification.dispatch` |
-| `messaging.events` | `messaging.<event>` | `notification.dispatch` |
+| `messaging.events` | `messaging.<event>` | `notification.dispatch` (built Phase 17: routing key `messaging.message_received`) |
 
 Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 s → 5 s → 30 s → 2 min → 10 min, then DLQ with an alert.
 
@@ -114,7 +114,7 @@ Location events (Phase 08) use `aggregateId` = `area:{id}`, `line:{CC}:{code}`, 
 | `location.transit_station_changed` v1 | Location | stationId, key, name, point, openedOn, closedOn, lines [{lineCode, stationCode, sequence}] | normal |
 | `location.postal_address_changed` v1 | Location | postalCode, point, areaId — **never** street, block or building | normal |
 | `alert.matched` v1 (built Phase 16) | Search.Indexer (Saved Search & Alerts, `alert.outbox`) | kind (`saved_search` or `wanted_request`), userId (the person to notify), listingId, frequency (`instant`/`daily`); for `saved_search` also savedSearchId, savedSearchName, titleEn, titleMy; for `wanted_request` also requestId. Aggregate = the saved search or the request. Core's Notification consumer records one inbox item per event ID | normal |
-| `messaging.message_received` v1 | Messaging | conversationId, recipientId (no message body) | normal |
+| `messaging.message_received` v1 (built Phase 17) | Messaging (`messaging.outbox`) | conversationId, recipientId, subjectKind (`listing` or `wanted_request`), subjectId — never the text or the sender. Written only for the first message the recipient has not read since they last read the conversation, so a burst gives one push. Core's Notification consumer records it as kind `message_received` (push only, not in the inbox) | normal |
 | `wanted.request_published` v1 (built Phase 16) | Wanted (`wanted.outbox`) | requestId, ownerId, countryCode, publishedAt, expiresAt, filter (SearchFilter v1; null for an existing tenant's ad, which never matches). Written whenever an active request is posted, edited, resumed, reposted or approved; aggregateVersion = the ad's version | normal |
 | `wanted.request_withdrawn` v1 (built Phase 16) | Wanted | requestId — the request stopped being active (paused, found, expired, archived, rejected, deleted, account deleted) | normal |
 

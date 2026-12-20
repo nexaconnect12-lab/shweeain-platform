@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- EF Core persistence (schema "messaging") and the outbox of messaging.message_received (ADR-0017). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Messaging.Application\ShweEain.Messaging.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\..\BuildingBlocks\ShweEain.BuildingBlocks.Infrastructure\ShweEain.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Core.IntegrationTests" />
+    <InternalsVisibleTo Include="ShweEain.Messaging.Tests" />
+  </ItemGroup>
+</Project>

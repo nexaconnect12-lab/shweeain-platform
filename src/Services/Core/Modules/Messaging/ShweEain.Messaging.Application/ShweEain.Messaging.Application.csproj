@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Messaging use cases (start, send, read, hide, report, reveal contacts) and their ports: persistence, listings,
+       requests, blocks, members and contact channels owned by other contexts, and the live notifier. Depends on the
+       domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Messaging.Domain\ShweEain.Messaging.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Messaging.Tests" />
+  </ItemGroup>
+</Project>

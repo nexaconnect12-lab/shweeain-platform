@@ -214,6 +214,23 @@ public sealed class WantedService(
         }, cancellationToken);
 
     /// <summary>
+    /// Phase 17 (ADR-0017): the owner of a visible request and whether they take messages in the app; null when the
+    /// request is not visible now. Only the Messaging adapter calls this; the owner ID never leaves the server.
+    /// </summary>
+    public Task<WantedMessageTarget?> FindMessageTargetAsync(Guid id, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<WantedMessageTarget?>(async ct =>
+        {
+            if (await repository.FindAsync(id, ct).ConfigureAwait(false) is not { DeletedAt: null } ad
+                || !ad.IsVisible(clock.GetUtcNow())
+                || (await WithLiveListingsAsync([ad], ct).ConfigureAwait(false)).Count == 0)
+            {
+                return null;
+            }
+
+            return new WantedMessageTarget(ad.OwnerId, ad.ContactChannels.Contains(ContactChannel.InAppChat));
+        }, cancellationToken);
+
+    /// <summary>
     /// The visible ads among <paramref name="ids"/>, in the given order (FR-WNT-02): the Search service finds the
     /// requests that fit a listing (ADR-0016), and this renders them. Unknown, hidden and expired IDs are left out.
     /// </summary>

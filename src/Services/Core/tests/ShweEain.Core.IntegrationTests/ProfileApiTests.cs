@@ -377,6 +377,7 @@ public sealed class ProfileApiTests(DatabaseFixture db) : IDisposable
                 ["ListingOutbox:Enabled"] = "false",
                 ["ProfileOutbox:Enabled"] = "false",
                 ["WantedOutbox:Enabled"] = "false",
+                ["MessagingOutbox:Enabled"] = "false",
                 ["Notifications:ConsumerEnabled"] = "false",
                 ["Notifications:DispatcherEnabled"] = "false",
                 ["Profile:DeletionWorkerEnabled"] = "false",

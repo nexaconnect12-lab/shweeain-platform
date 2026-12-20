@@ -1,5 +1,23 @@
 # Changelog
 
+## [Unreleased] — 2026-12-21 · Phase 17 Messaging and Social Sharing (awaiting owner approval)
+### Added
+- Messaging module in Core (`ShweEain.Messaging.*`, schema `messaging`, migration `MessagingConversations`; FR-MSG-01, ADR-0017 Proposed): conversations about a live listing or an active Room Wanted request, one per subject and starter, with history, unread counts, read positions and hiding. API `/messaging/v1` (API_DESIGN §15), permission `messaging.use`. Messaging is free (BR-04).
+- Safety and limits (FR-MSG-02): verified email and 20 new conversations a day to start; chat only where the advertiser or poster offers it; blocks both ways on start and send; block from a conversation; reports with copied evidence (one per message or conversation, 10 a day); per-user rate limits; message text screened for hidden characters in every Unicode plane.
+- Contact reveal (FR-MSG-03): `POST /messaging/v1/listings/{id}/contact` returns the advertiser's verified channels marked to show on listings and offered by the listing, on tap, signed in, 20 listings a day; values never logged.
+- Live updates: SignalR hub `/messaging/v1/hub` (WebSockets only, token in the header, closes on token expiry, connection limits) sending `message` and `read` events. Gateway route `core-messaging`.
+- `messaging.message_received` v1 through `messaging.outbox`: one push ("New message") per unread burst, never the text; Notification kind `message_received` (not in the inbox, outside the daily cap) and a `messages` preference (migration `NotificationMessages`).
+- Closes K-117: Room Wanted requests that offer in-app chat have a Message button.
+- App: Messages tab with an unread badge, conversation list, thread with safety notice, read receipts, report and block, new-conversation screen; listing Contact sheet (message, or show contact details with copy); a minimal SignalR client over WebSocket with reconnect, catch-up and a polling fallback (`SHWEEAIN_MESSAGING_POLL_SECONDS`); share with the website link and a QR code when `SHWEEAIN_WEB_BASE_URL` is set (FR-SHR-01); a strict app-link parser that stays switched off (T-39); Messages switch in notification settings. 60 new strings in English and Myanmar (2 removed). Package `qr_flutter`.
+- Tests: `ShweEain.Messaging.Tests`, `MessagingApiTests` (API, hub over WebSocket, limits, account deletion), `HubConnectionLimiterTests`, new Notification tests, the Messaging architecture rule; app `messaging_test.dart`, `share_and_links_test.dart`.
+### Changed
+- `ProfileService.BlockUserAsync` (blocks any user; `BlockAdvertiserAsync` delegates to it). `WantedService.FindMessageTargetAsync`.
+- Settings: `Messaging`, `MessagingOutbox`.
+- The listing page's Contact button no longer says "coming soon"; the share text adds the website link when configured.
+### Security and fixes (Phase 17 review)
+- Live connection: a generation guard so no socket outlives sign-out; catch-up after reconnect and on resume; state merges that never lose a message arriving during mark-read; dead connections detected.
+- Report limits, connection limits, block checks after the row lock, reporting refused while closing, tightened database grants (also for `notification`'s migration history). Details in docs/reviews/PHASE_17_REVIEW.md.
+
 ## [Unreleased] — 2026-12-20 · Phase 16 Saved Rooms and Search Alerts (approved by owner 2026-12-20)
 ### Added
 - Saved rooms synced to the account (FR-TEN-01): `/search/v1/saved-listings`, at most 500, rooms that are no longer live stay listed as unavailable for 90 days (ADR-0016, API_DESIGN §13).

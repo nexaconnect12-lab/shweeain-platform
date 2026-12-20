@@ -18,6 +18,9 @@ public static class EventExchanges
 
     /// <summary>Saved-search and Room Wanted alerts from the Search service's matcher (Phase 16, ADR-0016).</summary>
     public const string Alert = "alert.events";
+
+    /// <summary>New chat messages (Phase 17, ADR-0017); the text never leaves the Messaging module.</summary>
+    public const string Messaging = "messaging.events";
 }
 
 /// <summary>

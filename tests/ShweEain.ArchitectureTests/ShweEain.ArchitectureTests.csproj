@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\src\Services\Core\Modules\Media\ShweEain.Media.Infrastructure\ShweEain.Media.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Services\Core\Modules\Wanted\ShweEain.Wanted.Infrastructure\ShweEain.Wanted.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Services\Core\Modules\Notification\ShweEain.Notification.Infrastructure\ShweEain.Notification.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Messaging\ShweEain.Messaging.Infrastructure\ShweEain.Messaging.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -199,6 +199,11 @@ class NotificationSettingsPage extends ConsumerWidget {
               value: value.expiryReminders,
               onChanged: value.pushEnabled ? (v) => change((n) => n.change(expiryReminders: v)) : null,
             ),
+            SwitchListTile(
+              title: Text(l10n.notificationMessages),
+              value: value.messages,
+              onChanged: value.pushEnabled ? (v) => change((n) => n.change(messages: v)) : null,
+            ),
           ],
         ),
         AsyncError(:final error) => ApiErrorView(

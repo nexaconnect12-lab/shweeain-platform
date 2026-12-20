@@ -1133,12 +1133,6 @@ abstract class AppLocalizations {
   /// **'Contact the advertiser'**
   String get detailContact;
 
-  /// No description provided for @detailContactSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Contacting advertisers is coming soon.'**
-  String get detailContactSoon;
-
   /// No description provided for @detailCosts.
   ///
   /// In en, this message translates to:
@@ -3743,12 +3737,6 @@ abstract class AppLocalizations {
   /// **'How people may contact you'**
   String get wantedContactLabel;
 
-  /// No description provided for @wantedContactLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Your name and contact details are never shown on a request. Messaging comes in a later update.'**
-  String get wantedContactLater;
-
   /// No description provided for @wantedPost.
   ///
   /// In en, this message translates to:
@@ -4252,6 +4240,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ads about to expire'**
   String get notificationExpiry;
+
+  /// No description provided for @messagesSignInMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to message advertisers and people looking for rooms. Messaging is free.'**
+  String get messagesSignInMessage;
+
+  /// No description provided for @messagesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet'**
+  String get messagesEmptyTitle;
+
+  /// No description provided for @messagesEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a room or a room request and tap Message to start a conversation.'**
+  String get messagesEmptyMessage;
+
+  /// No description provided for @messagesLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show older conversations'**
+  String get messagesLoadMore;
+
+  /// No description provided for @messagesRoomRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Room request'**
+  String get messagesRoomRequest;
+
+  /// No description provided for @messagesYourRoomRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Your room request'**
+  String get messagesYourRoomRequest;
+
+  /// No description provided for @messagesYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {text}'**
+  String messagesYou(String text);
+
+  /// No description provided for @messagesUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread message} other{{count} unread messages}}'**
+  String messagesUnread(int count);
+
+  /// No description provided for @messagesHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from list'**
+  String get messagesHide;
+
+  /// No description provided for @messagesHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation removed. It comes back if a new message arrives.'**
+  String get messagesHidden;
+
+  /// No description provided for @messagesErrorBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot message this person.'**
+  String get messagesErrorBlocked;
+
+  /// No description provided for @messagesErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have started the most conversations allowed today. Try again tomorrow.'**
+  String get messagesErrorLimit;
+
+  /// No description provided for @messagesErrorUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email address before contacting someone new.'**
+  String get messagesErrorUnverified;
+
+  /// No description provided for @messagesErrorNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'This advertiser does not take messages in the app.'**
+  String get messagesErrorNotOffered;
+
+  /// No description provided for @messagesErrorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This ad is no longer available.'**
+  String get messagesErrorUnavailable;
+
+  /// No description provided for @messagesErrorClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is being deleted, so you cannot send messages.'**
+  String get messagesErrorClosing;
+
+  /// No description provided for @messagesErrorCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'The message has characters that cannot be sent.'**
+  String get messagesErrorCharacters;
+
+  /// No description provided for @messagesErrorTooFast.
+  ///
+  /// In en, this message translates to:
+  /// **'You are sending too fast. Wait a moment.'**
+  String get messagesErrorTooFast;
+
+  /// No description provided for @messagesSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The message was not sent. Try again.'**
+  String get messagesSendFailed;
+
+  /// No description provided for @messagesCannotSend.
+  ///
+  /// In en, this message translates to:
+  /// **'You can no longer send messages in this conversation.'**
+  String get messagesCannotSend;
+
+  /// No description provided for @messagesLoadOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Show earlier messages'**
+  String get messagesLoadOlder;
+
+  /// No description provided for @messagesSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get messagesSeen;
+
+  /// No description provided for @messagesSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.'**
+  String get messagesSafety;
+
+  /// No description provided for @messagesComposerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message'**
+  String get messagesComposerHint;
+
+  /// No description provided for @messagesSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get messagesSend;
+
+  /// No description provided for @messagesMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get messagesMoreActions;
+
+  /// No description provided for @messagesViewListing.
+  ///
+  /// In en, this message translates to:
+  /// **'View the room'**
+  String get messagesViewListing;
+
+  /// No description provided for @messagesViewRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'View the request'**
+  String get messagesViewRequest;
+
+  /// No description provided for @messagesReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get messagesReport;
+
+  /// No description provided for @messagesBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get messagesBlock;
+
+  /// No description provided for @messagesBlockConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block this person?'**
+  String get messagesBlockConfirmTitle;
+
+  /// No description provided for @messagesBlockConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Neither of you will be able to message the other.'**
+  String get messagesBlockConfirmMessage;
+
+  /// No description provided for @messagesBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked.'**
+  String get messagesBlocked;
+
+  /// No description provided for @messagesReportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. We will review your report.'**
+  String get messagesReportSent;
+
+  /// No description provided for @messagesReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you reporting this?'**
+  String get messagesReportTitle;
+
+  /// No description provided for @messagesReportSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam'**
+  String get messagesReportSpam;
+
+  /// No description provided for @messagesReportScam.
+  ///
+  /// In en, this message translates to:
+  /// **'Scam or asking for money'**
+  String get messagesReportScam;
+
+  /// No description provided for @messagesReportHarassment.
+  ///
+  /// In en, this message translates to:
+  /// **'Harassment'**
+  String get messagesReportHarassment;
+
+  /// No description provided for @messagesReportOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get messagesReportOther;
+
+  /// No description provided for @messagesReportAlsoBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Also block this person'**
+  String get messagesReportAlsoBlock;
+
+  /// No description provided for @messagesNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New message'**
+  String get messagesNewTitle;
+
+  /// No description provided for @messagesFirstHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Introduce yourself and ask about the room. Your email and phone number are not shared.'**
+  String get messagesFirstHint;
+
+  /// No description provided for @messagesFirstHintRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell them about your room. Your email and phone number are not shared.'**
+  String get messagesFirstHintRequest;
+
+  /// No description provided for @contactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact the advertiser'**
+  String get contactTitle;
+
+  /// No description provided for @contactSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to message the advertiser or see their contact details.'**
+  String get contactSignIn;
+
+  /// No description provided for @contactMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message in the app'**
+  String get contactMessage;
+
+  /// No description provided for @contactShowDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show contact details'**
+  String get contactShowDetails;
+
+  /// No description provided for @contactNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No contact details are available for this room.'**
+  String get contactNone;
+
+  /// No description provided for @contactDetailsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown with the consent of the advertiser. Do not pay before you have seen the room.'**
+  String get contactDetailsNote;
+
+  /// No description provided for @contactCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get contactCopy;
+
+  /// No description provided for @contactCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get contactCopied;
+
+  /// No description provided for @contactRevealLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have seen the most contact details allowed today. Try again tomorrow.'**
+  String get contactRevealLimit;
+
+  /// No description provided for @shareSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this room'**
+  String get shareSheetTitle;
+
+  /// No description provided for @shareQrLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code of the link to this room'**
+  String get shareQrLabel;
+
+  /// No description provided for @shareQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone nearby can scan this to open the room.'**
+  String get shareQrHint;
+
+  /// No description provided for @shareSheetLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Share link'**
+  String get shareSheetLink;
+
+  /// No description provided for @wantedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get wantedMessage;
+
+  /// No description provided for @wantedContactNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.'**
+  String get wantedContactNote;
+
+  /// No description provided for @notificationMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages'**
+  String get notificationMessages;
+
+  /// No description provided for @messagesErrorTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The message is too long. Shorten it and try again.'**
+  String get messagesErrorTooLong;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

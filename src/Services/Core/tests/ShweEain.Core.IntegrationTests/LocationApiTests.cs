@@ -155,6 +155,7 @@ public sealed class LocationApiTests(DatabaseFixture db) : IDisposable
                 ["RabbitMq:Password"] = "unused",
                 ["ProfileOutbox:Enabled"] = "false",
                 ["WantedOutbox:Enabled"] = "false",
+                ["MessagingOutbox:Enabled"] = "false",
                 ["Notifications:ConsumerEnabled"] = "false",
                 ["Notifications:DispatcherEnabled"] = "false",
                 ["Profile:DeletionWorkerEnabled"] = "false",

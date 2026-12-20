@@ -20,6 +20,7 @@ abstract interface class NotificationRepository {
     bool? savedSearchAlerts,
     bool? wantedAlerts,
     bool? expiryReminders,
+    bool? messages,
   });
 
   Future<void> registerDevice({required String token, required String platform, required String language});
@@ -70,12 +71,14 @@ class HttpNotificationRepository implements NotificationRepository {
     bool? savedSearchAlerts,
     bool? wantedAlerts,
     bool? expiryReminders,
+    bool? messages,
   }) async {
     final json = await _api.putJson('$_base/preferences', {
       'pushEnabled': ?pushEnabled,
       'savedSearchAlerts': ?savedSearchAlerts,
       'wantedAlerts': ?wantedAlerts,
       'expiryReminders': ?expiryReminders,
+      'messages': ?messages,
     }, authenticated: true);
     return _parse(() => NotificationPreferences.fromJson(json));
   }

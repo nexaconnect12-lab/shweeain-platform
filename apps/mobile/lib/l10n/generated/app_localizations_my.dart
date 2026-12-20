@@ -566,9 +566,6 @@ class AppLocalizationsMy extends AppLocalizations {
   String get detailContact => 'ကြော်ငြာရှင်ကို ဆက်သွယ်ရန်';
 
   @override
-  String get detailContactSoon => 'ကြော်ငြာရှင်ကို ဆက်သွယ်ခြင်း မကြာမီ ရနိုင်ပါမည်။';
-
-  @override
   String get detailCosts => 'ကုန်ကျစရိတ်';
 
   @override
@@ -2013,10 +2010,6 @@ class AppLocalizationsMy extends AppLocalizations {
   String get wantedContactLabel => 'ဆက်သွယ်နိုင်သည့် နည်းလမ်း';
 
   @override
-  String get wantedContactLater =>
-      'သင့်အမည်နှင့် ဆက်သွယ်ရန် အချက်အလက်ကို ရှာဖွေမှုတွင် မပြပါ။ စာပို့ခြင်းကို နောက်ထပ် အပ်ဒိတ်တွင် ထည့်ပါမည်။';
-
-  @override
   String get wantedPost => 'ရှာဖွေမှု တင်ရန်';
 
   @override
@@ -2286,4 +2279,195 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get notificationExpiry => 'သက်တမ်းကုန်တော့မည့် ကြော်ငြာများ';
+
+  @override
+  String get messagesSignInMessage =>
+      'ကြော်ငြာရှင်များနှင့် အခန်းရှာနေသူများထံ စာပို့ရန် အကောင့်ဝင်ပါ။ စာပို့ခြင်းသည် အခမဲ့ ဖြစ်ပါသည်။';
+
+  @override
+  String get messagesEmptyTitle => 'မက်ဆေ့ချ် မရှိသေးပါ';
+
+  @override
+  String get messagesEmptyMessage =>
+      'စကားပြောရန် အခန်း သို့မဟုတ် အခန်းရှာဖွေမှုတစ်ခုကို ဖွင့်ပြီး စာပို့ရန် ကို နှိပ်ပါ။';
+
+  @override
+  String get messagesLoadMore => 'ယခင် စကားပြောမှုများ ပြရန်';
+
+  @override
+  String get messagesRoomRequest => 'အခန်းရှာဖွေမှု';
+
+  @override
+  String get messagesYourRoomRequest => 'သင့်အခန်းရှာဖွေမှု';
+
+  @override
+  String messagesYou(String text) {
+    return 'သင်: $text';
+  }
+
+  @override
+  String messagesUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'မဖတ်ရသေးသော မက်ဆေ့ချ် $count ခု');
+    return '$_temp0';
+  }
+
+  @override
+  String get messagesHide => 'စာရင်းမှ ဖယ်ရှားရန်';
+
+  @override
+  String get messagesHidden => 'စကားပြောမှုကို ဖယ်ရှားပြီးပါပြီ။ မက်ဆေ့ချ်အသစ် ရောက်လာပါက ပြန်ပေါ်လာပါမည်။';
+
+  @override
+  String get messagesErrorBlocked => 'ဤသူထံ စာပို့၍ မရပါ။';
+
+  @override
+  String get messagesErrorLimit => 'ယနေ့ စတင်နိုင်သော စကားပြောမှု အရေအတွက် ပြည့်သွားပါပြီ။ မနက်ဖြန် ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get messagesErrorUnverified => 'လူသစ်ကို ဆက်သွယ်မီ သင့်အီးမေးလ်လိပ်စာကို အတည်ပြုပါ။';
+
+  @override
+  String get messagesErrorNotOffered => 'ဤကြော်ငြာရှင်သည် အက်ပ်အတွင်း မက်ဆေ့ချ် လက်မခံပါ။';
+
+  @override
+  String get messagesErrorUnavailable => 'ဤကြော်ငြာကို မရနိုင်တော့ပါ။';
+
+  @override
+  String get messagesErrorClosing => 'သင့်အကောင့်ကို ဖျက်နေသောကြောင့် စာပို့၍ မရပါ။';
+
+  @override
+  String get messagesErrorCharacters => 'မက်ဆေ့ချ်တွင် ပို့၍မရသော စာလုံးများ ပါဝင်နေပါသည်။';
+
+  @override
+  String get messagesErrorTooFast => 'အလွန်မြန်စွာ ပို့နေပါသည်။ ခဏစောင့်ပါ။';
+
+  @override
+  String get messagesSendFailed => 'မက်ဆေ့ချ် မပို့ရသေးပါ။ ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get messagesCannotSend => 'ဤစကားပြောမှုတွင် စာပို့၍ မရတော့ပါ။';
+
+  @override
+  String get messagesLoadOlder => 'ယခင် မက်ဆေ့ချ်များ ပြရန်';
+
+  @override
+  String get messagesSeen => 'ဖတ်ပြီး';
+
+  @override
+  String get messagesSafety =>
+      'အခန်းကို မကြည့်ရ၊ ကြော်ငြာရှင်ကို မတွေ့ရသေးမီ စရံငွေ သို့မဟုတ် အခန်းခ ဘယ်တော့မှ မပေးပါနှင့်။ တောင်းဆိုသူကို တိုင်ကြားပါ။';
+
+  @override
+  String get messagesComposerHint => 'မက်ဆေ့ချ် ရေးပါ';
+
+  @override
+  String get messagesSend => 'ပို့ရန်';
+
+  @override
+  String get messagesMoreActions => 'နောက်ထပ် လုပ်ဆောင်ချက်များ';
+
+  @override
+  String get messagesViewListing => 'အခန်းကို ကြည့်ရန်';
+
+  @override
+  String get messagesViewRequest => 'ရှာဖွေမှုကို ကြည့်ရန်';
+
+  @override
+  String get messagesReport => 'တိုင်ကြားရန်';
+
+  @override
+  String get messagesBlock => 'ပိတ်ရန်';
+
+  @override
+  String get messagesBlockConfirmTitle => 'ဤသူကို ပိတ်မလား။';
+
+  @override
+  String get messagesBlockConfirmMessage => 'နှစ်ဦးစလုံး အချင်းချင်း စာပို့၍ မရတော့ပါ။';
+
+  @override
+  String get messagesBlocked => 'ပိတ်ပြီးပါပြီ။';
+
+  @override
+  String get messagesReportSent => 'ကျေးဇူးတင်ပါသည်။ သင့်တိုင်ကြားချက်ကို စိစစ်ပါမည်။';
+
+  @override
+  String get messagesReportTitle => 'ဘာကြောင့် တိုင်ကြားသနည်း။';
+
+  @override
+  String get messagesReportSpam => 'စပမ်း';
+
+  @override
+  String get messagesReportScam => 'လိမ်လည်ခြင်း သို့မဟုတ် ငွေတောင်းခြင်း';
+
+  @override
+  String get messagesReportHarassment => 'နှောင့်ယှက်ခြင်း';
+
+  @override
+  String get messagesReportOther => 'အခြား';
+
+  @override
+  String get messagesReportAlsoBlock => 'ဤသူကိုလည်း ပိတ်ရန်';
+
+  @override
+  String get messagesNewTitle => 'မက်ဆေ့ချ် အသစ်';
+
+  @override
+  String get messagesFirstHint =>
+      'မိမိကိုယ်ကို မိတ်ဆက်ပြီး အခန်းအကြောင်း မေးမြန်းပါ။ သင့်အီးမေးလ်နှင့် ဖုန်းနံပါတ်ကို မမျှဝေပါ။';
+
+  @override
+  String get messagesFirstHintRequest => 'သင့်အခန်းအကြောင်း ပြောပြပါ။ သင့်အီးမေးလ်နှင့် ဖုန်းနံပါတ်ကို မမျှဝေပါ။';
+
+  @override
+  String get contactTitle => 'ကြော်ငြာရှင်ကို ဆက်သွယ်ရန်';
+
+  @override
+  String get contactSignIn => 'ကြော်ငြာရှင်ထံ စာပို့ရန် သို့မဟုတ် ဆက်သွယ်ရန် အချက်အလက်ကြည့်ရန် အကောင့်ဝင်ပါ။';
+
+  @override
+  String get contactMessage => 'အက်ပ်တွင် စာပို့ရန်';
+
+  @override
+  String get contactShowDetails => 'ဆက်သွယ်ရန် အချက်အလက် ပြရန်';
+
+  @override
+  String get contactNone => 'ဤအခန်းအတွက် ဆက်သွယ်ရန် အချက်အလက် မရှိပါ။';
+
+  @override
+  String get contactDetailsNote => 'ကြော်ငြာရှင်၏ သဘောတူညီချက်ဖြင့် ပြသထားပါသည်။ အခန်းကို မကြည့်ရသေးမီ ငွေမပေးပါနှင့်။';
+
+  @override
+  String get contactCopy => 'ကူးယူရန်';
+
+  @override
+  String get contactCopied => 'ကူးယူပြီးပါပြီ';
+
+  @override
+  String get contactRevealLimit =>
+      'ယနေ့ ကြည့်ရှုနိုင်သော ဆက်သွယ်ရန် အချက်အလက် အရေအတွက် ပြည့်သွားပါပြီ။ မနက်ဖြန် ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get shareSheetTitle => 'ဤအခန်းကို မျှဝေရန်';
+
+  @override
+  String get shareQrLabel => 'ဤအခန်းသို့ လင့်ခ်၏ QR ကုဒ်';
+
+  @override
+  String get shareQrHint => 'အနီးရှိသူက ဤကုဒ်ကို စကင်ဖတ်၍ အခန်းကို ဖွင့်နိုင်ပါသည်။';
+
+  @override
+  String get shareSheetLink => 'လင့်ခ် မျှဝေရန်';
+
+  @override
+  String get wantedMessage => 'စာပို့ရန်';
+
+  @override
+  String get wantedContactNote =>
+      'သင့်အမည်နှင့် ဆက်သွယ်ရန် အချက်အလက်ကို ရှာဖွေမှုတွင် မပြပါ။ အက်ပ်အတွင်း စကားပြောခြင်းကို ခွင့်ပြုပါက အဖွဲ့ဝင်များက ဤနေရာတွင် စာပို့နိုင်ပါသည်။';
+
+  @override
+  String get notificationMessages => 'မက်ဆေ့ချ် အသစ်များ';
+
+  @override
+  String get messagesErrorTooLong => 'မက်ဆေ့ချ် ရှည်လွန်းပါသည်။ တိုအောင်ပြင်ပြီး ထပ်ကြိုးစားပါ။';
 }

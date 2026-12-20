@@ -36,6 +36,11 @@ public static class PushTemplates
                 return my
                     ? ("သင့်ကြော်ငြာ မကြာမီ သက်တမ်းကုန်ပါမည်", "ဆက်လက်ပြသရန် ပြန်တင်ပါ သို့မဟုတ် ရရှိနိုင်ကြောင်း အတည်ပြုပါ။")
                     : ("Your ad expires soon", "Repost it or confirm it is still available to keep it live.");
+            case NotificationKind.MessageReceived:
+                // Never the sender or the text: a push shows on the lock screen (ADR-0017).
+                return my
+                    ? ("မက်ဆေ့ချ် အသစ်", "ဖတ်ရန် ShweEain ကို ဖွင့်ပါ။")
+                    : ("New message", "Open ShweEain to read it.");
             default:
                 throw new ArgumentOutOfRangeException(nameof(notification));
         }
@@ -60,7 +65,7 @@ public static class PushTemplates
             ["notificationId"] = notification.Id.ToString(),
         };
         using var data = JsonDocument.Parse(notification.Data);
-        foreach (var key in new[] { "listingId", "requestId", "savedSearchId" })
+        foreach (var key in new[] { "listingId", "requestId", "savedSearchId", "conversationId" })
         {
             if (Text(data.RootElement, key) is { } value)
             {
@@ -85,6 +90,7 @@ public static class NotificationTexts
         NotificationKind.SavedSearchMatch => "saved_search_match",
         NotificationKind.WantedMatch => "wanted_match",
         NotificationKind.ExpiryReminder => "expiry_reminder",
+        NotificationKind.MessageReceived => "message_received",
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 }

@@ -314,13 +314,25 @@ ADR-0016. Search migration `SavedSearchAlerts`; Notification migration `Notifica
 
 **Wanted outbox** (Wanted migration `WantedOutbox`): `wanted.outbox` for `wanted.request_published` / `wanted.request_withdrawn` v1.
 
+## 5a. Messaging schema (built in Phase 17)
+
+ADR-0017. Messaging migration `MessagingConversations`; `shweeain_core` gets DML by migration. Notification migration `NotificationMessages` adds `preference.messages` (default true) and the `message_received` kind.
+
+**Schema `messaging`** (Core):
+- `conversation (id PK, subject_kind, subject_id, starter_id, owner_id, title_en, title_my, created_at, last_message_at, last_seq, starter_read_seq, owner_read_seq, starter_notified_seq, owner_notified_seq, starter_hidden_at NULL, owner_hidden_at NULL)`: unique `(subject_kind, subject_id, starter_id)`; checks for the kind, `starter_id <> owner_id` and every position between 0 and `last_seq`. Indexes `(starter_id, last_message_at DESC, id DESC)` and the same for `owner_id` (list keyset), and `(starter_id, created_at)` (daily limit). Sends lock the row (`FOR UPDATE`); starts and reveals take a per-user advisory lock (class 1701).
+- `message (id PK, conversation_id FK → conversation ON DELETE CASCADE, seq, sender_id, body, sent_at)`: unique `(conversation_id, seq)`, `seq >= 1`, body 1–10000 characters (the service limit is lower).
+- `report (id PK, conversation_id, message_id NULL, reporter_id, reported_user_id, reason, details NULL, evidence, created_at)`: no foreign key, so a report outlives the conversation; indexes on the reporter and `(reported_user_id, created_at)`.
+- `contact_reveal (user_id, listing_id) PK, advertiser_id, revealed_at`: for the daily limit (index `(user_id, revealed_at)`); never holds contact values.
+- `outbox` (`messaging.message_received` v1), like the other outboxes.
+- Account deletion removes the person's conversations (with every message, for both sides), the reveals they made or that name them as advertiser, the reports they made and unpublished outbox rows. Reports about them stay (K-130).
+
 ## 6. Data retention (proposed, needs PDPA review C-06)
 
 | Data | Retention |
 |---|---|
 | Drafts untouched | Configurable, default 180 days, then deleted |
 | Archived listings | 2 years for dispute and fraud investigation, then anonymised |
-| Messages | Until both participants delete or account deletion + 30 days |
+| Messages | Built (Phase 17): kept until either participant's account is deleted, which removes the conversation for both; no time limit yet (K-133) |
 | Audit log | 7 years (proposed), append-only |
 | Deleted account | Profile deleted within 30 days; listings removed; moderation records kept anonymised |
 

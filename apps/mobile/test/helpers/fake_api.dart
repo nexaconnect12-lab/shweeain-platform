@@ -5,10 +5,12 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'fake_alerts_server.dart';
+import 'fake_messaging_server.dart';
 import 'fake_post_server.dart';
 import 'fake_wanted_server.dart';
 
 export 'fake_alerts_server.dart';
+export 'fake_messaging_server.dart';
 export 'fake_post_server.dart';
 export 'fake_wanted_server.dart';
 
@@ -67,6 +69,12 @@ class FakeApi {
   /// Saved rooms and searches, and the inbox (Phase 16).
   final FakeAlertsServer alerts = FakeAlertsServer();
 
+  /// Conversations and contact reveals (Phase 17).
+  final FakeMessagingServer messaging = FakeMessagingServer();
+
+  /// The live messaging connection (Phase 17).
+  final FakeLiveSockets live = FakeLiveSockets();
+
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
     if (offline) {
@@ -102,6 +110,12 @@ class FakeApi {
     if (path.startsWith('/search/v1/saved-') || path.startsWith('/notifications/v1/')) {
       final auth = request.headers['authorization'] ?? request.headers['Authorization'];
       final (status, body) = alerts.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
+      return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);
+    }
+
+    if (path.startsWith('/messaging/v1/')) {
+      final auth = request.headers['authorization'] ?? request.headers['Authorization'];
+      final (status, body) = messaging.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
       return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);
     }
 

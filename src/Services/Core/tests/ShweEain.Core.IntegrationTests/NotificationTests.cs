@@ -217,7 +217,7 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
         await Device(muted, NotificationLanguage.En);
         await Device(quiet, NotificationLanguage.My);
         await Device(busy, NotificationLanguage.En);
-        await WithAsync<NotificationService, NotificationPreference>(host, s => s.ChangePreferencesAsync(muted, null, false, null, null, CancellationToken.None));
+        await WithAsync<NotificationService, NotificationPreference>(host, s => s.ChangePreferencesAsync(muted, null, false, null, null, null, CancellationToken.None));
 
         // 10:00 Singapore: not quiet.
         _clock.Now = DatabaseFixture.Now;
@@ -242,6 +242,19 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
         Assert.Equal(3L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM notification.notification WHERE user_id = '{busy}' AND push_status = 'capped'"));
         Assert.Equal(10, sender.Sent.Count(m => m.Token == $"push-{busy:N}"));
         Assert.Equal(10L, await db.ScalarAsync<long>("admin", $"SELECT count(DISTINCT push_id) FROM notification.notification WHERE user_id = '{busy}' AND push_status = 'sent'"));
+
+        // A chat message is pushed even past the cap (ADR-0017), says nothing about the text, and stays out of the inbox.
+        var unreadBefore = await WithAsync<NotificationService, int>(host, s => s.UnreadCountAsync(busy, CancellationToken.None));
+        var conversation = Guid.CreateVersion7();
+        await WithAsync<NotificationService, bool>(host, s => s.RecordAsync(new IncomingNotification(Guid.CreateVersion7(), busy, NotificationKind.MessageReceived,
+            JsonSerializer.Serialize(new { conversationId = conversation, subjectKind = "listing", subjectId = Guid.CreateVersion7() }), Daily: false), CancellationToken.None));
+        await DispatchAllAsync(host);
+        var message = Assert.Single(sender.Sent, m => m.Data["kind"] == "message_received");
+        Assert.Equal("New message", message.Title);
+        Assert.Equal(conversation.ToString(), message.Data["conversationId"]);
+        Assert.Equal(unreadBefore, await WithAsync<NotificationService, int>(host, s => s.UnreadCountAsync(busy, CancellationToken.None)));
+        var inbox = await WithAsync<NotificationService, InboxPage>(host, s => s.InboxAsync(busy, null, CancellationToken.None));
+        Assert.DoesNotContain(inbox.Items, n => n.Kind == NotificationKind.MessageReceived);
 
         // 23:00 Singapore: quiet, the push waits until 08:00 and then goes out in Myanmar.
         _clock.Now = new DateTimeOffset(2026, 12, 17, 15, 0, 0, TimeSpan.Zero);
@@ -469,6 +482,7 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
                 ["ListingOutbox:Enabled"] = "false",
                 ["ProfileOutbox:Enabled"] = "false",
                 ["WantedOutbox:Enabled"] = "false",
+                ["MessagingOutbox:Enabled"] = "false",
                 ["Notifications:ConsumerEnabled"] = "false",
                 ["Notifications:DispatcherEnabled"] = "false",
                 ["Profile:DeletionWorkerEnabled"] = "false",

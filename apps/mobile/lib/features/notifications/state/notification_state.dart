@@ -96,7 +96,13 @@ class PreferencesNotifier extends AsyncNotifier<NotificationPreferences> {
     return ref.watch(notificationRepositoryProvider).preferences();
   }
 
-  Future<void> change({bool? pushEnabled, bool? savedSearchAlerts, bool? wantedAlerts, bool? expiryReminders}) async {
+  Future<void> change({
+    bool? pushEnabled,
+    bool? savedSearchAlerts,
+    bool? wantedAlerts,
+    bool? expiryReminders,
+    bool? messages,
+  }) async {
     final updated = await ref
         .read(notificationRepositoryProvider)
         .changePreferences(
@@ -104,6 +110,7 @@ class PreferencesNotifier extends AsyncNotifier<NotificationPreferences> {
           savedSearchAlerts: savedSearchAlerts,
           wantedAlerts: wantedAlerts,
           expiryReminders: expiryReminders,
+          messages: messages,
         );
     if (ref.mounted) {
       state = AsyncData(updated);

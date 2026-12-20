@@ -142,3 +142,14 @@ Secure token storage; no secrets in the app bundle; certificate validation (no p
 - The FCM service-account key is a file outside the repository, read from `Push:Fcm:CredentialsFile`; the token endpoint is pinned. `Push:Enabled` is false until the owner creates the Firebase project (K-122).
 - Account deletion: Search removes saved rooms, searches, deliveries and unsent alerts; Core stops pushes on the request, then removes inbox, preferences and devices; late events for a deleted account are not recorded (T-76). Published outbox rows are a known gap (K-127).
 - On the phone, per-account state (saved searches, inbox, preferences) is rebuilt on every sign-out and sign-in.
+
+## 12. Messaging, contact reveal and sharing (Phase 17, ADR-0017)
+
+- Every `/messaging/v1` route and the hub need `messaging.use` and act for the token subject only; a conversation that is not the caller's answers 404 like an unknown one (T-79). Answers are `no-store`; bodies strict JSON, at most 32 KiB; per-user limits for reads, sends, other writes and reveals.
+- The hub accepts WebSockets only (no negotiation, no long polling), with the token in the `Authorization` header, never in the URL; connections close when the token expires; clients cannot invoke hub methods; frames are capped (`Messaging:HubMaxReceiveBytes`). The app uses `wss` whenever the API is `https`.
+- Message text is validated in the domain (T-81). Events and pushes carry IDs only (T-82).
+- Abuse: verified email and a daily limit to start; chat only where offered; blocks both ways on start and send; report with copied evidence and optional block (T-08). Moderation of reports comes with Phase 20 (K-130).
+- Contact reveal returns only verified, consented channels the listing offers, one listing per call, with daily and per-minute limits; values are never logged or stored by Messaging (T-80). The app fetches them only after the person taps.
+- Account deletion: closing accounts cannot start or send; deletion removes conversations, messages, reveals and own reports (T-83).
+- Sharing carries only the public website link, title, price and basis (never the address); the QR code holds the same link. App links stay off (T-16, K-84, K-132).
+- On the phone, conversations, unread counts and threads are rebuilt on every sign-out and sign-in, and the live connection closes with the account.

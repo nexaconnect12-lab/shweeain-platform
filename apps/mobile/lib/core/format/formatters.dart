@@ -30,4 +30,7 @@ abstract final class Formatters {
   /// `Jan 5, 2027` in English, Myanmar month name with Latin digits in Myanmar.
   static String date(DateTime date, String localeName) =>
       (DateFormat.yMMMd(localeName)..useNativeDigits = false).format(date);
+
+  /// `14:05`, 24-hour, Latin digits in both languages.
+  static String time(DateTime date, String localeName) => (DateFormat.Hm(localeName)..useNativeDigits = false).format(date);
 }

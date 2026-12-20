@@ -103,6 +103,7 @@ class NotificationPreferences {
     required this.savedSearchAlerts,
     required this.wantedAlerts,
     required this.expiryReminders,
+    this.messages = true,
   });
 
   final bool pushEnabled;
@@ -110,10 +111,14 @@ class NotificationPreferences {
   final bool wantedAlerts;
   final bool expiryReminders;
 
+  /// Pushes for new messages (Phase 17). These never go to the inbox and are not counted in the daily push limit.
+  final bool messages;
+
   static NotificationPreferences fromJson(Map<String, Object?> json) => NotificationPreferences(
     pushEnabled: json['pushEnabled']! as bool,
     savedSearchAlerts: json['savedSearchAlerts']! as bool,
     wantedAlerts: json['wantedAlerts']! as bool,
     expiryReminders: json['expiryReminders']! as bool,
+    messages: json['messages'] as bool? ?? true,
   );
 }

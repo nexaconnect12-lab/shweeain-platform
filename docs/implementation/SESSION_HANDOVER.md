@@ -1,5 +1,32 @@
 # Session Handover
 
+## Session 2026-12-21 (22) — Phase 17 delivered locally (Claude Code, Windows)
+
+**Awaiting owner approval.** ADR-0017 is Proposed until then.
+
+**Done:** Phase 17 (Messaging and Social Sharing) with the owner's scope: a Core module with a SignalR hub, conversations about listings and room requests, contact reveal on tap, website links and QR with app links off.
+
+Built:
+- the Messaging module (schema `messaging`, API_DESIGN §15, DATABASE_DESIGN §5a): conversations, messages, reports, contact reveals, outbox;
+- the hub `/messaging/v1/hub` and port adapters in Core.Api; gateway route `core-messaging`;
+- message pushes through the Notification module (`message_received`, `messages` preference);
+- the app's Messages tab, thread, contact sheet, share link and QR, Wanted Message button, app-link parser (off).
+
+Code and security reviews were run; all major and medium findings are fixed (docs/reviews/PHASE_17_REVIEW.md). The rest is tracked in K-130…K-135 and T-79…T-86. The fixes were not re-reviewed by the agents; tests cover them.
+
+**Tests:**
+- .NET 862/862, build 0 warnings, including 204 Core integration tests.
+- Flutter 277/277, analyzer clean.
+- CI not run (K-08).
+
+**Not done:**
+- Applying `MessagingConversations` and `NotificationMessages` to the local database and a signed-in run on the local stack or a device (K-100).
+- WebSockets through the gateway end to end, and a backplane for more than one Core.Api instance (K-131).
+- Moderation of reports and retention of reports and messages (K-130, K-133; Phase 20, C-06).
+- App links (K-84, K-132): domain, signing details, platform files.
+
+**Next:** owner approval of Phase 17, then by owner choice (roadmap: 20 Administration and Moderation, which also picks up message reports).
+
 ## Session 2026-12-20 (21) — Phase 16 delivered locally (Claude Code, Windows)
 
 **Approved by the owner 2026-12-20** (commit `a91c6de`); ADR-0016 accepted. Next phase by owner choice (roadmap: 17 Messaging, which also gives Notification its planned home, or 20 Administration and Moderation).

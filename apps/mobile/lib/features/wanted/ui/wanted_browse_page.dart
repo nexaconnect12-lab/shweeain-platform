@@ -8,6 +8,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../messages/data/messaging_models.dart';
 import '../../search/state/search_state.dart';
 import '../data/wanted_models.dart';
 import '../state/wanted_state.dart';
@@ -148,6 +149,14 @@ class WantedDetailPage extends ConsumerWidget {
                 icon: const Icon(Icons.home_outlined),
                 label: Text(l10n.wantedSeeRoom),
               ),
+            if (!value.mine && value.contactChannels.contains('in_app_chat')) ...[
+              const SizedBox(height: Space.s),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.newMessage(SubjectKind.wantedRequest.wire, value.id)),
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: Text(l10n.wantedMessage),
+              ),
+            ],
             if (value.mine) ...[
               const SizedBox(height: Space.s),
               OutlinedButton.icon(

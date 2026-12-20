@@ -10,6 +10,7 @@ using ShweEain.BuildingBlocks.Infrastructure;
 using ShweEain.Listing.Infrastructure;
 using ShweEain.Media.Infrastructure;
 using ShweEain.Notification.Infrastructure;
+using ShweEain.Messaging.Infrastructure;
 using ShweEain.Wanted.Infrastructure;
 using ShweEain.Reference.Application;
 using ShweEain.Reference.Infrastructure;
@@ -135,6 +136,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         builder.AddMediaModule();
         builder.AddWantedModule();
         builder.AddNotificationDatabase();
+        builder.AddMessagingModule();
         builder.AddProfileDatabase();
         builder.AddSearchDatabase();
         configure?.Invoke(builder);
@@ -240,6 +242,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await owner.Services.MigrateMediaDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateWantedDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateNotificationDatabaseAsync(CancellationToken.None);
+        await owner.Services.MigrateMessagingDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateSearchDatabaseAsync(CancellationToken.None);
         var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(ReferenceDatasetPath, CancellationToken.None);
         await using var scope = owner.Services.CreateAsyncScope();

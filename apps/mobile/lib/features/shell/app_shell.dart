@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../messages/ui/conversations_page.dart';
 import '../notifications/state/notification_state.dart';
 
 /// The five-tab frame of the app. Each tab keeps its own navigation stack.
@@ -41,8 +42,8 @@ class AppShell extends ConsumerWidget {
             label: l10n.tabPost,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline),
-            selectedIcon: const Icon(Icons.chat_bubble),
+            icon: const MessagesTabIcon(selected: false),
+            selectedIcon: const MessagesTabIcon(selected: true),
             label: l10n.tabMessages,
           ),
           NavigationDestination(

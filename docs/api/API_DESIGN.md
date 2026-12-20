@@ -80,7 +80,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Saved & alerts | `GET /search/v1/saved-listings[/ids]`, `PUT/DELETE …/saved-listings/{id}`, `GET/POST /search/v1/saved-searches`, `PATCH/DELETE …/saved-searches/{id}`, `GET /search/v1/listings/{id}/wanted-matches` (built, §13; in Search.Api, ADR-0016, replacing the planned `/alerts/v1`) | 16 (built) |
 | Notifications | `GET /notifications/v1/inbox[/unread-count]`, `POST …/inbox/{id}/read`, `POST …/inbox/read-all`, `GET/PUT …/preferences`, `PUT …/devices`, `POST …/devices/unregister` (built, §14; in Core.Api until Messaging.Api exists) | 16 (built) |
 | Wanted | `GET /wanted/v1/lifestyle-options`, `GET /wanted/v1/requests[/{id}]`, `GET …/requests/batch?ids=` (Phase 16; replaces `…/requests/matching`), `GET/POST/PUT/DELETE …/my-requests[/{id}]`, `POST …/my-requests/{id}/{pause|resume|mark-found|archive|resubmit|repost}`; moderation under `/moderation/v1/wanted` (built, §12; roommate ads are kinds of request, so there is no separate `/roommates`) | 15 (built) |
-| Messaging | `/messaging/v1/conversations`, SignalR hub `/messaging/hub` | 17 |
+| Messaging | `GET/POST /messaging/v1/conversations`, `GET …/unread-count`, `GET/POST …/conversations/{id}/messages`, `POST …/conversations/{id}/{read|hide|block|report}`, `POST …/listings/{id}/contact`, SignalR hub `/messaging/v1/hub` (built, §15; in Core.Api, ADR-0017) | 17 (built) |
 | Moderation | `GET /moderation/v1/listings`, `POST …/listings/{id}/approve\|reject` (minimal, built, Phase 13, §10); `POST /moderation/v1/reports`; admin endpoints under `/admin/v1/...` (admin client only) | 20 |
 
 ## 7. Public listing detail and privacy
@@ -355,8 +355,35 @@ ADR-0016. Served by Core.Api through the gateway. Group `/notifications/v1`: `al
 | `GET /inbox/unread-count` | 200 `{ count }` | |
 | `POST /inbox/{id}/read` | 204 | 404 `notification.not_found` |
 | `POST /inbox/read-all` | 204 | |
-| `GET /preferences`, `PUT /preferences` | `{ pushEnabled, savedSearchAlerts, wantedAlerts, expiryReminders }`; everything is on until changed. Preferences govern push only; the inbox always records | 400 `notification.validation_failed` |
+| `GET /preferences`, `PUT /preferences` | `{ pushEnabled, savedSearchAlerts, wantedAlerts, expiryReminders, messages }` (`messages` since Phase 17); everything is on until changed. Preferences govern push only; the inbox always records | 400 `notification.validation_failed` |
 | `PUT /devices` | `{ token, platform: android \| ios, language: my \| en }` → 204. Registers or refreshes an FCM token (20–`MaxTokenLength` (512) letters, digits, `-`, `_` or `:`). At most `MaxDevicesPerUser` (10); the one seen longest ago is dropped | 400; 409 `notification.account_closing` |
 | `POST /devices/unregister` | `{ token }` → 204, only the caller's own token | 400 |
 
 **Workers (Core.Api):** a RabbitMQ consumer on `Notifications:Queue` takes `alert.matched` and `listing.expiry_reminder_due`, records one inbox item per source event, retries with `RetryDelaySeconds` up to `MaxDeliveryAttempts`, then dead-letters. The push dispatcher (every `DispatchIntervalSeconds`) honours preferences, quiet hours (22:00–08:00 Asia/Singapore), the daily cap (`MaxPushesPerDay`, 10) and the daily digest (`DigestTime`, 19:00); it claims, sends and settles in separate steps, and a push shows a generic title and the listing title, never the saved search's name. With `Push:Enabled` false (the default) nothing is sent and items are marked `off` (K-122).
+
+## 15. Messaging, contact reveal and sharing as built (Phase 17)
+
+ADR-0017. Served by Core.Api through the gateway (route `core-messaging`). Group `/messaging/v1`: permission `messaging.use` (role `user`), `no-store`, per-user limits `Messaging:ReadsPerMinute` (120), `MessagesPerMinute` (20), `WritesPerMinute` (60) and `RevealsPerMinute` (10). Bodies are strict JSON (at most 32 KiB). Messaging is free (BR-04).
+
+`Conversation` = `{ id, subjectKind: listing | wanted_request, subjectId, role: starter | owner, titleEn, titleMy, lastMessageAt, lastMessage, lastMessageMine, unread, lastSeq, otherReadSeq, canSend }`; `canSend` is null in the list and set when one conversation is read. The other participant is never named. `Message` = `{ id, conversationId, seq, mine, body, sentAt }`. Text is 1–`MaxMessageLength` (2000) characters after trimming and NFC; control, format and separator characters are refused (line feed, tab, ZWJ and ZWNJ allowed).
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /conversations?cursor=` | 200 `{ items: [Conversation], nextCursor }`, newest message first, `ConversationPageSize` (30); hidden ones left out | 400 `invalid_cursor` |
+| `GET /unread-count` | 200 `{ count }` (unread messages across visible conversations) | |
+| `POST /conversations` | `{ subjectKind, subjectId, body }` → 201 `{ conversation, message }`; 200 when the caller already has a conversation about it (the message goes there). A new one needs a verified email; at most `NewConversationsPerDay` (20) a day | 404 `subject_unavailable`; 403 `email_unverified`, `blocked`, `account_closing`; 409 `chat_not_offered`, `own_subject`, `conflict`; 429 `daily_limit` |
+| `GET /conversations/{id}/messages?before=` | 200 `{ conversation, items: [Message] (newest first), nextBeforeSeq }`, `MessagePageSize` (50) | 404 `not_found` (also for non-participants) |
+| `POST /conversations/{id}/messages` | `{ body }` → 201 `{ conversation, message }` | 404; 403 `blocked` (either way, or the other account is closing), `account_closing` |
+| `POST /conversations/{id}/read` | `{ seq }` → 204; never moves back, clamped to the last message | 404 |
+| `POST /conversations/{id}/hide` | 204; hidden for the caller until a new message arrives; marks it read | 404 |
+| `POST /conversations/{id}/block` | 204; blocks the other participant (Profile blocks; the listing is kept as the source). No user ID is accepted | 404; 409 `block_limit` |
+| `POST /conversations/{id}/report` | `{ reason: spam \| scam \| harassment \| other, messageId?, details?, block? }` → 204. Evidence: the named message (it must be the other person's) or their last `ReportEvidenceMessages` (5) messages | 404; 400 |
+| `POST /listings/{listingId}/contact` | 200 `{ channels: [{ kind: phone \| whatsapp \| telegram \| viber, value }] }`: the advertiser's verified channels marked to show on listings and offered by this listing; empty when none (not counted). Verified email; at most `ContactRevealsPerDay` (20) different listings a day; the same listing again within a day is not counted again | 404 `subject_unavailable`; 403 `email_unverified`, `blocked`, `account_closing`; 409 `own_subject`; 429 `daily_limit` |
+
+Error codes are prefixed `messaging.`.
+
+**Hub** `/messaging/v1/hub`: SignalR JSON protocol, WebSockets only, no negotiation; the token in the `Authorization` header; closed when the token expires; at most `HubMaxReceiveBytes` (4096) a message. After each commit the server sends `message` (a `Message` as each participant sees it) and `read` (`{ conversationId, seq }`); clients only listen.
+
+**Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst, becomes a `message_received` push ("New message"), governed by the `messages` preference, outside the daily cap and the inbox.
+
+**Sharing (app):** the website page `<SHWEEAIN_WEB_BASE_URL>/{my|en}/listings/{id}` with a QR code; text only when it is not configured. App links are off (K-84, K-132).

@@ -61,7 +61,7 @@ DECLARE
   s text;
 BEGIN
   -- Core.Api hosts these modules (BOUNDED_CONTEXTS.md §2). admin is excluded: audit-log grants come with Phase 20.
-  FOREACH s IN ARRAY ARRAY['location','reference','profile','listing','media','wanted','moderation','notification'] LOOP
+  FOREACH s IN ARRAY ARRAY['location','reference','profile','listing','media','wanted','moderation','notification','messaging'] LOOP
     EXECUTE format('GRANT USAGE ON SCHEMA %I TO shweeain_core', s);
     EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE shweeain_owner IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO shweeain_core', s);
     EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE shweeain_owner IN SCHEMA %I GRANT USAGE, SELECT ON SEQUENCES TO shweeain_core', s);

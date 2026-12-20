@@ -52,6 +52,7 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
     [InlineData("/listings/v1/listings/abc")]
     [InlineData("/location/v1/postal-codes/560123")]
     [InlineData("/profile/v1/me")]
+    [InlineData("/messaging/v1/conversations")]
     public async Task Known_routes_are_forwarded_with_the_correlation_id(string path)
     {
         using var client = _gateway!.CreateClient();

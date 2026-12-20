@@ -19,6 +19,9 @@ using ShweEain.Wanted.Infrastructure;
 using ShweEain.Core.Api.Notifications;
 using ShweEain.Notification.Application;
 using ShweEain.Notification.Infrastructure;
+using ShweEain.Core.Api.Messaging;
+using ShweEain.Messaging.Application;
+using ShweEain.Messaging.Infrastructure;
 
 // Core.Api hosts the transactional bounded-context modules (BOUNDED_CONTEXTS.md §2).
 var builder = WebApplication.CreateBuilder(args);
@@ -34,14 +37,18 @@ builder.AddProfileModule();
 builder.AddMediaModule();
 builder.AddWantedModule();
 builder.AddNotificationModule();
+builder.AddMessagingModule();
+builder.AddMessagingHub();
 builder.AddProfileRateLimits();
 builder.AddListingRateLimits();
 builder.AddWantedRateLimits();
 builder.AddNotificationRateLimits();
+builder.AddMessagingRateLimits();
 builder.AddListingOutboxRelay();
 builder.AddLocationOutboxRelay();
 builder.AddProfileOutboxRelay();
 builder.AddWantedOutboxRelay();
+builder.AddMessagingOutboxRelay();
 
 // Profile reaches the Listing module through its application API, in-process (ADR-0011).
 builder.Services.AddScoped<IListingAdvertiserLookup, ListingAdvertiserLookup>();
@@ -49,6 +56,7 @@ builder.Services.AddScoped<IAccountClosureParticipant, ListingAccountClosure>();
 builder.Services.AddScoped<IAccountClosureParticipant, MediaAccountClosure>();
 builder.Services.AddScoped<IAccountClosureParticipant, WantedAccountClosure>();
 builder.Services.AddScoped<IAccountClosureParticipant, NotificationAccountClosure>();
+builder.Services.AddScoped<IAccountClosureParticipant, MessagingAccountClosure>();
 
 // Listing reads advertiser standing and public advertiser details from Profile the same way (Phase 12).
 builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.IAdvertiserDirectory, ProfileAdvertiserDirectory>());
@@ -67,6 +75,12 @@ builder.Services.AddScoped<IWantedMemberDirectory, WantedMemberDirectory>();
 // Notification (Phase 16, ADR-0016) checks account state through its port.
 builder.Services.AddScoped<INotificationMemberDirectory, NotificationMemberDirectory>();
 
+// Messaging (Phase 17, ADR-0017) reaches Listing, Wanted and Profile only through its ports.
+builder.Services.AddScoped<IMessagingSubjects, MessagingSubjects>();
+builder.Services.AddScoped<IMessagingBlocks, MessagingBlocks>();
+builder.Services.AddScoped<IMessagingMembers, MessagingMembers>();
+builder.Services.AddScoped<IMessagingContacts, MessagingContacts>();
+
 var app = builder.Build();
 
 app.UseServiceDefaults();
@@ -80,6 +94,8 @@ app.MapModerationEndpoints();
 app.MapMediaEndpoints();
 app.MapWantedEndpoints();
 app.MapNotificationEndpoints();
+app.MapMessagingEndpoints();
+app.MapMessagingHub();
 app.MapProfileEndpoints();
 app.MapAdvertiserEndpoints();
 

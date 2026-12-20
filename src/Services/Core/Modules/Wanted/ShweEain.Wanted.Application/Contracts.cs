@@ -180,6 +180,9 @@ public sealed record StationView(int StationId, string NameEn, string? NameMy, I
 /// <summary>The request's criteria with station names.</summary>
 public sealed record CriteriaView(WantedCriteria Criteria, IReadOnlyList<StationView> Stations);
 
+/// <summary>Who to message about a request (Phase 17); server-side only.</summary>
+public sealed record WantedMessageTarget(Guid OwnerId, bool OffersChat);
+
 /// <summary>An ad as other signed-in users see it: no owner ID, name or contact values.</summary>
 public sealed record WantedView(
     Guid Id,

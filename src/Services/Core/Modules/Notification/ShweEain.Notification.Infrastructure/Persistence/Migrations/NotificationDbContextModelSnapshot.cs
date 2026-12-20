@@ -105,7 +105,7 @@ namespace ShweEain.Notification.Infrastructure.Persistence.Migrations
 
                     b.ToTable("notification", "notification", t =>
                         {
-                            t.HasCheckConstraint("ck_notification_kind", "kind IN ('saved_search_match', 'wanted_match', 'expiry_reminder')");
+                            t.HasCheckConstraint("ck_notification_kind", "kind IN ('saved_search_match', 'wanted_match', 'expiry_reminder', 'message_received')");
 
                             t.HasCheckConstraint("ck_notification_push_status", "push_status IN ('pending', 'digest', 'sent', 'off', 'muted', 'capped', 'no_device', 'failed')");
 
@@ -122,6 +122,12 @@ namespace ShweEain.Notification.Infrastructure.Persistence.Migrations
                     b.Property<bool>("ExpiryReminders")
                         .HasColumnType("boolean")
                         .HasColumnName("expiry_reminders");
+
+                    b.Property<bool>("Messages")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("messages");
 
                     b.Property<bool>("PushEnabled")
                         .HasColumnType("boolean")
