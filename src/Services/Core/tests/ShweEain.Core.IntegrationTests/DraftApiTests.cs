@@ -205,9 +205,10 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(HttpMethod.Post, $"/moderation/v1/listings/{listingId}/approve", moderator)).Status);
 
         // The second clean listing of the same advertiser needs no review; one with a link does, and can be rejected.
-        var second = await CreateDraftAsync(token, Complete());
+        // Other homes, because the same room of one home cannot have two live ads (K-97).
+        var second = await CreateDraftAsync(token, Complete(unit: "#12-346"));
         Assert.Equal("active", (await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{second}/publish", token, """{ "version": 1 }""")).Body.GetProperty("state").GetString());
-        var linked = await CreateDraftAsync(token, Complete(description: "More photos on www.example.com/room"));
+        var linked = await CreateDraftAsync(token, Complete(description: "More photos on www.example.com/room", unit: "#12-347"));
         var held = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{linked}/publish", token, """{ "version": 1 }""");
         Assert.Equal("pending_review", held.Body.GetProperty("state").GetString());
         var heldReasons = held.Body.GetProperty("reviewReasons").EnumerateArray().Select(r => r.GetString()).ToList();
@@ -462,12 +463,12 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
     private static readonly int[] FirstRoom = [0];
     private static readonly string[] InAppChat = ["in_app_chat"];
 
-    private static string Complete(Guid[]? photos = null, string? description = null, int? price = null) =>
+    private static string Complete(Guid[]? photos = null, string? description = null, int? price = null, string unit = "#12-345") =>
         JsonSerializer.Serialize(new
         {
             countryCode = "SG",
             postalCode = "990002",
-            unitNumber = "#12-345",
+            unitNumber = unit,
             property = new { propertyType = "hdb", flatType = "four_room", ownerStaying = "yes" },
             rooms = new object[] { new { roomType = "common", bathroomType = "shared", maxOccupancy = 2 }, new { roomType = "master", maxOccupancy = 2 } },
             offer = new

@@ -173,6 +173,10 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("DescriptionEn")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)")
@@ -186,6 +190,10 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset?>("ExpiryReminderAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expiry_reminder_at");
 
                     b.Property<string>("OfferKey")
                         .IsRequired()
@@ -287,6 +295,67 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Listing.Domain.ListingHistoryEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("action");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.PrimitiveCollection<string[]>("Changes")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("changes")
+                        .HasDefaultValueSql("'{}'::text[]");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
+                    b.Property<decimal?>("PriceAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price_amount");
+
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("seq");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Sequence"));
+
+                    b.Property<string>("StateAfter")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("state_after");
+
+                    b.HasKey("Id")
+                        .HasName("pk_listing_history");
+
+                    b.HasIndex("ListingId", "At")
+                        .HasDatabaseName("ix_listing_history_listing_id_at");
+
+                    b.ToTable("listing_history", "listing", t =>
+                        {
+                            t.HasCheckConstraint("ck_listing_history_action", "action IN ('submitted', 'approved', 'rejected', 'edited', 'held_for_review', 'resubmitted', 'paused', 'resumed', 'marked_rented', 'expired', 'reposted', 'availability_confirmed', 'archived', 'removed', 'deleted')");
+
+                            t.HasCheckConstraint("ck_listing_history_changes", "cardinality(changes) <= 10");
+
+                            t.HasCheckConstraint("ck_listing_history_state_after", "state_after IN ('draft', 'pending_review', 'active', 'paused', 'rented', 'expired', 'archived', 'rejected', 'removed')");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Listing.Domain.ListingPublication", b =>
                 {
                     b.Property<Guid>("Id")
@@ -319,7 +388,7 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
 
                     b.ToTable("listing_publication", "listing", t =>
                         {
-                            t.HasCheckConstraint("ck_listing_publication_kind", "kind IN ('published', 'resumed', 'reposted')");
+                            t.HasCheckConstraint("ck_listing_publication_kind", "kind IN ('published', 'resumed', 'reposted', 'reinstated')");
                         });
                 });
 
@@ -721,6 +790,36 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Listing.Infrastructure.Persistence.ListingDailyStatRow", b =>
+                {
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<int>("Shares")
+                        .HasColumnType("integer")
+                        .HasColumnName("shares");
+
+                    b.Property<int>("Views")
+                        .HasColumnType("integer")
+                        .HasColumnName("views");
+
+                    b.HasKey("ListingId", "Day")
+                        .HasName("pk_listing_daily_stat");
+
+                    b.HasIndex("Day")
+                        .HasDatabaseName("ix_listing_daily_stat_day");
+
+                    b.ToTable("listing_daily_stat", "listing", t =>
+                        {
+                            t.HasCheckConstraint("ck_listing_daily_stat_counts", "views >= 0 AND shares >= 0");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Listing.Domain.Listing", b =>
                 {
                     b.HasOne("ShweEain.Listing.Domain.Property", null)
@@ -729,6 +828,16 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_listing_property");
+                });
+
+            modelBuilder.Entity("ShweEain.Listing.Domain.ListingHistoryEntry", b =>
+                {
+                    b.HasOne("ShweEain.Listing.Domain.Listing", null)
+                        .WithMany("History")
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_listing_history_listing");
                 });
 
             modelBuilder.Entity("ShweEain.Listing.Domain.ListingPublication", b =>
@@ -773,6 +882,8 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ShweEain.Listing.Domain.Listing", b =>
                 {
+                    b.Navigation("History");
+
                     b.Navigation("Offer")
                         .IsRequired();
 

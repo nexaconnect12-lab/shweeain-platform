@@ -1,5 +1,40 @@
 # Session Handover
 
+## Session 2026-12-20 (19) — Phase 14 delivered locally (Claude Code, Windows)
+
+**Done:** Phase 14 (Advertisement Management and Reposting), with the owner's scope:
+- **Scope:** full (API, app, history and statistics).
+- **Statistics:** daily views and shares, no personal data, own views excluded.
+- **Edits:** re-checked; flagged edits go to review.
+- **Reminders:** in the app now, push in Phase 16.
+
+Built:
+- the My Ads API (`/listings/v1/my-listings`): list, edit of published ads, lifecycle commands, repost with confirmation and cooldown, soft delete, history and statistics (ADR-0014, Proposed);
+- the expiry reminder event and the maintenance step that raises it;
+- migration `ListingManagement` (history, daily stats, soft delete, reminder time);
+- view and share counting with a buffered writer;
+- the app's My ads list, manage screen, repost dialog and edit mode in the wizard;
+- fixes for K-97 (one property per home, rooms matched), K-103 (b) (advisory lock) and K-106.
+
+Code and security reviews were run. All highs and mediums are fixed; the rest are tracked in K-107…K-113 (docs/reviews/PHASE_14_REVIEW.md). The fixes were not re-reviewed by the agents; tests cover them.
+
+**Tests:**
+- .NET 708/708, build 0 warnings, including 168 Core integration tests.
+- Flutter 224/224, analyzer clean.
+- No vulnerable NuGet packages.
+- CI not run (K-08).
+
+**Not done:** applying `ListingManagement` to the local database and a signed-in run on the local stack or a device (K-100).
+
+**Owner actions:**
+1. Run `Core.Tools migrate` against the local database before starting Core.Api.
+2. Decide on ADR-0014 (Proposed) with the phase approval.
+
+**Open decisions:**
+- Review of resubmitted ads in `ReviewMode=None` (they go live without review).
+- How web views should be counted (K-108).
+- Retention purge of deleted ads (K-107, with K-51 in Phase 23).
+
 ## Session 2026-12-20 (18) — Phase 13 delivered locally (Claude Code, Windows)
 
 **Done:** Phase 13 (Advertisement Creation and Media), with the owner's scope:

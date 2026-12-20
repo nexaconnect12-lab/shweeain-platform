@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'fake_my_ads_server.dart';
+
 /// An in-memory drafts API with the server's rules the app relies on (Phase 13): version checks, the unit number
 /// kept apart from the document, the required answers and the review decision. Synthetic data only.
 class FakePostServer {
@@ -15,6 +17,12 @@ class FakePostServer {
 
   /// When true, publishing holds the listing for review as a first listing.
   bool firstListing = true;
+
+  /// When true, the next publish answers 404 `listing.draft_not_found` (an earlier try published it; K-106).
+  bool draftGoneOnPublish = false;
+
+  /// My ads (Phase 14); a publish adds the listing here.
+  final FakeMyAdsServer ads = FakeMyAdsServer();
 
   String _id() => '00000000-0000-7000-8000-${(++_ids).toString().padLeft(12, '0')}';
 
@@ -47,6 +55,11 @@ class FakePostServer {
   (int, Object?) handle(http.Request request) {
     final path = request.url.path;
     final method = request.method;
+    if (path.startsWith('/listings/v1/my-listings') || path.startsWith('/listings/v1/listings/')) {
+      final auth = request.headers['Authorization'] ?? request.headers['authorization'];
+      return ads.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
+    }
+
     final postal = RegExp(r'^/location/v1/postal-codes/(\d+)$').firstMatch(path);
     if (postal != null) {
       return postal.group(1) == '990002'
@@ -154,6 +167,12 @@ class FakePostServer {
           'reviewReasons': [if (firstListing) 'first_listing', 'occupancy_rule_missing'],
         });
       case ('POST', '/publish'):
+        if (draftGoneOnPublish) {
+          draftGoneOnPublish = false;
+          drafts.remove(draft['id']);
+          return _problem(404, 'listing.draft_not_found');
+        }
+
         if (body['version'] != draft['version']) {
           return _problem(409, 'listing.draft_version_conflict');
         }
@@ -163,8 +182,16 @@ class FakePostServer {
         }
 
         drafts.remove(draft['id']);
+        final listingId = _id();
+        final data = draft['data']! as Map<String, Object?>;
+        ads.add(
+          listingId,
+          state: firstListing ? 'pending_review' : 'active',
+          title: ((data['text'] as Map?)?['titleEn'] as String?) ?? 'Untitled',
+          data: data,
+        );
         return (201, {
-          'listingId': _id(),
+          'listingId': listingId,
           'state': firstListing ? 'pending_review' : 'active',
           'reviewReasons': [if (firstListing) 'first_listing'],
         });

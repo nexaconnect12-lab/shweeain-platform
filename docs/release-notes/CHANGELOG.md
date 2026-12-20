@@ -1,5 +1,27 @@
 # Changelog
 
+## [Unreleased] — 2026-12-20 · Phase 14 Advertisement Management and Reposting (awaiting owner approval)
+### Added
+- My Ads API (`/listings/v1/my-listings`, API_DESIGN §11): the advertiser's listings with the commands each allows; edit of a published listing (version-checked); pause, resume, mark rented, confirm availability, archive, resubmit; repost with confirmed rent, basis and move-in date; soft delete; revision and publication history; daily view and share statistics (FR-LST-07…10, ADR-0014).
+- Edits of live listings go live at once unless the content screen flags them; flagged edits are held for review (`listing.held_for_review`, a visibility event for Search). Flagged edits of hidden listings are reviewed before the listing shows again. Approval keeps the original expiry.
+- Expiry reminder: `listing.expiry_reminder_due`, raised once per validity `Listing:ExpiryReminderDays` (3) before expiry; shown in My Ads now, delivered as push in Phase 16.
+- Listing migration `ListingManagement`: `listing_history` (append-only for the runtime role), `listing_daily_stat`, `deleted_at`, `expiry_reminder_at`, the `reinstated` publication kind.
+- View counting on the public detail (not the advertiser's own views, at most `Listing:ViewsPerClientPerMinute` per client) and anonymous `POST /listings/v1/listings/{id}/shares`; counts are buffered and flushed (`StatsFlushSeconds`, `MaxPendingStats`, `StatsRetentionDays`). No viewer data is stored.
+- Settings: `Listing:ExpiryReminderDays`, `RepostCooldownHours`, `ReviewMode`, `AvailableFromMaxDaysAhead`, `ViewsPerClientPerMinute`, stats settings, `ListingRateLimits:SharesPerMinute`.
+- App: "My ads" (from the Post tab) with state, price, expiry and views; repost in three taps with a confirmation of rent, basis and move-in date; a manage screen with actions, share, a 30-day statistics chart and history; editing a published ad in the wizard (address, property, arrangement and rooms locked; Save with a held-for-review notice). 87 new strings in English and Myanmar.
+- Tests: `ManagementTests`, `MyListingApiTests`, `ViewClientKeyTests`, indexing of held listings, the history privilege test, app `my_ads_test.dart`.
+### Fixed
+- K-97: publishing reuses the advertiser's property at the same home and matches its rooms instead of copying them.
+- K-103 (b): draft creation and publishing take a per-advertiser advisory lock, so `Listing:MaxDrafts` cannot be raced.
+- K-106: if publishing answers `listing.draft_not_found`, the app opens My ads and says the ad may already be there.
+- The listing detail in the app sends the sign-in token when signed in.
+### Security (Phase 14 review)
+- Hiding an ad, editing risky content into it and reposting, resuming or resubmitting it now goes to review; ads under review cannot be edited.
+- The repost cooldown applies in every state, so mark rented → repost cannot bump an ad more often.
+- Move-in dates are bounded; the arrangement and rooms of a published ad cannot change, also through room indexes.
+- Views are limited per client (IPv6 per /64); counts saturate instead of overflowing; counts are kept when a flush is cancelled at shutdown.
+- The app no longer sends the decrypted unit number back with edits.
+
 ## [Unreleased] — 2026-12-20 · Phase 13 Advertisement Creation and Media (approved by owner 2026-12-20)
 ### Added
 - Listing drafts: JSON documents of partial answers with version-checked autosave, a check that lists what is missing, and publish in one transaction (`/listings/v1/drafts`, API_DESIGN §10). Settings: `Listing:MaxDrafts`, `DraftRetentionDays`, `MaxPhotos`, maintenance worker.

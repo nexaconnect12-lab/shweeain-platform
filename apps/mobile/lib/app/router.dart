@@ -9,6 +9,7 @@ import '../features/advertiser/ui/advertiser_type_page.dart';
 import '../features/advertiser/ui/contact_pages.dart';
 import '../features/advertiser/ui/declarations_page.dart';
 import '../features/gallery/gallery_page.dart';
+import '../features/my_ads/ui/my_ads_page.dart';
 import '../features/post/data/post_models.dart';
 import '../features/post/ui/post_page.dart';
 import '../features/post/ui/wizard_page.dart';
@@ -85,6 +86,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'published',
                     builder: (_, state) => PublishedPage(result: state.extra is PublishResult ? state.extra! as PublishResult : null),
+                  ),
+                  GoRoute(
+                    path: 'ads',
+                    builder: (_, _) => const MyAdsPage(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (_, state) {
+                          final id = state.pathParameters['id'] ?? '';
+                          return _uuid.hasMatch(id) ? MyAdPage(id: id) : const NotFoundPage();
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'edit',
+                            builder: (_, state) {
+                              final id = state.pathParameters['id'] ?? '';
+                              return _uuid.hasMatch(id) ? WizardPage.edit(listingId: id) : const NotFoundPage();
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ],
               ),

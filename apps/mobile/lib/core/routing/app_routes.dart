@@ -21,6 +21,11 @@ abstract final class AppRoutes {
   static String draft(String id) => '$post/drafts/$id';
   static const published = '$post/published';
 
+  /// My ads (Phase 14), inside the Post tab.
+  static const myAds = '$post/ads';
+  static String myAd(String id) => '$myAds/$id';
+  static String editAd(String id) => '$myAds/$id/edit';
+
   /// Full-screen pickers above the tabs.
   static const stationPicker = '/stations';
   static const searchFilters = '/filters';

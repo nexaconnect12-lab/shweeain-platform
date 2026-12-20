@@ -155,7 +155,7 @@ public sealed partial class ListingService(
         return RunAsync(advertiserId, listingId, true, async (listing, property, now, ct) =>
         {
             var compliance = await EvaluateAsync(listing, property, listing.Offer.ToTerms(), ct).ConfigureAwait(false);
-            listing.Resume(property, new PublishContext(now, advertiser, options.ToSettings(), compliance));
+            listing.Resume(property, new PublishContext(now, advertiser, options.ToSettings(), compliance, ReviewBeforeShowing(listing)));
         }, cancellationToken);
     }
 
@@ -176,7 +176,9 @@ public sealed partial class ListingService(
         return RunAsync(advertiserId, listingId, true, async (listing, property, now, ct) =>
         {
             var country = await RequireCountryAsync(property.CountryCode, ct).ConfigureAwait(false);
-            var price = Price.Create(Money.Create(command.PriceAmount, CheckCurrency(country, command.Currency)), command.PriceBasis, PricePeriod.Monthly);
+            var currency = string.IsNullOrEmpty(command.Currency) ? country.CurrencyCode : CheckCurrency(country, command.Currency);
+            var price = Price.Create(Money.Create(command.PriceAmount, currency), command.PriceBasis, PricePeriod.Monthly);
+            EnsureAvailableFromInRange(command.AvailableFrom, allowPast: false);
             var confirmation = new RepostConfirmation(price, command.AvailableFrom);
             if (listing.State != ListingState.Active)
             {
@@ -185,7 +187,7 @@ public sealed partial class ListingService(
 
             var terms = listing.Offer.ToTerms() with { Price = price, Lease = listing.Offer.Lease with { AvailableFrom = command.AvailableFrom } };
             var compliance = await EvaluateAsync(listing, property, terms, ct).ConfigureAwait(false);
-            listing.Repost(property, confirmation, new PublishContext(now, advertiser, options.ToSettings(), compliance));
+            listing.Repost(property, confirmation, new PublishContext(now, advertiser, options.ToSettings(), compliance, ReviewBeforeShowing(listing)));
         }, cancellationToken);
     }
 
@@ -484,7 +486,7 @@ public sealed partial class ListingService(
     {
         foreach (var domainEvent in listing.DomainEvents)
         {
-            var needsSnapshot = domainEvent is not (ListingPaused or ListingMarkedRented or ListingExpired or ListingRemoved);
+            var needsSnapshot = domainEvent is not (ListingPaused or ListingMarkedRented or ListingExpired or ListingRemoved or ListingHeldForReview or ListingExpiryReminderDue);
             if (needsSnapshot && property is null)
             {
                 throw new InvalidOperationException("Snapshot events need the property.");
@@ -527,11 +529,12 @@ public sealed partial class ListingService(
         return new OfferTerms(input.Arrangement, input.RoomIds, price, input.Deposit, input.AgentFee, input.Utilities, input.Occupancy, input.Lease, input.Rules, input.AmenityIds);
     }
 
-    private async Task<ComplianceResult> EvaluateAsync(ListingAggregate listing, Property property, OfferTerms terms, CancellationToken ct)
+    /// <param name="occupancyPropertyId">The stored property whose other live listings count (K-97: a check of a new listing for a known home); default the listing's property.</param>
+    private async Task<ComplianceResult> EvaluateAsync(ListingAggregate listing, Property property, OfferTerms terms, CancellationToken ct, Guid? occupancyPropertyId = null)
     {
         var country = await RequireCountryAsync(property.CountryCode, ct).ConfigureAwait(false);
         var rules = await reference.FindRulesAsync(property, country.Today(clock), ct).ConfigureAwait(false);
-        var others = await repository.OtherLiveOccupanciesAsync(property.Id, listing.Id, ct).ConfigureAwait(false);
+        var others = await repository.OtherLiveOccupanciesAsync(occupancyPropertyId ?? property.Id, listing.Id, ct).ConfigureAwait(false);
         return ListingCompliance.Evaluate(property, terms, others, rules);
     }
 

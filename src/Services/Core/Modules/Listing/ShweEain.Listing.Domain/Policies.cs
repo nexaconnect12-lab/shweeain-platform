@@ -196,3 +196,9 @@ public sealed record ListingExpired(Guid ListingId, DateTimeOffset OccurredAt) :
 public sealed record ListingRemoved(Guid ListingId, string ReasonCode, DateTimeOffset OccurredAt) : IDomainEvent;
 
 public sealed record PropertyUpdated(Guid PropertyId, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>An edit of a published listing is held for review (Phase 14): it leaves search until approved.</summary>
+public sealed record ListingHeldForReview(Guid ListingId, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>The listing expires soon (FR-LST-07); Phase 16 turns it into a push notification for the advertiser.</summary>
+public sealed record ListingExpiryReminderDue(Guid ListingId, Guid AdvertiserId, DateTimeOffset ExpiresAt, DateTimeOffset OccurredAt) : IDomainEvent;

@@ -132,7 +132,11 @@ public sealed class IndexingTests
         Assert.Equal(IndexOutcome.Applied, await processor.HandleAsync(Envelope("listing.updated", snapshot.ListingId, 4, new { Snapshot = snapshot with { State = "paused" }, Extras = (object?)null }), CancellationToken.None));
         Assert.Equal(IndexOutcome.Ignored, await processor.HandleAsync(Envelope("listing.duplicate_suspected", snapshot.ListingId, 5, new { }), CancellationToken.None));
 
-        Assert.Equal([("upsert", 2L), ("remove", 3L), ("remove", 4L)], writer.Calls);
+        // Phase 14: an edit held for review hides the listing; the reminder is not for search.
+        Assert.Equal(IndexOutcome.Applied, await processor.HandleAsync(Envelope("listing.held_for_review", snapshot.ListingId, 6, new { ListingId = snapshot.ListingId, ReasonCode = (string?)null }), CancellationToken.None));
+        Assert.Equal(IndexOutcome.Ignored, await processor.HandleAsync(Envelope("listing.expiry_reminder_due", snapshot.ListingId, 7, new { ListingId = snapshot.ListingId }), CancellationToken.None));
+
+        Assert.Equal([("upsert", 2L), ("remove", 3L), ("remove", 4L), ("remove", 6L)], writer.Calls);
     }
 
     [Fact]

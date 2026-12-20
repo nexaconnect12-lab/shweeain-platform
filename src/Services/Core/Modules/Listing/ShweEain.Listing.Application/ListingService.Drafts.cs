@@ -68,6 +68,8 @@ public sealed partial class ListingService
             ?? throw new ListingDomainException("listing.advertiser_required", "Set up an advertiser profile first.");
         return await unitOfWork.ExecuteAsync(async ct =>
         {
+            // K-103: parallel creates must not both pass the count.
+            await repository.LockAdvertiserAsync(advertiserId, ct).ConfigureAwait(false);
             if (await repository.CountDraftsAsync(advertiserId, ct).ConfigureAwait(false) >= options.MaxDrafts)
             {
                 throw new ListingDomainException("listing.draft_limit", $"Up to {options.MaxDrafts} drafts; publish or delete one first.");
@@ -110,7 +112,7 @@ public sealed partial class ListingService
         unitOfWork.ExecuteAsync(async ct =>
         {
             var draft = await FindOwnDraftAsync(advertiserId, draftId, ct).ConfigureAwait(false) ?? throw DraftNotFound;
-            var built = await BuildAsync(draft, ct).ConfigureAwait(false);
+            var built = await BuildAsync(draft, forPublish: false, ct).ConfigureAwait(false);
             return new DraftCheck(built.Problems, built.Reasons, built.Problems.Count == 0 && built.RequiresReview);
         }, cancellationToken);
 
@@ -121,14 +123,20 @@ public sealed partial class ListingService
     public Task<DraftPublished> PublishDraftAsync(Guid advertiserId, Guid draftId, int expectedVersion, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(async ct =>
         {
+            // Two publishes of one advertiser at once must not both create a property for the same home (K-97, K-103).
+            await repository.LockAdvertiserAsync(advertiserId, ct).ConfigureAwait(false);
             var draft = await RequireOwnDraftAsync(advertiserId, draftId, expectedVersion, ct).ConfigureAwait(false);
-            var built = await BuildAsync(draft, ct).ConfigureAwait(false);
+            var built = await BuildAsync(draft, forPublish: true, ct).ConfigureAwait(false);
             if (built.Problems.Count > 0 || built.Listing is null || built.Property is null)
             {
                 throw new DraftIncompleteException(built.Problems);
             }
 
-            repository.Add(built.Property);
+            if (built.NewProperty)
+            {
+                repository.Add(built.Property);
+            }
+
             repository.Add(built.Listing);
             WriteEvents(built.Listing, built.Property);
             repository.Remove(draft);
@@ -197,13 +205,15 @@ public sealed partial class ListingService
         return new DraftView(draft.Id, draft.Version, DraftDocuments.Restore(draft.Data) with { UnitNumber = unit }, draft.CreatedAt, draft.UpdatedAt);
     }
 
-    private sealed record Built(IReadOnlyList<DraftProblem> Problems, IReadOnlyList<ReviewReason> Reasons, bool RequiresReview, Property? Property, ListingAggregate? Listing);
+    private sealed record Built(IReadOnlyList<DraftProblem> Problems, IReadOnlyList<ReviewReason> Reasons, bool RequiresReview, Property? Property, ListingAggregate? Listing, bool NewProperty = true);
 
     /// <summary>
     /// Builds the property and listing in memory and runs the publish decision on them. Nothing is added to the unit of
-    /// work here, so a check leaves no trace; publish adds the results.
+    /// work here, so a check leaves no trace; publish adds the results. When the advertiser already has the same home
+    /// (K-97: same postal code, unit number and property details), its occupancy counts the other live listings of that
+    /// home; on publish the new rooms are added to that property (locked) instead of creating another one.
     /// </summary>
-    private async Task<Built> BuildAsync(ListingDraft draft, CancellationToken ct)
+    private async Task<Built> BuildAsync(ListingDraft draft, bool forPublish, CancellationToken ct)
     {
         var doc = DraftDocuments.Restore(draft.Data);
         var problems = new List<DraftProblem>();
@@ -215,6 +225,7 @@ public sealed partial class ListingService
 
         var now = clock.GetUtcNow();
         Property property;
+        Property? sameHome;
         ListingAggregate listing;
         OfferTerms terms;
         try
@@ -228,22 +239,48 @@ public sealed partial class ListingService
 
             var p = doc.Property!;
             var hdb = p.PropertyType == PropertyType.Hdb;
-            property = Property.Create(
-                Guid.CreateVersion7(now),
-                draft.AdvertiserId,
-                country.Code,
-                new PropertyDetails(
-                    p.PropertyType!.Value,
-                    hdb ? p.FlatType is null or FlatType.NotApplicable ? FlatType.Unknown : p.FlatType.Value : FlatType.NotApplicable,
-                    Known.From(p.FloorAreaSqm),
-                    p.OwnerStaying ?? YesNoUnknown.Unknown,
-                    Known.From(p.OtherOccupants)),
-                PropertyAddress.Create(postal.PostalCode, postal.Block, postal.Street, postal.Building),
-                GeoPoint.Create(postal.Latitude, postal.Longitude),
-                now);
-            property.SetUnitNumber(draft.UnitNumberProtected, now);
-            var roomIds = doc.Rooms!.Select(r => property.AddRoom(Guid.CreateVersion7(now), new RoomDetails(
-                r.RoomType!.Value, r.BathroomType ?? BathroomType.Unknown, r.BedType ?? BedType.Unknown, r.Furnishing ?? Furnishing.Unknown, Known.From(r.MaxOccupancy)), now).Id).ToList();
+            var details = new PropertyDetails(
+                p.PropertyType!.Value,
+                hdb ? p.FlatType is null or FlatType.NotApplicable ? FlatType.Unknown : p.FlatType.Value : FlatType.NotApplicable,
+                Known.From(p.FloorAreaSqm),
+                p.OwnerStaying ?? YesNoUnknown.Unknown,
+                Known.From(p.OtherOccupants));
+            sameHome = await FindSameHomeAsync(draft, country.Code, postal.PostalCode, details, ct).ConfigureAwait(false);
+            if (forPublish && sameHome is not null)
+            {
+                property = await repository.FindPropertyAsync(sameHome.Id, true, ct).ConfigureAwait(false) ?? sameHome;
+            }
+            else
+            {
+                property = Property.Create(
+                    Guid.CreateVersion7(now),
+                    draft.AdvertiserId,
+                    country.Code,
+                    details,
+                    PropertyAddress.Create(postal.PostalCode, postal.Block, postal.Street, postal.Building),
+                    GeoPoint.Create(postal.Latitude, postal.Longitude),
+                    now);
+                property.SetUnitNumber(draft.UnitNumberProtected, now);
+            }
+            // At a home the advertiser already lists, each room of the draft is matched, in order, to an existing room with
+            // the same details, and only rooms not there yet are added. The same room then keeps its ID, so a second ad for
+            // it has the same offer key and is refused while the first is live (INV-02), and the home does not fill up with
+            // copies (code review H2).
+            var unmatched = forPublish && sameHome is not null ? property.Rooms.OrderBy(r => r.Id).ToList() : [];
+            var roomIds = doc.Rooms!.Select(r =>
+            {
+                var roomDetails = new RoomDetails(
+                    r.RoomType!.Value, r.BathroomType ?? BathroomType.Unknown, r.BedType ?? BedType.Unknown, r.Furnishing ?? Furnishing.Unknown, Known.From(r.MaxOccupancy));
+                var existing = unmatched.FirstOrDefault(e => e.RoomType == roomDetails.RoomType && e.BathroomType == roomDetails.BathroomType
+                    && e.BedType == roomDetails.BedType && e.Furnishing == roomDetails.Furnishing && e.MaxOccupancy == roomDetails.MaxOccupancy);
+                if (existing is not null)
+                {
+                    unmatched.Remove(existing);
+                    return existing.Id;
+                }
+
+                return property.AddRoom(Guid.CreateVersion7(now), roomDetails, now).Id;
+            }).ToList();
 
             var o = doc.Offer!;
             var offerRooms = o.RoomIndexes is { Count: > 0 } indexes ? [.. indexes.Select(i => roomIds[i])]
@@ -329,7 +366,7 @@ public sealed partial class ListingService
 
         try
         {
-            var compliance = await EvaluateAsync(listing, property, terms, ct).ConfigureAwait(false);
+            var compliance = await EvaluateAsync(listing, property, terms, ct, sameHome?.Id).ConfigureAwait(false);
             var flagged = new ComplianceResult(compliance.Violations, compliance.Flags.Union(reasons).ToHashSet());
             listing.Submit(property, new PublishContext(now, standing!, options.ToSettings(), flagged, requiresReview));
         }
@@ -338,7 +375,39 @@ public sealed partial class ListingService
             return new Built([.. Problems(ex)], [.. reasons.Order()], requiresReview, null, null);
         }
 
-        return new Built([], [.. listing.ReviewFlags], requiresReview, property, listing);
+        return new Built([], [.. listing.ReviewFlags], requiresReview, property, listing, !forPublish || sameHome is null);
+    }
+
+    /// <summary>
+    /// K-97: the advertiser's existing property for the same home: same postal code, same unit number (both compared
+    /// decrypted; none on both sides also matches) and the same property details. A home whose details changed is a new
+    /// property, so a published listing's snapshot never changes under it without an event.
+    /// </summary>
+    private async Task<Property?> FindSameHomeAsync(ListingDraft draft, string countryCode, string postalCode, PropertyDetails details, CancellationToken ct)
+    {
+        var candidates = await repository.FindOwnPropertiesAtAsync(draft.AdvertiserId, countryCode, postalCode, ct).ConfigureAwait(false);
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        var unit = draft.UnitNumberProtected is { } u ? unitNumbers.Unprotect(u) : null;
+        if (draft.UnitNumberProtected is not null && unit is null)
+        {
+            return null; // Cannot tell which home it is.
+        }
+
+        foreach (var candidate in candidates)
+        {
+            var same = new PropertyDetails(candidate.PropertyType, candidate.FlatType, candidate.FloorAreaSqm, candidate.OwnerStaying, candidate.OtherOccupants) == details;
+            var candidateUnit = candidate.UnitNumberProtected is { } c ? unitNumbers.Unprotect(c) : null;
+            if (same && (candidate.UnitNumberProtected is null) == (unit is null) && string.Equals(candidateUnit, unit, StringComparison.Ordinal))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     private static IEnumerable<DraftProblem> Problems(ListingDomainException ex) =>

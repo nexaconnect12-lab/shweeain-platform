@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/auth/auth_controller.dart';
 import '../../../core/settings/app_settings.dart';
 import 'search_filter.dart';
 import 'search_models.dart';
@@ -21,7 +22,13 @@ abstract interface class SearchRepository {
 }
 
 class HttpSearchRepository implements SearchRepository {
-  HttpSearchRepository(this._api, {required this.country, required this.pageSize, this.language});
+  HttpSearchRepository(this._api, {required this.country, required this.pageSize, this.language, bool Function()? signedIn})
+    : signedIn = signedIn ?? _never;
+
+  static bool _never() => false;
+
+  /// Whether a user is signed in now (read on each call, so signing in does not rebuild the repository).
+  final bool Function() signedIn;
 
   final ApiClient _api;
 
@@ -80,7 +87,23 @@ class HttpSearchRepository implements SearchRepository {
       throw const ApiException(ApiFailure.notFound);
     }
 
-    final json = await _api.getJson('/listings/v1/listings/$id', language: language);
+    // Signed in, the token is sent so the advertiser's own views are not counted (Phase 14); a session that cannot be
+    // refreshed falls back to an anonymous read rather than failing.
+    Map<String, Object?> json;
+    if (signedIn()) {
+      try {
+        json = await _api.getJson('/listings/v1/listings/$id', language: language, authenticated: true);
+      } on ApiException catch (e) {
+        if (e.failure != ApiFailure.unauthorized) {
+          rethrow;
+        }
+
+        json = await _api.getJson('/listings/v1/listings/$id', language: language);
+      }
+    } else {
+      json = await _api.getJson('/listings/v1/listings/$id', language: language);
+    }
+
     final detail = _read(() => ListingDetail.fromJson(json));
     return detail ?? (throw const ApiException(ApiFailure.server));
   }
@@ -111,5 +134,6 @@ final searchRepositoryProvider = Provider<SearchRepository>((ref) {
     country: searchCountry,
     pageSize: searchPageSize.clamp(1, 50),
     language: locale?.languageCode,
+    signedIn: () => ref.read(authControllerProvider).signedIn,
   );
 });

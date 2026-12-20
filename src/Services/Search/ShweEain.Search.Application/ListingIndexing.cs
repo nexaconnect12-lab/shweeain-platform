@@ -309,6 +309,7 @@ public sealed class ListingEventProcessor(IListingIndexWriter writer)
     public static readonly IReadOnlySet<string> VisibilityEvents = new HashSet<string>(StringComparer.Ordinal)
     {
         "listing.paused", "listing.marked_rented", "listing.expired", "listing.removed",
+        "listing.held_for_review", // an edit waits for review (Phase 14)
         "listing.hidden_republished", // reconciliation (Phase 09)
     };
 

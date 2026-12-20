@@ -38,9 +38,9 @@ internal sealed partial class DataProtectionUnitNumberProtector(IDataProtectionP
 }
 
 /// <summary>
-/// Expires listings whose validity has ended (INV-05) and deletes stale wizard drafts, every
-/// <c>Listing:MaintenanceIntervalMinutes</c>. Several instances may run: expiry takes each listing in its own transaction
-/// and skips ones changed meanwhile, and draft deletion is idempotent.
+/// Expires listings whose validity has ended (INV-05), raises expiry reminders (FR-LST-07), deletes stale wizard drafts
+/// and old daily counts, every <c>Listing:MaintenanceIntervalMinutes</c>. Several instances may run: expiry and reminders
+/// take each listing in its own transaction and skip ones changed meanwhile, and the deletions are idempotent.
 /// </summary>
 internal sealed partial class ListingMaintenanceWorker(IServiceScopeFactory scopes, ListingOptions options, TimeProvider clock, ILogger<ListingMaintenanceWorker> logger) : BackgroundService
 {
@@ -54,10 +54,12 @@ internal sealed partial class ListingMaintenanceWorker(IServiceScopeFactory scop
                 await using var scope = scopes.CreateAsyncScope();
                 var listings = scope.ServiceProvider.GetRequiredService<ListingService>();
                 var expired = await listings.ExpireDueAsync(stoppingToken).ConfigureAwait(false);
+                var reminded = await listings.RemindOfExpiringAsync(stoppingToken).ConfigureAwait(false);
                 var drafts = await listings.PurgeStaleDraftsAsync(stoppingToken).ConfigureAwait(false);
-                if (expired + drafts > 0)
+                var stats = await listings.PurgeOldStatsAsync(stoppingToken).ConfigureAwait(false);
+                if (expired + reminded + drafts + stats > 0)
                 {
-                    LogRun(expired, drafts);
+                    LogRun(expired, reminded, drafts, stats);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
@@ -67,9 +69,76 @@ internal sealed partial class ListingMaintenanceWorker(IServiceScopeFactory scop
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Listing maintenance: {Expired} listings expired, {Drafts} stale drafts deleted.")]
-    private partial void LogRun(int expired, int drafts);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Listing maintenance: {Expired} listings expired, {Reminded} expiry reminders raised, {Drafts} stale drafts and {Stats} old daily counts deleted.")]
+    private partial void LogRun(int expired, int reminded, int drafts, int stats);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Listing maintenance failed; it runs again at the next interval.")]
     private partial void LogFailed(Exception ex);
+}
+
+/// <summary>
+/// Writes the view and share counts collected by <see cref="ListingStatsRecorder"/> every
+/// <c>Listing:StatsFlushSeconds</c>, and once more on shutdown. A failed write puts the counts back for the next try.
+/// Runs in every process that counts (each holds its own counts in memory).
+/// </summary>
+internal sealed partial class ListingStatsFlusher(IServiceScopeFactory scopes, ListingStatsRecorder recorder, ListingOptions options, TimeProvider clock, ILogger<ListingStatsFlusher> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(options.StatsFlushSeconds), clock);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
+            {
+                await FlushAsync(stoppingToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await base.StopAsync(cancellationToken).ConfigureAwait(false);
+
+        // The host's own token: the stopped loop's token is already cancelled, and the counts it drained were restored.
+        try
+        {
+            await FlushAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Shutdown timed out: the remaining counts are lost (approximate statistics, ADR-0014).
+        }
+    }
+
+    internal async Task FlushAsync(CancellationToken cancellationToken)
+    {
+        var deltas = recorder.Drain();
+        if (deltas.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ListingService>().SaveStatsAsync(deltas, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Shutting down: put the counts back for the final write in StopAsync (code review M4).
+            recorder.Restore(deltas);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            recorder.Restore(deltas);
+            LogFailed(ex, deltas.Count);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Writing {Count} listing-day counts failed; they are kept for the next try.")]
+    private partial void LogFailed(Exception ex, int count);
 }

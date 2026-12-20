@@ -26,7 +26,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Engine: PostgreSQL (current
 | `location` | Location & Transit | `country`, `area`, `transit_line`, `transit_station`, `transit_station_line`, `postal_lookup`, `import_run` (dataset version + SHA-256 per import). Station code and sequence are unique per line through DEFERRABLE constraints, so a dataset version can swap or shift them. Implemented in Phase 05 |
 | `reference` | Reference Data | `amenity`, `amenity_category`, `regulatory_rule`, `lifecycle_settings`, `feature_flag`. **Phase 06:** `amenity_category`, `amenity`, `regulatory_rule` and `import_run` implemented (versioned seed import like Location); `shweeain_core` is read-only. Lifecycle settings come from configuration (`Listing` section) instead of a table for now; `feature_flag` not built |
 | `profile` | User Profile | `user_profile`, `advertiser_profile`, `contact_channel`, `declaration_acceptance`, `user_block` |
-| `listing` | Listing | `property`, `room`, `listing`, `rental_offer`, `offer_room`, `offer_amenity`, `listing_media`, `listing_publication`, `listing_repost`, `outbox`, `inbox`. **Phase 06:** all but `offer_room`, `offer_amenity` (array columns instead, see §3 notes), `listing_media` (Phase 10) and `inbox` (no consumers yet) |
+| `listing` | Listing | `property`, `room`, `listing`, `rental_offer`, `offer_room`, `offer_amenity`, `listing_media`, `listing_publication`, `listing_repost`, `listing_history`, `listing_daily_stat`, `listing_draft`, `outbox`, `inbox`. **Phase 06:** all but `offer_room`, `offer_amenity` (array columns instead, see §3 notes), `listing_media` (Phase 10) and `inbox` (no consumers yet) |
 | `media` | Media | `media_asset`, `media_variant` |
 | `search` | Search (read model) | `room_listing_index`, `listing_station_distance`, `transit_station`, `transit_station_line`, `user_block`, `user_viewed`, `inbox`, `index_state`, `score_generation`, `outbox` (for `search.listing_indexed`) |
 | `alert` | Saved Search & Alerts | `saved_search`, `alert_delivery`, `inbox` |
@@ -259,6 +259,24 @@ As built, `search.room_listing_index` differs from the sketch above:
   - Deleting a photo removes the row first, then the files (best effort; an orphaned file carries no metadata).
 - `search.room_listing_index.cover_photo_id uuid NULL`. `photo_count` is now the number of photos in the snapshot.
 - Privileges: the runtime role `shweeain_core` cannot TRUNCATE `listing.listing_draft` or any media table, and cannot write `media.__ef_migrations_history`.
+
+### Phase 14 implementation notes (Listing migration `ListingManagement`)
+
+- `listing.listing.deleted_at timestamptz NULL`: soft delete by the advertiser (ADR-0014). The listing is Archived and left out of My Ads; the purge after retention is not built (K-107).
+- `listing.listing.expiry_reminder_at timestamptz NULL`: when the expiry reminder event was raised for the current validity. It is cleared on publish and repost.
+- `listing.listing_history (id PK, listing_id FK → listing, at, action, state_after, changes text[] DEFAULT '{}', price_amount numeric(12,2) NULL, seq bigint GENERATED ALWAYS AS IDENTITY)`:
+  - Checks: `action` is a known action, `state_after` is a known state, and `cardinality(changes) <= 10`.
+  - Index `(listing_id, at)`. Reads order by `at` desc, then `seq` desc, because one command can add entries with the same timestamp.
+  - No free text, no actor and no personal data.
+  - Append-only: the runtime role `shweeain_core` cannot UPDATE, DELETE or TRUNCATE it (tested).
+- `listing.listing_daily_stat (listing_id, day date, views int ≥ 0, shares int ≥ 0)`:
+  - PK `(listing_id, day)`, index on `day` for the retention purge.
+  - Written by an `INSERT … ON CONFLICT DO UPDATE` upsert of buffered counts, which saturates at the integer maximum (`LEAST(views::bigint + EXCLUDED.views, 2147483647)`).
+  - Holds counts only: no viewer, IP address or device.
+  - Rows older than `Listing:StatsRetentionDays` are deleted. `shweeain_core` cannot TRUNCATE it.
+- `ck_listing_publication_kind` now allows `reinstated` (an approval or resubmission that keeps the expiry).
+- A transaction-scoped advisory lock per advertiser (`pg_advisory_xact_lock(1401, hash(advertiser))`) serialises draft creation and publishing (K-103).
+- Publishing reuses the advertiser's property at the same home: same postal code, the same decrypted unit number (or none on both) and the same property details. The draft's rooms are matched, in order, to that property's rooms with the same details, and only rooms not there yet are added. The same room keeps its ID, so its offer key is the same and `ix_listing_live_offer` refuses a second live ad for it; the occupancy check adds up rooms across ads of one home (K-97).
 
 ## 5. Alert schema
 

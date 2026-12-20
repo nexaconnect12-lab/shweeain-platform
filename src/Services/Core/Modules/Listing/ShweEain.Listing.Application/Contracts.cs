@@ -49,7 +49,37 @@ public sealed class ListingOptions
     [Range(1, 1440)]
     public int MaintenanceIntervalMinutes { get; set; } = 15;
 
+    /// <summary>FR-LST-07: days before expiry when the advertiser is reminded (My Ads now, push in Phase 16); 0 turns it off.</summary>
+    [Range(0, 30)]
+    public int ExpiryReminderDays { get; set; } = 3;
+
+    /// <summary>Time zone of the days that view and share counts are grouped by.</summary>
+    [Required]
+    public string StatsTimeZone { get; set; } = "Asia/Singapore";
+
+    /// <summary>Seconds between writes of the view and share counts collected in memory.</summary>
+    [Range(1, 3600)]
+    public int StatsFlushSeconds { get; set; } = 30;
+
+    /// <summary>Listing-days held in memory between writes; further views are not counted until the next write.</summary>
+    [Range(100, 1_000_000)]
+    public int MaxPendingStats { get; set; } = 50_000;
+
+    /// <summary>How far ahead a move-in date may be set on an edit or repost.</summary>
+    [Range(30, 730)]
+    public int AvailableFromMaxDaysAhead { get; set; } = 365;
+
+    /// <summary>Listing-page views counted per client (IP address, IPv6 per /64) per minute; more are served but not counted.</summary>
+    [Range(1, 1000)]
+    public int ViewsPerClientPerMinute { get; set; } = 20;
+
+    /// <summary>Days daily counts are kept.</summary>
+    [Range(31, 3650)]
+    public int StatsRetentionDays { get; set; } = 400;
+
     public ListingLifecycleSettings ToSettings() => new(TimeSpan.FromDays(ValidityDays), TimeSpan.FromHours(RepostCooldownHours));
+
+    public TimeSpan ExpiryReminderWindow => TimeSpan.FromDays(ExpiryReminderDays);
 }
 
 public enum ListingReviewMode
@@ -268,6 +298,39 @@ public interface IListingRepository
 
     /// <summary>IDs of active or paused listings whose validity has ended, oldest first.</summary>
     Task<IReadOnlyList<Guid>> DueForExpiryAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);
+
+    /// <summary>Active or paused listings expiring within <paramref name="window"/> whose reminder was not raised yet.</summary>
+    Task<IReadOnlyList<Guid>> DueForExpiryReminderAsync(DateTimeOffset now, TimeSpan window, int limit, CancellationToken cancellationToken);
+
+    /// <summary>The advertiser's listings for My Ads (not drafts, not deleted), most recently changed first; not tracked.</summary>
+    Task<IReadOnlyList<Domain.Listing>> ListOwnAsync(Guid advertiserId, int limit, CancellationToken cancellationToken);
+
+    /// <summary>A listing's history, newest first.</summary>
+    Task<IReadOnlyList<ListingHistoryEntry>> ListHistoryAsync(Guid listingId, int limit, CancellationToken cancellationToken);
+
+    /// <summary>The advertiser's properties at one postal code (K-97: one home advertised in several listings).</summary>
+    Task<IReadOnlyList<Property>> FindOwnPropertiesAtAsync(Guid advertiserId, string countryCode, string postalCode, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Serialises this transaction with others of the same advertiser that take the lock (a PostgreSQL advisory lock held
+    /// until commit), so counted limits and property matching are not raced (K-103).
+    /// </summary>
+    Task LockAdvertiserAsync(Guid advertiserId, CancellationToken cancellationToken);
+
+    /// <summary>Whether the listing is active and unexpired (share counting).</summary>
+    Task<bool> IsActiveAsync(Guid listingId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Adds view and share counts to the daily rows (created when missing).</summary>
+    Task AddDailyStatsAsync(IReadOnlyCollection<DailyStatDelta> deltas, CancellationToken cancellationToken);
+
+    /// <summary>One listing's daily counts from <paramref name="from"/> on, oldest first; days without views are missing.</summary>
+    Task<IReadOnlyList<DailyStat>> ListDailyStatsAsync(Guid listingId, DateOnly from, CancellationToken cancellationToken);
+
+    /// <summary>Views per listing from <paramref name="from"/> on; listings without views are missing.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> ViewTotalsAsync(IReadOnlyCollection<Guid> listingIds, DateOnly from, CancellationToken cancellationToken);
+
+    /// <summary>Deletes daily counts older than <paramref name="cutoff"/>; returns how many rows.</summary>
+    Task<int> DeleteDailyStatsBeforeAsync(DateOnly cutoff, CancellationToken cancellationToken);
 
     void Add(Property home);
 

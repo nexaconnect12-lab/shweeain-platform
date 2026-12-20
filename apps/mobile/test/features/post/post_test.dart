@@ -278,7 +278,31 @@ void main() {
 
       await tester.tap(find.text('Back to my ads'));
       await tester.pumpAndSettle();
-      expect(find.text('No drafts yet'), findsOneWidget);
+      expect(find.text('My ads'), findsWidgets);
+      expect(find.text('Common room near Test Central'), findsOneWidget);
+      expect(find.text('Waiting for review'), findsOneWidget);
+    });
+
+    testWidgets('a publish whose earlier answer was lost leads to My ads instead of an error (K-106)', (tester) async {
+      final api = FakeApi();
+      api.post.drafts['00000000-0000-7000-8000-00000000dddd'] = {
+        'id': '00000000-0000-7000-8000-00000000dddd',
+        'version': 1,
+        'data': {..._complete, 'step': 7},
+        'unit': null,
+      };
+      api.post.draftGoneOnPublish = true;
+      api.post.ads.add('00000000-0000-7000-8000-00000000eeee', state: 'pending_review');
+      await openPost(tester, api: api);
+      await tester.tap(find.text('Common room near Test Central'));
+      await tester.pumpAndSettle();
+      await next(tester);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Send for review'));
+      await tester.pumpAndSettle();
+      expect(find.text('We could not confirm the publish. Check My ads: the ad may already be there.'), findsOneWidget);
+      expect(find.text('My ads'), findsWidgets);
+      expect(find.text('Waiting for review'), findsOneWidget);
     });
 
     testWidgets('the template writes both languages and never the address or unit number', (tester) async {

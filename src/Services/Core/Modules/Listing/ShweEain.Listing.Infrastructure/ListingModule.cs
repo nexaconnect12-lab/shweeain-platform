@@ -60,6 +60,8 @@ public static class ListingModule
         builder.Services.AddSingleton<IUnitNumberProtector, DataProtectionUnitNumberProtector>();
         builder.Services.AddScoped<ListingService>();
         builder.Services.AddScoped<ListingModerationService>();
+        builder.Services.AddSingleton<ListingStatsRecorder>();
+        builder.Services.AddHostedService<ListingStatsFlusher>();
         if (builder.Configuration.GetValue("Listing:MaintenanceEnabled", true))
         {
             builder.Services.AddHostedService<ListingMaintenanceWorker>();

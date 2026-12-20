@@ -157,6 +157,91 @@ internal sealed class ListingRepository(ListingDbContext db) : IListingRepositor
     public void Remove(ListingAggregate listing) => db.Listings.Remove(listing);
 
     public void AddOutbox(OutboxMessage message) => db.Outbox.Add(message);
+
+    public async Task<IReadOnlyList<Guid>> DueForExpiryReminderAsync(DateTimeOffset now, TimeSpan window, int limit, CancellationToken cancellationToken)
+    {
+        var until = now + window;
+        return await db.Listings
+            .Where(l => (l.State == ListingState.Active || l.State == ListingState.Paused) && l.ExpiryReminderAt == null && l.ExpiresAt > now && l.ExpiresAt <= until)
+            .OrderBy(l => l.ExpiresAt)
+            .Select(l => l.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<ListingAggregate>> ListOwnAsync(Guid advertiserId, int limit, CancellationToken cancellationToken) =>
+        await db.Listings.AsNoTracking()
+            .Where(l => l.AdvertiserId == advertiserId && l.State != ListingState.Draft && l.DeletedAt == null)
+            .OrderByDescending(l => l.UpdatedAt).ThenBy(l => l.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<ListingHistoryEntry>> ListHistoryAsync(Guid listingId, int limit, CancellationToken cancellationToken) =>
+        await db.History.AsNoTracking()
+            .Where(h => h.ListingId == listingId)
+            .OrderByDescending(h => h.At).ThenByDescending(h => EF.Property<long>(h, ListingDbContext.HistorySequence))
+            .Take(limit)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Property>> FindOwnPropertiesAtAsync(Guid advertiserId, string countryCode, string postalCode, CancellationToken cancellationToken) =>
+        await db.Properties
+            .Where(p => p.AdvertiserId == advertiserId && p.CountryCode == countryCode && p.Address.PostalCode == postalCode)
+            .OrderBy(p => p.Id)
+            .Take(50)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Lock class of advertiser locks (the first key of the two-key advisory lock); other uses take other classes.</summary>
+    internal const int AdvertiserLockClass = 1401;
+
+    public async Task LockAdvertiserAsync(Guid advertiserId, CancellationToken cancellationToken)
+    {
+        // A 32-bit digest of the ID: two advertisers sharing one only wait for each other, which is harmless.
+        var bytes = advertiserId.ToByteArray();
+        var key = BitConverter.ToInt32(bytes, 0) ^ BitConverter.ToInt32(bytes, 4) ^ BitConverter.ToInt32(bytes, 8) ^ BitConverter.ToInt32(bytes, 12);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({AdvertiserLockClass}, {key})", cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<bool> IsActiveAsync(Guid listingId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        db.Listings.AnyAsync(l => l.Id == listingId && l.State == ListingState.Active && l.ExpiresAt > now, cancellationToken);
+
+    public async Task AddDailyStatsAsync(IReadOnlyCollection<DailyStatDelta> deltas, CancellationToken cancellationToken)
+    {
+        foreach (var chunk in deltas.Chunk(1000))
+        {
+            Guid[] ids = [.. chunk.Select(d => d.ListingId)];
+            DateOnly[] days = [.. chunk.Select(d => d.Day)];
+            int[] views = [.. chunk.Select(d => d.Views)];
+            int[] shares = [.. chunk.Select(d => d.Shares)];
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO listing.listing_daily_stat (listing_id, day, views, shares)
+                SELECT * FROM unnest({ids}::uuid[], {days}::date[], {views}::integer[], {shares}::integer[])
+                ON CONFLICT (listing_id, day) DO UPDATE
+                SET views = LEAST(listing_daily_stat.views::bigint + EXCLUDED.views, 2147483647)::integer,
+                    shares = LEAST(listing_daily_stat.shares::bigint + EXCLUDED.shares, 2147483647)::integer
+                """, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    public async Task<IReadOnlyList<DailyStat>> ListDailyStatsAsync(Guid listingId, DateOnly from, CancellationToken cancellationToken) =>
+        await db.DailyStats.AsNoTracking()
+            .Where(s => s.ListingId == listingId && s.Day >= from)
+            .OrderBy(s => s.Day)
+            .Select(s => new DailyStat(s.Day, s.Views, s.Shares))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> ViewTotalsAsync(IReadOnlyCollection<Guid> listingIds, DateOnly from, CancellationToken cancellationToken)
+    {
+        var ids = listingIds.ToArray();
+        var rows = await db.DailyStats.AsNoTracking()
+            .Where(s => ids.Contains(s.ListingId) && s.Day >= from)
+            .GroupBy(s => s.ListingId)
+            .Select(g => new { ListingId = g.Key, Views = g.Sum(s => s.Views) })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.ToDictionary(r => r.ListingId, r => r.Views);
+    }
+
+    public Task<int> DeleteDailyStatsBeforeAsync(DateOnly cutoff, CancellationToken cancellationToken) =>
+        db.DailyStats.Where(s => s.Day < cutoff).ExecuteDeleteAsync(cancellationToken);
 }
 
 /// <summary>

@@ -70,6 +70,8 @@ class FakeApi {
 
     final path = request.url.path;
     if (path.startsWith('/listings/v1/drafts') ||
+        path.startsWith('/listings/v1/my-listings') ||
+        RegExp(r'^/listings/v1/listings/[0-9a-f-]{36}/shares$').hasMatch(path) ||
         path.startsWith('/media/v1/') ||
         path.startsWith('/location/v1/postal-codes/')) {
       final (status, body) = post.handle(request);

@@ -78,8 +78,21 @@ class _PostPageState extends ConsumerState<PostPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
-    Widget scaffold(Widget body, {Widget? button}) =>
-        Scaffold(appBar: AppBar(title: Text(l10n.postTitle)), body: body, floatingActionButton: button);
+    Widget scaffold(Widget body, {Widget? button}) => Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.postTitle),
+        actions: [
+          if (auth.signedIn)
+            IconButton(
+              onPressed: () => context.push(AppRoutes.myAds),
+              tooltip: l10n.myAdsTitle,
+              icon: const Icon(Icons.list_alt_outlined),
+            ),
+        ],
+      ),
+      body: body,
+      floatingActionButton: button,
+    );
 
     if (!auth.signedIn) {
       return scaffold(
@@ -193,7 +206,7 @@ class PublishedPage extends StatelessWidget {
                 onPressed: () => context.go(AppRoutes.listing(result.listingId)),
                 child: Text(l10n.publishedViewListing),
               ),
-            OutlinedButton(onPressed: () => context.go(AppRoutes.post), child: Text(l10n.publishedBackToAds)),
+            OutlinedButton(onPressed: () => context.go(AppRoutes.myAds), child: Text(l10n.publishedBackToAds)),
           ],
         ),
       ),

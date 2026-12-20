@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using ShweEain.Core.Api.Media;
+using ShweEain.BuildingBlocks.Hosting.Security;
 using ShweEain.Listing.Application;
 
 namespace ShweEain.Core.Api.Listings;
@@ -8,7 +9,9 @@ namespace ShweEain.Core.Api.Listings;
 /// Public listing endpoint (API_DESIGN.md §6, Phase 06 scope: read only). <c>GET /listings/v1/listings/{id}</c> returns
 /// an active listing; drafts, listings under review, rejected and paused listings are 404 (they were never or are not
 /// now public); rented, expired, archived and removed listings are 410 so links and search engines drop them
-/// (FR-LST-13). Write endpoints arrive with authentication (Phase 11/13).
+/// (FR-LST-13). Write endpoints arrive with authentication (Phase 11/13). Phase 14 counts a view for every listing
+/// answered (not the advertiser's own, when they send their token) and offers <c>POST …/{id}/shares</c> for share taps;
+/// only the listing, the day and the counts are kept.
 /// </summary>
 internal static class ListingEndpoints
 {
@@ -16,19 +19,64 @@ internal static class ListingEndpoints
     {
         var group = app.MapGroup("/listings/v1").WithTags("Listings");
         group.MapGet("/listings/{id:guid}", GetListingAsync).WithName("GetListing");
+        group.MapPost("/listings/{id:guid}/shares", ShareAsync).WithName("CountListingShare").RequireRateLimiting(DraftEndpoints.SharePolicy);
         return app;
     }
 
     private static async Task<Results<Ok<PublicListingResponse>, ProblemHttpResult>> GetListingAsync(
-        Guid id, ListingService listings, CancellationToken cancellationToken)
+        Guid id, ListingService listings, ListingStatsRecorder stats, ICurrentUser user, HttpContext http, CancellationToken cancellationToken)
     {
         var result = await listings.GetPublicListingAsync(id, cancellationToken).ConfigureAwait(false);
+        if (result.Listing is { } found && found.Snapshot.AdvertiserId != user.Id)
+        {
+            stats.RecordView(id, ClientKey(http.Connection.RemoteIpAddress));
+        }
+
         return result.Outcome switch
         {
             PublicListingOutcome.Found => TypedResults.Ok(PublicListingResponse.From(result.Listing!)),
             PublicListingOutcome.Gone => Problem(StatusCodes.Status410Gone, "listing.no_longer_available", "This listing is no longer available."),
             _ => Problem(StatusCodes.Status404NotFound, "listing.not_found", "Listing not found."),
         };
+    }
+
+    /// <summary>A share tap in the app or on the website (statistics only): 204 for an active listing, else 404.</summary>
+    private static async Task<Results<NoContent, ProblemHttpResult>> ShareAsync(Guid id, ListingService listings, ListingStatsRecorder stats, CancellationToken cancellationToken)
+    {
+        if (!await listings.IsPubliclyActiveAsync(id, cancellationToken).ConfigureAwait(false))
+        {
+            return Problem(StatusCodes.Status404NotFound, "listing.not_found", "Listing not found.");
+        }
+
+        stats.RecordShare(id);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// The caller for the per-client view limit: the IPv4 address, or the /64 prefix of an IPv6 address (one home or
+    /// device network). Kept in memory for a minute only. Behind a proxy this is the proxy until forwarded headers are
+    /// configured with hosting (K-85).
+    /// </summary>
+    internal static string? ClientKey(System.Net.IPAddress? address)
+    {
+        if (address is null)
+        {
+            return null;
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
+        {
+            return address.ToString();
+        }
+
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new System.Net.IPAddress(bytes).ToString();
     }
 
     private static ProblemHttpResult Problem(int status, string code, string title) =>

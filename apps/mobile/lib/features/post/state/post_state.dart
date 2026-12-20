@@ -58,7 +58,9 @@ class DraftEditorState {
 final autosaveDelayProvider = Provider<Duration>((_) => const Duration(milliseconds: 800));
 
 /// One draft being edited: answers change locally at once and are saved after a pause, one save at a time, always
-/// with the version the server last returned. A version conflict is shown, never overwritten.
+/// with the version the server last returned. A version conflict is shown, never overwritten. Subclasses edit other
+/// documents of the same shape (a published listing, Phase 14) by replacing [loadDocument], [saveDocument] and
+/// [autosave].
 class DraftEditor extends AsyncNotifier<DraftEditorState> {
   DraftEditor(this.draftId);
 
@@ -68,10 +70,20 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
   Future<void>? _inFlight;
   PostRepository get _repository => ref.read(postRepositoryProvider);
 
+  /// Whether changes are saved by themselves after [autosaveDelayProvider]; otherwise only [flush] saves.
+  bool get autosave => true;
+
+  /// Error codes meaning the server holds a newer version.
+  static const conflictCodes = {'listing.draft_version_conflict', 'listing.concurrent_change'};
+
+  Future<Draft> loadDocument() => _repository.load(draftId);
+
+  Future<Draft> saveDocument(DraftEditorState sent) => _repository.save(sent.id, sent.version, sent.data);
+
   @override
   Future<DraftEditorState> build() async {
     ref.onDispose(() => _timer?.cancel());
-    final draft = await _repository.load(draftId);
+    final draft = await loadDocument();
     final postal = draft.data.text('postalCode');
     PostalAddress? address;
     if (postal != null) {
@@ -101,7 +113,9 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
 
     state = AsyncData(current.copyWith(data: data, status: SaveStatus.pending));
     _timer?.cancel();
-    _timer = Timer(ref.read(autosaveDelayProvider), () => unawaited(flush()));
+    if (autosave) {
+      _timer = Timer(ref.read(autosaveDelayProvider), () => unawaited(flush()));
+    }
   }
 
   void set(String path, Object? value) => edit((data) => data.set(path, value));
@@ -136,7 +150,7 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
   Future<void> _save(DraftEditorState sent) async {
     state = AsyncData(sent.copyWith(status: SaveStatus.saving));
     try {
-      final saved = await _repository.save(sent.id, sent.version, sent.data);
+      final saved = await saveDocument(sent);
       if (!ref.mounted) {
         return;
       }
@@ -145,7 +159,7 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
       final now = _current!;
       final changedMeanwhile = now.data != sent.data;
       state = AsyncData(now.copyWith(version: saved.version, status: changedMeanwhile ? SaveStatus.pending : SaveStatus.saved));
-      if (changedMeanwhile) {
+      if (changedMeanwhile && autosave) {
         _timer?.cancel();
         _timer = Timer(ref.read(autosaveDelayProvider), () => unawaited(flush()));
       }
@@ -154,7 +168,7 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
         return;
       }
 
-      final conflict = e.code == 'listing.draft_version_conflict';
+      final conflict = conflictCodes.contains(e.code);
       state = AsyncData(_current!.copyWith(status: conflict ? SaveStatus.conflict : SaveStatus.failed));
     } on Exception {
       // Anything else (no connection, a malformed answer) must not leave the indicator on "saving".

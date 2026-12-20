@@ -286,15 +286,14 @@ public sealed class PublishTests
     }
 
     [Fact]
-    public void Rejected_listings_return_to_draft()
+    public void Rejected_listings_stay_rejected_until_resubmitted()
     {
         var property = Build.Property();
         var listing = Build.Draft(property);
         listing.Submit(property, Build.Context(review: true));
         listing.Reject(Build.Now);
         Assert.Equal(ListingState.Rejected, listing.State);
-        listing.ReturnToDraft(Build.Now);
-        Assert.Equal(ListingState.Draft, listing.State);
+        Assert.Contains(ListingCommand.Resubmit, listing.AllowedCommands(Build.Now, Build.Settings));
     }
 }
 

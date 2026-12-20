@@ -39,6 +39,12 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
 
     public DbSet<ListingDraft> Drafts => Set<ListingDraft>();
 
+    public DbSet<ListingHistoryEntry> History => Set<ListingHistoryEntry>();
+
+    internal const string HistorySequence = "Sequence";
+
+    internal DbSet<ListingDailyStatRow> DailyStats => Set<ListingDailyStatRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -51,6 +57,8 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         ConfigureRepost(modelBuilder.Entity<ListingRepost>());
         ConfigureOutbox(modelBuilder.Entity<OutboxMessage>());
         ConfigureDraft(modelBuilder.Entity<ListingDraft>());
+        ConfigureHistory(modelBuilder.Entity<ListingHistoryEntry>());
+        ConfigureDailyStat(modelBuilder.Entity<ListingDailyStatRow>());
     }
 
     private static void Aggregate<T>(EntityTypeBuilder<T> e)
@@ -164,6 +172,8 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         e.Property(x => x.RepostCount).HasColumnName("repost_count");
         e.Property(x => x.AvailabilityConfirmedAt).HasColumnName("availability_confirmed_at");
         e.Property(x => x.RemovalReason).HasColumnName("removal_reason").HasMaxLength(60);
+        e.Property(x => x.DeletedAt).HasColumnName("deleted_at");
+        e.Property(x => x.ExpiryReminderAt).HasColumnName("expiry_reminder_at");
         Aggregate(e);
 
         e.HasOne<Property>().WithMany().HasForeignKey(x => x.PropertyId).HasConstraintName("fk_listing_property").OnDelete(DeleteBehavior.Restrict);
@@ -173,6 +183,8 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         e.Navigation(x => x.Publications).UsePropertyAccessMode(PropertyAccessMode.Field);
         e.HasMany(x => x.Reposts).WithOne().HasForeignKey(x => x.ListingId).HasConstraintName("fk_listing_repost_listing").OnDelete(DeleteBehavior.Restrict);
         e.Navigation(x => x.Reposts).UsePropertyAccessMode(PropertyAccessMode.Field);
+        e.HasMany(x => x.History).WithOne().HasForeignKey(x => x.ListingId).HasConstraintName("fk_listing_history_listing").OnDelete(DeleteBehavior.Restrict);
+        e.Navigation(x => x.History).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         e.HasIndex(x => x.OfferKey).HasDatabaseName(LiveOfferIndex).IsUnique().HasFilter(LiveStatesSql);
         e.HasIndex(x => x.PropertyId).HasDatabaseName("ix_listing_property_id");
@@ -286,6 +298,41 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         e.HasIndex(x => x.PhotoIds).HasDatabaseName("ix_listing_draft_photo_ids").HasMethod("gin");
     }
 
+    /// <summary>A listing's history (FR-LST-10, Phase 14): append-only, written with the listing's own transaction.</summary>
+    private static void ConfigureHistory(EntityTypeBuilder<ListingHistoryEntry> e)
+    {
+        e.ToTable("listing_history", t =>
+        {
+            t.HasCheckConstraint("ck_listing_history_action", EnumText.CheckSql<ListingAction>("action"));
+            t.HasCheckConstraint("ck_listing_history_state_after", EnumText.CheckSql<ListingState>("state_after"));
+            t.HasCheckConstraint("ck_listing_history_changes", "cardinality(changes) <= 10");
+        });
+        e.HasKey(x => x.Id).HasName("pk_listing_history");
+        e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        e.Property(x => x.ListingId).HasColumnName("listing_id");
+        e.Property(x => x.At).HasColumnName("at");
+        Enum(e, x => x.Action, "action");
+        Enum(e, x => x.StateAfter, "state_after");
+        e.PrimitiveCollection(x => x.Changes).HasColumnName("changes").HasDefaultValueSql("'{}'::text[]");
+        e.Property(x => x.PriceAmount).HasColumnName("price_amount").HasPrecision(12, 2);
+
+        // Insertion order: entries of one command share their time (pause then archive, edit then hold).
+        e.Property<long>(HistorySequence).HasColumnName("seq").UseIdentityAlwaysColumn();
+        e.HasIndex(x => new { x.ListingId, x.At }).HasDatabaseName("ix_listing_history_listing_id_at");
+    }
+
+    /// <summary>Daily views and shares per listing (Phase 14). No viewer data; rows are added to by an upsert.</summary>
+    private static void ConfigureDailyStat(EntityTypeBuilder<ListingDailyStatRow> e)
+    {
+        e.ToTable("listing_daily_stat", t => t.HasCheckConstraint("ck_listing_daily_stat_counts", "views >= 0 AND shares >= 0"));
+        e.HasKey(x => new { x.ListingId, x.Day }).HasName("pk_listing_daily_stat");
+        e.Property(x => x.ListingId).HasColumnName("listing_id");
+        e.Property(x => x.Day).HasColumnName("day");
+        e.Property(x => x.Views).HasColumnName("views");
+        e.Property(x => x.Shares).HasColumnName("shares");
+        e.HasIndex(x => x.Day).HasDatabaseName("ix_listing_daily_stat_day");
+    }
+
     /// <summary>Transactional outbox (ADR-0005). The relay (Phase 07) sets <c>published_at</c> and counts attempts.</summary>
     private static void ConfigureOutbox(EntityTypeBuilder<OutboxMessage> e)
     {
@@ -303,4 +350,16 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         e.Property<int>("Attempts").HasColumnName("attempts").HasDefaultValue(0);
         e.HasIndex(x => x.OccurredAt).HasDatabaseName("ix_outbox_unpublished").HasFilter("published_at IS NULL");
     }
+}
+
+/// <summary>A row of <c>listing.listing_daily_stat</c> (no foreign key: counts may arrive for a listing being deleted).</summary>
+internal sealed class ListingDailyStatRow
+{
+    public Guid ListingId { get; set; }
+
+    public DateOnly Day { get; set; }
+
+    public int Views { get; set; }
+
+    public int Shares { get; set; }
 }

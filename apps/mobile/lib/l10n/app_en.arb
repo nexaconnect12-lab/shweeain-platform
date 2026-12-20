@@ -869,5 +869,134 @@
   "reviewDuplicate": "It looks like another ad.",
   "reviewFirstListing": "It is your first ad.",
   "reviewAll": "All new ads are checked at the moment.",
-  "tooManyRequests": "Too many tries. Wait a moment and try again."
+  "tooManyRequests": "Too many tries. Wait a moment and try again.",
+  "myAdsTitle": "My ads",
+  "myAdsEmptyTitle": "No ads yet",
+  "myAdsEmptyMessage": "Ads you publish appear here, with their views and what you can do next.",
+  "adStateActive": "Live",
+  "adStatePendingReview": "Waiting for review",
+  "adStatePaused": "Paused",
+  "adStateRented": "Rented",
+  "adStateExpired": "Expired",
+  "adStateArchived": "Archived",
+  "adStateRejected": "Not approved",
+  "adStateRemoved": "Removed",
+  "adExpiresOn": "Visible until {date}",
+  "@adExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adExpiresSoon": "Expires on {date}. Repost to keep it visible.",
+  "@adExpiresSoon": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adExpiredMessage": "This ad has expired. Repost it to show it again.",
+  "adViews": "{count, plural, =0{No views in 30 days} =1{1 view in 30 days} other{{count} views in 30 days}}",
+  "@adViews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adRepostAvailableOn": "You can repost from {date}.",
+  "@adRepostAvailableOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adReviewReasonsTitle": "Why it waits for review",
+  "adRejectedMessage": "A moderator did not approve this ad. Change it, then send it for review again.",
+  "adPendingMessage": "A moderator checks this ad before it shows in search.",
+  "adPausedMessage": "Paused ads are hidden from search until you show them again.",
+  "adActionRepost": "Repost",
+  "adActionEdit": "Edit",
+  "adActionPause": "Pause",
+  "adActionResume": "Show again",
+  "adActionMarkRented": "Mark as rented",
+  "adActionConfirmAvailability": "Still available",
+  "adActionArchive": "Archive",
+  "adActionDelete": "Delete",
+  "adActionResubmit": "Send for review again",
+  "adActionShare": "Share",
+  "adActionView": "View ad",
+  "adDeleteTitle": "Delete this ad?",
+  "adDeleteMessage": "It disappears from My ads. You cannot undo this.",
+  "adMarkRentedTitle": "Mark as rented?",
+  "adMarkRentedMessage": "The ad is hidden from search. You can repost it later.",
+  "adConfirmed": "Thanks, tenants see that it is still available.",
+  "adDone": "Done.",
+  "repostTitle": "Repost ad",
+  "repostMessage": "Check the rent and the move-in date. The ad then shows again as new.",
+  "repostConfirm": "Repost now",
+  "repostDone": "Your ad is live again.",
+  "repostPriceInvalid": "Enter the monthly rent.",
+  "statsTitle": "Views",
+  "statsViews": "{count, plural, =1{1 view} other{{count} views}}",
+  "@statsViews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsShares": "{count, plural, =1{1 share} other{{count} shares}}",
+  "@statsShares": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsLast30Days": "Last 30 days",
+  "statsNote": "Your own views are not counted.",
+  "historyTitle": "History",
+  "historySubmitted": "Published",
+  "historyApproved": "Approved",
+  "historyRejected": "Not approved",
+  "historyEdited": "Edited",
+  "historyHeldForReview": "Sent for review",
+  "historyResubmitted": "Sent for review again",
+  "historyPaused": "Paused",
+  "historyResumed": "Shown again",
+  "historyMarkedRented": "Marked as rented",
+  "historyExpired": "Expired",
+  "historyReposted": "Reposted",
+  "historyAvailabilityConfirmed": "Confirmed still available",
+  "historyArchived": "Archived",
+  "historyRemoved": "Removed by a moderator",
+  "historyDeleted": "Deleted",
+  "historyChangeText": "text",
+  "historyChangePhotos": "photos",
+  "historyChangeContact": "contact",
+  "historyChangePrice": "price",
+  "historyChangeAvailability": "move-in",
+  "historyChangeDetails": "details",
+  "editTitle": "Edit ad",
+  "editSave": "Save changes",
+  "editSaved": "Changes saved.",
+  "editLockedTitle": "Fixed after publishing",
+  "editLockedMessage": "The address, the property and the rooms cannot change. Post a new ad for another room.",
+  "editHeldTitle": "Waiting for review",
+  "editHeldMessage": "A moderator checks your changes before the ad shows again.",
+  "editDiscardTitle": "Discard your changes?",
+  "editDiscardMessage": "They are not saved.",
+  "editDiscard": "Discard",
+  "editConflict": "This ad was changed on another device. Load the latest version to continue.",
+  "adInvalidState": "This is not possible for the ad right now. Pull down to refresh.",
+  "adRepostTooSoon": "This ad was posted recently. Try again later.",
+  "adOfferAlreadyLive": "Another live ad already offers this room.",
+  "adTitleRequired": "Add a title in Myanmar or English.",
+  "adContactRequired": "Choose at least one way for tenants to contact you.",
+  "publishMaybeDone": "We could not confirm the publish. Check My ads: the ad may already be there.",
+  "dialogOk": "OK"
 }

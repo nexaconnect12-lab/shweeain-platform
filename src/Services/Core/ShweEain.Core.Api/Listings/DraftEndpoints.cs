@@ -24,6 +24,10 @@ public sealed class ListingRateLimitOptions
 
     [Range(1, 10_000)]
     public int UploadsPerHour { get; set; } = 120;
+
+    /// <summary>Share taps counted per minute and caller (user, else address), Phase 14 statistics.</summary>
+    [Range(1, 10_000)]
+    public int SharesPerMinute { get; set; } = 30;
 }
 
 /// <summary>
@@ -36,6 +40,7 @@ internal static class DraftEndpoints
     public const string WritePolicy = "listing-write";
     public const string PublishPolicy = "listing-publish";
     public const string UploadPolicy = "media-upload";
+    public const string SharePolicy = "listing-share";
 
     /// <summary>The document limit plus room for the envelope.</summary>
     private const int MaxBodyBytes = DraftDocuments.MaxBytes + 1024;
@@ -72,6 +77,7 @@ internal static class DraftEndpoints
             limiter.AddPolicy(WritePolicy, c => PerUser(c, "lw", Limits(c).DraftWritesPerMinute, TimeSpan.FromMinutes(1)));
             limiter.AddPolicy(PublishPolicy, c => PerUser(c, "lp", Limits(c).PublishesPerHour, TimeSpan.FromHours(1)));
             limiter.AddPolicy(UploadPolicy, c => PerUser(c, "mu", Limits(c).UploadsPerHour, TimeSpan.FromHours(1)));
+            limiter.AddPolicy(SharePolicy, c => PerUser(c, "ls", Limits(c).SharesPerMinute, TimeSpan.FromMinutes(1)));
         });
         return builder;
     }

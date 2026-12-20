@@ -2824,6 +2824,528 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many tries. Wait a moment and try again.'**
   String get tooManyRequests;
+
+  /// No description provided for @myAdsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My ads'**
+  String get myAdsTitle;
+
+  /// No description provided for @myAdsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No ads yet'**
+  String get myAdsEmptyTitle;
+
+  /// No description provided for @myAdsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads you publish appear here, with their views and what you can do next.'**
+  String get myAdsEmptyMessage;
+
+  /// No description provided for @adStateActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get adStateActive;
+
+  /// No description provided for @adStatePendingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for review'**
+  String get adStatePendingReview;
+
+  /// No description provided for @adStatePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get adStatePaused;
+
+  /// No description provided for @adStateRented.
+  ///
+  /// In en, this message translates to:
+  /// **'Rented'**
+  String get adStateRented;
+
+  /// No description provided for @adStateExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get adStateExpired;
+
+  /// No description provided for @adStateArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get adStateArchived;
+
+  /// No description provided for @adStateRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not approved'**
+  String get adStateRejected;
+
+  /// No description provided for @adStateRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get adStateRemoved;
+
+  /// No description provided for @adExpiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible until {date}'**
+  String adExpiresOn(String date);
+
+  /// No description provided for @adExpiresSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires on {date}. Repost to keep it visible.'**
+  String adExpiresSoon(String date);
+
+  /// No description provided for @adExpiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This ad has expired. Repost it to show it again.'**
+  String get adExpiredMessage;
+
+  /// No description provided for @adViews.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No views in 30 days} =1{1 view in 30 days} other{{count} views in 30 days}}'**
+  String adViews(int count);
+
+  /// No description provided for @adRepostAvailableOn.
+  ///
+  /// In en, this message translates to:
+  /// **'You can repost from {date}.'**
+  String adRepostAvailableOn(String date);
+
+  /// No description provided for @adReviewReasonsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why it waits for review'**
+  String get adReviewReasonsTitle;
+
+  /// No description provided for @adRejectedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A moderator did not approve this ad. Change it, then send it for review again.'**
+  String get adRejectedMessage;
+
+  /// No description provided for @adPendingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A moderator checks this ad before it shows in search.'**
+  String get adPendingMessage;
+
+  /// No description provided for @adPausedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused ads are hidden from search until you show them again.'**
+  String get adPausedMessage;
+
+  /// No description provided for @adActionRepost.
+  ///
+  /// In en, this message translates to:
+  /// **'Repost'**
+  String get adActionRepost;
+
+  /// No description provided for @adActionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get adActionEdit;
+
+  /// No description provided for @adActionPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get adActionPause;
+
+  /// No description provided for @adActionResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Show again'**
+  String get adActionResume;
+
+  /// No description provided for @adActionMarkRented.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as rented'**
+  String get adActionMarkRented;
+
+  /// No description provided for @adActionConfirmAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'Still available'**
+  String get adActionConfirmAvailability;
+
+  /// No description provided for @adActionArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get adActionArchive;
+
+  /// No description provided for @adActionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get adActionDelete;
+
+  /// No description provided for @adActionResubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for review again'**
+  String get adActionResubmit;
+
+  /// No description provided for @adActionShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get adActionShare;
+
+  /// No description provided for @adActionView.
+  ///
+  /// In en, this message translates to:
+  /// **'View ad'**
+  String get adActionView;
+
+  /// No description provided for @adDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this ad?'**
+  String get adDeleteTitle;
+
+  /// No description provided for @adDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It disappears from My ads. You cannot undo this.'**
+  String get adDeleteMessage;
+
+  /// No description provided for @adMarkRentedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as rented?'**
+  String get adMarkRentedTitle;
+
+  /// No description provided for @adMarkRentedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The ad is hidden from search. You can repost it later.'**
+  String get adMarkRentedMessage;
+
+  /// No description provided for @adConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks, tenants see that it is still available.'**
+  String get adConfirmed;
+
+  /// No description provided for @adDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done.'**
+  String get adDone;
+
+  /// No description provided for @repostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Repost ad'**
+  String get repostTitle;
+
+  /// No description provided for @repostMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the rent and the move-in date. The ad then shows again as new.'**
+  String get repostMessage;
+
+  /// No description provided for @repostConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Repost now'**
+  String get repostConfirm;
+
+  /// No description provided for @repostDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ad is live again.'**
+  String get repostDone;
+
+  /// No description provided for @repostPriceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the monthly rent.'**
+  String get repostPriceInvalid;
+
+  /// No description provided for @statsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Views'**
+  String get statsTitle;
+
+  /// No description provided for @statsViews.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 view} other{{count} views}}'**
+  String statsViews(int count);
+
+  /// No description provided for @statsShares.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 share} other{{count} shares}}'**
+  String statsShares(int count);
+
+  /// No description provided for @statsLast30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get statsLast30Days;
+
+  /// No description provided for @statsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own views are not counted.'**
+  String get statsNote;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get historyTitle;
+
+  /// No description provided for @historySubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get historySubmitted;
+
+  /// No description provided for @historyApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get historyApproved;
+
+  /// No description provided for @historyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not approved'**
+  String get historyRejected;
+
+  /// No description provided for @historyEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get historyEdited;
+
+  /// No description provided for @historyHeldForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent for review'**
+  String get historyHeldForReview;
+
+  /// No description provided for @historyResubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent for review again'**
+  String get historyResubmitted;
+
+  /// No description provided for @historyPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get historyPaused;
+
+  /// No description provided for @historyResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown again'**
+  String get historyResumed;
+
+  /// No description provided for @historyMarkedRented.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as rented'**
+  String get historyMarkedRented;
+
+  /// No description provided for @historyExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get historyExpired;
+
+  /// No description provided for @historyReposted.
+  ///
+  /// In en, this message translates to:
+  /// **'Reposted'**
+  String get historyReposted;
+
+  /// No description provided for @historyAvailabilityConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed still available'**
+  String get historyAvailabilityConfirmed;
+
+  /// No description provided for @historyArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get historyArchived;
+
+  /// No description provided for @historyRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed by a moderator'**
+  String get historyRemoved;
+
+  /// No description provided for @historyDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get historyDeleted;
+
+  /// No description provided for @historyChangeText.
+  ///
+  /// In en, this message translates to:
+  /// **'text'**
+  String get historyChangeText;
+
+  /// No description provided for @historyChangePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'photos'**
+  String get historyChangePhotos;
+
+  /// No description provided for @historyChangeContact.
+  ///
+  /// In en, this message translates to:
+  /// **'contact'**
+  String get historyChangeContact;
+
+  /// No description provided for @historyChangePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'price'**
+  String get historyChangePrice;
+
+  /// No description provided for @historyChangeAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'move-in'**
+  String get historyChangeAvailability;
+
+  /// No description provided for @historyChangeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'details'**
+  String get historyChangeDetails;
+
+  /// No description provided for @editTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit ad'**
+  String get editTitle;
+
+  /// No description provided for @editSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get editSave;
+
+  /// No description provided for @editSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved.'**
+  String get editSaved;
+
+  /// No description provided for @editLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed after publishing'**
+  String get editLockedTitle;
+
+  /// No description provided for @editLockedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The address, the property and the rooms cannot change. Post a new ad for another room.'**
+  String get editLockedMessage;
+
+  /// No description provided for @editHeldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for review'**
+  String get editHeldTitle;
+
+  /// No description provided for @editHeldMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A moderator checks your changes before the ad shows again.'**
+  String get editHeldMessage;
+
+  /// No description provided for @editDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get editDiscardTitle;
+
+  /// No description provided for @editDiscardMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'They are not saved.'**
+  String get editDiscardMessage;
+
+  /// No description provided for @editDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get editDiscard;
+
+  /// No description provided for @editConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This ad was changed on another device. Load the latest version to continue.'**
+  String get editConflict;
+
+  /// No description provided for @adInvalidState.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not possible for the ad right now. Pull down to refresh.'**
+  String get adInvalidState;
+
+  /// No description provided for @adRepostTooSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'This ad was posted recently. Try again later.'**
+  String get adRepostTooSoon;
+
+  /// No description provided for @adOfferAlreadyLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Another live ad already offers this room.'**
+  String get adOfferAlreadyLive;
+
+  /// No description provided for @adTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a title in Myanmar or English.'**
+  String get adTitleRequired;
+
+  /// No description provided for @adContactRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one way for tenants to contact you.'**
+  String get adContactRequired;
+
+  /// No description provided for @publishMaybeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not confirm the publish. Check My ads: the ad may already be there.'**
+  String get publishMaybeDone;
+
+  /// No description provided for @dialogOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get dialogOk;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

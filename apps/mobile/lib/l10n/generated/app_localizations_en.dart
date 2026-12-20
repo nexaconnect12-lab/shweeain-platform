@@ -1507,4 +1507,287 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tooManyRequests => 'Too many tries. Wait a moment and try again.';
+
+  @override
+  String get myAdsTitle => 'My ads';
+
+  @override
+  String get myAdsEmptyTitle => 'No ads yet';
+
+  @override
+  String get myAdsEmptyMessage => 'Ads you publish appear here, with their views and what you can do next.';
+
+  @override
+  String get adStateActive => 'Live';
+
+  @override
+  String get adStatePendingReview => 'Waiting for review';
+
+  @override
+  String get adStatePaused => 'Paused';
+
+  @override
+  String get adStateRented => 'Rented';
+
+  @override
+  String get adStateExpired => 'Expired';
+
+  @override
+  String get adStateArchived => 'Archived';
+
+  @override
+  String get adStateRejected => 'Not approved';
+
+  @override
+  String get adStateRemoved => 'Removed';
+
+  @override
+  String adExpiresOn(String date) {
+    return 'Visible until $date';
+  }
+
+  @override
+  String adExpiresSoon(String date) {
+    return 'Expires on $date. Repost to keep it visible.';
+  }
+
+  @override
+  String get adExpiredMessage => 'This ad has expired. Repost it to show it again.';
+
+  @override
+  String adViews(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count views in 30 days',
+      one: '1 view in 30 days',
+      zero: 'No views in 30 days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adRepostAvailableOn(String date) {
+    return 'You can repost from $date.';
+  }
+
+  @override
+  String get adReviewReasonsTitle => 'Why it waits for review';
+
+  @override
+  String get adRejectedMessage => 'A moderator did not approve this ad. Change it, then send it for review again.';
+
+  @override
+  String get adPendingMessage => 'A moderator checks this ad before it shows in search.';
+
+  @override
+  String get adPausedMessage => 'Paused ads are hidden from search until you show them again.';
+
+  @override
+  String get adActionRepost => 'Repost';
+
+  @override
+  String get adActionEdit => 'Edit';
+
+  @override
+  String get adActionPause => 'Pause';
+
+  @override
+  String get adActionResume => 'Show again';
+
+  @override
+  String get adActionMarkRented => 'Mark as rented';
+
+  @override
+  String get adActionConfirmAvailability => 'Still available';
+
+  @override
+  String get adActionArchive => 'Archive';
+
+  @override
+  String get adActionDelete => 'Delete';
+
+  @override
+  String get adActionResubmit => 'Send for review again';
+
+  @override
+  String get adActionShare => 'Share';
+
+  @override
+  String get adActionView => 'View ad';
+
+  @override
+  String get adDeleteTitle => 'Delete this ad?';
+
+  @override
+  String get adDeleteMessage => 'It disappears from My ads. You cannot undo this.';
+
+  @override
+  String get adMarkRentedTitle => 'Mark as rented?';
+
+  @override
+  String get adMarkRentedMessage => 'The ad is hidden from search. You can repost it later.';
+
+  @override
+  String get adConfirmed => 'Thanks, tenants see that it is still available.';
+
+  @override
+  String get adDone => 'Done.';
+
+  @override
+  String get repostTitle => 'Repost ad';
+
+  @override
+  String get repostMessage => 'Check the rent and the move-in date. The ad then shows again as new.';
+
+  @override
+  String get repostConfirm => 'Repost now';
+
+  @override
+  String get repostDone => 'Your ad is live again.';
+
+  @override
+  String get repostPriceInvalid => 'Enter the monthly rent.';
+
+  @override
+  String get statsTitle => 'Views';
+
+  @override
+  String statsViews(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count views', one: '1 view');
+    return '$_temp0';
+  }
+
+  @override
+  String statsShares(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count shares', one: '1 share');
+    return '$_temp0';
+  }
+
+  @override
+  String get statsLast30Days => 'Last 30 days';
+
+  @override
+  String get statsNote => 'Your own views are not counted.';
+
+  @override
+  String get historyTitle => 'History';
+
+  @override
+  String get historySubmitted => 'Published';
+
+  @override
+  String get historyApproved => 'Approved';
+
+  @override
+  String get historyRejected => 'Not approved';
+
+  @override
+  String get historyEdited => 'Edited';
+
+  @override
+  String get historyHeldForReview => 'Sent for review';
+
+  @override
+  String get historyResubmitted => 'Sent for review again';
+
+  @override
+  String get historyPaused => 'Paused';
+
+  @override
+  String get historyResumed => 'Shown again';
+
+  @override
+  String get historyMarkedRented => 'Marked as rented';
+
+  @override
+  String get historyExpired => 'Expired';
+
+  @override
+  String get historyReposted => 'Reposted';
+
+  @override
+  String get historyAvailabilityConfirmed => 'Confirmed still available';
+
+  @override
+  String get historyArchived => 'Archived';
+
+  @override
+  String get historyRemoved => 'Removed by a moderator';
+
+  @override
+  String get historyDeleted => 'Deleted';
+
+  @override
+  String get historyChangeText => 'text';
+
+  @override
+  String get historyChangePhotos => 'photos';
+
+  @override
+  String get historyChangeContact => 'contact';
+
+  @override
+  String get historyChangePrice => 'price';
+
+  @override
+  String get historyChangeAvailability => 'move-in';
+
+  @override
+  String get historyChangeDetails => 'details';
+
+  @override
+  String get editTitle => 'Edit ad';
+
+  @override
+  String get editSave => 'Save changes';
+
+  @override
+  String get editSaved => 'Changes saved.';
+
+  @override
+  String get editLockedTitle => 'Fixed after publishing';
+
+  @override
+  String get editLockedMessage =>
+      'The address, the property and the rooms cannot change. Post a new ad for another room.';
+
+  @override
+  String get editHeldTitle => 'Waiting for review';
+
+  @override
+  String get editHeldMessage => 'A moderator checks your changes before the ad shows again.';
+
+  @override
+  String get editDiscardTitle => 'Discard your changes?';
+
+  @override
+  String get editDiscardMessage => 'They are not saved.';
+
+  @override
+  String get editDiscard => 'Discard';
+
+  @override
+  String get editConflict => 'This ad was changed on another device. Load the latest version to continue.';
+
+  @override
+  String get adInvalidState => 'This is not possible for the ad right now. Pull down to refresh.';
+
+  @override
+  String get adRepostTooSoon => 'This ad was posted recently. Try again later.';
+
+  @override
+  String get adOfferAlreadyLive => 'Another live ad already offers this room.';
+
+  @override
+  String get adTitleRequired => 'Add a title in Myanmar or English.';
+
+  @override
+  String get adContactRequired => 'Choose at least one way for tenants to contact you.';
+
+  @override
+  String get publishMaybeDone => 'We could not confirm the publish. Check My ads: the ad may already be there.';
+
+  @override
+  String get dialogOk => 'OK';
 }

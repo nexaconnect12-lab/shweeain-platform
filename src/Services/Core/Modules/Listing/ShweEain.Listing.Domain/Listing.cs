@@ -28,6 +28,92 @@ public enum PublicationKind
     Published = 0,
     Resumed = 1,
     Reposted = 2,
+
+    /// <summary>Back to Active after an edit was reviewed or a rejected listing resubmitted, keeping the expiry date (Phase 14).</summary>
+    Reinstated = 3,
+}
+
+/// <summary>What happened to a listing, for its history (FR-LST-10, Phase 14).</summary>
+public enum ListingAction
+{
+    Submitted = 0,
+    Approved = 1,
+    Rejected = 2,
+    Edited = 3,
+    HeldForReview = 4,
+    Resubmitted = 5,
+    Paused = 6,
+    Resumed = 7,
+    MarkedRented = 8,
+    Expired = 9,
+    Reposted = 10,
+    AvailabilityConfirmed = 11,
+    Archived = 12,
+    Removed = 13,
+    Deleted = 14,
+}
+
+/// <summary>What an advertiser may do with a listing now (My Ads, Phase 14), as the app offers it.</summary>
+public enum ListingCommand
+{
+    Edit = 0,
+    Pause = 1,
+    Resume = 2,
+    MarkRented = 3,
+    ConfirmAvailability = 4,
+    Repost = 5,
+    Archive = 6,
+    Delete = 7,
+    Resubmit = 8,
+}
+
+/// <summary>
+/// One step in a listing's life as its advertiser sees it (FR-LST-10): what happened, the state after it and, for an
+/// edit, which parts changed (codes such as <c>text</c>, <c>photos</c>, <c>price</c>; never the texts themselves). The
+/// price after a price change or repost is kept, because the advertiser sees their own price history.
+/// </summary>
+public sealed class ListingHistoryEntry
+{
+    private ListingHistoryEntry()
+    {
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid ListingId { get; private set; }
+
+    public DateTimeOffset At { get; private set; }
+
+    public ListingAction Action { get; private set; }
+
+    public ListingState StateAfter { get; private set; }
+
+    public string[] Changes { get; private set; } = [];
+
+    public decimal? PriceAmount { get; private set; }
+
+    internal static ListingHistoryEntry Create(Guid listingId, ListingAction action, ListingState stateAfter, DateTimeOffset at, string[]? changes, decimal? priceAmount) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(at),
+            ListingId = listingId,
+            At = at,
+            Action = action,
+            StateAfter = stateAfter,
+            Changes = changes ?? [],
+            PriceAmount = priceAmount,
+        };
+}
+
+/// <summary>The parts of a listing an edit changed (history codes; also what decides whether the edit is screened).</summary>
+public static class ListingChange
+{
+    public const string Text = "text";
+    public const string Photos = "photos";
+    public const string Contact = "contact";
+    public const string Price = "price";
+    public const string Availability = "availability";
+    public const string Details = "details";
 }
 
 /// <summary>One entry into the Active state (FR-LST-10 history).</summary>
@@ -104,8 +190,19 @@ public sealed class Listing : AggregateRoot
     /// <summary>States in which a listing counts as live for its offer (INV-02) and for occupancy (INV-06).</summary>
     public static readonly IReadOnlySet<ListingState> LiveStates = new HashSet<ListingState> { ListingState.PendingReview, ListingState.Active, ListingState.Paused };
 
+    /// <summary>
+    /// Review reasons that hold a listing for a moderator (content and duplicates, or every change under review mode
+    /// All); the compliance notes do not. Kept on a hidden listing that was edited, they send its repost or resubmission
+    /// to review (Phase 14 security review H1, L3).
+    /// </summary>
+    public static readonly IReadOnlySet<ReviewReason> HoldReasons = new HashSet<ReviewReason>
+    {
+        ReviewReason.ContactDetailsInText, ReviewReason.LinkInText, ReviewReason.UnitNumberInText, ReviewReason.PossibleDuplicate, ReviewReason.ReviewAll,
+    };
+
     private readonly List<ListingPublication> _publications = [];
     private readonly List<ListingRepost> _reposts = [];
+    private readonly List<ListingHistoryEntry> _history = [];
     private List<ContactChannel> _contactChannels = [];
     private List<ReviewReason> _reviewFlags = [];
     private List<Guid> _photoIds = [];
@@ -158,6 +255,18 @@ public sealed class Listing : AggregateRoot
     public IReadOnlyList<ListingPublication> Publications => _publications;
 
     public IReadOnlyList<ListingRepost> Reposts => _reposts;
+
+    /// <summary>
+    /// History entries added since the listing was loaded (append-only; the full history is read with its own query, like
+    /// <see cref="Publications"/> and <see cref="Reposts"/>).
+    /// </summary>
+    public IReadOnlyList<ListingHistoryEntry> History => _history;
+
+    /// <summary>When the advertiser deleted the listing from My Ads (it stays stored, Archived, per the retention policy).</summary>
+    public DateTimeOffset? DeletedAt { get; private set; }
+
+    /// <summary>When the expiry reminder for the current validity was raised; cleared by every publication.</summary>
+    public DateTimeOffset? ExpiryReminderAt { get; private set; }
 
     public bool IsLive => LiveStates.Contains(State);
 
@@ -254,7 +363,8 @@ public sealed class Listing : AggregateRoot
     /// (its offer identity, INV-02), must pass the compliance checks again, and raises the event matching what changed
     /// (INV-08).
     /// </summary>
-    public void ChangeOffer(Property property, OfferTerms terms, ComplianceResult? compliance, DateTimeOffset now)
+    /// <returns>The parts that changed (<see cref="ListingChange"/> codes); empty when nothing did.</returns>
+    public IReadOnlyList<string> ChangeOffer(Property property, OfferTerms terms, ComplianceResult? compliance, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(terms);
@@ -262,12 +372,44 @@ public sealed class Listing : AggregateRoot
         EnsureProperty(property);
         terms.Validate(property);
 
-        if (State is ListingState.Draft or ListingState.Rejected)
+        var before = Offer.ToTerms();
+        var priceChanged = before.Price != terms.Price || before.Deposit != terms.Deposit || before.AgentFee != terms.AgentFee || before.Utilities != terms.Utilities;
+        var availabilityChanged = before.Lease != terms.Lease || before.Occupancy != terms.Occupancy;
+        var otherChanged = before.Rules != terms.Rules || !before.AmenityIds.Order().SequenceEqual(terms.AmenityIds.Order())
+            || before.Arrangement != terms.Arrangement || !before.RoomIds.Order().SequenceEqual(terms.RoomIds.Order());
+        List<string> changes = [];
+        if (priceChanged)
         {
+            changes.Add(ListingChange.Price);
+        }
+
+        if (availabilityChanged)
+        {
+            changes.Add(ListingChange.Availability);
+        }
+
+        if (otherChanged)
+        {
+            changes.Add(ListingChange.Details);
+        }
+
+        // Expired and rented listings are hidden too: their advertiser may correct them before reposting.
+        if (State is ListingState.Draft or ListingState.Rejected or ListingState.Expired or ListingState.Rented)
+        {
+            if (State is ListingState.Expired or ListingState.Rented)
+            {
+                EnsureSameOffer(before, terms);
+            }
+
+            if (changes.Count == 0)
+            {
+                return changes;
+            }
+
             OfferKey = OfferTerms.OfferKey(property.Id, terms.RoomIds, terms.Arrangement);
             Offer.Apply(terms);
             Changed(now);
-            return;
+            return changes;
         }
 
         if (State is not (ListingState.Active or ListingState.Paused or ListingState.PendingReview))
@@ -275,24 +417,16 @@ public sealed class Listing : AggregateRoot
             throw InvalidTransition("change the offer of");
         }
 
-        var before = Offer.ToTerms();
-        if (terms.Arrangement != before.Arrangement || !terms.RoomIds.Order().SequenceEqual(before.RoomIds.Order()))
-        {
-            throw new ListingDomainException("listing.offer_identity_locked", "The rooms and arrangement of a published listing cannot change; create a new listing instead.");
-        }
-
+        EnsureSameOffer(before, terms);
         if (compliance is null)
         {
             throw new ArgumentNullException(nameof(compliance), "Live listings are checked again when the offer changes.");
         }
 
         ThrowIfBlocked(compliance.Violations);
-        var priceChanged = before.Price != terms.Price || before.Deposit != terms.Deposit || before.AgentFee != terms.AgentFee || before.Utilities != terms.Utilities;
-        var availabilityChanged = before.Lease != terms.Lease || before.Occupancy != terms.Occupancy;
-        var otherChanged = before.Rules != terms.Rules || !before.AmenityIds.SequenceEqual(terms.AmenityIds.Order());
-        if (!priceChanged && !availabilityChanged && !otherChanged)
+        if (changes.Count == 0)
         {
-            return;
+            return changes;
         }
 
         Offer.Apply(terms);
@@ -304,6 +438,216 @@ public sealed class Listing : AggregateRoot
         RaiseIfActive(priceChanged ? new ListingPriceChanged(Id, before.Price, availabilityChanged, now)
             : availabilityChanged ? new ListingAvailabilityChanged(Id, now)
             : new ListingUpdated(Id, now));
+        return changes;
+    }
+
+    /// <summary>
+    /// Records an advertiser's edit in the history (FR-LST-10). The application calls it once per edit, after the text,
+    /// photo, contact and offer changes, with the parts that changed.
+    /// </summary>
+    public void RecordEdit(IReadOnlyCollection<string> changes, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        if (changes.Count > 0)
+        {
+            Record(ListingAction.Edited, now, [.. changes.Distinct().Order(StringComparer.Ordinal)]);
+        }
+    }
+
+    /// <summary>
+    /// An edit of an active listing needs a moderator's look (Phase 14): Active → PendingReview, hidden from search until
+    /// approved. A snapshot event of the same commit is replaced by the hide event, so the commit publishes one event
+    /// (INV-08). The expiry date is kept; approval does not restart it. Hidden listings are flagged instead
+    /// (<see cref="FlagForReview"/>) and go to review when they would be shown again.
+    /// </summary>
+    public void HoldForReview(IReadOnlyCollection<ReviewReason> reasons, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(reasons);
+        Require(ListingState.Active, "hold for review");
+        State = ListingState.PendingReview;
+        _reviewFlags = [.. _reviewFlags.Union(reasons).Order()];
+        Changed(now);
+        Record(ListingAction.HeldForReview, now);
+        var held = new ListingHeldForReview(Id, now);
+        if (DomainEvents.Count > 0 && DomainEvents[^1] is ListingUpdated or ListingPriceChanged or ListingAvailabilityChanged)
+        {
+            ReplaceLastEvent(held);
+        }
+        else
+        {
+            Raise(held);
+        }
+    }
+
+    /// <summary>
+    /// Keeps the review reasons of an edit of a hidden listing (Paused, Expired, Rented or Rejected): nothing is shown
+    /// now, but resuming, reposting or resubmitting it then goes to a moderator instead of straight back to search
+    /// (security review H1). A paused listing stays paused, as the advertiser chose.
+    /// </summary>
+    public void FlagForReview(IReadOnlyCollection<ReviewReason> reasons, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(reasons);
+        if (State is not (ListingState.Paused or ListingState.Expired or ListingState.Rented or ListingState.Rejected))
+        {
+            throw InvalidTransition("flag for review");
+        }
+
+        var added = reasons.Where(HoldReasons.Contains).Except(_reviewFlags).ToList();
+        if (added.Count == 0)
+        {
+            return;
+        }
+
+        _reviewFlags = [.. _reviewFlags.Union(added).Order()];
+        Changed(now);
+    }
+
+    /// <summary>
+    /// Rejected → Active, PendingReview or Expired after the advertiser corrected it (Phase 14). Runs every publish check
+    /// again. A listing that was published before keeps its expiry date (<see cref="Reinstate"/>), so a rejected edit
+    /// cannot be used to restart the validity.
+    /// </summary>
+    public void Resubmit(Property property, PublishContext context)
+    {
+        ArgumentNullException.ThrowIfNull(property);
+        ArgumentNullException.ThrowIfNull(context);
+        EnsureProperty(property);
+        Require(ListingState.Rejected, "resubmit");
+        ThrowIfBlocked(Completeness(property).Concat(Standing(context.Advertiser)).Concat(context.Compliance.Violations).ToList());
+
+        // The moderator sees again why it was held (security review L3).
+        _reviewFlags = [.. context.Compliance.Flags.Union(_reviewFlags.Where(HoldReasons.Contains)).Order()];
+        if (context.RequiresReview)
+        {
+            State = ListingState.PendingReview;
+            Changed(context.Now);
+            Record(ListingAction.Resubmitted, context.Now);
+            return;
+        }
+
+        if (PublishedAt is null)
+        {
+            Publish(context.Now, context.Settings, PublicationKind.Published);
+            Raise(new ListingPublished(Id, context.Now));
+        }
+        else
+        {
+            Reinstate(context.Now);
+        }
+
+        Record(ListingAction.Resubmitted, context.Now);
+    }
+
+    /// <summary>
+    /// The advertiser deletes the listing from My Ads (FR-LST-08). It is kept, Archived, for the retention period; an
+    /// active listing must be paused or marked rented first, so deleting never hides a visible listing without its event.
+    /// Removed listings keep their state (the moderation record) and only leave My Ads. Repeating is a no-op.
+    /// </summary>
+    public void DeleteByAdvertiser(DateTimeOffset now)
+    {
+        if (DeletedAt is not null)
+        {
+            return;
+        }
+
+        if (State is ListingState.Draft or ListingState.Active)
+        {
+            throw InvalidTransition("delete");
+        }
+
+        if (State is not (ListingState.Archived or ListingState.Removed))
+        {
+            State = ListingState.Archived;
+        }
+
+        DeletedAt = now;
+        Changed(now);
+        Record(ListingAction.Deleted, now);
+    }
+
+    /// <summary>
+    /// Raises the expiry reminder once per validity (FR-LST-07) when an active or paused listing expires within
+    /// <paramref name="window"/>. Returns <c>false</c> when not due or already raised. Phase 16 delivers it as a push
+    /// notification; until then My Ads shows it.
+    /// </summary>
+    public bool RemindOfExpiryIfDue(DateTimeOffset now, TimeSpan window)
+    {
+        if (State is not (ListingState.Active or ListingState.Paused) || ExpiresAt is not { } expiresAt
+            || expiresAt <= now || expiresAt - now > window || ExpiryReminderAt is not null)
+        {
+            return false;
+        }
+
+        ExpiryReminderAt = now;
+        Changed(now);
+        Raise(new ListingExpiryReminderDue(Id, AdvertiserId, expiresAt, now));
+        return true;
+    }
+
+    /// <summary>
+    /// When the listing may be reposted (INV-04); null when a repost is not possible in this state. The cooldown runs
+    /// from the last publication or repost in every state, so marking an ad rented and reposting it cannot bump it to
+    /// the top more often (security review M1).
+    /// </summary>
+    public DateTimeOffset? RepostAvailableAt(DateTimeOffset now, ListingLifecycleSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (State is not (ListingState.Expired or ListingState.Rented or ListingState.Active))
+        {
+            return null;
+        }
+
+        return (RepostedAt ?? PublishedAt) is { } last && last + settings.RepostCooldown > now ? last + settings.RepostCooldown : now;
+    }
+
+    /// <summary>What the advertiser may do now (My Ads). The commands themselves still check everything.</summary>
+    public IReadOnlyList<ListingCommand> AllowedCommands(DateTimeOffset now, ListingLifecycleSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        List<ListingCommand> allowed = [];
+        if (DeletedAt is not null)
+        {
+            return allowed;
+        }
+
+        // Not while a moderator reviews it: the moderator approves what they saw (security review M2).
+        if (State is not (ListingState.Archived or ListingState.Removed or ListingState.Draft or ListingState.PendingReview))
+        {
+            allowed.Add(ListingCommand.Edit);
+        }
+
+        switch (State)
+        {
+            case ListingState.Active:
+                allowed.AddRange([ListingCommand.Pause, ListingCommand.MarkRented, ListingCommand.ConfirmAvailability]);
+                break;
+            case ListingState.Paused:
+                if (ExpiresAt > now)
+                {
+                    allowed.Add(ListingCommand.Resume);
+                }
+
+                allowed.AddRange([ListingCommand.MarkRented, ListingCommand.ConfirmAvailability, ListingCommand.Archive]);
+                break;
+            case ListingState.Expired or ListingState.Rented:
+                allowed.Add(ListingCommand.Archive);
+                break;
+            case ListingState.Rejected:
+                allowed.AddRange([ListingCommand.Resubmit, ListingCommand.Archive]);
+                break;
+        }
+
+        if (RepostAvailableAt(now, settings) is { } repostAt && repostAt <= now)
+        {
+            allowed.Add(ListingCommand.Repost);
+        }
+
+        if (State is not (ListingState.Draft or ListingState.Active))
+        {
+            allowed.Add(ListingCommand.Delete);
+        }
+
+        return allowed;
     }
 
     /// <summary>
@@ -329,16 +673,19 @@ public sealed class Listing : AggregateRoot
         {
             State = ListingState.PendingReview;
             Changed(context.Now);
+            Record(ListingAction.Submitted, context.Now);
             return;
         }
 
         Publish(context.Now, context.Settings, PublicationKind.Published);
         Raise(new ListingPublished(Id, context.Now));
+        Record(ListingAction.Submitted, context.Now);
     }
 
     /// <summary>
     /// PendingReview → Active (moderator approval). Standing and compliance are checked again: the advertiser may have
-    /// been suspended, or another offer published, while the listing waited (INV-06, INV-09, INV-11).
+    /// been suspended, or another offer published, while the listing waited (INV-06, INV-09, INV-11). A listing that was
+    /// published before (an edit held for review, Phase 14) keeps its expiry date (<see cref="Reinstate"/>).
     /// </summary>
     public void Approve(Property property, PublishContext context)
     {
@@ -348,8 +695,17 @@ public sealed class Listing : AggregateRoot
         Require(ListingState.PendingReview, "approve");
         ThrowIfBlocked(Completeness(property).Concat(Standing(context.Advertiser)).Concat(context.Compliance.Violations).ToList());
         _reviewFlags = [.. context.Compliance.Flags.Order()];
-        Publish(context.Now, context.Settings, PublicationKind.Published);
-        Raise(new ListingPublished(Id, context.Now));
+        if (PublishedAt is null)
+        {
+            Publish(context.Now, context.Settings, PublicationKind.Published);
+            Raise(new ListingPublished(Id, context.Now));
+        }
+        else
+        {
+            Reinstate(context.Now);
+        }
+
+        Record(ListingAction.Approved, context.Now);
     }
 
     /// <summary>PendingReview → Rejected (moderator decision).</summary>
@@ -358,14 +714,7 @@ public sealed class Listing : AggregateRoot
         Require(ListingState.PendingReview, "reject");
         State = ListingState.Rejected;
         Changed(now);
-    }
-
-    /// <summary>Rejected → Draft, so the advertiser can fix and resubmit.</summary>
-    public void ReturnToDraft(DateTimeOffset now)
-    {
-        Require(ListingState.Rejected, "return to draft");
-        State = ListingState.Draft;
-        Changed(now);
+        Record(ListingAction.Rejected, now);
     }
 
     public void Pause(DateTimeOffset now)
@@ -374,9 +723,14 @@ public sealed class Listing : AggregateRoot
         State = ListingState.Paused;
         Changed(now);
         Raise(new ListingPaused(Id, now));
+        Record(ListingAction.Paused, now);
     }
 
-    /// <summary>Paused → Active, re-checking standing and compliance (INV-06, INV-11). The expiry date is kept.</summary>
+    /// <summary>
+    /// Paused → Active, re-checking standing and compliance (INV-06, INV-11). The expiry date is kept. With
+    /// <see cref="PublishContext.RequiresReview"/> (an edit made while paused was flagged) it goes to review instead;
+    /// approval then shows it with the same expiry.
+    /// </summary>
     public void Resume(Property property, PublishContext context)
     {
         ArgumentNullException.ThrowIfNull(property);
@@ -389,11 +743,21 @@ public sealed class Listing : AggregateRoot
         }
 
         ThrowIfBlocked(Standing(context.Advertiser).Concat(context.Compliance.Violations).ToList());
+        if (context.RequiresReview)
+        {
+            _reviewFlags = [.. context.Compliance.Flags.Union(_reviewFlags.Where(HoldReasons.Contains)).Order()];
+            State = ListingState.PendingReview;
+            Changed(context.Now);
+            Record(ListingAction.HeldForReview, context.Now);
+            return;
+        }
+
         _reviewFlags = [.. context.Compliance.Flags.Order()];
         State = ListingState.Active;
         _publications.Add(ListingPublication.Create(Id, PublicationKind.Resumed, context.Now, ExpiresAt));
         Changed(context.Now);
         Raise(new ListingResumed(Id, context.Now));
+        Record(ListingAction.Resumed, context.Now);
     }
 
     public void MarkRented(DateTimeOffset now)
@@ -406,6 +770,7 @@ public sealed class Listing : AggregateRoot
         State = ListingState.Rented;
         Changed(now);
         Raise(new ListingMarkedRented(Id, now));
+        Record(ListingAction.MarkedRented, now);
     }
 
     /// <summary>Active/Paused → Expired once the validity has elapsed (INV-05). Returns <c>false</c> if not due.</summary>
@@ -419,12 +784,15 @@ public sealed class Listing : AggregateRoot
         State = ListingState.Expired;
         Changed(now);
         Raise(new ListingExpired(Id, now));
+        Record(ListingAction.Expired, now);
         return true;
     }
 
     /// <summary>
-    /// Repost (INV-03, INV-04): from Expired or Rented, or from Active after the cooldown. Keeps the listing ID, applies
-    /// the confirmed price and availability, restarts the validity and records the repost. The caller has checked INV-02.
+    /// Repost (INV-03, INV-04): from Expired, Rented or Active after the cooldown. Keeps the listing ID, applies the
+    /// confirmed price and availability, restarts the validity and records the repost. The caller has checked INV-02.
+    /// With <see cref="PublishContext.RequiresReview"/> (content edited while hidden was flagged) the listing waits for a
+    /// moderator instead of going live; approval keeps the new validity (security review H1).
     /// </summary>
     public void Repost(Property property, RepostConfirmation confirmation, PublishContext context)
     {
@@ -438,9 +806,9 @@ public sealed class Listing : AggregateRoot
         }
 
         var lastRepostOrPublish = RepostedAt ?? PublishedAt;
-        if (State == ListingState.Active && lastRepostOrPublish is { } last && context.Now < last + context.Settings.RepostCooldown)
+        if (lastRepostOrPublish is { } last && context.Now < last + context.Settings.RepostCooldown)
         {
-            throw new ListingDomainException("listing.repost_cooldown", $"An active listing can be reposted again from {last + context.Settings.RepostCooldown:u}.");
+            throw new ListingDomainException("listing.repost_cooldown", $"The listing can be reposted again from {last + context.Settings.RepostCooldown:u}.");
         }
 
         var terms = Offer.ToTerms() with
@@ -453,12 +821,31 @@ public sealed class Listing : AggregateRoot
 
         var from = State;
         Offer.Apply(terms);
-        _reviewFlags = [.. context.Compliance.Flags.Order()];
         RepostedAt = context.Now;
         RepostCount++;
         _reposts.Add(ListingRepost.Create(Id, from, confirmation, context.Now));
+        if (context.RequiresReview)
+        {
+            _reviewFlags = [.. context.Compliance.Flags.Union(_reviewFlags.Where(HoldReasons.Contains)).Order()];
+            State = ListingState.PendingReview;
+            ExpiresAt = context.Now + context.Settings.Validity;
+            ExpiryReminderAt = null;
+            AvailabilityConfirmedAt = context.Now;
+            Changed(context.Now);
+            Record(ListingAction.Reposted, context.Now);
+            Record(ListingAction.HeldForReview, context.Now);
+            if (from == ListingState.Active)
+            {
+                Raise(new ListingHeldForReview(Id, context.Now));
+            }
+
+            return;
+        }
+
+        _reviewFlags = [.. context.Compliance.Flags.Order()];
         Publish(context.Now, context.Settings, PublicationKind.Reposted, keepPublishedAt: true);
         Raise(new ListingReposted(Id, RepostCount, context.Now));
+        Record(ListingAction.Reposted, context.Now);
     }
 
     public void ConfirmAvailability(DateTimeOffset now)
@@ -471,6 +858,7 @@ public sealed class Listing : AggregateRoot
         AvailabilityConfirmedAt = now;
         Changed(now);
         Raise(new ListingAvailabilityConfirmed(Id, now));
+        Record(ListingAction.AvailabilityConfirmed, now);
     }
 
     /// <summary>Expired, Rented, Paused or Rejected → Archived (no longer shown to the advertiser as current).</summary>
@@ -484,6 +872,7 @@ public sealed class Listing : AggregateRoot
         // Every source state is already hidden from search, so no event is needed.
         State = ListingState.Archived;
         Changed(now);
+        Record(ListingAction.Archived, now);
     }
 
     /// <summary>
@@ -506,6 +895,7 @@ public sealed class Listing : AggregateRoot
                 // Never visible, so no event; there is no review to wait for once the account is gone.
                 State = ListingState.Archived;
                 Changed(now);
+                Record(ListingAction.Archived, now);
                 break;
             case ListingState.Archived or ListingState.Removed:
                 break;
@@ -532,6 +922,7 @@ public sealed class Listing : AggregateRoot
         RemovalReason = reasonCode;
         Changed(now);
         Raise(new ListingRemoved(Id, RemovalReason, now));
+        Record(ListingAction.Removed, now);
     }
 
     /// <summary>Only drafts can be deleted (others are archived).</summary>
@@ -584,9 +975,44 @@ public sealed class Listing : AggregateRoot
         }
 
         ExpiresAt = now + settings.Validity;
+        ExpiryReminderAt = null;
         AvailabilityConfirmedAt = now;
         _publications.Add(ListingPublication.Create(Id, kind, now, ExpiresAt));
         Changed(now);
+    }
+
+    /// <summary>
+    /// Back from review or rejection to where a published listing was, keeping its expiry date: Active, or Expired when
+    /// the validity ended meanwhile (the expiry event is harmless for a listing that was hidden anyway).
+    /// </summary>
+    private void Reinstate(DateTimeOffset now)
+    {
+        if (ExpiresAt is not { } expiresAt || expiresAt <= now)
+        {
+            State = ListingState.Expired;
+            Changed(now);
+            Raise(new ListingExpired(Id, now));
+            return;
+        }
+
+        State = ListingState.Active;
+        _publications.Add(ListingPublication.Create(Id, PublicationKind.Reinstated, now, ExpiresAt));
+        Changed(now);
+        Raise(new ListingPublished(Id, now));
+    }
+
+    private void Record(ListingAction action, DateTimeOffset now, string[]? changes = null)
+    {
+        var price = action == ListingAction.Reposted || changes?.Contains(ListingChange.Price) == true ? Offer.PriceAmount : (decimal?)null;
+        _history.Add(ListingHistoryEntry.Create(Id, action, State, now, changes, price));
+    }
+
+    private static void EnsureSameOffer(OfferTerms before, OfferTerms after)
+    {
+        if (after.Arrangement != before.Arrangement || !after.RoomIds.Order().SequenceEqual(before.RoomIds.Order()))
+        {
+            throw new ListingDomainException("listing.offer_identity_locked", "The rooms and arrangement of a published listing cannot change; create a new listing instead.");
+        }
     }
 
     private void Edited(DateTimeOffset now, Func<IDomainEvent> liveEvent)

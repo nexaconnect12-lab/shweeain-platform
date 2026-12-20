@@ -52,6 +52,7 @@ app.UseRateLimiter();
 app.MapLocationEndpoints();
 app.MapListingEndpoints();
 app.MapDraftEndpoints();
+app.MapMyListingEndpoints();
 app.MapModerationEndpoints();
 app.MapMediaEndpoints();
 app.MapProfileEndpoints();

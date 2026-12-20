@@ -1502,4 +1502,288 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get tooManyRequests => 'ကြိုးစားမှု များလွန်းပါသည်။ ခဏစောင့်ပြီး ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get myAdsTitle => 'ကျွန်ုပ်၏ ကြော်ငြာများ';
+
+  @override
+  String get myAdsEmptyTitle => 'ကြော်ငြာ မရှိသေးပါ';
+
+  @override
+  String get myAdsEmptyMessage =>
+      'သင်တင်ထားသော ကြော်ငြာများကို ကြည့်ရှုသူ အရေအတွက်နှင့် နောက်လုပ်ဆောင်နိုင်သည်များနှင့်အတူ ဤနေရာတွင် ပြပါမည်။';
+
+  @override
+  String get adStateActive => 'ပြသနေသည်';
+
+  @override
+  String get adStatePendingReview => 'စစ်ဆေးရန် စောင့်နေသည်';
+
+  @override
+  String get adStatePaused => 'ခေတ္တရပ်ထားသည်';
+
+  @override
+  String get adStateRented => 'ငှားပြီး';
+
+  @override
+  String get adStateExpired => 'သက်တမ်းကုန်ပြီ';
+
+  @override
+  String get adStateArchived => 'သိမ်းဆည်းထားသည်';
+
+  @override
+  String get adStateRejected => 'အတည်မပြုပါ';
+
+  @override
+  String get adStateRemoved => 'ဖယ်ရှားထားသည်';
+
+  @override
+  String adExpiresOn(String date) {
+    return '$date အထိ ပြသမည်';
+  }
+
+  @override
+  String adExpiresSoon(String date) {
+    return '$date တွင် သက်တမ်းကုန်မည်။ ဆက်ပြသရန် ပြန်တင်ပါ။';
+  }
+
+  @override
+  String get adExpiredMessage => 'ဤကြော်ငြာ သက်တမ်းကုန်သွားပါပြီ။ ပြန်ပြသရန် ပြန်တင်ပါ။';
+
+  @override
+  String adViews(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ရက် 30 အတွင်း $count ကြိမ် ကြည့်ရှုခဲ့သည်',
+      zero: 'ရက် 30 အတွင်း ကြည့်ရှုသူ မရှိပါ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adRepostAvailableOn(String date) {
+    return '$date မှစ၍ ပြန်တင်နိုင်ပါသည်။';
+  }
+
+  @override
+  String get adReviewReasonsTitle => 'စစ်ဆေးရန် စောင့်ရသည့် အကြောင်းရင်း';
+
+  @override
+  String get adRejectedMessage => 'စစ်ဆေးသူက ဤကြော်ငြာကို အတည်မပြုပါ။ ပြင်ဆင်ပြီးနောက် စစ်ဆေးရန် ထပ်မံပေးပို့ပါ။';
+
+  @override
+  String get adPendingMessage => 'ရှာဖွေမှုတွင် မပြမီ စစ်ဆေးသူက ဤကြော်ငြာကို စစ်ဆေးပါမည်။';
+
+  @override
+  String get adPausedMessage => 'ခေတ္တရပ်ထားသော ကြော်ငြာများကို ပြန်ပြသသည်အထိ ရှာဖွေမှုတွင် မပြပါ။';
+
+  @override
+  String get adActionRepost => 'ပြန်တင်ရန်';
+
+  @override
+  String get adActionEdit => 'ပြင်ဆင်ရန်';
+
+  @override
+  String get adActionPause => 'ခေတ္တရပ်ရန်';
+
+  @override
+  String get adActionResume => 'ပြန်ပြသရန်';
+
+  @override
+  String get adActionMarkRented => 'ငှားပြီးဟု မှတ်ရန်';
+
+  @override
+  String get adActionConfirmAvailability => 'ငှားရန် ရနိုင်သေးသည်';
+
+  @override
+  String get adActionArchive => 'သိမ်းဆည်းရန်';
+
+  @override
+  String get adActionDelete => 'ဖျက်ရန်';
+
+  @override
+  String get adActionResubmit => 'စစ်ဆေးရန် ထပ်ပို့ရန်';
+
+  @override
+  String get adActionShare => 'မျှဝေရန်';
+
+  @override
+  String get adActionView => 'ကြော်ငြာ ကြည့်ရန်';
+
+  @override
+  String get adDeleteTitle => 'ဤကြော်ငြာကို ဖျက်မလား။';
+
+  @override
+  String get adDeleteMessage => 'ကျွန်ုပ်၏ ကြော်ငြာများမှ ပျောက်သွားပါမည်။ ပြန်ပြင်၍ မရပါ။';
+
+  @override
+  String get adMarkRentedTitle => 'ငှားပြီးဟု မှတ်မလား။';
+
+  @override
+  String get adMarkRentedMessage => 'ကြော်ငြာကို ရှာဖွေမှုတွင် မပြတော့ပါ။ နောက်မှ ပြန်တင်နိုင်ပါသည်။';
+
+  @override
+  String get adConfirmed => 'ကျေးဇူးတင်ပါသည်။ ငှားရန် ရနိုင်သေးကြောင်း အိမ်ငှားများ မြင်ရပါမည်။';
+
+  @override
+  String get adDone => 'ပြီးပါပြီ။';
+
+  @override
+  String get repostTitle => 'ကြော်ငြာ ပြန်တင်ရန်';
+
+  @override
+  String get repostMessage =>
+      'လခနှင့် ပြောင်းရွှေ့နိုင်သည့်ရက်ကို စစ်ဆေးပါ။ ထို့နောက် ကြော်ငြာကို အသစ်အဖြစ် ပြန်ပြသပါမည်။';
+
+  @override
+  String get repostConfirm => 'ယခု ပြန်တင်ရန်';
+
+  @override
+  String get repostDone => 'သင့်ကြော်ငြာ ပြန်ပြသနေပါပြီ။';
+
+  @override
+  String get repostPriceInvalid => 'လစဉ်ငှားခ ထည့်ပါ။';
+
+  @override
+  String get statsTitle => 'ကြည့်ရှုမှု';
+
+  @override
+  String statsViews(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count ကြိမ် ကြည့်ရှု');
+    return '$_temp0';
+  }
+
+  @override
+  String statsShares(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count ကြိမ် မျှဝေ');
+    return '$_temp0';
+  }
+
+  @override
+  String get statsLast30Days => 'နောက်ဆုံး ရက် 30';
+
+  @override
+  String get statsNote => 'သင်ကိုယ်တိုင် ကြည့်ရှုမှုကို မရေတွက်ပါ။';
+
+  @override
+  String get historyTitle => 'မှတ်တမ်း';
+
+  @override
+  String get historySubmitted => 'တင်ခဲ့သည်';
+
+  @override
+  String get historyApproved => 'အတည်ပြုခဲ့သည်';
+
+  @override
+  String get historyRejected => 'အတည်မပြုခဲ့ပါ';
+
+  @override
+  String get historyEdited => 'ပြင်ဆင်ခဲ့သည်';
+
+  @override
+  String get historyHeldForReview => 'စစ်ဆေးရန် ပို့ခဲ့သည်';
+
+  @override
+  String get historyResubmitted => 'စစ်ဆေးရန် ထပ်ပို့ခဲ့သည်';
+
+  @override
+  String get historyPaused => 'ခေတ္တရပ်ခဲ့သည်';
+
+  @override
+  String get historyResumed => 'ပြန်ပြသခဲ့သည်';
+
+  @override
+  String get historyMarkedRented => 'ငှားပြီးဟု မှတ်ခဲ့သည်';
+
+  @override
+  String get historyExpired => 'သက်တမ်းကုန်ခဲ့သည်';
+
+  @override
+  String get historyReposted => 'ပြန်တင်ခဲ့သည်';
+
+  @override
+  String get historyAvailabilityConfirmed => 'ရနိုင်သေးကြောင်း အတည်ပြုခဲ့သည်';
+
+  @override
+  String get historyArchived => 'သိမ်းဆည်းခဲ့သည်';
+
+  @override
+  String get historyRemoved => 'စစ်ဆေးသူက ဖယ်ရှားခဲ့သည်';
+
+  @override
+  String get historyDeleted => 'ဖျက်ခဲ့သည်';
+
+  @override
+  String get historyChangeText => 'စာသား';
+
+  @override
+  String get historyChangePhotos => 'ဓာတ်ပုံ';
+
+  @override
+  String get historyChangeContact => 'ဆက်သွယ်ရန်';
+
+  @override
+  String get historyChangePrice => 'ငှားခ';
+
+  @override
+  String get historyChangeAvailability => 'ပြောင်းရွှေ့ရက်';
+
+  @override
+  String get historyChangeDetails => 'အသေးစိတ်';
+
+  @override
+  String get editTitle => 'ကြော်ငြာ ပြင်ဆင်ရန်';
+
+  @override
+  String get editSave => 'ပြင်ဆင်မှု သိမ်းရန်';
+
+  @override
+  String get editSaved => 'ပြင်ဆင်မှုကို သိမ်းပြီးပါပြီ။';
+
+  @override
+  String get editLockedTitle => 'တင်ပြီးနောက် ပြင်၍မရပါ';
+
+  @override
+  String get editLockedMessage => 'လိပ်စာ၊ အိမ်နှင့် အခန်းများကို ပြင်၍မရပါ။ အခြားအခန်းအတွက် ကြော်ငြာအသစ် တင်ပါ။';
+
+  @override
+  String get editHeldTitle => 'စစ်ဆေးရန် စောင့်နေသည်';
+
+  @override
+  String get editHeldMessage => 'ကြော်ငြာ ပြန်မပြမီ စစ်ဆေးသူက သင့်ပြင်ဆင်မှုကို စစ်ဆေးပါမည်။';
+
+  @override
+  String get editDiscardTitle => 'ပြင်ဆင်မှုများကို ပယ်ဖျက်မလား။';
+
+  @override
+  String get editDiscardMessage => 'မသိမ်းရသေးပါ။';
+
+  @override
+  String get editDiscard => 'ပယ်ဖျက်ရန်';
+
+  @override
+  String get editConflict => 'ဤကြော်ငြာကို အခြားစက်တွင် ပြင်ဆင်ထားသည်။ ဆက်လုပ်ရန် နောက်ဆုံးဗားရှင်းကို ဖွင့်ပါ။';
+
+  @override
+  String get adInvalidState => 'ယခု ဤကြော်ငြာအတွက် မလုပ်ဆောင်နိုင်ပါ။ ပြန်လည်စတင်ရန် အောက်သို့ ဆွဲပါ။';
+
+  @override
+  String get adRepostTooSoon => 'ဤကြော်ငြာကို မကြာသေးမီက တင်ထားသည်။ နောက်မှ ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get adOfferAlreadyLive => 'ဤအခန်းအတွက် ပြသနေသော ကြော်ငြာ ရှိပြီးဖြစ်သည်။';
+
+  @override
+  String get adTitleRequired => 'မြန်မာ သို့မဟုတ် အင်္ဂလိပ်ဖြင့် ခေါင်းစဉ် ထည့်ပါ။';
+
+  @override
+  String get adContactRequired => 'အိမ်ငှားများ ဆက်သွယ်နိုင်မည့် နည်းလမ်း အနည်းဆုံး တစ်ခု ရွေးပါ။';
+
+  @override
+  String get publishMaybeDone =>
+      'တင်ခြင်းကို အတည်မပြုနိုင်ပါ။ ကျွန်ုပ်၏ ကြော်ငြာများတွင် စစ်ကြည့်ပါ။ ကြော်ငြာ ရောက်ရှိနေနိုင်ပါသည်။';
+
+  @override
+  String get dialogOk => 'အိုကေ';
 }

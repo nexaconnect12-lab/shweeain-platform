@@ -73,7 +73,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Service | Endpoints (abridged) | Phase |
 |---|---|---|
 | Search | `GET /search/v1/listings`, `GET …/listings/count`, `GET …/transit/stations`, `GET …/transit/lines`, `GET …/areas/autocomplete` | 07–09 |
-| Listings | `GET/POST /listings/v1/drafts`, `GET/PUT/DELETE …/drafts/{id}`, `POST …/drafts/{id}/check`, `POST …/drafts/{id}/publish` (built, §10), `GET …/listings/{id}` (public detail), `GET …/me/listings`, `POST …/listings/{id}/{repost|pause|resume|mark-rented|confirm-availability}` | 06 (`GET …/listings/{id}` only, built), 13–14 |
+| Listings | `GET/POST /listings/v1/drafts`, `GET/PUT/DELETE …/drafts/{id}`, `POST …/drafts/{id}/check`, `POST …/drafts/{id}/publish` (built, §10), `GET …/listings/{id}` (public detail), `GET/PUT/DELETE …/my-listings[/{id}]`, `POST …/my-listings/{id}/{pause|resume|mark-rented|confirm-availability|archive|resubmit|repost}`, `GET …/my-listings/{id}/{history|stats}`, `POST …/listings/{id}/shares` (built, §11; replaces the planned `…/me/listings`) | 06 (`GET …/listings/{id}` only, built), 13–14 (built) |
 | Location | `GET /location/v1/postal-codes/{code}`, `GET …/countries/{code}` | 05 |
 | Media | `POST /media/v1/photos` (image body through the API, ADR-0013; replaces the planned pre-signed uploads), `GET …/photos/{id}/{variant}`, `DELETE …/photos/{id}` (built, §10) | 13 |
 | Profile | `GET/PATCH /profile/v1/me`, `…/me/blocks`, `…/me/deletion`, `…/me/sessions/revoke` (built, Phase 11, §9); `POST …/me/advertiser`, `POST …/me/contact-channels/{id}/verify` | 11–12 |
@@ -227,3 +227,46 @@ The public listing detail adds `photos: [{ id, urls { thumb, medium, large } }]`
 **Lifecycle workers** (Core.Api):
 - Every `Listing:MaintenanceIntervalMinutes`: expire due listings, and delete drafts not saved for `DraftRetentionDays`.
 - Every `Media:CleanupIntervalMinutes`: delete photos unused for `UnusedRetentionHours`.
+
+## 11. My Ads, repost, history and statistics as built (Phase 14)
+
+Group `/listings/v1/my-listings` (ADR-0014):
+- Signed in, `listing.manage`. The token subject is the advertiser.
+- Only the caller's own published listings are visible. Drafts, soft-deleted listings and other advertisers' listings answer 404 `listing.not_found`.
+- Responses are `Cache-Control: no-store`.
+- Every write checks the listing's state, and edits check `version`.
+
+`MyListing` = `{ id, version, state, titleMy, titleEn, cover { id, urls } | null, price { amount, currency, basis }, availableFrom, publishedAt, expiresAt, expiresSoon, repostedAt, repostCount, repostAvailableAt, availabilityConfirmedAt, reviewReasons, commands, views30Days, updatedAt }`
+- `state` is one of: `active`, `pending_review`, `paused`, `rented`, `expired`, `archived`, `rejected`, `removed`.
+- `commands` lists what is allowed now: `edit`, `pause`, `resume`, `mark_rented`, `confirm_availability`, `repost`, `archive`, `delete`, `resubmit`. The app shows only these.
+- `expiresSoon` is true within `Listing:ExpiryReminderDays` (3) before expiry.
+- `repostAvailableAt` is when the repost cooldown (`Listing:RepostCooldownHours`, 24) ends. It is null when the state does not allow a repost.
+- `reviewReasons` is filled only for `pending_review` and `rejected`.
+- `views30Days` counts views over 30 days.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /` | 200 `{ items: [MyListing] }`, most recently changed first, at most 200 | |
+| `GET /{id}` | 200 `{ listing: MyListing, data: DraftDocument }`: the listing as the wizard's document, with the decrypted `unitNumber` for its owner | 404 |
+| `PUT /{id}` | `{ version, data }`, where `data` is a full `DraftDocument` (same validation as drafts). The address, property, rooms and arrangement are kept from the listing; text, photos, contact options, price, deposit, utilities, move-in and house rules may change. Returns 200 `{ listing: { listing, data }, heldForReview, reviewReasons }`. A flagged change to an Active listing moves it to `pending_review`; on a hidden listing (paused, expired, rented, rejected) the reasons are kept and its resume, repost or resubmission goes to review. `heldForReview` is true in both cases (ADR-0014). `offer.roomIndexes` other than the listing's own are refused. A changed move-in date may be at most `Listing:AvailableFromMaxDaysAhead` (365) days ahead | 409 `listing.concurrent_change`, `listing.offer_identity_locked`, `listing.invalid_state` (also while the listing waits for review); 422 `listing.publish_blocked` with `problems`; 400 `listing.title_required`, `listing.contact_required`, `listing.photo_not_found`, validation |
+| `POST /{id}/pause`, `/resume`, `/mark-rented`, `/confirm-availability`, `/archive` | 200 `MyListing`. `resume` goes to `pending_review` when an edit made while paused was flagged | 409 `listing.invalid_state`, `listing.expired` (resume after expiry), `listing.offer_already_live`; 403 `listing.advertiser_required` (resume with an advertiser profile that is not ready) |
+| `POST /{id}/resubmit` | 200 `MyListing`. A rejected listing goes back to review (straight back to Active only when `ReviewMode` is `None`) | 409 `listing.invalid_state`, `listing.offer_already_live`; 422 `listing.publish_blocked` |
+| `POST /{id}/repost` | `{ priceAmount, priceBasis, availableFrom }`: the confirmed rent, basis and move-in date (FR-LST-09), the date from today up to `AvailableFromMaxDaysAhead` days ahead. Returns 200 `MyListing`, Active with a new validity, recorded in the history; `pending_review` (with the new validity) when an edit made while it was hidden was flagged. The cooldown runs from the last publication or repost in every state | 409 `listing.repost_cooldown`, `listing.offer_already_live`, `listing.invalid_state`; 400 `listing.available_from_out_of_range`, validation |
+| `DELETE /{id}` | 204. Soft delete: the listing becomes `archived` with `deletedAt` and leaves My Ads; a `removed` listing stays removed. Active listings cannot be deleted (pause, mark rented or archive first) | 409 `listing.invalid_state` |
+| `GET /{id}/history` | 200 `{ items: [{ at, action, stateAfter, changes, priceAmount }] }`, newest first. `action` is one of: `submitted`, `approved`, `rejected`, `edited`, `held_for_review`, `resubmitted`, `paused`, `resumed`, `marked_rented`, `expired`, `reposted`, `availability_confirmed`, `archived`, `removed`, `deleted`. `changes` lists the parts an edit changed: `text`, `photos`, `contact`, `price`, `availability`, `details` | 404 |
+| `GET /{id}/stats?days=30` | 200 `{ from, to, totalViews, totalShares, days: [{ day, views, shares }] }`, with every day included (0 when nothing happened) in `Listing:StatsTimeZone` | 400 when `days` is not 1–365; 404 |
+
+**Statistics:** counts only, with no viewer ID, IP address or device (ADR-0014).
+- `GET /listings/v1/listings/{id}` counts a view unless the caller is the listing's advertiser (the app sends its token when signed in). At most `Listing:ViewsPerClientPerMinute` (20) views per IP address (IPv6 per /64) are counted per minute; more are served but not counted.
+- `POST /listings/v1/listings/{id}/shares` (public) counts a share:
+  - 204, or 404 when the listing is not active;
+  - rate-limited per IP address by `ListingRateLimits:SharesPerMinute` (30).
+- Counts are buffered in memory (`Listing:MaxPendingStats`), written every `Listing:StatsFlushSeconds`, and kept for `Listing:StatsRetentionDays`.
+
+**Rate limits:**
+- Edits and lifecycle commands use `DraftWritesPerMinute`.
+- `resubmit` and `repost` use `PublishesPerHour`.
+
+**Workers:** the listing maintenance worker also:
+- raises `listing.expiry_reminder_due` once per validity (delivered as a push notification in Phase 16);
+- deletes statistics rows past retention.

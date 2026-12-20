@@ -72,9 +72,10 @@ Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 
 | `listing.marked_rented` v1 | → Rented | listingId | **visibility** |
 | `listing.expired` v1 | → Expired | listingId | **visibility** |
 | `listing.removed` v1 | → Removed (moderation) | listingId, reasonCode | **visibility** |
+| `listing.held_for_review` v1 | A live listing's edit is flagged and the listing moves to PendingReview (Phase 14, ADR-0014). Not raised when the listing was paused (already hidden) | listingId | **visibility** |
 | `listing.snapshot_republished` v1 | Reconciliation or rebuild (Phase 09) re-sends an active listing's current state; **no state change**, same `aggregateVersion` as the last event | Full snapshot | normal |
 | `listing.hidden_republished` v1 | Reconciliation or rebuild re-sends that a listing is not active (paused, rented, expired, removed, archived, under review, rejected); same `aggregateVersion` | listingId | **visibility** |
-| `listing.expiry_reminder_due` v1 | ExpiresAt − ReminderDays | listingId, advertiserId, expiresAt | normal |
+| `listing.expiry_reminder_due` v1 | ExpiresAt − `Listing:ExpiryReminderDays`, once per validity (built in Phase 14 by the maintenance worker; delivered as push in Phase 16; Search ignores it) | listingId, advertiserId, expiresAt | normal |
 | `listing.duplicate_suspected` v1 | Duplicate check hit | listingId, candidateIds, score | normal |
 | `property.updated` v1 | Location or property attributes changed | propertyId, affected listingIds, new snapshot fields. **Not emitted yet** (no property edit command, K-31); when it is, each live listing also gets a `listing.updated` with its own version, because property versions cannot be ordered against listing versions | normal |
 
@@ -86,6 +87,12 @@ Every queue has a dead-letter queue `<queue>.dlq`. Retry: exponential backoff 1 
 - One event per commit: a change of price and availability together is one `listing.price_changed` with `availabilityChanged = true`, so no two events share an `aggregateVersion`.
 - Snapshot events are raised only for **active** listings. Edits while paused or under review raise nothing; `listing.resumed` and `listing.published` (approval) carry the then-current state.
 - The snapshot holds the block postal code and the property's other occupants. It does not yet hold `area_id` (the postal lookup has no area link, K-32) or Profile/Media-owned fields (advertiser type, verification, photos), which the indexer joins from their own events and defaults to unknown / 0 until they arrive.
+
+**As built in Phase 14** (ADR-0014):
+- Advertiser edits (`PUT /listings/v1/my-listings/{id}`) raise `listing.updated`, `listing.price_changed` or `listing.availability_changed` with the full snapshot, as before. A flagged edit replaces that event with `listing.held_for_review`, so a commit still raises one event.
+- Approval of a listing that was published before, and resubmission with review mode `None`, raise `listing.published`, recorded as a `reinstated` publication that keeps the original `expiresAt`.
+- Search binds `listing.held_for_review` to its visibility queue. It ignores `listing.expiry_reminder_due` like any unknown type.
+
 
 Location events (Phase 08) use `aggregateId` = `area:{id}`, `line:{CC}:{code}`, `station:{id}` or `postal:{CC}:{code}` and `aggregateVersion` = the import run ID (import runs are serialised by an advisory lock, so versions only grow). The indexer applies an event only when its version is newer than the stored one. Deletions are not emitted: the importer never deletes master data (stations close through `closedOn`).
 

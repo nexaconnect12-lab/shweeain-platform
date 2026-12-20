@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +16,7 @@ import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/station_code.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../my_ads/data/my_ads_repository.dart';
 import '../data/search_models.dart';
 import '../state/search_state.dart';
 import 'search_labels.dart';
@@ -238,6 +241,8 @@ class _Detail extends ConsumerWidget {
     final box = button.findRenderObject() as RenderBox?;
     final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
     final price = SearchLabels.money(listing.price);
+    // Counted for the advertiser's statistics (a number per day, nothing about who shared); failures are ignored.
+    unawaited(ref.read(myAdsRepositoryProvider).countShare(listing.id).catchError((Object _) {}));
     try {
       await ref
           .read(sharerProvider)

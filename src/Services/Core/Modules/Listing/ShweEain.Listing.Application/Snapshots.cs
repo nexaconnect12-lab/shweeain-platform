@@ -122,6 +122,9 @@ public sealed record SnapshotData(ListingSnapshot Snapshot, object? Extras);
 
 public sealed record VisibilityData(Guid ListingId, string? ReasonCode);
 
+/// <summary>For the advertiser's notification (Phase 16): IDs and the expiry time only.</summary>
+public sealed record ExpiryReminderData(Guid ListingId, Guid AdvertiserId, DateTimeOffset ExpiresAt);
+
 /// <summary>Turns domain events into outbox rows with the DOMAIN_EVENTS.md §2 envelope.</summary>
 public static class IntegrationEvents
 {
@@ -155,6 +158,8 @@ public static class IntegrationEvents
             ListingMarkedRented => ("listing.marked_rented", VisibilityPriority, new VisibilityData(listing.Id, null)),
             ListingExpired => ("listing.expired", VisibilityPriority, new VisibilityData(listing.Id, null)),
             ListingRemoved e => ("listing.removed", VisibilityPriority, new VisibilityData(listing.Id, e.ReasonCode)),
+            ListingHeldForReview => ("listing.held_for_review", VisibilityPriority, new VisibilityData(listing.Id, null)),
+            ListingExpiryReminderDue e => ("listing.expiry_reminder_due", NormalPriority, new ExpiryReminderData(listing.Id, e.AdvertiserId, e.ExpiresAt)),
             _ => throw new ArgumentOutOfRangeException(nameof(domainEvent), domainEvent.GetType().Name, "Not a listing event."),
         };
 

@@ -11,6 +11,8 @@ import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
+import '../../my_ads/state/my_ads_state.dart';
+import '../../my_ads/ui/my_ads_labels.dart';
 import '../../search/ui/search_labels.dart';
 import '../data/description_template.dart';
 import '../data/post_models.dart';
@@ -21,10 +23,17 @@ import 'wizard_widgets.dart';
 /// The ad wizard (FR-LST-01): the 23 question groups of the agreement on eight screens, then a preview with the
 /// server's check, the declarations reminder and publishing (FR-LST-06). Every answer is saved as a draft while the
 /// user types (FR-LST-02); questions that do not apply stay hidden (progressive disclosure).
+///
+/// [WizardPage.edit] opens a published listing instead (Phase 14, FR-LST-08): the address, property and rooms are
+/// fixed, nothing is saved until Save, and the server decides whether the change goes live or waits for review.
 class WizardPage extends ConsumerStatefulWidget {
-  const WizardPage({super.key, required this.draftId});
+  const WizardPage({super.key, required this.draftId}) : editing = false;
 
+  const WizardPage.edit({super.key, required String listingId}) : draftId = listingId, editing = true;
+
+  /// The draft, or the listing when [editing].
   final String draftId;
+  final bool editing;
 
   @override
   ConsumerState<WizardPage> createState() => _WizardPageState();
@@ -32,10 +41,33 @@ class WizardPage extends ConsumerStatefulWidget {
 
 class _WizardPageState extends ConsumerState<WizardPage> {
   WizardStep? _step;
+  bool _saving = false;
 
-  DraftEditor get _editor => ref.read(draftEditorProvider(widget.draftId).notifier);
+  /// The steps a published listing may change.
+  static const _editSteps = [
+    WizardStep.offer,
+    WizardStep.moveIn,
+    WizardStep.photos,
+    WizardStep.text,
+    WizardStep.contact,
+  ];
+
+  List<WizardStep> get _steps => widget.editing ? _editSteps : WizardStep.values;
+
+  DraftEditor get _editor => widget.editing
+      ? ref.read(listingEditorProvider(widget.draftId).notifier)
+      : ref.read(draftEditorProvider(widget.draftId).notifier);
+
+  void _retry() => widget.editing
+      ? ref.invalidate(listingEditorProvider(widget.draftId))
+      : ref.invalidate(draftEditorProvider(widget.draftId));
 
   Future<void> _go(WizardStep step) async {
+    if (widget.editing) {
+      setState(() => _step = step);
+      return;
+    }
+
     _editor.set('step', step.index);
     await _editor.flush();
     if (mounted) {
@@ -43,29 +75,108 @@ class _WizardPageState extends ConsumerState<WizardPage> {
     }
   }
 
+  /// Edit mode: sends every change at once and says whether it is live or waits for review.
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final editor = ref.read(listingEditorProvider(widget.draftId).notifier);
+    setState(() => _saving = true);
+    final saved = await editor.flush();
+    if (!mounted) {
+      return;
+    }
+
+    setState(() => _saving = false);
+    final status = ref.read(listingEditorProvider(widget.draftId)).value?.status;
+    if (!saved) {
+      if (status != SaveStatus.conflict) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(MyAdsLabels.error(l10n, editor.lastError))));
+      }
+
+      return;
+    }
+
+    final edit = editor.lastEdit;
+    ref
+      ..invalidate(myAdsProvider)
+      ..invalidate(myAdProvider(widget.draftId))
+      ..invalidate(myAdHistoryProvider(widget.draftId));
+    if (edit != null && edit.heldForReview) {
+      final reasons = [for (final r in edit.reviewReasons) ?PostLabels.reviewReason(l10n, r)];
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.editHeldTitle),
+          content: Text([l10n.editHeldMessage, ...reasons].join('\n')),
+          actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.dialogOk))],
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.editSaved)));
+    }
+
+    if (mounted) {
+      context.pop();
+    }
+  }
+
+  /// Edit mode: leaving with unsaved changes asks first.
+  Future<void> _leave() async {
+    final l10n = AppLocalizations.of(context);
+    final unsaved =
+        (widget.editing
+                ? ref.read(listingEditorProvider(widget.draftId))
+                : ref.read(draftEditorProvider(widget.draftId)))
+            .value
+            ?.status !=
+        SaveStatus.saved;
+    final leave =
+        !unsaved ||
+        await showConfirmDialog(
+          context,
+          title: l10n.editDiscardTitle,
+          message: l10n.editDiscardMessage,
+          cancelLabel: l10n.dialogCancel,
+          confirmLabel: l10n.editDiscard,
+          destructive: true,
+        );
+    if (leave && mounted) {
+      context.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final editor = ref.watch(draftEditorProvider(widget.draftId));
+    final editor = widget.editing
+        ? ref.watch(listingEditorProvider(widget.draftId))
+        : ref.watch(draftEditorProvider(widget.draftId));
 
     return switch (editor) {
       AsyncData(:final value) => _buildWizard(context, l10n, value),
       AsyncError(:final error) => Scaffold(
         appBar: AppBar(title: Text(l10n.postTitle)),
-        body: ApiErrorView(error: error, onRetry: () => ref.invalidate(draftEditorProvider(widget.draftId))),
+        body: ApiErrorView(error: error, onRetry: _retry),
       ),
-      _ => Scaffold(appBar: AppBar(title: Text(l10n.postTitle)), body: const Center(child: CircularProgressIndicator())),
+      _ => Scaffold(
+        appBar: AppBar(title: Text(widget.editing ? l10n.editTitle : l10n.postTitle)),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
     };
   }
 
   Widget _buildWizard(BuildContext context, AppLocalizations l10n, DraftEditorState state) {
-    final step = _step ?? WizardStep.values[state.data.step.clamp(0, WizardStep.preview.index - 1)];
+    final steps = _steps;
+    final step =
+        _step ??
+        (widget.editing ? steps.first : WizardStep.values[state.data.step.clamp(0, WizardStep.preview.index - 1)]);
+    final position = steps.indexOf(step);
     final last = step == WizardStep.preview;
+    final finalEditStep = widget.editing && position == steps.length - 1;
     final body = switch (step) {
       WizardStep.location => _LocationStep(state: state, editor: _editor),
       WizardStep.property => _PropertyStep(data: state.data, editor: _editor),
       WizardStep.rooms => _RoomsStep(data: state.data, editor: _editor),
-      WizardStep.offer => _OfferStep(data: state.data, editor: _editor),
+      WizardStep.offer => _OfferStep(data: state.data, editor: _editor, locked: widget.editing),
       WizardStep.moveIn => _MoveInStep(data: state.data, editor: _editor),
       WizardStep.photos => _PhotosStep(data: state.data, editor: _editor),
       WizardStep.text => _TextStep(state: state, editor: _editor),
@@ -74,23 +185,28 @@ class _WizardPageState extends ConsumerState<WizardPage> {
     };
 
     return PopScope(
-      canPop: step == WizardStep.location,
+      canPop: !widget.editing && step == WizardStep.location,
       onPopInvokedWithResult: (popped, _) {
         if (popped) {
-          _editor.flush();
+          // A saved edit is already on the server; an unsaved one was discarded on purpose.
+          if (!widget.editing) {
+            _editor.flush();
+          }
+        } else if (position > 0) {
+          _go(steps[position - 1]);
         } else {
-          _go(WizardStep.values[step.index - 1]);
+          _leave();
         }
       },
       child: Scaffold(
         appBar: AppBar(
           title: Text(step.title(l10n)),
-          actions: [SaveIndicator(status: state.status)],
+          actions: [if (!widget.editing) SaveIndicator(status: state.status)],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(4),
             child: Semantics(
-              label: l10n.wizardProgress(step.index + 1, WizardStep.values.length),
-              child: LinearProgressIndicator(value: (step.index + 1) / WizardStep.values.length),
+              label: l10n.wizardProgress(position + 1, steps.length),
+              child: LinearProgressIndicator(value: (position + 1) / steps.length),
             ),
           ),
         ),
@@ -98,8 +214,14 @@ class _WizardPageState extends ConsumerState<WizardPage> {
           children: [
             if (state.status == SaveStatus.conflict)
               MaterialBanner(
-                content: Text(l10n.draftConflict),
+                content: Text(widget.editing ? l10n.editConflict : l10n.draftConflict),
                 actions: [TextButton(onPressed: _editor.reload, child: Text(l10n.draftReload))],
+              ),
+            if (widget.editing && position == 0)
+              MaterialBanner(
+                leading: const Icon(Icons.lock_outline),
+                content: Text('${l10n.editLockedTitle}. ${l10n.editLockedMessage}'),
+                actions: const [SizedBox.shrink()],
               ),
             Expanded(
               child: KeyedSubtree(
@@ -118,15 +240,21 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                     children: [
                       Expanded(
                         child: Text(
-                          l10n.wizardProgress(step.index + 1, WizardStep.values.length),
+                          l10n.wizardProgress(position + 1, steps.length),
                           style: Theme.of(context).textTheme.labelMedium,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (step.index > 0)
-                        TextButton(onPressed: () => _go(WizardStep.values[step.index - 1]), child: Text(l10n.wizardBack)),
+                      if (position > 0)
+                        TextButton(onPressed: () => _go(steps[position - 1]), child: Text(l10n.wizardBack)),
                       const SizedBox(width: Space.s),
-                      FilledButton(onPressed: () => _go(WizardStep.values[step.index + 1]), child: Text(l10n.wizardNext)),
+                      if (finalEditStep)
+                        FilledButton(
+                          onPressed: _saving || state.status == SaveStatus.conflict ? null : _save,
+                          child: Text(l10n.editSave),
+                        )
+                      else
+                        FilledButton(onPressed: () => _go(steps[position + 1]), child: Text(l10n.wizardNext)),
                     ],
                   ),
                 ),
@@ -212,7 +340,11 @@ class _LocationStepState extends State<_LocationStep> {
             ],
           ),
         ),
-        if (_notFound) Padding(padding: const EdgeInsets.only(bottom: Space.l), child: Text(l10n.postalNotFound)),
+        if (_notFound)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.l),
+            child: Text(l10n.postalNotFound),
+          ),
         if (address != null && address.postalCode == widget.state.data.text('postalCode'))
           Card(
             margin: const EdgeInsets.only(bottom: Space.xl),
@@ -442,7 +574,12 @@ class _RoomsStep extends StatelessWidget {
           ),
         if (rooms.length < maxRooms)
           OutlinedButton.icon(
-            onPressed: () => editor.edit((d) => d.set('rooms', [...d.list('rooms'), <String, Object?>{'roomType': 'common'}])),
+            onPressed: () => editor.edit(
+              (d) => d.set('rooms', [
+                ...d.list('rooms'),
+                <String, Object?>{'roomType': 'common'},
+              ]),
+            ),
             icon: const Icon(Icons.add),
             label: Text(l10n.roomAdd),
           ),
@@ -455,17 +592,23 @@ class _RoomsStep extends StatelessWidget {
 // 4. The offer: what is rented, which rooms, rent with its basis, deposit, agent fee and utilities.
 
 class _OfferStep extends StatelessWidget {
-  const _OfferStep({required this.data, required this.editor});
+  const _OfferStep({required this.data, required this.editor, this.locked = false});
 
   final DraftData data;
   final DraftEditor editor;
+
+  /// A published listing: the arrangement and rooms are shown but cannot change (the offer's identity).
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final arrangement = data.text('offer.arrangement');
     final rooms = data.rooms;
-    final chosen = {for (final i in data.list('offer.roomIndexes')) if (i is num) i.toInt()};
+    final chosen = {
+      for (final i in data.list('offer.roomIndexes'))
+        if (i is num) i.toInt(),
+    };
     final deposit = data.text('offer.deposit.status');
     final fee = data.text('offer.agentFee.status');
     final utilities = data.text('offer.utilities.status');
@@ -473,31 +616,46 @@ class _OfferStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Question(
-          label: l10n.arrangementLabel,
-          child: SingleChoice(
-            options: const ['whole_room', 'shared_room', 'bed_space', 'entire_property'],
-            value: arrangement,
-            labelOf: (v) => SearchLabels.arrangement(l10n, v) ?? v,
-            onChanged: (v) => editor.edit((d) {
-              var next = d.set('offer.arrangement', v);
-              // With one room there is nothing to choose; the whole home covers every room.
-              if (v == 'entire_property') {
-                next = next.set('offer.roomIndexes', null).set('offer.priceBasis', 'per_property');
-              } else if (d.rooms.length == 1) {
-                next = next.set('offer.roomIndexes', [0]);
-              }
-              return next;
-            }),
+        if (locked)
+          Question(
+            label: l10n.arrangementLabel,
+            child: Text(
+              [
+                SearchLabels.arrangement(l10n, arrangement ?? '') ?? '',
+                if (arrangement != 'entire_property')
+                  for (final i in chosen)
+                    if (i < rooms.length)
+                      '${l10n.roomNumber(i + 1)}: ${SearchLabels.roomType(l10n, rooms[i]['roomType'] as String? ?? '') ?? ''}',
+              ].join(' · '),
+            ),
+          )
+        else
+          Question(
+            label: l10n.arrangementLabel,
+            child: SingleChoice(
+              options: const ['whole_room', 'shared_room', 'bed_space', 'entire_property'],
+              value: arrangement,
+              labelOf: (v) => SearchLabels.arrangement(l10n, v) ?? v,
+              onChanged: (v) => editor.edit((d) {
+                var next = d.set('offer.arrangement', v);
+                // With one room there is nothing to choose; the whole home covers every room.
+                if (v == 'entire_property') {
+                  next = next.set('offer.roomIndexes', null).set('offer.priceBasis', 'per_property');
+                } else if (d.rooms.length == 1) {
+                  next = next.set('offer.roomIndexes', [0]);
+                }
+                return next;
+              }),
+            ),
           ),
-        ),
-        if (arrangement != null && arrangement != 'entire_property' && rooms.length > 1)
+        if (!locked && arrangement != null && arrangement != 'entire_property' && rooms.length > 1)
           Question(
             label: l10n.offerRoomsLabel,
             child: SelectableChips<int>(
               options: [for (var i = 0; i < rooms.length; i++) i],
               selected: chosen,
-              labelOf: (i) => '${l10n.roomNumber(i + 1)}: ${SearchLabels.roomType(l10n, rooms[i]['roomType'] as String? ?? '') ?? ''}',
+              labelOf: (i) =>
+                  '${l10n.roomNumber(i + 1)}: ${SearchLabels.roomType(l10n, rooms[i]['roomType'] as String? ?? '') ?? ''}',
               onChanged: (s) => editor.set('offer.roomIndexes', s.toList()..sort()),
             ),
           ),
@@ -631,7 +789,8 @@ class _MoveInStep extends StatelessWidget {
                 lastDate: today.add(const Duration(days: 366)),
               );
               if (picked != null) {
-                final iso = '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-'
+                final iso =
+                    '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-'
                     '${picked.day.toString().padLeft(2, '0')}';
                 editor.set('offer.availableFrom', iso);
               }
@@ -821,7 +980,12 @@ class _TextStep extends StatelessWidget {
   Future<void> _write(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
     final data = state.data;
-    final hasText = ['text.titleMy', 'text.titleEn', 'text.descriptionMy', 'text.descriptionEn'].any((p) => data.text(p) != null);
+    final hasText = [
+      'text.titleMy',
+      'text.titleEn',
+      'text.descriptionMy',
+      'text.descriptionEn',
+    ].any((p) => data.text(p) != null);
     if (hasText &&
         !await showConfirmDialog(
           context,
@@ -834,8 +998,16 @@ class _TextStep extends StatelessWidget {
     }
 
     final station = state.address?.stations.firstOrNull;
-    final my = DescriptionTemplate.write(lookupAppLocalizations(const Locale('my')), data, nearestStation: station?.nameMy ?? station?.nameEn);
-    final en = DescriptionTemplate.write(lookupAppLocalizations(const Locale('en')), data, nearestStation: station?.nameEn);
+    final my = DescriptionTemplate.write(
+      lookupAppLocalizations(const Locale('my')),
+      data,
+      nearestStation: station?.nameMy ?? station?.nameEn,
+    );
+    final en = DescriptionTemplate.write(
+      lookupAppLocalizations(const Locale('en')),
+      data,
+      nearestStation: station?.nameEn,
+    );
     editor.edit(
       (d) => d
           .set('text.titleMy', my.title)
@@ -855,7 +1027,10 @@ class _TextStep extends StatelessWidget {
       children: [
         Text(l10n.textIntro, style: theme.textTheme.bodyMedium),
         const SizedBox(height: Space.s),
-        Text(l10n.textNoContactHint, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(
+          l10n.textNoContactHint,
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
         const SizedBox(height: Space.l),
         FilledButton.tonalIcon(
           onPressed: () => _write(context),
@@ -865,7 +1040,11 @@ class _TextStep extends StatelessWidget {
         const SizedBox(height: Space.xl),
         Question(
           label: l10n.titleMyLabel,
-          child: AnswerField(value: data.text('text.titleMy'), maxLength: 120, onChanged: (v) => editor.set('text.titleMy', v)),
+          child: AnswerField(
+            value: data.text('text.titleMy'),
+            maxLength: 120,
+            onChanged: (v) => editor.set('text.titleMy', v),
+          ),
         ),
         Question(
           label: l10n.descriptionMyLabel,
@@ -879,7 +1058,11 @@ class _TextStep extends StatelessWidget {
         ),
         Question(
           label: l10n.titleEnLabel,
-          child: AnswerField(value: data.text('text.titleEn'), maxLength: 120, onChanged: (v) => editor.set('text.titleEn', v)),
+          child: AnswerField(
+            value: data.text('text.titleEn'),
+            maxLength: 120,
+            onChanged: (v) => editor.set('text.titleEn', v),
+          ),
         ),
         Question(
           label: l10n.descriptionEnLabel,
@@ -908,7 +1091,10 @@ class _ContactStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final selected = {for (final c in data.list('contactChannels')) if (c is String) c};
+    final selected = {
+      for (final c in data.list('contactChannels'))
+        if (c is String) c,
+    };
     return Question(
       label: l10n.contactChannelsLabel,
       hint: l10n.contactChannelsHint,
@@ -957,6 +1143,13 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
         context.go(AppRoutes.published, extra: result);
       }
     } on ApiException catch (e) {
+      if (e.code == 'listing.draft_not_found' && mounted) {
+        // K-106: an earlier try may have published the draft (the answer was lost); My ads shows whether it did.
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.publishMaybeDone)));
+        context.go(AppRoutes.myAds);
+        return;
+      }
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(PostLabels.error(l10n, e))));
         setState(() {
@@ -1003,7 +1196,10 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (data.photoIds.isNotEmpty)
-                    AspectRatio(aspectRatio: 4 / 3, child: PhotoThumbnail(id: data.photoIds.first)),
+                    AspectRatio(
+                      aspectRatio: 4 / 3,
+                      child: PhotoThumbnail(id: data.photoIds.first),
+                    ),
                   Padding(
                     padding: const EdgeInsets.all(Space.l),
                     child: Column(
@@ -1011,8 +1207,12 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
                       spacing: Space.xs,
                       children: [
                         Text(title ?? l10n.draftUntitled, style: theme.textTheme.titleMedium),
-                        if (price != null) Text(l10n.pricePerMonth(Formatters.money(price)), style: theme.textTheme.titleSmall),
-                        Text(l10n.photosCount(data.photoIds.length, maxPhotosPerListing), style: theme.textTheme.bodySmall),
+                        if (price != null)
+                          Text(l10n.pricePerMonth(Formatters.money(price)), style: theme.textTheme.titleSmall),
+                        Text(
+                          l10n.photosCount(data.photoIds.length, maxPhotosPerListing),
+                          style: theme.textTheme.bodySmall,
+                        ),
                       ],
                     ),
                   ),
@@ -1048,7 +1248,9 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.assignment_turned_in_outlined),
               title: Text(l10n.previewDeclarationsTitle),
-              subtitle: Text(advertiser?.readyToPublish ?? false ? l10n.previewDeclarationsAccepted : l10n.problemAdvertiserNotReady),
+              subtitle: Text(
+                advertiser?.readyToPublish ?? false ? l10n.previewDeclarationsAccepted : l10n.problemAdvertiserNotReady,
+              ),
             ),
             const SizedBox(height: Space.xl),
             Row(
