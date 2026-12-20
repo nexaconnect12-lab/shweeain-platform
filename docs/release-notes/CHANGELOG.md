@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-20 · Phase 16 Saved Rooms and Search Alerts (awaiting owner approval)
+## [Unreleased] — 2026-12-20 · Phase 16 Saved Rooms and Search Alerts (approved by owner 2026-12-20)
 ### Added
 - Saved rooms synced to the account (FR-TEN-01): `/search/v1/saved-listings`, at most 500, rooms that are no longer live stay listed as unavailable for 90 days (ADR-0016, API_DESIGN §13).
 - Saved searches (FR-SRCH-17): `/search/v1/saved-searches`, named, at most 10, instant or daily alerts with an on/off switch, the filter checked by the search validator.

@@ -2,7 +2,7 @@
 
 ## Session 2026-12-20 (21) — Phase 16 delivered locally (Claude Code, Windows)
 
-**Awaiting owner approval.** ADR-0016 is Proposed.
+**Approved by the owner 2026-12-20** (commit `a91c6de`); ADR-0016 accepted. Next phase by owner choice (roadmap: 17 Messaging, which also gives Notification its planned home, or 20 Administration and Moderation).
 
 **Done:** Phase 16 (Saved Rooms and Search Alerts), with the owner's scope: full scope, FCM behind a switch (off), instant or daily alerts with a cap and quiet hours, matching moved to Search.
 
@@ -25,7 +25,7 @@ Code and security reviews were run: both high findings and all mediums are fixed
 - Push delivery: needs the owner's Firebase project and APNs key, then the SDK, a token source and unregister on sign-out (K-122).
 - A benchmark for the 60 s alert target (K-121).
 
-**Next:** owner approval of Phase 16; then the next phase by owner choice.
+**Next:** by owner choice: 17 Messaging or 20 Administration and Moderation.
 
 **Open for the owner:**
 - Create a Firebase project when push is wanted (no cost was incurred).

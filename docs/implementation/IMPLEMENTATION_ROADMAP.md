@@ -20,7 +20,7 @@ Phases follow master instructions section 33. Each phase needs owner approval to
 | 13 | Advertisement Creation and Media | Wizard, drafts, media, preview, publish | 12, 06 | **Approved 2026-12-20** (CI not run, K-08; device run K-100) |
 | 14 | Advertisement Management and Reposting | My Ads, lifecycle actions, repost, stats | 13 | **Approved 2026-12-20** (CI not run, K-08; local-stack and device run K-100) |
 | 15 | Room Wanted and Roommate | Requests, roommate ads, matching | 14 | **Approved 2026-12-20** (CI not run, K-08; local-stack and device run K-100) |
-| 16 | Saved Rooms and Search Alerts | Favourites, saved searches, push alerts | 09, 11 | **Delivered locally 2026-12-20, awaiting owner approval** (push off until Firebase, K-122; CI not run, K-08; local-stack and device run K-100) |
+| 16 | Saved Rooms and Search Alerts | Favourites, saved searches, push alerts | 09, 11 | **Approved 2026-12-20** (push off until Firebase, K-122; CI not run, K-08; local-stack and device run K-100) |
 | 17 | Messaging and Social Sharing | Chat, blocking, contacts, share, deep links | 11 | Not started |
 | 18 | AI Advertisement Assistant | Templates, AI provider, translation, controls | 13 | Not started |
 | 19 | Public Website and SEO | Next.js site, MRT pages, sitemap | 09 | **Approved 2026-12-20** (noindex until go-live, K-85, K-89; CI not run, K-08) |

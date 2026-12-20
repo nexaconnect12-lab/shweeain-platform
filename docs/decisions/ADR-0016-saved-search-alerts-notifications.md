@@ -1,5 +1,5 @@
 # ADR-0016 Saved rooms, saved searches and alerts in the Search service; notifications in a Core module; push behind a switch
-Status: Proposed · 2026-12-20 (Phase 16; accepted when the owner approves Phase 16)
+Status: Accepted · 2026-12-20 (owner approved Phase 16)
 
 **Context:** Phase 16 adds synced favourites (FR-TEN-01), named saved searches with instant or daily alerts that are deduplicated and kept as history (FR-SRCH-17), and push notifications with preferences, history and localisation (FR-NTF-01, BR-11). The agreement sets a target of an alert within 60 s of publication, and makes saved searches and basic alerts free (OBJ-4) and sign-in only. Phase 15 left request matching in Core, scanning the newest 500 requests in memory (K-114), until alerts existed.
 
