@@ -24,13 +24,13 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Engine: PostgreSQL (current
 | Schema | Context | Main tables |
 |---|---|---|
 | `location` | Location & Transit | `country`, `area`, `transit_line`, `transit_station`, `transit_station_line`, `postal_lookup`, `import_run` (dataset version + SHA-256 per import). Station code and sequence are unique per line through DEFERRABLE constraints, so a dataset version can swap or shift them. Implemented in Phase 05 |
-| `reference` | Reference Data | `amenity`, `amenity_category`, `regulatory_rule`, `lifecycle_settings`, `feature_flag`. **Phase 06:** `amenity_category`, `amenity`, `regulatory_rule` and `import_run` implemented (versioned seed import like Location); `shweeain_core` is read-only. Lifecycle settings come from configuration (`Listing` section) instead of a table for now; `feature_flag` not built |
+| `reference` | Reference Data | `amenity`, `amenity_category`, `regulatory_rule`, `lifecycle_settings`, `feature_flag`. **Phase 06:** `amenity_category`, `amenity`, `regulatory_rule` and `import_run` implemented (versioned seed import like Location); `shweeain_core` is read-only. Lifecycle settings come from configuration (`Listing` section) instead of a table for now; `feature_flag` not built. **Phase 15:** `lifestyle_option` (dataset v2) |
 | `profile` | User Profile | `user_profile`, `advertiser_profile`, `contact_channel`, `declaration_acceptance`, `user_block` |
 | `listing` | Listing | `property`, `room`, `listing`, `rental_offer`, `offer_room`, `offer_amenity`, `listing_media`, `listing_publication`, `listing_repost`, `listing_history`, `listing_daily_stat`, `listing_draft`, `outbox`, `inbox`. **Phase 06:** all but `offer_room`, `offer_amenity` (array columns instead, see §3 notes), `listing_media` (Phase 10) and `inbox` (no consumers yet) |
 | `media` | Media | `media_asset`, `media_variant` |
 | `search` | Search (read model) | `room_listing_index`, `listing_station_distance`, `transit_station`, `transit_station_line`, `user_block`, `user_viewed`, `inbox`, `index_state`, `score_generation`, `outbox` (for `search.listing_indexed`) |
 | `alert` | Saved Search & Alerts | `saved_search`, `alert_delivery`, `inbox` |
-| `wanted` | Room Wanted & Roommate | `room_wanted_request`, `roommate_ad`, `outbox` |
+| `wanted` | Room Wanted & Roommate | `wanted_ad` (all four kinds in one table, ADR-0015). **Phase 15:** built; no `outbox` yet (no consumers until Phase 16 alerts) |
 | `moderation` | Moderation & Trust | `report`, `moderation_case`, `moderation_decision`, `verification_record`, `outbox` |
 | `messaging` | Messaging | `conversation`, `conversation_participant`, `message`, `outbox` |
 | `notification` | Notification | `device_token`, `notification`, `notification_preference`, `template` |
@@ -277,6 +277,20 @@ As built, `search.room_listing_index` differs from the sketch above:
 - `ck_listing_publication_kind` now allows `reinstated` (an approval or resubmission that keeps the expiry).
 - A transaction-scoped advisory lock per advertiser (`pg_advisory_xact_lock(1401, hash(advertiser))`) serialises draft creation and publishing (K-103).
 - Publishing reuses the advertiser's property at the same home: same postal code, the same decrypted unit number (or none on both) and the same property details. The draft's rooms are matched, in order, to that property's rooms with the same details, and only rooms not there yet are added. The same room keeps its ID, so its offer key is the same and `ix_listing_live_offer` refuses a second live ad for it; the occupancy check adds up rooms across ads of one home (K-97).
+
+### Phase 15 implementation notes (Wanted migration `InitialWanted`; Reference `LifestyleOptions`)
+
+- `reference.lifestyle_option (id identity PK, key unique, name_en, name_my NULL, sort_order >= 0, is_active)`: everyday habits for roommate ads, imported from `data/seed/reference/reference-v2.json` (10 items). No protected attribute is in the dataset (C-12). Myanmar names wait for review (D-20). `shweeain_core` is read-only.
+- `wanted.wanted_ad`: one row per request, whatever the kind (ADR-0015).
+  - Columns: identity, owner and market (`id`, `owner_id`, `country_code`, `kind`, `state`, `version` as a concurrency token).
+  - Criteria as flat columns: `station_ids int[]`, `line_codes text[]`, `max_distance_m`, `budget_max`, `budget_currency`, `budget_basis`, `max_deposit`, `room_types`, `arrangements`, `property_types`, `cooking` (`text[]`), `group_size`, `max_sharing`, `move_in date`, `flexible_days`, `lease_months`.
+  - `linked_listing_id` (existing tenant), `about_me` and `looking_for` (`text[]` of lifestyle keys), `description_my`, `description_en`, `contact_channels`, `review_flags`.
+  - Times: `created_at`, `updated_at`, `published_at`, `fresh_at` (publication or repost, the browse order), `reposted_at`, `repost_count`, `expires_at`, `found_at`, `deleted_at` (soft delete).
+  - Checks: known `kind`, `state` and `budget_basis`; a budget needs a currency, a basis and a move-in date; an existing tenant's row has a linked listing and no budget, and no other kind has a linked listing; group size 1–8; at least one description; bounded array sizes; `version >= 1`.
+  - Indexes: `ix_wanted_ad_live (country_code, fresh_at, id) WHERE state = 'active' AND deleted_at IS NULL` for the browse keyset; GIN on `station_ids`; `ix_wanted_ad_expiry (expires_at) WHERE state = 'active'`; `ix_wanted_ad_review (updated_at) WHERE state = 'pending_review' AND deleted_at IS NULL`; `owner_id`.
+  - No name, contact value or free-text preference is stored; the owner ID is never returned to other users.
+- Migration history is kept in `wanted.__ef_migrations_history`. The migration revokes TRUNCATE on the table and writes to the history table from `shweeain_core` (tested).
+- A transaction-scoped advisory lock per owner (`pg_advisory_xact_lock(1501, hash(owner))`) serialises posting, so `Wanted:MaxOpenAds` cannot be raced.
 
 ## 5. Alert schema
 

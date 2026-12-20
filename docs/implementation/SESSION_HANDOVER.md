@@ -1,5 +1,35 @@
 # Session Handover
 
+## Session 2026-12-20 (20) — Phase 15 delivered locally (Claude Code, Windows)
+
+**Awaiting owner approval.** ADR-0015 is Proposed until then.
+
+**Done:** Phase 15 (Room Wanted and Roommate), with the owner's scope:
+- **Scope:** full (API, app, matching).
+- **Visibility:** signed-in users only; no name or contact value; contact with messaging in Phase 17.
+- **Preferences:** lifestyle items from reference data only, no protected attributes.
+- **Lifecycle:** the same as listings.
+
+Built:
+- the Wanted module and API (browse, detail, matching, own requests, moderation; ADR-0015, API_DESIGN §12);
+- migrations `InitialWanted` (Wanted) and `LifestyleOptions` (Reference, dataset v2);
+- matching with the search semantics in reverse, from My ads;
+- the app's request browse, detail, my requests, post and edit form;
+- protected-attribute terms that send request text to a moderator (`Wanted:ReviewTerms`).
+
+Code and security reviews were run: no critical or high findings. All mediums are fixed except retention (K-118), and the rest are tracked in K-114…K-120 (docs/reviews/PHASE_15_REVIEW.md). The fixes were not re-reviewed by the agents; tests cover them.
+
+**Tests:**
+- .NET 762/762, build 0 warnings, including 183 Core integration tests.
+- Flutter 235/235, analyzer clean.
+- CI not run (K-08).
+
+**Not done:** applying `InitialWanted` and `LifestyleOptions` to the local database (`dotnet run --project src/Services/Core/ShweEain.Core.Tools`) and a signed-in run on the local stack or a device (K-100).
+
+**Next:** owner approval of Phase 15. After that, by owner choice: 16 Saved Search and Alerts (moves matching to Search) or 20 Administration and Moderation.
+
+**Open for the owner:** legal review of the roommate terms and lifestyle list (C-12, K-116); Myanmar names for lifestyle items (D-20).
+
 ## Session 2026-12-20 (19) — Phase 14 delivered locally (Claude Code, Windows)
 
 **Approved by the owner 2026-12-20** (commit `d19bbe2`); ADR-0014 accepted. Next phase by owner choice (roadmap: 15 Room Wanted and Roommate and 20 Administration and Moderation depend on 14; 16 Saved Rooms and Search Alerts and 17 Messaging need only earlier phases).

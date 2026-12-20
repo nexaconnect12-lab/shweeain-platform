@@ -58,6 +58,9 @@ public sealed record StationLineDto(string LineCode, string StationCode, string 
 /// <summary>An open station near a point. Distance is straight-line (MRT_SEARCH_DESIGN.md §2).</summary>
 public sealed record NearbyStationDto(int StationId, NameDto Name, IReadOnlyList<StationLineDto> Lines, int DistanceMeters);
 
+/// <summary>A station with its lines (Phase 15: stations named in Room Wanted requests).</summary>
+public sealed record StationDto(int StationId, NameDto Name, IReadOnlyList<StationLineDto> Lines);
+
 public sealed record PostalAddressDto(
     string CountryCode,
     string PostalCode,
@@ -80,4 +83,10 @@ public interface ILocationQueries
     /// </summary>
     Task<IReadOnlyList<NearbyStationDto>> FindNearbyStationsAsync(
         string countryCode, GeoPoint point, int radiusMeters, DateOnly onDate, int limit, CancellationToken cancellationToken);
+
+    /// <summary>The stations among <paramref name="stationIds"/> of <paramref name="countryCode"/> open on <paramref name="onDate"/>, with their lines.</summary>
+    Task<IReadOnlyList<StationDto>> FindOpenStationsAsync(string countryCode, IReadOnlyCollection<int> stationIds, DateOnly onDate, CancellationToken cancellationToken);
+
+    /// <summary>The codes of every transit line of <paramref name="countryCode"/>.</summary>
+    Task<IReadOnlyList<string>> FindLineCodesAsync(string countryCode, CancellationToken cancellationToken);
 }

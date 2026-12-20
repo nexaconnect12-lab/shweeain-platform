@@ -21,6 +21,9 @@ public sealed record ReferenceDataset
     public IReadOnlyList<AmenityRecord> Amenities { get; init; } = [];
 
     public IReadOnlyList<RegulatoryRuleRecord> RegulatoryRules { get; init; } = [];
+
+    /// <summary>Lifestyle items for roommate and room wanted ads (dataset version 2, Phase 15).</summary>
+    public IReadOnlyList<LifestyleOptionRecord> LifestyleOptions { get; init; } = [];
 }
 
 public sealed record NameRecord(string En, string? My = null);
@@ -28,6 +31,8 @@ public sealed record NameRecord(string En, string? My = null);
 public sealed record AmenityCategoryRecord(string Key, NameRecord Name, int SortOrder);
 
 public sealed record AmenityRecord(string Key, string CategoryKey, NameRecord Name, string IconKey, bool IsActive, int SortOrder);
+
+public sealed record LifestyleOptionRecord(string Key, NameRecord Name, bool IsActive, int SortOrder);
 
 /// <summary>
 /// <c>Kind</c> is <c>max_occupancy</c> or <c>min_lease_months</c>; <c>ReviewStatus</c> is <c>pending</c>,
@@ -65,7 +70,8 @@ public sealed record ReferenceImportResult(
     string Checksum,
     ReferenceImportCounts AmenityCategories,
     ReferenceImportCounts Amenities,
-    ReferenceImportCounts RegulatoryRules);
+    ReferenceImportCounts RegulatoryRules,
+    ReferenceImportCounts? LifestyleOptions = null);
 
 /// <summary>The dataset was rejected; nothing was written. Each error names the record (<c>amenities[3]: …</c>).</summary>
 public sealed class ReferenceDatasetValidationException(IReadOnlyList<string> errors)

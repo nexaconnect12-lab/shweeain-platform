@@ -1790,4 +1790,332 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dialogOk => 'OK';
+
+  @override
+  String get wantedBrowseTitle => 'Room requests';
+
+  @override
+  String get wantedSignInMessage =>
+      'Sign in to see and post room requests. Requests are shown only to signed-in members.';
+
+  @override
+  String get wantedBrowseEmptyTitle => 'No requests yet';
+
+  @override
+  String get wantedBrowseEmptyMessage => 'When people post what they are looking for, their requests appear here.';
+
+  @override
+  String get wantedLoadMore => 'Show more requests';
+
+  @override
+  String get wantedDetailTitle => 'Room request';
+
+  @override
+  String get wantedFindRooms => 'Find rooms like this';
+
+  @override
+  String get wantedSeeRoom => 'See the room';
+
+  @override
+  String get wantedManage => 'Manage my request';
+
+  @override
+  String get wantedMatchingButton => 'Requests that fit';
+
+  @override
+  String get wantedMatchingTitle => 'Requests that fit your room';
+
+  @override
+  String wantedMatchingIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people are looking for a room like yours.',
+      one: '1 person is looking for a room like yours.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wantedMatchingEmptyTitle => 'No matching requests';
+
+  @override
+  String get wantedMatchingEmptyMessage => 'Nobody has asked for a room like this yet. Check again later.';
+
+  @override
+  String get myWantedTitle => 'My room requests';
+
+  @override
+  String get myWantedEmptyTitle => 'Tell people what you need';
+
+  @override
+  String get myWantedEmptyMessage =>
+      'Post a room request or look for a roommate. Advertisers with a matching room can find you.';
+
+  @override
+  String get wantedNew => 'New request';
+
+  @override
+  String get wantedNewTitle => 'Post a request';
+
+  @override
+  String get wantedEditTitle => 'Change request';
+
+  @override
+  String get wantedPostInstead => 'Looking for a room? Post a request';
+
+  @override
+  String get wantedKindLabel => 'What are you looking for?';
+
+  @override
+  String get wantedKindRoomWanted => 'A room for me';
+
+  @override
+  String get wantedKindRoomWantedHint => 'You need a room or bed space.';
+
+  @override
+  String get wantedKindRoommateWanted => 'A roommate to rent with';
+
+  @override
+  String get wantedKindRoommateWantedHint => 'You want to find someone to rent a place together.';
+
+  @override
+  String get wantedKindExistingTenant => 'A flatmate for my place';
+
+  @override
+  String get wantedKindExistingTenantHint =>
+      'You already rent and have a room or bed listed. People can open your listing, which shows you as its advertiser.';
+
+  @override
+  String get wantedKindGroup => 'A place for our group';
+
+  @override
+  String get wantedKindGroupHint => 'Two or more people looking to move in together.';
+
+  @override
+  String get wantedListingLabel => 'Your listing';
+
+  @override
+  String get wantedNoLiveListing => 'You have no live listing. Publish your room first, then post this request.';
+
+  @override
+  String get wantedStationsLabel => 'MRT stations';
+
+  @override
+  String get wantedStationsHint => 'Optional. Leave empty for anywhere.';
+
+  @override
+  String get wantedChooseStations => 'Choose stations or lines';
+
+  @override
+  String get wantedDistanceLabel => 'Distance to the station';
+
+  @override
+  String get wantedDistanceDefault => 'Usual distance (1 km)';
+
+  @override
+  String get wantedBudgetLabel => 'Budget';
+
+  @override
+  String get wantedBudgetMax => 'Most you can pay a month';
+
+  @override
+  String wantedBudgetUpTo(String amount, String basis) {
+    return 'Up to $amount $basis';
+  }
+
+  @override
+  String get wantedBudgetInvalid => 'Enter the most you can pay, for example 900.';
+
+  @override
+  String get wantedDepositInvalid => 'Enter the deposit as a number, or leave it empty.';
+
+  @override
+  String get wantedMoveInLabel => 'Move-in date';
+
+  @override
+  String wantedMoveInFrom(String date) {
+    return 'Move in from $date';
+  }
+
+  @override
+  String wantedMoveInFlexible(String date, int days) {
+    return '$date, give or take $days days';
+  }
+
+  @override
+  String get wantedExactDate => 'Exact date';
+
+  @override
+  String wantedFlexibleDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: 'Flexible by $days days');
+    return '$_temp0';
+  }
+
+  @override
+  String get wantedMoveInInvalid => 'Choose a move-in date from today up to a year ahead.';
+
+  @override
+  String get wantedRepostMoveIn => 'Confirm your move-in date';
+
+  @override
+  String get wantedPeopleLabel => 'People moving in';
+
+  @override
+  String wantedPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count people', one: '1 person');
+    return '$_temp0';
+  }
+
+  @override
+  String get wantedFewer => 'Fewer people';
+
+  @override
+  String get wantedMore => 'More people';
+
+  @override
+  String get wantedMaxSharingLabel => 'Most people sharing the room';
+
+  @override
+  String get wantedLeaseLabel => 'Lease length';
+
+  @override
+  String wantedLeaseMonths(int months) {
+    String _temp0 = intl.Intl.pluralLogic(months, locale: localeName, other: '$months months', one: '1 month');
+    return '$_temp0';
+  }
+
+  @override
+  String get wantedAny => 'Any';
+
+  @override
+  String get wantedAboutMeLabel => 'About me';
+
+  @override
+  String get wantedLookingForLabel => 'I prefer';
+
+  @override
+  String get wantedLifestyleHint =>
+      'Only everyday habits. Do not ask for or describe race, religion, nationality, gender or age.';
+
+  @override
+  String get wantedDescriptionLabel => 'A few words';
+
+  @override
+  String get wantedDescriptionHint =>
+      'Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.';
+
+  @override
+  String get wantedDescriptionMy => 'In Myanmar';
+
+  @override
+  String get wantedDescriptionEn => 'In English';
+
+  @override
+  String get wantedDescriptionRequired => 'Write a few words about yourself in Myanmar or English.';
+
+  @override
+  String get wantedContactLabel => 'How people may contact you';
+
+  @override
+  String get wantedContactLater =>
+      'Your name and contact details are never shown on a request. Messaging comes in a later update.';
+
+  @override
+  String get wantedPost => 'Post request';
+
+  @override
+  String get wantedSave => 'Save changes';
+
+  @override
+  String get wantedSaved => 'Your request is live.';
+
+  @override
+  String get wantedHeldForReview => 'Saved. A moderator checks your request before it is shown.';
+
+  @override
+  String get wantedStateFound => 'Found';
+
+  @override
+  String get wantedEdit => 'Edit';
+
+  @override
+  String get wantedPause => 'Pause';
+
+  @override
+  String get wantedResume => 'Show again';
+
+  @override
+  String get wantedMarkFound => 'I found a place';
+
+  @override
+  String get wantedArchive => 'Close';
+
+  @override
+  String get wantedResubmit => 'Send for review again';
+
+  @override
+  String get wantedRepost => 'Repost';
+
+  @override
+  String get wantedReposted => 'Your request is shown again for another period.';
+
+  @override
+  String get wantedDelete => 'Delete';
+
+  @override
+  String get wantedDeleteTitle => 'Delete this request?';
+
+  @override
+  String get wantedDeleteMessage => 'It is removed from your list and cannot be shown again.';
+
+  @override
+  String wantedExpiresOn(String date) {
+    return 'Shown until $date';
+  }
+
+  @override
+  String get wantedPausedMessage => 'Paused: nobody sees this request until you show it again.';
+
+  @override
+  String get wantedExistingTenantLine => 'Looking for a flatmate for a listed room';
+
+  @override
+  String get wantedOpenAdsLimit => 'You have the most open requests allowed. Close one first.';
+
+  @override
+  String get wantedEmailUnverified => 'Verify your email address before posting a request.';
+
+  @override
+  String get wantedAccountClosing => 'Your account is being deleted. Cancel the deletion to post or show requests.';
+
+  @override
+  String get wantedListingInvalid => 'Choose one of your own live listings.';
+
+  @override
+  String get wantedReviewProtectedAttribute =>
+      'The text mentions race, religion, nationality, sex or age. A moderator checks that it describes you and does not exclude people.';
+
+  @override
+  String get wantedDescriptionMyInvalid =>
+      'The Myanmar description has no Myanmar text. Write it in Myanmar, or use the English field.';
+
+  @override
+  String get wantedDescriptionTooLong => 'The description is too long. Shorten it a little.';
+
+  @override
+  String get wantedDescriptionInvalid =>
+      'The description contains hidden characters. Retype it without copying from elsewhere.';
+
+  @override
+  String get wantedStationsInvalid => 'Check the stations, lines and distance you chose.';
+
+  @override
+  String get wantedLifestyleInvalid => 'One of the lifestyle choices is no longer offered. Choose again.';
+
+  @override
+  String get wantedGroupSizeInvalid => 'A group is 2 to 8 people.';
+
+  @override
+  String get wantedCheckFields => 'Some details could not be saved. Check the form and try again.';
 }

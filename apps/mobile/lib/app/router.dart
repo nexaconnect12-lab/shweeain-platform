@@ -21,6 +21,9 @@ import '../features/search/ui/station_picker_page.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/coming_soon_page.dart';
 import '../features/shell/not_found_page.dart';
+import '../features/wanted/ui/my_wanted_page.dart';
+import '../features/wanted/ui/wanted_browse_page.dart';
+import '../features/wanted/ui/wanted_form_page.dart';
 import '../l10n/generated/app_localizations.dart';
 
 final _uuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
@@ -55,11 +58,26 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'listing/:id',
-                    builder: (_, state) => ListingDetailPage(
-                      id: state.pathParameters['id']!,
-                      // The nearest station is known only from the results; the detail API does not send it.
-                      station: state.extra is NearestStation ? state.extra! as NearestStation : null,
-                    ),
+                    builder: (_, state) => _uuid.hasMatch(state.pathParameters['id'] ?? '')
+                        ? ListingDetailPage(
+                            id: state.pathParameters['id']!,
+                            // The nearest station is known only from the results; the detail API does not send it.
+                            station: state.extra is NearestStation ? state.extra! as NearestStation : null,
+                          )
+                        : const NotFoundPage(),
+                  ),
+                  GoRoute(
+                    path: 'requests',
+                    builder: (_, _) => const WantedBrowsePage(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (_, state) {
+                          final id = state.pathParameters['id'] ?? '';
+                          return _uuid.hasMatch(id) ? WantedDetailPage(id: id) : const NotFoundPage();
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -85,7 +103,31 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'published',
-                    builder: (_, state) => PublishedPage(result: state.extra is PublishResult ? state.extra! as PublishResult : null),
+                    builder: (_, state) =>
+                        PublishedPage(result: state.extra is PublishResult ? state.extra! as PublishResult : null),
+                  ),
+                  GoRoute(
+                    path: 'requests',
+                    builder: (_, _) => const MyWantedPage(),
+                    routes: [
+                      GoRoute(path: 'new', builder: (_, _) => const WantedFormPage()),
+                      GoRoute(
+                        path: ':id',
+                        builder: (_, state) {
+                          final id = state.pathParameters['id'] ?? '';
+                          return _uuid.hasMatch(id) ? MyWantedAdPage(id: id) : const NotFoundPage();
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'edit',
+                            builder: (_, state) {
+                              final id = state.pathParameters['id'] ?? '';
+                              return _uuid.hasMatch(id) ? WantedFormPage.edit(id: id) : const NotFoundPage();
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'ads',
@@ -98,6 +140,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                           return _uuid.hasMatch(id) ? MyAdPage(id: id) : const NotFoundPage();
                         },
                         routes: [
+                          GoRoute(
+                            path: 'requests',
+                            builder: (_, state) {
+                              final id = state.pathParameters['id'] ?? '';
+                              return _uuid.hasMatch(id) ? MatchingRequestsPage(listingId: id) : const NotFoundPage();
+                            },
+                          ),
                           GoRoute(
                             path: 'edit',
                             builder: (_, state) {

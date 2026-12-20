@@ -84,7 +84,7 @@ internal static class DraftEndpoints
 
     private static ListingRateLimitOptions Limits(HttpContext context) => context.RequestServices.GetRequiredService<IOptions<ListingRateLimitOptions>>().Value;
 
-    private static RateLimitPartition<string> PerUser(HttpContext context, string policy, int permits, TimeSpan window)
+    internal static RateLimitPartition<string> PerUser(HttpContext context, string policy, int permits, TimeSpan window)
     {
         var subject = context.User.FindFirst(KeycloakClaims.Subject)?.Value;
         var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{context.Connection.RemoteIpAddress}";

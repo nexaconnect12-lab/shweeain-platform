@@ -13,8 +13,20 @@ import '../state/search_state.dart';
 
 /// Choose MRT stations by name or code, and whole lines. Several stations or lines match with OR
 /// (agreement §6). Changes apply when the person taps Done; closing the page keeps the old choice.
+///
+/// With [selection] the page edits that choice instead of the search filter and returns the result to the caller as a
+/// [StationSelection] (Room Wanted requests, Phase 15), within [maxStations] and [maxLines].
 class StationPickerPage extends ConsumerStatefulWidget {
-  const StationPickerPage({super.key});
+  const StationPickerPage({
+    super.key,
+    this.selection,
+    this.maxStations = SearchOptions.maxStations,
+    this.maxLines = SearchOptions.maxLines,
+  });
+
+  final StationSelection? selection;
+  final int maxStations;
+  final int maxLines;
 
   /// Suggestions are requested once typing pauses.
   static const debounce = Duration(milliseconds: 300);
@@ -33,9 +45,9 @@ class _StationPickerPageState extends ConsumerState<StationPickerPage> {
   @override
   void initState() {
     super.initState();
-    final filter = ref.read(searchFilterProvider);
-    _stations = {...filter.stations};
-    _lines = {...filter.lines};
+    final selection = widget.selection ?? StationSelection.of(ref.read(searchFilterProvider));
+    _stations = {...selection.stations};
+    _lines = {...selection.lines};
   }
 
   @override
@@ -58,7 +70,7 @@ class _StationPickerPageState extends ConsumerState<StationPickerPage> {
     final selected = SelectedStation(id: station.stationId, nameEn: station.name.en, nameMy: station.name.my);
     if (_stations.contains(selected)) {
       setState(() => _stations.remove(selected));
-    } else if (_stations.length >= SearchOptions.maxStations) {
+    } else if (_stations.length >= widget.maxStations) {
       _explainLimit();
     } else {
       setState(() => _stations.add(selected));
@@ -68,7 +80,7 @@ class _StationPickerPageState extends ConsumerState<StationPickerPage> {
   void _toggleLine(String code, bool selected) {
     if (!selected) {
       setState(() => _lines.remove(code));
-    } else if (_lines.length >= SearchOptions.maxLines) {
+    } else if (_lines.length >= widget.maxLines) {
       _explainLimit();
     } else {
       setState(() => _lines.add(code));
@@ -80,10 +92,15 @@ class _StationPickerPageState extends ConsumerState<StationPickerPage> {
     final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.stationLimit(SearchOptions.maxStations, SearchOptions.maxLines))));
+      ..showSnackBar(SnackBar(content: Text(l10n.stationLimit(widget.maxStations, widget.maxLines))));
   }
 
   void _done() {
+    if (widget.selection != null) {
+      Navigator.of(context).pop(StationSelection(stations: _stations, lines: _lines));
+      return;
+    }
+
     ref
         .read(searchFilterProvider.notifier)
         .update(
@@ -262,4 +279,15 @@ class _Suggestions extends ConsumerWidget {
       ),
     };
   }
+}
+
+/// Chosen stations and lines, when the picker is used outside the search.
+@immutable
+class StationSelection {
+  const StationSelection({this.stations = const {}, this.lines = const {}});
+
+  factory StationSelection.of(SearchFilter filter) => StationSelection(stations: filter.stations, lines: filter.lines);
+
+  final Set<SelectedStation> stations;
+  final Set<String> lines;
 }

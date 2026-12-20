@@ -42,11 +42,17 @@ public static class Permissions
     /// <summary>See listings held for review and approve or reject them (Phase 13 minimal API; the portal is Phase 20).</summary>
     public const string ListingModerate = "listing.moderate";
 
+    /// <summary>Post one's own Room Wanted and roommate ads, and browse and match those of others (Phase 15; signed-in only).</summary>
+    public const string WantedUse = "wanted.use";
+
+    /// <summary>See Wanted ads held for review and approve or reject them (Phase 15).</summary>
+    public const string WantedModerate = "wanted.moderate";
+
     /// <summary>Realm roles and what they grant. Roles not listed grant nothing; administrative permissions arrive with their phases.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> ByRole = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
     {
-        ["user"] = new HashSet<string>(StringComparer.Ordinal) { ProfileManage, ListingManage },
-        ["moderator"] = new HashSet<string>(StringComparer.Ordinal) { ListingModerate },
+        ["user"] = new HashSet<string>(StringComparer.Ordinal) { ProfileManage, ListingManage, WantedUse },
+        ["moderator"] = new HashSet<string>(StringComparer.Ordinal) { ListingModerate, WantedModerate },
     };
 
     public static readonly IReadOnlySet<string> All = ByRole.Values.SelectMany(p => p).ToHashSet(StringComparer.Ordinal);

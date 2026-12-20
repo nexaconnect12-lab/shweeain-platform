@@ -320,6 +320,9 @@ public interface IListingRepository
     /// <summary>Whether the listing is active and unexpired (share counting).</summary>
     Task<bool> IsActiveAsync(Guid listingId, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>Which of the listings are active and unexpired, in one query (Phase 15: requests linked to listings).</summary>
+    Task<IReadOnlyList<Guid>> ActiveIdsAsync(IReadOnlyCollection<Guid> listingIds, DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>Adds view and share counts to the daily rows (created when missing).</summary>
     Task AddDailyStatsAsync(IReadOnlyCollection<DailyStatDelta> deltas, CancellationToken cancellationToken);
 

@@ -7,6 +7,7 @@ changed content needs a higher `version`, any error rejects the whole file, reco
 | File | Content |
 |---|---|
 | `reference-v1.json` | 3 amenity categories and 15 amenities (product taxonomy). 4 regulatory rules from the compliance checklist (C-01 HDB minimum lease of 6 months; C-02 default private-home cap of 6 people), all `pending` |
+| `reference-v2.json` | Version 1 plus 10 lifestyle options for roommate and room wanted ads (Phase 15). Lifestyle items only: never sex, race, religion, nationality, age or other protected or proxy attributes (C-12, T-15) |
 
 ## Regulatory rules
 
@@ -27,9 +28,15 @@ changed content needs a higher `version`, any error rejects the whole file, reco
 Keys are lower-case snake_case and appear in API filters, so a key never changes meaning. Retire an amenity with
 `"isActive": false` (existing listings keep it). Myanmar names are left empty until reviewed by a native speaker (D-20).
 
+## Lifestyle options
+
+Keys describe a person or a home (`non_smoking`, `works_night_shifts`) and are used both for "about me / us" and for
+"looking for" on roommate and room wanted ads. Retire an item with `"isActive": false`. Adding an item needs the same
+care as C-12: only lawful lifestyle items, reviewed before launch. Myanmar names wait for review (D-20).
+
 ## Import into the local stack
 
 ```powershell
 dotnet run --project src/Services/Core/ShweEain.Core.Tools -- migrate
-dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v1.json
+dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v2.json
 ```

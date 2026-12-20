@@ -6,6 +6,7 @@ using ShweEain.Core.Api.Listings;
 using ShweEain.Core.Api.Location;
 using ShweEain.Core.Api.Media;
 using ShweEain.Core.Api.Profile;
+using ShweEain.Core.Api.Wanted;
 using ShweEain.Listing.Infrastructure;
 using ShweEain.Location.Infrastructure;
 using ShweEain.Media.Application;
@@ -13,6 +14,8 @@ using ShweEain.Media.Infrastructure;
 using ShweEain.Profile.Application;
 using ShweEain.Profile.Infrastructure;
 using ShweEain.Reference.Infrastructure;
+using ShweEain.Wanted.Application;
+using ShweEain.Wanted.Infrastructure;
 
 // Core.Api hosts the transactional bounded-context modules (BOUNDED_CONTEXTS.md §2).
 var builder = WebApplication.CreateBuilder(args);
@@ -26,8 +29,10 @@ builder.AddReferenceModule();
 builder.AddListingModule();
 builder.AddProfileModule();
 builder.AddMediaModule();
+builder.AddWantedModule();
 builder.AddProfileRateLimits();
 builder.AddListingRateLimits();
+builder.AddWantedRateLimits();
 builder.AddListingOutboxRelay();
 builder.AddLocationOutboxRelay();
 builder.AddProfileOutboxRelay();
@@ -36,6 +41,7 @@ builder.AddProfileOutboxRelay();
 builder.Services.AddScoped<IListingAdvertiserLookup, ListingAdvertiserLookup>();
 builder.Services.AddScoped<IAccountClosureParticipant, ListingAccountClosure>();
 builder.Services.AddScoped<IAccountClosureParticipant, MediaAccountClosure>();
+builder.Services.AddScoped<IAccountClosureParticipant, WantedAccountClosure>();
 
 // Listing reads advertiser standing and public advertiser details from Profile the same way (Phase 12).
 builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.IAdvertiserDirectory, ProfileAdvertiserDirectory>());
@@ -43,6 +49,13 @@ builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.I
 // Listing and Media meet through ports (Phase 13): photo ownership and hashes one way, visibility and use the other.
 builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.IListingMediaDirectory, ListingMediaDirectory>());
 builder.Services.Replace(ServiceDescriptor.Scoped<IMediaUsage, ListingMediaUsage>());
+
+// Wanted reaches Listing, Location, Reference and Profile only through its ports (Phase 15, ADR-0015).
+builder.Services.AddSingleton<IWantedContentScreen, WantedContentScreen>();
+builder.Services.AddScoped<IWantedListingDirectory, WantedListingDirectory>();
+builder.Services.AddScoped<IWantedLocationDirectory, WantedLocationDirectory>();
+builder.Services.AddScoped<IWantedLifestyleCatalog, WantedLifestyleCatalog>();
+builder.Services.AddScoped<IWantedMemberDirectory, WantedMemberDirectory>();
 
 var app = builder.Build();
 
@@ -55,6 +68,7 @@ app.MapDraftEndpoints();
 app.MapMyListingEndpoints();
 app.MapModerationEndpoints();
 app.MapMediaEndpoints();
+app.MapWantedEndpoints();
 app.MapProfileEndpoints();
 app.MapAdvertiserEndpoints();
 

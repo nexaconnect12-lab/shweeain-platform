@@ -3346,6 +3346,594 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OK'**
   String get dialogOk;
+
+  /// No description provided for @wantedBrowseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Room requests'**
+  String get wantedBrowseTitle;
+
+  /// No description provided for @wantedSignInMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see and post room requests. Requests are shown only to signed-in members.'**
+  String get wantedSignInMessage;
+
+  /// No description provided for @wantedBrowseEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests yet'**
+  String get wantedBrowseEmptyTitle;
+
+  /// No description provided for @wantedBrowseEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'When people post what they are looking for, their requests appear here.'**
+  String get wantedBrowseEmptyMessage;
+
+  /// No description provided for @wantedLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more requests'**
+  String get wantedLoadMore;
+
+  /// No description provided for @wantedDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Room request'**
+  String get wantedDetailTitle;
+
+  /// No description provided for @wantedFindRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Find rooms like this'**
+  String get wantedFindRooms;
+
+  /// No description provided for @wantedSeeRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'See the room'**
+  String get wantedSeeRoom;
+
+  /// No description provided for @wantedManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage my request'**
+  String get wantedManage;
+
+  /// No description provided for @wantedMatchingButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests that fit'**
+  String get wantedMatchingButton;
+
+  /// No description provided for @wantedMatchingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests that fit your room'**
+  String get wantedMatchingTitle;
+
+  /// No description provided for @wantedMatchingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person is looking for a room like yours.} other{{count} people are looking for a room like yours.}}'**
+  String wantedMatchingIntro(int count);
+
+  /// No description provided for @wantedMatchingEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching requests'**
+  String get wantedMatchingEmptyTitle;
+
+  /// No description provided for @wantedMatchingEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has asked for a room like this yet. Check again later.'**
+  String get wantedMatchingEmptyMessage;
+
+  /// No description provided for @myWantedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My room requests'**
+  String get myWantedTitle;
+
+  /// No description provided for @myWantedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell people what you need'**
+  String get myWantedEmptyTitle;
+
+  /// No description provided for @myWantedEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Post a room request or look for a roommate. Advertisers with a matching room can find you.'**
+  String get myWantedEmptyMessage;
+
+  /// No description provided for @wantedNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New request'**
+  String get wantedNew;
+
+  /// No description provided for @wantedNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Post a request'**
+  String get wantedNewTitle;
+
+  /// No description provided for @wantedEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change request'**
+  String get wantedEditTitle;
+
+  /// No description provided for @wantedPostInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a room? Post a request'**
+  String get wantedPostInstead;
+
+  /// No description provided for @wantedKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you looking for?'**
+  String get wantedKindLabel;
+
+  /// No description provided for @wantedKindRoomWanted.
+  ///
+  /// In en, this message translates to:
+  /// **'A room for me'**
+  String get wantedKindRoomWanted;
+
+  /// No description provided for @wantedKindRoomWantedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You need a room or bed space.'**
+  String get wantedKindRoomWantedHint;
+
+  /// No description provided for @wantedKindRoommateWanted.
+  ///
+  /// In en, this message translates to:
+  /// **'A roommate to rent with'**
+  String get wantedKindRoommateWanted;
+
+  /// No description provided for @wantedKindRoommateWantedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You want to find someone to rent a place together.'**
+  String get wantedKindRoommateWantedHint;
+
+  /// No description provided for @wantedKindExistingTenant.
+  ///
+  /// In en, this message translates to:
+  /// **'A flatmate for my place'**
+  String get wantedKindExistingTenant;
+
+  /// No description provided for @wantedKindExistingTenantHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You already rent and have a room or bed listed. People can open your listing, which shows you as its advertiser.'**
+  String get wantedKindExistingTenantHint;
+
+  /// No description provided for @wantedKindGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'A place for our group'**
+  String get wantedKindGroup;
+
+  /// No description provided for @wantedKindGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Two or more people looking to move in together.'**
+  String get wantedKindGroupHint;
+
+  /// No description provided for @wantedListingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listing'**
+  String get wantedListingLabel;
+
+  /// No description provided for @wantedNoLiveListing.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no live listing. Publish your room first, then post this request.'**
+  String get wantedNoLiveListing;
+
+  /// No description provided for @wantedStationsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MRT stations'**
+  String get wantedStationsLabel;
+
+  /// No description provided for @wantedStationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Leave empty for anywhere.'**
+  String get wantedStationsHint;
+
+  /// No description provided for @wantedChooseStations.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose stations or lines'**
+  String get wantedChooseStations;
+
+  /// No description provided for @wantedDistanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance to the station'**
+  String get wantedDistanceLabel;
+
+  /// No description provided for @wantedDistanceDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual distance (1 km)'**
+  String get wantedDistanceDefault;
+
+  /// No description provided for @wantedBudgetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get wantedBudgetLabel;
+
+  /// No description provided for @wantedBudgetMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Most you can pay a month'**
+  String get wantedBudgetMax;
+
+  /// No description provided for @wantedBudgetUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {amount} {basis}'**
+  String wantedBudgetUpTo(String amount, String basis);
+
+  /// No description provided for @wantedBudgetInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the most you can pay, for example 900.'**
+  String get wantedBudgetInvalid;
+
+  /// No description provided for @wantedDepositInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the deposit as a number, or leave it empty.'**
+  String get wantedDepositInvalid;
+
+  /// No description provided for @wantedMoveInLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Move-in date'**
+  String get wantedMoveInLabel;
+
+  /// No description provided for @wantedMoveInFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Move in from {date}'**
+  String wantedMoveInFrom(String date);
+
+  /// No description provided for @wantedMoveInFlexible.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, give or take {days} days'**
+  String wantedMoveInFlexible(String date, int days);
+
+  /// No description provided for @wantedExactDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact date'**
+  String get wantedExactDate;
+
+  /// No description provided for @wantedFlexibleDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, other{Flexible by {days} days}}'**
+  String wantedFlexibleDays(int days);
+
+  /// No description provided for @wantedMoveInInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a move-in date from today up to a year ahead.'**
+  String get wantedMoveInInvalid;
+
+  /// No description provided for @wantedRepostMoveIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your move-in date'**
+  String get wantedRepostMoveIn;
+
+  /// No description provided for @wantedPeopleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'People moving in'**
+  String get wantedPeopleLabel;
+
+  /// No description provided for @wantedPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String wantedPeople(int count);
+
+  /// No description provided for @wantedFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer people'**
+  String get wantedFewer;
+
+  /// No description provided for @wantedMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More people'**
+  String get wantedMore;
+
+  /// No description provided for @wantedMaxSharingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Most people sharing the room'**
+  String get wantedMaxSharingLabel;
+
+  /// No description provided for @wantedLeaseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease length'**
+  String get wantedLeaseLabel;
+
+  /// No description provided for @wantedLeaseMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, =1{1 month} other{{months} months}}'**
+  String wantedLeaseMonths(int months);
+
+  /// No description provided for @wantedAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get wantedAny;
+
+  /// No description provided for @wantedAboutMeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'About me'**
+  String get wantedAboutMeLabel;
+
+  /// No description provided for @wantedLookingForLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'I prefer'**
+  String get wantedLookingForLabel;
+
+  /// No description provided for @wantedLifestyleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only everyday habits. Do not ask for or describe race, religion, nationality, gender or age.'**
+  String get wantedLifestyleHint;
+
+  /// No description provided for @wantedDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'A few words'**
+  String get wantedDescriptionLabel;
+
+  /// No description provided for @wantedDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.'**
+  String get wantedDescriptionHint;
+
+  /// No description provided for @wantedDescriptionMy.
+  ///
+  /// In en, this message translates to:
+  /// **'In Myanmar'**
+  String get wantedDescriptionMy;
+
+  /// No description provided for @wantedDescriptionEn.
+  ///
+  /// In en, this message translates to:
+  /// **'In English'**
+  String get wantedDescriptionEn;
+
+  /// No description provided for @wantedDescriptionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a few words about yourself in Myanmar or English.'**
+  String get wantedDescriptionRequired;
+
+  /// No description provided for @wantedContactLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'How people may contact you'**
+  String get wantedContactLabel;
+
+  /// No description provided for @wantedContactLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name and contact details are never shown on a request. Messaging comes in a later update.'**
+  String get wantedContactLater;
+
+  /// No description provided for @wantedPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post request'**
+  String get wantedPost;
+
+  /// No description provided for @wantedSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get wantedSave;
+
+  /// No description provided for @wantedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request is live.'**
+  String get wantedSaved;
+
+  /// No description provided for @wantedHeldForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. A moderator checks your request before it is shown.'**
+  String get wantedHeldForReview;
+
+  /// No description provided for @wantedStateFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Found'**
+  String get wantedStateFound;
+
+  /// No description provided for @wantedEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get wantedEdit;
+
+  /// No description provided for @wantedPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get wantedPause;
+
+  /// No description provided for @wantedResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Show again'**
+  String get wantedResume;
+
+  /// No description provided for @wantedMarkFound.
+  ///
+  /// In en, this message translates to:
+  /// **'I found a place'**
+  String get wantedMarkFound;
+
+  /// No description provided for @wantedArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get wantedArchive;
+
+  /// No description provided for @wantedResubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for review again'**
+  String get wantedResubmit;
+
+  /// No description provided for @wantedRepost.
+  ///
+  /// In en, this message translates to:
+  /// **'Repost'**
+  String get wantedRepost;
+
+  /// No description provided for @wantedReposted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request is shown again for another period.'**
+  String get wantedReposted;
+
+  /// No description provided for @wantedDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get wantedDelete;
+
+  /// No description provided for @wantedDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this request?'**
+  String get wantedDeleteTitle;
+
+  /// No description provided for @wantedDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from your list and cannot be shown again.'**
+  String get wantedDeleteMessage;
+
+  /// No description provided for @wantedExpiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown until {date}'**
+  String wantedExpiresOn(String date);
+
+  /// No description provided for @wantedPausedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused: nobody sees this request until you show it again.'**
+  String get wantedPausedMessage;
+
+  /// No description provided for @wantedExistingTenantLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a flatmate for a listed room'**
+  String get wantedExistingTenantLine;
+
+  /// No description provided for @wantedOpenAdsLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the most open requests allowed. Close one first.'**
+  String get wantedOpenAdsLimit;
+
+  /// No description provided for @wantedEmailUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email address before posting a request.'**
+  String get wantedEmailUnverified;
+
+  /// No description provided for @wantedAccountClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is being deleted. Cancel the deletion to post or show requests.'**
+  String get wantedAccountClosing;
+
+  /// No description provided for @wantedListingInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose one of your own live listings.'**
+  String get wantedListingInvalid;
+
+  /// No description provided for @wantedReviewProtectedAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'The text mentions race, religion, nationality, sex or age. A moderator checks that it describes you and does not exclude people.'**
+  String get wantedReviewProtectedAttribute;
+
+  /// No description provided for @wantedDescriptionMyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The Myanmar description has no Myanmar text. Write it in Myanmar, or use the English field.'**
+  String get wantedDescriptionMyInvalid;
+
+  /// No description provided for @wantedDescriptionTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The description is too long. Shorten it a little.'**
+  String get wantedDescriptionTooLong;
+
+  /// No description provided for @wantedDescriptionInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The description contains hidden characters. Retype it without copying from elsewhere.'**
+  String get wantedDescriptionInvalid;
+
+  /// No description provided for @wantedStationsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the stations, lines and distance you chose.'**
+  String get wantedStationsInvalid;
+
+  /// No description provided for @wantedLifestyleInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the lifestyle choices is no longer offered. Choose again.'**
+  String get wantedLifestyleInvalid;
+
+  /// No description provided for @wantedGroupSizeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A group is 2 to 8 people.'**
+  String get wantedGroupSizeInvalid;
+
+  /// No description provided for @wantedCheckFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Some details could not be saved. Check the form and try again.'**
+  String get wantedCheckFields;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

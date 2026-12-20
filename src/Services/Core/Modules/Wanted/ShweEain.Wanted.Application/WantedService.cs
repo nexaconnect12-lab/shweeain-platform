@@ -1,0 +1,523 @@
+using ShweEain.Wanted.Domain;
+
+namespace ShweEain.Wanted.Application;
+
+/// <summary>What a request looks for, as sent by the app (validated here against configuration and other contexts).</summary>
+public sealed record CriteriaInput(
+    IReadOnlyList<int>? StationIds,
+    IReadOnlyList<string>? LineCodes,
+    int? MaxDistanceM,
+    decimal BudgetMax,
+    PriceBasis BudgetBasis,
+    decimal? MaxDeposit,
+    IReadOnlyList<RoomType>? RoomTypes,
+    IReadOnlyList<Arrangement>? Arrangements,
+    IReadOnlyList<PropertyType>? PropertyTypes,
+    IReadOnlyList<Cooking>? Cooking,
+    int GroupSize,
+    int? MaxSharing,
+    DateOnly MoveIn,
+    int FlexibleDays,
+    int? LeaseMonths);
+
+/// <summary>A new or edited ad, as sent by the app.</summary>
+public sealed record WantedRequest(
+    WantedKind Kind,
+    CriteriaInput? Criteria,
+    Guid? LinkedListingId,
+    IReadOnlyList<string>? AboutMe,
+    IReadOnlyList<string>? LookingFor,
+    string? DescriptionMy,
+    string? DescriptionEn,
+    IReadOnlyList<ContactChannel>? ContactChannels);
+
+/// <summary>
+/// Room Wanted and Roommate use cases (FR-WNT-01, FR-WNT-02, FR-RMT-01; ADR-0015). Ads are shown only to signed-in
+/// users and never carry the owner's identity or contact values. Flagged text waits for a moderator, as for listings.
+/// </summary>
+public sealed class WantedService(
+    IWantedRepository repository,
+    IWantedUnitOfWork unitOfWork,
+    IWantedContentScreen screen,
+    IWantedListingDirectory listings,
+    IWantedLocationDirectory locations,
+    IWantedLifestyleCatalog lifestyle,
+    IWantedMemberDirectory members,
+    WantedOptions options,
+    TimeProvider clock)
+{
+    private const int MyAdsLimit = 100;
+    private const int ModerationLimit = 100;
+
+    private static WantedDomainException NotFound => new("wanted.not_found", "Ad not found.");
+
+    private WantedSettings Settings => options.Settings;
+
+    public Task<MyWantedView> PostAsync(Guid ownerId, WantedRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(async ct =>
+        {
+            // The owner lock first: account closure takes it too, so a post cannot slip in after the closure has
+            // hidden the owner's ads (Phase 15 security review L1).
+            await repository.LockOwnerAsync(ownerId, ct).ConfigureAwait(false);
+            await EnsureMayShowAdsAsync(ownerId, ct).ConfigureAwait(false);
+            await EnsureOpenAdAllowedAsync(ownerId, ct).ConfigureAwait(false);
+            var content = await BuildAsync(ownerId, request, existing: null, ct).ConfigureAwait(false);
+            var now = clock.GetUtcNow();
+            var ad = WantedAd.Post(Guid.CreateVersion7(now), ownerId, options.CountryCode, request.Kind, content, Scan(content), now, Settings);
+            repository.Add(ad);
+            return await MyViewAsync(ad, ct).ConfigureAwait(false);
+        }, cancellationToken);
+    }
+
+    public Task<WantedEdited> EditAsync(Guid ownerId, Guid id, long expectedVersion, WantedRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(async ct =>
+        {
+            var ad = await FindMineAsync(ownerId, id, ct).ConfigureAwait(false) ?? throw NotFound;
+            if (ad.Version != expectedVersion)
+            {
+                throw new WantedDomainException("wanted.concurrent_change", $"The ad was changed elsewhere (now version {ad.Version}); reload it.");
+            }
+
+            if (ad.Kind != request.Kind)
+            {
+                throw new WantedDomainException("wanted.kind_locked", "The kind of an ad cannot change; post a new one.");
+            }
+
+            var content = await BuildAsync(ownerId, request, ad, ct).ConfigureAwait(false);
+            var held = ad.Edit(content, Scan(content), clock.GetUtcNow(), Settings);
+            return new WantedEdited(await MyViewAsync(ad, ct).ConfigureAwait(false), held);
+        }, cancellationToken);
+    }
+
+    public Task<MyWantedView> PauseAsync(Guid ownerId, Guid id, CancellationToken cancellationToken) =>
+        CommandAsync(ownerId, id, (ad, now, _) =>
+        {
+            ad.Pause(now);
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    public Task<MyWantedView> ResumeAsync(Guid ownerId, Guid id, CancellationToken cancellationToken) =>
+        CommandAsync(ownerId, id, async (ad, now, ct) =>
+        {
+            await EnsureMayShowAdsAsync(ownerId, ct).ConfigureAwait(false);
+            await EnsureLinkedListingLiveAsync(ad, ct).ConfigureAwait(false);
+            ad.Resume(now, Settings);
+        }, cancellationToken);
+
+    public Task<MyWantedView> MarkFoundAsync(Guid ownerId, Guid id, CancellationToken cancellationToken) =>
+        CommandAsync(ownerId, id, (ad, now, _) =>
+        {
+            ad.MarkFound(now);
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    public Task<MyWantedView> ArchiveAsync(Guid ownerId, Guid id, CancellationToken cancellationToken) =>
+        CommandAsync(ownerId, id, (ad, now, _) =>
+        {
+            ad.Archive(now);
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+    /// <summary>A corrected, rejected ad goes back to a moderator with what the screen finds in it now.</summary>
+    public Task<MyWantedView> ResubmitAsync(Guid ownerId, Guid id, CancellationToken cancellationToken) =>
+        CommandAsync(ownerId, id, async (ad, now, ct) =>
+        {
+            await EnsureMayShowAdsAsync(ownerId, ct).ConfigureAwait(false);
+            await EnsureLinkedListingLiveAsync(ad, ct).ConfigureAwait(false);
+
+            // A rejected ad is not open; going back to review makes it open again (Phase 15 code review M1).
+            await repository.LockOwnerAsync(ownerId, ct).ConfigureAwait(false);
+            await EnsureOpenAdAllowedAsync(ownerId, ct).ConfigureAwait(false);
+            ad.Resubmit(Scan(ad.DescriptionMy, ad.DescriptionEn), now, Settings);
+        }, cancellationToken);
+
+    /// <summary>A new validity (FR-LST-09 rules applied to requests): confirmed move-in date, cooldown, open-ads limit.</summary>
+    public Task<MyWantedView> RepostAsync(Guid ownerId, Guid id, DateOnly? moveIn, CancellationToken cancellationToken) =>
+        CommandAsync(ownerId, id, async (ad, now, ct) =>
+        {
+            if (WantedAd.IsDemand(ad.Kind))
+            {
+                EnsureMoveInInRange(moveIn ?? throw new WantedDomainException("wanted.move_in_required", "Confirm the move-in date to repost."));
+            }
+
+            if (ad.State is WantedState.Expired or WantedState.Found)
+            {
+                await repository.LockOwnerAsync(ownerId, ct).ConfigureAwait(false);
+                await EnsureOpenAdAllowedAsync(ownerId, ct).ConfigureAwait(false);
+            }
+
+            await EnsureMayShowAdsAsync(ownerId, ct).ConfigureAwait(false);
+            await EnsureLinkedListingLiveAsync(ad, ct).ConfigureAwait(false);
+            ad.Repost(moveIn, now, Settings);
+        }, cancellationToken);
+
+    public Task DeleteAsync(Guid ownerId, Guid id, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+        {
+            var ad = await FindMineAsync(ownerId, id, ct).ConfigureAwait(false) ?? throw NotFound;
+            ad.Delete(clock.GetUtcNow());
+            return true;
+        }, cancellationToken);
+
+    public Task<IReadOnlyList<MyWantedView>> ListMineAsync(Guid ownerId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<IReadOnlyList<MyWantedView>>(async ct =>
+        {
+            var ads = await repository.ListByOwnerAsync(ownerId, MyAdsLimit, ct).ConfigureAwait(false);
+            var stations = await StationsAsync(ads, ct).ConfigureAwait(false);
+            var now = clock.GetUtcNow();
+            return [.. ads.Select(a => MyView(a, stations, now))];
+        }, cancellationToken);
+
+    public Task<MyWantedView?> GetMineAsync(Guid ownerId, Guid id, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<MyWantedView?>(async ct =>
+            await FindMineAsync(ownerId, id, ct).ConfigureAwait(false) is { } ad ? await MyViewAsync(ad, ct).ConfigureAwait(false) : null,
+            cancellationToken);
+
+    /// <summary>
+    /// Ads other signed-in users see (FR-WNT-02): live, within validity, freshest first. An existing tenant's ad shows
+    /// only while its listing is live.
+    /// </summary>
+    public Task<WantedPage> BrowseAsync(Guid viewerId, WantedBrowseQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return unitOfWork.ExecuteAsync(async ct =>
+        {
+            var now = clock.GetUtcNow();
+            var limit = Math.Clamp(query.Limit, 1, options.BrowsePageSize);
+            var page = await repository.BrowseAsync(options.CountryCode, query with { Limit = limit }, now, ct).ConfigureAwait(false);
+            var shown = await WithLiveListingsAsync(page, ct).ConfigureAwait(false);
+            var stations = await StationsAsync(shown, ct).ConfigureAwait(false);
+            var last = page.Count == limit ? page[^1] : null;
+            return new WantedPage([.. shown.Select(a => View(a, stations, viewerId))], last?.FreshAt, last?.Id);
+        }, cancellationToken);
+    }
+
+    /// <summary>One ad for a signed-in user: a visible one, or the viewer's own in any state; null otherwise.</summary>
+    public Task<WantedView?> GetAsync(Guid viewerId, Guid id, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<WantedView?>(async ct =>
+        {
+            if (await repository.FindAsync(id, ct).ConfigureAwait(false) is not { DeletedAt: null } ad)
+            {
+                return null;
+            }
+
+            if (ad.OwnerId != viewerId && (!ad.IsVisible(clock.GetUtcNow()) || (await WithLiveListingsAsync([ad], ct).ConfigureAwait(false)).Count == 0))
+            {
+                return null;
+            }
+
+            return View(ad, await StationsAsync([ad], ct).ConfigureAwait(false), viewerId);
+        }, cancellationToken);
+
+    /// <summary>
+    /// Requests that one of the advertiser's live listings fits (FR-WNT-02): the request's criteria applied to the
+    /// listing with the search semantics. Null when the listing is not theirs or not live.
+    /// </summary>
+    public Task<IReadOnlyList<WantedView>?> MatchListingAsync(Guid ownerId, Guid listingId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<IReadOnlyList<WantedView>?>(async ct =>
+        {
+            if (await listings.GetOwnLiveListingAsync(ownerId, listingId, ct).ConfigureAwait(false) is not { } facts)
+            {
+                return null;
+            }
+
+            var candidates = await repository.MatchCandidatesAsync(
+                options.CountryCode, ownerId, facts.Basis, facts.Currency, facts.Price, clock.GetUtcNow(), options.MatchScanLimit, ct).ConfigureAwait(false);
+            var matches = candidates
+                .Where(a => a.Criteria is { } criteria && WantedMatcher.Matches(criteria, facts, options.DefaultStationDistanceMeters))
+                .Take(options.MatchResultLimit)
+                .ToList();
+            var stations = await StationsAsync(matches, ct).ConfigureAwait(false);
+            return [.. matches.Select(a => View(a, stations, ownerId))];
+        }, cancellationToken);
+
+    public Task<IReadOnlyList<MyWantedView>> ListPendingReviewAsync(CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<IReadOnlyList<MyWantedView>>(async ct =>
+        {
+            var ads = await repository.ListPendingReviewAsync(ModerationLimit, ct).ConfigureAwait(false);
+            var stations = await StationsAsync(ads, ct).ConfigureAwait(false);
+            var now = clock.GetUtcNow();
+            return [.. ads.Select(a => MyView(a, stations, now, mine: false))];
+        }, cancellationToken);
+
+    public Task<MyWantedView?> GetForModerationAsync(Guid id, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<MyWantedView?>(async ct =>
+            await repository.FindAsync(id, ct).ConfigureAwait(false) is { DeletedAt: null } ad
+                ? MyView(ad, await StationsAsync([ad], ct).ConfigureAwait(false), clock.GetUtcNow(), mine: false)
+                : null,
+            cancellationToken);
+
+    public Task ApproveAsync(Guid id, Guid moderatorId, CancellationToken cancellationToken) =>
+        ModerateAsync(id, moderatorId, (ad, now) => ad.Approve(now, Settings), cancellationToken);
+
+    public Task RejectAsync(Guid id, Guid moderatorId, CancellationToken cancellationToken) =>
+        ModerateAsync(id, moderatorId, (ad, now) => ad.Reject(now), cancellationToken);
+
+    /// <summary>Maintenance: Active ads past their validity become Expired. Returns how many.</summary>
+    public Task<int> ExpireDueAsync(CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+        {
+            var now = clock.GetUtcNow();
+            var due = await repository.DueForExpiryAsync(now, options.ExpiryBatchSize, ct).ConfigureAwait(false);
+            return due.Count(a => a.ExpireIfDue(now));
+        }, cancellationToken);
+
+    /// <summary>Account deletion requested: the person's ads close at once (no new ones while it is pending).</summary>
+    public Task<int> HideAllOfAsync(Guid ownerId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+        {
+            await repository.LockOwnerAsync(ownerId, ct).ConfigureAwait(false);
+            var now = clock.GetUtcNow();
+            var ads = await repository.ListByOwnerAsync(ownerId, int.MaxValue, ct).ConfigureAwait(false);
+            return ads.Count(a => a.Withdraw(now));
+        }, cancellationToken);
+
+    /// <summary>Account deleted: the person's ads and their text are removed for good (PDPA).</summary>
+    public Task<int> RemoveAllOfAsync(Guid ownerId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+        {
+            var ads = await repository.ListAllByOwnerAsync(ownerId, ct).ConfigureAwait(false);
+            foreach (var ad in ads)
+            {
+                repository.Remove(ad);
+            }
+
+            return ads.Count;
+        }, cancellationToken);
+
+    /// <summary>
+    /// All lifestyle options in display order, retired ones flagged: an ad may still carry a retired key and needs its
+    /// name; only active ones are offered as choices (Phase 15 code review L7).
+    /// </summary>
+    public Task<IReadOnlyList<LifestyleItem>> GetLifestyleOptionsAsync(CancellationToken cancellationToken) =>
+        lifestyle.GetAsync(cancellationToken);
+
+    private async Task<WantedContent> BuildAsync(Guid ownerId, WantedRequest request, WantedAd? existing, CancellationToken ct)
+    {
+        if (!Enum.IsDefined(request.Kind))
+        {
+            throw new WantedDomainException("wanted.kind_invalid", "Unknown kind of ad.");
+        }
+
+        WantedCriteria? criteria = null;
+        if (request.Criteria is { } c)
+        {
+            criteria = await BuildCriteriaAsync(c, existing?.Criteria, ct).ConfigureAwait(false);
+        }
+
+        if (request.LinkedListingId is { } listingId && listingId != existing?.LinkedListingId
+            && !await listings.IsOwnLiveListingAsync(ownerId, listingId, ct).ConfigureAwait(false))
+        {
+            throw new WantedDomainException("wanted.listing_invalid", "Choose one of your own live listings.");
+        }
+
+        // Lifestyle items must be active, except those the ad already had (retired items stay valid on existing ads).
+        var known = existing is null ? [] : existing.Lifestyle.AllKeys.ToHashSet(StringComparer.Ordinal);
+        var catalog = await lifestyle.GetAsync(ct).ConfigureAwait(false);
+        var active = catalog.Where(o => o.IsActive).Select(o => o.Key).ToHashSet(StringComparer.Ordinal);
+        var items = Lifestyle.Create(request.AboutMe, request.LookingFor);
+        if (items.AllKeys.Any(k => !active.Contains(k) && !known.Contains(k)))
+        {
+            throw new WantedDomainException("wanted.lifestyle_invalid", "Unknown lifestyle item.");
+        }
+
+        return new WantedContent(
+            criteria,
+            request.LinkedListingId,
+            items,
+            WantedText.Create(request.DescriptionMy, request.DescriptionEn, options.MaxDescriptionLength),
+            request.ContactChannels ?? []);
+    }
+
+    private async Task<WantedCriteria> BuildCriteriaAsync(CriteriaInput c, WantedCriteria? current, CancellationToken ct)
+    {
+        var stationIds = (c.StationIds ?? []).Distinct().ToList();
+        var lineCodes = (c.LineCodes ?? []).Select(l => l?.Trim().ToUpperInvariant() ?? string.Empty).Distinct().ToList();
+        if (stationIds.Count > options.MaxStations)
+        {
+            throw new WantedDomainException("wanted.too_many_stations", $"Choose at most {options.MaxStations} stations.");
+        }
+
+        if (lineCodes.Count > options.MaxLines)
+        {
+            throw new WantedDomainException("wanted.too_many_lines", $"Choose at most {options.MaxLines} lines.");
+        }
+
+        if (c.MaxDistanceM is { } distance && !options.DistanceOptionsMeters.Contains(distance))
+        {
+            throw new WantedDomainException("wanted.distance_invalid", $"The walking distance is one of {string.Join(", ", options.DistanceOptionsMeters)} metres.");
+        }
+
+        // Stations and lines named again on an edit stay valid even if one has closed since; new ones must be open.
+        var newStations = stationIds.Except(current?.StationIds ?? []).ToList();
+        if (newStations.Count > 0)
+        {
+            var open = (await locations.GetOpenStationsAsync(newStations, ct).ConfigureAwait(false)).Select(s => s.StationId).ToHashSet();
+            if (newStations.Any(id => !open.Contains(id)))
+            {
+                throw new WantedDomainException("wanted.station_invalid", "One of the stations is unknown or not open.");
+            }
+        }
+
+        var newLines = lineCodes.Except(current?.LineCodes ?? [], StringComparer.Ordinal).ToList();
+        if (newLines.Count > 0)
+        {
+            var known = await locations.GetLineCodesAsync(ct).ConfigureAwait(false);
+            if (newLines.Any(l => !known.Contains(l)))
+            {
+                throw new WantedDomainException("wanted.line_invalid", "One of the lines is unknown.");
+            }
+        }
+
+        // A move-in date already on the ad may have passed; a new one must be from today.
+        if (current?.MoveIn != c.MoveIn)
+        {
+            EnsureMoveInInRange(c.MoveIn);
+        }
+
+        return WantedCriteria.Create(
+            stationIds, lineCodes, c.MaxDistanceM, Budget.Create(c.BudgetMax, options.Currency, c.BudgetBasis), c.MaxDeposit,
+            c.RoomTypes, c.Arrangements, c.PropertyTypes, c.Cooking, c.GroupSize, c.MaxSharing, c.MoveIn, c.FlexibleDays, c.LeaseMonths);
+    }
+
+    private void EnsureMoveInInRange(DateOnly moveIn)
+    {
+        var today = Today();
+        if (moveIn < today || moveIn > today.AddDays(options.MoveInMaxDaysAhead))
+        {
+            throw new WantedDomainException("wanted.move_in_out_of_range", $"The move-in date is from today up to {options.MoveInMaxDaysAhead} days ahead.");
+        }
+    }
+
+    private async Task EnsureOpenAdAllowedAsync(Guid ownerId, CancellationToken ct)
+    {
+        if (await repository.CountOpenAsync(ownerId, ct).ConfigureAwait(false) >= options.MaxOpenAds)
+        {
+            throw new WantedDomainException("wanted.open_ads_limit", $"You can have {options.MaxOpenAds} open ads at a time; close one first.");
+        }
+    }
+
+    private async Task EnsureMayShowAdsAsync(Guid ownerId, CancellationToken ct)
+    {
+        if (await members.IsClosingAccountAsync(ownerId, ct).ConfigureAwait(false))
+        {
+            throw new WantedDomainException("wanted.account_closing", "Your account is being deleted; cancel the deletion to post or show ads.");
+        }
+    }
+
+    private async Task EnsureLinkedListingLiveAsync(WantedAd ad, CancellationToken ct)
+    {
+        if (ad.LinkedListingId is { } listingId && !await listings.IsOwnLiveListingAsync(ad.OwnerId, listingId, ct).ConfigureAwait(false))
+        {
+            throw new WantedDomainException("wanted.listing_invalid", "The listing of this ad is no longer live; choose another one.");
+        }
+    }
+
+    private HashSet<WantedReviewReason> Scan(WantedContent content) => Scan(content.Text.My, content.Text.En);
+
+    /// <summary>The listing text screen plus the protected-attribute terms (`Wanted:ReviewTerms`).</summary>
+    private HashSet<WantedReviewReason> Scan(string? my, string? en)
+    {
+        var reasons = new HashSet<WantedReviewReason>(screen.Scan(my, en));
+        if (options.ReviewTermPattern is { } terms && new[] { my, en }.Any(t => t is not null && terms.IsMatch(t)))
+        {
+            reasons.Add(WantedReviewReason.ProtectedAttributeInText);
+        }
+
+        return reasons;
+    }
+
+    private Task<MyWantedView> CommandAsync(Guid ownerId, Guid id, Func<WantedAd, DateTimeOffset, CancellationToken, Task> command, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+        {
+            var ad = await FindMineAsync(ownerId, id, ct).ConfigureAwait(false) ?? throw NotFound;
+            await command(ad, clock.GetUtcNow(), ct).ConfigureAwait(false);
+            return await MyViewAsync(ad, ct).ConfigureAwait(false);
+        }, cancellationToken);
+
+    private Task<bool> ModerateAsync(Guid id, Guid moderatorId, Action<WantedAd, DateTimeOffset> decide, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+        {
+            var ad = await repository.FindAsync(id, ct).ConfigureAwait(false);
+            if (ad is null || ad.DeletedAt is not null)
+            {
+                throw NotFound;
+            }
+
+            if (ad.OwnerId == moderatorId)
+            {
+                throw new WantedDomainException("wanted.own_ad", "Moderators do not decide on their own ads.");
+            }
+
+            decide(ad, clock.GetUtcNow());
+            return true;
+        }, cancellationToken);
+
+    private async Task<WantedAd?> FindMineAsync(Guid ownerId, Guid id, CancellationToken ct) =>
+        await repository.FindAsync(id, ct).ConfigureAwait(false) is { DeletedAt: null } ad && ad.OwnerId == ownerId ? ad : null;
+
+    private async Task<IReadOnlyList<WantedAd>> WithLiveListingsAsync(IReadOnlyList<WantedAd> ads, CancellationToken ct)
+    {
+        var linked = ads.Where(a => a.LinkedListingId is not null).Select(a => a.LinkedListingId!.Value).ToList();
+        if (linked.Count == 0)
+        {
+            return ads;
+        }
+
+        var live = await listings.LiveListingIdsAsync(linked, ct).ConfigureAwait(false);
+        return [.. ads.Where(a => a.LinkedListingId is not { } l || live.Contains(l))];
+    }
+
+    private async Task<IReadOnlyDictionary<int, StationInfo>> StationsAsync(IEnumerable<WantedAd> ads, CancellationToken ct)
+    {
+        var ids = ads.SelectMany(a => a.Criteria?.StationIds ?? []).Distinct().ToList();
+        return ids.Count == 0
+            ? new Dictionary<int, StationInfo>()
+            : (await locations.GetOpenStationsAsync(ids, ct).ConfigureAwait(false)).ToDictionary(s => s.StationId);
+    }
+
+    private async Task<MyWantedView> MyViewAsync(WantedAd ad, CancellationToken ct) =>
+        MyView(ad, await StationsAsync([ad], ct).ConfigureAwait(false), clock.GetUtcNow());
+
+    private MyWantedView MyView(WantedAd ad, IReadOnlyDictionary<int, StationInfo> stations, DateTimeOffset now, bool mine = true) =>
+        new(
+            View(ad, stations, mine ? ad.OwnerId : Guid.Empty),
+            ad.State,
+            ad.Version,
+            ad.ReviewFlags,
+            mine ? ad.AllowedCommands(now, Settings) : [],
+            ad.CreatedAt,
+            ad.UpdatedAt,
+            ad.PublishedAt,
+            ad.ExpiresAt,
+            mine ? ad.RepostAvailableAt(now, Settings) : null,
+            ad.RepostCount);
+
+    private static WantedView View(WantedAd ad, IReadOnlyDictionary<int, StationInfo> stations, Guid viewerId)
+    {
+        var criteria = ad.Criteria;
+        return new WantedView(
+            ad.Id,
+            ad.Kind,
+            criteria is null
+                ? null
+                : new CriteriaView(criteria, [.. criteria.StationIds.Where(stations.ContainsKey).Select(id => stations[id]).Select(s => new StationView(s.StationId, s.NameEn, s.NameMy, s.LineCodes))]),
+            ad.LinkedListingId,
+            ad.Lifestyle,
+            ad.DescriptionMy,
+            ad.DescriptionEn,
+            ad.ContactChannels,
+            ad.FreshAt,
+            ad.OwnerId == viewerId);
+    }
+
+    private DateOnly Today()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(options.TimeZone);
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
+    }
+}

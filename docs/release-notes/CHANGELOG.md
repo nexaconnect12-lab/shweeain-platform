@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased] — 2026-12-20 · Phase 15 Room Wanted and Roommate (awaiting owner approval)
+### Added
+- Wanted module (`ShweEain.Wanted.*`, schema `wanted`, migration `InitialWanted`, ADR-0015): one `WantedAd` aggregate for room wanted, roommate wanted, existing tenant and group requests; structured criteria (stations, lines, distance, budget with basis, deposit, room facts, group size, sharing, move-in with flexible days, lease); lifecycle with review, repost cooldown, soft delete and an expiry worker (FR-WNT-01, FR-RMT-01).
+- Wanted API (API_DESIGN §12): browse with keyset paging, detail, matching for one's own live listing (FR-WNT-02), own requests with commands, moderation queue. Signed-in only (`wanted.use`, `wanted.moderate`); answers carry no owner ID, name or contact value.
+- Matching applies the search filter semantics in reverse (unknown never matches, lease unknown is no constraint, same basis and currency, deposit rules, group spaces, sharing, move-in, station distance and lines).
+- Reference dataset v2: `lifestyle_option` with 10 everyday habits (no protected attributes; Myanmar names pending D-20).
+- Protected-attribute terms (`Wanted:ReviewTerms`) send request text to a moderator (T-15).
+- Settings: `Wanted` section (validity, cooldown, review mode, open-ads limit, distances, page size, match limits, maintenance, review terms) and `WantedRateLimits:ReadsPerMinute`.
+- Listing: own live snapshot and batch live check for linked requests; Location: open stations, line codes and stations near a point.
+- App: room requests from the Search tab (kind filter, detail, "find rooms like this"), My room requests from the Post tab (commands, repost with move-in date), the post and edit form (stations and lines, budget, room facts, lifestyle, text, contact channels), requests that fit a live listing from My ads. 98 new strings in English and Myanmar.
+- Tests: `WantedAdTests`, `WantedMatcherTests`, `WantedTextTests`, `WantedApiTests`, `WantedVocabularyTests`, the Wanted architecture rule, privilege tests for `wanted_ad` and `lifestyle_option`, app `wanted_test.dart`.
+### Security (Phase 15 review)
+- Request text refuses invisible and control characters (T-66); bodies are read strictly (unknown fields and wrong types answer 400).
+- Resubmitting respects the open-ads limit; posting and account closure share a lock; every write that shows an ad needs a verified email address.
+- Reads are limited per user (30 a minute), including own ads, moderation and the lifestyle list (per IP).
+- The app checks listing IDs from deep links and from requests before routing.
+
 ## [Unreleased] — 2026-12-20 · Phase 14 Advertisement Management and Reposting (approved by owner 2026-12-20)
 ### Added
 - My Ads API (`/listings/v1/my-listings`, API_DESIGN §11): the advertiser's listings with the commands each allows; edit of a published listing (version-checked); pause, resume, mark rented, confirm availability, archive, resubmit; repost with confirmed rent, basis and move-in date; soft delete; revision and publication history; daily view and share statistics (FR-LST-07…10, ADR-0014).

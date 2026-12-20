@@ -45,7 +45,16 @@ class SearchPage extends ConsumerWidget {
     };
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.searchTitle)),
+      appBar: AppBar(
+        title: Text(l10n.searchTitle),
+        actions: [
+          IconButton(
+            onPressed: () => context.push(AppRoutes.wanted),
+            tooltip: l10n.wantedBrowseTitle,
+            icon: const Icon(Icons.person_search_outlined),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(searchResultsProvider.future).then((_) {}, onError: (_) {}),
         child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: [const _SearchControls(), ...body]),

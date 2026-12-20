@@ -56,6 +56,36 @@ public sealed class LocationService(ILocationQueries queries, LocationOptions op
             GeoPointDto.From(address.Location), stations));
     }
 
+    /// <summary>The open stations among <paramref name="stationIds"/> (unknown, future and closed ones are left out).</summary>
+    public async Task<IReadOnlyList<StationDto>> GetOpenStationsAsync(string? countryCode, IReadOnlyCollection<int> stationIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(stationIds);
+        var country = await FindActiveCountryAsync(string.IsNullOrWhiteSpace(countryCode) ? options.DefaultCountryCode : countryCode, cancellationToken).ConfigureAwait(false);
+        if (country is null || stationIds.Count == 0)
+        {
+            return [];
+        }
+
+        return await queries.FindOpenStationsAsync(country.Code, stationIds, country.Today(clock), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The country's transit line codes (empty for an unknown or inactive country).</summary>
+    public async Task<IReadOnlyList<string>> GetLineCodesAsync(string? countryCode, CancellationToken cancellationToken)
+    {
+        var country = await FindActiveCountryAsync(string.IsNullOrWhiteSpace(countryCode) ? options.DefaultCountryCode : countryCode, cancellationToken).ConfigureAwait(false);
+        return country is null ? [] : await queries.FindLineCodesAsync(country.Code, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Open stations within <paramref name="radiusMeters"/> (straight line) of a point, nearest first.</summary>
+    public async Task<IReadOnlyList<NearbyStationDto>> FindStationsNearAsync(
+        string? countryCode, double latitude, double longitude, int radiusMeters, int limit, CancellationToken cancellationToken)
+    {
+        var country = await FindActiveCountryAsync(string.IsNullOrWhiteSpace(countryCode) ? options.DefaultCountryCode : countryCode, cancellationToken).ConfigureAwait(false);
+        return country is null
+            ? []
+            : await queries.FindNearbyStationsAsync(country.Code, GeoPoint.Create(latitude, longitude), radiusMeters, country.Today(clock), limit, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task<Country?> FindActiveCountryAsync(string? countryCode, CancellationToken cancellationToken)
     {
         string code;

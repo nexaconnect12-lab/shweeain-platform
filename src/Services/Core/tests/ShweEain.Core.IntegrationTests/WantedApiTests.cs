@@ -1,0 +1,528 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using ShweEain.Testing;
+using ShweEain.Wanted.Application;
+
+namespace ShweEain.Core.IntegrationTests;
+
+/// <summary>
+/// Room Wanted and roommate ads through the real Core.Api host (FR-WNT-01, FR-WNT-02, FR-RMT-01; Phase 15): signed-in
+/// only, no owner identity in responses, flagged text held for a moderator, lifecycle and repost rules, matching a live
+/// listing with the search semantics, existing-tenant ads tied to the owner's live listing, and account closure.
+/// </summary>
+[Collection(DatabaseTestGroup.Name)]
+public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
+{
+    private const string Mine = "/wanted/v1/my-requests";
+    private const string Others = "/wanted/v1/requests";
+    private static readonly string[] InAppChat = ["in_app_chat"];
+    private static readonly int[] FirstRoom = [0];
+    private static readonly string[] QuietHome = ["quiet_home"];
+    private static readonly string[] Tidy = ["tidy"];
+    private static readonly string[] NonSmoking = ["non_smoking"];
+    private static int _price = 2_100;
+
+    private readonly MovableClock _clock = new(DatabaseFixture.Now);
+    private ApiFactory? _factory;
+
+    private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock);
+
+    public void Dispose() => _factory?.Dispose();
+
+    [Fact]
+    public async Task Lifestyle_options_come_from_reference_data_and_are_public()
+    {
+        var options = await SendAsync(HttpMethod.Get, "/wanted/v1/lifestyle-options", null);
+        Assert.Equal(HttpStatusCode.OK, options.Status);
+        var keys = options.Body.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("key").GetString()).ToList();
+        Assert.Equal(10, keys.Count);
+        Assert.Contains("non_smoking", keys);
+        Assert.All(options.Body.GetProperty("items").EnumerateArray(), i => Assert.True(i.GetProperty("active").GetBoolean()));
+        Assert.StartsWith("public", options.CacheControl, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Only_signed_in_users_see_ads_and_never_who_posted_them()
+    {
+        var owner = User();
+        var posted = await PostAsync(owner, Request());
+        Assert.Equal(HttpStatusCode.Created, posted.Status);
+        var ad = posted.Body.GetProperty("ad");
+        var id = ad.GetProperty("id").GetGuid();
+        Assert.Equal("active", posted.Body.GetProperty("state").GetString());
+        Assert.True(ad.GetProperty("mine").GetBoolean());
+        Assert.Equal("SGD", ad.GetProperty("criteria").GetProperty("budget").GetProperty("currency").GetString());
+        Assert.Equal(["edit", "pause", "mark_found", "archive"], Strings(posted.Body.GetProperty("commands")));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Get, Others, null)).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Get, $"{Others}/{id}", null)).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Get, Others, TestTokens.Create(Guid.CreateVersion7(), roles: []))).Status);
+
+        var viewer = User();
+        var detail = await SendAsync(HttpMethod.Get, $"{Others}/{id}", viewer.Token);
+        Assert.Equal(HttpStatusCode.OK, detail.Status);
+        Assert.Equal("no-store", detail.CacheControl);
+        Assert.False(detail.Body.GetProperty("mine").GetBoolean());
+        Assert.DoesNotContain(owner.Subject.ToString(), detail.Raw, StringComparison.OrdinalIgnoreCase);
+        Assert.False(detail.Body.TryGetProperty("ownerId", out _));
+
+        var page = await BrowseAllAsync(viewer, "kind=room_wanted");
+        Assert.Contains(id, page);
+    }
+
+    [Fact]
+    public async Task Text_with_contact_details_waits_for_a_moderator_who_cannot_decide_on_their_own_ad()
+    {
+        var owner = User();
+        var posted = await PostAsync(owner, Request(description: "Please WhatsApp me at 9123 4567."));
+        Assert.Equal(HttpStatusCode.Created, posted.Status);
+        Assert.Equal("pending_review", posted.Body.GetProperty("state").GetString());
+        Assert.Equal(["contact_details_in_text"], Strings(posted.Body.GetProperty("reviewReasons")));
+        var id = posted.Body.GetProperty("ad").GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Others}/{id}", User().Token)).Status);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Get, "/moderation/v1/wanted", User().Token)).Status);
+        var moderator = TestTokens.Create(Guid.CreateVersion7(), ["moderator"], emailVerified: true);
+        var queue = await SendAsync(HttpMethod.Get, "/moderation/v1/wanted", moderator);
+        Assert.Contains(queue.Body.GetProperty("items").EnumerateArray(), i => i.GetProperty("ad").GetProperty("id").GetGuid() == id);
+        Assert.DoesNotContain(owner.Subject.ToString(), queue.Raw, StringComparison.OrdinalIgnoreCase);
+
+        var self = TestTokens.Create(owner.Subject, ["user", "moderator"], emailVerified: true);
+        var own = await SendAsync(HttpMethod.Post, $"/moderation/v1/wanted/{id}/approve", self);
+        Assert.Equal(HttpStatusCode.Forbidden, own.Status);
+        Assert.Equal("wanted.own_ad", own.Body.GetProperty("code").GetString());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/moderation/v1/wanted/{id}/approve", moderator)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, $"{Others}/{id}", User().Token)).Status);
+        Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(HttpMethod.Post, $"/moderation/v1/wanted/{id}/reject", moderator)).Status);
+    }
+
+    [Fact]
+    public async Task Posting_checks_values_against_reference_data_configuration_and_the_open_ads_limit()
+    {
+        var owner = User();
+        var unverified = new Caller(owner.Subject, TestTokens.Create(owner.Subject, emailVerified: false));
+        Assert.Equal("wanted.email_unverified", (await PostAsync(unverified, Request())).Body.GetProperty("code").GetString());
+
+        var bad = await PostAsync(owner, Request(lifestyle: ["religion_x"]));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.Status);
+        Assert.Equal("wanted.lifestyle_invalid", bad.Body.GetProperty("code").GetString());
+        Assert.Equal("wanted.station_invalid", (await PostAsync(owner, Request(stations: [999_999]))).Body.GetProperty("code").GetString());
+        Assert.Equal("wanted.distance_invalid", (await PostAsync(owner, Request(distance: 700, stations: [await StationIdAsync()]))).Body.GetProperty("code").GetString());
+        Assert.Equal("wanted.line_invalid", (await PostAsync(owner, Request(lines: ["ZZ"]))).Body.GetProperty("code").GetString());
+        var withLine = await PostAsync(owner, Request(lines: ["rdl"]));
+        Assert.True(withLine.Status == HttpStatusCode.Created, withLine.Raw);
+        Assert.Equal(["RDL"], Strings(withLine.Body.GetProperty("ad").GetProperty("criteria").GetProperty("lineCodes")));
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, $"{Mine}/{withLine.Body.GetProperty("ad").GetProperty("id").GetGuid()}/archive", owner.Token)).Status);
+        Assert.Equal("wanted.move_in_out_of_range", (await PostAsync(owner, Request(moveIn: "2026-12-01"))).Body.GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(owner, Request(kind: "landlord"))).Status);
+
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.Created, (await PostAsync(owner, Request())).Status);
+        }
+
+        var limit = await PostAsync(owner, Request());
+        Assert.Equal(HttpStatusCode.Conflict, limit.Status);
+        Assert.Equal("wanted.open_ads_limit", limit.Body.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Lifecycle_edit_with_version_pause_found_repost_after_cooldown_and_delete()
+    {
+        var owner = User();
+        var posted = (await PostAsync(owner, Request())).Body;
+        var id = posted.GetProperty("ad").GetProperty("id").GetGuid();
+        var version = posted.GetProperty("version").GetInt64();
+
+        var edit = JsonNode.Parse(Request(budget: 1_200))!;
+        edit["version"] = version;
+        var edited = await SendAsync(HttpMethod.Put, $"{Mine}/{id}", owner.Token, edit.ToJsonString());
+        Assert.Equal(HttpStatusCode.OK, edited.Status);
+        Assert.False(edited.Body.GetProperty("heldForReview").GetBoolean());
+        Assert.Equal(1_200m, edited.Body.GetProperty("ad").GetProperty("ad").GetProperty("criteria").GetProperty("budget").GetProperty("max").GetDecimal());
+        var stale = await SendAsync(HttpMethod.Put, $"{Mine}/{id}", owner.Token, edit.ToJsonString());
+        Assert.Equal("wanted.concurrent_change", stale.Body.GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, $"{Mine}/{id}", User().Token, edit.ToJsonString())).Status);
+
+        Assert.Equal("paused", (await SendAsync(HttpMethod.Post, $"{Mine}/{id}/pause", owner.Token)).Body.GetProperty("state").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Others}/{id}", User().Token)).Status);
+        Assert.Equal("found", (await SendAsync(HttpMethod.Post, $"{Mine}/{id}/mark-found", owner.Token)).Body.GetProperty("state").GetString());
+
+        var early = await SendAsync(HttpMethod.Post, $"{Mine}/{id}/repost", owner.Token, """{ "moveIn": "2027-03-01" }""");
+        Assert.Equal("wanted.repost_cooldown", early.Body.GetProperty("code").GetString());
+        _clock.Now = DatabaseFixture.Now.AddHours(25);
+        Assert.Equal("wanted.move_in_required", (await SendAsync(HttpMethod.Post, $"{Mine}/{id}/repost", owner.Token, "{}")).Body.GetProperty("code").GetString());
+        var reposted = await SendAsync(HttpMethod.Post, $"{Mine}/{id}/repost", owner.Token, """{ "moveIn": "2027-03-01" }""");
+        Assert.Equal(HttpStatusCode.OK, reposted.Status);
+        Assert.Equal("active", reposted.Body.GetProperty("state").GetString());
+        Assert.Equal("2027-03-01", reposted.Body.GetProperty("ad").GetProperty("criteria").GetProperty("moveIn").GetString());
+        Assert.Equal(1, reposted.Body.GetProperty("repostCount").GetInt32());
+
+        Assert.Equal("wanted.invalid_state", (await SendAsync(HttpMethod.Delete, $"{Mine}/{id}", owner.Token)).Body.GetProperty("code").GetString());
+        await SendAsync(HttpMethod.Post, $"{Mine}/{id}/archive", owner.Token);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, $"{Mine}/{id}", owner.Token)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Mine}/{id}", owner.Token)).Status);
+
+        // Maintenance expires ads past their validity.
+        var other = (await PostAsync(owner, Request())).Body.GetProperty("ad").GetProperty("id").GetGuid();
+        _clock.Now = DatabaseFixture.Now.AddDays(40);
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            Assert.True(await scope.ServiceProvider.GetRequiredService<WantedService>().ExpireDueAsync(CancellationToken.None) >= 1);
+        }
+
+        Assert.Equal("expired", (await SendAsync(HttpMethod.Get, $"{Mine}/{other}", owner.Token)).Body.GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task An_advertiser_sees_the_requests_their_live_listing_fits()
+    {
+        var (advertiser, listingId, price) = await PublishedListingAsync();
+        var station = await StationIdAsync();
+        var seeker = User();
+        var fits = await IdOf(PostAsync(seeker, Request(budget: price + 50, basis: "per_room", stations: [station], distance: 1500, rooms: ["common"])));
+        // The nearest station of the test address is about 1.1 km away.
+        var tooFar = await IdOf(PostAsync(User(), Request(budget: price + 50, basis: "per_room", stations: [station], distance: 1000)));
+        var tooCheap = await IdOf(PostAsync(User(), Request(budget: price - 1, basis: "per_room")));
+        var otherBasis = await IdOf(PostAsync(User(), Request(budget: price + 50, basis: "per_person")));
+        var wrongRoom = await IdOf(PostAsync(User(), Request(budget: price + 50, basis: "per_room", rooms: ["master"])));
+        var bigGroup = await IdOf(PostAsync(User(), Request(kind: "group_seeking", budget: price + 50, basis: "per_room", groupSize: 2)));
+
+        var matches = await SendAsync(HttpMethod.Get, $"{Others}/matching?listingId={listingId}", advertiser.Token);
+        Assert.Equal(HttpStatusCode.OK, matches.Status);
+        var ids = matches.Body.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()).ToList();
+        Assert.Contains(fits, ids);
+        Assert.DoesNotContain(tooFar, ids);
+        Assert.DoesNotContain(tooCheap, ids);
+        Assert.DoesNotContain(otherBasis, ids);
+        Assert.DoesNotContain(wrongRoom, ids);
+        Assert.DoesNotContain(bigGroup, ids);
+
+        var notMine = await SendAsync(HttpMethod.Get, $"{Others}/matching?listingId={listingId}", seeker.Token);
+        Assert.Equal(HttpStatusCode.NotFound, notMine.Status);
+        Assert.Equal("wanted.listing_not_found", notMine.Body.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task An_existing_tenants_ad_needs_their_own_live_listing_and_shows_only_while_it_is_live()
+    {
+        var (advertiser, listingId, _) = await PublishedListingAsync();
+        var foreign = await PostAsync(User(), TenantRequest(listingId));
+        Assert.Equal("wanted.listing_invalid", foreign.Body.GetProperty("code").GetString());
+        Assert.Equal("wanted.criteria_not_allowed", (await PostAsync(advertiser, Request(kind: "existing_tenant_seeking"))).Body.GetProperty("code").GetString());
+
+        var posted = await PostAsync(advertiser, TenantRequest(listingId));
+        Assert.Equal(HttpStatusCode.Created, posted.Status);
+        var id = posted.Body.GetProperty("ad").GetProperty("id").GetGuid();
+        Assert.Equal(listingId, posted.Body.GetProperty("ad").GetProperty("linkedListingId").GetGuid());
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, $"{Others}/{id}", User().Token)).Status);
+
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, $"/listings/v1/my-listings/{listingId}/pause", advertiser.Token)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Others}/{id}", User().Token)).Status);
+        Assert.DoesNotContain(id, await BrowseAllAsync(User(), "kind=existing_tenant_seeking"));
+    }
+
+    [Fact]
+    public async Task Account_deletion_closes_the_ads_and_blocks_new_ones()
+    {
+        var owner = User();
+        var id = await IdOf(PostAsync(owner, Request()));
+        Assert.Equal(HttpStatusCode.Accepted, (await SendAsync(HttpMethod.Post, "/profile/v1/me/deletion", owner.Token)).Status);
+        Assert.Equal("archived", (await SendAsync(HttpMethod.Get, $"{Mine}/{id}", owner.Token)).Body.GetProperty("state").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Others}/{id}", User().Token)).Status);
+        Assert.Equal("wanted.account_closing", (await PostAsync(owner, Request())).Body.GetProperty("code").GetString());
+
+        await using var scope = Factory.Services.CreateAsyncScope();
+        Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<WantedService>().RemoveAllOfAsync(owner.Subject, CancellationToken.None));
+        Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM wanted.wanted_ad WHERE owner_id = '{owner.Subject}'"));
+    }
+
+    [Fact]
+    public async Task Browse_pages_with_a_cursor_and_rejects_a_bad_one()
+    {
+        var owner = User();
+        var ids = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+        {
+            _clock.Now = DatabaseFixture.Now.AddMinutes(i);
+            ids.Add(await IdOf(PostAsync(owner, Request())));
+        }
+
+        var viewer = User();
+        var seen = new List<Guid>();
+        string? cursor = null;
+        do
+        {
+            var page = await SendAsync(HttpMethod.Get, $"{Others}?limit=2{(cursor is null ? string.Empty : "&cursor=" + cursor)}", viewer.Token);
+            Assert.True(page.Status == HttpStatusCode.OK, page.Raw);
+            Assert.True(page.Body.GetProperty("items").GetArrayLength() <= 2);
+            seen.AddRange(page.Body.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()));
+            cursor = page.Body.GetProperty("nextCursor").GetString();
+        }
+        while (cursor is not null && seen.Count < 1000);
+
+        Assert.Equal(seen.Count, seen.Distinct().Count());
+        Assert.All(ids, id => Assert.Contains(id, seen));
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Get, $"{Others}?cursor=not-a-cursor", viewer.Token)).Status);
+    }
+
+    [Fact]
+    public async Task Bodies_are_read_strictly_and_invisible_characters_are_refused()
+    {
+        var owner = User();
+        var injected = JsonNode.Parse(Request())!.AsObject();
+        injected["ownerId"] = Guid.CreateVersion7().ToString();
+        var unknown = await PostAsync(owner, injected.ToJsonString());
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.Status);
+        Assert.Equal("wanted.validation_failed", unknown.Body.GetProperty("code").GetString());
+
+        var wrongType = JsonNode.Parse(Request())!.AsObject();
+        wrongType["criteria"]!["groupSize"] = true;
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(owner, wrongType.ToJsonString())).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(owner, "{ not json")).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(owner, string.Empty)).Status);
+
+        var huge = await PostAsync(owner, Request(description: new string('a', 40_000)));
+        Assert.True(huge.Status is HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge, huge.Raw);
+
+        // A phone number hidden by zero-width spaces, and a bidirectional override (T-25).
+        var hidden = await PostAsync(owner, Request(description: "Call 9\u200B1\u200B2\u200B3 4567 please"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, hidden.Status);
+        Assert.Equal("wanted.description_invalid", hidden.Body.GetProperty("code").GetString());
+        Assert.Equal("wanted.description_invalid", (await PostAsync(owner, Request(description: "Quiet \u202Etenant"))).Body.GetProperty("code").GetString());
+
+        var id = await IdOf(PostAsync(owner, Request()));
+        var repost = await SendAsync(HttpMethod.Post, $"{Mine}/{id}/repost", owner.Token, "{\"moveIn\":\"2027-02-01\",\"price\":1}");
+        Assert.Equal(HttpStatusCode.BadRequest, repost.Status);
+    }
+
+    [Fact]
+    public async Task Text_naming_a_protected_attribute_waits_for_a_moderator()
+    {
+        var owner = User();
+        var posted = await PostAsync(owner, Request(description: "Looking for a Chinese flatmate, female preferred."));
+        Assert.Equal(HttpStatusCode.Created, posted.Status);
+        Assert.Equal("pending_review", posted.Body.GetProperty("state").GetString());
+        Assert.Equal(["protected_attribute_in_text"], Strings(posted.Body.GetProperty("reviewReasons")));
+
+        // Whole words only: "management" contains "age" but is not flagged.
+        var clean = await PostAsync(User(), Request(description: "Works in property management, quiet and tidy."));
+        Assert.Equal("active", clean.Body.GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task Other_users_cannot_act_on_an_ad_and_resubmitting_respects_the_open_ads_limit()
+    {
+        var owner = User();
+        var flagged = await IdOf(PostAsync(owner, Request(description: "WhatsApp me at 9123 4567.")));
+        var stranger = User();
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Mine}/{flagged}", stranger.Token)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{Mine}/{flagged}/archive", stranger.Token)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Delete, $"{Mine}/{flagged}", stranger.Token)).Status);
+        var edit = JsonNode.Parse(Request())!.AsObject();
+        edit["version"] = 1;
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, $"{Mine}/{flagged}", stranger.Token, edit.ToJsonString())).Status);
+
+        var self = TestTokens.Create(owner.Subject, ["user", "moderator"], emailVerified: true);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Post, $"/moderation/v1/wanted/{flagged}/reject", self)).Status);
+        var moderator = TestTokens.Create(Guid.CreateVersion7(), ["moderator"], emailVerified: true);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/moderation/v1/wanted/{flagged}/reject", moderator)).Status);
+
+        var open = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+        {
+            open.Add(await IdOf(PostAsync(owner, Request())));
+        }
+
+        var resubmit = await SendAsync(HttpMethod.Post, $"{Mine}/{flagged}/resubmit", owner.Token);
+        Assert.Equal(HttpStatusCode.Conflict, resubmit.Status);
+        Assert.Equal("wanted.open_ads_limit", resubmit.Body.GetProperty("code").GetString());
+
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, $"{Mine}/{open[0]}/archive", owner.Token)).Status);
+        var unverified = TestTokens.Create(owner.Subject, emailVerified: false);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Post, $"{Mine}/{flagged}/resubmit", unverified)).Status);
+        resubmit = await SendAsync(HttpMethod.Post, $"{Mine}/{flagged}/resubmit", owner.Token);
+        Assert.Equal(HttpStatusCode.OK, resubmit.Status);
+        Assert.Equal("pending_review", resubmit.Body.GetProperty("state").GetString());
+    }
+
+    private static List<string?> Strings(JsonElement array) => [.. array.EnumerateArray().Select(e => e.GetString())];
+
+    private static Caller User()
+    {
+        var subject = Guid.CreateVersion7();
+        return new Caller(subject, TestTokens.Create(subject, emailVerified: true));
+    }
+
+    private static string Request(
+        string kind = "room_wanted", decimal budget = 900, string basis = "per_room", int[]? stations = null, string[]? lines = null, int? distance = null, string[]? rooms = null,
+        int groupSize = 1, string moveIn = "2027-02-01", string description = "Quiet nurse, non-smoker, looking for a common room.", string[]? lifestyle = null) =>
+        JsonSerializer.Serialize(new
+        {
+            kind,
+            criteria = new
+            {
+                stationIds = stations ?? [],
+                lineCodes = lines ?? [],
+                maxDistanceM = distance,
+                budget = new { max = budget, basis },
+                roomTypes = rooms ?? [],
+                groupSize,
+                moveIn,
+                flexibleDays = 7,
+            },
+            lifestyle = new { aboutMe = lifestyle ?? ["works_night_shifts"], lookingFor = QuietHome },
+            description = new { en = description },
+            contactChannels = InAppChat,
+        });
+
+    private static string TenantRequest(Guid listingId) =>
+        JsonSerializer.Serialize(new
+        {
+            kind = "existing_tenant_seeking",
+            linkedListingId = listingId,
+            lifestyle = new { aboutMe = Tidy, lookingFor = NonSmoking },
+            description = new { en = "Looking for a flatmate for the common room in our flat." },
+            contactChannels = InAppChat,
+        });
+
+    private static async Task<Guid> IdOf(Task<(HttpStatusCode Status, JsonElement Body, string Raw, string CacheControl)> posted)
+    {
+        var result = await posted;
+        Assert.True(result.Status == HttpStatusCode.Created, result.Raw);
+        return result.Body.GetProperty("ad").GetProperty("id").GetGuid();
+    }
+
+    private Task<(HttpStatusCode Status, JsonElement Body, string Raw, string CacheControl)> PostAsync(Caller caller, string json) =>
+        SendAsync(HttpMethod.Post, Mine, caller.Token, json);
+
+    private async Task<List<Guid>> BrowseAllAsync(Caller viewer, string query)
+    {
+        var seen = new List<Guid>();
+        string? cursor = null;
+        do
+        {
+            var page = await SendAsync(HttpMethod.Get, $"{Others}?{query}{(cursor is null ? string.Empty : "&cursor=" + cursor)}", viewer.Token);
+            Assert.True(page.Status == HttpStatusCode.OK, page.Raw);
+            seen.AddRange(page.Body.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()));
+            cursor = page.Body.GetProperty("nextCursor").GetString();
+        }
+        while (cursor is not null && seen.Count < 2000);
+
+        return seen;
+    }
+
+    private async Task<int> StationIdAsync()
+    {
+        var lookup = await SendAsync(HttpMethod.Get, "/location/v1/postal-codes/990002", null);
+        Assert.True(lookup.Status == HttpStatusCode.OK, lookup.Raw);
+        return lookup.Body.GetProperty("nearbyStations")[0].GetProperty("stationId").GetInt32();
+    }
+
+    private async Task<(Caller Advertiser, Guid ListingId, decimal Price)> PublishedListingAsync()
+    {
+        var advertiser = User();
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Put, "/profile/v1/me/advertiser", advertiser.Token, """{ "advertiserType": "owner" }""")).Status);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, "/profile/v1/me/advertiser/declarations", advertiser.Token, """{ "version": 1 }""")).Status);
+        var price = Interlocked.Increment(ref _price);
+        var data = JsonSerializer.Serialize(new
+        {
+            countryCode = "SG",
+            postalCode = "990002",
+            unitNumber = $"#09-{price}",
+            property = new { propertyType = "hdb", flatType = "four_room", ownerStaying = "yes" },
+            rooms = new object[] { new { roomType = "common", bathroomType = "shared", maxOccupancy = 1 } },
+            offer = new
+            {
+                arrangement = "whole_room",
+                roomIndexes = FirstRoom,
+                priceAmount = price,
+                priceBasis = "per_room",
+                deposit = new { status = "required", months = 1 },
+                agentFee = new { status = "none" },
+                utilities = new { status = "included" },
+                maxOccupancy = 1,
+                availableFrom = "2027-01-15",
+                minLeaseMonths = 6,
+            },
+            text = new { titleEn = "Common room near the MRT", descriptionEn = "Bright common room, shared bathroom, near the station." },
+            contactChannels = InAppChat,
+        });
+        var created = await SendAsync(HttpMethod.Post, "/listings/v1/drafts", advertiser.Token, $$"""{ "data": {{data}} }""");
+        Assert.True(created.Status == HttpStatusCode.Created, created.Raw);
+        var published = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{created.Body.GetProperty("id").GetGuid()}/publish", advertiser.Token, """{ "version": 1 }""");
+        Assert.True(published.Status == HttpStatusCode.Created, published.Raw);
+        Assert.Equal("active", published.Body.GetProperty("state").GetString());
+        return (advertiser, published.Body.GetProperty("listingId").GetGuid(), price);
+    }
+
+    private async Task<(HttpStatusCode Status, JsonElement Body, string Raw, string CacheControl)> SendAsync(HttpMethod method, string path, string? token, string? json = null)
+    {
+        using var client = Factory.CreateClient();
+        using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
+        if (token is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        if (json is not null)
+        {
+            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        }
+
+        using var response = await client.SendAsync(request);
+        var raw = await response.Content.ReadAsStringAsync();
+        var body = raw.Length == 0 || !raw.StartsWith('{') ? default : JsonDocument.Parse(raw).RootElement.Clone();
+        return (response.StatusCode, body, raw, response.Headers.CacheControl?.ToString() ?? string.Empty);
+    }
+
+    private sealed record Caller(Guid Subject, string Token);
+
+    private sealed class ApiFactory(DatabaseFixture db, TimeProvider clock) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Testing");
+            builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Postgres:Host"] = db.Host,
+                ["Postgres:Port"] = db.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["Postgres:Database"] = "shweeain",
+                ["Postgres:Username"] = "shweeain_core",
+                ["Postgres:Password"] = db.PasswordOf("shweeain_core"),
+                ["RabbitMq:Host"] = "127.0.0.1",
+                ["RabbitMq:Port"] = "1",
+                ["RabbitMq:VirtualHost"] = "/",
+                ["RabbitMq:Username"] = "unused",
+                ["RabbitMq:Password"] = "unused",
+                ["ListingOutbox:Enabled"] = "false",
+                ["ProfileOutbox:Enabled"] = "false",
+                ["Profile:DeletionWorkerEnabled"] = "false",
+                ["Listing:MaintenanceEnabled"] = "false",
+                ["Listing:ReviewFirstListing"] = "false",
+                ["Listing:StatsFlushSeconds"] = "3600",
+                ["Media:CleanupEnabled"] = "false",
+                ["Wanted:MaintenanceEnabled"] = "false",
+                ["ListingRateLimits:DraftWritesPerMinute"] = "1000",
+                ["ListingRateLimits:PublishesPerHour"] = "1000",
+                ["WantedRateLimits:ReadsPerMinute"] = "1000",
+                ["KeycloakAdmin:Enabled"] = "false",
+                ["Auth:Authority"] = TestTokens.Issuer,
+            }));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton(clock);
+                TestTokens.UseTestKeys(services);
+            });
+        }
+    }
+}

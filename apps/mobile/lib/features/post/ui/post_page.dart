@@ -84,6 +84,12 @@ class _PostPageState extends ConsumerState<PostPage> {
         actions: [
           if (auth.signedIn)
             IconButton(
+              onPressed: () => context.push(AppRoutes.myWanted),
+              tooltip: l10n.myWantedTitle,
+              icon: const Icon(Icons.person_search_outlined),
+            ),
+          if (auth.signedIn)
+            IconButton(
               onPressed: () => context.push(AppRoutes.myAds),
               tooltip: l10n.myAdsTitle,
               icon: const Icon(Icons.list_alt_outlined),
@@ -115,7 +121,14 @@ class _PostPageState extends ConsumerState<PostPage> {
           icon: Icons.badge_outlined,
           title: l10n.postAdvertiserTitle,
           message: l10n.postAdvertiserMessage,
-          action: FilledButton(onPressed: () => context.go(AppRoutes.advertiser), child: Text(l10n.postAdvertiserButton)),
+          action: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FilledButton(onPressed: () => context.go(AppRoutes.advertiser), child: Text(l10n.postAdvertiserButton)),
+              const SizedBox(height: Space.s),
+              TextButton(onPressed: () => context.push(AppRoutes.myWanted), child: Text(l10n.wantedPostInstead)),
+            ],
+          ),
         ),
       );
     }

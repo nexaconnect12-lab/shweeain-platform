@@ -156,12 +156,23 @@ No NRIC is collected (C-07).
 
 ## 5. Room Wanted & Roommate context
 
-| Aggregate | Key fields |
-|---|---|
-| `RoomWantedRequest` | requester, stations and lines, areas, budget (`Money` + basis), max deposit, room types, arrangements, group size, max sharing, cooking need, required amenities, move-in date, duration, contact preference, lifecycle (same states as Listing, simplified) |
-| `RoommateAd` | kind (`roommate_wanted`, `existing_tenant_seeking`, `group_seeking`), linked listing (optional), lawful preferences only (C-12; list maintained as reference data), privacy level |
+Built in Phase 15 as the Wanted module (ADR-0015). The planned `RoomWantedRequest` and `RoommateAd` became one aggregate, because all kinds share the lifecycle, the text screen and the privacy rules.
 
-Matching uses the same filter definition as search (`SEARCH_FILTER_SPECIFICATION.md`), applied in reverse.
+| Aggregate | Key fields and rules |
+|---|---|
+| `WantedAd` | owner, market, kind (`room_wanted`, `roommate_wanted`, `existing_tenant_seeking`, `group_seeking`; fixed once posted), `WantedCriteria`, linked listing (existing tenant only, the owner's own live listing), `Lifestyle` (about me, I prefer), `WantedText` (my, en), contact channels (names only), review flags, version, publication, freshness, repost count, expiry |
+| `WantedCriteria` (value object) | stations and lines, maximum distance, `Budget` (max, currency, basis), max deposit, room types, arrangements, property types, cooking, group size (≥ 2 for a group), max sharing, move-in date with flexible days, lease months. Unknown stays null. Areas and amenities are not in requests yet (K-114) |
+| `Lifestyle` (value object) | keys from `reference.lifestyle_option`: everyday habits only, never protected attributes (C-12) |
+
+**Lifecycle:** `PendingReview → Active ⇄ Paused → Found | Expired → Archived`, plus Rejected.
+- Posting goes to Active, or to PendingReview when the text is flagged (`Wanted:ReviewMode`).
+- A flagged edit of an Active ad goes to PendingReview. On a hidden ad the flags are kept for the next resume or repost.
+- An ad waiting for review cannot be edited.
+- A repost confirms the move-in date and starts a new validity; the cooldown runs from the last publication or repost.
+- Delete is soft and is refused while Active. Account deletion archives every ad (`Withdraw`).
+- `AllowedCommands` lists what each state permits; the API and the app show only those.
+
+**Matching** (`WantedMatcher`) uses the search filter definition (`SEARCH_FILTER_SPECIFICATION.md`) in reverse: a request's criteria are applied to a listing's facts. Unknown never matches a set filter, except that an unknown lease is no constraint (Q-1). The price must have the same basis and currency.
 
 ## 6. Saved Search & Alerts context
 

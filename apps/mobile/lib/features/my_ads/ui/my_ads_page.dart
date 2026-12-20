@@ -469,6 +469,12 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
           icon: const Icon(Icons.open_in_new),
           label: Text(l10n.adActionView),
         ),
+      if (ad.live)
+        OutlinedButton.icon(
+          onPressed: () => context.push(AppRoutes.matchingRequests(ad.id)),
+          icon: const Icon(Icons.person_search_outlined),
+          label: Text(l10n.wantedMatchingButton),
+        ),
       if (ad.can('pause'))
         OutlinedButton.icon(
           onPressed: enabled ? () => _command(MyAdCommand.pause) : null,

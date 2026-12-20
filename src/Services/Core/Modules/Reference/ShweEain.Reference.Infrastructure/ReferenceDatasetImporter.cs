@@ -40,7 +40,7 @@ internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceC
             {
                 return same.Checksum == checksum
                     ? new ReferenceImportResult(ReferenceImportStatus.AlreadyApplied, dataset.Dataset, dataset.Version, checksum,
-                        ReferenceImportCounts.None, ReferenceImportCounts.None, ReferenceImportCounts.None)
+                        ReferenceImportCounts.None, ReferenceImportCounts.None, ReferenceImportCounts.None, ReferenceImportCounts.None)
                     : throw new ReferenceDatasetValidationException([$"Version {dataset.Version} of '{dataset.Dataset}' was already applied with different content. Increase the version."]);
             }
 
@@ -60,7 +60,7 @@ internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceC
                 Checksum = checksum,
                 Synthetic = dataset.Synthetic,
                 Source = dataset.Source,
-                Summary = JsonSerializer.Serialize(new { applied.AmenityCategories, applied.Amenities, applied.RegulatoryRules }),
+                Summary = JsonSerializer.Serialize(new { applied.AmenityCategories, applied.Amenities, applied.RegulatoryRules, applied.LifestyleOptions }),
                 AppliedAt = clock.GetUtcNow(),
             });
 
@@ -108,12 +108,14 @@ internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceC
         private Dictionary<string, AmenityCategory> _categories = [];
         private Dictionary<string, Amenity> _amenities = [];
         private Dictionary<string, RegulatoryRule> _rules = [];
+        private Dictionary<string, LifestyleOption> _lifestyle = [];
 
         public async Task LoadAsync(CancellationToken ct)
         {
             _categories = await db.AmenityCategories.ToDictionaryAsync(c => c.Key, ct).ConfigureAwait(false);
             _amenities = await db.Amenities.ToDictionaryAsync(a => a.Key, ct).ConfigureAwait(false);
             _rules = await db.RegulatoryRules.ToDictionaryAsync(r => r.Key, ct).ConfigureAwait(false);
+            _lifestyle = await db.LifestyleOptions.ToDictionaryAsync(o => o.Key, ct).ConfigureAwait(false);
         }
 
         public ReferenceImportResult Apply(ReferenceDataset dataset, string checksum)
@@ -121,10 +123,12 @@ internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceC
             var categories = ApplyAll(dataset.AmenityCategories, "amenityCategories", ApplyCategory);
             var amenities = ApplyAll(dataset.Amenities, "amenities", ApplyAmenity);
             var rules = ApplyAll(dataset.RegulatoryRules, "regulatoryRules", ApplyRule);
+            var lifestyle = ApplyAll(dataset.LifestyleOptions, "lifestyleOptions", ApplyLifestyle);
 
             Duplicates("amenityCategories", dataset.AmenityCategories.Select(c => c.Key?.Trim()));
             Duplicates("amenities", dataset.Amenities.Select(a => a.Key?.Trim()));
             Duplicates("regulatoryRules", dataset.RegulatoryRules.Select(r => r.Key?.Trim().ToUpperInvariant()));
+            Duplicates("lifestyleOptions", dataset.LifestyleOptions.Select(o => o.Key?.Trim()));
             CheckApprovedRulesDoNotOverlap();
 
             if (_errors.Count > 0)
@@ -132,7 +136,7 @@ internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceC
                 throw new ReferenceDatasetValidationException(_errors);
             }
 
-            return new ReferenceImportResult(ReferenceImportStatus.Applied, dataset.Dataset, dataset.Version, checksum, categories, amenities, rules);
+            return new ReferenceImportResult(ReferenceImportStatus.Applied, dataset.Dataset, dataset.Version, checksum, categories, amenities, rules, lifestyle);
         }
 
         private ReferenceImportCounts ApplyAll<T>(IReadOnlyList<T> records, string path, Func<T, Change> apply)
@@ -195,6 +199,21 @@ internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceC
             var amenity = Amenity.Create(key, category, name, r.IconKey, r.IsActive, r.SortOrder);
             _amenities[key] = amenity;
             db.Amenities.Add(amenity);
+            return Change.Added;
+        }
+
+        private Change ApplyLifestyle(LifestyleOptionRecord r)
+        {
+            var key = ReferenceCodes.Key(r.Key);
+            var name = ReferenceName.Create(r.Name?.En, r.Name?.My);
+            if (_lifestyle.TryGetValue(key, out var existing))
+            {
+                return existing.Update(name, r.IsActive, r.SortOrder) ? Change.Updated : Change.Unchanged;
+            }
+
+            var option = LifestyleOption.Create(key, name, r.IsActive, r.SortOrder);
+            _lifestyle[key] = option;
+            db.LifestyleOptions.Add(option);
             return Change.Added;
         }
 

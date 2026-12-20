@@ -26,6 +26,15 @@ abstract final class AppRoutes {
   static String myAd(String id) => '$myAds/$id';
   static String editAd(String id) => '$myAds/$id/edit';
 
+  /// Room Wanted and roommate ads (Phase 15): browsing inside the Search tab, one's own inside the Post tab.
+  static const wanted = '$search/requests';
+  static String wantedAd(String id) => '$wanted/$id';
+  static const myWanted = '$post/requests';
+  static const newWanted = '$myWanted/new';
+  static String myWantedAd(String id) => '$myWanted/$id';
+  static String editWanted(String id) => '$myWanted/$id/edit';
+  static String matchingRequests(String listingId) => '$myAds/$listingId/requests';
+
   /// Full-screen pickers above the tabs.
   static const stationPicker = '/stations';
   static const searchFilters = '/filters';

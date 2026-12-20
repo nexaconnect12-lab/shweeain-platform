@@ -24,6 +24,8 @@ public sealed record ReferenceNameDto(string En, string? My)
 
 public sealed record AmenityDto(int Id, string Key, string CategoryKey, ReferenceNameDto Name, string IconKey, bool IsActive, int SortOrder);
 
+public sealed record LifestyleOptionDto(string Key, ReferenceNameDto Name, bool IsActive, int SortOrder);
+
 public sealed record AmenityCategoryDto(string Key, ReferenceNameDto Name, int SortOrder, IReadOnlyList<AmenityDto> Amenities);
 
 /// <summary>Rule kinds in the module API (the domain's <see cref="RuleKind"/>, so callers need no domain reference).</summary>
@@ -53,6 +55,9 @@ public interface IReferenceData
     Task<IReadOnlyList<AmenityCategoryDto>> GetAmenityCatalogAsync(CancellationToken cancellationToken);
 
     Task<RegulatoryRuleDto?> FindRuleAsync(RuleQuery query, CancellationToken cancellationToken);
+
+    /// <summary>Every lifestyle item, active or not, in display order (existing ads may keep retired ones).</summary>
+    Task<IReadOnlyList<LifestyleOptionDto>> GetLifestyleOptionsAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Reads everything the module API serves. Implemented by the infrastructure.</summary>
@@ -62,7 +67,7 @@ public interface IReferenceStore
 }
 
 /// <summary>All reference data at one moment (small: tens of amenities and rules).</summary>
-public sealed record ReferenceSnapshot(IReadOnlyList<AmenityCategory> Categories, IReadOnlyList<Amenity> Amenities, IReadOnlyList<RegulatoryRule> Rules);
+public sealed record ReferenceSnapshot(IReadOnlyList<AmenityCategory> Categories, IReadOnlyList<Amenity> Amenities, IReadOnlyList<RegulatoryRule> Rules, IReadOnlyList<LifestyleOption>? LifestyleOptions = null);
 
 /// <summary>Holds the last snapshot for the process. Registered as a singleton.</summary>
 public sealed class ReferenceCache : IDisposable
@@ -137,6 +142,14 @@ public sealed class ReferenceDataService(IReferenceStore store, ReferenceCache c
         var snapshot = await SnapshotAsync(cancellationToken).ConfigureAwait(false);
         var rule = RuleMatcher.FindApplicable(snapshot.Rules, query.CountryCode, ToDomain(query.Kind), query.PropertyType, query.FlatType, query.FloorAreaSqm, query.OnDate);
         return rule is null ? null : new RegulatoryRuleDto(rule.Key, FromDomain(rule.Kind), rule.Value, rule.SourceUrl, rule.EffectiveFrom, rule.EffectiveTo);
+    }
+
+    public async Task<IReadOnlyList<LifestyleOptionDto>> GetLifestyleOptionsAsync(CancellationToken cancellationToken)
+    {
+        var snapshot = await SnapshotAsync(cancellationToken).ConfigureAwait(false);
+        return [.. (snapshot.LifestyleOptions ?? [])
+            .OrderBy(o => o.SortOrder).ThenBy(o => o.Key, StringComparer.Ordinal)
+            .Select(o => new LifestyleOptionDto(o.Key, ReferenceNameDto.From(o.Name), o.IsActive, o.SortOrder))];
     }
 
     private Task<ReferenceSnapshot> SnapshotAsync(CancellationToken cancellationToken) =>

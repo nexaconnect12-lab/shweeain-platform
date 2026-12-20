@@ -258,6 +258,9 @@ public sealed class ListingTests(DatabaseFixture db)
     [InlineData("TRUNCATE listing.listing_daily_stat")]
     [InlineData("TRUNCATE listing.outbox")]
     [InlineData("UPDATE reference.amenity SET is_active = false")]
+    [InlineData("UPDATE reference.lifestyle_option SET is_active = false")]
+    [InlineData("UPDATE wanted.__ef_migrations_history SET \"ProductVersion\" = 'x'")]
+    [InlineData("TRUNCATE wanted.wanted_ad")]
     [InlineData("INSERT INTO reference.regulatory_rule (key, country_code, kind, property_type, value, effective_from, source_url, review_status) VALUES ('X-Y', 'SG', 'max_occupancy', 'hdb', 1, '2026-01-01', 'https://example.invalid', 'pending')")]
     public async Task Core_role_cannot_change_history_migrations_or_reference_data(string sql)
     {
@@ -269,6 +272,7 @@ public sealed class ListingTests(DatabaseFixture db)
     public async Task Reference_seed_is_imported_and_reimport_changes_nothing()
     {
         Assert.Equal(15L, await db.ScalarAsync<long>("shweeain_core", "SELECT count(*) FROM reference.amenity"));
+        Assert.Equal(10L, await db.ScalarAsync<long>("shweeain_core", "SELECT count(*) FROM reference.lifestyle_option WHERE is_active"));
         Assert.Equal(0L, await db.ScalarAsync<long>("shweeain_core", "SELECT count(*) FROM reference.regulatory_rule WHERE key LIKE 'SG-%' AND review_status <> 'pending'"));
 
         using var owner = db.CreateModuleHost("shweeain_migrator", "shweeain_owner");
@@ -277,6 +281,7 @@ public sealed class ListingTests(DatabaseFixture db)
         var again = await scope.ServiceProvider.GetRequiredService<ShweEain.Reference.Application.IReferenceDatasetImporter>().ImportAsync(dataset, checksum, CancellationToken.None);
         Assert.NotEqual(db.InitialReferenceImport.Status, again.Status);
         Assert.Equal(0, again.Amenities.Added + again.Amenities.Updated);
+        Assert.Equal(0, again.LifestyleOptions?.Added + again.LifestyleOptions?.Updated);
     }
 
     internal static PropertyDetails Details(PropertyType type, FlatType? flat = null, YesNoUnknown ownerStaying = YesNoUnknown.No, int? otherOccupants = 0) =>

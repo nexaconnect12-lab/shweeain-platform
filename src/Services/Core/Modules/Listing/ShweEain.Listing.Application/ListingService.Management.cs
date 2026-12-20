@@ -235,6 +235,41 @@ public sealed partial class ListingService
             return Summary(listing, clock.GetUtcNow(), views.GetValueOrDefault(listing.Id));
         }, cancellationToken);
 
+    /// <summary>
+    /// Phase 15 (matching Room Wanted requests): the state of one of the advertiser's own listings while it is live, as
+    /// the search indexer sees it; null when it is not theirs or not live.
+    /// </summary>
+    public Task<ListingSnapshot?> GetOwnLiveSnapshotAsync(Guid advertiserId, Guid listingId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<ListingSnapshot?>(async ct =>
+        {
+            if (await FindMineAsync(advertiserId, listingId, ct).ConfigureAwait(false) is not { } listing
+                || !await repository.IsActiveAsync(listingId, clock.GetUtcNow(), ct).ConfigureAwait(false))
+            {
+                return null;
+            }
+
+            var property = await repository.FindPropertyAsync(listing.PropertyId, false, ct).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("A listing's property is missing.");
+            return ListingSnapshot.From(listing, property);
+        }, cancellationToken);
+
+    /// <summary>Phase 15: whether a listing is the advertiser's own and live now (a roommate ad of an existing tenant links one).</summary>
+    public Task<bool> IsOwnLiveListingAsync(Guid advertiserId, Guid listingId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+            await FindMineAsync(advertiserId, listingId, ct).ConfigureAwait(false) is not null
+            && await repository.IsActiveAsync(listingId, clock.GetUtcNow(), ct).ConfigureAwait(false), cancellationToken);
+
+    /// <summary>Phase 15: which of <paramref name="listingIds"/> are live now (at most a page of IDs).</summary>
+    public Task<IReadOnlySet<Guid>> LiveListingIdsAsync(IReadOnlyCollection<Guid> listingIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(listingIds);
+        return unitOfWork.ExecuteAsync<IReadOnlySet<Guid>>(async ct =>
+        {
+            var ids = listingIds.Distinct().ToList();
+            return ids.Count == 0 ? new HashSet<Guid>() : (await repository.ActiveIdsAsync(ids, clock.GetUtcNow(), ct).ConfigureAwait(false)).ToHashSet();
+        }, cancellationToken);
+    }
+
     /// <summary>The listing's history, newest first (FR-LST-10); null when not the advertiser's listing.</summary>
     public Task<IReadOnlyList<MyListingHistoryItem>?> GetMyHistoryAsync(Guid advertiserId, Guid listingId, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync<IReadOnlyList<MyListingHistoryItem>?>(async ct =>

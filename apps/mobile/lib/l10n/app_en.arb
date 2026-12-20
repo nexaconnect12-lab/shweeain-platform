@@ -998,5 +998,165 @@
   "adTitleRequired": "Add a title in Myanmar or English.",
   "adContactRequired": "Choose at least one way for tenants to contact you.",
   "publishMaybeDone": "We could not confirm the publish. Check My ads: the ad may already be there.",
-  "dialogOk": "OK"
+  "dialogOk": "OK",
+  "wantedBrowseTitle": "Room requests",
+  "wantedSignInMessage": "Sign in to see and post room requests. Requests are shown only to signed-in members.",
+  "wantedBrowseEmptyTitle": "No requests yet",
+  "wantedBrowseEmptyMessage": "When people post what they are looking for, their requests appear here.",
+  "wantedLoadMore": "Show more requests",
+  "wantedDetailTitle": "Room request",
+  "wantedFindRooms": "Find rooms like this",
+  "wantedSeeRoom": "See the room",
+  "wantedManage": "Manage my request",
+  "wantedMatchingButton": "Requests that fit",
+  "wantedMatchingTitle": "Requests that fit your room",
+  "wantedMatchingIntro": "{count, plural, =1{1 person is looking for a room like yours.} other{{count} people are looking for a room like yours.}}",
+  "@wantedMatchingIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wantedMatchingEmptyTitle": "No matching requests",
+  "wantedMatchingEmptyMessage": "Nobody has asked for a room like this yet. Check again later.",
+  "myWantedTitle": "My room requests",
+  "myWantedEmptyTitle": "Tell people what you need",
+  "myWantedEmptyMessage": "Post a room request or look for a roommate. Advertisers with a matching room can find you.",
+  "wantedNew": "New request",
+  "wantedNewTitle": "Post a request",
+  "wantedEditTitle": "Change request",
+  "wantedPostInstead": "Looking for a room? Post a request",
+  "wantedKindLabel": "What are you looking for?",
+  "wantedKindRoomWanted": "A room for me",
+  "wantedKindRoomWantedHint": "You need a room or bed space.",
+  "wantedKindRoommateWanted": "A roommate to rent with",
+  "wantedKindRoommateWantedHint": "You want to find someone to rent a place together.",
+  "wantedKindExistingTenant": "A flatmate for my place",
+  "wantedKindExistingTenantHint": "You already rent and have a room or bed listed. People can open your listing, which shows you as its advertiser.",
+  "wantedKindGroup": "A place for our group",
+  "wantedKindGroupHint": "Two or more people looking to move in together.",
+  "wantedListingLabel": "Your listing",
+  "wantedNoLiveListing": "You have no live listing. Publish your room first, then post this request.",
+  "wantedStationsLabel": "MRT stations",
+  "wantedStationsHint": "Optional. Leave empty for anywhere.",
+  "wantedChooseStations": "Choose stations or lines",
+  "wantedDistanceLabel": "Distance to the station",
+  "wantedDistanceDefault": "Usual distance (1 km)",
+  "wantedBudgetLabel": "Budget",
+  "wantedBudgetMax": "Most you can pay a month",
+  "wantedBudgetUpTo": "Up to {amount} {basis}",
+  "@wantedBudgetUpTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "basis": {
+        "type": "String"
+      }
+    }
+  },
+  "wantedBudgetInvalid": "Enter the most you can pay, for example 900.",
+  "wantedDepositInvalid": "Enter the deposit as a number, or leave it empty.",
+  "wantedMoveInLabel": "Move-in date",
+  "wantedMoveInFrom": "Move in from {date}",
+  "@wantedMoveInFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "wantedMoveInFlexible": "{date}, give or take {days} days",
+  "@wantedMoveInFlexible": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "wantedExactDate": "Exact date",
+  "wantedFlexibleDays": "{days, plural, other{Flexible by {days} days}}",
+  "@wantedFlexibleDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "wantedMoveInInvalid": "Choose a move-in date from today up to a year ahead.",
+  "wantedRepostMoveIn": "Confirm your move-in date",
+  "wantedPeopleLabel": "People moving in",
+  "wantedPeople": "{count, plural, =1{1 person} other{{count} people}}",
+  "@wantedPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wantedFewer": "Fewer people",
+  "wantedMore": "More people",
+  "wantedMaxSharingLabel": "Most people sharing the room",
+  "wantedLeaseLabel": "Lease length",
+  "wantedLeaseMonths": "{months, plural, =1{1 month} other{{months} months}}",
+  "@wantedLeaseMonths": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "wantedAny": "Any",
+  "wantedAboutMeLabel": "About me",
+  "wantedLookingForLabel": "I prefer",
+  "wantedLifestyleHint": "Only everyday habits. Do not ask for or describe race, religion, nationality, gender or age.",
+  "wantedDescriptionLabel": "A few words",
+  "wantedDescriptionHint": "Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.",
+  "wantedDescriptionMy": "In Myanmar",
+  "wantedDescriptionEn": "In English",
+  "wantedDescriptionRequired": "Write a few words about yourself in Myanmar or English.",
+  "wantedContactLabel": "How people may contact you",
+  "wantedContactLater": "Your name and contact details are never shown on a request. Messaging comes in a later update.",
+  "wantedPost": "Post request",
+  "wantedSave": "Save changes",
+  "wantedSaved": "Your request is live.",
+  "wantedHeldForReview": "Saved. A moderator checks your request before it is shown.",
+  "wantedStateFound": "Found",
+  "wantedEdit": "Edit",
+  "wantedPause": "Pause",
+  "wantedResume": "Show again",
+  "wantedMarkFound": "I found a place",
+  "wantedArchive": "Close",
+  "wantedResubmit": "Send for review again",
+  "wantedRepost": "Repost",
+  "wantedReposted": "Your request is shown again for another period.",
+  "wantedDelete": "Delete",
+  "wantedDeleteTitle": "Delete this request?",
+  "wantedDeleteMessage": "It is removed from your list and cannot be shown again.",
+  "wantedExpiresOn": "Shown until {date}",
+  "@wantedExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "wantedPausedMessage": "Paused: nobody sees this request until you show it again.",
+  "wantedExistingTenantLine": "Looking for a flatmate for a listed room",
+  "wantedOpenAdsLimit": "You have the most open requests allowed. Close one first.",
+  "wantedEmailUnverified": "Verify your email address before posting a request.",
+  "wantedAccountClosing": "Your account is being deleted. Cancel the deletion to post or show requests.",
+  "wantedListingInvalid": "Choose one of your own live listings.",
+  "wantedReviewProtectedAttribute": "The text mentions race, religion, nationality, sex or age. A moderator checks that it describes you and does not exclude people.",
+  "wantedDescriptionMyInvalid": "The Myanmar description has no Myanmar text. Write it in Myanmar, or use the English field.",
+  "wantedDescriptionTooLong": "The description is too long. Shorten it a little.",
+  "wantedDescriptionInvalid": "The description contains hidden characters. Retype it without copying from elsewhere.",
+  "wantedStationsInvalid": "Check the stations, lines and distance you chose.",
+  "wantedLifestyleInvalid": "One of the lifestyle choices is no longer offered. Choose again.",
+  "wantedGroupSizeInvalid": "A group is 2 to 8 people.",
+  "wantedCheckFields": "Some details could not be saved. Check the form and try again."
 }

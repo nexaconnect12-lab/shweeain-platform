@@ -204,6 +204,13 @@ internal sealed class ListingRepository(ListingDbContext db) : IListingRepositor
     public Task<bool> IsActiveAsync(Guid listingId, DateTimeOffset now, CancellationToken cancellationToken) =>
         db.Listings.AnyAsync(l => l.Id == listingId && l.State == ListingState.Active && l.ExpiresAt > now, cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> ActiveIdsAsync(IReadOnlyCollection<Guid> listingIds, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var ids = listingIds.ToArray();
+        return await db.Listings.Where(l => ids.Contains(l.Id) && l.State == ListingState.Active && l.ExpiresAt > now)
+            .Select(l => l.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task AddDailyStatsAsync(IReadOnlyCollection<DailyStatDelta> deltas, CancellationToken cancellationToken)
     {
         foreach (var chunk in deltas.Chunk(1000))

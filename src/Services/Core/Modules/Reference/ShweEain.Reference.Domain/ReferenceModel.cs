@@ -172,3 +172,50 @@ public sealed class Amenity
         return changed;
     }
 }
+
+/// <summary>
+/// A lifestyle item roommates and room seekers may describe themselves with or look for (Phase 15, FR-RMT-01): for
+/// example <c>non_smoking</c> or <c>works_night_shifts</c>. Only lawful, non-protected lifestyle items belong here
+/// (C-12, T-15): never sex, race, religion, nationality, age or other protected or proxy attributes. Kept as reference
+/// data so the list can change after legal review; retired items stay valid on existing ads with <c>isActive</c> false.
+/// </summary>
+public sealed class LifestyleOption
+{
+    private LifestyleOption()
+    {
+        Key = string.Empty;
+        Name = null!;
+    }
+
+    public int Id { get; private set; }
+
+    public string Key { get; private set; }
+
+    public ReferenceName Name { get; private set; }
+
+    public bool IsActive { get; private set; }
+
+    public int SortOrder { get; private set; }
+
+    public static LifestyleOption Create(string key, ReferenceName name, bool isActive, int sortOrder)
+    {
+        var option = new LifestyleOption { Key = ReferenceCodes.Key(key) };
+        option.Update(name, isActive, sortOrder);
+        return option;
+    }
+
+    public bool Update(ReferenceName name, bool isActive, int sortOrder)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (sortOrder < 0)
+        {
+            throw new ReferenceDomainException("reference.sort_order_invalid", "The sort order cannot be negative.");
+        }
+
+        var changed = !Equals(Name, name) || IsActive != isActive || SortOrder != sortOrder;
+        Name = name;
+        IsActive = isActive;
+        SortOrder = sortOrder;
+        return changed;
+    }
+}

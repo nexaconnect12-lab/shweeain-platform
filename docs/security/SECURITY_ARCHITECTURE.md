@@ -117,6 +117,15 @@ Secure token storage; no secrets in the app bundle; certificate validation (no p
 - `/moderation/v1/listings` needs `listing.moderate` (the `moderator` realm role, never a default role). Moderators cannot decide on their own listings, and each decision is logged with the moderator ID.
 - MFA, the admin client and the audit log come with Phase 20 (K-102, T-61).
 
+**Room Wanted and roommate ads (Phase 15, ADR-0015).**
+- Permissions: `wanted.use` (realm role `user`) for every request endpoint; `wanted.moderate` (role `moderator`) for `/moderation/v1/wanted`. Only `GET /wanted/v1/lifestyle-options` is anonymous (reference data).
+- Answers never carry the poster's ID, name or a contact value, only the accepted channel names and a `mine` flag; responses are `no-store`; the website neither shows nor indexes requests.
+- Owner commands find the ad by ID and owner together (404 otherwise). Matching is allowed only for the caller's own live listing, and an existing tenant's ad may link only the poster's own live listing.
+- Bodies are read strictly (at most 32 KB; unknown fields and wrong types answer 400). Posting, editing, resuming, resubmitting and reposting need a verified email address and are refused while account deletion is pending.
+- Text: screened like listing text (contact details, links, unit numbers) plus `Wanted:ReviewTerms` (protected attributes, T-15); invisible and control characters are refused (T-66). A moderator cannot decide their own ad; decisions are logged (event 1501), not yet audited (K-102).
+- Limits: reads per user per minute (`WantedRateLimits:ReadsPerMinute`, also per IP for the anonymous list), the listing write and publish limits for changes, `Wanted:MaxOpenAds` under a per-owner advisory lock.
+- The runtime role cannot TRUNCATE `wanted.wanted_ad` or write the migrations history (tested).
+
 **Mobile.**
 - Signed-in requests never follow redirects.
 - The bearer token goes only to the configured API origin and path.

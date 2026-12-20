@@ -47,6 +47,36 @@ internal sealed class LocationQueries(LocationDbContext db) : ILocationQueries
         return [.. nearest.Select(n => new NearbyStationDto(n.StationId, new NameDto(n.NameEn, n.NameMy), [.. byStation[n.StationId]], n.DistanceM))];
     }
 
+    public async Task<IReadOnlyList<StationDto>> FindOpenStationsAsync(string countryCode, IReadOnlyCollection<int> stationIds, DateOnly onDate, CancellationToken cancellationToken)
+    {
+        var ids = stationIds.Distinct().ToArray();
+        var stations = await db.Set<TransitStation>().AsNoTracking()
+            .Where(s => ids.Contains(s.Id) && s.CountryCode == countryCode && s.OpenedOn <= onDate && (s.ClosedOn == null || s.ClosedOn > onDate))
+            .OrderBy(s => s.Id)
+            .Select(s => new { s.Id, s.Name })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (stations.Count == 0)
+        {
+            return [];
+        }
+
+        var found = stations.Select(s => s.Id).ToArray();
+        var lines = await db.Set<StationLine>().AsNoTracking()
+            .Where(l => found.Contains(l.StationId))
+            .OrderBy(l => l.Line.SortOrder)
+            .Select(l => new { l.StationId, l.Line.Code, l.StationCode, l.Line.Colour })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var byStation = lines.ToLookup(l => l.StationId, l => new StationLineDto(l.Code, l.StationCode, l.Colour));
+        return [.. stations.Select(s => new StationDto(s.Id, NameDto.From(s.Name), [.. byStation[s.Id]]))];
+    }
+
+    public async Task<IReadOnlyList<string>> FindLineCodesAsync(string countryCode, CancellationToken cancellationToken) =>
+        await db.Set<TransitLine>().AsNoTracking()
+            .Where(l => l.CountryCode == countryCode)
+            .OrderBy(l => l.SortOrder)
+            .Select(l => l.Code)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     private sealed record NearbyRow
     {
         [System.ComponentModel.DataAnnotations.Schema.Column("station_id")]

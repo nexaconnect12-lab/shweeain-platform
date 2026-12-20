@@ -68,7 +68,8 @@ internal sealed class ReferenceStore(ReferenceDbContext db) : IReferenceStore
         var categories = await db.AmenityCategories.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
         var amenities = await db.Amenities.AsNoTracking().Include(a => a.Category).ToListAsync(cancellationToken).ConfigureAwait(false);
         var rules = await db.RegulatoryRules.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
-        return new ReferenceSnapshot(categories, amenities, rules);
+        var lifestyle = await db.LifestyleOptions.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return new ReferenceSnapshot(categories, amenities, rules, lifestyle);
     }
 }
 

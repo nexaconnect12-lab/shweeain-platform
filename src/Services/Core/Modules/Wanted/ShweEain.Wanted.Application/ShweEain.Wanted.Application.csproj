@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Wanted use cases (post, edit, lifecycle, browse, match, moderate) and their ports: persistence, the content
+       screen, listings, stations and lifestyle options owned by other contexts. Depends on the domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Wanted.Domain\ShweEain.Wanted.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Wanted.Tests" />
+  </ItemGroup>
+</Project>

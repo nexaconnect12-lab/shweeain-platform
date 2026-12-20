@@ -14,6 +14,7 @@ using ShweEain.Location.Application;
 using ShweEain.Location.Infrastructure;
 using ShweEain.Location.Infrastructure.Persistence;
 using ShweEain.Media.Infrastructure;
+using ShweEain.Wanted.Infrastructure;
 using ShweEain.Profile.Application;
 using ShweEain.Profile.Infrastructure;
 using ShweEain.Profile.Infrastructure.Persistence;
@@ -26,7 +27,7 @@ using ShweEain.Search.Infrastructure;
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v1.json
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-location   (writes all location records to the outbox once, for search)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-profile-blocks   (writes every user's block list to the outbox once, for a new or restored search database)
-//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v1.json
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v2.json
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- seed-listings   (synthetic, local development only)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- reconcile-search [--fix]   (compare listings with the search index; --fix repairs through events)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- rebuild-search-index --confirm <database>@<host>   (rewrites the whole read model in place through events)
@@ -48,6 +49,7 @@ builder.AddLocationModule();
 builder.AddReferenceModule();
 builder.AddListingModule();
 builder.AddMediaModule();
+builder.AddWantedModule();
 builder.AddProfileDatabase();
 builder.AddProfileMaintenance();
 // Ops tool: it also migrates the Search service's schema (one migrator role for all schemas, DATABASE_DESIGN.md §1).
@@ -76,8 +78,9 @@ try
             await host.Services.MigrateListingDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateProfileDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateMediaDatabaseAsync(cancellation.Token).ConfigureAwait(false);
+            await host.Services.MigrateWantedDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateSearchDatabaseAsync(cancellation.Token).ConfigureAwait(false);
-            Console.WriteLine("Location, reference, listing, profile, media and search schemas are up to date.");
+            Console.WriteLine("Location, reference, listing, profile, media, wanted and search schemas are up to date.");
             return 0;
 
         case "import-location" when args.Length == 2:
@@ -125,6 +128,8 @@ try
                 Console.WriteLine($"  amenity categories {Counts(result.AmenityCategories.Added, result.AmenityCategories.Updated, result.AmenityCategories.Unchanged)}");
                 Console.WriteLine($"  amenities          {Counts(result.Amenities.Added, result.Amenities.Updated, result.Amenities.Unchanged)}");
                 Console.WriteLine($"  regulatory rules   {Counts(result.RegulatoryRules.Added, result.RegulatoryRules.Updated, result.RegulatoryRules.Unchanged)}");
+                var lifestyle = result.LifestyleOptions ?? ReferenceImportCounts.None;
+                Console.WriteLine($"  lifestyle options  {Counts(lifestyle.Added, lifestyle.Updated, lifestyle.Unchanged)}");
             }
 
             return 0;

@@ -78,7 +78,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Media | `POST /media/v1/photos` (image body through the API, ADR-0013; replaces the planned pre-signed uploads), `GET …/photos/{id}/{variant}`, `DELETE …/photos/{id}` (built, §10) | 13 |
 | Profile | `GET/PATCH /profile/v1/me`, `…/me/blocks`, `…/me/deletion`, `…/me/sessions/revoke` (built, Phase 11, §9); `POST …/me/advertiser`, `POST …/me/contact-channels/{id}/verify` | 11–12 |
 | Alerts | `GET/POST/DELETE /alerts/v1/saved-searches` | 16 |
-| Wanted | `/wanted/v1/requests`, `/wanted/v1/roommates` | 15 |
+| Wanted | `GET /wanted/v1/lifestyle-options`, `GET /wanted/v1/requests[/{id}]`, `GET …/requests/matching?listingId=`, `GET/POST/PUT/DELETE …/my-requests[/{id}]`, `POST …/my-requests/{id}/{pause|resume|mark-found|archive|resubmit|repost}`; moderation under `/moderation/v1/wanted` (built, §12; roommate ads are kinds of request, so there is no separate `/roommates`) | 15 (built) |
 | Messaging | `/messaging/v1/conversations`, SignalR hub `/messaging/hub` | 17 |
 | Moderation | `GET /moderation/v1/listings`, `POST …/listings/{id}/approve\|reject` (minimal, built, Phase 13, §10); `POST /moderation/v1/reports`; admin endpoints under `/admin/v1/...` (admin client only) | 20 |
 
@@ -270,3 +270,46 @@ Group `/listings/v1/my-listings` (ADR-0014):
 **Workers:** the listing maintenance worker also:
 - raises `listing.expiry_reminder_due` once per validity (delivered as a push notification in Phase 16);
 - deletes statistics rows past retention.
+
+## 12. Room Wanted and roommate ads as built (Phase 15)
+
+ADR-0015. Requests are visible to signed-in users only. The website neither shows nor indexes them, and answers never carry the poster's ID, name or a contact value.
+
+`GET /wanted/v1/lifestyle-options` (anonymous, `Cache-Control: public, max-age=3600`): 200 `{ items: [{ key, name: { en, my }, active }] }`: the lifestyle items from reference data (everyday habits only; no protected attribute). Retired items (`active: false`) are listed so ads that carry them still show a name; clients offer only active ones. Rate-limited per IP address.
+
+`WantedAd` = `{ id, kind, criteria | null, linkedListingId | null, lifestyle: { aboutMe, lookingFor }, description: { my, en }, contactChannels, postedAt, mine }`
+- `kind` is one of: `room_wanted`, `roommate_wanted`, `existing_tenant_seeking`, `group_seeking`.
+- `criteria` = `{ stations: [{ id, name: { en, my }, lines }], lineCodes, maxDistanceM, budget: { max, currency, basis }, maxDeposit, roomTypes, arrangements, propertyTypes, cooking, groupSize, maxSharing, moveIn, flexibleDays, leaseMonths }`. It is null for `existing_tenant_seeking`, which links the poster's live listing instead.
+- `contactChannels` names only the channels (`in_app_chat`, `phone`, `whatsapp`, `telegram`, `viber`). Contact itself comes with messaging (Phase 17).
+- `mine` is true for the caller's own ad.
+
+**Group `/wanted/v1/requests`:** `wanted.use`, rate-limited per user (`WantedRateLimits:ReadsPerMinute`, 30), `no-store`.
+
+| Route | Result | Errors |
+|---|---|---|
+| `GET /?kind=&station=&basis=&price=&cursor=&limit=` | 200 `{ items: [WantedAd], nextCursor }`, freshest first (keyset on publication or repost time). `kind` and `station` take comma-separated values (OR). `basis` with `price` keeps requests with the same basis whose budget reaches the price. An existing tenant's ad is hidden while its listing is not live. `limit` is at most `Wanted:BrowsePageSize` (20) | 400 `wanted.validation_failed` |
+| `GET /matching?listingId=` | 200 `{ items: [WantedAd] }`: the active requests the caller's own live listing satisfies (FR-WNT-02), with the search filter semantics applied in reverse (ADR-0015). It scans the newest `Wanted:MatchScanLimit` (500) requests and returns at most `MatchResultLimit` (50) | 400; 404 `wanted.listing_not_found` (not the caller's live listing) |
+| `GET /{id}` | 200 `WantedAd` for an active ad, or for the caller's own ad in any state except deleted | 404 `wanted.not_found` |
+
+**Group `/wanted/v1/my-requests`:** `wanted.use`, `no-store`. Reads share the read limit. Bodies are read strictly: at most 32 KB, and unknown fields, values of the wrong type or invalid JSON answer 400 `wanted.validation_failed` with the field. Every write except pause, mark-found, archive and delete needs a verified email address (403 `wanted.email_unverified`).
+
+`MyWantedAd` = `{ ad: WantedAd, state, version, reviewReasons, commands, createdAt, updatedAt, publishedAt, expiresAt, repostAvailableAt, repostCount }`
+- `state` is one of: `pending_review`, `active`, `paused`, `found`, `expired`, `archived`, `rejected`.
+- `commands` lists what is allowed now: `edit`, `pause`, `resume`, `mark_found`, `archive`, `repost`, `resubmit`, `delete`.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /` | 200 `{ items: [MyWantedAd] }` | |
+| `GET /{id}` | 200 `MyWantedAd` | 404 |
+| `POST /` | `{ kind, criteria, linkedListingId, lifestyle: { aboutMe, lookingFor }, description: { my, en }, contactChannels }`, at most 32 KB. Returns 201 `MyWantedAd`: `active`, or `pending_review` when the text has contact details, links or unit numbers, or names a protected attribute from `Wanted:ReviewTerms` (`reviewReasons`: `contact_details_in_text`, `link_in_text`, `unit_number_in_text`, `protected_attribute_in_text`, `review_all`). Rate limit: `PublishesPerHour` | 403 `wanted.email_unverified`, `wanted.account_closing`; 409 `wanted.open_ads_limit` (`Wanted:MaxOpenAds`, 3); 400 `wanted.validation_failed` (body shape); 422 with the rule's code, for example `wanted.station_invalid`, `wanted.line_invalid`, `wanted.lifestyle_invalid`, `wanted.distance_invalid`, `wanted.move_in_out_of_range`, `wanted.group_size_invalid`, `wanted.contact_required`, `wanted.description_too_long`, `wanted.description_my_invalid`, `wanted.description_invalid` (control or invisible characters), `wanted.listing_invalid` |
+| `PUT /{id}` | The same body with `version`. Returns 200 `{ ad: MyWantedAd, heldForReview }`. The kind cannot change. A flagged change to an Active ad moves it to `pending_review`; on a hidden ad the reasons are kept for the next resume or repost | 409 `wanted.concurrent_change`, `wanted.kind_locked`, `wanted.invalid_state` (also while it waits for review); 400 |
+| `POST /{id}/pause`, `/resume`, `/mark-found`, `/archive` | 200 `MyWantedAd` | 409 `wanted.invalid_state`; 403 `wanted.account_closing` (resume) |
+| `POST /{id}/resubmit` | 200 `MyWantedAd`: back to review. The ad becomes open again, so the open-ads limit applies | 409 `wanted.invalid_state`, `wanted.open_ads_limit` |
+| `POST /{id}/repost` | `{ moveIn }`: the confirmed move-in date. 200 `MyWantedAd`, Active with a new validity (`Wanted:ValidityDays`, 30). The cooldown (`RepostCooldownHours`, 24) runs from the last publication or repost | 409 `wanted.repost_cooldown`, `wanted.invalid_state`, `wanted.open_ads_limit`; 400 |
+| `DELETE /{id}` | 204. Soft delete; refused while Active | 409 `wanted.invalid_state` |
+
+Edits and lifecycle commands use `DraftWritesPerMinute`; post, resubmit and repost use `PublishesPerHour`.
+
+**Group `/moderation/v1/wanted`:** `wanted.moderate` (role `moderator`), under the read limit. `GET /` lists ads waiting for review, oldest first; `GET /{id}` returns one with its reasons; `POST /{id}/approve` and `POST /{id}/reject` decide. A moderator cannot decide their own ad (403 `wanted.own_ad`). Decisions are logged (event 1501) and are not audited yet (K-102).
+
+**Worker:** the Wanted maintenance worker expires ads past their validity in batches of `Wanted:ExpiryBatchSize` every `MaintenanceIntervalSeconds`.

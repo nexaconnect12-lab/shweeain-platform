@@ -137,6 +137,58 @@ namespace ShweEain.Reference.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Reference.Domain.LifestyleOption", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("key");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "ShweEain.Reference.Domain.LifestyleOption.Name#ReferenceName", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("En")
+                                .IsRequired()
+                                .HasMaxLength(120)
+                                .HasColumnType("character varying(120)")
+                                .HasColumnName("name_en");
+
+                            b1.Property<string>("My")
+                                .HasMaxLength(120)
+                                .HasColumnType("character varying(120)")
+                                .HasColumnName("name_my");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_lifestyle_option");
+
+                    b.HasIndex("Key")
+                        .IsUnique()
+                        .HasDatabaseName("ux_lifestyle_option_key");
+
+                    b.ToTable("lifestyle_option", "reference", t =>
+                        {
+                            t.HasCheckConstraint("ck_lifestyle_option_sort_order", "sort_order >= 0");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Reference.Domain.RegulatoryRule", b =>
                 {
                     b.Property<int>("Id")

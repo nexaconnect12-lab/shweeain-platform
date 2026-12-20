@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\Modules\Listing\ShweEain.Listing.Infrastructure\ShweEain.Listing.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Profile\ShweEain.Profile.Infrastructure\ShweEain.Profile.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Media\ShweEain.Media.Infrastructure\ShweEain.Media.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Wanted\ShweEain.Wanted.Infrastructure\ShweEain.Wanted.Infrastructure.csproj" />
     <!-- Aliased: Core.Api and Search.Api both have a public Program type. -->
     <ProjectReference Include="..\..\..\Search\ShweEain.Search.Api\ShweEain.Search.Api.csproj" Aliases="SearchApi" />
     <ProjectReference Include="..\..\..\Search\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />

@@ -15,6 +15,8 @@ public sealed class ReferenceDbContext(DbContextOptions<ReferenceDbContext> opti
 
     public DbSet<Amenity> Amenities => Set<Amenity>();
 
+    public DbSet<LifestyleOption> LifestyleOptions => Set<LifestyleOption>();
+
     public DbSet<RegulatoryRule> RegulatoryRules => Set<RegulatoryRule>();
 
     internal DbSet<ReferenceImportRun> ImportRuns => Set<ReferenceImportRun>();
@@ -26,6 +28,7 @@ public sealed class ReferenceDbContext(DbContextOptions<ReferenceDbContext> opti
         ConfigureCategory(modelBuilder.Entity<AmenityCategory>());
         ConfigureAmenity(modelBuilder.Entity<Amenity>());
         ConfigureRule(modelBuilder.Entity<RegulatoryRule>());
+        ConfigureLifestyle(modelBuilder.Entity<LifestyleOption>());
         ConfigureImportRun(modelBuilder.Entity<ReferenceImportRun>());
     }
 
@@ -54,6 +57,18 @@ public sealed class ReferenceDbContext(DbContextOptions<ReferenceDbContext> opti
         e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_amenity_category");
         e.HasIndex(x => x.Key).IsUnique().HasDatabaseName("ux_amenity_key");
         e.HasIndex(x => x.CategoryId).HasDatabaseName("ix_amenity_category_id");
+    }
+
+    private static void ConfigureLifestyle(EntityTypeBuilder<LifestyleOption> e)
+    {
+        e.ToTable("lifestyle_option", t => t.HasCheckConstraint("ck_lifestyle_option_sort_order", "sort_order >= 0"));
+        e.HasKey(x => x.Id).HasName("pk_lifestyle_option");
+        e.Property(x => x.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+        e.Property(x => x.Key).HasColumnName("key").HasMaxLength(40);
+        e.ComplexProperty(x => x.Name, Name);
+        e.Property(x => x.IsActive).HasColumnName("is_active");
+        e.Property(x => x.SortOrder).HasColumnName("sort_order");
+        e.HasIndex(x => x.Key).IsUnique().HasDatabaseName("ux_lifestyle_option_key");
     }
 
     private static void ConfigureRule(EntityTypeBuilder<RegulatoryRule> e)

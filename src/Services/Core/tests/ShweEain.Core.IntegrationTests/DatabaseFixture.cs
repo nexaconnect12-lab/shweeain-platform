@@ -9,6 +9,7 @@ using Npgsql;
 using ShweEain.BuildingBlocks.Infrastructure;
 using ShweEain.Listing.Infrastructure;
 using ShweEain.Media.Infrastructure;
+using ShweEain.Wanted.Infrastructure;
 using ShweEain.Reference.Application;
 using ShweEain.Reference.Infrastructure;
 using ShweEain.Location.Application;
@@ -54,7 +55,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public ReferenceImportResult InitialReferenceImport { get; private set; } = null!;
 
-    public static string ReferenceDatasetPath => Path.Combine(RepositoryRoot, "data", "seed", "reference", "reference-v1.json");
+    public static string ReferenceDatasetPath => Path.Combine(RepositoryRoot, "data", "seed", "reference", "reference-v2.json");
 
     public static string RepositoryRoot { get; } = FindRepositoryRoot();
 
@@ -123,6 +124,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
             ["Listing:ValidityDays"] = "30",
             ["Listing:RepostCooldownHours"] = "24",
             ["Listing:ExpiryBatchSize"] = "100",
+            ["Wanted:MaintenanceEnabled"] = "false",
         });
         builder.AddPostgres();
         builder.Services.Replace(ServiceDescriptor.Singleton(clock ?? new FixedClock(Now)));
@@ -130,6 +132,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         builder.AddReferenceModule();
         builder.AddListingModule();
         builder.AddMediaModule();
+        builder.AddWantedModule();
         builder.AddProfileDatabase();
         builder.AddSearchDatabase();
         configure?.Invoke(builder);
@@ -228,6 +231,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await owner.Services.MigrateListingDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateProfileDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateMediaDatabaseAsync(CancellationToken.None);
+        await owner.Services.MigrateWantedDatabaseAsync(CancellationToken.None);
         await owner.Services.MigrateSearchDatabaseAsync(CancellationToken.None);
         var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(ReferenceDatasetPath, CancellationToken.None);
         await using var scope = owner.Services.CreateAsyncScope();

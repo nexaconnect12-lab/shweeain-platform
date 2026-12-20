@@ -1786,4 +1786,331 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get dialogOk => 'အိုကေ';
+
+  @override
+  String get wantedBrowseTitle => 'အခန်းရှာနေသူများ';
+
+  @override
+  String get wantedSignInMessage =>
+      'အခန်းရှာနေသူများကို ကြည့်ရန်နှင့် တင်ရန် အကောင့်ဝင်ပါ။ အကောင့်ဝင်ထားသူများသာ မြင်ရပါသည်။';
+
+  @override
+  String get wantedBrowseEmptyTitle => 'ရှာဖွေမှု မရှိသေးပါ';
+
+  @override
+  String get wantedBrowseEmptyMessage => 'လူများ ရှာနေသည့်အရာကို တင်သောအခါ ဤနေရာတွင် ပေါ်လာပါမည်။';
+
+  @override
+  String get wantedLoadMore => 'နောက်ထပ် ကြည့်ရန်';
+
+  @override
+  String get wantedDetailTitle => 'အခန်းရှာဖွေမှု';
+
+  @override
+  String get wantedFindRooms => 'ဤကဲ့သို့ အခန်းများ ရှာရန်';
+
+  @override
+  String get wantedSeeRoom => 'အခန်းကို ကြည့်ရန်';
+
+  @override
+  String get wantedManage => 'ကျွန်ုပ်၏ ရှာဖွေမှုကို စီမံရန်';
+
+  @override
+  String get wantedMatchingButton => 'ကိုက်ညီသော ရှာဖွေမှုများ';
+
+  @override
+  String get wantedMatchingTitle => 'သင့်အခန်းနှင့် ကိုက်ညီသော ရှာဖွေမှုများ';
+
+  @override
+  String wantedMatchingIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'လူ $count ဦးက သင့်အခန်းကဲ့သို့ အခန်း ရှာနေပါသည်။',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wantedMatchingEmptyTitle => 'ကိုက်ညီသော ရှာဖွေမှု မရှိပါ';
+
+  @override
+  String get wantedMatchingEmptyMessage => 'ဤကဲ့သို့ အခန်းကို မည်သူမျှ မရှာသေးပါ။ နောက်မှ ပြန်ကြည့်ပါ။';
+
+  @override
+  String get myWantedTitle => 'ကျွန်ုပ်၏ အခန်းရှာဖွေမှုများ';
+
+  @override
+  String get myWantedEmptyTitle => 'သင်လိုအပ်သည်ကို ပြောပြပါ';
+
+  @override
+  String get myWantedEmptyMessage =>
+      'အခန်းရှာဖွေမှု သို့မဟုတ် အခန်းဖော် ရှာဖွေမှု တင်ပါ။ ကိုက်ညီသော အခန်းရှိသူများက သင့်ကို တွေ့နိုင်ပါသည်။';
+
+  @override
+  String get wantedNew => 'ရှာဖွေမှုအသစ်';
+
+  @override
+  String get wantedNewTitle => 'ရှာဖွေမှု တင်ရန်';
+
+  @override
+  String get wantedEditTitle => 'ရှာဖွေမှု ပြင်ရန်';
+
+  @override
+  String get wantedPostInstead => 'အခန်းရှာနေပါသလား။ ရှာဖွေမှု တင်ပါ';
+
+  @override
+  String get wantedKindLabel => 'ဘာကို ရှာနေပါသလဲ။';
+
+  @override
+  String get wantedKindRoomWanted => 'ကျွန်ုပ်အတွက် အခန်း';
+
+  @override
+  String get wantedKindRoomWantedHint => 'အခန်း သို့မဟုတ် အိပ်ရာနေရာ လိုအပ်ပါသည်။';
+
+  @override
+  String get wantedKindRoommateWanted => 'အတူငှားမည့် အခန်းဖော်';
+
+  @override
+  String get wantedKindRoommateWantedHint => 'အတူ ငှားရမ်းမည့်သူကို ရှာလိုပါသည်။';
+
+  @override
+  String get wantedKindExistingTenant => 'ကျွန်ုပ်နေရာအတွက် အိမ်ဖော်';
+
+  @override
+  String get wantedKindExistingTenantHint =>
+      'သင် ငှားနေပြီး အခန်း သို့မဟုတ် အိပ်ရာကို ကြော်ငြာတင်ထားပါသည်။ လူများက သင့်ကြော်ငြာကို ဖွင့်ကြည့်နိုင်ပြီး ကြော်ငြာသူအဖြစ် သင့်ကို တွေ့ရပါမည်။';
+
+  @override
+  String get wantedKindGroup => 'ကျွန်ုပ်တို့အဖွဲ့အတွက် နေရာ';
+
+  @override
+  String get wantedKindGroupHint => 'အတူ ပြောင်းရွှေ့မည့် လူ 2 ဦး နှင့်အထက်။';
+
+  @override
+  String get wantedListingLabel => 'သင့်ကြော်ငြာ';
+
+  @override
+  String get wantedNoLiveListing => 'ပြသနေသော ကြော်ငြာ မရှိပါ။ အခန်းကို အရင် တင်ပြီးမှ ဤရှာဖွေမှုကို တင်ပါ။';
+
+  @override
+  String get wantedStationsLabel => 'MRT ဘူတာများ';
+
+  @override
+  String get wantedStationsHint => 'မဖြစ်မနေ မဟုတ်ပါ။ နေရာမရွေးလျှင် ဗလာထားပါ။';
+
+  @override
+  String get wantedChooseStations => 'ဘူတာ သို့မဟုတ် လိုင်း ရွေးရန်';
+
+  @override
+  String get wantedDistanceLabel => 'ဘူတာနှင့် အကွာအဝေး';
+
+  @override
+  String get wantedDistanceDefault => 'ပုံမှန် အကွာအဝေး (1 km)';
+
+  @override
+  String get wantedBudgetLabel => 'ဘတ်ဂျက်';
+
+  @override
+  String get wantedBudgetMax => 'တစ်လ အများဆုံး ပေးနိုင်သည့် ငွေ';
+
+  @override
+  String wantedBudgetUpTo(String amount, String basis) {
+    return '$basis $amount အထိ';
+  }
+
+  @override
+  String get wantedBudgetInvalid => 'အများဆုံး ပေးနိုင်သည့် ငွေကို ထည့်ပါ။ ဥပမာ 900။';
+
+  @override
+  String get wantedDepositInvalid => 'စရံငွေကို နံပါတ်ဖြင့် ထည့်ပါ သို့မဟုတ် ဗလာထားပါ။';
+
+  @override
+  String get wantedMoveInLabel => 'ပြောင်းရွှေ့မည့်ရက်';
+
+  @override
+  String wantedMoveInFrom(String date) {
+    return '$date မှစ၍ ပြောင်းမည်';
+  }
+
+  @override
+  String wantedMoveInFlexible(String date, int days) {
+    return '$date (ရက် $days ရက် လွဲနိုင်)';
+  }
+
+  @override
+  String get wantedExactDate => 'ရက်အတိအကျ';
+
+  @override
+  String wantedFlexibleDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: 'ရက် $days ရက် လွဲနိုင်');
+    return '$_temp0';
+  }
+
+  @override
+  String get wantedMoveInInvalid => 'ယနေ့မှ တစ်နှစ်အတွင်း ပြောင်းရွှေ့မည့်ရက် ရွေးပါ။';
+
+  @override
+  String get wantedRepostMoveIn => 'ပြောင်းရွှေ့မည့်ရက်ကို အတည်ပြုပါ';
+
+  @override
+  String get wantedPeopleLabel => 'ပြောင်းလာမည့်သူ';
+
+  @override
+  String wantedPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count ဦး');
+    return '$_temp0';
+  }
+
+  @override
+  String get wantedFewer => 'လူ လျှော့ရန်';
+
+  @override
+  String get wantedMore => 'လူ တိုးရန်';
+
+  @override
+  String get wantedMaxSharingLabel => 'အခန်းတွင် အများဆုံး နေမည့်သူ';
+
+  @override
+  String get wantedLeaseLabel => 'ငှားရမ်းမည့် ကာလ';
+
+  @override
+  String wantedLeaseMonths(int months) {
+    String _temp0 = intl.Intl.pluralLogic(months, locale: localeName, other: '$months လ');
+    return '$_temp0';
+  }
+
+  @override
+  String get wantedAny => 'မည်သည့်ဟာမဆို';
+
+  @override
+  String get wantedAboutMeLabel => 'ကျွန်ုပ်အကြောင်း';
+
+  @override
+  String get wantedLookingForLabel => 'ကျွန်ုပ် နှစ်သက်သည်';
+
+  @override
+  String get wantedLifestyleHint =>
+      'နေ့စဉ် အလေ့အထများသာ။ လူမျိုး၊ ဘာသာ၊ နိုင်ငံသား၊ ကျား/မ သို့မဟုတ် အသက်ကို မမေးပါနှင့်၊ မဖော်ပြပါနှင့်။';
+
+  @override
+  String get wantedDescriptionLabel => 'အနည်းငယ် ရေးပါ';
+
+  @override
+  String get wantedDescriptionHint =>
+      'မြန်မာ၊ အင်္ဂလိပ် သို့မဟုတ် နှစ်မျိုးလုံးဖြင့် ရေးပါ။ ဖုန်းနံပါတ် သို့မဟုတ် လင့်ခ် မထည့်ပါနှင့်။ ဆက်သွယ်ရန် အချက်ပါလျှင် စစ်ဆေးရန် စောင့်ရပါမည်။';
+
+  @override
+  String get wantedDescriptionMy => 'မြန်မာလို';
+
+  @override
+  String get wantedDescriptionEn => 'အင်္ဂလိပ်လို';
+
+  @override
+  String get wantedDescriptionRequired => 'သင့်အကြောင်း မြန်မာ သို့မဟုတ် အင်္ဂလိပ်ဖြင့် အနည်းငယ် ရေးပါ။';
+
+  @override
+  String get wantedContactLabel => 'ဆက်သွယ်နိုင်သည့် နည်းလမ်း';
+
+  @override
+  String get wantedContactLater =>
+      'သင့်အမည်နှင့် ဆက်သွယ်ရန် အချက်အလက်ကို ရှာဖွေမှုတွင် မပြပါ။ စာပို့ခြင်းကို နောက်ထပ် အပ်ဒိတ်တွင် ထည့်ပါမည်။';
+
+  @override
+  String get wantedPost => 'ရှာဖွေမှု တင်ရန်';
+
+  @override
+  String get wantedSave => 'ပြင်ဆင်မှု သိမ်းရန်';
+
+  @override
+  String get wantedSaved => 'သင့်ရှာဖွေမှု ပြသနေပါပြီ။';
+
+  @override
+  String get wantedHeldForReview => 'သိမ်းပြီးပါပြီ။ မပြသမီ စစ်ဆေးသူက စစ်ဆေးပါမည်။';
+
+  @override
+  String get wantedStateFound => 'တွေ့ပြီ';
+
+  @override
+  String get wantedEdit => 'ပြင်ရန်';
+
+  @override
+  String get wantedPause => 'ခေတ္တရပ်ရန်';
+
+  @override
+  String get wantedResume => 'ပြန်ပြရန်';
+
+  @override
+  String get wantedMarkFound => 'နေရာ တွေ့ပြီ';
+
+  @override
+  String get wantedArchive => 'ပိတ်ရန်';
+
+  @override
+  String get wantedResubmit => 'ပြန်လည် စစ်ဆေးရန် ပို့ရန်';
+
+  @override
+  String get wantedRepost => 'ပြန်တင်ရန်';
+
+  @override
+  String get wantedReposted => 'သင့်ရှာဖွေမှုကို နောက်ထပ်ကာလအတွက် ပြန်ပြပါပြီ။';
+
+  @override
+  String get wantedDelete => 'ဖျက်ရန်';
+
+  @override
+  String get wantedDeleteTitle => 'ဤရှာဖွေမှုကို ဖျက်မလား။';
+
+  @override
+  String get wantedDeleteMessage => 'သင့်စာရင်းမှ ဖယ်ရှားပြီး ပြန်ပြ၍ မရတော့ပါ။';
+
+  @override
+  String wantedExpiresOn(String date) {
+    return '$date အထိ ပြပါမည်';
+  }
+
+  @override
+  String get wantedPausedMessage => 'ခေတ္တရပ်ထားသည်။ ပြန်မပြမချင်း မည်သူမျှ မမြင်ရပါ။';
+
+  @override
+  String get wantedExistingTenantLine => 'ကြော်ငြာထားသော အခန်းအတွက် အိမ်ဖော် ရှာနေသည်';
+
+  @override
+  String get wantedOpenAdsLimit => 'ဖွင့်ထားနိုင်သည့် ရှာဖွေမှု အရေအတွက် ပြည့်နေပါပြီ။ တစ်ခုကို အရင် ပိတ်ပါ။';
+
+  @override
+  String get wantedEmailUnverified => 'ရှာဖွေမှု မတင်မီ အီးမေးလ်လိပ်စာကို အတည်ပြုပါ။';
+
+  @override
+  String get wantedAccountClosing => 'သင့်အကောင့်ကို ဖျက်နေပါသည်။ ရှာဖွေမှု တင်ရန် ဖျက်ခြင်းကို ပယ်ဖျက်ပါ။';
+
+  @override
+  String get wantedListingInvalid => 'သင်ကိုယ်တိုင် ပြသနေသော ကြော်ငြာတစ်ခုကို ရွေးပါ။';
+
+  @override
+  String get wantedReviewProtectedAttribute =>
+      'စာသားတွင် လူမျိုး၊ ဘာသာ၊ နိုင်ငံသား၊ ကျား/မ သို့မဟုတ် အသက် ပါနေပါသည်။ သင့်အကြောင်း ဖော်ပြခြင်းဖြစ်ပြီး လူများကို ချန်လှပ်ခြင်း မဟုတ်ကြောင်း စစ်ဆေးသူက စစ်ဆေးပါမည်။';
+
+  @override
+  String get wantedDescriptionMyInvalid =>
+      'မြန်မာလို ဖော်ပြချက်တွင် မြန်မာစာ မပါပါ။ မြန်မာလို ရေးပါ သို့မဟုတ် အင်္ဂလိပ် အကွက်ကို သုံးပါ။';
+
+  @override
+  String get wantedDescriptionTooLong => 'ဖော်ပြချက် ရှည်လွန်းပါသည်။ နည်းနည်း တိုပါ။';
+
+  @override
+  String get wantedDescriptionInvalid =>
+      'ဖော်ပြချက်တွင် မမြင်ရသော စာလုံးများ ပါနေပါသည်။ အခြားနေရာမှ မကူးဘဲ ပြန်ရိုက်ပါ။';
+
+  @override
+  String get wantedStationsInvalid => 'ရွေးထားသော ဘူတာ၊ လိုင်းနှင့် အကွာအဝေးကို စစ်ပါ။';
+
+  @override
+  String get wantedLifestyleInvalid => 'နေထိုင်ပုံ ရွေးချယ်မှုတစ်ခု မရှိတော့ပါ။ ပြန်ရွေးပါ။';
+
+  @override
+  String get wantedGroupSizeInvalid => 'အဖွဲ့တစ်ဖွဲ့သည် လူ 2 ဦးမှ 8 ဦးအထိ ဖြစ်ပါသည်။';
+
+  @override
+  String get wantedCheckFields => 'အချက်အချို့ကို သိမ်း၍ မရပါ။ ဖောင်ကို စစ်ပြီး ထပ်ကြိုးစားပါ။';
 }
