@@ -2,7 +2,7 @@
 
 ## Session 2026-12-20 (20) — Phase 15 delivered locally (Claude Code, Windows)
 
-**Awaiting owner approval.** ADR-0015 is Proposed until then.
+**Approved by the owner 2026-12-20** (commit `ae93a77`); ADR-0015 accepted. Next phase by owner choice (roadmap: 16 Saved Search and Alerts, which moves matching to Search, or 20 Administration and Moderation).
 
 **Done:** Phase 15 (Room Wanted and Roommate), with the owner's scope:
 - **Scope:** full (API, app, matching).
@@ -26,7 +26,7 @@ Code and security reviews were run: no critical or high findings. All mediums ar
 
 **Not done:** applying `InitialWanted` and `LifestyleOptions` to the local database (`dotnet run --project src/Services/Core/ShweEain.Core.Tools`) and a signed-in run on the local stack or a device (K-100).
 
-**Next:** owner approval of Phase 15. After that, by owner choice: 16 Saved Search and Alerts (moves matching to Search) or 20 Administration and Moderation.
+**Next:** by owner choice: 16 Saved Search and Alerts (moves matching to Search) or 20 Administration and Moderation.
 
 **Open for the owner:** legal review of the roommate terms and lifestyle list (C-12, K-116); Myanmar names for lifestyle items (D-20).
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-20 · Phase 15 Room Wanted and Roommate (awaiting owner approval)
+## [Unreleased] — 2026-12-20 · Phase 15 Room Wanted and Roommate (approved by owner 2026-12-20)
 ### Added
 - Wanted module (`ShweEain.Wanted.*`, schema `wanted`, migration `InitialWanted`, ADR-0015): one `WantedAd` aggregate for room wanted, roommate wanted, existing tenant and group requests; structured criteria (stations, lines, distance, budget with basis, deposit, room facts, group size, sharing, move-in with flexible days, lease); lifecycle with review, repost cooldown, soft delete and an expiry worker (FR-WNT-01, FR-RMT-01).
 - Wanted API (API_DESIGN §12): browse with keyset paging, detail, matching for one's own live listing (FR-WNT-02), own requests with commands, moderation queue. Signed-in only (`wanted.use`, `wanted.moderate`); answers carry no owner ID, name or contact value.

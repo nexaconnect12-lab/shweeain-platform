@@ -1,5 +1,5 @@
 # ADR-0015 Room Wanted and roommate ads: one Wanted module, signed-in only, lifestyle from reference data, matching with search semantics
-Status: Proposed · 2026-12-20 (Phase 15; accepted when the owner approves Phase 15)
+Status: Accepted · 2026-12-20 (Phase 15; accepted with the owner's Phase 15 approval)
 
 **Context:** Phase 15 adds structured Room Wanted requests (FR-WNT-01), discovery of matching requests by advertisers (FR-WNT-02) and roommate ads (FR-RMT-01): someone looking for a roommate to rent with, an existing tenant looking for a flatmate, and a group looking for a place together, all with privacy controls (BR-10). Roommate preferences must be lawful (C-12, legal review pending; threat T-15).
 
