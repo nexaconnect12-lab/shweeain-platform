@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-21 · Phase 17 Messaging and Social Sharing (awaiting owner approval)
+## [Unreleased] — 2026-12-21 · Phase 17 Messaging and Social Sharing (approved by owner 2026-12-21)
 ### Added
 - Messaging module in Core (`ShweEain.Messaging.*`, schema `messaging`, migration `MessagingConversations`; FR-MSG-01, ADR-0017 Proposed): conversations about a live listing or an active Room Wanted request, one per subject and starter, with history, unread counts, read positions and hiding. API `/messaging/v1` (API_DESIGN §15), permission `messaging.use`. Messaging is free (BR-04).
 - Safety and limits (FR-MSG-02): verified email and 20 new conversations a day to start; chat only where the advertiser or poster offers it; blocks both ways on start and send; block from a conversation; reports with copied evidence (one per message or conversation, 10 a day); per-user rate limits; message text screened for hidden characters in every Unicode plane.

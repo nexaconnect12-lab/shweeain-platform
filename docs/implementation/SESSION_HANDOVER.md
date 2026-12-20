@@ -2,7 +2,7 @@
 
 ## Session 2026-12-21 (22) — Phase 17 delivered locally (Claude Code, Windows)
 
-**Awaiting owner approval.** ADR-0017 is Proposed until then.
+**Approved by the owner 2026-12-21** (commit `12c9d6d`); ADR-0017 accepted. Next phase by owner choice.
 
 **Done:** Phase 17 (Messaging and Social Sharing) with the owner's scope: a Core module with a SignalR hub, conversations about listings and room requests, contact reveal on tap, website links and QR with app links off.
 
@@ -25,7 +25,7 @@ Code and security reviews were run; all major and medium findings are fixed (doc
 - Moderation of reports and retention of reports and messages (K-130, K-133; Phase 20, C-06).
 - App links (K-84, K-132): domain, signing details, platform files.
 
-**Next:** owner approval of Phase 17, then by owner choice (roadmap: 20 Administration and Moderation, which also picks up message reports).
+**Next:** by owner choice (roadmap: 18 AI Advertisement Assistant, or 20 Administration and Moderation, which also picks up message reports).
 
 ## Session 2026-12-20 (21) — Phase 16 delivered locally (Claude Code, Windows)
 
