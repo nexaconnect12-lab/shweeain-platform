@@ -304,6 +304,15 @@ public sealed class MessagingServiceTests
         Assert.Equal("Pay the deposit by transfer first", report.Evidence);
         Assert.Equal((Tenant, Advertiser, (Guid?)ListingId), Assert.Single(_ports.BlockCalls));
 
+        // The Admin module is told (IDs and reason only, never the evidence), and moderators can read it back.
+        var filed = Assert.Single(_store.Outbox, o => o.EventType == MessagingEvents.ReportFiledType);
+        Assert.Equal(report.Id, filed.AggregateId);
+        Assert.Contains("\"reason\":\"scam\"", filed.Payload, StringComparison.Ordinal);
+        Assert.DoesNotContain("deposit", filed.Payload, StringComparison.Ordinal);
+        var read = Assert.Single(await s.ReportsAsync([report.Id], CancellationToken.None));
+        Assert.Equal(("Pay the deposit by transfer first", (Guid?)ListingId), (read.Evidence, read.SubjectId));
+        Assert.Empty(await s.ReportsAsync([], CancellationToken.None));
+
         // Your own message, or a stranger's conversation, cannot be reported.
         var own = (await s.GetMessagesAsync(Tenant, id, null, CancellationToken.None))!.Items.Single(m => m.Mine);
         Assert.False(await s.ReportAsync(Tenant, id, own.Id, ReportReason.Spam, null, false, CancellationToken.None));
@@ -341,6 +350,7 @@ public sealed class MessagingServiceTests
         Assert.True(await s.ReportAsync(Tenant, id, null, ReportReason.Spam, null, false, CancellationToken.None));
         Assert.True(await s.ReportAsync(Tenant, id, null, ReportReason.Spam, null, false, CancellationToken.None));
         Assert.Single(_store.Reports);
+        Assert.Single(_store.Outbox, o => o.EventType == MessagingEvents.ReportFiledType);
         Assert.True(await s.ReportAsync(Tenant, id, m1.Id, ReportReason.Spam, null, false, CancellationToken.None));
         Assert.Equal(2, _store.Reports.Count);
         Assert.Equal("messaging.daily_limit", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.ReportAsync(Tenant, id, m2.Id, ReportReason.Spam, null, false, CancellationToken.None))).Code);
@@ -523,6 +533,13 @@ public sealed class MessagingServiceTests
 
         public Task<int> CountReportsSinceAsync(Guid reporterId, DateTimeOffset since, CancellationToken cancellationToken) =>
             Task.FromResult(Reports.Count(r => r.ReporterId == reporterId && r.CreatedAt > since));
+
+        public Task<IReadOnlyList<ReportRecord>> FindReportsAsync(IReadOnlyCollection<Guid> reportIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ReportRecord>>([.. Reports.Where(r => reportIds.Contains(r.Id)).Select(r =>
+            {
+                var c = Conversations.FirstOrDefault(x => x.Id == r.ConversationId);
+                return new ReportRecord(r.Id, r.ConversationId, r.ReporterId, r.ReportedUserId, r.MessageId, r.Reason, r.Details, r.Evidence, r.CreatedAt, c?.SubjectKind, c?.SubjectId, c?.TitleEn, c?.TitleMy);
+            })]);
 
         public Task LockUserAsync(Guid userId, CancellationToken cancellationToken) => Task.CompletedTask;
 

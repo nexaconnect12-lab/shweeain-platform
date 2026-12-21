@@ -13,7 +13,7 @@ internal sealed class NotificationMemberDirectory(IProfileRepository profiles) :
 {
     public async Task<bool> IsClosingAccountAsync(Guid userId, CancellationToken cancellationToken) =>
         await profiles.FindAsync(userId, lockForUpdate: false, cancellationToken).ConfigureAwait(false) is { } profile
-            ? profile.DeletionPending
+            ? profile.Restricted
             : await profiles.IsDeletedAsync(userId, cancellationToken).ConfigureAwait(false);
 }
 

@@ -1,3 +1,5 @@
+using ShweEain.Admin.Application;
+using ShweEain.Admin.Domain;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Threading.RateLimiting;
@@ -111,17 +113,32 @@ internal static class ProfileEndpoints
             ? TypedResults.NoContent()
             : Problem(StatusCodes.Status404NotFound, "profile.block_not_found", "Block not found."));
 
-    private static Task<IResult> RequestDeletionAsync(ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken) =>
-        HandleAsync(async () => TypedResults.Accepted("/profile/v1/me", ProfileResponse.From(await profiles.RequestDeletionAsync(UserId(user), cancellationToken).ConfigureAwait(false))));
+    private static Task<IResult> RequestDeletionAsync(ICurrentUser user, HttpContext http, ProfileService profiles, AdminService admin, CancellationToken cancellationToken) =>
+        HandleAsync(async () =>
+        {
+            var view = await profiles.RequestDeletionAsync(UserId(user), cancellationToken).ConfigureAwait(false);
+            await AuditOwnAsync(admin, user, http, AuditActions.DeletionRequested, cancellationToken).ConfigureAwait(false);
+            return TypedResults.Accepted("/profile/v1/me", ProfileResponse.From(view));
+        });
 
-    private static Task<IResult> CancelDeletionAsync(ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken) =>
-        HandleAsync(async () => TypedResults.Ok(ProfileResponse.From(await profiles.CancelDeletionAsync(UserId(user), cancellationToken).ConfigureAwait(false))));
+    private static Task<IResult> CancelDeletionAsync(ICurrentUser user, HttpContext http, ProfileService profiles, AdminService admin, CancellationToken cancellationToken) =>
+        HandleAsync(async () =>
+        {
+            var view = await profiles.CancelDeletionAsync(UserId(user), cancellationToken).ConfigureAwait(false);
+            await AuditOwnAsync(admin, user, http, AuditActions.DeletionCancelled, cancellationToken).ConfigureAwait(false);
+            return TypedResults.Ok(ProfileResponse.From(view));
+        });
 
-    private static async Task<IResult> RevokeSessionsAsync(ICurrentUser user, IIdentityProviderAdmin identity, CancellationToken cancellationToken)
+    /// <summary>Account-level actions a member takes on their own account go to the audit log too (K-55, SECURITY_ARCHITECTURE §6).</summary>
+    private static async Task AuditOwnAsync(AdminService admin, ICurrentUser user, HttpContext http, string action, CancellationToken cancellationToken) =>
+        await admin.AuditAsync(new AuditRecord(UserId(user), user.Roles, action, "account", UserId(user).ToString(), CorrelationId: CorrelationId.Get(http)), cancellationToken).ConfigureAwait(false);
+
+    private static async Task<IResult> RevokeSessionsAsync(ICurrentUser user, HttpContext http, IIdentityProviderAdmin identity, AdminService admin, CancellationToken cancellationToken)
     {
         try
         {
             await identity.SignOutEverywhereAsync(UserId(user), cancellationToken).ConfigureAwait(false);
+            await AuditOwnAsync(admin, user, http, AuditActions.SessionsRevoked, cancellationToken).ConfigureAwait(false);
             return TypedResults.NoContent();
         }
         catch (Exception ex) when (ex is IdentityProviderException or HttpRequestException

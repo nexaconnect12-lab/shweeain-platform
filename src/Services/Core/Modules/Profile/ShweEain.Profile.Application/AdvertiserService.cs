@@ -187,7 +187,7 @@ public sealed class AdvertiserService(
             advertiser.CeaNumber is not null,
             advertiser.HasAcceptedDeclarations(declarations.Current(clock.GetUtcNow()).Version),
             ContactVerified(advertiser, contacts),
-            profile.DeletionPending);
+            profile.Restricted);
     }
 
     /// <summary>For listing pages. Null when the user is not (or no longer) an advertiser.</summary>
@@ -279,7 +279,7 @@ public sealed class AdvertiserService(
                 a.EmailVerifiedAt is not null,
                 ContactVerified(a, Contacts),
                 [.. Contacts.OrderBy(c => c.CreatedAt).Select(c => ContactView.From(c, now))],
-                status.UpToDate && !Profile.DeletionPending);
+                status.UpToDate && !Profile.Restricted);
         }
     }
 }

@@ -41,6 +41,16 @@ public static class PushTemplates
                 return my
                     ? ("မက်ဆေ့ချ် အသစ်", "ဖတ်ရန် ShweEain ကို ဖွင့်ပါ။")
                     : ("New message", "Open ShweEain to read it.");
+            case NotificationKind.ModerationNotice:
+                // The reason is shown in the app, in the person's language; the push only says what happened.
+                var removed = Text(root, "decision") == "removed";
+                return (my, removed) switch
+                {
+                    (true, true) => ("သင့်ကြော်ငြာကို ဖယ်ရှားလိုက်ပါသည်", "အကြောင်းရင်းကို ShweEain တွင် ကြည့်ပါ။"),
+                    (true, false) => ("သင့်ကြော်ငြာကို အတည်မပြုပါ", "အကြောင်းရင်းနှင့် ပြင်ဆင်နည်းကို ShweEain တွင် ကြည့်ပါ။"),
+                    (false, true) => ("Your ad was removed", "Open ShweEain to see why."),
+                    _ => ("Your ad was not approved", "Open ShweEain to see why and how to fix it."),
+                };
             default:
                 throw new ArgumentOutOfRangeException(nameof(notification));
         }
@@ -91,6 +101,7 @@ public static class NotificationTexts
         NotificationKind.WantedMatch => "wanted_match",
         NotificationKind.ExpiryReminder => "expiry_reminder",
         NotificationKind.MessageReceived => "message_received",
+        NotificationKind.ModerationNotice => "moderation_notice",
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 }

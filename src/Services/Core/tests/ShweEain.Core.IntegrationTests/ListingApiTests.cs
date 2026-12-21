@@ -111,6 +111,8 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
 
                 ["Notifications:ConsumerEnabled"] = "false",
 
+                ["AdminEvents:ConsumerEnabled"] = "false",
+
                 ["Notifications:DispatcherEnabled"] = "false",
                 ["Profile:DeletionWorkerEnabled"] = "false",
                 ["KeycloakAdmin:Enabled"] = "false",

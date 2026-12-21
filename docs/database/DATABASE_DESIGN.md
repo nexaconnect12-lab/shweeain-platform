@@ -326,6 +326,18 @@ ADR-0017. Messaging migration `MessagingConversations`; `shweeain_core` gets DML
 - `outbox` (`messaging.message_received` v1), like the other outboxes.
 - Account deletion removes the person's conversations (with every message, for both sides), the reveals they made or that name them as advertiser, the reports they made and unpublished outbox rows. Reports about them stay (K-130).
 
+## 5b. Administration schema (built in Phase 20)
+
+ADR-0018. Admin migration `AdminInitial`; Profile `ProfileSuspension` adds `profile.user_profile.suspended_at`; Notification `NotificationModerationNotice` adds the `moderation_notice` kind.
+
+**Schema `admin`** (Core). `shweeain_core` gets USAGE, SELECT and INSERT on every table and UPDATE on `report_case`, `user_report` and `suspension` (granted in the migration); no DELETE or TRUNCATE anywhere, and no access to `__ef_migrations_history`.
+- `report_case (id PK, subject_kind, subject_id, reported_user_id, status, priority, opened_at, last_report_at, report_count, due_at, closed_at NULL, closed_by NULL, outcome NULL, note NULL)`: one open case per `(subject_kind, subject_id, reported_user_id)` (partial unique index); checks for the kinds, `priority IN (0, 1)` and that closed fields match the status. Index `(status, priority, opened_at, id)` for the queue keyset, and `(reported_user_id, opened_at)`.
+- `user_report (id PK, case_id, subject_kind, subject_id, reporter_id NULL, reported_user_id, reason, details NULL, source_report_id NULL, created_at)`: `source_report_id` (Messaging's report) is set exactly for conversation reports and unique; indexes for the reporter's daily count and per-subject duplicates. `reporter_id` is cleared when the reporter's account is deleted.
+- `suspension (id PK, user_id, reason, note NULL, suspended_by, suspended_at, lifted_by NULL, lifted_at NULL, lift_note NULL)`: one active (`lifted_at IS NULL`) per user.
+- `audit_log (sequence PK, occurred_at, actor_id, actor_roles, action, target_kind, target_id, reason NULL, details NULL, correlation_id NULL, previous_hash, hash UNIQUE)`: append-only. Row triggers refuse UPDATE and DELETE and a statement trigger refuses TRUNCATE (function `admin.audit_log_is_append_only()`), on top of the missing grants. Each `hash` is the SHA-256 of `previous_hash` and the entry's canonical JSON; the first entry follows 64 zeros. Indexes `(actor_id, sequence)` and `(target_id, sequence)`.
+- Advisory locks: class 1801 (per reporter or account, keyed by its ID) and 1802 (the single audit head).
+- The audit log and closed cases have no retention period yet (C-06).
+
 ## 6. Data retention (proposed, needs PDPA review C-06)
 
 | Data | Retention |

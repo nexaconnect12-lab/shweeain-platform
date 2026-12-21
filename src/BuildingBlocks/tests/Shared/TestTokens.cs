@@ -75,6 +75,13 @@ public static class TestTokens
         });
     }
 
+    /// <summary>
+    /// A token issued to the admin portal's client after multi-factor sign-in (Phase 20, ADR-0018): only such tokens carry
+    /// administrative roles. <paramref name="acr"/> other than "mfa" models a sign-in without the second factor.
+    /// </summary>
+    public static string Admin(Guid subject, IReadOnlyList<string>? roles = null, string acr = "mfa", string clientId = "shweeain-admin", bool emailVerified = true) =>
+        Create(subject, roles ?? ["moderator"], emailVerified: emailVerified, extraClaims: new Dictionary<string, object> { ["azp"] = clientId, ["acr"] = acr });
+
     /// <summary>A key the tests' JWT handler does not trust.</summary>
     public static SecurityKey ForeignKey() => new RsaSecurityKey(RSA.Create(2048)) { KeyId = "foreign" };
 }

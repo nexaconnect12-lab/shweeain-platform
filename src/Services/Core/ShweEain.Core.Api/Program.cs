@@ -22,6 +22,9 @@ using ShweEain.Notification.Infrastructure;
 using ShweEain.Core.Api.Messaging;
 using ShweEain.Messaging.Application;
 using ShweEain.Messaging.Infrastructure;
+using ShweEain.Admin.Application;
+using ShweEain.Admin.Infrastructure;
+using ShweEain.Core.Api.Admin;
 
 // Core.Api hosts the transactional bounded-context modules (BOUNDED_CONTEXTS.md §2).
 var builder = WebApplication.CreateBuilder(args);
@@ -39,11 +42,13 @@ builder.AddWantedModule();
 builder.AddNotificationModule();
 builder.AddMessagingModule();
 builder.AddMessagingHub();
+builder.AddAdminModule();
 builder.AddProfileRateLimits();
 builder.AddListingRateLimits();
 builder.AddWantedRateLimits();
 builder.AddNotificationRateLimits();
 builder.AddMessagingRateLimits();
+builder.AddAdminRateLimits();
 builder.AddListingOutboxRelay();
 builder.AddLocationOutboxRelay();
 builder.AddProfileOutboxRelay();
@@ -57,6 +62,7 @@ builder.Services.AddScoped<IAccountClosureParticipant, MediaAccountClosure>();
 builder.Services.AddScoped<IAccountClosureParticipant, WantedAccountClosure>();
 builder.Services.AddScoped<IAccountClosureParticipant, NotificationAccountClosure>();
 builder.Services.AddScoped<IAccountClosureParticipant, MessagingAccountClosure>();
+builder.Services.AddScoped<IAccountClosureParticipant, AdminAccountClosure>();
 
 // Listing reads advertiser standing and public advertiser details from Profile the same way (Phase 12).
 builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.IAdvertiserDirectory, ProfileAdvertiserDirectory>());
@@ -81,6 +87,12 @@ builder.Services.AddScoped<IMessagingBlocks, MessagingBlocks>();
 builder.Services.AddScoped<IMessagingMembers, MessagingMembers>();
 builder.Services.AddScoped<IMessagingContacts, MessagingContacts>();
 
+// Admin (Phase 20, ADR-0018) reaches Listing, Wanted, Profile and Keycloak only through its ports; notices go to Notification.
+builder.Services.AddScoped<IAdminSubjects, AdminSubjects>();
+builder.Services.AddScoped<IAdminMembers, AdminMembers>();
+builder.Services.AddScoped<IAdminAccountActions, AdminAccountActions>();
+builder.Services.AddScoped<ModerationNotices>();
+
 var app = builder.Build();
 
 app.UseServiceDefaults();
@@ -98,5 +110,6 @@ app.MapMessagingEndpoints();
 app.MapMessagingHub();
 app.MapProfileEndpoints();
 app.MapAdvertiserEndpoints();
+app.MapAdminEndpoints();
 
 await app.RunAsync().ConfigureAwait(false);

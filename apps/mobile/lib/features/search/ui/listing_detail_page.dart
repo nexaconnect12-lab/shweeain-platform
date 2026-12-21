@@ -20,6 +20,8 @@ import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../messages/ui/contact_sheet.dart';
 import '../../my_ads/data/my_ads_repository.dart';
+import '../../reports/data/report_repository.dart';
+import '../../reports/ui/report_sheet.dart';
 import '../data/search_models.dart';
 import '../../saved/ui/saved_page.dart';
 import '../state/search_state.dart';
@@ -93,15 +95,21 @@ class _Detail extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [SaveRoomButton(listingId: listing.id)],
+        actions: [
+          SaveRoomButton(listingId: listing.id),
+          // The detail does not say whose listing it is: anyone may open the sheet (signed out, it asks to sign in);
+          // the server refuses one's own listing (`report.own_content`).
+          IconButton(
+            tooltip: l10n.reportAction,
+            icon: const Icon(Icons.flag_outlined),
+            onPressed: () => showReportSheet(context, subject: ReportSubject.listing, subjectId: listing.id),
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl),
         children: [
-          if (listing.photoIds.isNotEmpty) ...[
-            _Photos(ids: listing.photoIds),
-            const SizedBox(height: Space.m),
-          ],
+          if (listing.photoIds.isNotEmpty) ...[_Photos(ids: listing.photoIds), const SizedBox(height: Space.m)],
           Semantics(header: true, child: Text(title, style: theme.textTheme.headlineSmall)),
           const SizedBox(height: Space.m),
           PriceLabel(amount: listing.price.amount, basis: listing.basis, currency: listing.price.currency),

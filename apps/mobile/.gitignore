@@ -49,3 +49,6 @@ app.*.map.json
 
 # Gradle heap dumps (android/gradle.properties) may contain build environment values
 *.hprof
+
+# Golden test failure output (diff images)
+test/golden/failures/

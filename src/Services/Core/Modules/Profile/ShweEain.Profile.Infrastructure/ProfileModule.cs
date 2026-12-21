@@ -41,6 +41,7 @@ public static class ProfileModule
         builder.Services.AddScoped<IProfileUnitOfWork, ProfileUnitOfWork>();
         builder.Services.AddScoped<ProfileService>();
         builder.Services.AddScoped<AccountDeletionService>();
+        builder.Services.AddScoped<AccountStandingService>();
 
         // Phase 12: advertiser onboarding. Codes are only logged in Development when asked for; elsewhere no code can be
         // sent until an SMS provider is chosen (D-09).
@@ -71,6 +72,9 @@ public static class ProfileModule
         builder.Services.AddHttpClient<KeycloakIdentityAdmin>((sp, http) =>
             http.Timeout = TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<KeycloakAdminOptions>>().Value.TimeoutSeconds));
         builder.Services.TryAddTransient<IIdentityProviderAdmin>(sp => sp.GetRequiredService<IOptions<KeycloakAdminOptions>>().Value.Enabled
+            ? sp.GetRequiredService<KeycloakIdentityAdmin>()
+            : new DisabledIdentityProviderAdmin());
+        builder.Services.TryAddTransient<IIdentityAccountSwitch>(sp => sp.GetRequiredService<IOptions<KeycloakAdminOptions>>().Value.Enabled
             ? sp.GetRequiredService<KeycloakIdentityAdmin>()
             : new DisabledIdentityProviderAdmin());
         builder.Services.AddHostedService<AccountDeletionWorker>();

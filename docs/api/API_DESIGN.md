@@ -81,7 +81,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Notifications | `GET /notifications/v1/inbox[/unread-count]`, `POST …/inbox/{id}/read`, `POST …/inbox/read-all`, `GET/PUT …/preferences`, `PUT …/devices`, `POST …/devices/unregister` (built, §14; in Core.Api until Messaging.Api exists) | 16 (built) |
 | Wanted | `GET /wanted/v1/lifestyle-options`, `GET /wanted/v1/requests[/{id}]`, `GET …/requests/batch?ids=` (Phase 16; replaces `…/requests/matching`), `GET/POST/PUT/DELETE …/my-requests[/{id}]`, `POST …/my-requests/{id}/{pause|resume|mark-found|archive|resubmit|repost}`; moderation under `/moderation/v1/wanted` (built, §12; roommate ads are kinds of request, so there is no separate `/roommates`) | 15 (built) |
 | Messaging | `GET/POST /messaging/v1/conversations`, `GET …/unread-count`, `GET/POST …/conversations/{id}/messages`, `POST …/conversations/{id}/{read|hide|block|report}`, `POST …/listings/{id}/contact`, SignalR hub `/messaging/v1/hub` (built, §15; in Core.Api, ADR-0017) | 17 (built) |
-| Moderation | `GET /moderation/v1/listings`, `POST …/listings/{id}/approve\|reject` (minimal, built, Phase 13, §10); `POST /moderation/v1/reports`; admin endpoints under `/admin/v1/...` (admin client only) | 20 |
+| Moderation and admin | `/admin/v1/...` on Core.Api, admin-portal tokens with MFA only, never through the gateway; member reports `POST /reports/v1/listings\|wanted/{id}` (built, Phase 20, §16) | 20 |
 
 ## 7. Public listing detail and privacy
 
@@ -213,7 +213,7 @@ Problem codes include:
 
 The public listing detail adds `photos: [{ id, urls { thumb, medium, large } }]` in display order; the first photo is the cover. Search results add `coverPhotoId`; `photoCount` now counts the listing's photos.
 
-**Moderation** (`/moderation/v1/listings`, minimal until Phase 20):
+**Moderation** (`/moderation/v1/listings` in Phase 13; moved to `/admin/v1/listings` with reasons, audit and notices in Phase 20, §16):
 - `GET /` → `{ items: [{ listingId, title, reviewReasons, submittedAt }] }`, oldest first, at most 100.
 - `GET /{id}` → `{ state, reviewReasons, listing }`.
 - `POST /{id}/approve` and `POST /{id}/reject` → 204.
@@ -311,7 +311,7 @@ ADR-0015. Requests are visible to signed-in users only. The website neither show
 
 Edits and lifecycle commands use `DraftWritesPerMinute`; post, resubmit and repost use `PublishesPerHour`.
 
-**Group `/moderation/v1/wanted`:** `wanted.moderate` (role `moderator`), under the read limit. `GET /` lists ads waiting for review, oldest first; `GET /{id}` returns one with its reasons; `POST /{id}/approve` and `POST /{id}/reject` decide. A moderator cannot decide their own ad (403 `wanted.own_ad`). Decisions are logged (event 1501) and are not audited yet (K-102).
+**Group `/moderation/v1/wanted`** (moved to `/admin/v1/wanted` in Phase 20, §16): `wanted.moderate` (role `moderator`), under the read limit. `GET /` lists ads waiting for review, oldest first; `GET /{id}` returns one with its reasons; `POST /{id}/approve` and `POST /{id}/reject` decide. A moderator cannot decide their own ad (403 `wanted.own_ad`). Decisions are logged (event 1501) and are not audited yet (K-102).
 
 **Worker:** the Wanted maintenance worker expires ads past their validity in batches of `Wanted:ExpiryBatchSize` every `MaintenanceIntervalSeconds`.
 
@@ -387,3 +387,35 @@ Error codes are prefixed `messaging.`.
 **Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst, becomes a `message_received` push ("New message"), governed by the `messages` preference, outside the daily cap and the inbox.
 
 **Sharing (app):** the website page `<SHWEEAIN_WEB_BASE_URL>/{my|en}/listings/{id}` with a QR code; text only when it is not configured. App links are off (K-84, K-132).
+
+## 16. Administration, moderation and reports as built (Phase 20)
+
+ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp` = `AdminAuth:ClientId`, `acr` = `AdminAuth:RequiredAcr`) carry administrative roles; the gateway does not route `/admin` or `/moderation`. Every response is `no-store`; limit `Admin:RequestsPerMinute` (120) per administrator; decision bodies at most 8 KiB. Notes are up to 1000 characters (trimmed, NFC; control and invisible characters refused: `admin.note_too_long`, `admin.note_invalid_characters`, 422). Each change is written to the audit log with the correlation ID. Request bodies refuse unknown fields (400). An administrator whose own account is suspended gets 403 `admin.actor_suspended` everywhere.
+
+| Route | Permission | Body / result | Errors |
+|---|---|---|---|
+| `GET /me` | `admin.access` | `{ userId, roles, permissions }` | |
+| `GET /dashboard` | `admin.access` | `{ pendingListings, pendingWanted, pendingLimit (200), openCases, urgentCases, overdueCases, activeSuspensions }` | |
+| `GET /listings/review` | `listing.moderate` | `{ items: [{ listingId, title, reviewReasons, submittedAt }] }`, oldest first, at most 100 | |
+| `GET /listings/{id}` | `reports.view` | `{ state, reviewReasons, advertiserId, listing }` (any state) | 404 `listing.not_found` |
+| `POST /listings/{id}/approve` | `listing.moderate` | 204 | 403 `listing.own_listing`; 409 `listing.invalid_state` |
+| `POST /listings/{id}/reject`, `/remove` | `listing.moderate` | `{ reason, note? }` → 204; reject: waiting for review; remove: live or paused. The advertiser gets a `moderation_notice` | 400 reason; 403; 404; 409 |
+| `GET /wanted/review`, `GET /wanted/{id}` | `wanted.moderate`, `reports.view` | the queue; one request `{ ownerId, request }` | 404 `wanted.not_found` |
+| `POST /wanted/{id}/approve`, `/reject`, `/remove` | `wanted.moderate` | as for listings; remove closes an open request | 403 `wanted.own_ad`; 409 `wanted.invalid_state` |
+| `GET /reports?status=open\|resolved\|dismissed&kind=listing\|wanted_request\|conversation&cursor=` | `reports.view` | `{ items: [Case], nextCursor }`, urgent first then oldest, `Admin:QueuePageSize` (50) | 400 |
+| `GET /reports/{id}` | `reports.view` | `{ case, reports: [{ id, reporterId?, reason, details, createdAt, evidence? }] }`; `evidence` (conversation reports) comes from Messaging: `{ conversationId, messageId, details, evidence, subjectKind, subjectId, titleEn, titleMy }`. Audited (`case.viewed`) | 404 `admin.case_not_found` |
+| `POST /reports/{id}/resolve` | `reports.handle` | `{ outcome: content_removed \| account_suspended \| advertiser_contacted \| other_action, note? }` → 200 Case | 403 `admin.own_case` (about or reported by the caller); 409 `admin.case_closed` |
+| `POST /reports/{id}/dismiss` | `reports.handle` | `{ note? }` → 200 Case | same |
+| `GET /users/{id}` | `users.view` | profile summary (display name, language, created, deletion date, suspended at, advertiser kind, has CEA number, block count), listing and request counts by state, suspensions, the latest 50 cases about the account. Audited (`account.viewed`) | 404 `admin.account_not_found` |
+| `POST /users/{id}/suspend` | `users.suspend` | `{ reason: scam \| spam \| harassment \| discrimination \| fake_listings \| other, note? }` → 201 Suspension, or 200 when already suspended (applied again) | 403 `admin.self`, `admin.target_protected` (staff need a super admin; super admins cannot be suspended here); 404 `admin.account_not_found` (unknown at Keycloak or deleted); 502 `admin.enforcement_failed` (recorded; repeat) |
+| `POST /users/{id}/unsuspend` | `users.suspend` | `{ note? }` → 200 Suspension | 409 `admin.not_suspended`; 403 `admin.self`, `admin.target_protected`; 502 (nothing recorded) |
+| `GET /audit?before=&actor=&target=` | `audit.view` | `{ items: [{ sequence, occurredAt, actorId, actorRoles, action, targetKind, targetId, reason, details, correlationId, hash }], nextBefore }`, newest first, `Admin:AuditPageSize` (100) | 400 |
+| `POST /audit/verify` | `audit.view` | `{ checked, lastSequence, valid, firstInvalidSequence }`; the check is itself audited; at most `Admin:AuditVerifiesPerMinute` (2) | 429 |
+
+`Case` = `{ id, subjectKind, subjectId, reportedUserId, status, urgent, overdue, openedAt, lastReportAt, reportCount, dueAt, closedAt, closedBy, outcome, note }`.
+
+**Member reports** (through the gateway, route `core-reports`): `POST /reports/v1/listings/{id}` and `POST /reports/v1/wanted/{id}`, permission `reports.file` (role `user`), verified e-mail, `{ reason: scam | wrong_information | already_rented | offensive | discriminatory | other, details? (≤ 500) }` → **202**, also when the person already reported it. Limits: `Admin:ReportsPerDay` (10) and `Admin:ReportWritesPerMinute` (5). Errors: 400 reason; 403 `report.email_unverified`, `report.own_content`, `report.account_restricted`; 404 `report.subject_not_found` (not visible); 429 `report.daily_limit`; 422 `report.details_*`.
+
+**Events:** `messaging.report_filed` v1 (`reportId, conversationId, reporterId, reportedUserId, reason, createdAt`; never the evidence) on `messaging.events`, consumed by Admin (`AdminEvents:Queue`, retry `RetryDelaySeconds`, dead-letter after `MaxDeliveryAttempts`).
+
+**Notices:** inbox kind `moderation_notice`, data `{ subjectKind: listing | wanted_request, listingId | requestId, decision: rejected | removed, reason }`; pushed regardless of alert preferences and outside the daily cap; quiet hours apply.

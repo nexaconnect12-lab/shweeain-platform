@@ -30,6 +30,22 @@ public sealed class AuthOptions
     [Range(0, 120)] public int ClockSkewSeconds { get; set; } = 30;
 }
 
+/// <summary>
+/// Which tokens may carry administrative roles (configuration section <c>AdminAuth</c>, Phase 20, ADR-0018). Only an
+/// access token issued to the admin portal's client (<c>azp</c>) after multi-factor sign-in (<c>acr</c>) keeps the roles
+/// in <see cref="Permissions.AdministrativeRoles"/>; any other token loses them on validation. An admin-portal token
+/// keeps only administrative roles, so an admin session never acts as an ordinary member.
+/// </summary>
+public sealed class AdminAuthOptions
+{
+    public const string SectionName = "AdminAuth";
+
+    [Required, RegularExpression("^[a-z][a-z0-9-]{2,60}$")] public string ClientId { get; set; } = "shweeain-admin";
+
+    /// <summary>The <c>acr</c> value Keycloak issues after the second factor (realm <c>acr.loa.map</c>).</summary>
+    [Required, RegularExpression("^[A-Za-z0-9_.:-]{1,60}$")] public string RequiredAcr { get; set; } = "mfa";
+}
+
 /// <summary>Permissions checked by the APIs (SECURITY_ARCHITECTURE.md §2). Roles grant permissions; endpoints ask for permissions.</summary>
 public static class Permissions
 {
@@ -54,11 +70,38 @@ public static class Permissions
     /// <summary>Chat about listings and room requests, report conversations and reveal consented contacts (Phase 17).</summary>
     public const string MessagingUse = "messaging.use";
 
-    /// <summary>Realm roles and what they grant. Roles not listed grant nothing; administrative permissions arrive with their phases.</summary>
+    /// <summary>Report a listing or a Room Wanted request (Phase 20).</summary>
+    public const string ReportsFile = "reports.file";
+
+    /// <summary>Open the admin portal: the dashboard counts (Phase 20, admin-portal tokens only).</summary>
+    public const string AdminAccess = "admin.access";
+
+    /// <summary>Read the report queue and the reports in it, with their evidence (Phase 20).</summary>
+    public const string ReportsView = "reports.view";
+
+    /// <summary>Resolve or dismiss report cases (Phase 20).</summary>
+    public const string ReportsHandle = "reports.handle";
+
+    /// <summary>Look up an account: its profile summary, content counts, reports and suspensions (Phase 20).</summary>
+    public const string UsersView = "users.view";
+
+    /// <summary>Suspend an account and lift a suspension (Phase 20).</summary>
+    public const string UsersSuspend = "users.suspend";
+
+    /// <summary>Read and verify the audit log (Phase 20).</summary>
+    public const string AuditView = "audit.view";
+
+    /// <summary>Roles that only an admin-portal token after multi-factor sign-in may carry (<see cref="AdminAuthOptions"/>).</summary>
+    public static readonly IReadOnlySet<string> AdministrativeRoles = new HashSet<string>(StringComparer.Ordinal) { "moderator", "support", "admin", "super_admin" };
+
+    /// <summary>Realm roles and what they grant (SECURITY_ARCHITECTURE.md §2). Roles not listed grant nothing.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> ByRole = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
     {
-        ["user"] = new HashSet<string>(StringComparer.Ordinal) { ProfileManage, ListingManage, WantedUse, AlertsUse, MessagingUse },
-        ["moderator"] = new HashSet<string>(StringComparer.Ordinal) { ListingModerate, WantedModerate },
+        ["user"] = new HashSet<string>(StringComparer.Ordinal) { ProfileManage, ListingManage, WantedUse, AlertsUse, MessagingUse, ReportsFile },
+        ["moderator"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView },
+        ["support"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ReportsView, UsersView },
+        ["admin"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, UsersSuspend, AuditView },
+        ["super_admin"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, UsersSuspend, AuditView },
     };
 
     public static readonly IReadOnlySet<string> All = ByRole.Values.SelectMany(p => p).ToHashSet(StringComparer.Ordinal);
@@ -81,6 +124,8 @@ public static class KeycloakClaims
     public const string EmailVerified = "email_verified";
     public const string TokenType = "typ";
     public const string RealmAccess = "realm_access";
+    public const string AuthorizedParty = "azp";
+    public const string AuthenticationContext = "acr";
 
     /// <summary>Added on validation, one per realm role in <c>realm_access.roles</c>.</summary>
     public const string Role = "shweeain_role";
@@ -121,6 +166,9 @@ public interface ICurrentUser
     bool EmailVerified { get; }
 
     bool Has(string permission);
+
+    /// <summary>The realm roles that counted for this request (administrative ones only on admin-portal tokens).</summary>
+    IReadOnlyList<string> Roles { get; }
 }
 
 internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUser
@@ -132,6 +180,8 @@ internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentU
     public bool EmailVerified => string.Equals(User?.FindFirst(KeycloakClaims.EmailVerified)?.Value, "true", StringComparison.OrdinalIgnoreCase);
 
     public bool Has(string permission) => User is { } user && Permissions.Has(user, permission);
+
+    public IReadOnlyList<string> Roles => User is { } user ? [.. user.FindAll(KeycloakClaims.Role).Select(c => c.Value)] : [];
 }
 
 public static class AuthenticationExtensions
@@ -149,6 +199,11 @@ public static class AuthenticationExtensions
             .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
             .ValidateDataAnnotations()
             .Validate(o => o.RequireHttpsMetadata || development, "Auth:RequireHttpsMetadata may be false only in Development (signing keys would be fetched unencrypted).")
+            .ValidateOnStart();
+
+        builder.Services.AddOptions<AdminAuthOptions>()
+            .Bind(builder.Configuration.GetSection(AdminAuthOptions.SectionName))
+            .ValidateDataAnnotations()
             .ValidateOnStart();
 
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -227,12 +282,30 @@ public static class AuthenticationExtensions
             identity.RemoveClaim(claim);
         }
 
-        foreach (var role in KeycloakClaims.RealmRoles(identity.FindFirst(KeycloakClaims.RealmAccess)?.Value))
+        var admin = context.HttpContext.RequestServices.GetService<IOptions<AdminAuthOptions>>()?.Value ?? new AdminAuthOptions();
+        foreach (var role in AcceptedRoles(identity, admin))
         {
             identity.AddClaim(new Claim(KeycloakClaims.Role, role));
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Realm roles that count: administrative roles only when the token was issued to the admin client after the second
+    /// factor, and then nothing else; otherwise every role except the administrative ones (ADR-0018, T-87).
+    /// </summary>
+    internal static IReadOnlyList<string> AcceptedRoles(ClaimsIdentity identity, AdminAuthOptions admin)
+    {
+        var roles = KeycloakClaims.RealmRoles(identity.FindFirst(KeycloakClaims.RealmAccess)?.Value);
+        var adminClient = string.Equals(identity.FindFirst(KeycloakClaims.AuthorizedParty)?.Value, admin.ClientId, StringComparison.Ordinal);
+        if (!adminClient)
+        {
+            return [.. roles.Where(r => !Permissions.AdministrativeRoles.Contains(r))];
+        }
+
+        var secondFactor = string.Equals(identity.FindFirst(KeycloakClaims.AuthenticationContext)?.Value, admin.RequiredAcr, StringComparison.Ordinal);
+        return secondFactor ? [.. roles.Where(Permissions.AdministrativeRoles.Contains)] : [];
     }
 }
 

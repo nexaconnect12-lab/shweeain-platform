@@ -105,6 +105,31 @@ public sealed class UserProfile
 
     public bool DeletionPending => DeletionScheduledFor is not null;
 
+    /// <summary>Set while an administrator has suspended the account (Phase 20, ADR-0018); the Admin module keeps the record.</summary>
+    public DateTimeOffset? SuspendedAt { get; private set; }
+
+    public bool IsSuspended => SuspendedAt is not null;
+
+    /// <summary>True while the account may not post, message or report: a deletion is pending or it is suspended.</summary>
+    public bool Restricted => DeletionPending || IsSuspended;
+
+    /// <summary>Suspends the account; suspending again keeps the first time.</summary>
+    public void Suspend(DateTimeOffset now)
+    {
+        SuspendedAt ??= now;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Lifts a suspension; lifting an account that is not suspended changes nothing.</summary>
+    public void Unsuspend(DateTimeOffset now)
+    {
+        if (SuspendedAt is not null)
+        {
+            SuspendedAt = null;
+            UpdatedAt = now;
+        }
+    }
+
     public static UserProfile Create(Guid userId, Language language, DateTimeOffset now)
     {
         if (userId == Guid.Empty)

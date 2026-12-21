@@ -17,6 +17,12 @@ public enum NotificationKind
     /// it is recorded as read, and it does not count towards the daily push limit.
     /// </summary>
     MessageReceived,
+
+    /// <summary>
+    /// A moderator rejected or removed one of the person's ads, with the reason (Phase 20, ADR-0018). A service notice:
+    /// always pushed when push is on, shown in the inbox, and outside the daily push limit.
+    /// </summary>
+    ModerationNotice,
 }
 
 /// <summary>Where a notification's push stands. The inbox records every notification whatever this says.</summary>
@@ -113,8 +119,8 @@ public sealed class InboxNotification
     /// <summary>Whether items of this kind are shown in the inbox and counted as unread (chat messages are not).</summary>
     public static bool IsInboxKind(NotificationKind kind) => kind != NotificationKind.MessageReceived;
 
-    /// <summary>Whether a sent push of this kind counts towards the daily limit (chat messages do not).</summary>
-    public static bool CountsTowardsCap(NotificationKind kind) => kind != NotificationKind.MessageReceived;
+    /// <summary>Whether a sent push of this kind counts towards the daily limit (chat messages and moderation notices do not).</summary>
+    public static bool CountsTowardsCap(NotificationKind kind) => kind is not (NotificationKind.MessageReceived or NotificationKind.ModerationNotice);
 
     /// <summary>Idempotent.</summary>
     public void MarkRead(DateTimeOffset now) => ReadAt ??= now;
@@ -193,6 +199,7 @@ public sealed class NotificationPreference
         NotificationKind.WantedMatch => WantedAlerts,
         NotificationKind.ExpiryReminder => ExpiryReminders,
         NotificationKind.MessageReceived => Messages,
+        NotificationKind.ModerationNotice => true,
         _ => false,
     };
 }

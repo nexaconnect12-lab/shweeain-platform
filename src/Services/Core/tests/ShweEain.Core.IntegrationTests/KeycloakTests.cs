@@ -27,6 +27,7 @@ namespace ShweEain.Core.IntegrationTests;
 public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixture<KeycloakFixture>
 {
     private const string RedirectUri = "com.shweeain.app:/oauthredirect";
+    private const string AdminRedirectUri = "http://localhost:3001/auth/callback";
 
     [Fact]
     public async Task A_user_signs_in_with_PKCE_and_the_API_accepts_the_access_token_only()
@@ -76,6 +77,30 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
     }
 
     [Fact]
+    public async Task The_account_admin_client_reads_roles_and_disables_and_enables_a_user_keeping_their_details()
+    {
+        var (userId, username, _) = await keycloak.CreateUserAsync();
+        await keycloak.AssignRealmRoleAsync(userId, "support");
+        var admin = keycloak.IdentityAdmin(keycloak.AccountAdminSecret);
+
+        var roles = await admin.RealmRolesAsync(userId, CancellationToken.None);
+        Assert.Contains("user", roles!);
+        Assert.Contains("support", roles!);
+        Assert.Null(await admin.RealmRolesAsync(Guid.NewGuid(), CancellationToken.None));
+
+        await admin.SetEnabledAsync(userId, false, CancellationToken.None);
+        var disabled = await keycloak.UserAsync(userId);
+        Assert.False(disabled.GetProperty("enabled").GetBoolean());
+        Assert.Equal(username, disabled.GetProperty("email").GetString());
+        Assert.Equal("Synthetic", disabled.GetProperty("firstName").GetString());
+        Assert.True(disabled.GetProperty("emailVerified").GetBoolean());
+
+        await admin.SetEnabledAsync(userId, true, CancellationToken.None);
+        Assert.True((await keycloak.UserAsync(userId)).GetProperty("enabled").GetBoolean());
+        await admin.SetEnabledAsync(Guid.NewGuid(), false, CancellationToken.None); // unknown users are ignored
+    }
+
+    [Fact]
     public async Task A_wrong_admin_client_secret_fails_loudly()
     {
         var (userId, _, _) = await keycloak.CreateUserAsync();
@@ -83,9 +108,117 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         Assert.True(await keycloak.UserExistsAsync(userId));
     }
 
-    private static async Task<string> GetOwnAsync(HttpClient client, string token, HttpStatusCode expected)
+    [Fact]
+    public async Task The_admin_portal_client_needs_a_one_time_code_and_its_tokens_alone_carry_administrative_roles()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/own", UriKind.Relative));
+        var (userId, username, password) = await keycloak.CreateUserAsync();
+        await keycloak.AssignRealmRoleAsync(userId, "moderator");
+        var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
+        var challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+        using var browser = new HttpClient(new CookieJar(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
+        var authorize = $"{keycloak.Issuer}/protocol/openid-connect/auth?client_id=shweeain-admin&response_type=code&scope=openid"
+            + $"&redirect_uri={Uri.EscapeDataString(AdminRedirectUri)}&code_challenge={challenge}&code_challenge_method=S256&state=a1";
+
+        // Password first; the first sign-in then sets up the authenticator app before any code is issued.
+        var page = await browser.GetStringAsync(new Uri(authorize));
+        using var login = await browser.PostAsync(new Uri(WebUtility.HtmlDecode(FormAction().Match(page).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["username"] = username,
+            ["password"] = password,
+            ["credentialId"] = string.Empty,
+        }));
+        var setup = await FollowToPageAsync(browser, login);
+        var secret = WebUtility.HtmlDecode(TotpSecret().Match(setup).Groups[1].Value);
+        Assert.False(string.IsNullOrEmpty(secret), "The authenticator set-up page was not shown: " + PageText(setup));
+        using var configured = await browser.PostAsync(new Uri(WebUtility.HtmlDecode(AnyFormAction().Match(setup).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["totp"] = Totp(Encoding.UTF8.GetBytes(secret), DateTimeOffset.UtcNow),
+            ["totpSecret"] = secret,
+            ["userLabel"] = "test phone",
+            ["mode"] = "manual",
+        }));
+        Assert.True(configured.StatusCode == HttpStatusCode.Found, PageText(await configured.Content.ReadAsStringAsync()));
+        var location = configured.Headers.Location!.ToString();
+        Assert.StartsWith(AdminRedirectUri, location, StringComparison.Ordinal);
+
+        using var exchange = await keycloak.Http.PostAsync(keycloak.TokenEndpoint, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["client_id"] = "shweeain-admin",
+            ["client_secret"] = keycloak.AdminPortalSecret,
+            ["code"] = Uri.UnescapeDataString(CodeParameter().Match(location).Groups[1].Value),
+            ["redirect_uri"] = AdminRedirectUri,
+            ["code_verifier"] = verifier,
+        }));
+        var raw = await exchange.Content.ReadAsStringAsync();
+        Assert.True(exchange.IsSuccessStatusCode, raw);
+        var adminToken = JsonDocument.Parse(raw).RootElement.GetProperty("access_token").GetString()!;
+        var access = new JsonWebToken(adminToken);
+        Assert.Equal("mfa", access.GetClaim("acr").Value);
+        Assert.Equal("shweeain-admin", access.GetClaim("azp").Value);
+        Assert.Contains("shweeain-api", access.Audiences);
+        Assert.Equal(["moderator"], KeycloakClaims.RealmRoles(access.GetClaim("realm_access").Value)); // scope-mapped to administrative roles only
+
+        await using var api = await StartApiAsync();
+        using var client = api.GetTestClient();
+        Assert.Equal("admin", await GetAsync(client, "/admin", adminToken, HttpStatusCode.OK));
+        await GetAsync(client, "/own", adminToken, HttpStatusCode.Forbidden);
+
+        // A moderator signing in to the app gets member roles only (the realm's default browser flow also asks anyone who
+        // has set up a code for it, so this uses a moderator without one).
+        var (other, otherName, otherPassword) = await keycloak.CreateUserAsync();
+        await keycloak.AssignRealmRoleAsync(other, "moderator");
+        var mobile = (await SignInAsync(otherName, otherPassword)).GetProperty("access_token").GetString()!;
+        Assert.Equal(["user"], KeycloakClaims.RealmRoles(new JsonWebToken(mobile).GetClaim("realm_access").Value).Where(r => r is "user" or "moderator"));
+        await GetAsync(client, "/admin", mobile, HttpStatusCode.Forbidden);
+
+        // The next admin sign-in asks for the code again.
+        using var again = new HttpClient(new CookieJar(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
+        var second = await again.GetStringAsync(new Uri(authorize));
+        using var secondLogin = await again.PostAsync(new Uri(WebUtility.HtmlDecode(FormAction().Match(second).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["username"] = username,
+            ["password"] = password,
+            ["credentialId"] = string.Empty,
+        }));
+        var otpPage = await FollowToPageAsync(again, secondLogin);
+        Assert.Contains("name=\"otp\"", otpPage, StringComparison.Ordinal);
+    }
+
+    /// <summary>Follows redirects within Keycloak until a page is returned.</summary>
+    private static async Task<string> FollowToPageAsync(HttpClient browser, HttpResponseMessage response)
+    {
+        var current = response;
+        for (var i = 0; i < 5 && current.StatusCode == HttpStatusCode.Found; i++)
+        {
+            current = await browser.GetAsync(current.Headers.Location!);
+        }
+
+        return await current.Content.ReadAsStringAsync();
+    }
+
+    /// <summary>RFC 6238 TOTP (SHA-1, 6 digits, 30 seconds), as the realm's default OTP policy.</summary>
+    private static string Totp(byte[] key, DateTimeOffset now)
+    {
+        var counter = BitConverter.GetBytes(now.ToUnixTimeSeconds() / 30);
+        if (BitConverter.IsLittleEndian)
+        {
+            Array.Reverse(counter);
+        }
+
+#pragma warning disable CA5350 // RFC 6238 TOTP uses HMAC-SHA1, as Keycloak's default OTP policy does
+        var hash = HMACSHA1.HashData(key, counter);
+#pragma warning restore CA5350
+        var offset = hash[^1] & 0x0F;
+        var value = ((hash[offset] & 0x7F) << 24) | (hash[offset + 1] << 16) | (hash[offset + 2] << 8) | hash[offset + 3];
+        return (value % 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static Task<string> GetOwnAsync(HttpClient client, string token, HttpStatusCode expected) => GetAsync(client, "/own", token, expected);
+
+    private static async Task<string> GetAsync(HttpClient client, string path, string token, HttpStatusCode expected)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await client.SendAsync(request);
         Assert.Equal(expected, response.StatusCode);
@@ -106,6 +239,7 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         var app = builder.Build();
         app.UseShweEainAuthentication();
         app.MapGet("/own", (ICurrentUser user) => $"{user.Id}|{user.EmailVerified}").RequirePermission(Permissions.ProfileManage);
+        app.MapGet("/admin", () => "admin").RequirePermission(Permissions.AdminAccess);
         await app.StartAsync();
         return app;
     }
@@ -214,6 +348,12 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
     [GeneratedRegex("action=\"([^\"]*/login-actions/authenticate[^\"]*)\"")]
     private static partial Regex FormAction();
 
+    [GeneratedRegex("action=\"([^\"]*/login-actions/[^\"]*)\"")]
+    private static partial Regex AnyFormAction();
+
+    [GeneratedRegex("name=\"totpSecret\"[^>]*value=\"([^\"]+)\"")]
+    private static partial Regex TotpSecret();
+
     [GeneratedRegex("[?&]code=([^&]+)")]
     private static partial Regex CodeParameter();
 }
@@ -228,6 +368,8 @@ public sealed class KeycloakFixture : IAsyncLifetime
     private IContainer? _container;
 
     public string AccountAdminSecret { get; } = "secret-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+
+    public string AdminPortalSecret { get; } = "portal-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
 
     public HttpClient Http { get; } = new();
 
@@ -244,6 +386,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
             .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
             .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", _adminPassword)
             .WithEnvironment("SHWEEAIN_ACCOUNT_ADMIN_CLIENT_SECRET", AccountAdminSecret)
+            .WithEnvironment("SHWEEAIN_ADMIN_CLIENT_SECRET", AdminPortalSecret)
             .WithResourceMapping(
                 File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak", "shweeain-realm.json")),
                 FilePath.Of("/opt/keycloak/data/import/shweeain-realm.json"))
@@ -304,6 +447,32 @@ public sealed class KeycloakFixture : IAsyncLifetime
         using var response = await Http.SendAsync(request);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (Guid.Parse(response.Headers.Location!.Segments[^1]), username, password);
+    }
+
+    public async Task AssignRealmRoleAsync(Guid userId, string role)
+    {
+        var token = await MasterAdminTokenAsync();
+        using var get = new HttpRequestMessage(HttpMethod.Get, new Uri($"{BaseUrl}/admin/realms/shweeain/roles/{role}"));
+        get.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var found = await Http.SendAsync(get);
+        found.EnsureSuccessStatusCode();
+        var representation = await found.Content.ReadAsStringAsync();
+        using var post = new HttpRequestMessage(HttpMethod.Post, new Uri($"{BaseUrl}/admin/realms/shweeain/users/{userId}/role-mappings/realm"))
+        {
+            Content = new StringContent($"[{representation}]", Encoding.UTF8, "application/json"),
+        };
+        post.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var assigned = await Http.SendAsync(post);
+        Assert.Equal(HttpStatusCode.NoContent, assigned.StatusCode);
+    }
+
+    public async Task<JsonElement> UserAsync(Guid id)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"{BaseUrl}/admin/realms/shweeain/users/{id}"));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await MasterAdminTokenAsync());
+        using var response = await Http.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
     }
 
     public async Task<bool> UserExistsAsync(Guid id)

@@ -60,11 +60,11 @@ internal sealed class WantedAccountClosure(WantedService wanted) : IAccountClosu
     public Task OnAccountDeletingAsync(Guid userId, CancellationToken cancellationToken) => wanted.RemoveAllOfAsync(userId, cancellationToken);
 }
 
-/// <summary>Profile → Wanted: a person whose account deletion is pending shows nothing new (INV-11, as for listings).</summary>
+/// <summary>Profile → Wanted: a person whose account deletion is pending, or who is suspended (Phase 20), shows nothing new (INV-11, as for listings).</summary>
 /// <remarks>Uses the Profile repository port, not ProfileService, which depends on Wanted through account closure.</remarks>
 internal sealed class WantedMemberDirectory(IProfileRepository profiles) : IWantedMemberDirectory
 {
     public async Task<bool> IsClosingAccountAsync(Guid userId, CancellationToken cancellationToken) =>
         await profiles.FindAsync(userId, lockForUpdate: false, cancellationToken).ConfigureAwait(false) is { } profile
-        && profile.DeletionPending;
+        && profile.Restricted;
 }

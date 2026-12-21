@@ -46,7 +46,8 @@ class FakeMyAdsServer {
       'priceBasis': 'per_room',
       'views': views,
       'reviewReasons': reviewReasons,
-      'data': data ??
+      'data':
+          data ??
           {
             'countryCode': 'SG',
             'postalCode': '990002',
@@ -128,7 +129,12 @@ class FakeMyAdsServer {
     }
 
     if (path == '/listings/v1/my-listings' && method == 'GET') {
-      return (200, {'items': [for (final l in listings.values) summary(l)]});
+      return (
+        200,
+        {
+          'items': [for (final l in listings.values) summary(l)],
+        },
+      );
     }
 
     final match = RegExp(r'^/listings/v1/my-listings/([0-9a-f-]{36})(?:/([a-z-]+))?$').firstMatch(path);
@@ -168,11 +174,14 @@ class FakeMyAdsServer {
           listing['reviewReasons'] = ['contact_details_in_text'];
         }
 
-        return (200, {
-          'listing': detail(listing),
-          'heldForReview': held,
-          'reviewReasons': held ? ['contact_details_in_text'] : <String>[],
-        });
+        return (
+          200,
+          {
+            'listing': detail(listing),
+            'heldForReview': held,
+            'reviewReasons': held ? ['contact_details_in_text'] : <String>[],
+          },
+        );
       case ('DELETE', null):
         if (!commandsOf(listing).contains('delete')) {
           return _problem(409, 'listing.invalid_state');
@@ -206,24 +215,46 @@ class FakeMyAdsServer {
           ..['repostOpen'] = false;
         return move('repost', holdReposts ? 'pending_review' : 'active');
       case ('GET', 'history'):
-        return (200, {
-          'items': [
-            {'at': '2026-12-10T02:00:00Z', 'action': 'edited', 'stateAfter': 'active', 'changes': ['price', 'text'], 'priceAmount': 850},
-            {'at': '2026-11-20T02:00:00Z', 'action': 'submitted', 'stateAfter': 'active', 'changes': <String>[], 'priceAmount': null},
-          ],
-        });
+        return (
+          200,
+          {
+            'items': [
+              {
+                'at': '2026-12-10T02:00:00Z',
+                'action': 'edited',
+                'stateAfter': 'active',
+                'changes': ['price', 'text'],
+                'priceAmount': 850,
+              },
+              {
+                'at': '2026-11-20T02:00:00Z',
+                'action': 'submitted',
+                'stateAfter': 'active',
+                'changes': <String>[],
+                'priceAmount': null,
+              },
+            ],
+          },
+        );
       case ('GET', 'stats'):
         final days = int.parse(request.url.queryParameters['days'] ?? '30');
-        return (200, {
-          'from': '2026-11-21',
-          'to': '2026-12-20',
-          'totalViews': 12,
-          'totalShares': 3,
-          'days': [
-            for (var i = 0; i < days; i++)
-              {'day': DateTime.utc(2026, 11, 21 + i).toIso8601String().substring(0, 10), 'views': i == days - 1 ? 12 : 0, 'shares': i == days - 1 ? 3 : 0},
-          ],
-        });
+        return (
+          200,
+          {
+            'from': '2026-11-21',
+            'to': '2026-12-20',
+            'totalViews': 12,
+            'totalShares': 3,
+            'days': [
+              for (var i = 0; i < days; i++)
+                {
+                  'day': DateTime.utc(2026, 11, 21 + i).toIso8601String().substring(0, 10),
+                  'views': i == days - 1 ? 12 : 0,
+                  'shares': i == days - 1 ? 3 : 0,
+                },
+            ],
+          },
+        );
     }
 
     return _problem(404, 'listing.not_found');

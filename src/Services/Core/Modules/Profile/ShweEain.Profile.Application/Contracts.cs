@@ -96,6 +96,33 @@ public interface IIdentityProviderAdmin
     Task SignOutEverywhereAsync(Guid userId, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Turns an account's sign-in on or off at the identity provider (Phase 20 suspensions, ADR-0018). Separate from
+/// <see cref="IIdentityProviderAdmin"/> so account deletion does not depend on it.
+/// </summary>
+public interface IIdentityAccountSwitch
+{
+    /// <summary>Enables or disables the user; a user that no longer exists is ignored.</summary>
+    Task SetEnabledAsync(Guid userId, bool enabled, CancellationToken cancellationToken);
+
+    /// <summary>The user's effective realm roles, or null when the user does not exist.</summary>
+    Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken);
+}
+
+/// <summary>What moderators see of an account (Phase 20). Null fields are unknown or not set.</summary>
+public sealed record AccountSummaryView(
+    Guid UserId,
+    bool HasProfile,
+    bool Deleted,
+    string? DisplayName,
+    Language? Language,
+    DateTimeOffset? CreatedAt,
+    DateTimeOffset? DeletionScheduledFor,
+    DateTimeOffset? SuspendedAt,
+    AdvertiserKind? AdvertiserKind,
+    bool HasCeaNumber,
+    int BlockCount);
+
 /// <summary>The advertiser of a listing, through the Listing module API (BOUNDED_CONTEXTS.md §4 rule 3).</summary>
 public interface IListingAdvertiserLookup
 {

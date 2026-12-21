@@ -2470,4 +2470,123 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get messagesErrorTooLong => 'မက်ဆေ့ချ် ရှည်လွန်းပါသည်။ တိုအောင်ပြင်ပြီး ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get reportAction => 'ဤကြော်ငြာကို တိုင်ကြားရန်';
+
+  @override
+  String get reportTitle => 'ဤကြော်ငြာကို ဘာကြောင့် တိုင်ကြားသနည်း။';
+
+  @override
+  String get reportReasonScam => 'လိမ်လည်မှု';
+
+  @override
+  String get reportReasonWrongInformation => 'အချက်အလက် မှားယွင်းနေသည်';
+
+  @override
+  String get reportReasonAlreadyRented => 'ငှားပြီးသား ဖြစ်နေသည်';
+
+  @override
+  String get reportReasonOffensive => 'စော်ကားသော အကြောင်းအရာ';
+
+  @override
+  String get reportReasonDiscriminatory => 'ခွဲခြားဆက်ဆံသော အကြောင်းအရာ';
+
+  @override
+  String get reportReasonOther => 'အခြား';
+
+  @override
+  String get reportDetailsLabel => 'အသေးစိတ် (ထည့်ရန် မလိုအပ်ပါ)';
+
+  @override
+  String get reportDetailsHint =>
+      'ဘာမှားနေသည်ကို ပြောပြပါ။ ဖုန်းနံပါတ် သို့မဟုတ် အခြား ကိုယ်ရေးအချက်အလက်များ မထည့်ပါနှင့်။';
+
+  @override
+  String get reportSubmit => 'တိုင်ကြားချက် ပို့ရန်';
+
+  @override
+  String get reportSent => 'ကျေးဇူးတင်ပါသည်။ ကျွန်ုပ်တို့အဖွဲ့က ဤကြော်ငြာကို စိစစ်ပါမည်။';
+
+  @override
+  String get reportSignIn => 'ကြော်ငြာကို တိုင်ကြားရန် အကောင့်ဝင်ပါ။';
+
+  @override
+  String get reportErrorUnverified => 'ကြော်ငြာကို မတိုင်ကြားမီ သင့်အီးမေးလ်လိပ်စာကို အတည်ပြုပါ။';
+
+  @override
+  String get reportErrorOwnContent => 'သင့်ကိုယ်ပိုင် ကြော်ငြာကို တိုင်ကြား၍ မရပါ။';
+
+  @override
+  String get reportErrorRestricted => 'သင့်အကောင့်ဖြင့် ယခု တိုင်ကြား၍ မရပါ။';
+
+  @override
+  String get reportErrorNotFound => 'ဤကြော်ငြာကို မရနိုင်တော့ပါ။';
+
+  @override
+  String get reportErrorDailyLimit => 'ယနေ့ တိုင်ကြားနိုင်သော အရေအတွက် ပြည့်သွားပါပြီ။ မနက်ဖြန် ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get reportErrorTooFast => 'အချိန်တိုအတွင်း ကြိုးစားမှု များလွန်းပါသည်။ ခဏစောင့်ပြီးမှ ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get reportErrorTooLong => 'အသေးစိတ် ရှည်လွန်းပါသည်။ တိုအောင်ပြင်ပြီး ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get reportErrorCharacters => 'အသေးစိတ်တွင် ပို့၍မရသော စာလုံးများ ပါဝင်နေပါသည်။';
+
+  @override
+  String get reportErrorFailed => 'တိုင်ကြားချက်ကို ပို့၍ မရပါ။ ခဏနေမှ ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get inboxModerationListingRemovedTitle => 'သင့်အခန်းကြော်ငြာကို ဖယ်ရှားလိုက်ပါပြီ';
+
+  @override
+  String get inboxModerationListingRejectedTitle => 'သင့်အခန်းကြော်ငြာကို အတည်မပြုနိုင်ပါ';
+
+  @override
+  String get inboxModerationRequestRemovedTitle => 'သင့်အခန်းရှာဖွေမှုကို ဖယ်ရှားလိုက်ပါပြီ';
+
+  @override
+  String get inboxModerationRequestRejectedTitle => 'သင့်အခန်းရှာဖွေမှုကို အတည်မပြုနိုင်ပါ';
+
+  @override
+  String inboxModerationRejectedMessage(String reason) {
+    return 'အကြောင်းရင်း - $reason။ ပြင်ဆင်ပြီး ထပ်မံ တင်သွင်းပါ။';
+  }
+
+  @override
+  String inboxModerationRemovedMessage(String reason) {
+    return 'အကြောင်းရင်း - $reason။';
+  }
+
+  @override
+  String get moderationReasonMisleading => 'လွဲမှားစေသော အချက်အလက်';
+
+  @override
+  String get moderationReasonProhibited => 'ခွင့်မပြုထားသော အကြောင်းအရာ';
+
+  @override
+  String get moderationReasonDuplicate => 'ထပ်နေသော ကြော်ငြာ';
+
+  @override
+  String get moderationReasonDiscriminatory => 'ခွဲခြားဆက်ဆံသော အကြောင်းအရာ';
+
+  @override
+  String get moderationReasonScam => 'လိမ်လည်မှု ဖြစ်နိုင်ခြေ';
+
+  @override
+  String get moderationReasonPoorQuality => 'အရည်အသွေး မပြည့်မီခြင်း';
+
+  @override
+  String get moderationReasonAlreadyRented => 'ငှားပြီးသား ဖြစ်ခြင်း';
+
+  @override
+  String get moderationReasonOther => 'အခြား';
+
+  @override
+  String reportDetailsRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'စာလုံး $count လုံး ကျန်ပါသည်');
+    return '$_temp0';
+  }
 }

@@ -251,10 +251,10 @@ public sealed class WantedService(
             return [.. ordered.Select(a => View(a, stations, viewerId))];
         }, cancellationToken);
 
-    public Task<IReadOnlyList<MyWantedView>> ListPendingReviewAsync(CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<MyWantedView>> ListPendingReviewAsync(CancellationToken cancellationToken, int limit = ModerationLimit) =>
         unitOfWork.ExecuteAsync<IReadOnlyList<MyWantedView>>(async ct =>
         {
-            var ads = await repository.ListPendingReviewAsync(ModerationLimit, ct).ConfigureAwait(false);
+            var ads = await repository.ListPendingReviewAsync(Math.Clamp(limit, 1, 200), ct).ConfigureAwait(false);
             var stations = await StationsAsync(ads, ct).ConfigureAwait(false);
             var now = clock.GetUtcNow();
             return [.. ads.Select(a => MyView(a, stations, now, mine: false))];
@@ -267,11 +267,36 @@ public sealed class WantedService(
                 : null,
             cancellationToken);
 
+    /// <summary>Who posted an ad (not deleted), for moderators (Phase 20).</summary>
+    public Task<Guid?> OwnerOfAsync(Guid id, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<Guid?>(async ct => await repository.FindAsync(id, ct).ConfigureAwait(false) is { DeletedAt: null } ad ? ad.OwnerId : null, cancellationToken);
+
     public Task ApproveAsync(Guid id, Guid moderatorId, CancellationToken cancellationToken) =>
         ModerateAsync(id, moderatorId, (ad, now) => ad.Approve(now, Settings), cancellationToken);
 
     public Task RejectAsync(Guid id, Guid moderatorId, CancellationToken cancellationToken) =>
         ModerateAsync(id, moderatorId, (ad, now) => ad.Reject(now), cancellationToken);
+
+    /// <summary>
+    /// Moderator removal (Phase 20, ADR-0018): the ad closes at once in any open state, as on account closure. An ad that
+    /// is already closed gets <c>wanted.invalid_state</c>.
+    /// </summary>
+    public Task RemoveAsync(Guid id, Guid moderatorId, CancellationToken cancellationToken) =>
+        ModerateAsync(id, moderatorId, (ad, now) =>
+        {
+            if (!ad.Withdraw(now))
+            {
+                throw new WantedDomainException("wanted.invalid_state", "This request is already closed.");
+            }
+        }, cancellationToken);
+
+    /// <summary>How many of a person's ads (not deleted) are in each state (admin portal, Phase 20).</summary>
+    public Task<IReadOnlyDictionary<WantedState, int>> CountByStateAsync(Guid ownerId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<IReadOnlyDictionary<WantedState, int>>(async ct =>
+        {
+            var ads = await repository.ListAllByOwnerAsync(ownerId, ct).ConfigureAwait(false);
+            return ads.Where(a => a.DeletedAt is null).GroupBy(a => a.State).ToDictionary(g => g.Key, g => g.Count());
+        }, cancellationToken);
 
     /// <summary>Maintenance: Active ads past their validity become Expired. Returns how many.</summary>
     public Task<int> ExpireDueAsync(CancellationToken cancellationToken) =>

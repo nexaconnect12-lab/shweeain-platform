@@ -1,4 +1,7 @@
+using ShweEain.Admin.Application;
+using ShweEain.Admin.Domain;
 using ShweEain.BuildingBlocks.Hosting.Security;
+using ShweEain.Core.Api.Admin;
 using ShweEain.Core.Api.Profile;
 using ShweEain.Listing.Application;
 using ShweEain.Listing.Domain;
@@ -6,47 +9,88 @@ using ShweEain.Listing.Domain;
 namespace ShweEain.Core.Api.Listings;
 
 /// <summary>
-/// Minimal moderation API (Phase 13, owner decision: flagged listings are held until approved). Needs
-/// <c>listing.moderate</c> (realm role <c>moderator</c>). The portal, moderator audit log and removal reasons come with
-/// Phase 20 (K-98). Until then every decision is written to the log with the moderator's ID.
+/// Listing moderation in the admin API (Phase 20, ADR-0018; it replaced the Phase 13 <c>/moderation/v1</c> API, K-98,
+/// K-102): the review queue, any listing as moderators see it, and approve, reject or remove with a reason. Each
+/// decision is written to the audit log; rejections and removals notify the advertiser with the reason.
 /// </summary>
 internal static partial class ModerationEndpoints
 {
     public static IEndpointRouteBuilder MapModerationEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/moderation/v1/listings").WithTags("Moderation").RequirePermission(Permissions.ListingModerate);
-        group.MapGet("/", ListAsync).WithName("ListListingsInReview");
-        group.MapGet("/{id:guid}", GetAsync).WithName("GetListingForModeration");
-        group.MapPost("/{id:guid}/approve", ApproveAsync).WithName("ApproveListing");
-        group.MapPost("/{id:guid}/reject", RejectAsync).WithName("RejectListing");
+        var group = app.MapAdminGroup("/listings", "Moderation");
+        group.MapGet("/review", ListAsync).RequirePermission(Permissions.ListingModerate).WithName("ListListingsInReview");
+        group.MapGet("/{id:guid}", GetAsync).RequirePermission(Permissions.ReportsView).WithName("GetListingForModeration");
+        group.MapPost("/{id:guid}/approve", ApproveAsync).RequirePermission(Permissions.ListingModerate).WithName("ApproveListing");
+        group.MapPost("/{id:guid}/reject", RejectAsync).RequirePermission(Permissions.ListingModerate).WithName("RejectListing")
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
+        group.MapPost("/{id:guid}/remove", RemoveAsync).RequirePermission(Permissions.ListingModerate).WithName("RemoveListing")
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
         return app;
     }
 
-    private static async Task<IResult> ListAsync(ListingModerationService moderation, CancellationToken cancellationToken)
+    private static async Task<IResult> ListAsync(ListingModerationService moderation, AdminOptions options, CancellationToken cancellationToken)
     {
-        var items = await moderation.ListPendingReviewAsync(100, cancellationToken).ConfigureAwait(false);
+        var items = await moderation.ListPendingReviewAsync(options.ModerationQueueLimit, cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(new ModerationListResponse([.. items.Select(i => new ModerationItemResponse(i.ListingId, new TextResponse(i.TitleMy, i.TitleEn), [.. i.ReviewReasons.Select(WireText.Of)], i.SubmittedAt))]));
     }
 
     private static async Task<IResult> GetAsync(Guid id, ListingModerationService moderation, CancellationToken cancellationToken) =>
         await moderation.GetAsync(id, cancellationToken).ConfigureAwait(false) is { } view
-            ? TypedResults.Ok(new ModerationResponse(WireText.Of(view.State), [.. view.ReviewReasons.Select(WireText.Of)], PublicListingResponse.From(view.Listing)))
+            ? TypedResults.Ok(new ModerationResponse(WireText.Of(view.State), [.. view.ReviewReasons.Select(WireText.Of)], view.AdvertiserId, PublicListingResponse.From(view.Listing)))
             : ProfileEndpoints.Problem(StatusCodes.Status404NotFound, "listing.not_found", "Listing not found.");
 
-    private static Task<IResult> ApproveAsync(Guid id, ICurrentUser user, ListingModerationService moderation, ILoggerFactory logs, CancellationToken cancellationToken) =>
-        HandleAsync("approve", id, user, logs, moderator => moderation.ApproveWithCurrentStandingAsync(id, moderator, cancellationToken));
+    private static Task<IResult> ApproveAsync(Guid id, ICurrentUser user, HttpContext http, ListingModerationService moderation, AdminService admin, CancellationToken cancellationToken) =>
+        AdminEndpoints.HandleAsync(() => DecideAsync(async actor =>
+        {
+            await moderation.ApproveWithCurrentStandingAsync(id, actor.Id, cancellationToken).ConfigureAwait(false);
+            await admin.AuditAsync(new AuditRecord(actor.Id, actor.Roles, AuditActions.ListingApproved, "listing", id.ToString(), CorrelationId: actor.CorrelationId), cancellationToken).ConfigureAwait(false);
+        }, user, http));
 
-    private static Task<IResult> RejectAsync(Guid id, ICurrentUser user, ListingModerationService moderation, ILoggerFactory logs, CancellationToken cancellationToken) =>
-        HandleAsync("reject", id, user, logs, moderator => moderation.RejectAsync(id, moderator, cancellationToken));
+    private static Task<IResult> RejectAsync(
+        Guid id, ModerationDecisionRequest body, ICurrentUser user, HttpContext http, ListingModerationService moderation, AdminService admin, ModerationNotices notices, CancellationToken cancellationToken) =>
+        WithReasonAsync(body, (reason, note) => DecideAsync(async actor =>
+        {
+            var advertiser = await AdvertiserAsync(moderation, id, cancellationToken).ConfigureAwait(false);
+            await moderation.RejectAsync(id, actor.Id, cancellationToken).ConfigureAwait(false);
+            await admin.AuditAsync(new AuditRecord(actor.Id, actor.Roles, AuditActions.ListingRejected, "listing", id.ToString(), AdminCodes.Of(reason), note, actor.CorrelationId), cancellationToken).ConfigureAwait(false);
+            await notices.SendAsync(advertiser, ReportSubjectKind.Listing, id, "rejected", reason, cancellationToken).ConfigureAwait(false);
+        }, user, http));
 
-    private static async Task<IResult> HandleAsync(string decision, Guid listingId, ICurrentUser user, ILoggerFactory logs, Func<Guid, Task> action)
+    private static Task<IResult> RemoveAsync(
+        Guid id, ModerationDecisionRequest body, ICurrentUser user, HttpContext http, ListingModerationService moderation, AdminService admin, ModerationNotices notices, CancellationToken cancellationToken) =>
+        WithReasonAsync(body, (reason, note) => DecideAsync(async actor =>
+        {
+            var advertiser = await AdvertiserAsync(moderation, id, cancellationToken).ConfigureAwait(false);
+            await moderation.RemoveAsync(id, actor.Id, AdminCodes.Of(reason), cancellationToken).ConfigureAwait(false);
+            await admin.AuditAsync(new AuditRecord(actor.Id, actor.Roles, AuditActions.ListingRemoved, "listing", id.ToString(), AdminCodes.Of(reason), note, actor.CorrelationId), cancellationToken).ConfigureAwait(false);
+            await notices.SendAsync(advertiser, ReportSubjectKind.Listing, id, "removed", reason, cancellationToken).ConfigureAwait(false);
+        }, user, http));
+
+    private static async Task<Guid> AdvertiserAsync(ListingModerationService moderation, Guid id, CancellationToken cancellationToken) =>
+        (await moderation.GetAsync(id, cancellationToken).ConfigureAwait(false))?.AdvertiserId
+        ?? throw new ListingDomainException("listing.not_found", "Listing not found.");
+
+    /// <summary>Checks the reason code and the note before anything changes, then runs the decision.</summary>
+    internal static Task<IResult> WithReasonAsync(ModerationDecisionRequest body, Func<ModerationReason, string?, Task<IResult>> decide)
     {
-        var moderator = ProfileEndpoints.UserId(user);
-        var log = logs.CreateLogger("ShweEain.Moderation");
+        ArgumentNullException.ThrowIfNull(body);
+        return AdminEndpoints.HandleAsync(async () =>
+        {
+            if (AdminCodes.Parse<ModerationReason>(body.Reason) is not { } reason)
+            {
+                return AdminEndpoints.Invalid("reason", "reason is misleading, prohibited, duplicate, discriminatory, scam, poor_quality, already_rented or other.");
+            }
+
+            var note = FreeText.Clean(body.Note, ReportCase.MaxNoteLength, "admin.note");
+            return await decide(reason, note).ConfigureAwait(false);
+        });
+    }
+
+    private static async Task<IResult> DecideAsync(Func<AdminActor, Task> decide, ICurrentUser user, HttpContext http)
+    {
         try
         {
-            await action(moderator).ConfigureAwait(false);
-            LogDecision(log, decision, listingId, moderator);
+            await decide(AdminEndpoints.Actor(user, http)).ConfigureAwait(false);
             return TypedResults.NoContent();
         }
         catch (ListingDomainException ex)
@@ -66,14 +110,8 @@ internal static partial class ModerationEndpoints
     }
 }
 
-internal static partial class ModerationEndpoints
-{
-    [LoggerMessage(EventId = 1301, Level = LogLevel.Information, Message = "Moderation decision {Decision} on listing {ListingId} by moderator {ModeratorId}.")]
-    private static partial void LogDecision(ILogger logger, string decision, Guid listingId, Guid moderatorId);
-}
-
 internal sealed record ModerationItemResponse(Guid ListingId, TextResponse Title, IReadOnlyList<string> ReviewReasons, DateTimeOffset SubmittedAt);
 
 internal sealed record ModerationListResponse(IReadOnlyList<ModerationItemResponse> Items);
 
-internal sealed record ModerationResponse(string State, IReadOnlyList<string> ReviewReasons, PublicListingResponse Listing);
+internal sealed record ModerationResponse(string State, IReadOnlyList<string> ReviewReasons, Guid AdvertiserId, PublicListingResponse Listing);

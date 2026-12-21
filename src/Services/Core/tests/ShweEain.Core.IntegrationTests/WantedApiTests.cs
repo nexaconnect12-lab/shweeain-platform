@@ -89,20 +89,20 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
         var id = posted.Body.GetProperty("ad").GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Others}/{id}", User().Token)).Status);
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Get, "/moderation/v1/wanted", User().Token)).Status);
-        var moderator = TestTokens.Create(Guid.CreateVersion7(), ["moderator"], emailVerified: true);
-        var queue = await SendAsync(HttpMethod.Get, "/moderation/v1/wanted", moderator);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Get, "/admin/v1/wanted/review", User().Token)).Status);
+        var moderator = TestTokens.Admin(Guid.CreateVersion7());
+        var queue = await SendAsync(HttpMethod.Get, "/admin/v1/wanted/review", moderator);
         Assert.Contains(queue.Body.GetProperty("items").EnumerateArray(), i => i.GetProperty("ad").GetProperty("id").GetGuid() == id);
         Assert.DoesNotContain(owner.Subject.ToString(), queue.Raw, StringComparison.OrdinalIgnoreCase);
 
-        var self = TestTokens.Create(owner.Subject, ["user", "moderator"], emailVerified: true);
-        var own = await SendAsync(HttpMethod.Post, $"/moderation/v1/wanted/{id}/approve", self);
+        var self = TestTokens.Admin(owner.Subject, ["user", "moderator"]);
+        var own = await SendAsync(HttpMethod.Post, $"/admin/v1/wanted/{id}/approve", self);
         Assert.Equal(HttpStatusCode.Forbidden, own.Status);
         Assert.Equal("wanted.own_ad", own.Body.GetProperty("code").GetString());
 
-        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/moderation/v1/wanted/{id}/approve", moderator)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/admin/v1/wanted/{id}/approve", moderator)).Status);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, $"{Others}/{id}", User().Token)).Status);
-        Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(HttpMethod.Post, $"/moderation/v1/wanted/{id}/reject", moderator)).Status);
+        Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(HttpMethod.Post, $"/admin/v1/wanted/{id}/reject", moderator, """{ "reason": "misleading" }""")).Status);
     }
 
     [Fact]
@@ -407,10 +407,10 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
         edit["version"] = 1;
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, $"{Mine}/{flagged}", stranger.Token, edit.ToJsonString())).Status);
 
-        var self = TestTokens.Create(owner.Subject, ["user", "moderator"], emailVerified: true);
-        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Post, $"/moderation/v1/wanted/{flagged}/reject", self)).Status);
-        var moderator = TestTokens.Create(Guid.CreateVersion7(), ["moderator"], emailVerified: true);
-        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/moderation/v1/wanted/{flagged}/reject", moderator)).Status);
+        var self = TestTokens.Admin(owner.Subject, ["user", "moderator"]);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Post, $"/admin/v1/wanted/{flagged}/reject", self, """{ "reason": "misleading" }""")).Status);
+        var moderator = TestTokens.Admin(Guid.CreateVersion7());
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/admin/v1/wanted/{flagged}/reject", moderator, """{ "reason": "misleading" }""")).Status);
 
         var open = new List<Guid>();
         for (var i = 0; i < 3; i++)
@@ -584,6 +584,7 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
                 ["WantedOutbox:Enabled"] = "false",
                 ["MessagingOutbox:Enabled"] = "false",
                 ["Notifications:ConsumerEnabled"] = "false",
+                ["AdminEvents:ConsumerEnabled"] = "false",
                 ["Notifications:DispatcherEnabled"] = "false",
                 ["Profile:DeletionWorkerEnabled"] = "false",
                 ["Listing:MaintenanceEnabled"] = "false",

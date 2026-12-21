@@ -4600,6 +4600,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The message is too long. Shorten it and try again.'**
   String get messagesErrorTooLong;
+
+  /// No description provided for @reportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this ad'**
+  String get reportAction;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you reporting this ad?'**
+  String get reportTitle;
+
+  /// No description provided for @reportReasonScam.
+  ///
+  /// In en, this message translates to:
+  /// **'Scam or fraud'**
+  String get reportReasonScam;
+
+  /// No description provided for @reportReasonWrongInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong information'**
+  String get reportReasonWrongInformation;
+
+  /// No description provided for @reportReasonAlreadyRented.
+  ///
+  /// In en, this message translates to:
+  /// **'Already rented'**
+  String get reportReasonAlreadyRented;
+
+  /// No description provided for @reportReasonOffensive.
+  ///
+  /// In en, this message translates to:
+  /// **'Offensive'**
+  String get reportReasonOffensive;
+
+  /// No description provided for @reportReasonDiscriminatory.
+  ///
+  /// In en, this message translates to:
+  /// **'Discriminatory'**
+  String get reportReasonDiscriminatory;
+
+  /// No description provided for @reportReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportReasonOther;
+
+  /// No description provided for @reportDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Details (optional)'**
+  String get reportDetailsLabel;
+
+  /// No description provided for @reportDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what is wrong. Do not include phone numbers or other personal details.'**
+  String get reportDetailsHint;
+
+  /// No description provided for @reportSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get reportSubmit;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. Our team will review this ad.'**
+  String get reportSent;
+
+  /// No description provided for @reportSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to report an ad.'**
+  String get reportSignIn;
+
+  /// No description provided for @reportErrorUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email address before reporting an ad.'**
+  String get reportErrorUnverified;
+
+  /// No description provided for @reportErrorOwnContent.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot report your own ad.'**
+  String get reportErrorOwnContent;
+
+  /// No description provided for @reportErrorRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account cannot send reports right now.'**
+  String get reportErrorRestricted;
+
+  /// No description provided for @reportErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This ad is no longer available.'**
+  String get reportErrorNotFound;
+
+  /// No description provided for @reportErrorDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have sent the most reports allowed today. Try again tomorrow.'**
+  String get reportErrorDailyLimit;
+
+  /// No description provided for @reportErrorTooFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts in a short time. Wait a moment, then try again.'**
+  String get reportErrorTooFast;
+
+  /// No description provided for @reportErrorTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The details are too long. Shorten them and try again.'**
+  String get reportErrorTooLong;
+
+  /// No description provided for @reportErrorCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'The details have characters that cannot be sent.'**
+  String get reportErrorCharacters;
+
+  /// No description provided for @reportErrorFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not send your report. Try again in a moment.'**
+  String get reportErrorFailed;
+
+  /// No description provided for @inboxModerationListingRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listing was removed'**
+  String get inboxModerationListingRemovedTitle;
+
+  /// No description provided for @inboxModerationListingRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listing was not approved'**
+  String get inboxModerationListingRejectedTitle;
+
+  /// No description provided for @inboxModerationRequestRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your room request was removed'**
+  String get inboxModerationRequestRemovedTitle;
+
+  /// No description provided for @inboxModerationRequestRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your room request was not approved'**
+  String get inboxModerationRequestRejectedTitle;
+
+  /// No description provided for @inboxModerationRejectedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}. Edit it and submit again.'**
+  String inboxModerationRejectedMessage(String reason);
+
+  /// No description provided for @inboxModerationRemovedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}.'**
+  String inboxModerationRemovedMessage(String reason);
+
+  /// No description provided for @moderationReasonMisleading.
+  ///
+  /// In en, this message translates to:
+  /// **'misleading information'**
+  String get moderationReasonMisleading;
+
+  /// No description provided for @moderationReasonProhibited.
+  ///
+  /// In en, this message translates to:
+  /// **'content that is not allowed'**
+  String get moderationReasonProhibited;
+
+  /// No description provided for @moderationReasonDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'duplicate ad'**
+  String get moderationReasonDuplicate;
+
+  /// No description provided for @moderationReasonDiscriminatory.
+  ///
+  /// In en, this message translates to:
+  /// **'discriminatory content'**
+  String get moderationReasonDiscriminatory;
+
+  /// No description provided for @moderationReasonScam.
+  ///
+  /// In en, this message translates to:
+  /// **'suspected scam'**
+  String get moderationReasonScam;
+
+  /// No description provided for @moderationReasonPoorQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'poor quality'**
+  String get moderationReasonPoorQuality;
+
+  /// No description provided for @moderationReasonAlreadyRented.
+  ///
+  /// In en, this message translates to:
+  /// **'already rented'**
+  String get moderationReasonAlreadyRented;
+
+  /// No description provided for @moderationReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'other'**
+  String get moderationReasonOther;
+
+  /// No description provided for @reportDetailsRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 character left} other{{count} characters left}}'**
+  String reportDetailsRemaining(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

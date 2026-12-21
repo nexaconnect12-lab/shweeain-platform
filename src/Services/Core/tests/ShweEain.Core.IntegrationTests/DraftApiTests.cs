@@ -191,18 +191,18 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{listingId}", null)).Status);
         Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM listing.outbox WHERE aggregate_id = '{listingId}' AND event_type = 'listing.published'"));
 
-        // Moderation needs the moderator role.
-        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Get, "/moderation/v1/listings", token)).Status);
-        var moderator = TestTokens.Create(Guid.CreateVersion7(), ["moderator"], emailVerified: true);
-        var queue = await SendAsync(HttpMethod.Get, "/moderation/v1/listings", moderator);
+        // Moderation needs the moderator role, on an admin-portal token.
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Get, "/admin/v1/listings/review", token)).Status);
+        var moderator = TestTokens.Admin(Guid.CreateVersion7());
+        var queue = await SendAsync(HttpMethod.Get, "/admin/v1/listings/review", moderator);
         Assert.Equal(HttpStatusCode.OK, queue.Status);
         Assert.Contains(queue.Body.GetProperty("items").EnumerateArray(), i => i.GetProperty("listingId").GetGuid() == listingId);
-        var item = await SendAsync(HttpMethod.Get, $"/moderation/v1/listings/{listingId}", moderator);
+        var item = await SendAsync(HttpMethod.Get, $"/admin/v1/listings/{listingId}", moderator);
         Assert.Equal("pending_review", item.Body.GetProperty("state").GetString());
 
-        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/moderation/v1/listings/{listingId}/approve", moderator)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/admin/v1/listings/{listingId}/approve", moderator)).Status);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{listingId}", null)).Status);
-        Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(HttpMethod.Post, $"/moderation/v1/listings/{listingId}/approve", moderator)).Status);
+        Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(HttpMethod.Post, $"/admin/v1/listings/{listingId}/approve", moderator)).Status);
 
         // The second clean listing of the same advertiser needs no review; one with a link does, and can be rejected.
         // Other homes, because the same room of one home cannot have two live ads (K-97).
@@ -215,7 +215,7 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
         Assert.Contains("link_in_text", heldReasons);
         Assert.DoesNotContain("first_listing", heldReasons);
         var heldId = held.Body.GetProperty("listingId").GetGuid();
-        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/moderation/v1/listings/{heldId}/reject", moderator)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/admin/v1/listings/{heldId}/reject", moderator, """{ "reason": "misleading" }""")).Status);
         Assert.Equal("rejected", await db.ScalarAsync<string>("admin", $"SELECT state FROM listing.listing WHERE id = '{heldId}'"));
     }
 
@@ -343,7 +343,7 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal("pending_review", held.Body.GetProperty("state").GetString());
         var listingId = held.Body.GetProperty("listingId").GetGuid();
 
-        var moderator = TestTokens.Create(Guid.CreateVersion7(), ["moderator"], emailVerified: true);
+        var moderator = TestTokens.Admin(Guid.CreateVersion7());
         var seen = await GetPhotoAsync(photo, moderator);
         Assert.Equal(HttpStatusCode.OK, seen.Status);
         Assert.Contains("no-store", seen.CacheControl, StringComparison.Ordinal);
@@ -352,19 +352,21 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
 
         // A moderator who is also an advertiser cannot approve or reject their own listing.
         var both = Guid.CreateVersion7();
+        // One person, two tokens: the app's (member roles only) and the admin portal's (administrative roles only).
         var bothToken = TestTokens.Create(both, ["user", "moderator"], emailVerified: true);
+        var bothAdmin = TestTokens.Admin(both, ["user", "moderator"]);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Put, "/profile/v1/me/advertiser", bothToken, """{ "advertiserType": "owner" }""")).Status);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, "/profile/v1/me/advertiser/declarations", bothToken, """{ "version": 1 }""")).Status);
         var own = await CreateDraftAsync(bothToken, Complete());
         var ownHeld = (await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{own}/publish", bothToken, """{ "version": 1 }""")).Body.GetProperty("listingId").GetGuid();
         foreach (var decision in new[] { "approve", "reject" })
         {
-            var refused = await SendAsync(HttpMethod.Post, $"/moderation/v1/listings/{ownHeld}/{decision}", bothToken);
+            var refused = await SendAsync(HttpMethod.Post, $"/admin/v1/listings/{ownHeld}/{decision}", bothAdmin, decision == "reject" ? """{ "reason": "misleading" }""" : null);
             Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
             Assert.Equal("listing.own_listing", refused.Body.GetProperty("code").GetString());
         }
 
-        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/moderation/v1/listings/{listingId}/approve", bothToken)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/admin/v1/listings/{listingId}/approve", bothAdmin)).Status);
     }
 
     [Fact]
@@ -624,6 +626,7 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
                     ["WantedOutbox:Enabled"] = "false",
                     ["MessagingOutbox:Enabled"] = "false",
                     ["Notifications:ConsumerEnabled"] = "false",
+                    ["AdminEvents:ConsumerEnabled"] = "false",
                     ["Notifications:DispatcherEnabled"] = "false",
                     ["Profile:DeletionWorkerEnabled"] = "false",
                     ["Listing:MaintenanceEnabled"] = "false",

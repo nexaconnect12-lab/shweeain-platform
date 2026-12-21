@@ -85,6 +85,20 @@ internal sealed class MessagingRepository(MessagingDbContext db) : IMessagingRep
     public Task<int> CountReportsSinceAsync(Guid reporterId, DateTimeOffset since, CancellationToken cancellationToken) =>
         db.Reports.CountAsync(r => r.ReporterId == reporterId && r.CreatedAt > since, cancellationToken);
 
+    public async Task<IReadOnlyList<ReportRecord>> FindReportsAsync(IReadOnlyCollection<Guid> reportIds, CancellationToken cancellationToken)
+    {
+        var ids = reportIds.Distinct().Take(500).ToArray();
+        return await (
+            from r in db.Reports.AsNoTracking()
+            where ids.Contains(r.Id)
+            join c in db.Conversations.AsNoTracking() on r.ConversationId equals c.Id into cs
+            from c in cs.DefaultIfEmpty()
+            orderby r.CreatedAt
+            select new ReportRecord(r.Id, r.ConversationId, r.ReporterId, r.ReportedUserId, r.MessageId, r.Reason, r.Details, r.Evidence, r.CreatedAt,
+                c == null ? null : c.SubjectKind, c == null ? null : c.SubjectId, c == null ? null : c.TitleEn, c == null ? null : c.TitleMy))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task LockUserAsync(Guid userId, CancellationToken cancellationToken)
     {
         // A 32-bit digest of the ID: two people sharing one only wait for each other, which is harmless.

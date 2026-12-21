@@ -3,7 +3,10 @@ import 'package:flutter/foundation.dart';
 enum NotificationKind {
   savedSearchMatch('saved_search_match'),
   wantedMatch('wanted_match'),
-  expiryReminder('expiry_reminder');
+  expiryReminder('expiry_reminder'),
+
+  /// A moderator rejected or removed one of the reader's listings or room requests (Phase 20).
+  moderationNotice('moderation_notice');
 
   const NotificationKind(this.apiValue);
 
@@ -25,6 +28,9 @@ class InboxItem {
     this.savedSearchName,
     this.titleEn,
     this.titleMy,
+    this.subjectKind,
+    this.decision,
+    this.reason,
   });
 
   final String id;
@@ -36,6 +42,11 @@ class InboxItem {
   final String? savedSearchName;
   final String? titleEn;
   final String? titleMy;
+
+  /// Moderation notices: 'listing' or 'wanted_request', 'rejected' or 'removed', and the reason code.
+  final String? subjectKind;
+  final String? decision;
+  final String? reason;
 
   String? title(String language) => language == 'my' ? (titleMy ?? titleEn) : (titleEn ?? titleMy);
 
@@ -49,6 +60,9 @@ class InboxItem {
     savedSearchName: savedSearchName,
     titleEn: titleEn,
     titleMy: titleMy,
+    subjectKind: subjectKind,
+    decision: decision,
+    reason: reason,
   );
 
   /// Null for a kind this app does not know (a newer server) or a malformed item: it is left out.
@@ -81,6 +95,9 @@ class InboxItem {
       savedSearchName: text('savedSearchName'),
       titleEn: text('titleEn'),
       titleMy: text('titleMy'),
+      subjectKind: text('subjectKind'),
+      decision: text('decision'),
+      reason: text('reason'),
     );
   }
 

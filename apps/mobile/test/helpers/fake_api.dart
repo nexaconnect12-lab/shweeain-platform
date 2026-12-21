@@ -7,11 +7,13 @@ import 'package:http/testing.dart';
 import 'fake_alerts_server.dart';
 import 'fake_messaging_server.dart';
 import 'fake_post_server.dart';
+import 'fake_reports_server.dart';
 import 'fake_wanted_server.dart';
 
 export 'fake_alerts_server.dart';
 export 'fake_messaging_server.dart';
 export 'fake_post_server.dart';
+export 'fake_reports_server.dart';
 export 'fake_wanted_server.dart';
 
 /// An in-memory gateway with synthetic data (no real listings, places or people). Records every request so tests
@@ -72,6 +74,9 @@ class FakeApi {
   /// Conversations and contact reveals (Phase 17).
   final FakeMessagingServer messaging = FakeMessagingServer();
 
+  /// Reports about listings and room requests (Phase 20).
+  final FakeReportsServer reports = FakeReportsServer();
+
   /// The live messaging connection (Phase 17).
   final FakeLiveSockets live = FakeLiveSockets();
 
@@ -101,7 +106,8 @@ class FakeApi {
       };
     }
 
-    if (path.startsWith('/wanted/v1/') || RegExp(r'^/search/v1/listings/[0-9a-f-]{36}/wanted-matches$').hasMatch(path)) {
+    if (path.startsWith('/wanted/v1/') ||
+        RegExp(r'^/search/v1/listings/[0-9a-f-]{36}/wanted-matches$').hasMatch(path)) {
       final auth = request.headers['authorization'] ?? request.headers['Authorization'];
       final (status, body) = wanted.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
       return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);
@@ -117,6 +123,13 @@ class FakeApi {
       final auth = request.headers['authorization'] ?? request.headers['Authorization'];
       final (status, body) = messaging.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
       return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);
+    }
+
+    if (path.startsWith('/reports/v1/')) {
+      final auth = request.headers['authorization'] ?? request.headers['Authorization'];
+      final (status, body) = reports.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
+      // The API answers 202 Accepted without a body.
+      return status == 202 ? http.Response('', 202) : _json(body ?? const {}, status);
     }
 
     if (path.startsWith('/profile/v1/')) {

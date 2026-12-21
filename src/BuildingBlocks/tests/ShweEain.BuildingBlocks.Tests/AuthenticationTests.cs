@@ -29,6 +29,8 @@ public sealed class AuthenticationTests : IAsyncLifetime
                 app.UseShweEainAuthentication();
                 app.MapGet("/open", (ICurrentUser user) => user.Id?.ToString() ?? "anonymous");
                 app.MapGet("/own", (ICurrentUser user) => $"{user.Id}|{user.EmailVerified}").RequirePermission(Permissions.ProfileManage);
+                app.MapGet("/roles", (ICurrentUser user) => string.Join(',', user.Roles.Order(StringComparer.Ordinal)));
+                app.MapGet("/admin", () => "admin").RequirePermission(Permissions.AdminAccess);
             });
     }
 
@@ -105,10 +107,55 @@ public sealed class AuthenticationTests : IAsyncLifetime
     public void Realm_roles_are_read_only_from_the_expected_shape(string? json, string[] expected) =>
         Assert.Equal(expected, KeycloakClaims.RealmRoles(json));
 
-    [Fact]
-    public void Administrative_roles_grant_nothing_yet_and_policies_exist_for_every_permission()
+    [Theory]
+    // The apps' tokens never carry administrative roles, whatever Keycloak put in them (ADR-0018, T-87).
+    [InlineData("shweeain-mobile", "mfa", new[] { "user", "moderator", "admin" }, "user")]
+    [InlineData(null, null, new[] { "user", "super_admin" }, "user")]
+    // The admin portal's tokens carry only administrative roles, and only after the second factor.
+    [InlineData("shweeain-admin", "mfa", new[] { "user", "moderator", "support" }, "moderator,support")]
+    [InlineData("shweeain-admin", "pwd", new[] { "user", "admin" }, "")]
+    [InlineData("shweeain-admin", null, new[] { "admin" }, "")]
+    [InlineData("shweeain-adminx", "mfa", new[] { "admin" }, "")]
+    public async Task Administrative_roles_count_only_on_admin_client_tokens_after_the_second_factor(string? client, string? acr, string[] roles, string expected)
     {
-        Assert.Equal(["user", "moderator"], Permissions.ByRole.Keys);
+        var claims = new Dictionary<string, object>();
+        if (client is not null)
+        {
+            claims["azp"] = client;
+        }
+
+        if (acr is not null)
+        {
+            claims["acr"] = acr;
+        }
+
+        var token = TestTokens.Create(User, roles, extraClaims: claims);
+        var (status, body) = await GetAsync("/roles", token);
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(expected, body);
+        Assert.Equal(expected.Length == 0 || expected == "user" ? HttpStatusCode.Forbidden : HttpStatusCode.OK, (await GetAsync("/admin", token)).Status);
+    }
+
+    [Fact]
+    public async Task An_admin_portal_token_cannot_use_member_endpoints()
+    {
+        var (status, _) = await GetAsync("/own", TestTokens.Admin(User, ["user", "admin"]));
+        Assert.Equal(HttpStatusCode.Forbidden, status);
+    }
+
+    [Fact]
+    public void Each_administrative_role_grants_admin_access_and_policies_exist_for_every_permission()
+    {
+        Assert.Equal(["user", "moderator", "support", "admin", "super_admin"], Permissions.ByRole.Keys);
+        foreach (var role in Permissions.AdministrativeRoles)
+        {
+            Assert.Contains(Permissions.AdminAccess, Permissions.ByRole[role]);
+            Assert.DoesNotContain(Permissions.ProfileManage, Permissions.ByRole[role]);
+        }
+
+        Assert.DoesNotContain(Permissions.UsersSuspend, Permissions.ByRole["moderator"]);
+        Assert.DoesNotContain(Permissions.ReportsHandle, Permissions.ByRole["support"]);
+        Assert.Contains(Permissions.AuditView, Permissions.ByRole["admin"]);
         Assert.Contains(Permissions.ProfileManage, Permissions.All);
         Assert.Equal("permission:profile.manage", Permissions.Policy(Permissions.ProfileManage));
     }

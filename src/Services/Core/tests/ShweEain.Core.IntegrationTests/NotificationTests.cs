@@ -484,6 +484,7 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
                 ["WantedOutbox:Enabled"] = "false",
                 ["MessagingOutbox:Enabled"] = "false",
                 ["Notifications:ConsumerEnabled"] = "false",
+                ["AdminEvents:ConsumerEnabled"] = "false",
                 ["Notifications:DispatcherEnabled"] = "false",
                 ["Profile:DeletionWorkerEnabled"] = "false",
                 ["Listing:MaintenanceEnabled"] = "false",

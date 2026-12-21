@@ -247,6 +247,7 @@ public sealed class AdvertiserApiTests(DatabaseFixture db) : IDisposable
                 ["WantedOutbox:Enabled"] = "false",
                 ["MessagingOutbox:Enabled"] = "false",
                 ["Notifications:ConsumerEnabled"] = "false",
+                ["AdminEvents:ConsumerEnabled"] = "false",
                 ["Notifications:DispatcherEnabled"] = "false",
                 ["Profile:DeletionWorkerEnabled"] = "false",
                 ["ProfileRateLimits:CodeRequestsPerHour"] = "6",

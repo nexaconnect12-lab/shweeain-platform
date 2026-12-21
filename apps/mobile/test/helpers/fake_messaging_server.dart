@@ -26,7 +26,8 @@ class FakeMessagingServer {
   int messagePageSize = 50;
   int _ids = 0;
 
-  String _id(int prefix) => '00000000-0000-7000-${prefix.toString().padLeft(4, '0')}-${(++_ids).toRadixString(16).padLeft(12, '0')}';
+  String _id(int prefix) =>
+      '00000000-0000-7000-${prefix.toString().padLeft(4, '0')}-${(++_ids).toRadixString(16).padLeft(12, '0')}';
 
   /// Adds a conversation; [mine] lists which of its messages (in order) the signed-in person sent.
   Map<String, Object?> addConversation({
@@ -143,7 +144,13 @@ class FakeMessagingServer {
       final start = int.tryParse(request.url.queryParameters['cursor'] ?? '') ?? 0;
       final page = visible.skip(start).take(pageSize).toList();
       final next = start + pageSize < visible.length ? '${start + pageSize}' : null;
-      return (200, {'items': [for (final c in page) _view(c)], 'nextCursor': next});
+      return (
+        200,
+        {
+          'items': [for (final c in page) _view(c)],
+          'nextCursor': next,
+        },
+      );
     }
 
     if (path == '/messaging/v1/conversations' && method == 'POST') {
@@ -152,9 +159,20 @@ class FakeMessagingServer {
       }
 
       final existing = conversations
-          .where((c) => c['subjectKind'] == body['subjectKind'] && c['subjectId'] == body['subjectId'] && c['role'] == 'starter')
+          .where(
+            (c) =>
+                c['subjectKind'] == body['subjectKind'] &&
+                c['subjectId'] == body['subjectId'] &&
+                c['role'] == 'starter',
+          )
           .firstOrNull;
-      final c = existing ?? addConversation(kind: body['subjectKind']! as String, subjectId: body['subjectId']! as String, texts: const []);
+      final c =
+          existing ??
+          addConversation(
+            kind: body['subjectKind']! as String,
+            subjectId: body['subjectId']! as String,
+            texts: const [],
+          );
       final message = _append(c, body['body']! as String);
       return (existing == null ? 201 : 200, {'conversation': _view(c, withCanSend: true), 'message': message});
     }
@@ -244,7 +262,13 @@ class FakeLiveSockets implements LiveSocketFactory {
   /// Sends a hub invocation (`message` or `read`) to every open connection.
   void push(String target, Object argument) {
     for (final socket in opened.where((s) => !s.closed)) {
-      socket.serverSends('${jsonEncode({'type': 1, 'target': target, 'arguments': [argument]})}\u001e');
+      socket.serverSends(
+        '${jsonEncode({
+          'type': 1,
+          'target': target,
+          'arguments': [argument],
+        })}\u001e',
+      );
     }
   }
 }

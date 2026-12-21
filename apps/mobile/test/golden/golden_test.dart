@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_api.dart';
+import '../helpers/fake_auth.dart';
 import '../helpers/test_app.dart';
 
 /// Screenshots of the gallery and the shell in both languages and themes
@@ -69,6 +70,35 @@ void main() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/gallery_${locale.languageCode}_${mode.name}.png'),
+      );
+    });
+  }
+
+  for (final (locale, mode) in [
+    (const Locale('en'), ThemeMode.light),
+    (const Locale('my'), ThemeMode.light),
+    (const Locale('my'), ThemeMode.dark),
+  ]) {
+    testWidgets('report sheet $locale ${mode.name}', (tester) async {
+      final api = FakeApi(listings: [syntheticItem(1)], details: {listingId(1): syntheticDetail(1)});
+      await pumpApp(
+        tester,
+        api: api,
+        locale: locale,
+        themeMode: mode,
+        size: const Size(412, 1000),
+        tokenStore: MemoryTokenStore(refreshToken: 'stored'),
+      );
+      final l10n = await stringsFor(locale);
+      await tester.tap(find.byType(Card).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(l10n.reportAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.reportReasonWrongInformation));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/report_sheet_${locale.languageCode}_${mode.name}.png'),
       );
     });
   }

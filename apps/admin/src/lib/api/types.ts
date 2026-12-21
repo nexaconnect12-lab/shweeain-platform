@@ -1,0 +1,242 @@
+// Shapes of the admin API answers (src/Services/Core/ShweEain.Core.Api/Admin/AdminEndpoints.cs, Listings/ModerationEndpoints.cs,
+// Wanted/WantedEndpoints.cs and their contracts are authoritative). Unknown values are null, never 0 or false.
+
+export interface AdminMe {
+  userId: string;
+  roles: string[];
+  permissions: string[];
+}
+
+export interface Dashboard {
+  pendingListings: number;
+  pendingWanted: number;
+  pendingLimit: number;
+  openCases: number;
+  urgentCases: number;
+  overdueCases: number;
+  activeSuspensions: number;
+}
+
+export interface LocalText {
+  my: string | null;
+  en: string | null;
+}
+
+export interface ReportCase {
+  id: string;
+  subjectKind: string;
+  subjectId: string;
+  reportedUserId: string;
+  status: string;
+  urgent: boolean;
+  overdue: boolean;
+  openedAt: string;
+  lastReportAt: string;
+  reportCount: number;
+  dueAt: string;
+  closedAt: string | null;
+  closedBy: string | null;
+  outcome: string | null;
+  note: string | null;
+}
+
+export interface CasePage {
+  items: ReportCase[];
+  nextCursor: string | null;
+}
+
+export interface ConversationEvidence {
+  conversationId: string;
+  messageId: string | null;
+  details: string | null;
+  evidence: string | null;
+  subjectKind: string | null;
+  subjectId: string | null;
+  titleEn: string | null;
+  titleMy: string | null;
+}
+
+export interface Report {
+  id: string;
+  reporterId: string | null;
+  reason: string;
+  details: string | null;
+  createdAt: string;
+  evidence: ConversationEvidence | null;
+}
+
+export interface CaseDetail {
+  case: ReportCase;
+  reports: Report[];
+}
+
+export interface Suspension {
+  id: string;
+  userId: string;
+  reason: string;
+  note: string | null;
+  suspendedBy: string;
+  suspendedAt: string;
+  liftedBy: string | null;
+  liftedAt: string | null;
+  liftNote: string | null;
+  active: boolean;
+}
+
+export interface AdminUser {
+  userId: string;
+  hasProfile: boolean;
+  deleted: boolean;
+  displayName: string | null;
+  language: string | null;
+  createdAt: string | null;
+  deletionScheduledFor: string | null;
+  suspendedAt: string | null;
+  advertiserKind: string | null;
+  hasCeaNumber: boolean;
+  blockCount: number;
+  listings: Record<string, number>;
+  wantedRequests: Record<string, number>;
+  suspensions: Suspension[];
+  cases: ReportCase[];
+}
+
+export interface AuditEntry {
+  sequence: number;
+  occurredAt: string;
+  actorId: string;
+  actorRoles: string[];
+  action: string;
+  targetKind: string;
+  targetId: string;
+  reason: string | null;
+  details: string | null;
+  correlationId: string | null;
+  hash: string;
+}
+
+export interface AuditPage {
+  items: AuditEntry[];
+  nextBefore: number | null;
+}
+
+export interface AuditVerification {
+  checked: number;
+  lastSequence: number;
+  valid: boolean;
+  firstInvalidSequence: number | null;
+}
+
+export interface ListingQueueItem {
+  listingId: string;
+  title: LocalText;
+  reviewReasons: string[];
+  submittedAt: string;
+}
+
+export interface ListingQueue {
+  items: ListingQueueItem[];
+}
+
+export interface Room {
+  roomType: string;
+  bathroomType: string;
+  bedType: string;
+  furnishing: string;
+  maxOccupancy: number | null;
+}
+
+export interface PublicListing {
+  id: string;
+  countryCode: string;
+  state: string;
+  title: LocalText;
+  description: LocalText;
+  propertyType: string;
+  flatType: string;
+  floorAreaSqm: number | null;
+  ownerStaying: string;
+  arrangement: string;
+  rooms: Room[];
+  price: { amount: number; currency: string; basis: string; period: string };
+  deposit: { status: string; amount: number | null; months: number | null };
+  agentFee: { status: string; amount: number | null };
+  utilities: { status: string; amount: number | null };
+  occupancy: { max: number | null; current: number | null; available: number | null };
+  lease: { availableFrom: string; minMonths: number | null; maxMonths: number | null };
+  houseRules: { cooking: string; smoking: string; visitors: string; pets: string };
+  amenityIds: number[];
+  address: { street: string; building: string | null };
+  contactChannels: string[];
+  advertiser: { type: string; ceaNumber: string | null; ceaNumberStatus: string | null; contactVerified: boolean } | null;
+  photos: { id: string }[];
+  publishedAt: string | null;
+  repostedAt: string | null;
+  expiresAt: string | null;
+  availabilityConfirmedAt: string | null;
+}
+
+export interface ListingModeration {
+  state: string;
+  reviewReasons: string[];
+  advertiserId: string;
+  listing: PublicListing;
+}
+
+export interface WantedStation {
+  id: number;
+  name: { en: string | null; my: string | null };
+  lines: string[];
+}
+
+export interface WantedCriteria {
+  stations: WantedStation[];
+  lineCodes: string[];
+  maxDistanceM: number | null;
+  budget: { max: number; currency: string; basis: string };
+  maxDeposit: number | null;
+  roomTypes: string[];
+  arrangements: string[];
+  propertyTypes: string[];
+  cooking: string[];
+  groupSize: number;
+  maxSharing: number | null;
+  moveIn: string;
+  flexibleDays: number;
+  leaseMonths: number | null;
+}
+
+export interface WantedAd {
+  id: string;
+  kind: string;
+  criteria: WantedCriteria | null;
+  linkedListingId: string | null;
+  lifestyle: { aboutMe: string[]; lookingFor: string[] };
+  description: LocalText;
+  contactChannels: string[];
+  postedAt: string | null;
+  mine: boolean;
+}
+
+export interface MyWanted {
+  ad: WantedAd;
+  state: string;
+  version: number;
+  reviewReasons: string[];
+  commands: string[];
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+  expiresAt: string | null;
+  repostAvailableAt: string | null;
+  repostCount: number;
+}
+
+export interface WantedQueue {
+  items: MyWanted[];
+}
+
+export interface WantedModeration {
+  ownerId: string;
+  request: MyWanted;
+}

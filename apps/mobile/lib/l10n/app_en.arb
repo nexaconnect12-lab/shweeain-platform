@@ -1311,5 +1311,63 @@
   "wantedMessage": "Message",
   "wantedContactNote": "Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.",
   "notificationMessages": "New messages",
-  "messagesErrorTooLong": "The message is too long. Shorten it and try again."
+  "messagesErrorTooLong": "The message is too long. Shorten it and try again.",
+  "reportAction": "Report this ad",
+  "reportTitle": "Why are you reporting this ad?",
+  "reportReasonScam": "Scam or fraud",
+  "reportReasonWrongInformation": "Wrong information",
+  "reportReasonAlreadyRented": "Already rented",
+  "reportReasonOffensive": "Offensive",
+  "reportReasonDiscriminatory": "Discriminatory",
+  "reportReasonOther": "Something else",
+  "reportDetailsLabel": "Details (optional)",
+  "reportDetailsHint": "Tell us what is wrong. Do not include phone numbers or other personal details.",
+  "reportSubmit": "Send report",
+  "reportSent": "Thank you. Our team will review this ad.",
+  "reportSignIn": "Sign in to report an ad.",
+  "reportErrorUnverified": "Verify your email address before reporting an ad.",
+  "reportErrorOwnContent": "You cannot report your own ad.",
+  "reportErrorRestricted": "Your account cannot send reports right now.",
+  "reportErrorNotFound": "This ad is no longer available.",
+  "reportErrorDailyLimit": "You have sent the most reports allowed today. Try again tomorrow.",
+  "reportErrorTooFast": "Too many attempts in a short time. Wait a moment, then try again.",
+  "reportErrorTooLong": "The details are too long. Shorten them and try again.",
+  "reportErrorCharacters": "The details have characters that cannot be sent.",
+  "reportErrorFailed": "We could not send your report. Try again in a moment.",
+  "inboxModerationListingRemovedTitle": "Your listing was removed",
+  "inboxModerationListingRejectedTitle": "Your listing was not approved",
+  "inboxModerationRequestRemovedTitle": "Your room request was removed",
+  "inboxModerationRequestRejectedTitle": "Your room request was not approved",
+  "inboxModerationRejectedMessage": "Reason: {reason}. Edit it and submit again.",
+  "@inboxModerationRejectedMessage": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxModerationRemovedMessage": "Reason: {reason}.",
+  "@inboxModerationRemovedMessage": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "moderationReasonMisleading": "misleading information",
+  "moderationReasonProhibited": "content that is not allowed",
+  "moderationReasonDuplicate": "duplicate ad",
+  "moderationReasonDiscriminatory": "discriminatory content",
+  "moderationReasonScam": "suspected scam",
+  "moderationReasonPoorQuality": "poor quality",
+  "moderationReasonAlreadyRented": "already rented",
+  "moderationReasonOther": "other",
+  "reportDetailsRemaining": "{count, plural, =1{1 character left} other{{count} characters left}}",
+  "@reportDetailsRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

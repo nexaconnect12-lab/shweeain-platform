@@ -96,6 +96,22 @@ public interface IMessagingLiveNotifier
     Task ReadAsync(Guid recipientId, Guid conversationId, long seq, CancellationToken cancellationToken);
 }
 
+/// <summary>A stored report with its evidence, for moderators (Phase 20). Subject and title are null once the conversation is gone.</summary>
+public sealed record ReportRecord(
+    Guid Id,
+    Guid ConversationId,
+    Guid ReporterId,
+    Guid ReportedUserId,
+    Guid? MessageId,
+    ReportReason Reason,
+    string? Details,
+    string? Evidence,
+    DateTimeOffset CreatedAt,
+    SubjectKind? SubjectKind,
+    Guid? SubjectId,
+    string? TitleEn,
+    string? TitleMy);
+
 /// <summary>An integration event row for <c>messaging.outbox</c> (ADR-0005, ADR-0017).</summary>
 public sealed record MessagingOutboxMessage(
     Guid Id,
@@ -138,6 +154,9 @@ public interface IMessagingRepository
     Task<bool> HasReportAsync(Guid reporterId, Guid conversationId, Guid? messageId, CancellationToken cancellationToken);
 
     Task<int> CountReportsSinceAsync(Guid reporterId, DateTimeOffset since, CancellationToken cancellationToken);
+
+    /// <summary>Reports by ID (at most a few hundred) with the subject and title of their conversation, if it still exists.</summary>
+    Task<IReadOnlyList<ReportRecord>> FindReportsAsync(IReadOnlyCollection<Guid> reportIds, CancellationToken cancellationToken);
 
     /// <summary>Serialises a person's starts and reveals, so the daily limits cannot be raced.</summary>
     Task LockUserAsync(Guid userId, CancellationToken cancellationToken);

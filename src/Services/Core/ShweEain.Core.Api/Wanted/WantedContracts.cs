@@ -187,6 +187,8 @@ internal sealed record WantedResponse(
         v.Mine);
 }
 
+internal sealed record WantedModerationResponse(Guid OwnerId, MyWantedResponse Request);
+
 internal sealed record MyWantedResponse(
     WantedResponse Ad,
     string State,

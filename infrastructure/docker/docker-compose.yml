@@ -82,6 +82,9 @@ services:
       KC_HEALTH_ENABLED: "true"
       # Placeholders in ../keycloak/shweeain-realm.json, resolved when the realm is first imported.
       SHWEEAIN_ACCOUNT_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET:?set in .env}
+      # The admin portal (Phase 20, ADR-0018): confidential client secret and the portal origin for its redirect URIs.
+      SHWEEAIN_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_PORTAL_CLIENT_SECRET:?set in .env}
+      SHWEEAIN_ADMIN_PORTAL_URL: ${ADMIN_PORTAL_URL:-http://localhost:3001}
       SHWEEAIN_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-configured}
       SHWEEAIN_GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-configured}
       KC_HTTP_PORT: "8080"

@@ -55,12 +55,12 @@ internal sealed class MessagingBlocks(IProfileRepository profiles, ProfileServic
     }
 }
 
-/// <summary>Profile → Messaging: an account whose deletion is pending or done cannot write (INV-11).</summary>
+/// <summary>Profile → Messaging: an account whose deletion is pending or done, or that is suspended (Phase 20), cannot write (INV-11).</summary>
 internal sealed class MessagingMembers(IProfileRepository profiles) : IMessagingMembers
 {
     public async Task<bool> IsClosingAccountAsync(Guid userId, CancellationToken cancellationToken) =>
         await profiles.FindAsync(userId, lockForUpdate: false, cancellationToken).ConfigureAwait(false) is { } profile
-            ? profile.DeletionPending
+            ? profile.Restricted
             : await profiles.IsDeletedAsync(userId, cancellationToken).ConfigureAwait(false);
 }
 

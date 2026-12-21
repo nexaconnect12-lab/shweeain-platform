@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased] — 2026-12-21 · Phase 20 Administration and Moderation (awaiting owner approval)
+### Added
+- Admin module in Core (`ShweEain.Admin.*`, schema `admin`, migration `AdminInitial`; ADR-0018 Proposed, API_DESIGN §16, DATABASE_DESIGN §5b): report cases with reports from listing and room-request detail and from conversations (`messaging.report_filed`), suspensions, and an append-only, SHA-256 hash-chained audit log (FR-ADM-04) with on-demand verification.
+- Admin API `/admin/v1` (Core.Api only, not routed by the gateway): dashboard counts, listing and Wanted review queues with approve, reject and remove (reason codes, notices to the advertiser), report queue and decisions, account lookup, suspend and lift, audit log and verification. Member reports `/reports/v1/listings|wanted/{id}` (gateway route `core-reports`, replaces `core-moderation`).
+- Full suspension: profile flag (member ports refuse posting, messaging, reports, alerts), listings paused and requests closed, Keycloak user disabled and signed out; reversible, reason required, audited. Migration `ProfileSuspension`.
+- Moderation notices in the inbox (Notification kind `moderation_notice`, migration `NotificationModerationNotice`).
+- Keycloak: confidential client `shweeain-admin` with an `admin browser` flow (password + TOTP at every sign-in, `acr=mfa`), scope-mapped to the four administrative roles. Compose needs `KEYCLOAK_ADMIN_PORTAL_CLIENT_SECRET`.
+- Admin portal `apps/admin` (Next.js BFF on port 3001): server-side sessions, CSRF and Origin checks, strict CSP, dashboard, queues, report cases with evidence, account pages, suspension, audit log; Vitest and Playwright with a mock OIDC server and fake API; workflow `ci-admin.yml`.
+- App: Report button and sheet on listing and room-request detail; moderation notices in the inbox; 37 new strings (English and Myanmar).
+- Tests: `ShweEain.Admin.Tests` (37), `AdminApiTests` (8, incl. concurrent reports, tamper detection), Keycloak MFA and enable/disable tests, authentication theories, gateway routes; Flutter `reports_test.dart` and goldens.
+### Changed
+- Administrative roles count only on `azp=shweeain-admin` + `acr=mfa` tokens, which keep only administrative roles (closes K-102, T-61). Moderation moved from `/moderation/v1` to `/admin/v1`; reject and remove need a reason code.
+- Members' deletion requests, cancellations and "sign out everywhere" are audited (K-55 partly).
+- `KeycloakIdentityAdmin`: role lookup, enable/disable by read-then-write, request body rebuilt on the 401 retry.
+### Security and fixes (Phase 20 review)
+- Serialised reports per subject; staff accounts protected (super admin only; super admins not suspendable in the portal); suspended administrators refused at once; case views audited; reporters cannot decide their case; strict request bodies; verification limited. Details in docs/reviews/PHASE_20_REVIEW.md.
+
 ## [Unreleased] — 2026-12-21 · Phase 17 Messaging and Social Sharing (approved by owner 2026-12-21)
 ### Added
 - Messaging module in Core (`ShweEain.Messaging.*`, schema `messaging`, migration `MessagingConversations`; FR-MSG-01, ADR-0017 Proposed): conversations about a live listing or an active Room Wanted request, one per subject and starter, with history, unread counts, read positions and hiding. API `/messaging/v1` (API_DESIGN §15), permission `messaging.use`. Messaging is free (BR-04).

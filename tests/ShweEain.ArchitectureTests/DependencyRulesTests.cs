@@ -46,6 +46,9 @@ public sealed class DependencyRulesTests
     private static readonly Assembly MessagingDomain = typeof(ShweEain.Messaging.Domain.Conversation).Assembly;
     private static readonly Assembly MessagingApplication = typeof(ShweEain.Messaging.Application.MessagingService).Assembly;
     private static readonly Assembly MessagingInfrastructure = typeof(ShweEain.Messaging.Infrastructure.MessagingModule).Assembly;
+    private static readonly Assembly AdminDomain = typeof(ShweEain.Admin.Domain.ReportCase).Assembly;
+    private static readonly Assembly AdminApplication = typeof(ShweEain.Admin.Application.AdminService).Assembly;
+    private static readonly Assembly AdminInfrastructure = typeof(ShweEain.Admin.Infrastructure.AdminModule).Assembly;
 
     private static readonly string[] HostNamespaces = ["ShweEain.Gateway", "ShweEain.Core", "ShweEain.Search"];
     private static readonly string[] DataClients = ["Npgsql", "RabbitMQ.Client", "StackExchange.Redis"];
@@ -121,6 +124,7 @@ public sealed class DependencyRulesTests
             Types.InAssemblies([ListingDomain, ListingApplication, ListingInfrastructure, ProfileDomain, ProfileApplication, ProfileInfrastructure,
                 LocationDomain, LocationApplication, LocationInfrastructure, ReferenceDomain, ReferenceApplication, ReferenceInfrastructure,
                 MediaDomain, MediaApplication, MediaInfrastructure, WantedDomain, WantedApplication, WantedInfrastructure,
+                AdminDomain, AdminApplication, AdminInfrastructure,
                 SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]),
             ["ShweEain.Notification"]);
     }
@@ -140,8 +144,28 @@ public sealed class DependencyRulesTests
                 LocationDomain, LocationApplication, LocationInfrastructure, ReferenceDomain, ReferenceApplication, ReferenceInfrastructure,
                 MediaDomain, MediaApplication, MediaInfrastructure, WantedDomain, WantedApplication, WantedInfrastructure,
                 NotificationDomain, NotificationApplication, NotificationInfrastructure,
+                AdminDomain, AdminApplication, AdminInfrastructure,
                 SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]),
             ["ShweEain.Messaging"]);
+    }
+
+    [Fact]
+    public void Admin_knows_no_other_module_and_no_module_knows_admin()
+    {
+        // Admin reaches Listing, Wanted, Profile, Notification and Keycloak only through its ports, with adapters in
+        // Core.Api (ADR-0018); it reads Messaging's report event as JSON. Its domain and application know no framework.
+        string[] others = ["ShweEain.Listing", "ShweEain.Profile", "ShweEain.Location", "ShweEain.Reference", "ShweEain.Media", "ShweEain.Search", "ShweEain.Wanted", "ShweEain.Notification", "ShweEain.Messaging"];
+        AssertNoDependency(Types.InAssembly(AdminDomain),
+            [.. DataClients, .. Frameworks, .. others, "ShweEain.Admin.Application", "ShweEain.Admin.Infrastructure", "ShweEain.BuildingBlocks"]);
+        AssertNoDependency(Types.InAssembly(AdminApplication), [.. DataClients, .. Frameworks, .. others, "ShweEain.Admin.Infrastructure", "ShweEain.BuildingBlocks"]);
+        AssertNoDependency(Types.InAssembly(AdminInfrastructure), others);
+        AssertNoDependency(
+            Types.InAssemblies([ListingDomain, ListingApplication, ListingInfrastructure, ProfileDomain, ProfileApplication, ProfileInfrastructure,
+                LocationDomain, LocationApplication, LocationInfrastructure, ReferenceDomain, ReferenceApplication, ReferenceInfrastructure,
+                MediaDomain, MediaApplication, MediaInfrastructure, WantedDomain, WantedApplication, WantedInfrastructure,
+                NotificationDomain, NotificationApplication, NotificationInfrastructure, MessagingDomain, MessagingApplication, MessagingInfrastructure,
+                SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]),
+            ["ShweEain.Admin"]);
     }
 
     [Fact]
@@ -225,7 +249,8 @@ public sealed class DependencyRulesTests
                 ReferenceDomain, ReferenceApplication, ReferenceInfrastructure, ListingDomain, ListingApplication, ListingInfrastructure,
                 ProfileDomain, ProfileApplication, ProfileInfrastructure, MediaDomain, MediaApplication, MediaInfrastructure,
                 WantedDomain, WantedApplication, WantedInfrastructure, NotificationDomain, NotificationApplication, NotificationInfrastructure,
-                MessagingDomain, MessagingApplication, MessagingInfrastructure, SearchIndexer, SearchApplication, SearchInfrastructure }
+                MessagingDomain, MessagingApplication, MessagingInfrastructure, AdminDomain, AdminApplication, AdminInfrastructure,
+                SearchIndexer, SearchApplication, SearchInfrastructure }
             .SelectMany(a => a.GetTypes())
             .Where(t => t.Namespace is not null && !t.Namespace.StartsWith("ShweEain", StringComparison.Ordinal))
             .Where(t => !t.Name.StartsWith('<') && !t.Namespace!.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal)

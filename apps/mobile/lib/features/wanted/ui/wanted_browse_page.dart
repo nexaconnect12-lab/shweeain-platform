@@ -9,6 +9,8 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../messages/data/messaging_models.dart';
+import '../../reports/data/report_repository.dart';
+import '../../reports/ui/report_sheet.dart';
 import '../../search/state/search_state.dart';
 import '../data/wanted_models.dart';
 import '../state/wanted_state.dart';
@@ -122,13 +124,22 @@ class WantedDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(wantedAdProvider(id));
-    Widget scaffold(Widget body) => Scaffold(
-      appBar: AppBar(title: Text(l10n.wantedDetailTitle)),
+    Widget scaffold(Widget body, {List<Widget>? actions}) => Scaffold(
+      appBar: AppBar(title: Text(l10n.wantedDetailTitle), actions: actions),
       body: body,
     );
 
     return switch (detail) {
       AsyncData(:final value) => scaffold(
+        actions: [
+          // Never on one's own request (the server would refuse it with `report.own_content`).
+          if (!value.mine)
+            IconButton(
+              tooltip: l10n.reportAction,
+              icon: const Icon(Icons.flag_outlined),
+              onPressed: () => showReportSheet(context, subject: ReportSubject.wantedRequest, subjectId: value.id),
+            ),
+        ],
         ListView(
           padding: const EdgeInsets.all(Space.l),
           children: [

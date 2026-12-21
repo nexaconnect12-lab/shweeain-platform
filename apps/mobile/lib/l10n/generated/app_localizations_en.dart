@@ -2479,4 +2479,127 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagesErrorTooLong => 'The message is too long. Shorten it and try again.';
+
+  @override
+  String get reportAction => 'Report this ad';
+
+  @override
+  String get reportTitle => 'Why are you reporting this ad?';
+
+  @override
+  String get reportReasonScam => 'Scam or fraud';
+
+  @override
+  String get reportReasonWrongInformation => 'Wrong information';
+
+  @override
+  String get reportReasonAlreadyRented => 'Already rented';
+
+  @override
+  String get reportReasonOffensive => 'Offensive';
+
+  @override
+  String get reportReasonDiscriminatory => 'Discriminatory';
+
+  @override
+  String get reportReasonOther => 'Something else';
+
+  @override
+  String get reportDetailsLabel => 'Details (optional)';
+
+  @override
+  String get reportDetailsHint => 'Tell us what is wrong. Do not include phone numbers or other personal details.';
+
+  @override
+  String get reportSubmit => 'Send report';
+
+  @override
+  String get reportSent => 'Thank you. Our team will review this ad.';
+
+  @override
+  String get reportSignIn => 'Sign in to report an ad.';
+
+  @override
+  String get reportErrorUnverified => 'Verify your email address before reporting an ad.';
+
+  @override
+  String get reportErrorOwnContent => 'You cannot report your own ad.';
+
+  @override
+  String get reportErrorRestricted => 'Your account cannot send reports right now.';
+
+  @override
+  String get reportErrorNotFound => 'This ad is no longer available.';
+
+  @override
+  String get reportErrorDailyLimit => 'You have sent the most reports allowed today. Try again tomorrow.';
+
+  @override
+  String get reportErrorTooFast => 'Too many attempts in a short time. Wait a moment, then try again.';
+
+  @override
+  String get reportErrorTooLong => 'The details are too long. Shorten them and try again.';
+
+  @override
+  String get reportErrorCharacters => 'The details have characters that cannot be sent.';
+
+  @override
+  String get reportErrorFailed => 'We could not send your report. Try again in a moment.';
+
+  @override
+  String get inboxModerationListingRemovedTitle => 'Your listing was removed';
+
+  @override
+  String get inboxModerationListingRejectedTitle => 'Your listing was not approved';
+
+  @override
+  String get inboxModerationRequestRemovedTitle => 'Your room request was removed';
+
+  @override
+  String get inboxModerationRequestRejectedTitle => 'Your room request was not approved';
+
+  @override
+  String inboxModerationRejectedMessage(String reason) {
+    return 'Reason: $reason. Edit it and submit again.';
+  }
+
+  @override
+  String inboxModerationRemovedMessage(String reason) {
+    return 'Reason: $reason.';
+  }
+
+  @override
+  String get moderationReasonMisleading => 'misleading information';
+
+  @override
+  String get moderationReasonProhibited => 'content that is not allowed';
+
+  @override
+  String get moderationReasonDuplicate => 'duplicate ad';
+
+  @override
+  String get moderationReasonDiscriminatory => 'discriminatory content';
+
+  @override
+  String get moderationReasonScam => 'suspected scam';
+
+  @override
+  String get moderationReasonPoorQuality => 'poor quality';
+
+  @override
+  String get moderationReasonAlreadyRented => 'already rented';
+
+  @override
+  String get moderationReasonOther => 'other';
+
+  @override
+  String reportDetailsRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count characters left',
+      one: '1 character left',
+    );
+    return '$_temp0';
+  }
 }

@@ -8,7 +8,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Baselines: OWASP ASVS L2 (A
 |---|---|---|---|
 | Mobile app | `shweeain-mobile` (public) | Authorization Code + PKCE, system browser (AppAuth) | Refresh token in iOS Keychain / Android Keystore-backed storage; rotation on |
 | Public website | `shweeain-web` (confidential, BFF) | Authorization Code + PKCE via Next.js server | Tokens stay server-side; browser holds an `HttpOnly`, `Secure`, `SameSite=Lax` session cookie |
-| Admin portal | `shweeain-admin` (confidential, BFF) | Authorization Code + PKCE | **MFA required** (TOTP/WebAuthn); separate realm role set; IP allow-list option |
+| Admin portal | `shweeain-admin` (confidential, BFF) | Authorization Code + PKCE | **MFA required** (TOTP/WebAuthn); separate realm role set; IP allow-list option. **As built (Phase 20, §13):** password + TOTP at every sign-in, `acr=mfa`, administrative roles only |
 | Services | per-service clients | Client credentials | Only for service-to-service calls that need a token |
 
 - Access token lifetime 5 min; refresh token rotation with reuse detection; sessions revocable by the user ("sign out of all devices").
@@ -66,6 +66,8 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Baselines: OWASP ASVS L2 (A
 ## 6. Audit
 
 `admin.audit_log` is append-only (insert-only DB role; no update/delete grants), with actor, action, target, before/after summary, correlation ID and timestamp. Records: moderation decisions, role changes, master-data and configuration changes, contact reveals, account deletion. A daily hash chain makes tampering detectable (FR-ADM-04).
+
+**As built (Phase 20, ADR-0018):** see §13. Audited: moderation decisions, case views and decisions, account views, suspensions and lifts, chain checks, and members' deletion requests, cancellations and "sign out everywhere". Not audited yet: contact reveals (counted in `messaging.contact_reveal`), role changes (made in Keycloak, whose admin events are not exported yet) and master data and configuration (no editing exists). Entries hold reason codes and notes, not before/after snapshots. The hash chain is checked on demand but its head is not yet anchored outside the database (K-139).
 
 ## 7. Privacy (PDPA, C-06)
 
@@ -153,3 +155,14 @@ Secure token storage; no secrets in the app bundle; certificate validation (no p
 - Account deletion: closing accounts cannot start or send; deletion removes conversations, messages, reveals and own reports (T-83).
 - Sharing carries only the public website link, title, price and basis (never the address); the QR code holds the same link. App links stay off (T-16, K-84, K-132).
 - On the phone, conversations, unread counts and threads are rebuilt on every sign-out and sign-in, and the live connection closes with the account.
+
+## 13. Administration and moderation (Phase 20, ADR-0018)
+
+- **Two kinds of token.** Administrative roles count only on access tokens with `azp` = `shweeain-admin` and `acr` = `mfa`, and those tokens keep only administrative roles; every other token loses them (`AcceptedRoles`). Mobile tokens are also scope-mapped to `user` only, so a stolen app token or password-only session never moderates (closes K-102, T-61).
+- **MFA.** The `shweeain-admin` client's browser flow asks for the password and a TOTP code at every sign-in (LoA 1 and 2, maximum age 0). The first sign-in enrols the authenticator app, so whoever signs in first with only the password enrols it: staff roles must be granted only after the person has enrolled under supervision (onboarding procedure, K-138, T-87). Staff who set up a code are also asked for it in the apps.
+- **The admin API is not public.** `/admin/v1` is served by Core.Api and not routed by the gateway; the portal calls Core.Api on the internal network. Responses are `no-store`; per-administrator limits (`Admin:RequestsPerMinute`, chain checks `Admin:AuditVerifiesPerMinute`); request bodies refuse unknown fields. An administrator whose own account is suspended is refused at once (`admin.actor_suspended`).
+- **Least privilege.** support: read cases, evidence and accounts; moderator: also decide ads and cases; admin: also suspend and read the audit log; super_admin: also suspend or lift staff. Nobody decides their own ad, a case about themselves or a case they reported, suspends or lifts themselves, or suspends a super admin through the portal (that needs the Keycloak console).
+- **Suspension** disables the Keycloak user and ends its sessions, marks the profile suspended (member ports refuse posting, messaging, reports and alerts at once), pauses listings and closes requests. The remaining access token lapses within 5 minutes; writes that do not go through a member port (profile settings, drafts, photo uploads, advertiser code requests) still work in that window (K-140). Lifting re-enables the Keycloak user even if it had been disabled for another reason (K-140).
+- **Privacy.** Moderators see conversation report evidence (the copied messages) only inside a case; opening a case is audited. Notices to advertisers carry the reason code, never the moderator's note. Reports keep the reporter's ID until that account is deleted. Audit entries, cases and suspensions have no retention period yet (C-06).
+- **Admin portal** (`apps/admin`): server-side session, tokens never in the browser, CSRF token and Origin check on every POST, strict CSP, user text bidi-isolated; sign-in sends `prompt=login` and `max_age=0` and requires `acr=mfa` and a fresh `auth_time` in the ID token; correlation IDs generated by the portal; `ADMIN_PUBLIC_URL` required in production; in-memory sessions (single instance, K-137); remaining hardening K-148.
+- **Service account.** `shweeain-account-admin` now also reads users' realm roles and enables or disables users. Its `manage-users` right could also change role mappings, so its secret is as sensitive as a super admin's password (T-90, K-141).

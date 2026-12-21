@@ -1,5 +1,37 @@
 # Session Handover
 
+## Session 2026-12-21 (23) — Phase 20 delivered locally (Claude Code, Windows)
+
+**Awaiting owner approval.** ADR-0018 Proposed.
+
+**Done:** Phase 20 (Administration and Moderation), owner's scope: separate admin portal with its own MFA client; trust and safety first; full suspension; Report buttons in the app.
+
+Built:
+- the Admin module (schema `admin`): report cases, suspensions, hash-chained append-only audit log; the `/admin/v1` API in Core.Api (not routed by the gateway) and `/reports/v1`;
+- moderation moved under `/admin/v1` with reason codes and notices; suspension across Profile, Listing, Wanted and Keycloak;
+- Keycloak client `shweeain-admin` with password + TOTP; admin-only tokens;
+- the admin portal `apps/admin` (Next.js BFF);
+- the app's Report sheet and moderation notices.
+
+Code and security reviews were run on the backend and on the portal and app; findings fixed or tracked (docs/reviews/PHASE_20_REVIEW.md, K-136…K-149, T-87…T-97).
+
+**Tests:**
+- .NET 920/920, build 0 warnings, including 214 Core integration tests and 4 Keycloak tests against a real Keycloak 26.7.
+- Flutter 301/301, analyzer clean.
+- Admin portal: lint and typecheck clean, Vitest 61/61, build OK, Playwright 26/26 (mock OIDC and fake API).
+- CI not run (K-08).
+
+**Owner actions:**
+- Add `KEYCLOAK_ADMIN_PORTAL_CLIENT_SECRET` to `infrastructure/docker/.env` and re-import the realm (K-145); set the same secret in `apps/admin/.env.local`.
+- Adopt the staff onboarding procedure: grant administrative roles only after supervised OTP enrolment (K-138).
+- Decide on ban evasion (K-142) and retention (C-06); review the Myanmar strings (D-20).
+
+**Not done:**
+- A signed-in run of the portal against the real realm and Core.Api (TOTP), and applying the migrations to the local database (K-100).
+- Master data, configuration editing, analytics (K-144); audit chain anchoring (K-139); atomic cross-module audit (K-136).
+
+**Next:** owner approval of Phase 20; then by owner choice (18 AI Advertisement Assistant, 21 security hardening, or the admin follow-ups).
+
 ## Session 2026-12-21 (22) — Phase 17 delivered locally (Claude Code, Windows)
 
 **Approved by the owner 2026-12-21** (commit `12c9d6d`); ADR-0017 accepted. Next phase by owner choice.

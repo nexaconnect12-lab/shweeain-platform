@@ -85,6 +85,15 @@
       "roles": [
         "user"
       ]
+    },
+    {
+      "client": "shweeain-admin",
+      "roles": [
+        "moderator",
+        "support",
+        "admin",
+        "super_admin"
+      ]
     }
   ],
   "clientScopeMappings": {
@@ -116,6 +125,51 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "com.shweeain.app:/logout"
+      },
+      "protocolMappers": [
+        {
+          "name": "shweeain-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "shweeain-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "shweeain-admin",
+      "name": "ShweEain admin portal",
+      "description": "The admin portal (apps/admin) as a confidential server-side client (Phase 20, ADR-0018). Authorization code + PKCE, a one-time code at every sign-in, administrative roles only.",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${SHWEEAIN_ADMIN_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "${SHWEEAIN_ADMIN_PORTAL_URL:http://localhost:3001}/auth/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${SHWEEAIN_ADMIN_PORTAL_URL:http://localhost:3001}/signed-out",
+        "acr.loa.map": "{\"pwd\":1,\"mfa\":2}",
+        "default.acr.values": "mfa",
+        "minimum.acr.value": "mfa",
+        "client.session.idle.timeout": "1800",
+        "client.session.max.lifespan": "28800"
+      },
+      "authenticationFlowBindingOverrides": {
+        "browser": "5a0c7f3e-2b1d-4e6a-9c8f-0d1e2f3a4b20"
       },
       "protocolMappers": [
         {
@@ -178,6 +232,115 @@
         "syncMode": "IMPORT",
         "defaultScope": "openid profile email"
       }
+    }
+  ],
+  "attributes": {
+    "acr.loa.map": "{\"pwd\":1,\"mfa\":2}"
+  },
+  "authenticatorConfig": [
+    {
+      "alias": "admin-loa-password",
+      "config": {
+        "loa-condition-level": "1",
+        "loa-max-age": "0"
+      }
+    },
+    {
+      "alias": "admin-loa-otp",
+      "config": {
+        "loa-condition-level": "2",
+        "loa-max-age": "0"
+      }
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "id": "5a0c7f3e-2b1d-4e6a-9c8f-0d1e2f3a4b20",
+      "alias": "admin browser",
+      "description": "Admin portal sign-in (Phase 20, ADR-0018): password and a one-time code every time; tokens carry acr=mfa.",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "flowAlias": "admin browser forms",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "admin browser forms",
+      "description": "Password, then the authenticator-app code (set up on first sign-in).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "flowAlias": "admin browser password",
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "flowAlias": "admin browser otp",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "admin browser password",
+      "description": "Level 1 (pwd).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-level-of-authentication",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "admin-loa-password"
+        },
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "admin browser otp",
+      "description": "Level 2 (mfa).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-level-of-authentication",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "admin-loa-otp"
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
     }
   ]
 }

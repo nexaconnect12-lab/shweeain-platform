@@ -139,9 +139,12 @@ public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options)
         e.Property(x => x.DeletionListingsHiddenAt).HasColumnName("deletion_listings_hidden_at");
         e.Property(x => x.DeletionAttempts).HasColumnName("deletion_attempts");
         e.Property(x => x.DeletionRetryAt).HasColumnName("deletion_retry_at");
+        e.Property(x => x.SuspendedAt).HasColumnName("suspended_at");
         e.Property(x => x.CreatedAt).HasColumnName("created_at");
         e.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         e.Ignore(x => x.DeletionPending);
+        e.Ignore(x => x.IsSuspended);
+        e.Ignore(x => x.Restricted);
         e.HasIndex(x => x.DeletionScheduledFor).HasDatabaseName("ix_user_profile_deletion_due").HasFilter("deletion_scheduled_for IS NOT NULL");
     }
 

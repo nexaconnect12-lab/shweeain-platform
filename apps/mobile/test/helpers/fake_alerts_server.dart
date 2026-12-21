@@ -21,7 +21,13 @@ class FakeAlertsServer {
 
   final List<Map<String, Object?>> inbox = [];
 
-  Map<String, Object?> preferences = {'pushEnabled': true, 'savedSearchAlerts': true, 'wantedAlerts': true, 'expiryReminders': true, 'messages': true};
+  Map<String, Object?> preferences = {
+    'pushEnabled': true,
+    'savedSearchAlerts': true,
+    'wantedAlerts': true,
+    'expiryReminders': true,
+    'messages': true,
+  };
 
   int maxSearches = 10;
   int _ids = 0;

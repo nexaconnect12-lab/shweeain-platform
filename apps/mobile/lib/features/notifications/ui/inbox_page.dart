@@ -12,8 +12,9 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../data/notification_models.dart';
 import '../state/notification_state.dart';
 
-/// The in-app inbox (FR-NTF-01): saved-search alerts, people looking for a room like the advertiser's, and expiry
-/// reminders. Everything here also arrives as a push once push is set up; the inbox has it even when pushes are off.
+/// The in-app inbox (FR-NTF-01): saved-search alerts, people looking for a room like the advertiser's, expiry
+/// reminders and moderation notices. Everything here also arrives as a push once push is set up; the inbox has it
+/// even when pushes are off.
 class InboxPage extends ConsumerWidget {
   const InboxPage({super.key});
 
@@ -98,11 +99,18 @@ class _InboxTile extends ConsumerWidget {
       ),
       NotificationKind.wantedMatch => (Icons.person_search_outlined, l10n.inboxWantedTitle, l10n.inboxWantedMessage),
       NotificationKind.expiryReminder => (Icons.schedule, l10n.inboxExpiryTitle, l10n.inboxExpiryMessage),
+      NotificationKind.moderationNotice => (
+        Icons.gpp_maybe_outlined,
+        _moderationTitle(l10n, item),
+        _moderationMessage(l10n, item),
+      ),
     };
     final target = switch (item.kind) {
       NotificationKind.savedSearchMatch when item.listingId != null => AppRoutes.listing(item.listingId!),
       NotificationKind.wantedMatch when item.listingId != null => AppRoutes.matchingRequests(item.listingId!),
       NotificationKind.expiryReminder when item.listingId != null => AppRoutes.myAd(item.listingId!),
+      // The owner's own list: a removed ad may no longer open on its own.
+      NotificationKind.moderationNotice => _isRequest(item) ? AppRoutes.myWanted : AppRoutes.myAds,
       _ => null,
     };
 
@@ -133,6 +141,35 @@ class _InboxTile extends ConsumerWidget {
     );
   }
 }
+
+bool _isRequest(InboxItem item) => item.subjectKind == 'wanted_request';
+
+/// Anything but "rejected" reads as removed (the stronger outcome), so a newer decision is never understated.
+bool _isRejected(InboxItem item) => item.decision == 'rejected';
+
+String _moderationTitle(AppLocalizations l10n, InboxItem item) => switch ((_isRequest(item), _isRejected(item))) {
+  (false, true) => l10n.inboxModerationListingRejectedTitle,
+  (false, false) => l10n.inboxModerationListingRemovedTitle,
+  (true, true) => l10n.inboxModerationRequestRejectedTitle,
+  (true, false) => l10n.inboxModerationRequestRemovedTitle,
+};
+
+String _moderationMessage(AppLocalizations l10n, InboxItem item) {
+  final reason = moderationReason(l10n, item.reason);
+  return _isRejected(item) ? l10n.inboxModerationRejectedMessage(reason) : l10n.inboxModerationRemovedMessage(reason);
+}
+
+/// A moderation reason code in the reader's language; codes this app does not know read "other".
+String moderationReason(AppLocalizations l10n, String? code) => switch (code) {
+  'misleading' => l10n.moderationReasonMisleading,
+  'prohibited' => l10n.moderationReasonProhibited,
+  'duplicate' => l10n.moderationReasonDuplicate,
+  'discriminatory' => l10n.moderationReasonDiscriminatory,
+  'scam' => l10n.moderationReasonScam,
+  'poor_quality' => l10n.moderationReasonPoorQuality,
+  'already_rented' => l10n.moderationReasonAlreadyRented,
+  _ => l10n.moderationReasonOther,
+};
 
 /// The bell with the number of unread items; opens the inbox.
 class InboxBell extends ConsumerWidget {

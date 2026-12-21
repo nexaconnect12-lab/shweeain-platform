@@ -53,6 +53,7 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
     [InlineData("/location/v1/postal-codes/560123")]
     [InlineData("/profile/v1/me")]
     [InlineData("/messaging/v1/conversations")]
+    [InlineData("/reports/v1/listings/abc")]
     public async Task Known_routes_are_forwarded_with_the_correlation_id(string path)
     {
         using var client = _gateway!.CreateClient();
@@ -77,7 +78,9 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("/admin/v1/users")]   // admin routes are not exposed until Phase 20
+    [InlineData("/admin/v1/users")]          // the admin API is reached only from the admin portal, never through the public gateway (ADR-0018)
+    [InlineData("/admin/v1/listings/review")]
+    [InlineData("/moderation/v1/listings")]  // the Phase 13 moderation API moved to /admin/v1 (Phase 20)
     [InlineData("/unknown")]
     [InlineData("/searchx/v1")]       // prefix must match a whole path segment
     public async Task Unknown_routes_are_404_problem_details(string path)

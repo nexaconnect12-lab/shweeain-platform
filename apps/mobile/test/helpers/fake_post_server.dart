@@ -41,10 +41,12 @@ class FakePostServer {
     final property = data['property'] as Map<String, Object?>? ?? const {};
     final text = data['text'] as Map<String, Object?>? ?? const {};
     return [
-      if (data['postalCode'] == null) {'code': 'listing.field_required', 'message': 'Enter the postal code.', 'field': 'postalCode'},
+      if (data['postalCode'] == null)
+        {'code': 'listing.field_required', 'message': 'Enter the postal code.', 'field': 'postalCode'},
       if (property['propertyType'] == null)
         {'code': 'listing.field_required', 'message': 'Choose the property type.', 'field': 'property.propertyType'},
-      if (data['rooms'] == null) {'code': 'listing.field_required', 'message': 'Add at least one room.', 'field': 'rooms'},
+      if (data['rooms'] == null)
+        {'code': 'listing.field_required', 'message': 'Add at least one room.', 'field': 'rooms'},
       if (offer['priceAmount'] == null)
         {'code': 'listing.field_required', 'message': 'Enter the monthly rent.', 'field': 'offer.priceAmount'},
       if (text['titleMy'] == null && text['titleEn'] == null)
@@ -63,25 +65,28 @@ class FakePostServer {
     final postal = RegExp(r'^/location/v1/postal-codes/(\d+)$').firstMatch(path);
     if (postal != null) {
       return postal.group(1) == '990002'
-          ? (200, {
-              'countryCode': 'SG',
-              'postalCode': '990002',
-              'block': '2',
-              'street': 'Synthetic Avenue',
-              'building': null,
-              'location': {'latitude': 1.35, 'longitude': 103.85},
-              'nearbyStations': [
-                {
-                  'stationId': 1,
-                  'name': {'en': 'Test Central', 'my': 'Test Central'},
-                  'lines': [
-                    {'lineCode': 'NS', 'stationCode': 'NS99', 'colour': '#D42E12'},
-                  ],
-                  'distanceM': 400,
-                  'distanceKind': 'straight_line',
-                },
-              ],
-            })
+          ? (
+              200,
+              {
+                'countryCode': 'SG',
+                'postalCode': '990002',
+                'block': '2',
+                'street': 'Synthetic Avenue',
+                'building': null,
+                'location': {'latitude': 1.35, 'longitude': 103.85},
+                'nearbyStations': [
+                  {
+                    'stationId': 1,
+                    'name': {'en': 'Test Central', 'my': 'Test Central'},
+                    'lines': [
+                      {'lineCode': 'NS', 'stationCode': 'NS99', 'colour': '#D42E12'},
+                    ],
+                    'distanceM': 400,
+                    'distanceKind': 'straight_line',
+                  },
+                ],
+              },
+            )
           : _problem(404, 'location.postal_code_not_found');
     }
 
@@ -114,17 +119,20 @@ class FakePostServer {
 
     final body = request.body.isEmpty ? const <String, Object?>{} : jsonDecode(request.body) as Map<String, Object?>;
     if (path == '/listings/v1/drafts' && method == 'GET') {
-      return (200, {
-        'items': [
-          for (final d in drafts.values)
-            {
-              'id': d['id'],
-              'version': d['version'],
-              'titleEn': ((d['data']! as Map)['text'] as Map?)?['titleEn'],
-              'updatedAt': '2026-12-20T02:00:00Z',
-            },
-        ],
-      });
+      return (
+        200,
+        {
+          'items': [
+            for (final d in drafts.values)
+              {
+                'id': d['id'],
+                'version': d['version'],
+                'titleEn': ((d['data']! as Map)['text'] as Map?)?['titleEn'],
+                'updatedAt': '2026-12-20T02:00:00Z',
+              },
+          ],
+        },
+      );
     }
 
     if (path == '/listings/v1/drafts' && method == 'POST') {
@@ -160,12 +168,15 @@ class FakePostServer {
         return (204, null);
       case ('POST', '/check'):
         final problems = problemsOf(draft['data']! as Map<String, Object?>);
-        return (200, {
-          'canPublish': problems.isEmpty,
-          'willBeReviewed': problems.isEmpty && firstListing,
-          'problems': problems,
-          'reviewReasons': [if (firstListing) 'first_listing', 'occupancy_rule_missing'],
-        });
+        return (
+          200,
+          {
+            'canPublish': problems.isEmpty,
+            'willBeReviewed': problems.isEmpty && firstListing,
+            'problems': problems,
+            'reviewReasons': [if (firstListing) 'first_listing', 'occupancy_rule_missing'],
+          },
+        );
       case ('POST', '/publish'):
         if (draftGoneOnPublish) {
           draftGoneOnPublish = false;
@@ -190,11 +201,14 @@ class FakePostServer {
           title: ((data['text'] as Map?)?['titleEn'] as String?) ?? 'Untitled',
           data: data,
         );
-        return (201, {
-          'listingId': listingId,
-          'state': firstListing ? 'pending_review' : 'active',
-          'reviewReasons': [if (firstListing) 'first_listing'],
-        });
+        return (
+          201,
+          {
+            'listingId': listingId,
+            'state': firstListing ? 'pending_review' : 'active',
+            'reviewReasons': [if (firstListing) 'first_listing'],
+          },
+        );
     }
 
     return _problem(404, 'listing.not_found');

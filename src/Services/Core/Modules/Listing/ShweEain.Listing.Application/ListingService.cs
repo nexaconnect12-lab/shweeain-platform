@@ -298,6 +298,14 @@ public sealed partial class ListingService(
     internal Task RejectAsync(Guid listingId, CancellationToken cancellationToken) =>
         RunAsync(null, listingId, false, (listing, _, now, _) => Sync(() => listing.Reject(now)), cancellationToken);
 
+    /// <summary>How many listings (not drafts) of one advertiser are in each state (admin portal, Phase 20).</summary>
+    internal Task<IReadOnlyDictionary<ListingState, int>> CountByStateAsync(Guid advertiserId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<IReadOnlyDictionary<ListingState, int>>(async ct =>
+        {
+            var listings = await repository.ListByAdvertiserAsync(advertiserId, ct).ConfigureAwait(false);
+            return listings.GroupBy(l => l.State).ToDictionary(g => g.Key, g => g.Count());
+        }, cancellationToken);
+
     /// <summary>Moderation removal (no advertiser check).</summary>
     internal Task RemoveAsync(Guid listingId, string reasonCode, CancellationToken cancellationToken) =>
         RunAsync(null, listingId, false, (listing, _, now, _) => Sync(() => listing.Remove(reasonCode, now)), cancellationToken);
@@ -566,8 +574,8 @@ public sealed partial class ListingService(
 
 /// <summary>
 /// Moderator commands (approve, reject, remove), kept apart from <see cref="ListingService"/> so an advertiser-facing
-/// endpoint cannot reach a command that skips the ownership check (security review L1). Phase 20 adds the moderator
-/// principal and the audit log.
+/// endpoint cannot reach a command that skips the ownership check (security review L1). The admin API (Phase 20,
+/// ADR-0018) records each decision in the audit log and tells the advertiser.
 /// </summary>
 public sealed class ListingModerationService(ListingService listings, IAdvertiserDirectory advertisers)
 {
@@ -609,4 +617,13 @@ public sealed class ListingModerationService(ListingService listings, IAdvertise
     }
 
     public Task RemoveAsync(Guid listingId, string reasonCode, CancellationToken cancellationToken) => listings.RemoveAsync(listingId, reasonCode, cancellationToken);
+
+    /// <summary>Removes an active or paused listing for a reason (Phase 20); not the moderator's own (<c>listing.own_listing</c>).</summary>
+    public async Task RemoveAsync(Guid listingId, Guid moderatorId, string reasonCode, CancellationToken cancellationToken)
+    {
+        _ = await RequireOthersAsync(listingId, moderatorId, cancellationToken).ConfigureAwait(false);
+        await listings.RemoveAsync(listingId, reasonCode, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<IReadOnlyDictionary<ListingState, int>> CountByStateAsync(Guid advertiserId, CancellationToken cancellationToken) => listings.CountByStateAsync(advertiserId, cancellationToken);
 }

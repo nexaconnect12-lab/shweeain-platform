@@ -224,7 +224,9 @@ public sealed class MessagingService(
                 evidence = latest.Count == 0 ? null : string.Join("\n---\n", latest.OrderBy(m => m.Seq).Select(m => m.Body));
             }
 
-            repository.AddReport(ConversationReport.Create(Guid.CreateVersion7(now), conversation, userId, messageId, reason, details, evidence, now));
+            var report = ConversationReport.Create(Guid.CreateVersion7(now), conversation, userId, messageId, reason, details, evidence, now);
+            repository.AddReport(report);
+            repository.AddOutbox(MessagingEvents.ReportFiled(report)); // the Admin module opens a case (ADR-0018)
             return other;
         }, cancellationToken).ConfigureAwait(false);
 
@@ -241,6 +243,13 @@ public sealed class MessagingService(
         }
 
         return true;
+    }
+
+    /// <summary>Reports by ID with their conversation's subject, for the moderators' report queue (Phase 20, ADR-0018).</summary>
+    public Task<IReadOnlyList<ReportRecord>> ReportsAsync(IReadOnlyCollection<Guid> reportIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reportIds);
+        return reportIds.Count == 0 ? Task.FromResult<IReadOnlyList<ReportRecord>>([]) : repository.FindReportsAsync(reportIds, cancellationToken);
     }
 
     /// <summary>

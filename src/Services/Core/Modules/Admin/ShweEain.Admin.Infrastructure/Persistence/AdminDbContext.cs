@@ -1,0 +1,126 @@
+using Microsoft.EntityFrameworkCore;
+using ShweEain.Admin.Domain;
+using ShweEain.BuildingBlocks.Infrastructure.Persistence;
+
+namespace ShweEain.Admin.Infrastructure.Persistence;
+
+/// <summary>
+/// EF Core model of schema <c>admin</c> (DATABASE_DESIGN.md §5b, Phase 20, ADR-0018): report cases, the reports in them,
+/// suspensions and the append-only audit log. Enum values are snake_case text with CHECK constraints.
+/// </summary>
+public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : DbContext(options)
+{
+    public const string Schema = "admin";
+    public const string MigrationsHistoryTable = "__ef_migrations_history";
+
+    public DbSet<ReportCase> Cases => Set<ReportCase>();
+
+    public DbSet<UserReport> Reports => Set<UserReport>();
+
+    public DbSet<Suspension> Suspensions => Set<Suspension>();
+
+    public DbSet<AuditEntry> Audit => Set<AuditEntry>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+        modelBuilder.HasDefaultSchema(Schema);
+
+        var c = modelBuilder.Entity<ReportCase>();
+        c.ToTable("report_case", t =>
+        {
+            t.HasCheckConstraint("ck_report_case_subject_kind", EnumText.CheckSql<ReportSubjectKind>("subject_kind"));
+            t.HasCheckConstraint("ck_report_case_status", EnumText.CheckSql<CaseStatus>("status"));
+            t.HasCheckConstraint("ck_report_case_outcome", EnumText.CheckSql<CaseOutcome>("outcome"));
+            t.HasCheckConstraint("ck_report_case_priority", "priority IN (0, 1)");
+            t.HasCheckConstraint("ck_report_case_closed", "(status = 'open') = (closed_at IS NULL) AND (status = 'open') = (closed_by IS NULL) AND (status = 'resolved') = (outcome IS NOT NULL)");
+            t.HasCheckConstraint("ck_report_case_count", "report_count >= 0");
+        });
+        c.HasKey(x => x.Id).HasName("pk_report_case");
+        c.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        c.Property(x => x.SubjectKind).HasColumnName("subject_kind").HasMaxLength(40).HasConversion(EnumText.Converter<ReportSubjectKind>());
+        c.Property(x => x.SubjectId).HasColumnName("subject_id");
+        c.Property(x => x.ReportedUserId).HasColumnName("reported_user_id");
+        c.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).HasConversion(EnumText.Converter<CaseStatus>());
+        c.Property(x => x.Priority).HasColumnName("priority");
+        c.Property(x => x.OpenedAt).HasColumnName("opened_at");
+        c.Property(x => x.LastReportAt).HasColumnName("last_report_at");
+        c.Property(x => x.ReportCount).HasColumnName("report_count");
+        c.Property(x => x.DueAt).HasColumnName("due_at");
+        c.Property(x => x.ClosedAt).HasColumnName("closed_at");
+        c.Property(x => x.ClosedBy).HasColumnName("closed_by");
+        c.Property(x => x.Outcome).HasColumnName("outcome").HasMaxLength(40).HasConversion(EnumText.Converter<CaseOutcome>());
+        c.Property(x => x.Note).HasColumnName("note").HasMaxLength(ReportCase.MaxNoteLength);
+        c.Ignore(x => x.IsUrgent);
+        c.HasIndex(x => new { x.SubjectKind, x.SubjectId, x.ReportedUserId }).IsUnique().HasFilter("status = 'open'").HasDatabaseName("ux_report_case_open_subject");
+        c.HasIndex(x => new { x.Status, x.Priority, x.OpenedAt, x.Id }).HasDatabaseName("ix_report_case_queue");
+        c.HasIndex(x => new { x.ReportedUserId, x.OpenedAt }).HasDatabaseName("ix_report_case_reported");
+
+        var r = modelBuilder.Entity<UserReport>();
+        r.ToTable("user_report", t =>
+        {
+            t.HasCheckConstraint("ck_user_report_subject_kind", EnumText.CheckSql<ReportSubjectKind>("subject_kind"));
+            t.HasCheckConstraint("ck_user_report_reason", EnumText.CheckSql<ReportReason>("reason"));
+            t.HasCheckConstraint("ck_user_report_source", "(subject_kind = 'conversation') = (source_report_id IS NOT NULL)");
+        });
+        r.HasKey(x => x.Id).HasName("pk_user_report");
+        r.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        r.Property(x => x.CaseId).HasColumnName("case_id");
+        r.Property(x => x.SubjectKind).HasColumnName("subject_kind").HasMaxLength(40).HasConversion(EnumText.Converter<ReportSubjectKind>());
+        r.Property(x => x.SubjectId).HasColumnName("subject_id");
+        r.Property(x => x.ReporterId).HasColumnName("reporter_id");
+        r.Property(x => x.ReportedUserId).HasColumnName("reported_user_id");
+        r.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(40).HasConversion(EnumText.Converter<ReportReason>());
+        r.Property(x => x.Details).HasColumnName("details").HasMaxLength(UserReport.MaxDetailsLength);
+        r.Property(x => x.SourceReportId).HasColumnName("source_report_id");
+        r.Property(x => x.CreatedAt).HasColumnName("created_at");
+        r.HasOne<ReportCase>().WithMany().HasForeignKey(x => x.CaseId).HasConstraintName("fk_user_report_case").OnDelete(DeleteBehavior.Restrict);
+        r.HasIndex(x => x.CaseId).HasDatabaseName("ix_user_report_case");
+        r.HasIndex(x => new { x.ReporterId, x.CreatedAt }).HasDatabaseName("ix_user_report_reporter");
+        r.HasIndex(x => new { x.ReporterId, x.SubjectKind, x.SubjectId }).HasDatabaseName("ix_user_report_reporter_subject");
+        r.HasIndex(x => x.SourceReportId).IsUnique().HasFilter("source_report_id IS NOT NULL").HasDatabaseName("ux_user_report_source");
+
+        var s = modelBuilder.Entity<Suspension>();
+        s.ToTable("suspension", t =>
+        {
+            t.HasCheckConstraint("ck_suspension_reason", EnumText.CheckSql<SuspensionReason>("reason"));
+            t.HasCheckConstraint("ck_suspension_lifted", "(lifted_at IS NULL) = (lifted_by IS NULL)");
+        });
+        s.HasKey(x => x.Id).HasName("pk_suspension");
+        s.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        s.Property(x => x.UserId).HasColumnName("user_id");
+        s.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(40).HasConversion(EnumText.Converter<SuspensionReason>());
+        s.Property(x => x.Note).HasColumnName("note").HasMaxLength(Suspension.MaxNoteLength);
+        s.Property(x => x.SuspendedBy).HasColumnName("suspended_by");
+        s.Property(x => x.SuspendedAt).HasColumnName("suspended_at");
+        s.Property(x => x.LiftedBy).HasColumnName("lifted_by");
+        s.Property(x => x.LiftedAt).HasColumnName("lifted_at");
+        s.Property(x => x.LiftNote).HasColumnName("lift_note").HasMaxLength(Suspension.MaxNoteLength);
+        s.Ignore(x => x.IsActive);
+        s.HasIndex(x => x.UserId).IsUnique().HasFilter("lifted_at IS NULL").HasDatabaseName("ux_suspension_active");
+        s.HasIndex(x => new { x.UserId, x.SuspendedAt }).HasDatabaseName("ix_suspension_user");
+
+        var a = modelBuilder.Entity<AuditEntry>();
+        a.ToTable("audit_log", t =>
+        {
+            t.HasCheckConstraint("ck_audit_log_sequence", "sequence >= 1");
+            t.HasCheckConstraint("ck_audit_log_hashes", "previous_hash ~ '^[0-9a-f]{64}$' AND hash ~ '^[0-9a-f]{64}$'");
+        });
+        a.HasKey(x => x.Sequence).HasName("pk_audit_log");
+        a.Property(x => x.Sequence).HasColumnName("sequence").ValueGeneratedNever();
+        a.Property(x => x.OccurredAt).HasColumnName("occurred_at");
+        a.Property(x => x.ActorId).HasColumnName("actor_id");
+        a.Property(x => x.ActorRoles).HasColumnName("actor_roles").HasMaxLength(200);
+        a.Property(x => x.Action).HasColumnName("action").HasMaxLength(80);
+        a.Property(x => x.TargetKind).HasColumnName("target_kind").HasMaxLength(40);
+        a.Property(x => x.TargetId).HasColumnName("target_id").HasMaxLength(80);
+        a.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(80);
+        a.Property(x => x.Details).HasColumnName("details").HasMaxLength(AuditEntry.MaxDetailsLength);
+        a.Property(x => x.CorrelationId).HasColumnName("correlation_id").HasMaxLength(100);
+        a.Property(x => x.PreviousHash).HasColumnName("previous_hash").HasMaxLength(64).IsFixedLength();
+        a.Property(x => x.Hash).HasColumnName("hash").HasMaxLength(64).IsFixedLength();
+        a.HasIndex(x => x.Hash).IsUnique().HasDatabaseName("ux_audit_log_hash");
+        a.HasIndex(x => new { x.ActorId, x.Sequence }).HasDatabaseName("ix_audit_log_actor");
+        a.HasIndex(x => new { x.TargetId, x.Sequence }).HasDatabaseName("ix_audit_log_target");
+    }
+}

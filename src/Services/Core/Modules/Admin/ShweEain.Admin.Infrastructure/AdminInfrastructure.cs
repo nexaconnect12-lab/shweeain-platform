@@ -1,0 +1,160 @@
+using Microsoft.EntityFrameworkCore;
+using ShweEain.Admin.Application;
+using ShweEain.Admin.Domain;
+using ShweEain.Admin.Infrastructure.Persistence;
+
+namespace ShweEain.Admin.Infrastructure;
+
+internal sealed class AdminRepository(AdminDbContext db) : IAdminRepository
+{
+    /// <summary>Advisory lock classes of this module (Messaging uses 1701).</summary>
+    private const int KeyLockClass = 1801;
+    private const int AuditLockClass = 1802;
+
+    public async Task<ReportCase?> FindOpenCaseAsync(ReportSubjectKind kind, Guid subjectId, Guid reportedUserId, CancellationToken cancellationToken)
+    {
+        // FOR UPDATE re-checks status = 'open' after waiting for a concurrent close (READ COMMITTED).
+        var open = await db.Cases
+            .FromSql($"SELECT * FROM admin.report_case WHERE subject_id = {subjectId} AND reported_user_id = {reportedUserId} AND status = 'open' FOR UPDATE")
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return open.FirstOrDefault(c => c.SubjectKind == kind);
+    }
+
+    public Task<ReportCase?> FindCaseAsync(Guid caseId, bool lockForUpdate, CancellationToken cancellationToken) =>
+        lockForUpdate
+            ? db.Cases.FromSql($"SELECT * FROM admin.report_case WHERE id = {caseId} FOR UPDATE").FirstOrDefaultAsync(cancellationToken)
+            : db.Cases.AsNoTracking().FirstOrDefaultAsync(c => c.Id == caseId, cancellationToken);
+
+    public async Task<IReadOnlyList<UserReport>> ReportsOfCaseAsync(Guid caseId, CancellationToken cancellationToken) =>
+        await db.Reports.AsNoTracking().Where(r => r.CaseId == caseId).OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<bool> HasOpenReportAsync(Guid reporterId, ReportSubjectKind kind, Guid subjectId, CancellationToken cancellationToken) =>
+        (from r in db.Reports
+         join c in db.Cases on r.CaseId equals c.Id
+         where r.ReporterId == reporterId && r.SubjectKind == kind && r.SubjectId == subjectId && c.Status == CaseStatus.Open
+         select r.Id).AnyAsync(cancellationToken);
+
+    public Task<bool> SourceReportExistsAsync(Guid sourceReportId, CancellationToken cancellationToken) =>
+        db.Reports.AnyAsync(r => r.SourceReportId == sourceReportId, cancellationToken);
+
+    public Task<int> CountContentReportsSinceAsync(Guid reporterId, DateTimeOffset since, CancellationToken cancellationToken) =>
+        db.Reports.CountAsync(r => r.ReporterId == reporterId && r.SubjectKind != ReportSubjectKind.Conversation && r.CreatedAt > since, cancellationToken);
+
+    public async Task<IReadOnlyList<ReportCase>> ListCasesAsync(CaseStatus status, ReportSubjectKind? kind, CaseCursor? after, int limit, CancellationToken cancellationToken)
+    {
+        var query = db.Cases.AsNoTracking().Where(c => c.Status == status);
+        if (kind is { } k)
+        {
+            query = query.Where(c => c.SubjectKind == k);
+        }
+
+        if (after is not null)
+        {
+            query = query.Where(c => EF.Functions.GreaterThan(
+                ValueTuple.Create(c.Priority, c.OpenedAt, c.Id),
+                ValueTuple.Create(after.Priority, after.OpenedAt, after.Id)));
+        }
+
+        return await query.OrderBy(c => c.Priority).ThenBy(c => c.OpenedAt).ThenBy(c => c.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<CaseCounts> CountOpenCasesAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var open = db.Cases.Where(c => c.Status == CaseStatus.Open);
+        return new CaseCounts(
+            await open.CountAsync(cancellationToken).ConfigureAwait(false),
+            await open.CountAsync(c => c.Priority == 0, cancellationToken).ConfigureAwait(false),
+            await open.CountAsync(c => c.DueAt <= now, cancellationToken).ConfigureAwait(false));
+    }
+
+    public async Task<IReadOnlyList<ReportCase>> CasesAboutAsync(Guid userId, int limit, CancellationToken cancellationToken) =>
+        await db.Cases.AsNoTracking().Where(c => c.ReportedUserId == userId).OrderByDescending(c => c.OpenedAt).ThenByDescending(c => c.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<Suspension?> FindActiveSuspensionAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Suspensions.FirstOrDefaultAsync(s => s.UserId == userId && s.LiftedAt == null, cancellationToken);
+
+    public async Task<IReadOnlyList<Suspension>> SuspensionsOfAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Suspensions.AsNoTracking().Where(s => s.UserId == userId).OrderByDescending(s => s.SuspendedAt).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<int> CountActiveSuspensionsAsync(CancellationToken cancellationToken) =>
+        db.Suspensions.CountAsync(s => s.LiftedAt == null, cancellationToken);
+
+    public async Task LockAsync(Guid key, CancellationToken cancellationToken)
+    {
+        // A 32-bit digest of the ID: two keys sharing one only wait for each other, which is harmless.
+        var bytes = key.ToByteArray();
+        var digest = BitConverter.ToInt32(bytes, 0) ^ BitConverter.ToInt32(bytes, 4) ^ BitConverter.ToInt32(bytes, 8) ^ BitConverter.ToInt32(bytes, 12);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({KeyLockClass}, {digest})", cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task LockAuditAsync(CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({AuditLockClass}, 0)", cancellationToken).ConfigureAwait(false);
+
+    public Task<AuditEntry?> LastAuditAsync(CancellationToken cancellationToken) =>
+        db.Audit.AsNoTracking().OrderByDescending(a => a.Sequence).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<AuditEntry>> AuditPageAsync(long? beforeSequence, Guid? actorId, string? targetId, int limit, CancellationToken cancellationToken)
+    {
+        var query = db.Audit.AsNoTracking();
+        if (beforeSequence is { } before)
+        {
+            query = query.Where(a => a.Sequence < before);
+        }
+
+        if (actorId is { } actor)
+        {
+            query = query.Where(a => a.ActorId == actor);
+        }
+
+        if (targetId is not null)
+        {
+            query = query.Where(a => a.TargetId == targetId);
+        }
+
+        return await query.OrderByDescending(a => a.Sequence).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<AuditEntry>> AuditFromAsync(long afterSequence, int limit, CancellationToken cancellationToken) =>
+        await db.Audit.AsNoTracking().Where(a => a.Sequence > afterSequence).OrderBy(a => a.Sequence).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<int> ForgetReporterAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Reports.Where(r => r.ReporterId == userId).ExecuteUpdateAsync(u => u.SetProperty(r => r.ReporterId, (Guid?)null), cancellationToken);
+
+    public void Add(ReportCase reportCase) => db.Cases.Add(reportCase);
+
+    public void Add(UserReport report) => db.Reports.Add(report);
+
+    public void Add(Suspension suspension) => db.Suspensions.Add(suspension);
+
+    public void Add(AuditEntry entry) => db.Audit.Add(entry);
+}
+
+internal sealed class AdminUnitOfWork(AdminDbContext db) : IAdminUnitOfWork
+{
+    public async Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        var strategy = db.Database.CreateExecutionStrategy();
+        try
+        {
+            return await strategy.ExecuteAsync(
+                work,
+                static async (context, work, ct) =>
+                {
+                    var db = (AdminDbContext)context;
+                    db.ChangeTracker.Clear();
+                    await using var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+                    var result = await work(ct).ConfigureAwait(false);
+                    await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                    await transaction.CommitAsync(ct).ConfigureAwait(false);
+                    return result;
+                },
+                verifySucceeded: null,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        {
+            throw new AdminDomainException("admin.conflict", "The record was changed at the same time; try again.");
+        }
+    }
+}

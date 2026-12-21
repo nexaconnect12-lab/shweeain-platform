@@ -107,8 +107,8 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM listing.outbox WHERE aggregate_id = '{id}' AND event_type = 'listing.updated'"));
 
         _clock.Now = DatabaseFixture.Now.AddDays(3);
-        var moderator = TestTokens.Create(Guid.CreateVersion7(), ["moderator"], emailVerified: true);
-        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/moderation/v1/listings/{id}/approve", moderator)).Status);
+        var moderator = TestTokens.Admin(Guid.CreateVersion7());
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/admin/v1/listings/{id}/approve", moderator)).Status);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Status);
         Assert.Equal(expiresAt, await db.ScalarAsync<DateTime>("admin", $"SELECT expires_at FROM listing.listing WHERE id = '{id}'"));
     }
@@ -120,8 +120,8 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
         var (version, data) = await LoadAsync(token, id);
         data["text"]!["descriptionEn"] = "See www.example.com/room for more.";
         await EditAsync(token, id, version, data);
-        var moderator = TestTokens.Create(Guid.CreateVersion7(), ["moderator"], emailVerified: true);
-        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/moderation/v1/listings/{id}/reject", moderator)).Status);
+        var moderator = TestTokens.Admin(Guid.CreateVersion7());
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/admin/v1/listings/{id}/reject", moderator, """{ "reason": "misleading" }""")).Status);
 
         var rejected = await SendAsync(HttpMethod.Get, $"{Mine}/{id}", token);
         Assert.Equal("rejected", rejected.Body.GetProperty("listing").GetProperty("state").GetString());
@@ -388,6 +388,7 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
                 ["WantedOutbox:Enabled"] = "false",
                 ["MessagingOutbox:Enabled"] = "false",
                 ["Notifications:ConsumerEnabled"] = "false",
+                ["AdminEvents:ConsumerEnabled"] = "false",
                 ["Notifications:DispatcherEnabled"] = "false",
                 ["Profile:DeletionWorkerEnabled"] = "false",
                 ["Listing:MaintenanceEnabled"] = "false",

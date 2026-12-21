@@ -1,0 +1,70 @@
+name: ci-admin
+
+on:
+  push:
+    branches: [main, "feature/**", "fix/**"]
+    paths: ["apps/admin/**", ".github/workflows/ci-admin.yml"]
+  pull_request:
+    paths: ["apps/admin/**", ".github/workflows/ci-admin.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-admin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Lint, test and build (admin portal)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/admin/package-lock.json
+
+      - name: Dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      # After the build, which writes next-env.d.ts and the route types.
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Against the mock OpenID Connect provider (tests/mock-oidc) and the fake admin API (tests/fake-api).
+      - name: End-to-end tests
+        run: npm run e2e
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-playwright-report
+          path: apps/admin/playwright-report
+          retention-days: 7

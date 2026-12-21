@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using ShweEain.Profile.Application;
@@ -65,8 +68,54 @@ internal sealed class KeycloakAdminToken : IDisposable
     public void Dispose() => Gate.Dispose();
 }
 
-internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAdminOptions> options, KeycloakAdminToken cache, TimeProvider clock) : IIdentityProviderAdmin
+internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAdminOptions> options, KeycloakAdminToken cache, TimeProvider clock) : IIdentityProviderAdmin, IIdentityAccountSwitch
 {
+    /// <summary>
+    /// Reads the user and writes it back with <c>enabled</c> changed, so a declarative user profile keeps every other
+    /// field (a partial representation is not relied on).
+    /// </summary>
+    public async Task SetEnabledAsync(Guid userId, bool enabled, CancellationToken cancellationToken)
+    {
+        string body;
+        using (var current = await SendAsync(HttpMethod.Get, $"users/{userId}", cancellationToken).ConfigureAwait(false))
+        {
+            if (current.StatusCode == HttpStatusCode.NotFound)
+            {
+                return;
+            }
+
+            EnsureSuccess(current, "read the user");
+            var user = JsonNode.Parse(await current.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false))?.AsObject()
+                ?? throw new IdentityProviderException("Keycloak returned no user.");
+            if (user["enabled"]?.GetValue<bool>() == enabled)
+            {
+                return;
+            }
+
+            user["enabled"] = enabled;
+            body = user.ToJsonString();
+        }
+
+        using var response = await SendAsync(HttpMethod.Put, $"users/{userId}", cancellationToken, () => new StringContent(body, Encoding.UTF8, "application/json")).ConfigureAwait(false);
+        if (response.StatusCode != HttpStatusCode.NotFound)
+        {
+            EnsureSuccess(response, enabled ? "enable the user" : "disable the user");
+        }
+    }
+
+    public async Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Get, $"users/{userId}/role-mappings/realm/composite", cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        EnsureSuccess(response, "read the user's roles");
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+        return [.. json.RootElement.EnumerateArray().Select(r => r.TryGetProperty("name", out var name) ? name.GetString() : null).OfType<string>()];
+    }
+
     public async Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(HttpMethod.Delete, $"users/{userId}", cancellationToken).ConfigureAwait(false);
@@ -85,7 +134,8 @@ internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAd
         }
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, CancellationToken cancellationToken)
+    /// <summary>Sends with the cached admin token, renewing it once on 401; the body is built afresh for each attempt.</summary>
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, CancellationToken cancellationToken, Func<HttpContent>? content = null)
     {
         var settings = options.Value;
         for (var attempt = 1; ; attempt++)
@@ -93,6 +143,7 @@ internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAd
             var token = await TokenAsync(settings, attempt > 1, cancellationToken).ConfigureAwait(false);
             using var request = new HttpRequestMessage(method, new Uri($"{Base(settings)}/admin/realms/{settings.Realm}/{path}"));
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Content = content?.Invoke();
             var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.Unauthorized && attempt == 1)
             {
@@ -157,8 +208,12 @@ internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAd
 }
 
 /// <summary>Used when <see cref="KeycloakAdminOptions.Enabled"/> is false: every call fails, so nothing is silently skipped.</summary>
-internal sealed class DisabledIdentityProviderAdmin : IIdentityProviderAdmin
+internal sealed class DisabledIdentityProviderAdmin : IIdentityProviderAdmin, IIdentityAccountSwitch
 {
+    public Task SetEnabledAsync(Guid userId, bool enabled, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");
+
+    public Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");
+
     public Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");
 
     public Task SignOutEverywhereAsync(Guid userId, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");

@@ -73,7 +73,11 @@ class InboxNotifier extends AsyncNotifier<InboxPage> {
     await ref.read(notificationRepositoryProvider).markAllRead();
     if (ref.mounted && current != null) {
       state = AsyncData(
-        InboxPage(items: [for (final i in current.items) i.markedRead()], nextCursor: current.nextCursor, unreadCount: 0),
+        InboxPage(
+          items: [for (final i in current.items) i.markedRead()],
+          nextCursor: current.nextCursor,
+          unreadCount: 0,
+        ),
       );
       ref.invalidate(unreadCountProvider);
     }
