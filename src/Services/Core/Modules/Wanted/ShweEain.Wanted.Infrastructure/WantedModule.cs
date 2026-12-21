@@ -33,12 +33,7 @@ public static class WantedModule
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<WantedOptions>>().Value);
         builder.Services.TryAddSingleton(TimeProvider.System);
 
-        builder.Services.AddDbContext<WantedDbContext>((sp, options) =>
-        {
-            var postgres = sp.GetRequiredService<IOptions<PostgresOptions>>().Value;
-            var environment = sp.GetRequiredService<IHostEnvironment>();
-            Configure(options, postgres.BuildConnectionString(environment.ApplicationName));
-        });
+        builder.AddWantedDatabase();
 
         builder.Services.AddScoped<IWantedRepository, WantedRepository>();
         builder.Services.AddScoped<IWantedUnitOfWork, WantedUnitOfWork>();
@@ -48,6 +43,26 @@ public static class WantedModule
             builder.Services.AddHostedService<WantedMaintenanceWorker>();
         }
 
+        return builder;
+    }
+
+    /// <summary>
+    /// Only the database (for tools that migrate it): no services, ports or workers.
+    /// </summary>
+    public static IHostApplicationBuilder AddWantedDatabase(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        if (builder.Services.Any(d => d.ServiceType == typeof(WantedDbContext)))
+        {
+            return builder;
+        }
+
+        builder.Services.AddDbContext<WantedDbContext>((sp, options) =>
+        {
+            var postgres = sp.GetRequiredService<IOptions<PostgresOptions>>().Value;
+            var environment = sp.GetRequiredService<IHostEnvironment>();
+            Configure(options, postgres.BuildConnectionString(environment.ApplicationName));
+        });
         return builder;
     }
 

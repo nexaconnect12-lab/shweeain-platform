@@ -29,16 +29,31 @@ public static class MessagingModule
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<MessagingOptions>>().Value);
         builder.Services.TryAddSingleton(TimeProvider.System);
 
+        builder.AddMessagingDatabase();
+
+        builder.Services.AddScoped<IMessagingRepository, MessagingRepository>();
+        builder.Services.AddScoped<IMessagingUnitOfWork, MessagingUnitOfWork>();
+        builder.Services.AddScoped<MessagingService>();
+        return builder;
+    }
+
+    /// <summary>
+    /// Only the database (for tools that migrate it): no services, ports or workers.
+    /// </summary>
+    public static IHostApplicationBuilder AddMessagingDatabase(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        if (builder.Services.Any(d => d.ServiceType == typeof(MessagingDbContext)))
+        {
+            return builder;
+        }
+
         builder.Services.AddDbContext<MessagingDbContext>((sp, options) =>
         {
             var postgres = sp.GetRequiredService<IOptions<PostgresOptions>>().Value;
             var environment = sp.GetRequiredService<IHostEnvironment>();
             Configure(options, postgres.BuildConnectionString(environment.ApplicationName));
         });
-
-        builder.Services.AddScoped<IMessagingRepository, MessagingRepository>();
-        builder.Services.AddScoped<IMessagingUnitOfWork, MessagingUnitOfWork>();
-        builder.Services.AddScoped<MessagingService>();
         return builder;
     }
 
