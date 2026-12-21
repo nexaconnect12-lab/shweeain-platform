@@ -1,5 +1,5 @@
 # ADR-0018 Administration and moderation: a separate admin portal with MFA-only admin roles, one report queue, full suspensions and a hash-chained audit log
-Status: Proposed · 2026-12-21 (Phase 20; becomes Accepted when the owner approves the phase)
+Status: **Accepted** (owner approval of Phase 20, 2026-12-21)
 
 **Context:** Phase 20 delivers FR-ADM-01 (moderation queue with reasons and notices, report queue, user and listing look-up, suspensions) and the tamper-evident audit log with basic counts (FR-ADM-04). Up to Phase 19 moderators used `/moderation/v1/*` through the public gateway with the same kind of token as the apps (K-98, K-102). Conversation reports from Phase 17 had no queue (K-130). There was no admin client, no multi-factor sign-in and no audit log (SECURITY_ARCHITECTURE §6, K-55).
 

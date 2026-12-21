@@ -2,7 +2,7 @@
 
 ## Session 2026-12-21 (23) — Phase 20 delivered locally (Claude Code, Windows)
 
-**Awaiting owner approval.** ADR-0018 Proposed.
+**Approved by the owner 2026-12-21** (commit `342dc8a`); ADR-0018 accepted. Next phase by owner choice.
 
 **Done:** Phase 20 (Administration and Moderation), owner's scope: separate admin portal with its own MFA client; trust and safety first; full suspension; Report buttons in the app.
 
@@ -30,7 +30,7 @@ Code and security reviews were run on the backend and on the portal and app; fin
 - A signed-in run of the portal against the real realm and Core.Api (TOTP), and applying the migrations to the local database (K-100).
 - Master data, configuration editing, analytics (K-144); audit chain anchoring (K-139); atomic cross-module audit (K-136).
 
-**Next:** owner approval of Phase 20; then by owner choice (18 AI Advertisement Assistant, 21 security hardening, or the admin follow-ups).
+**Next:** by owner choice (18 AI Advertisement Assistant, 21 security hardening, or the admin follow-ups).
 
 ## Session 2026-12-21 (22) — Phase 17 delivered locally (Claude Code, Windows)
 
