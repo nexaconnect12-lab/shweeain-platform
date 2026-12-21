@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased] — 2026-12-21 · Phase 20 Administration and Moderation (approved by owner 2026-12-21)
+### Local development (after approval)
+- Mailpit mail catcher in Docker Compose (inbox port 58025) and the realm's mail settings, so registration and password reset work locally (K-151). Core.Tools starts again (K-150).
 ### Added
 - Admin module in Core (`ShweEain.Admin.*`, schema `admin`, migration `AdminInitial`; ADR-0018 Proposed, API_DESIGN §16, DATABASE_DESIGN §5b): report cases with reports from listing and room-request detail and from conversations (`messaging.report_filed`), suspensions, and an append-only, SHA-256 hash-chained audit log (FR-ADM-04) with on-demand verification.
 - Admin API `/admin/v1` (Core.Api only, not routed by the gateway): dashboard counts, listing and Wanted review queues with approve, reject and remove (reason codes, notices to the advertiser), report queue and decisions, account lookup, suspend and lift, audit log and verification. Member reports `/reports/v1/listings|wanted/{id}` (gateway route `core-reports`, replaces `core-moderation`).

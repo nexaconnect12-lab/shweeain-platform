@@ -87,6 +87,10 @@ services:
       SHWEEAIN_ADMIN_PORTAL_URL: ${ADMIN_PORTAL_URL:-http://localhost:3001}
       SHWEEAIN_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-configured}
       SHWEEAIN_GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-configured}
+      # Outgoing mail (e-mail confirmation, password reset). Locally: Mailpit, which keeps every message in its inbox.
+      SHWEEAIN_SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SHWEEAIN_SMTP_PORT: ${SMTP_PORT:-1025}
+      SHWEEAIN_SMTP_FROM: ${SMTP_FROM:-no-reply@shweeain.local}
       KC_HTTP_PORT: "8080"
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:-58080}:8080"
@@ -95,6 +99,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_healthy
     healthcheck:
       # The image has no curl; use bash's /dev/tcp against the management port (9000).
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
@@ -102,6 +108,22 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+    restart: unless-stopped
+
+  # Local mail catcher: Keycloak's e-mails (confirmation, password reset) land here and are never delivered.
+  # Inbox: http://localhost:58025. SMTP only on the internal network, without authentication. Local development only.
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "false"
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-58025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
 
   otel-collector:

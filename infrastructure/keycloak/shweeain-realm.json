@@ -9,6 +9,15 @@
   "duplicateEmailsAllowed": false,
   "verifyEmail": true,
   "resetPasswordAllowed": true,
+  "smtpServer": {
+    "host": "${SHWEEAIN_SMTP_HOST:mailpit}",
+    "port": "${SHWEEAIN_SMTP_PORT:1025}",
+    "from": "${SHWEEAIN_SMTP_FROM:no-reply@shweeain.local}",
+    "fromDisplayName": "ShweEain",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
   "rememberMe": true,
   "bruteForceProtected": true,
   "permanentLockout": false,

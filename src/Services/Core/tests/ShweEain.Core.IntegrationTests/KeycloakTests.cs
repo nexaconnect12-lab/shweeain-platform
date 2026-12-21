@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
+using DotNet.Testcontainers.Networks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -185,6 +186,53 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         Assert.Contains("name=\"otp\"", otpPage, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Registering_sends_the_email_confirmation_through_the_configured_mail_server()
+    {
+        using var browser = new HttpClient(new CookieJar(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
+        var authorize = $"{keycloak.Issuer}/protocol/openid-connect/auth?client_id=shweeain-mobile&response_type=code&scope=openid"
+            + $"&redirect_uri={Uri.EscapeDataString(RedirectUri)}&code_challenge={Base64Url(SHA256.HashData(RandomNumberGenerator.GetBytes(32)))}&code_challenge_method=S256&state=s1";
+        var login = await browser.GetStringAsync(new Uri(authorize));
+        var register = WebUtility.HtmlDecode(RegistrationLink().Match(login).Groups[1].Value);
+        Assert.False(string.IsNullOrEmpty(register), "The login page has no registration link.");
+
+        var form = await browser.GetStringAsync(new Uri(new Uri(keycloak.BaseUrl), register));
+        var action = WebUtility.HtmlDecode(AnyFormAction().Match(form).Groups[1].Value);
+        var email = $"synthetic-{Guid.NewGuid():N}@example.test";
+        var password = "Synthetic-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8));
+        using var submitted = await browser.PostAsync(new Uri(new Uri(keycloak.BaseUrl), action), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["email"] = email,
+            ["firstName"] = "Synthetic",
+            ["lastName"] = "Member",
+            ["password"] = password,
+            ["password-confirm"] = password,
+        }));
+        var page = await FollowToPageAsync(browser, submitted);
+        Assert.DoesNotContain("Failed to send email", page, StringComparison.Ordinal);
+
+        // The confirmation e-mail reaches the mail catcher, addressed to the new member, with the confirmation link.
+        JsonElement message = default;
+        for (var i = 0; i < 20 && message.ValueKind == JsonValueKind.Undefined; i++)
+        {
+            using var search = await keycloak.Http.GetAsync(new Uri($"{keycloak.MailpitUrl}/api/v1/search?query={Uri.EscapeDataString("to:" + email)}"));
+            var found = JsonDocument.Parse(await search.Content.ReadAsStringAsync()).RootElement.GetProperty("messages");
+            if (found.GetArrayLength() > 0)
+            {
+                message = found[0].Clone();
+            }
+            else
+            {
+                await Task.Delay(500);
+            }
+        }
+
+        Assert.NotEqual(JsonValueKind.Undefined, message.ValueKind);
+        Assert.Equal("no-reply@shweeain.local", message.GetProperty("From").GetProperty("Address").GetString());
+        var body = await keycloak.Http.GetStringAsync(new Uri($"{keycloak.MailpitUrl}/api/v1/message/{message.GetProperty("ID").GetString()}"));
+        Assert.Contains("/login-actions/action-token", body, StringComparison.Ordinal);
+    }
+
     /// <summary>Follows redirects within Keycloak until a page is returned.</summary>
     private static async Task<string> FollowToPageAsync(HttpClient browser, HttpResponseMessage response)
     {
@@ -348,6 +396,9 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
     [GeneratedRegex("action=\"([^\"]*/login-actions/authenticate[^\"]*)\"")]
     private static partial Regex FormAction();
 
+    [GeneratedRegex("href=\"([^\"]*/login-actions/registration[^\"]*)\"")]
+    private static partial Regex RegistrationLink();
+
     [GeneratedRegex("action=\"([^\"]*/login-actions/[^\"]*)\"")]
     private static partial Regex AnyFormAction();
 
@@ -365,7 +416,10 @@ public sealed class KeycloakFixture : IAsyncLifetime
     private const int HttpPort = 8080;
 
     private readonly string _adminPassword = "admin-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
+    private const int MailpitPort = 8025;
+    private INetwork? _network;
     private IContainer? _container;
+    private IContainer? _mailpit;
 
     public string AccountAdminSecret { get; } = "secret-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
 
@@ -379,9 +433,23 @@ public sealed class KeycloakFixture : IAsyncLifetime
 
     public Uri TokenEndpoint => new(Issuer + "/protocol/openid-connect/token");
 
+    /// <summary>The mail catcher the realm sends to (host <c>mailpit</c>, as in Docker Compose).</summary>
+    public string MailpitUrl => $"http://{_mailpit!.Hostname}:{_mailpit.GetMappedPublicPort(MailpitPort)}";
+
     public async Task InitializeAsync()
     {
+        _network = new NetworkBuilder().Build();
+        await _network.CreateAsync();
+        _mailpit = new ContainerBuilder("axllent/mailpit:v1.35.0")
+            .WithNetwork(_network)
+            .WithNetworkAliases("mailpit")
+            .WithPortBinding(MailpitPort, true)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(MailpitPort).ForPath("/readyz")))
+            .Build();
+        await _mailpit.StartAsync();
+
         _container = new ContainerBuilder(Image)
+            .WithNetwork(_network)
             .WithCommand("start-dev", "--import-realm")
             .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
             .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", _adminPassword)
@@ -402,6 +470,16 @@ public sealed class KeycloakFixture : IAsyncLifetime
         if (_container is not null)
         {
             await _container.DisposeAsync();
+        }
+
+        if (_mailpit is not null)
+        {
+            await _mailpit.DisposeAsync();
+        }
+
+        if (_network is not null)
+        {
+            await _network.DisposeAsync();
         }
     }
 
