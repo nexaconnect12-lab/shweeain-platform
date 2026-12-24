@@ -4,11 +4,11 @@
 
 **Approved by owner 2026-12-24.** Scope and evidence: IMPLEMENTATION_STATUS; design: ADR-0020; findings: docs/reviews/PHASE_21_DATA_EXPORT_REVIEW.md. No migrations and no realm change.
 
-**Tests:** .NET 1010/1010 (build 0 warnings); Flutter 321/321 (after K-171 and K-172), analyzer clean; website Vitest 51/51 and Playwright 45/45. Portal unchanged, not run again. CI not run (K-08).
+**Tests:** .NET 1010/1010 (build 0 warnings); Flutter 325/325 (after K-171 to K-175), analyzer clean; website Vitest 51/51 and Playwright 45/45. Portal after K-174: Vitest 100/100, Playwright 39/39. CI not run (K-08).
 
 **Local stack:** Local stack upgraded to Phase 21 on 2026-12-24 (new realm, database role, broker users, all migrations; four services healthy; the app on the emulator shows search results). The realm reset removed the two old local accounts; both databases were backed up first (outside the repository). Android builds started from the desktop app needed `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<short folder>` ("Unable to establish loopback connection").
 
-**Signed-in run:** Signed-in run by the owner on the Android emulator, 2026-12-24: registration with a confirmed e-mail address, sign-in again, export to the share sheet, deletion request (planned 2027-01-07, latest 2027-01-23); the server recorded `account.data_exported` and `account.deletion_requested`. Exported files deleted at the next app start (K-170). Cancelling was run later the same day, with an ad and three photos up to "Waiting for review" (K-100); it found and fixed K-171 and K-172. Not run: moderator approval, the final deletion, a real phone. The ad "Common room in Condo near Central" waits in the local review queue.
+**Signed-in run:** Signed-in run by the owner on the Android emulator, 2026-12-24: registration with a confirmed e-mail address, sign-in again, export to the share sheet, deletion request (planned 2027-01-07, latest 2027-01-23); the server recorded `account.data_exported` and `account.deletion_requested`. Exported files deleted at the next app start (K-170). Cancelling was run later the same day, with an ad and three photos up to "Waiting for review" (K-100); it found and fixed K-171 and K-172. The owner approved the ad in the portal (moderator with a one-time code); it is live on the local stack with its photos. Found: the portal and the search cards did not show photos; both built the same day (K-174, K-175; the website is still open). `scripts/setup-admin-portal.ps1` writes the portal's local settings. Not run: the final deletion, a real phone.
 
 **Local setup:** `check-user-secrets.ps1 -Fix` now also sets `Media:S3:SecretKey` for photo storage. Locally Core.Api expects Search.Api on port 5102 for the export.
 

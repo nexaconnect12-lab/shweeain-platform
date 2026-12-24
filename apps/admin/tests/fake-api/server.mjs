@@ -35,7 +35,13 @@ const PERMISSIONS = ['admin.access', 'audit.view', 'listing.moderate', 'reports.
 let state;
 let requests;
 
-function listing(n, listingState, advertiserId, reasons) {
+/** A tiny synthetic JPEG (1x1). */
+const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8qqKKKAP/2Q==', 'base64');
+export const PHOTOS = [id('00000005', 1), id('00000005', 2)];
+/** An ad's photo that is stored but not readable (an old ad's, or someone else's). */
+export const PHOTO_HIDDEN = id('00000005', 9);
+
+function listing(n, listingState, advertiserId, reasons, photos = []) {
   return {
     state: listingState,
     reviewReasons: reasons,
@@ -63,7 +69,7 @@ function listing(n, listingState, advertiserId, reasons) {
       address: { street: 'Synthetic Street 1', building: null },
       contactChannels: ['in_app_chat'],
       advertiser: { type: 'owner', ceaNumber: null, ceaNumberStatus: null, contactVerified: false },
-      photos: [],
+      photos: photos.map((p) => ({ id: p })),
       publishedAt: listingState === 'active' ? '2026-12-01T00:00:00Z' : null,
       repostedAt: null,
       expiresAt: null,
@@ -99,11 +105,11 @@ function reset() {
   verifications = [];
   state = {
     listings: new Map([
-      [LISTING, listing(1, 'pending_review', USER, ['first_listing', 'contact_details_in_text'])],
+      [LISTING, listing(1, 'pending_review', USER, ['first_listing', 'contact_details_in_text'], PHOTOS)],
       [LISTING_2, listing(2, 'pending_review', USER, ['duplicate_suspected'])],
       [LISTING_ACTIVE, listing(3, 'active', USER, [])],
       [LISTING_OWN, listing(4, 'pending_review', ADMIN, ['first_listing'])],
-      [LISTING_PAUSED, listing(5, 'paused', USER, [])],
+      [LISTING_PAUSED, listing(5, 'paused', USER, [], [PHOTO_HIDDEN])],
     ]),
     wanted: new Map([
       [
@@ -270,6 +276,12 @@ createServer(async (req, res) => {
 
   const corr = req.headers['x-correlation-id'] ?? null;
   let m;
+
+  if (req.method === 'GET' && (m = /^\/media\/v1\/photos\/([0-9a-f-]{36})\/(medium|large)$/.exec(p))) {
+    if (!PHOTOS.includes(m[1])) return problem(res, 404, 'media.not_found', 'Photo not found.');
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store' });
+    return res.end(JPEG);
+  }
 
   if (req.method === 'GET' && p === '/admin/v1/me') return send(res, 200, { userId: who.sub, roles: ['admin'], permissions: PERMISSIONS });
   if (req.method === 'GET' && p === '/admin/v1/dashboard') {

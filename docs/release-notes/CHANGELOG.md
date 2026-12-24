@@ -5,6 +5,8 @@
 - "Your data" in the app: download a copy, delete the account, or keep it while a deletion is planned (ADR-0020, K-159).
 - `POST /profile/v1/me/export` and `GET /profile/v1/account-policy` (API_DESIGN §18).
 - Website page `/my/account-deletion` and `/en/account-deletion`; settings `SHWEEAIN_PRIVACY_CONTACT`, `SHWEEAIN_DELETION_GRACE_DAYS`, `SHWEEAIN_DELETION_MAX_DAYS`.
+- Admin portal: moderators see an ad's photos before they decide (K-174).
+- App: cover photo on search cards and a photo counter on the ad's page (K-175).
 ### Changed
 - Asking for deletion needs a sign-in within the last five minutes (K-55).
 - An open urgent report delays the final deletion, at most 30 days after the request (K-160).
@@ -14,6 +16,7 @@
 ### Fixed
 - Posting an ad: rooms no longer disappear when one of their details is chosen (K-171).
 - Posting works again at once after "Keep my account" (K-172).
+- Posting an ad: the photo thumbnails no longer overlap (K-173).
 - A valid postal code could be refused on a slow server (time limit of 100 ms, now 5 seconds).
 - Website: the listing page no longer says that contacting advertisers is coming soon.
 

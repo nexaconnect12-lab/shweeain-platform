@@ -14,7 +14,7 @@ Needs Node 24, the local stack (Keycloak and PostgreSQL from `infrastructure/doc
 ```powershell
 cd apps/admin
 npm ci
-Copy-Item .env.example .env.local   # set ADMIN_OIDC_CLIENT_SECRET to the realm's admin client secret
+pwsh ../../scripts/setup-admin-portal.ps1   # writes .env.local; copies the client secret from infrastructure/docker/.env
 npm run build
 npm run start                        # http://localhost:3001
 ```
@@ -76,6 +76,10 @@ anything missing or unsafe stops the server, and the proxy refuses every request
   check (`Origin` must equal the portal origin; because of `Referrer-Policy: no-referrer` browsers send `Origin: null`
   on the portal's own forms, which is accepted only together with the browser-set `Sec-Fetch-Site: same-origin`).
   Form bodies are limited to 16 KB and need `Content-Length`. Reason, outcome and note are checked before the API call.
+- **Photos:** `GET /photos/{id}/{medium|large}` reads a photo from Core.Api with the session's token, because the browser
+  has none. It needs a session with `listing.moderate`; Core.Api still decides (live ads, or ads waiting for review).
+  Only `image/jpeg` is passed on, with the portal's own headers and `no-store`. `next/image` is not used: its optimiser
+  would fetch without the session and cache photos that are not public.
 - **Headers:** per-request nonce CSP (no inline scripts, `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'self'`
   plus the Keycloak origin, which the sign-out form posts to), `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`,
   `Referrer-Policy: no-referrer`, `nosniff`, `X-Frame-Options: DENY`, HSTS on https, no `X-Powered-By`.

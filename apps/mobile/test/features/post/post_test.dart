@@ -250,6 +250,22 @@ void main() {
       expect(api.post.photos.keys, [ids[0]]);
     });
 
+    testWidgets('the photo rows do not overlap', (tester) async {
+      await openPost(tester, picker: _FakePicker()..count = 3);
+      await tester.tap(find.text('New ad'));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 5; i++) {
+        await next(tester);
+      }
+
+      await tester.tap(find.text('Add photos'));
+      await tester.pumpAndSettle();
+      final thumbnails = [for (var i = 0; i < 3; i++) tester.getRect(find.byType(PhotoThumbnail).at(i))];
+      expect(thumbnails[1].top - thumbnails[0].bottom, greaterThanOrEqualTo(8));
+      expect(thumbnails[2].top - thumbnails[1].bottom, greaterThanOrEqualTo(8));
+      await autosave(tester);
+    });
+
     testWidgets('the check lists what is missing and leads back to that step', (tester) async {
       final api = FakeApi();
       api.post.drafts['00000000-0000-7000-8000-00000000bbbb'] = {

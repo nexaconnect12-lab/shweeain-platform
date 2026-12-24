@@ -94,6 +94,35 @@ export async function apiRequest<T>(request: ApiRequest): Promise<T | null> {
   }
 }
 
+/**
+ * Reads a photo with the session's access token and passes its bytes on as a stream. Anything but a JPEG (all the API
+ * stores) is refused, so the portal never serves another type from its own origin. Throws {@link ApiError}.
+ */
+export async function apiPhoto(request: Pick<ApiRequest, 'baseUrl' | 'accessToken' | 'correlationId' | 'path'>): Promise<ReadableStream<Uint8Array>> {
+  let response: Response;
+  try {
+    response = await fetch(`${request.baseUrl}${request.path}`, {
+      headers: { Authorization: `Bearer ${request.accessToken}`, Accept: 'image/jpeg', 'X-Correlation-Id': request.correlationId },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new ApiError(0, null, null);
+  }
+
+  if (!response.ok) {
+    throw await problem(response);
+  }
+
+  if (!/^image\/jpeg\s*(;|$)/i.test(response.headers.get('content-type') ?? '') || !response.body) {
+    await response.body?.cancel();
+    throw new ApiError(502, null, null);
+  }
+
+  return response.body;
+}
+
 /** A readable message for an API failure: the error code's text when known, otherwise one for the status. */
 export function errorMessage(error: unknown): string {
   if (!isApiError(error)) {

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
-import '../../../core/api/api_config.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
@@ -14,6 +13,7 @@ import '../../../core/share/sharer.dart';
 import '../../../core/widgets/distance_label.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fact_row.dart';
+import '../../../core/widgets/listing_photo.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/station_code.dart';
 import '../../../core/widgets/verification_badge.dart';
@@ -288,37 +288,73 @@ class _Section extends StatelessWidget {
   );
 }
 
-/// The listing's photos, swiped sideways. Served by the API (ADR-0013); one that fails to load shows a placeholder.
-class _Photos extends ConsumerWidget {
+/// The listing's photos, swiped sideways, with the position ("1 / 3") when there are several.
+class _Photos extends StatefulWidget {
   const _Photos({required this.ids});
 
   final List<String> ids;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final base = ref.watch(apiConfigProvider).apiBaseUrl;
-    final scheme = Theme.of(context).colorScheme;
-    if (base == null) {
-      return const SizedBox.shrink();
-    }
+  State<_Photos> createState() => _PhotosState();
+}
 
-    final root = base.path.endsWith('/') ? base : base.replace(path: '${base.path}/');
+class _PhotosState extends State<_Photos> {
+  int _page = 0;
+
+  @override
+  void didUpdateWidget(_Photos old) {
+    super.didUpdateWidget(old);
+    // The advertiser may have removed photos meanwhile.
+    if (_page >= widget.ids.length) {
+      _page = widget.ids.length - 1;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final ids = widget.ids;
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: AspectRatio(
         aspectRatio: 4 / 3,
-        child: PageView(
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            for (var i = 0; i < ids.length; i++)
-              Semantics(
-                image: true,
-                label: AppLocalizations.of(context).photoNumber(i + 1),
-                child: Image.network(
-                  root.resolve('media/v1/photos/${ids[i]}/medium').toString(),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => ColoredBox(
-                    color: scheme.surfaceContainerHighest,
-                    child: Icon(Icons.broken_image_outlined, color: scheme.onSurfaceVariant),
+            PageView(
+              onPageChanged: (page) => setState(() => _page = page),
+              children: [
+                for (var i = 0; i < ids.length; i++)
+                  Semantics(
+                    image: true,
+                    label: ids.length > 1
+                        ? '${l10n.photoNumber(i + 1)} (${i + 1} / ${ids.length})'
+                        : l10n.photoNumber(i + 1),
+                    child: ListingPhoto(id: ids[i], size: PhotoSize.medium),
+                  ),
+              ],
+            ),
+            if (ids.length > 1)
+              PositionedDirectional(
+                end: Space.s,
+                bottom: Space.s,
+                // Part of each photo's label already; not a target of its own.
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.inverseSurface,
+                        borderRadius: BorderRadius.circular(Radii.m),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
+                        child: Text(
+                          '${_page + 1} / ${ids.length}',
+                          style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onInverseSurface),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

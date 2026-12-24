@@ -46,6 +46,36 @@ function listingFacts(l: PublicListing): [string, string][] {
   ];
 }
 
+/** States in which Core.Api lets a moderator read an ad's photos. */
+const PHOTO_STATES = ['pending_review', 'active'];
+
+/** Shown above the decision: a moderator must see the photos before publishing them. */
+function Photos({ photos, state }: { photos: { id: string }[]; state: string }) {
+  return (
+    <section aria-labelledby="photos-heading" className="panel">
+      <h2 id="photos-heading">{moderationText.photosHeading(photos.length)}</h2>
+      {PHOTO_STATES.includes(state) ? (
+        <>
+          <p>{moderationText.photosHint}</p>
+          <ul className="photos">
+            {photos.map((p, i) => (
+              <li key={p.id}>
+                <a href={`/photos/${encodeURIComponent(p.id)}/large`} target="_blank" rel="noopener noreferrer" aria-label={moderationText.photoLink(i + 1, photos.length)}>
+                  {/* Not next/image: its optimiser would fetch without the session and cache photos that are not public. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/photos/${encodeURIComponent(p.id)}/medium`} alt={moderationText.photoAlt(i + 1, photos.length)} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p>{moderationText.photosUnavailable}</p>
+      )}
+    </section>
+  );
+}
+
 export default async function ListingDetailPage({ params }: Props) {
   const { id } = await params;
   if (!UUID.test(id)) {
@@ -86,6 +116,7 @@ export default async function ListingDetailPage({ params }: Props) {
           ]}
         />
       </PageHeader>
+      {me.permissions.includes('listing.moderate') && l.photos.length > 0 ? <Photos photos={l.photos} state={view.state} /> : null}
       {me.permissions.includes('listing.moderate') ? <ModerationForms kind="listings" id={id} state={view.state} csrf={session.csrfToken} /> : null}
       <section aria-labelledby="public-heading" className="panel">
         <h2 id="public-heading">{moderationText.publicView}</h2>

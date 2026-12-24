@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
+import 'package:shweeain_mobile/core/widgets/listing_photo.dart';
 import 'package:shweeain_mobile/features/search/ui/filters_page.dart';
 import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
 import 'package:shweeain_mobile/features/search/ui/station_picker_page.dart';
@@ -53,6 +54,31 @@ void main() {
       expect(find.text('SH1'), findsWidgets);
       expect(find.text('Contact verified'), findsWidgets);
       expect(api.searchBodies.single, {'filterVersion': 1, 'country': 'SG', 'sort': 'best_match'});
+    });
+
+    testWidgets('a card shows the small cover photo, and no empty frame without one', (tester) async {
+      const cover = '00000000-0000-7000-8000-0000000000c1';
+      final api = FakeApi(
+        listings: [
+          syntheticItem(1, changes: {'photoCount': 2, 'coverPhotoId': cover}),
+          syntheticItem(2),
+        ],
+      );
+      await pumpApp(tester, api: api, size: const Size(400, 1600));
+
+      final photo = tester.widget<Image>(find.byType(Image));
+      expect((photo.image as NetworkImage).url, 'https://api.test/media/v1/photos/$cover/thumb');
+    });
+
+    testWidgets('a card with a photo fits a small phone with double text size in Myanmar', (tester) async {
+      final api = FakeApi(
+        listings: [
+          syntheticItem(1, changes: {'photoCount': 1, 'coverPhotoId': '00000000-0000-7000-8000-0000000000c1'}),
+        ],
+      );
+      await pumpApp(tester, api: api, locale: _my, size: const Size(320, 640), textScale: 2);
+      await _scrollTo(tester, find.byType(ListingPhoto));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('more results load at the end of the list, each listing once', (tester) async {
@@ -401,6 +427,43 @@ void main() {
       expect(find.text('Not stated'), findsOneWidget);
       expect(find.text('About 450 m (straight line)'), findsOneWidget);
       expect(find.text('Synthetic Avenue 1'), findsOneWidget);
+    });
+
+    testWidgets('several photos say which one is shown; a single photo needs no counter', (tester) async {
+      String id(int n) => '00000000-0000-7000-8000-0000000000c$n';
+      Future<void> open(int photos) async {
+        await pumpApp(
+          tester,
+          api: FakeApi(
+            listings: [syntheticItem(1)],
+            details: {
+              listingId(1): syntheticDetail(
+                1,
+                changes: {
+                  'photos': [
+                    for (var i = 1; i <= photos; i++) {'id': id(i)},
+                  ],
+                },
+              ),
+            },
+          ),
+          size: const Size(400, 2400),
+        );
+        await tester.tap(find.byType(Card).first);
+        await tester.pumpAndSettle();
+      }
+
+      await open(3);
+      expect(find.text('1 / 3'), findsOneWidget);
+      expect(find.bySemanticsLabel('Photo 1 (1 / 3)'), findsOneWidget);
+      await tester.drag(find.byType(PageView), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await open(1);
+      expect(find.byType(ListingPhoto), findsOneWidget);
+      expect(find.textContaining('1 / 1'), findsNothing);
     });
 
     testWidgets('never shows the block, postal code or coordinates', (tester) async {

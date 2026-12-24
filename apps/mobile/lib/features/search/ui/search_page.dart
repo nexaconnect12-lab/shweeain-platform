@@ -304,6 +304,7 @@ class ResultCard extends StatelessWidget {
     final station = item.nearestStation;
     return ListingCardData(
       title: item.title.resolve(language) ?? l10n.detailUntitled,
+      coverPhotoId: item.coverPhotoId,
       priceAmount: item.price.amount,
       priceBasis: item.basis,
       currency: item.price.currency,

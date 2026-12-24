@@ -490,3 +490,26 @@ figcaption {
 
 /* User-supplied text (titles, names, report details, evidence, notes) cannot reorder the labels and IDs around it. */
 td, dd, li, blockquote, pre, q { unicode-bidi: isolate; }
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photos a {
+  display: block;
+}
+
+.photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  /* The whole photo, never cropped: what is cut off would be approved unseen. */
+  object-fit: contain;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}

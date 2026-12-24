@@ -206,3 +206,70 @@ describe('audit chain check', () => {
     expect(runtime().store.get(sessionId, Date.now())).toBeNull();
   });
 });
+
+describe('photos', () => {
+  const PHOTO = '00000005-0000-7000-8000-000000000001';
+  let photo: (request: NextRequest, context: { params: Promise<{ id: string; variant: string }> }) => Promise<Response>;
+  let sent: { url: string; authorization: string | null }[];
+  let cookie: string | undefined;
+
+  beforeAll(async () => {
+    vi.doMock('next/headers', () => ({
+      headers: async () => new Headers({ 'x-correlation-id': 'c-1' }),
+      cookies: async () => ({ get: () => (cookie ? { value: cookie } : undefined) }),
+    }));
+    vi.resetModules();
+    ({ runtime } = await import('@/lib/server/runtime'));
+    photo = (await import('@/app/photos/[id]/[variant]/route')).GET;
+  });
+
+  beforeEach(() => {
+    sent = [];
+    cookie = sessionId;
+    session().permissions = ['listing.moderate'];
+    answer = () => new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { 'Content-Type': 'image/jpeg', 'Set-Cookie': 'x=1' } });
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      sent.push({ url: String(input), authorization: new Headers(init?.headers).get('authorization') });
+      return answer();
+    });
+  });
+
+  const get = (id = PHOTO, variant = 'medium') => photo(new NextRequest(`${PORTAL}/photos/${id}/${variant}`), { params: Promise.resolve({ id, variant }) });
+
+  it('passes the photo on with the session token and only its own headers', async () => {
+    const response = await get();
+    expect(response.status).toBe(200);
+    expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([0xff, 0xd8, 0xff]);
+    expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect(sent).toEqual([{ url: `${API}/media/v1/photos/${PHOTO}/medium`, authorization: 'Bearer synthetic-access' }]);
+  });
+
+  it('refuses before any call: a bad ID or size, no session, no permission to moderate', async () => {
+    expect((await get('../../admin/v1/me')).status).toBe(404);
+    expect((await get(PHOTO, 'original')).status).toBe(404);
+    session().permissions = ['reports.view'];
+    expect((await get()).status).toBe(403);
+    cookie = undefined;
+    expect((await get()).status).toBe(401);
+    expect(sent).toEqual([]);
+  });
+
+  it('never serves anything but a JPEG, and hides API errors behind the status', async () => {
+    answer = () => new Response('<script>1</script>', { headers: { 'Content-Type': 'text/html' } });
+    expect((await get()).status).toBe(502);
+    for (const [api, portal] of [[404, 404], [429, 429], [503, 502]]) {
+      answer = () => new Response('{"code":"media.not_found"}', { status: api });
+      const response = await get();
+      expect(response.status).toBe(portal);
+      expect(await response.text()).toBe('');
+    }
+  });
+
+  it('ends the session when the API no longer accepts it', async () => {
+    answer = () => new Response(null, { status: 401 });
+    expect((await get()).status).toBe(401);
+    expect(runtime().store.get(sessionId, Date.now())).toBeNull();
+  });
+});

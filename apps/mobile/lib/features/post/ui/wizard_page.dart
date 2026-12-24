@@ -941,6 +941,8 @@ class _PhotosStepState extends ConsumerState<_PhotosStep> {
                 ListTile(
                   key: ValueKey(ids[i]),
                   contentPadding: EdgeInsets.zero,
+                  // Room around the 56 high thumbnail: the default row is lower, and the photos would touch.
+                  minTileHeight: 72,
                   leading: SizedBox(width: 72, height: 56, child: PhotoThumbnail(id: ids[i])),
                   title: Text(i == 0 ? l10n.photoCover : l10n.photoNumber(i + 1)),
                   trailing: Row(

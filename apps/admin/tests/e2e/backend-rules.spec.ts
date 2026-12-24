@@ -1,4 +1,4 @@
-import { API, apiCalls, CASE_LISTING, CASE_OWN, csrfToken, expect, LISTING_PAUSED, OIDC, PORTAL, signIn, STAFF, SUSPENDED_ADMIN, test, USER_IDP_FAILS } from './fixtures';
+import { API, apiCalls, CASE_LISTING, CASE_OWN, csrfToken, expect, LISTING, LISTING_PAUSED, OIDC, PHOTO_HIDDEN, PHOTOS, PORTAL, signIn, STAFF, SUSPENDED_ADMIN, test, USER_IDP_FAILS } from './fixtures';
 
 test('a suspended administrator sees why every admin call is refused', async ({ watched: page }) => {
   await page.request.post(`${OIDC}/__next`, { data: { sub: SUSPENDED_ADMIN } });
@@ -27,6 +27,36 @@ test('verifying the audit chain a third time in a minute shows the limit', async
 });
 
 // K-149: refusals and paths the fake API now models.
+
+test('a moderator sees the photos before deciding, whole and in order, and can open one larger', async ({ watched: page }) => {
+  await signIn(page, `/listings/${LISTING}`);
+  const photos = page.locator('.photos img');
+  await expect(photos).toHaveCount(2);
+  for (let i = 0; i < 2; i += 1) {
+    await expect(photos.nth(i)).toHaveAttribute('src', `/photos/${PHOTOS[i]}/medium`);
+    // Really decoded, not only present.
+    await expect.poll(() => photos.nth(i).evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+  }
+
+  const headings = await page.getByRole('heading', { level: 2 }).allTextContents();
+  expect(headings.indexOf('Photos (2)')).toBeGreaterThanOrEqual(0);
+  expect(headings.indexOf('Photos (2)')).toBeLessThan(headings.indexOf('Decision'));
+  expect((await apiCalls(page)).filter((c) => c.path.startsWith('/media/')).every((c) => c.authorized)).toBe(true);
+
+  const large = await page.request.get(`/photos/${PHOTOS[0]}/large`);
+  expect(large.status()).toBe(200);
+  expect(large.headers()).toMatchObject({ 'content-type': 'image/jpeg', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+});
+
+test('photos need a session, and an ad that is not live says why it shows none', async ({ watched: page }) => {
+  expect((await page.request.get(`/photos/${PHOTOS[0]}/medium`)).status()).toBe(401);
+  expect((await apiCalls(page)).filter((c) => c.path.startsWith('/media/'))).toEqual([]);
+
+  await signIn(page, `/listings/${LISTING_PAUSED}`);
+  await expect(page.getByText('The photos can be shown only while the ad is live or waiting for review.')).toBeVisible();
+  await expect(page.locator('.photos img')).toHaveCount(0);
+  expect((await page.request.get(`/photos/${PHOTO_HIDDEN}/medium`)).status()).toBe(404);
+});
 
 test('a paused listing can be removed', async ({ watched: page }) => {
   await signIn(page, `/listings/${LISTING_PAUSED}`);

@@ -164,6 +164,7 @@ class SearchResultItem {
     required this.cooking,
     required this.contactVerified,
     required this.photoCount,
+    required this.coverPhotoId,
     required this.nearestStation,
   });
 
@@ -221,6 +222,7 @@ class SearchResultItem {
       cooking: _enum(houseRules['cooking']),
       contactVerified: json['contactVerified'] == true,
       photoCount: json['photoCount'] is int ? json['photoCount']! as int : null,
+      coverPhotoId: json['coverPhotoId'] is String ? json['coverPhotoId']! as String : null,
       nearestStation: NearestStation.fromJson(json['nearestStation']),
     );
   }
@@ -245,6 +247,9 @@ class SearchResultItem {
 
   /// Null when the response did not say (never read as zero).
   final int? photoCount;
+
+  /// Null when the listing has no photos.
+  final String? coverPhotoId;
   final NearestStation? nearestStation;
 }
 

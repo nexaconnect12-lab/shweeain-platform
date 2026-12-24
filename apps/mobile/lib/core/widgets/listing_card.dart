@@ -5,6 +5,7 @@ import '../design/tokens.dart';
 import '../format/formatters.dart';
 import 'distance_label.dart';
 import 'fact_row.dart';
+import 'listing_photo.dart';
 import 'price_label.dart';
 import 'station_code.dart';
 import 'verification_badge.dart';
@@ -21,6 +22,7 @@ class ListingCardData {
     required this.priceAmount,
     required this.priceBasis,
     this.currency = 'SGD',
+    this.coverPhotoId,
     this.roomType,
     this.arrangement,
     this.stationName,
@@ -36,6 +38,9 @@ class ListingCardData {
   final num priceAmount;
   final PriceBasis priceBasis;
   final String currency;
+
+  /// The first photo; a listing without photos shows no empty frame.
+  final String? coverPhotoId;
   final String? roomType;
 
   /// Shown when given (the API always states it).
@@ -57,8 +62,47 @@ class ListingCardData {
 class ListingCard extends StatelessWidget {
   const ListingCard({super.key, required this.data, this.onTap});
 
+  static const double photoSize = 96;
+
   final ListingCardData data;
   final VoidCallback? onTap;
+
+  /// Title and price, with the cover photo beside them, or above them when large text needs the width.
+  Widget _heading(ThemeData theme, {required bool largeText}) {
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(data.title, style: theme.textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+        const SizedBox(height: Space.s),
+        PriceLabel(amount: data.priceAmount, basis: data.priceBasis, currency: data.currency),
+      ],
+    );
+    final id = data.coverPhotoId;
+    if (id == null) {
+      return text;
+    }
+
+    // The card is one button read as its text; the photo adds nothing a screen reader could say.
+    final photo = ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.m),
+        child: SizedBox.square(
+          dimension: photoSize,
+          child: ListingPhoto(id: id, size: PhotoSize.thumb),
+        ),
+      ),
+    );
+    return largeText
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: Space.s, children: [photo, text])
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.m,
+            children: [
+              Expanded(child: text),
+              photo,
+            ],
+          );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,9 +119,7 @@ class ListingCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(data.title, style: theme.textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: Space.s),
-              PriceLabel(amount: data.priceAmount, basis: data.priceBasis, currency: data.currency),
+              _heading(theme, largeText: MediaQuery.textScalerOf(context).scale(1) > 1.5),
               const SizedBox(height: Space.s),
               if (data.stationName != null) ...[
                 Wrap(
