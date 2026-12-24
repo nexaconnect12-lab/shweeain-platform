@@ -534,6 +534,10 @@
   "readyMessage": "Your advertiser profile is complete. You can post rooms from the Post tab.",
   "notReadyTitle": "Before you post",
   "notReadyDeclarations": "Accept the declarations.",
+  "notReadyRestricted": "Your account cannot post right now. If you asked to delete it, choose Keep my account under Your data.",
+  "@notReadyRestricted": {
+    "description": "The declarations are accepted, but a planned deletion or a suspension stops publishing. Uses the texts of deleteAccountCancel and accountDataTitle."
+  },
   "contactVerifiedHint": "Your ads show this badge because your e-mail address or a contact is verified.",
   "contactUnverifiedHint": "Verify a contact to show the contact verified badge on your ads.",
   "actionFailed": "That did not work. Try again.",

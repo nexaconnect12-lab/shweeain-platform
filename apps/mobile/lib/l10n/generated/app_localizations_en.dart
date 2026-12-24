@@ -987,6 +987,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notReadyDeclarations => 'Accept the declarations.';
 
   @override
+  String get notReadyRestricted =>
+      'Your account cannot post right now. If you asked to delete it, choose Keep my account under Your data.';
+
+  @override
   String get contactVerifiedHint => 'Your ads show this badge because your e-mail address or a contact is verified.';
 
   @override

@@ -1883,6 +1883,12 @@ abstract class AppLocalizations {
   /// **'Accept the declarations.'**
   String get notReadyDeclarations;
 
+  /// The declarations are accepted, but a planned deletion or a suspension stops publishing. Uses the texts of deleteAccountCancel and accountDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account cannot post right now. If you asked to delete it, choose Keep my account under Your data.'**
+  String get notReadyRestricted;
+
   /// No description provided for @contactVerifiedHint.
   ///
   /// In en, this message translates to:

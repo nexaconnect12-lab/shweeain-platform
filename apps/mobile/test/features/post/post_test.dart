@@ -182,6 +182,26 @@ void main() {
       expect(property.containsKey('otherOccupants'), isFalse);
     });
 
+    testWidgets('a room keeps its card while its details are chosen, and the details are saved', (tester) async {
+      final api = await openPost(tester);
+      await tester.tap(find.text('New ad'));
+      await tester.pumpAndSettle();
+      await next(tester);
+      await next(tester);
+      await tester.tap(find.text('Add room'));
+      await tester.pumpAndSettle();
+      for (final answer in ['Shared bathroom', 'Queen bed', 'Master room']) {
+        await tester.tap(find.text(answer));
+        await tester.pumpAndSettle();
+        expect(find.text('Room 1'), findsOneWidget);
+      }
+
+      await autosave(tester);
+      expect((saves(api).last['data']! as Map)['rooms'], [
+        {'roomType': 'master', 'bathroomType': 'shared', 'bedType': 'queen'},
+      ]);
+    });
+
     testWidgets('a change made on another device is not overwritten: the user reloads', (tester) async {
       final api = await openPost(tester);
       await tester.tap(find.text('New ad'));
@@ -357,6 +377,28 @@ void main() {
         'common',
       );
       expect(DraftData()['rooms.3.roomType'], isNull);
+    });
+
+    test('setting an answer of one room keeps the list, the other rooms and the other answers', () {
+      final data = DraftData().set('rooms', [
+        {'roomType': 'common'},
+        {'roomType': 'master'},
+      ]);
+      final edited = data.set('rooms.0.bathroomType', 'shared').set('rooms.1.maxOccupancy', 2);
+      expect(edited.toJson(), {
+        'rooms': [
+          {'roomType': 'common', 'bathroomType': 'shared'},
+          {'roomType': 'master', 'maxOccupancy': 2},
+        ],
+      });
+
+      // Clearing a room's last answer leaves the room, so the rooms after it keep their position.
+      final cleared = data.set('rooms.0.roomType', null);
+      expect(cleared.rooms, [
+        <String, Object?>{},
+        {'roomType': 'master'},
+      ]);
+      expect(data.set('rooms.5.roomType', 'studio'), data); // no such room
     });
 
     test('the template says nothing it does not know', () async {

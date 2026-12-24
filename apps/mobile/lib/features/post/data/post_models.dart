@@ -32,6 +32,8 @@ class DraftData {
   List<Object?> list(String path) => this[path] is List ? List<Object?>.of(this[path]! as List) : <Object?>[];
 
   /// A copy with [path] set; null (or an empty string or list) removes the answer, and empty objects go with it.
+  /// A number in the path is a position in a list (`rooms.0.bedType`): the item stays even without answers, so the
+  /// items after it keep their position, and a position that does not exist changes nothing.
   DraftData set(String path, Object? value) {
     final copy = toJson();
     final keys = path.split('.');
@@ -65,6 +67,15 @@ class DraftData {
         map.remove(key);
       } else {
         map[key] = value;
+      }
+
+      return;
+    }
+
+    if (map[key] case final List<Object?> list) {
+      final item = _at(list, int.tryParse(keys[1]));
+      if (item is Map<String, Object?> && keys.length > 2) {
+        _put(item, keys.sublist(2), value);
       }
 
       return;

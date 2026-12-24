@@ -489,7 +489,8 @@ class FakeProfileServer {
     'emailVerified': emailVerified,
     'contactVerified': _contactVerified,
     'contacts': contacts,
-    'readyToPublish': acceptedVersion == declarationsVersion,
+    // As the server: a planned deletion stops publishing.
+    'readyToPublish': acceptedVersion == declarationsVersion && deletionScheduledFor == null,
   };
 
   static (int, Map<String, Object?>) _problem(int status, String code) => (status, {'status': status, 'code': code});

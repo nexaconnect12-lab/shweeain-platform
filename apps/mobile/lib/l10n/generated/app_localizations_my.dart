@@ -978,6 +978,10 @@ class AppLocalizationsMy extends AppLocalizations {
   String get notReadyDeclarations => 'ထုတ်ပြန်ချက်များကို လက်ခံပါ။';
 
   @override
+  String get notReadyRestricted =>
+      'သင့်အကောင့်ဖြင့် ယခု ကြော်ငြာ မတင်နိုင်ပါ။ အကောင့်ဖျက်ရန် တောင်းဆိုထားပါက သင့်အချက်အလက်များ တွင် အကောင့်ကို ဆက်ထားမည် ကို ရွေးပါ။';
+
+  @override
   String get contactVerifiedHint =>
       'သင့်အီးမေးလ် သို့မဟုတ် ဆက်သွယ်ရန်တစ်ခု အတည်ပြုပြီးသဖြင့် ကြော်ငြာများတွင် ဤတံဆိပ်ကို ပြပါသည်။';
 

@@ -12,6 +12,8 @@
 ### Local setup and CI
 - SeaweedFS replaces MinIO for local photo storage and tests (K-13); the `.env` names stay the same.
 ### Fixed
+- Posting an ad: rooms no longer disappear when one of their details is chosen (K-171).
+- Posting works again at once after "Keep my account" (K-172).
 - A valid postal code could be refused on a slow server (time limit of 100 ms, now 5 seconds).
 - Website: the listing page no longer says that contacting advertisers is coming soon.
 

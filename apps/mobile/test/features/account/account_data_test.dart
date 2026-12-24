@@ -118,6 +118,44 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'Delete account'), findsOneWidget);
   });
 
+  testWidgets('posting stops when deletion is requested and works again at once after keeping the account', (
+    tester,
+  ) async {
+    api.profile
+      ..advertiserType = 'owner'
+      ..acceptedVersion = 1;
+    Future<void> tab(String name) async {
+      await tester.tap(find.text(name).last);
+      await tester.pumpAndSettle();
+    }
+
+    await open(tester);
+    await tab('Post');
+    expect(find.text('New ad'), findsOneWidget);
+
+    await tab('Account');
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Delete account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete account'));
+    await tester.pumpAndSettle();
+    await tab('Post');
+    expect(find.text('New ad'), findsNothing);
+    await tester.tap(find.text('Open advertiser profile'));
+    await tester.pumpAndSettle();
+    // The declarations are accepted, so the page must not ask for them.
+    expect(find.text('Accept the declarations.'), findsNothing);
+    expect(find.textContaining('cannot post right now'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep my account'));
+    await tester.pumpAndSettle();
+    await tab('Post');
+    expect(find.text('New ad'), findsOneWidget);
+  });
+
   testWidgets('the export needs a new sign-in and goes to the share sheet', (tester) async {
     api.profile.staleTokens = 1;
     await open(tester);

@@ -16,6 +16,8 @@ $expected = @(
     @{ Project = 'src/Services/Core/ShweEain.Core.Api';     Key = 'Postgres:Password'; EnvName = 'POSTGRES_CORE_PASSWORD' }
     @{ Project = 'src/Services/Core/ShweEain.Core.Api';     Key = 'RabbitMq:Password'; EnvName = 'RABBITMQ_CORE_PASSWORD' }
     @{ Project = 'src/Services/Core/ShweEain.Core.Api';     Key = 'KeycloakAdmin:ClientSecret'; EnvName = 'KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET' }
+    # Photo storage (SeaweedFS, profile "storage"; the variable name is from MinIO, K-13).
+    @{ Project = 'src/Services/Core/ShweEain.Core.Api';     Key = 'Media:S3:SecretKey'; EnvName = 'MINIO_ROOT_PASSWORD' }
     # Search.Api connects as the read-only shweeain_search_api (K-35); the indexer keeps the read-write shweeain_search.
     @{ Project = 'src/Services/Search/ShweEain.Search.Api'; Key = 'Postgres:Password'; EnvName = 'POSTGRES_SEARCH_API_PASSWORD' }
     @{ Project = 'src/Services/Search/ShweEain.Search.Api'; Key = 'Redis:Password';    EnvName = 'REDIS_PASSWORD' }

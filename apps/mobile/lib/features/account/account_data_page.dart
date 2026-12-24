@@ -10,6 +10,7 @@ import '../../core/design/tokens.dart';
 import '../../core/format/formatters.dart';
 import '../../core/widgets/adaptive_dialog.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../advertiser/state/advertiser_state.dart';
 import 'data/account_data.dart';
 
 /// "Your data": download a copy, delete the account, or cancel a requested deletion (FR-ACC-05, ADR-0020).
@@ -127,14 +128,21 @@ class _AccountDataPageState extends ConsumerState<AccountDataPage> {
       }
 
       await ref.read(accountDataRepositoryProvider).requestDeletion();
-      ref.invalidate(accountDataProvider);
+      _reload();
       return null;
     });
   }
 
+  /// A planned deletion also decides whether the user may post, so the advertiser profile is read again.
+  void _reload() {
+    ref
+      ..invalidate(accountDataProvider)
+      ..invalidate(advertiserControllerProvider);
+  }
+
   Future<void> _cancelDeletion() => _run((l10n) async {
     await ref.read(accountDataRepositoryProvider).cancelDeletion();
-    ref.invalidate(accountDataProvider);
+    _reload();
     return l10n.deleteAccountCancelled;
   });
 

@@ -184,7 +184,11 @@ class _Readiness extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  ready ? l10n.readyMessage : l10n.notReadyDeclarations,
+                  ready
+                      ? l10n.readyMessage
+                      : profile.declarations.upToDate
+                      ? l10n.notReadyRestricted
+                      : l10n.notReadyDeclarations,
                   style: theme.textTheme.bodyMedium?.copyWith(color: foreground),
                 ),
               ],
