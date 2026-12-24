@@ -2,9 +2,9 @@
 
 ## Session 2026-12-24 (27) — Phase 21 Myanmar sign-in pages and e-mails (Claude Code, Windows)
 
-**Waiting for owner approval.** Branch `feature/myanmar-sign-in`, started from `feature/record-stack-upgrade`. Scope and evidence: IMPLEMENTATION_STATUS. No migrations. The realm file changed (locales, login and e-mail theme).
+**Approved by owner 2026-12-24**, with the text review (D-20) still open. Merged into `main` as pull request 19. Branch `feature/myanmar-sign-in`, started from `feature/record-stack-upgrade`. Scope and evidence: IMPLEMENTATION_STATUS. No migrations. The realm file changed (locales, login and e-mail theme).
 
-**Tests:** Core integration tests 289/289 (17 in `KeycloakTests`), Flutter 327/327 and analyzer clean, portal Vitest 100/100 and Playwright 39/39. Other .NET projects and the website unchanged, not run again. CI not run yet
+**Tests:** Core integration tests 289/289 (17 in `KeycloakTests`), Flutter 327/327 and analyzer clean, portal Vitest 100/100 and Playwright 39/39. Other .NET projects and the website unchanged, not run again locally. CI passed on `bc3ecb8`
 
 **Members' order at registration:** name and e-mail address, then the link in the e-mail, then the first password. The Myanmar password page therefore says "set", not "change". Keycloak 26.7.0 does the same with this realm.
 

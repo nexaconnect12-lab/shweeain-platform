@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-24 · Phase 21 Myanmar sign-in pages and e-mails (waiting for owner approval)
+## [Unreleased] — 2026-12-24 · Phase 21 Myanmar sign-in pages and e-mails (approved by owner 2026-12-24)
 ### Added
 - Sign-in, registration, password, one-time-code and sign-out pages and the account e-mails in Myanmar (Keycloak theme `shweeain`, K-16). The texts are drafts (D-20).
 - The app opens these pages in the language chosen in the app; people can still switch on the page.
