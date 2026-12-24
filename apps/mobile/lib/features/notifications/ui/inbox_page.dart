@@ -8,6 +8,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/notification_models.dart';
 import '../state/notification_state.dart';
@@ -27,7 +28,7 @@ class InboxPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.inboxTitle),
+        title: FitText(l10n.inboxTitle),
         actions: [
           if (hasUnread)
             IconButton(
@@ -118,17 +119,8 @@ class _InboxTile extends ConsumerWidget {
       label: item.read ? null : l10n.inboxUnread,
       child: ListTile(
         leading: Icon(icon, color: item.read ? null : theme.colorScheme.primary),
-        title: Text(
-          title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: item.read ? null : const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          '$subtitle\n${Formatters.date(item.createdAt.toLocal(), language)}',
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: Text(title, style: item.read ? null : const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text('$subtitle\n${Formatters.date(item.createdAt.toLocal(), language)}'),
         isThreeLine: true,
         trailing: item.read ? null : Badge(backgroundColor: theme.colorScheme.primary, smallSize: 10),
         onTap: () {
@@ -206,7 +198,7 @@ class NotificationSettingsPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.notificationSettingsTitle)),
+      appBar: AppBar(title: FitText(l10n.notificationSettingsTitle)),
       body: switch (preferences) {
         AsyncData(:final value) => ListView(
           children: [

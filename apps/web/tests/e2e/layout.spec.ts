@@ -9,6 +9,18 @@ for (const path of ['/my', '/my/search?station=101', `/my/listings/${listingId(4
   });
 }
 
+for (const path of ['/my', '/my/search?station=101', `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion']) {
+  test(`double text size on a 640 px window does not scroll sideways on ${path} (WCAG 1.4.4, 1.4.10)`, async ({ watched: page }) => {
+    await page.setViewportSize({ width: 640, height: 800 });
+    await page.goto(path);
+    const width = await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+      return document.documentElement.scrollWidth;
+    });
+    expect(width).toBeLessThanOrEqual(640);
+  });
+}
+
 test('the share button copies the link where there is no share sheet', async ({ watched: page, context, browserName }) => {
   test.skip(browserName !== 'chromium');
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);

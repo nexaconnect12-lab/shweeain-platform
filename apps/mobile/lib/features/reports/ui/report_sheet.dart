@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/report_repository.dart';
 
@@ -161,7 +162,7 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                     textCapitalization: TextCapitalization.sentences,
                     inputFormatters: [const Utf16LengthLimit(max)],
                     decoration: InputDecoration(
-                      labelText: l10n.reportDetailsLabel,
+                      label: FitText(l10n.reportDetailsLabel),
                       hintText: l10n.reportDetailsHint,
                       hintMaxLines: 3,
                       border: const OutlineInputBorder(),

@@ -6,6 +6,7 @@ import '../../core/widgets/distance_label.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/fact_row.dart';
 import '../../core/widgets/listing_card.dart';
+import '../../core/widgets/fit_text.dart';
 import '../../core/widgets/price_label.dart';
 import '../../core/widgets/selectable_chips.dart';
 import '../../core/widgets/verification_badge.dart';
@@ -35,7 +36,7 @@ class _GalleryPageState extends State<GalleryPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.galleryTitle)),
+      appBar: AppBar(title: FitText(l10n.galleryTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.xxl),
         children: [
@@ -76,11 +77,11 @@ class _GalleryPageState extends State<GalleryPage> {
           _Section(l10n.galleryInputs),
           TextField(
             keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: l10n.sampleBudgetLabel, helperText: l10n.sampleBudgetHelper),
+            decoration: InputDecoration(label: FitText(l10n.sampleBudgetLabel), helperText: l10n.sampleBudgetHelper),
           ),
           const SizedBox(height: Space.l),
           TextField(
-            decoration: InputDecoration(labelText: l10n.sampleBudgetLabel, errorText: l10n.sampleBudgetError),
+            decoration: InputDecoration(label: FitText(l10n.sampleBudgetLabel), errorText: l10n.sampleBudgetError),
           ),
           _Section(l10n.galleryChips),
           SelectableChips<String>(

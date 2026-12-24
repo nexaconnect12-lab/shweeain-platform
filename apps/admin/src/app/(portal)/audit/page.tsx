@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { AppLink as Link } from '@/components/AppLink';
-import { CsrfField, ErrorNotice, Field, IdLink, NoPermission, PageHeader } from '@/components/ui';
+import { CsrfField, ErrorNotice, Field, IdLink, NoPermission, PageHeader, TableScroll } from '@/components/ui';
 import type { AuditPage } from '@/lib/api/types';
 import { formatDateTime } from '@/lib/format';
 import { UUID } from '@/lib/server/actions';
@@ -89,7 +89,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
       {failure ? <ErrorNotice error={failure} /> : null}
       {page && page.items.length === 0 ? <p>{auditText.empty}</p> : null}
       {page && page.items.length > 0 ? (
-        <div className="table-scroll" role="region" aria-label={auditText.title} tabIndex={0}>
+        <TableScroll label={auditText.title}>
           <table>
             <caption className="visually-hidden">{auditText.title}</caption>
             <thead>
@@ -130,7 +130,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : null}
       <nav aria-label={common.pages} className="pager">
         {before ? <Link href={`/audit${filterQs ? `?${filterQs}` : ''}`}>{common.first}</Link> : null}

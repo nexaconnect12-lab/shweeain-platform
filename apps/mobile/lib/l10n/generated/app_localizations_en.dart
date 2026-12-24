@@ -2309,6 +2309,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesYourRoomRequest => 'Your room request';
 
   @override
+  String messagesOther(String text) {
+    return 'The other person: $text';
+  }
+
+  @override
   String messagesYou(String text) {
     return 'You: $text';
   }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { AppLink as Link } from '@/components/AppLink';
 import { notFound } from 'next/navigation';
-import { Badge, CsrfField, ErrorNotice, Facts, IdLink, NoPermission, NoteField, PageHeader, StateLabel } from '@/components/ui';
+import { Badge, CsrfField, ErrorNotice, Facts, IdLink, NoPermission, NoteField, PageHeader, StateLabel, TableScroll } from '@/components/ui';
 import { isApiError } from '@/lib/api/client';
 import type { AdminUser } from '@/lib/api/types';
 import { formatDateTime, orUnknown } from '@/lib/format';
@@ -21,25 +21,27 @@ function Counts({ caption, counts }: { caption: string; counts: Record<string, n
       {entries.length === 0 ? (
         <p>{common.none}</p>
       ) : (
-        <table>
-          <caption className="visually-hidden">{caption}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{userText.countState}</th>
-              <th scope="col">{userText.count}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map(([state, count]) => (
-              <tr key={state}>
-                <td>
-                  <StateLabel state={state} />
-                </td>
-                <td>{count}</td>
+        <TableScroll label={caption}>
+          <table>
+            <caption className="visually-hidden">{caption}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{userText.countState}</th>
+                <th scope="col">{userText.count}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {entries.map(([state, count]) => (
+                <tr key={state}>
+                  <td>
+                    <StateLabel state={state} />
+                  </td>
+                  <td>{count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
     </section>
   );
@@ -147,35 +149,37 @@ export default async function UserPage({ params }: Props) {
         {user.suspensions.length === 0 ? (
           <p>{common.none}</p>
         ) : (
-          <table>
-            <caption className="visually-hidden">{userText.suspensions}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{common.reason}</th>
-                <th scope="col">{userText.suspendedSince}</th>
-                <th scope="col">{userText.suspendedBy}</th>
-                <th scope="col">{common.note}</th>
-                <th scope="col">{userText.lifted}</th>
-                <th scope="col">{userText.liftNote}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {user.suspensions.map((s) => (
-                <tr key={s.id}>
-                  <td>
-                    {label('suspensionReason', s.reason)} {s.active ? <Badge tone="urgent">{userText.active}</Badge> : null}
-                  </td>
-                  <td>{formatDateTime(s.suspendedAt)}</td>
-                  <td>
-                    <IdLink href={`/users/${s.suspendedBy}`} id={s.suspendedBy} />
-                  </td>
-                  <td>{s.note ?? common.none}</td>
-                  <td>{s.liftedAt ? formatDateTime(s.liftedAt) : common.no}</td>
-                  <td>{s.liftNote ?? common.none}</td>
+          <TableScroll label={userText.suspensions}>
+            <table>
+              <caption className="visually-hidden">{userText.suspensions}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{common.reason}</th>
+                  <th scope="col">{userText.suspendedSince}</th>
+                  <th scope="col">{userText.suspendedBy}</th>
+                  <th scope="col">{common.note}</th>
+                  <th scope="col">{userText.lifted}</th>
+                  <th scope="col">{userText.liftNote}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {user.suspensions.map((s) => (
+                  <tr key={s.id}>
+                    <td>
+                      {label('suspensionReason', s.reason)} {s.active ? <Badge tone="urgent">{userText.active}</Badge> : null}
+                    </td>
+                    <td>{formatDateTime(s.suspendedAt)}</td>
+                    <td>
+                      <IdLink href={`/users/${s.suspendedBy}`} id={s.suspendedBy} />
+                    </td>
+                    <td>{s.note ?? common.none}</td>
+                    <td>{s.liftedAt ? formatDateTime(s.liftedAt) : common.no}</td>
+                    <td>{s.liftNote ?? common.none}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         )}
       </section>
 
@@ -184,29 +188,31 @@ export default async function UserPage({ params }: Props) {
         {user.cases.length === 0 ? (
           <p>{common.none}</p>
         ) : (
-          <table>
-            <caption className="visually-hidden">{userText.cases}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{reportText.caseTitle}</th>
-                <th scope="col">{reportText.kind}</th>
-                <th scope="col">{reportText.status}</th>
-                <th scope="col">{reportText.opened}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {user.cases.map((c) => (
-                <tr key={c.id}>
-                  <td>
-                    <IdLink href={`/reports/${c.id}`} id={c.id} />
-                  </td>
-                  <td>{label('subjectKind', c.subjectKind)}</td>
-                  <td>{label('caseStatus', c.status)}</td>
-                  <td>{formatDateTime(c.openedAt)}</td>
+          <TableScroll label={userText.cases}>
+            <table>
+              <caption className="visually-hidden">{userText.cases}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{reportText.caseTitle}</th>
+                  <th scope="col">{reportText.kind}</th>
+                  <th scope="col">{reportText.status}</th>
+                  <th scope="col">{reportText.opened}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {user.cases.map((c) => (
+                  <tr key={c.id}>
+                    <td>
+                      <IdLink href={`/reports/${c.id}`} id={c.id} />
+                    </td>
+                    <td>{label('subjectKind', c.subjectKind)}</td>
+                    <td>{label('caseStatus', c.status)}</td>
+                    <td>{formatDateTime(c.openedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         )}
       </section>
     </>

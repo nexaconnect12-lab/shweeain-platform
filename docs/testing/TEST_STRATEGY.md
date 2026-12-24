@@ -11,7 +11,7 @@
 | Performance | k6 | NFR-PERF-* against 100k and 1M datasets |
 | Mobile | flutter_test, golden tests (my/en, light/dark), integration_test | Widgets, Myanmar rendering |
 | Web E2E | Playwright | Website and admin flows |
-| Accessibility | axe (web), Flutter semantics checks | WCAG 2.2 AA |
+| Accessibility | axe (web), Flutter semantics checks; every app screen is listed in `test/accessibility/screens.dart` | WCAG 2.2 AA |
 | Security | Dependency, container and secret scanning, ZAP baseline | CI gates |
 
 Test data is synthetic only. Detailed plans are written in Phase 01 and per phase.

@@ -10,6 +10,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../search/data/search_filter.dart';
 import '../../search/state/search_state.dart';
@@ -27,7 +28,7 @@ class SavedPage extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     if (!auth.signedIn) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.savedTitle)),
+        appBar: AppBar(title: FitText(l10n.savedTitle)),
         body: EmptyState(
           icon: Icons.favorite_border,
           title: l10n.accountSignInTitle,
@@ -44,7 +45,7 @@ class SavedPage extends ConsumerWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(l10n.savedTitle),
+          title: FitText(l10n.savedTitle),
           bottom: TabBar(
             tabs: [
               Tab(text: l10n.savedRoomsTab),
@@ -176,7 +177,7 @@ class _SavedSearchTile extends ConsumerWidget {
         ? l10n.alertFrequencyInstant
         : l10n.alertFrequencyDaily;
     return ListTile(
-      title: Text(search.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(search.name),
       subtitle: Text(search.alertsEnabled ? l10n.savedSearchAlertsOn(frequency) : l10n.savedSearchAlertsOff),
       onTap: () {
         // Opens the results; the search page's sort is kept.
@@ -333,7 +334,7 @@ class _SaveSearchDialogState extends State<_SaveSearchDialog> {
             controller: _name,
             autofocus: true,
             maxLength: SavedLimits.maxNameLength,
-            decoration: InputDecoration(labelText: l10n.savedSearchNameLabel, hintText: l10n.savedSearchNameHint),
+            decoration: InputDecoration(label: FitText(l10n.savedSearchNameLabel), hintText: l10n.savedSearchNameHint),
             onChanged: (_) => setState(() {}),
           ),
           Text(l10n.savedSearchAlertLabel, style: Theme.of(context).textTheme.titleSmall),

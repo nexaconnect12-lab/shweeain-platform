@@ -8,6 +8,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/advertiser_models.dart';
@@ -26,7 +27,7 @@ class AdvertiserPage extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     if (!auth.signedIn) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.advertiserProfileTitle)),
+        appBar: AppBar(title: FitText(l10n.advertiserProfileTitle)),
         body: EmptyState(
           icon: Icons.lock_outline,
           title: l10n.accountSignInTitle,
@@ -44,11 +45,11 @@ class AdvertiserPage extends ConsumerWidget {
       AsyncData(value: null) => const AdvertiserTypePage(initial: null),
       AsyncData(:final value?) => _Overview(profile: value),
       AsyncError(:final error) => Scaffold(
-        appBar: AppBar(title: Text(l10n.advertiserProfileTitle)),
+        appBar: AppBar(title: FitText(l10n.advertiserProfileTitle)),
         body: ApiErrorView(error: error, onRetry: () => ref.invalidate(advertiserControllerProvider)),
       ),
       _ => Scaffold(
-        appBar: AppBar(title: Text(l10n.advertiserProfileTitle)),
+        appBar: AppBar(title: FitText(l10n.advertiserProfileTitle)),
         body: const Center(child: CircularProgressIndicator()),
       ),
     };
@@ -67,7 +68,7 @@ class _Overview extends ConsumerWidget {
     final cea = profile.ceaNumber;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.advertiserProfileTitle)),
+      appBar: AppBar(title: FitText(l10n.advertiserProfileTitle)),
       body: RefreshIndicator(
         onRefresh: () => ref.read(advertiserControllerProvider.notifier).reload(),
         child: ListView(

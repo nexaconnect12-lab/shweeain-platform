@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_error_view.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../messages/data/messaging_models.dart';
 import '../../reports/data/report_repository.dart';
@@ -27,7 +29,7 @@ class WantedBrowsePage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
     Widget scaffold(Widget body) => Scaffold(
-      appBar: AppBar(title: Text(l10n.wantedBrowseTitle)),
+      appBar: AppBar(title: FitText(l10n.wantedBrowseTitle)),
       body: body,
     );
 
@@ -64,6 +66,9 @@ class WantedBrowsePage extends ConsumerWidget {
       ),
     );
 
+    // With large text the filters scroll with the list instead of taking most of the screen.
+    final inList = isLargeText(context) && (results.value?.items.isNotEmpty ?? false) && !results.hasError;
+
     final body = switch (results) {
       // A page can be empty while more follow (requests whose listing went offline are left out by the server).
       AsyncData(:final value) when value.items.isEmpty && !value.hasMore => EmptyState(
@@ -76,6 +81,7 @@ class WantedBrowsePage extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: Space.xl),
           children: [
+            if (inList) filters,
             for (final ad in value.items) WantedCard(ad: ad, onTap: () => context.push(AppRoutes.wantedAd(ad.id))),
             if (value.hasMore)
               Padding(
@@ -106,7 +112,7 @@ class WantedBrowsePage extends ConsumerWidget {
     return scaffold(
       Column(
         children: [
-          filters,
+          if (!inList) filters,
           Expanded(child: body),
         ],
       ),
@@ -125,7 +131,7 @@ class WantedDetailPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(wantedAdProvider(id));
     Widget scaffold(Widget body, {List<Widget>? actions}) => Scaffold(
-      appBar: AppBar(title: Text(l10n.wantedDetailTitle), actions: actions),
+      appBar: AppBar(title: FitText(l10n.wantedDetailTitle), actions: actions),
       body: body,
     );
 
@@ -198,7 +204,7 @@ class MatchingRequestsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final matches = ref.watch(matchingRequestsProvider(listingId));
     Widget scaffold(Widget body) => Scaffold(
-      appBar: AppBar(title: Text(l10n.wantedMatchingTitle)),
+      appBar: AppBar(title: FitText(l10n.wantedMatchingTitle)),
       body: body,
     );
 

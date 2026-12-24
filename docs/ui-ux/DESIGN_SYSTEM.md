@@ -12,7 +12,8 @@ language and theme. Myanmar copy is a draft until the native-speaker review (D-2
 3. **One design, platform manners.** Material 3 on both platforms; on iOS the app uses iOS page transitions and back
    swipe, the iOS-style switch and iOS alert dialogs (owner decision, Phase 04).
 4. **Accessible by default.** WCAG 2.2 AA contrast, 48 dp touch targets (≥ 44 pt), system text scaling up to 200 %
-   without overflow, screen-reader labels (NFR-ACC-01).
+   without overflow, screen-reader labels (NFR-ACC-01). From 150 % text (`isLargeText`) fixed bars and notices scroll
+   with the page and fields stack. One-line places use `FitText`; it must not shrink a text below 12 px.
 
 ## 2. Colour
 

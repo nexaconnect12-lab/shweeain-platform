@@ -1248,6 +1248,15 @@
   "messagesLoadMore": "Show older conversations",
   "messagesRoomRequest": "Room request",
   "messagesYourRoomRequest": "Your room request",
+  "messagesOther": "The other person: {text}",
+  "@messagesOther": {
+    "description": "Read aloud by screen readers after a message, with its date",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "messagesYou": "You: {text}",
   "@messagesYou": {
     "placeholders": {

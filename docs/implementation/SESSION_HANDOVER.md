@@ -1,5 +1,17 @@
 # Session Handover
 
+## Session 2026-12-24 (28) — Phase 21 accessibility (Claude Code, Windows)
+
+**Approved by owner 2026-12-24.** Branch `feature/accessibility`, started from `feature/myanmar-sign-in` (contains its two documentation commits that are not in `main` yet). Scope, evidence and test results: IMPLEMENTATION_STATUS. No migrations, no realm or API change.
+
+**How it works:** `isLargeText` (150 % and more) switches layouts; `FitText` for one-line places; `ChoiceDropdown` for drop-down lists; `TableScroll` in the portal. New app screens go into `test/accessibility/screens.dart`, which runs every check on them.
+
+**Not done:** TalkBack and VoiceOver on a device (K-179); the script warnings on the website's 404 page (K-178).
+
+**Owner actions:** one more Myanmar text to review, `messagesOther` ("တစ်ဖက်လူ: …"). It is not in the review file made earlier.
+
+**Next:** by owner choice: bring in the reviewed texts, quality, performance and DR (Phase 21), Phase 18, or the admin follow-ups (K-144).
+
 ## Session 2026-12-24 (27) — Phase 21 Myanmar sign-in pages and e-mails (Claude Code, Windows)
 
 **Approved by owner 2026-12-24**, with the text review (D-20) still open. Merged into `main` as pull request 19. Branch `feature/myanmar-sign-in`, started from `feature/record-stack-upgrade`. Scope and evidence: IMPLEMENTATION_STATUS. No migrations. The realm file changed (locales, login and e-mail theme).

@@ -8,6 +8,7 @@ import '../../core/routing/app_routes.dart';
 import '../../core/widgets/adaptive_dialog.dart';
 import '../../core/design/tokens.dart';
 import '../../core/settings/app_settings.dart';
+import '../../core/widgets/fit_text.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 /// Account tab: sign-in and the advertiser profile (Phase 12), language and appearance.
@@ -21,7 +22,7 @@ class AccountPage extends ConsumerWidget {
     final notifier = ref.read(appSettingsProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.accountTitle)),
+      appBar: AppBar(title: FitText(l10n.accountTitle)),
       body: ListView(
         children: [
           const _AccountSection(),

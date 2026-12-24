@@ -9,6 +9,7 @@ import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/wanted_models.dart';
 import '../data/wanted_repository.dart';
@@ -26,7 +27,7 @@ class MyWantedPage extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     Widget scaffold(Widget body, {bool button = false}) => Scaffold(
       appBar: AppBar(
-        title: Text(l10n.myWantedTitle),
+        title: FitText(l10n.myWantedTitle),
         actions: [
           IconButton(
             onPressed: () => context.push(AppRoutes.wanted),
@@ -178,7 +179,7 @@ class _MyWantedAdPageState extends ConsumerState<MyWantedAdPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     Widget scaffold(Widget body) => Scaffold(
-      appBar: AppBar(title: Text(l10n.myWantedTitle)),
+      appBar: AppBar(title: FitText(l10n.myWantedTitle)),
       body: body,
     );
 

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error_view.dart';
+import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/share/share_links.dart';
@@ -22,8 +23,8 @@ import '../../messages/ui/contact_sheet.dart';
 import '../../my_ads/data/my_ads_repository.dart';
 import '../../reports/data/report_repository.dart';
 import '../../reports/ui/report_sheet.dart';
-import '../data/search_models.dart';
 import '../../saved/ui/saved_page.dart';
+import '../data/search_models.dart';
 import '../state/search_state.dart';
 import 'search_labels.dart';
 
@@ -91,6 +92,21 @@ class _Detail extends ConsumerWidget {
     final title = listing.title.resolve(language) ?? l10n.detailUntitled;
     final description = listing.description.resolve(language);
     final station = this.station;
+    // With large text a bar with both buttons would cover the page (K-146), so they stand below the price instead.
+    final large = isLargeText(context);
+    final share = Builder(
+      builder: (button) => OutlinedButton.icon(
+        onPressed: () => _share(button, ref, title),
+        icon: const Icon(Icons.share_outlined),
+        label: Text(l10n.detailShare),
+      ),
+    );
+    final contact = FilledButton.icon(
+      onPressed: () =>
+          showContactSheet(context, listingId: listing.id, title: title, channels: listing.contactChannels),
+      icon: const Icon(Icons.chat_bubble_outline),
+      label: Text(l10n.detailContact),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -113,6 +129,12 @@ class _Detail extends ConsumerWidget {
           Semantics(header: true, child: Text(title, style: theme.textTheme.headlineSmall)),
           const SizedBox(height: Space.m),
           PriceLabel(amount: listing.price.amount, basis: listing.basis, currency: listing.price.currency),
+          if (large) ...[
+            const SizedBox(height: Space.m),
+            SizedBox(width: double.infinity, child: contact),
+            const SizedBox(height: Space.s),
+            SizedBox(width: double.infinity, child: share),
+          ],
           if (station != null && station.name.resolve(language) != null) ...[
             const SizedBox(height: Space.m),
             Wrap(
@@ -220,31 +242,20 @@ class _Detail extends ConsumerWidget {
           ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.s),
-          child: Row(
-            children: [
-              Builder(
-                builder: (button) => OutlinedButton.icon(
-                  onPressed: () => _share(button, ref, title),
-                  icon: const Icon(Icons.share_outlined),
-                  label: Text(l10n.detailShare),
+      bottomNavigationBar: large
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.s),
+                child: Row(
+                  spacing: Space.m,
+                  children: [
+                    share,
+                    Expanded(child: contact),
+                  ],
                 ),
               ),
-              const SizedBox(width: Space.m),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () =>
-                      showContactSheet(context, listingId: listing.id, title: title, channels: listing.contactChannels),
-                  icon: const Icon(Icons.chat_bubble_outline),
-                  label: Text(l10n.detailContact),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 

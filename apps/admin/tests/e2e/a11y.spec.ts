@@ -26,3 +26,13 @@ test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
     await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   });
 });
+
+test.describe('narrow or zoomed screens (WCAG 1.4.10)', () => {
+  for (const path of pages) {
+    test(`${path} does not scroll sideways at 320 px`, async ({ watched: page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await signIn(page, path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    });
+  }
+});

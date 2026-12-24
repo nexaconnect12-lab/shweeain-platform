@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { AppLink as Link } from '@/components/AppLink';
-import { Badge, ErrorNotice, Field, IdLink, NoPermission, PageHeader } from '@/components/ui';
+import { Badge, ErrorNotice, Field, IdLink, NoPermission, PageHeader, TableScroll } from '@/components/ui';
 import type { CasePage } from '@/lib/api/types';
 import { formatDateTime } from '@/lib/format';
 import { adminGet, can } from '@/lib/server/session';
@@ -67,40 +67,42 @@ export default async function ReportsPage({ searchParams }: Props) {
       {failure ? <ErrorNotice error={failure} /> : null}
       {page && page.items.length === 0 ? <p>{reportText.empty}</p> : null}
       {page && page.items.length > 0 ? (
-        <table>
-          <caption className="visually-hidden">{reportText.title}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{reportText.caseTitle}</th>
-              <th scope="col">{reportText.kind}</th>
-              <th scope="col">{reportText.reportCount}</th>
-              <th scope="col">{reportText.opened}</th>
-              <th scope="col">{reportText.due}</th>
-              <th scope="col">{reportText.reportedUser}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {page.items.map((c) => (
-              <tr key={c.id}>
-                <td>
-                  <Link href={`/reports/${c.id}`} className="mono">
-                    {c.id.slice(0, 8)}
-                    <span className="visually-hidden"> {c.id}</span>
-                  </Link>{' '}
-                  {c.urgent ? <Badge tone="urgent">{reportText.urgent}</Badge> : null} {c.overdue ? <Badge tone="overdue">{reportText.overdue}</Badge> : null}
-                  {c.status !== 'open' ? <Badge tone="neutral">{label('caseStatus', c.status)}</Badge> : null}
-                </td>
-                <td>{label('subjectKind', c.subjectKind)}</td>
-                <td>{c.reportCount}</td>
-                <td>{formatDateTime(c.openedAt)}</td>
-                <td>{formatDateTime(c.dueAt)}</td>
-                <td>
-                  <IdLink href={`/users/${c.reportedUserId}`} id={c.reportedUserId} />
-                </td>
+        <TableScroll label={reportText.title}>
+          <table>
+            <caption className="visually-hidden">{reportText.title}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{reportText.caseTitle}</th>
+                <th scope="col">{reportText.kind}</th>
+                <th scope="col">{reportText.reportCount}</th>
+                <th scope="col">{reportText.opened}</th>
+                <th scope="col">{reportText.due}</th>
+                <th scope="col">{reportText.reportedUser}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {page.items.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <Link href={`/reports/${c.id}`} className="mono">
+                      {c.id.slice(0, 8)}
+                      <span className="visually-hidden"> {c.id}</span>
+                    </Link>{' '}
+                    {c.urgent ? <Badge tone="urgent">{reportText.urgent}</Badge> : null} {c.overdue ? <Badge tone="overdue">{reportText.overdue}</Badge> : null}
+                    {c.status !== 'open' ? <Badge tone="neutral">{label('caseStatus', c.status)}</Badge> : null}
+                  </td>
+                  <td>{label('subjectKind', c.subjectKind)}</td>
+                  <td>{c.reportCount}</td>
+                  <td>{formatDateTime(c.openedAt)}</td>
+                  <td>{formatDateTime(c.dueAt)}</td>
+                  <td>
+                    <IdLink href={`/users/${c.reportedUserId}`} id={c.reportedUserId} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       ) : null}
       <nav aria-label={common.pages} className="pager">
         {cursor ? <Link href={`/reports?${filterQuery}`}>{common.first}</Link> : null}

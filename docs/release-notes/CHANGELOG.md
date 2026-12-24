@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased] — 2026-12-24 · Phase 21 Accessibility (approved by owner 2026-12-24)
+### Added
+- App: screen readers say who wrote each chat message.
+- Accessibility tests for every app screen, and for narrow or zoomed windows on the website and in the portal.
+### Changed
+- App: with large text, buttons, notices and filters scroll with the page instead of covering it (K-146). Titles and field labels are no longer cut off.
+- App: the budget and its price basis in a room request stand below each other.
+- Website: result lists have a heading for screen readers.
+- Admin portal: wide tables scroll in their own box.
+
 ## [Unreleased] — 2026-12-24 · Phase 21 Myanmar sign-in pages and e-mails (approved by owner 2026-12-24)
 ### Added
 - Sign-in, registration, password, one-time-code and sign-out pages and the account e-mails in Myanmar (Keycloak theme `shweeain`, K-16). The texts are drafts (D-20).

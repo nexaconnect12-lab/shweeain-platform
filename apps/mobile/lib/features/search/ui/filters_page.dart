@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -104,7 +105,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.searchFilters),
+        title: FitText(l10n.searchFilters),
         actions: [TextButton(onPressed: _reset, child: Text(l10n.filtersReset))],
       ),
       body: ListView(
@@ -146,7 +147,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                     keyboardType: TextInputType.number,
                     inputFormatters: digitsOnly,
                     decoration: InputDecoration(
-                      labelText: l10n.filterPriceMin,
+                      label: FitText(l10n.filterPriceMin),
                       prefixText: currency,
                       helperText: l10n.filterWholeDollars,
                     ),
@@ -160,7 +161,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                     keyboardType: TextInputType.number,
                     inputFormatters: digitsOnly,
                     decoration: InputDecoration(
-                      labelText: l10n.filterPriceMax,
+                      label: FitText(l10n.filterPriceMax),
                       prefixText: currency,
                       errorText: _rangeInvalid ? l10n.filterMinAboveMax : null,
                     ),
@@ -176,7 +177,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
             keyboardType: TextInputType.number,
             inputFormatters: digitsOnly,
             decoration: InputDecoration(
-              labelText: l10n.filterMaxDeposit,
+              label: FitText(l10n.filterMaxDeposit),
               prefixText: currency,
               helperText: l10n.filterWholeDollars,
             ),

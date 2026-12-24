@@ -2305,6 +2305,11 @@ class AppLocalizationsMy extends AppLocalizations {
   String get messagesYourRoomRequest => 'သင့်အခန်းရှာဖွေမှု';
 
   @override
+  String messagesOther(String text) {
+    return 'တစ်ဖက်လူ: $text';
+  }
+
+  @override
   String messagesYou(String text) {
     return 'သင်: $text';
   }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../state/post_state.dart';
 
@@ -154,7 +155,7 @@ class _AnswerFieldState extends State<AnswerField> {
     minLines: 1,
     inputFormatters: widget.inputFormatters,
     decoration: InputDecoration(
-      labelText: widget.label,
+      label: widget.label == null ? null : FitText(widget.label!),
       hintText: widget.hint,
       prefixText: widget.prefixText,
       suffixIcon: widget.suffix,
