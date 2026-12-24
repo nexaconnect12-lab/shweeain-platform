@@ -123,7 +123,7 @@ services:
   # Local mail catcher: Keycloak's e-mails (confirmation, password reset) land here and are never delivered.
   # Inbox: http://localhost:58025. SMTP only on the internal network, without authentication. Local development only.
   mailpit:
-    image: axllent/mailpit:v1.35.0
+    image: axllent/mailpit:v1.35.1
     environment:
       MP_MAX_MESSAGES: "500"
       MP_SMTP_AUTH_ALLOW_INSECURE: "false"
