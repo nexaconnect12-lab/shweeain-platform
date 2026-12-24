@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] — 2026-12-24 · Phase 21 Myanmar sign-in pages and e-mails (waiting for owner approval)
+### Added
+- Sign-in, registration, password, one-time-code and sign-out pages and the account e-mails in Myanmar (Keycloak theme `shweeain`, K-16). The texts are drafts (D-20).
+- The app opens these pages in the language chosen in the app; people can still switch on the page.
+- `scripts/myanmar-review.mjs`: an Excel file with every Myanmar text next to the English one, for the review.
+### Changed
+- Myanmar Unicode only: Zawgyi text is not detected or converted (D-12, ADR-0009).
+- The admin portal always asks for the English sign-in page.
+### Local setup
+- Existing stacks need the steps "Myanmar sign-in pages" in `infrastructure/docker/README.md`.
+
 ## [Unreleased] — 2026-12-24 · Phase 21 Data export and account deletion in the app (approved by owner 2026-12-24)
 ### Added
 - "Your data" in the app: download a copy, delete the account, or keep it while a deletion is planned (ADR-0020, K-159).

@@ -73,7 +73,7 @@ classDiagram
 | `Occupancy(max, current)` | Both `Known<int>`. If both known: `0 ≤ current ≤ max`, and `available = max − current`, otherwise `available` is Unknown |
 | `LeaseTerms(availableFrom, minMonths?, maxMonths?)` | `min ≤ max` when both known |
 | `GeoPoint` | WGS84. The public point is the building or block, never the unit |
-| `LocalizedText(my?, en?)` | At least one language. Myanmar text must be Unicode (ADR-0009); Zawgyi input is detected and conversion offered (D-12) |
+| `LocalizedText(my?, en?)` | At least one language. Myanmar text must be Unicode (ADR-0009); Zawgyi input is not detected or converted (D-12) |
 
 ### Listing lifecycle (state machine)
 

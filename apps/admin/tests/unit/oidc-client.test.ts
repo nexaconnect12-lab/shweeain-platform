@@ -80,6 +80,7 @@ describe('OidcClient', () => {
       code_challenge_method: 'S256',
       acr_values: 'mfa',
       prompt: 'login',
+      ui_locales: 'en',
       max_age: '0',
     });
   });

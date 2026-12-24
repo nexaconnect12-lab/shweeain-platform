@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../settings/app_settings.dart';
 import 'auth_config.dart';
 import 'authenticator.dart';
 
@@ -69,6 +70,8 @@ class AuthController extends Notifier<AuthState> {
 
   Authenticator get _authenticator => ref.read(authenticatorProvider);
 
+  String get _language => ref.read(appSettingsProvider).language;
+
   TokenStore get _store => ref.read(tokenStoreProvider);
 
   @override
@@ -102,7 +105,7 @@ class AuthController extends Notifier<AuthState> {
     final previous = state.status;
     state = state.copyWith(busy: true);
     try {
-      final tokens = await _authenticator.signIn();
+      final tokens = await _authenticator.signIn(language: _language);
       if (!ref.mounted) {
         return;
       }
@@ -134,7 +137,7 @@ class AuthController extends Notifier<AuthState> {
 
       final session = _session;
       final subject = _tokens?.subject;
-      final tokens = await _authenticator.signIn(confirmIdentity: true);
+      final tokens = await _authenticator.signIn(language: _language, confirmIdentity: true);
       if (tokens == null) {
         return IdentityCheck.cancelled;
       }

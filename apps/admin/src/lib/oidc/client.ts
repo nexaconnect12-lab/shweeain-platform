@@ -220,6 +220,7 @@ export class OidcClient implements KeySource {
       code_challenge_method: 'S256',
       acr_values: this.settings.requiredAcr,
       prompt: 'login',
+      ui_locales: 'en', // the portal is English only; the members' sign-in pages also speak Myanmar
       max_age: '0',
     }).toString();
     return url.href;

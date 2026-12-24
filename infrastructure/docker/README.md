@@ -73,6 +73,18 @@ Import the realm only through Compose: the client secret placeholder has no defa
 
 **Google sign-in** is present in the realm but disabled: stock Keycloak has no Sign in with Apple, which App Store rules require next to Google (K-49). To try Google locally, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` before the first import and enable the provider in the admin console.
 
+### Myanmar sign-in pages (Phase 21)
+
+The theme `../keycloak-themes/shweeain` holds the Myanmar texts of the sign-in pages and account e-mails; Compose mounts it read-only. English texts are Keycloak's own. New stacks use it through the realm file. An existing stack needs this once (accounts are kept):
+
+1. `docker compose up -d keycloak` (re-creates the container with the theme folder; the data is in PostgreSQL).
+2. Admin console, realm `shweeain` > Realm settings > Themes: login theme `shweeain`, email theme `shweeain`, Save.
+3. Realm settings > Localization: internationalization on, supported locales English and Myanmar (Burmese), default English, Save.
+
+After changing a text, restart the container (`docker compose restart keycloak`): Keycloak caches themes. `KeycloakTests` fails when a Keycloak update renames a text or changes its placeholders.
+
+`node scripts/myanmar-review.mjs <folder>` makes the review file. `<folder>` holds Keycloak's English texts as `login.properties` and `email.properties`: copy `/opt/keycloak/lib/lib/main/org.keycloak.keycloak-themes-<version>.jar` out of the container (it is a ZIP file) and take `theme/base/login/messages/messages_en.properties` and `theme/base/email/messages/messages_en.properties`.
+
 ## Search operations (Phase 09)
 
 Operator commands for the event pipeline and the search read model (`docs/architecture/DOMAIN_EVENTS.md` §5, §7). Core tools run as the migrator role, like `migrate`.

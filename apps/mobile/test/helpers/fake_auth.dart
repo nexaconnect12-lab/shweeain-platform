@@ -30,6 +30,9 @@ class FakeAuthenticator implements Authenticator {
   final List<String> endedSessions = [];
   final List<String> refreshTokensSeen = [];
 
+  /// The language of every sign-in page that was opened.
+  final List<String> languages = [];
+
   int _issued = 0;
 
   AuthTokens _next() {
@@ -44,8 +47,9 @@ class FakeAuthenticator implements Authenticator {
   }
 
   @override
-  Future<AuthTokens?> signIn({bool confirmIdentity = false}) async {
+  Future<AuthTokens?> signIn({required String language, bool confirmIdentity = false}) async {
     signIns++;
+    languages.add(language);
     if (confirmIdentity) {
       identityChecks++;
     }

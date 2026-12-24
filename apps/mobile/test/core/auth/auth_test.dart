@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show Locale;
 
+import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -10,6 +12,7 @@ import 'package:shweeain_mobile/core/api/api_config.dart';
 import 'package:shweeain_mobile/core/auth/auth_config.dart';
 import 'package:shweeain_mobile/core/auth/auth_controller.dart';
 import 'package:shweeain_mobile/core/auth/authenticator.dart';
+import 'package:shweeain_mobile/core/settings/app_settings.dart';
 
 import '../../helpers/fake_auth.dart';
 
@@ -34,6 +37,22 @@ void main() {
     });
   });
 
+  test('the sign-in request carries the language and asks again only to confirm the identity', () async {
+    final appAuth = _RecordingAppAuth();
+    final authenticator = AppAuthAuthenticator(AuthConfig(issuer: Uri.parse('https://auth.test/realms/x')), appAuth);
+    await authenticator.signIn(language: 'my');
+    await authenticator.signIn(language: 'en', confirmIdentity: true);
+
+    expect(appAuth.requests.map((r) => r.additionalParameters), [
+      {'ui_locales': 'my'},
+      {'ui_locales': 'en'},
+    ]);
+    expect(appAuth.requests.map((r) => r.promptValues), [
+      null,
+      ['login'],
+    ]);
+  });
+
   group('confirming the identity', () {
     late FakeAuthenticator authenticator;
     late MemoryTokenStore store;
@@ -55,6 +74,15 @@ void main() {
     });
 
     AuthController auth() => c.read(authControllerProvider.notifier);
+
+    test('the sign-in pages follow the language of the app at that moment', () async {
+      c.read(appSettingsProvider.notifier).setLocale(const Locale('my'));
+      await auth().confirmIdentity();
+      c.read(appSettingsProvider.notifier).setLocale(const Locale('en'));
+      await auth().confirmIdentity();
+      await auth().signIn();
+      expect(authenticator.languages, ['my', 'en', 'en']);
+    });
 
     test('the same person gets the new tokens, and a refresh still running does not bring back old ones', () async {
       await auth().accessToken(); // access-1
@@ -382,4 +410,21 @@ void main() {
       expect(await api.delete('/profile/v1/me/contacts/x', authenticated: true), isEmpty);
     });
   });
+}
+
+/// Keeps the requests; the browser is closed at once.
+class _RecordingAppAuth implements FlutterAppAuth {
+  final List<AuthorizationTokenRequest> requests = [];
+
+  @override
+  Future<AuthorizationTokenResponse> authorizeAndExchangeCode(AuthorizationTokenRequest request) async {
+    requests.add(request);
+    throw FlutterAppAuthUserCancelledException(
+      code: 'authorize_and_exchange_code_failed',
+      platformErrorDetails: FlutterAppAuthPlatformErrorDetails(),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

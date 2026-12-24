@@ -10,7 +10,7 @@
 | 0006 | Monorepo layout `apps/ src/ infrastructure/ docs/` | Accepted | 2026-12-16 |
 | 0007 | Flutter + Riverpod + GoRouter for mobile | Accepted | 2026-12-16 |
 | 0008 | Regulatory rules as versioned configuration data | Accepted | 2026-12-16 |
-| 0009 | Myanmar Unicode only for storage; legacy Zawgyi input handling TBD | Accepted | 2026-12-16 |
+| 0009 | Myanmar Unicode only; no Zawgyi detection or conversion (D-12) | Accepted | 2026-12-16 |
 | 0010 | Location master data replicated into Search through events | Accepted | 2026-12-17 |
 | 0011 | In-process module ports for account closure and blocks (Profile → Listing) | Accepted | 2026-12-18 |
 | 0012 | Public website: server-rendered Next.js over the public APIs, noindex until go-live | Accepted | 2026-12-20 |

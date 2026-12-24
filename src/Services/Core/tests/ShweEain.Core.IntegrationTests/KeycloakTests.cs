@@ -453,6 +453,80 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         Assert.Contains("/login-actions/action-token", body, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("my", "သင့်အကောင့်သို့ ဝင်ပါ")]
+    [InlineData("en", "Sign in to your account")]
+    public async Task The_sign_in_page_follows_the_language_of_the_app(string language, string title)
+    {
+        using var browser = Browser();
+        var page = await browser.GetStringAsync(new Uri(MobileAuthorize("&ui_locales=" + language)));
+
+        Assert.Contains($"lang=\"{language}\"", page, StringComparison.Ordinal);
+        Assert.Contains(title, PageText(page), StringComparison.Ordinal);
+        Assert.Contains("css/shweeain.css", page, StringComparison.Ordinal);
+        foreach (var name in (string[])["English", "မြန်မာ"])
+        {
+            Assert.Contains(name, PageText(page), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task Registering_in_Myanmar_shows_errors_and_sends_the_email_in_Myanmar()
+    {
+        using var browser = Browser();
+        var root = new Uri(keycloak.BaseUrl);
+        var login = await browser.GetStringAsync(new Uri(MobileAuthorize("&ui_locales=my")));
+        var form = await browser.GetStringAsync(new Uri(root, WebUtility.HtmlDecode(RegistrationLink().Match(login).Groups[1].Value)));
+        var email = $"synthetic-{Guid.NewGuid():N}@example.test";
+        var fields = new Dictionary<string, string> { ["email"] = email, ["firstName"] = "Synthetic" };
+        using var refused = await browser.PostAsync(new Uri(root, WebUtility.HtmlDecode(AnyFormAction().Match(form).Groups[1].Value)), new FormUrlEncodedContent(fields));
+        var again = await FollowToPageAsync(browser, refused);
+        Assert.Contains("ဤအကွက်ကို ဖြည့်ပါ။", PageText(again), StringComparison.Ordinal);
+
+        fields["lastName"] = "Member";
+        using var accepted = await browser.PostAsync(new Uri(root, WebUtility.HtmlDecode(AnyFormAction().Match(again).Groups[1].Value)), new FormUrlEncodedContent(fields));
+        Assert.Contains(email, PageText(await FollowToPageAsync(browser, accepted)), StringComparison.Ordinal);
+
+        // The link leads to the page for the first password, still in Myanmar.
+        var link = await keycloak.ActionLinkSentToAsync(email);
+        using var search = await keycloak.Http.GetAsync(new Uri($"{keycloak.MailpitUrl}/api/v1/search?query={Uri.EscapeDataString("to:" + email)}"));
+        Assert.Equal("အီးမေးလ်လိပ်စာ အတည်ပြုရန်", JsonDocument.Parse(await search.Content.ReadAsStringAsync()).RootElement.GetProperty("messages")[0].GetProperty("Subject").GetString());
+        using var opened = await browser.GetAsync(new Uri(link));
+        var password = await FollowToPageAsync(browser, opened);
+        Assert.Contains("name=\"password-new\"", password, StringComparison.Ordinal);
+        Assert.Contains("စကားဝှက် သတ်မှတ်ရန်", PageText(password), StringComparison.Ordinal);
+    }
+
+    /// <summary>A Keycloak update that renames a text or changes its placeholders fails here instead of on the page.</summary>
+    [Theory]
+    [InlineData("login")]
+    [InlineData("email")]
+    public async Task Myanmar_texts_match_the_standard_texts_of_this_Keycloak(string kind)
+    {
+        var standard = Messages(await keycloak.StandardMessagesAsync(kind));
+        var myanmar = Messages(await File.ReadAllTextAsync(Path.Combine(KeycloakFixture.ThemeDirectory, kind, "messages", "messages_my.properties")));
+        Assert.True(myanmar.Count > 20);
+        foreach (var (key, text) in myanmar.Where(m => !m.Key.StartsWith("locale_", StringComparison.Ordinal) && m.Key != "languages"))
+        {
+            Assert.True(standard.TryGetValue(key, out var english), $"Keycloak has no text '{key}'.");
+            if (!key.StartsWith("linkExpirationFormatter", StringComparison.Ordinal)) // English chooses singular or plural by the number
+            {
+                Assert.True(Placeholders(english).SetEquals(Placeholders(text)), $"'{key}' has other placeholders than the English text.");
+            }
+
+            Assert.Matches("[\u1000-\u109F]", text);
+            Assert.DoesNotContain("'", text, StringComparison.Ordinal); // MessageFormat would swallow it
+        }
+
+        static Dictionary<string, string> Messages(string file) => file.Split('\n')
+            .Where(l => l.Contains('=', StringComparison.Ordinal) && !l.StartsWith('#'))
+            .Select(l => l.TrimEnd('\r').Split('=', 2))
+            .GroupBy(p => p[0].Trim(), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Last()[1], StringComparer.Ordinal);
+
+        static HashSet<string> Placeholders(string text) => [.. System.Text.RegularExpressions.Regex.Matches(text, @"\{(\d+)").Select(m => m.Groups[1].Value)];
+    }
+
     /// <summary>Follows redirects within Keycloak until a page is returned.</summary>
     private static async Task<string> FollowToPageAsync(HttpClient browser, HttpResponseMessage response)
     {
@@ -653,6 +727,18 @@ public sealed class KeycloakFixture : IAsyncLifetime
 
     public HttpClient Http { get; } = new();
 
+    /// <summary>The Myanmar sign-in pages and e-mails, mounted as in Docker Compose.</summary>
+    public static string ThemeDirectory => Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak-themes", "shweeain");
+
+    /// <summary>Keycloak's own English texts (<c>login</c> or <c>email</c>), from the themes archive in the image.</summary>
+    public async Task<string> StandardMessagesAsync(string kind)
+    {
+        var listing = await _container!.ExecAsync(["sh", "-c", "ls /opt/keycloak/lib/lib/main/org.keycloak.keycloak-themes-[0-9]*.jar"]);
+        using var jar = new System.IO.Compression.ZipArchive(new MemoryStream(await _container.ReadFileAsync(listing.Stdout.Trim())));
+        using var reader = new StreamReader(jar.GetEntry($"theme/base/{kind}/messages/messages_en.properties")!.Open(), Encoding.UTF8);
+        return await reader.ReadToEndAsync();
+    }
+
     public string BaseUrl => $"http://{_container!.Hostname}:{_container.GetMappedPublicPort(HttpPort)}";
 
     public string Issuer => BaseUrl + "/realms/shweeain";
@@ -684,6 +770,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
             .WithResourceMapping(
                 File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak", "shweeain-realm.json")),
                 FilePath.Of("/opt/keycloak/data/import/shweeain-realm.json"))
+            .WithResourceMapping(DirectoryPath.Of(ThemeDirectory), DirectoryPath.Of("/opt/keycloak/themes/shweeain"))
             .WithPortBinding(HttpPort, true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(HttpPort).ForPath("/realms/shweeain/.well-known/openid-configuration")))
             .Build();

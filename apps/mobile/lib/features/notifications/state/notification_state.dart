@@ -1,5 +1,3 @@
-import 'dart:ui' show PlatformDispatcher;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
@@ -141,9 +139,8 @@ final deviceRegistrationProvider = FutureProvider<void>((ref) async {
   }
 
   // Pushes follow the app's language; with the system setting, the phone's.
-  final locale = ref.watch(appSettingsProvider.select((settings) => settings.locale));
-  final code = locale?.languageCode ?? PlatformDispatcher.instance.locale.languageCode;
+  final language = ref.watch(appSettingsProvider.select((settings) => settings.language));
   await ref
       .read(notificationRepositoryProvider)
-      .registerDevice(token: token, platform: source.platform, language: code == 'my' ? 'my' : 'en');
+      .registerDevice(token: token, platform: source.platform, language: language);
 }, retry: noRetry);
