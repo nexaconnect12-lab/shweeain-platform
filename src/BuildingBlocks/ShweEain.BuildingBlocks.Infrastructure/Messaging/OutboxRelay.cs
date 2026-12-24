@@ -65,6 +65,19 @@ public static class OutboxMaintenance
         var sql = "UPDATE " + definition.CheckedTable + " SET attempts = 0 WHERE published_at IS NULL AND attempts >= {0}";
         return db.Database.ExecuteSqlRawAsync(sql, [minAttempts], cancellationToken);
     }
+
+    /// <summary>
+    /// Marks rows published at or after <paramref name="since"/> as unpublished, so the relay sends them again: for
+    /// events the broker still held when it, or the database, had to be restored (NFR-DR-01, ADR-0021). Consumers ignore
+    /// events they know. Rows past <see cref="OutboxRelayOptions.PublishedRetentionDays"/> are gone. Returns how many.
+    /// </summary>
+    public static Task<int> ReplayAsync(DbContext db, OutboxDefinition definition, DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(definition);
+        var sql = "UPDATE " + definition.CheckedTable + " SET published_at = NULL, attempts = 0 WHERE published_at >= {0}";
+        return db.Database.ExecuteSqlRawAsync(sql, [since.ToUniversalTime()], cancellationToken);
+    }
 }
 
 /// <summary>

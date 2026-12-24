@@ -60,7 +60,7 @@ flowchart LR
 ## 5. Availability and recovery
 
 - Target 99.9 % subject to budget (D-17). Single-VM option A realistically supports ~99.5 %; reaching 99.9 % needs at least two app hosts and a managed DB with failover — cost to be presented before Phase 23.
-- RPO ≤ 24 h, RTO ≤ 4 h (proposed, NFR-DR-01); the search read model is rebuilt rather than restored.
+- RPO ≤ 24 h, RTO ≤ 4 h (NFR-DR-01, decided 2026-12-24). Backup, restore and drills: `docs/operations/DISASTER_RECOVERY.md` (ADR-0021). The search read model comes back with the database and can also be rebuilt.
 - Health checks (`/health/live`, `/health/ready`) on every service; readiness includes DB and broker.
 
 ## 6. Observability

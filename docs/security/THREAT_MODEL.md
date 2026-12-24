@@ -122,6 +122,7 @@ User accounts · contact details and messages · listing integrity (price, avail
 | T-102 | A reported person learns of the report from the export or from a late deletion, and warns others or hides evidence | Information disclosure | Ads kept only for a report are left out; the delay leaves no trace in the profile; neutral texts. **Residual:** K-168 | 21 |
 | T-103 | Exports used to exhaust memory or bandwidth | DoS | One per person, two per process, five a day, 30 minutes; messages and photos are streamed | 21 |
 | T-104 | A forged e-mail asks staff to delete an account or send its data | Spoofing | Not mitigated yet: the address is not published until the procedure exists (K-169) | 21, 23 |
+| T-105 | Backups are stolen, or a restore brings deleted people back | Info disclosure / privacy | Encrypted to a public key while read, private key never on the server; kept at most as long as the deletion waiting time, so deletions run again; restore only into an empty database (ADR-0021). Open: K-181 | 21 |
 
 ## 4. Residual risks (accepted for MVP, owner to confirm)
 

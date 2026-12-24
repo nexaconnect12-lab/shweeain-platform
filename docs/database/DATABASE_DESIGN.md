@@ -378,6 +378,6 @@ The erase functions run with the owner's rights, have a fixed search path and ar
 ## 7. Operations
 
 - Extensions: `postgis`, `pg_trgm`, `btree_gist`, `pgcrypto`.
-- Backups: nightly base backup + WAL archiving (RPO ≤ 24 h target, NFR-DR-01). Restore drill each release in Phase 21.
+- Backups: a daily encrypted dump of both databases, kept 14 days (`scripts/backup`, ADR-0021), plus continuous backup where the hosting offers it. Restore drill at each release.
 - `search` is rebuildable from the source and need not be in point-in-time recovery scope.
 - Connection pooling: Npgsql pooling per service; PgBouncer when there are several hosts.

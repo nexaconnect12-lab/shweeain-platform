@@ -25,6 +25,8 @@ $expected = @(
     @{ Project = 'src/Services/Search/ShweEain.Search.Indexer'; Key = 'Postgres:Password'; EnvName = 'POSTGRES_SEARCH_PASSWORD' }
     @{ Project = 'src/Services/Search/ShweEain.Search.Indexer'; Key = 'RabbitMq:Password'; EnvName = 'RABBITMQ_SEARCH_INDEXER_PASSWORD' }
     @{ Project = 'src/Services/Core/ShweEain.Core.Tools';   Key = 'Postgres:Password'; EnvName = 'POSTGRES_MIGRATOR_PASSWORD' }
+    # Photo backup and restore (scripts/backup).
+    @{ Project = 'src/Services/Core/ShweEain.Core.Tools';   Key = 'Media:S3:SecretKey'; EnvName = 'MINIO_ROOT_PASSWORD' }
 )
 
 function Get-Secrets([string]$project) {

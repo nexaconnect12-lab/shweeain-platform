@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased] — 2026-12-24 · Phase 21 Disaster recovery (approved by owner 2026-12-24)
+### Added
+- `scripts/backup`: encrypted backup, restore into an empty stack, age and damage check, restore drill (ADR-0021).
+- Core.Tools commands `outbox-replay`, `photos-export`, `photos-import` and `photos-verify`.
+- CI workflow `restore-drill`; runbook `docs/operations/DISASTER_RECOVERY.md`.
+### Local setup
+- Core.Tools needs `Media:S3:SecretKey`: `pwsh ./scripts/check-user-secrets.ps1 -Fix`.
+
 ## [Unreleased] — 2026-12-24 · Phase 21 Accessibility (approved by owner 2026-12-24)
 ### Added
 - App: screen readers say who wrote each chat message.

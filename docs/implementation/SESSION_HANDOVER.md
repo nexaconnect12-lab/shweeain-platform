@@ -1,5 +1,15 @@
 # Session Handover
 
+## Session 2026-12-24 (29) — Phase 21 disaster recovery (Claude Code, Windows)
+
+**Approved by owner 2026-12-24.** Branch `feature/disaster-recovery`, started from `feature/accessibility`. Scope and evidence: IMPLEMENTATION_STATUS; design: ADR-0021; runbook: docs/operations/DISASTER_RECOVERY.md. No migrations and no API change.
+
+**Owner actions:** before launch, create the backup key and keep it in two places (runbook §2).
+
+**Not done:** everything that needs hosting (K-180).
+
+**Next:** by owner choice: quality, performance (Phase 21), Phase 18, or the admin follow-ups (K-144).
+
 ## Session 2026-12-24 (28) — Phase 21 accessibility (Claude Code, Windows)
 
 **Approved by owner 2026-12-24.** Branch `feature/accessibility`, started from `feature/myanmar-sign-in` (contains its two documentation commits that are not in `main` yet). Scope, evidence and test results: IMPLEMENTATION_STATUS. No migrations, no realm or API change.
