@@ -50,7 +50,7 @@ services:
     restart: unless-stopped
 
   rabbitmq:
-    image: rabbitmq:4.3.4-management
+    image: rabbitmq:4.4.2-management
     hostname: shweeain-rabbitmq   # fixed node name so the data volume survives container re-creation
     # ../rabbitmq/setup-users.sh creates the per-service users (K-18) once the broker runs, on every start.
     entrypoint: ["/bin/sh", "-c", "/bin/sh /opt/shweeain/setup-users.sh & exec docker-entrypoint.sh rabbitmq-server"]
