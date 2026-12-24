@@ -638,7 +638,7 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
 /// <summary>One Keycloak container with the checked-in realm imported, for all tests of <see cref="KeycloakTests"/>.</summary>
 public sealed class KeycloakFixture : IAsyncLifetime
 {
-    public const string Image = "quay.io/keycloak/keycloak:26.7.0";
+    public const string Image = "quay.io/keycloak/keycloak:26.8.4-2";
     private const int HttpPort = 8080;
 
     private readonly string _adminPassword = "admin-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));

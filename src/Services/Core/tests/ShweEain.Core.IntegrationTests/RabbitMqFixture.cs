@@ -6,7 +6,7 @@ namespace ShweEain.Core.IntegrationTests;
 /// <summary>One RabbitMQ container per test run (same image tag as infrastructure/docker/docker-compose.yml).</summary>
 public sealed class RabbitMqFixture : IAsyncLifetime
 {
-    public const string Image = "rabbitmq:4.3.4-management";
+    public const string Image = "rabbitmq:4.4.2-management";
 
     private RabbitMqContainer? _container;
 

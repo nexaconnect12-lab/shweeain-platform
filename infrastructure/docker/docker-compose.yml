@@ -36,7 +36,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:7.4.10-alpine
+    image: redis:8.12.2-alpine
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set in .env}", "--appendonly", "no"]
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD}
@@ -50,7 +50,7 @@ services:
     restart: unless-stopped
 
   rabbitmq:
-    image: rabbitmq:4.3.4-management
+    image: rabbitmq:4.4.2-management
     hostname: shweeain-rabbitmq   # fixed node name so the data volume survives container re-creation
     # ../rabbitmq/setup-users.sh creates the per-service users (K-18) once the broker runs, on every start.
     entrypoint: ["/bin/sh", "-c", "/bin/sh /opt/shweeain/setup-users.sh & exec docker-entrypoint.sh rabbitmq-server"]
@@ -76,7 +76,7 @@ services:
     restart: unless-stopped
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.7.0
+    image: quay.io/keycloak/keycloak:26.8.4-2
     extra_hosts:
       - "host.docker.internal:host-gateway"   # the admin portal on the host, for back-channel logout
     command: ["start-dev", "--import-realm"]
@@ -137,7 +137,7 @@ services:
     restart: unless-stopped
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.135.0
+    image: otel/opentelemetry-collector-contrib:0.167.0
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
       - ../monitoring/otel-collector.yaml:/etc/otelcol/config.yaml:ro
