@@ -191,7 +191,7 @@ public sealed class S3StorageOptions
 {
     public const string SectionName = "Media:S3";
 
-    /// <summary>For example <c>http://127.0.0.1:59000</c> (MinIO). Empty: no storage, uploads answer 503.</summary>
+    /// <summary>For example <c>http://127.0.0.1:59000</c> (local SeaweedFS). Empty: no storage, uploads answer 503.</summary>
     public string? ServiceUrl { get; set; }
 
     public string Region { get; set; } = "us-east-1";

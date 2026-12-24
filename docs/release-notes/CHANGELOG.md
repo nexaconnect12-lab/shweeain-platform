@@ -9,7 +9,10 @@
 - Asking for deletion needs a sign-in within the last five minutes (K-55).
 - An open urgent report delays the final deletion, at most 30 days after the request (K-160).
 - Core.Api needs `Export:SearchApiBaseUrl`.
+### Local setup and CI
+- SeaweedFS replaces MinIO for local photo storage and tests (K-13); the `.env` names stay the same.
 ### Fixed
+- A valid postal code could be refused on a slow server (time limit of 100 ms, now 5 seconds).
 - Website: the listing page no longer says that contacting advertisers is coming soon.
 
 ## [Unreleased] — 2026-12-24 · Phase 21 Privacy and retention (approved by owner 2026-12-24)

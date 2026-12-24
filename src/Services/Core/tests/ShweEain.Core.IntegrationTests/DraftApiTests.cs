@@ -576,7 +576,7 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
         return data.ToArray();
     }
 
-    /// <summary>Object storage in memory (the S3 adapter is exercised against MinIO in the local-stack run).</summary>
+    /// <summary>Object storage in memory (the S3 adapter is exercised against SeaweedFS in the local-stack run).</summary>
     private sealed class MemoryStorage : IMediaStorage
     {
         public System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> Objects { get; } = new(StringComparer.Ordinal);

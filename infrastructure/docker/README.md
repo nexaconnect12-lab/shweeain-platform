@@ -24,7 +24,7 @@ Optional object storage (needed from Phase 13): `docker compose --profile storag
 | Keycloak 26.7 | 58080 | Realm `shweeain` imported from `../keycloak/shweeain-realm.json`: mobile client (PKCE, `shweeain-api` audience), `shweeain-account-admin` service account (Phase 11: deletes users, ends sessions), roles, brute-force protection, Google sign-in present but disabled. Web and admin clients come in Phase 20 |
 | Mailpit 1.35 | 58025 (inbox) | Local mail catcher: Keycloak sends e-mail confirmation and password-reset messages here (SMTP `mailpit:1025` on the internal network only). Open the inbox to confirm a new account. Never delivers mail. Realm `smtpServer` uses `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (defaults: Mailpit) |
 | OpenTelemetry collector | 54317 (gRPC), 54318 (HTTP) | Prints received telemetry (`docker compose logs otel-collector`) |
-| MinIO (profile `storage`) | 59000, 59001 | See open decision D-21 |
+| SeaweedFS 4.59 (profile `storage`) | 59000 (S3) | Photos. Replaced MinIO, whose images can no longer be downloaded (K-13). Access key and secret are `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD` in `.env`. Only the S3 port is published |
 
 Ports differ from the defaults (5432, 8080, …) so this stack can run next to other projects. Change them in `.env`.
 

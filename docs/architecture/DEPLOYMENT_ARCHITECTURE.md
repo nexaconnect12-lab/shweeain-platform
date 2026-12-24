@@ -23,7 +23,7 @@ Configuration per environment through environment variables and the secret store
 | redis | `redis` | 6379 |
 | rabbitmq | `rabbitmq:management` | 5672, 15672 |
 | keycloak | `quay.io/keycloak/keycloak` + realm import (no secrets) | 8080 |
-| minio | `minio/minio` (S3-compatible) | 9000, 9001 |
+| storage | `chrislusf/seaweedfs` (S3-compatible; local and tests only) | 8333 |
 | otel-collector, grafana-lgtm | Observability stack | 4317, 3000 |
 | mailpit | Local email capture | 8025 |
 

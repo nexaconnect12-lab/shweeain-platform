@@ -254,7 +254,8 @@ public sealed class DependencyRulesTests
             .SelectMany(a => a.GetTypes())
             .Where(t => t.Namespace is not null && !t.Namespace.StartsWith("ShweEain", StringComparison.Ordinal))
             .Where(t => !t.Name.StartsWith('<') && !t.Namespace!.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal)
-                        && !t.Namespace!.StartsWith("System.Text.RegularExpressions.Generated", StringComparison.Ordinal))
+                        && !t.Namespace!.StartsWith("System.Text.RegularExpressions.Generated", StringComparison.Ordinal)
+                        && !t.Namespace!.StartsWith("Coverlet.Core.Instrumentation", StringComparison.Ordinal)) // added by coverage runs (CI)
             .Select(t => t.FullName)
             .ToList();
 

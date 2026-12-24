@@ -8,7 +8,9 @@ namespace ShweEain.Location.Domain;
 /// </summary>
 public sealed class Country
 {
-    private static readonly TimeSpan PatternTimeout = TimeSpan.FromMilliseconds(100);
+    // A last resort only: input length is bounded and matching is linear. It measures wall-clock time, so it must be far
+    // above a slow first run (100 ms rejected valid codes on a busy machine).
+    private static readonly TimeSpan PatternTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>Longer input is never a postal code (stored codes are at most 12 characters).</summary>
     public const int MaxPostalInputLength = 20;

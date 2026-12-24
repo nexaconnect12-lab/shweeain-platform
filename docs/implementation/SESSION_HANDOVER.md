@@ -12,7 +12,9 @@
 
 **Local setup:** Locally Core.Api expects Search.Api on port 5102 for the export.
 
-**Owner decisions waiting:** the contact address and who answers it (K-169); the same 30-day period for everyone (K-168); a shorter hold for dismissed reports (K-166).
+**GitHub:** the branch was pushed on 2026-12-24 with the owner's authorisation (the repository is public). The first CI runs failed on app formatting and four .NET tests (K-08, K-13, K-147); all have been fixed since. The compose service `minio` is now `storage` (SeaweedFS); `.env` needs no change, and the old empty volume `shweeain_minio-data` can be deleted.
+
+**Owner decisions waiting:** public or private repository (D-04); the contact address and who answers it (K-169); the same 30-day period for everyone (K-168); a shorter hold for dismissed reports (K-166).
 
 **Next:** by owner choice: the rest of Phase 21 (localisation and accessibility, quality, performance and DR), Phase 18, or the admin follow-ups (K-144).
 

@@ -11,29 +11,29 @@ using ShweEain.Media.Infrastructure;
 namespace ShweEain.Core.IntegrationTests;
 
 /// <summary>
-/// A throwaway MinIO container for the S3 adapter (D-21, ADR-0013). Uses the pinned local-development image and
+/// A throwaway SeaweedFS container for the S3 adapter (D-21, ADR-0013). Uses the pinned local-development image and
 /// credentials generated for this run only; nothing is read from .env or user secrets.
 /// </summary>
-public sealed class MinioFixture : IAsyncLifetime
+public sealed class ObjectStorageFixture : IAsyncLifetime
 {
-    public const string Image = "minio/minio:RELEASE.2025-07-23T15-54-02Z";
+    public const string Image = "chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef";
     private IContainer? _container;
 
     public string AccessKey { get; } = "test" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4));
 
     public string SecretKey { get; } = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
 
-    public string ServiceUrl => $"http://{_container!.Hostname}:{_container.GetMappedPublicPort(9000)}";
+    public string ServiceUrl => $"http://{_container!.Hostname}:{_container.GetMappedPublicPort(8333)}";
 
     public async Task InitializeAsync()
     {
         TestcontainersSettings.ResourceReaperEnabled = false;
         _container = new ContainerBuilder(Image)
-            .WithCommand("server", "/data")
-            .WithEnvironment("MINIO_ROOT_USER", AccessKey)
-            .WithEnvironment("MINIO_ROOT_PASSWORD", SecretKey)
-            .WithPortBinding(9000, true)
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(9000).ForPath("/minio/health/live")))
+            .WithCommand("server", "-dir=/data", "-master.telemetry=false", "-s3")
+            .WithEnvironment("AWS_ACCESS_KEY_ID", AccessKey)
+            .WithEnvironment("AWS_SECRET_ACCESS_KEY", SecretKey)
+            .WithPortBinding(8333, true)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(8333).ForPath("/healthz")))
             .Build();
         await _container.StartAsync();
     }
@@ -47,13 +47,13 @@ public sealed class MinioFixture : IAsyncLifetime
     }
 }
 
-/// <summary>The S3 storage adapter against MinIO, wired exactly as Core.Api wires it (AddMediaModule).</summary>
-public sealed class MediaStorageTests(MinioFixture minio) : IClassFixture<MinioFixture>
+/// <summary>The S3 storage adapter against SeaweedFS, wired exactly as Core.Api wires it (AddMediaModule).</summary>
+public sealed class MediaStorageTests(ObjectStorageFixture store) : IClassFixture<ObjectStorageFixture>
 {
     [Fact]
     public async Task Photos_are_stored_read_and_deleted_in_the_bucket_the_module_creates()
     {
-        using var host = Build(minio.ServiceUrl, minio.SecretKey, bucket: "media-" + Guid.NewGuid().ToString("N")[..8]);
+        using var host = Build(store.ServiceUrl, store.SecretKey, bucket: "media-" + Guid.NewGuid().ToString("N")[..8]);
         await host.StartAsync();
         try
         {
@@ -83,12 +83,12 @@ public sealed class MediaStorageTests(MinioFixture minio) : IClassFixture<MinioF
     [Fact]
     public async Task Wrong_credentials_or_an_unreachable_store_are_reported_as_storage_unavailable()
     {
-        using var wrong = Build(minio.ServiceUrl, "not-the-secret", bucket: "media-wrong");
+        using var wrong = Build(store.ServiceUrl, "not-the-secret", bucket: "media-wrong");
         var storage = wrong.Services.GetRequiredService<IMediaStorage>();
         await Assert.ThrowsAsync<MediaStorageUnavailableException>(() =>
             storage.PutAsync("photos/x/thumb.jpg", [1], MediaService.JpegContentType, CancellationToken.None));
 
-        using var unreachable = Build("http://127.0.0.1:1", minio.SecretKey, bucket: "media-down");
+        using var unreachable = Build("http://127.0.0.1:1", store.SecretKey, bucket: "media-down");
         await Assert.ThrowsAsync<MediaStorageUnavailableException>(() =>
             unreachable.Services.GetRequiredService<IMediaStorage>().OpenAsync("photos/x/thumb.jpg", CancellationToken.None));
     }
@@ -105,7 +105,7 @@ public sealed class MediaStorageTests(MinioFixture minio) : IClassFixture<MinioF
             ["Postgres:Password"] = "unused",
             ["Media:CleanupEnabled"] = "false",
             ["Media:S3:ServiceUrl"] = serviceUrl,
-            ["Media:S3:AccessKey"] = minio.AccessKey,
+            ["Media:S3:AccessKey"] = store.AccessKey,
             ["Media:S3:SecretKey"] = secretKey,
             ["Media:S3:Bucket"] = bucket,
             ["Media:S3:ForcePathStyle"] = "true",
