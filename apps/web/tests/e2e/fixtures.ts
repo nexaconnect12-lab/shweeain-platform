@@ -1,6 +1,7 @@
 import { expect, type Page, test as base } from '@playwright/test';
 
 export const listingId = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+export const photoId = (n: number) => `00000000-0000-7000-8000-0000000ff${String(n).padStart(3, '0')}`;
 export const GONE_ID = listingId(900);
 export const INDEXABLE = 'http://localhost:3101';
 

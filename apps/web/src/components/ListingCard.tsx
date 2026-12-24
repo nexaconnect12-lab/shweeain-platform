@@ -3,6 +3,7 @@ import { type Dictionary, format } from '@/i18n/dictionary';
 import { date, localized, money } from '@/lib/format';
 import * as L from '@/lib/labels';
 import type { Lang } from '@/lib/languages';
+import { photoPath } from '@/lib/photos';
 import type { SearchItem } from '@/lib/types';
 import { LineDot } from './LineDot';
 
@@ -13,8 +14,17 @@ export function ListingCard({ item, lang, d }: { item: SearchItem; lang: Lang; d
     (v): v is string => v !== null,
   );
   const station = item.nearestStation;
+  const cover = photoPath(item.coverPhotoId, 'thumb');
   return (
-    <article className="card">
+    <article className={cover ? 'card with-photo' : 'card'}>
+      {cover && (
+        // The same link as the title, for the mouse only: keyboards and screen readers already have the title.
+        // First, so that the text flows around it.
+        <Link href={`/${lang}/listings/${item.listingId}`} className="card-photo" tabIndex={-1} aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element -- see Photos.tsx */}
+          <img src={cover} alt="" width={96} height={96} loading="lazy" />
+        </Link>
+      )}
       <h3 className="card-title">
         <Link href={`/${lang}/listings/${item.listingId}`}>{title}</Link>
       </h3>

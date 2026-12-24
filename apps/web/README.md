@@ -47,11 +47,17 @@ All settings are environment variables read on the server at request time (see `
 | `/{lang}/search?station=…&distance=…&basis=…&min=…&max=…&arrangement=…&type=…&room=…&cooking=…&noAgentFee=1&moveIn=…&sort=…&cursor=…` | No (`noindex, follow`). |
 | `/{lang}/listings/{id}` | Yes. Removed, rented, expired, hidden and unknown listings answer 404 with `noindex` (FR-WEB-03). |
 | `/{lang}/mrt`, `/{lang}/mrt/{slug}` | Yes. The slug comes from the English station name (`-{code}` added when names repeat). |
+| `/photos/{id}/{thumb\|medium\|large}` | Photos of live ads only (see below); `noindex` until the site is indexable. |
 | `/robots.txt`, `/sitemap.xml`, `/sitemaps/pages.xml`, `/sitemaps/listings-{n}.xml` | Sitemaps list only what search shows, both languages with hreflang. |
 
 Security: a per-request nonce Content-Security-Policy (no inline scripts or styles), `X-Frame-Options: DENY`,
 `nosniff`, a strict referrer policy, HSTS on https, and no `X-Powered-By`. Line colours from the API are drawn
 as SVG fills only after a `#RRGGBB` check.
+
+Photos are read from the API by this server, without any credentials, so only photos of live ads are answered; the API
+address stays private and the CSP keeps `img-src 'self'`. Only `image/jpeg` is passed on. Browsers may keep a photo for at
+most five minutes, and nothing is stored on this server (`next/image` is not used: its optimiser would keep copies after
+an ad is removed). Every photo a browser asks for is therefore one API request.
 
 ## Strings
 

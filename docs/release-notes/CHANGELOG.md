@@ -7,6 +7,7 @@
 - Website page `/my/account-deletion` and `/en/account-deletion`; settings `SHWEEAIN_PRIVACY_CONTACT`, `SHWEEAIN_DELETION_GRACE_DAYS`, `SHWEEAIN_DELETION_MAX_DAYS`.
 - Admin portal: moderators see an ad's photos before they decide (K-174).
 - App: cover photo on search cards and a photo counter on the ad's page (K-175).
+- Website: cover photo on result cards and all photos on the ad's page (K-175).
 ### Changed
 - Asking for deletion needs a sign-in within the last five minutes (K-55).
 - An open urgent report delays the final deletion, at most 30 days after the request (K-160).

@@ -1,7 +1,7 @@
 import { expect, listingId, test } from './fixtures';
 
 // Runs on desktop and on a phone-sized screen.
-for (const path of ['/my', '/my/search?station=101', `/my/listings/${listingId(4)}`, '/my/mrt', '/my/account-deletion', '/en/mrt/synthetic-harbourside']) {
+for (const path of ['/my', '/my/search?station=101', `/my/listings/${listingId(4)}`, `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion', '/en/mrt/synthetic-harbourside']) {
   test(`no sideways scrolling on ${path}`, async ({ watched: page }) => {
     await page.goto(path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
