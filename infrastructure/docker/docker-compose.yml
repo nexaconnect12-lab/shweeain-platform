@@ -16,6 +16,7 @@ services:
       SHWEEAIN_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:?set in .env}
       SHWEEAIN_CORE_PASSWORD: ${POSTGRES_CORE_PASSWORD:?set in .env}
       SHWEEAIN_SEARCH_PASSWORD: ${POSTGRES_SEARCH_PASSWORD:?set in .env}
+      SHWEEAIN_SEARCH_API_PASSWORD: ${POSTGRES_SEARCH_API_PASSWORD:?set in .env}
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set in .env}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
@@ -51,19 +52,24 @@ services:
   rabbitmq:
     image: rabbitmq:4.3.4-management
     hostname: shweeain-rabbitmq   # fixed node name so the data volume survives container re-creation
+    # ../rabbitmq/setup-users.sh creates the per-service users (K-18) once the broker runs, on every start.
+    entrypoint: ["/bin/sh", "-c", "/bin/sh /opt/shweeain/setup-users.sh & exec docker-entrypoint.sh rabbitmq-server"]
     environment:
-      # The default user is a broker administrator. Per-service users with narrow permissions are added
-      # before the first publisher (Phase 06, KNOWN_ISSUES K-18); until then services use this account locally.
+      # The default user is the broker administrator, for the management UI only: no service connects with it.
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?set in .env}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set in .env}
       RABBITMQ_DEFAULT_VHOST: shweeain
+      RABBITMQ_CORE_PASSWORD: ${RABBITMQ_CORE_PASSWORD:?set in .env}
+      RABBITMQ_SEARCH_INDEXER_PASSWORD: ${RABBITMQ_SEARCH_INDEXER_PASSWORD:?set in .env}
     ports:
       - "127.0.0.1:${RABBITMQ_PORT:-55672}:5672"
       - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-55673}:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+      - ../rabbitmq/setup-users.sh:/opt/shweeain/setup-users.sh:ro
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      # Healthy only once the service users exist, so nothing starts against a broker it cannot log in to.
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping && test -f /tmp/shweeain-users-ready"]
       interval: 10s
       timeout: 10s
       retries: 20
@@ -71,6 +77,8 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.7.0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # the admin portal on the host, for back-channel logout
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?set in .env}
@@ -85,6 +93,8 @@ services:
       # The admin portal (Phase 20, ADR-0018): confidential client secret and the portal origin for its redirect URIs.
       SHWEEAIN_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_PORTAL_CLIENT_SECRET:?set in .env}
       SHWEEAIN_ADMIN_PORTAL_URL: ${ADMIN_PORTAL_URL:-http://localhost:3001}
+      # Back-channel logout (K-148): Keycloak calls the portal from inside its container, so not localhost.
+      SHWEEAIN_ADMIN_BACKCHANNEL_LOGOUT_URL: ${ADMIN_BACKCHANNEL_LOGOUT_URL:-http://host.docker.internal:3001/auth/backchannel-logout}
       SHWEEAIN_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-configured}
       SHWEEAIN_GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-configured}
       # Outgoing mail (e-mail confirmation, password reset). Locally: Mailpit, which keeps every message in its inbox.

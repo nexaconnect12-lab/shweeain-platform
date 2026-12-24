@@ -498,7 +498,7 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
 
     private async Task<int> StationIdAsync()
     {
-        var lookup = await SendAsync(HttpMethod.Get, "/location/v1/postal-codes/990002", null);
+        var lookup = await SendAsync(HttpMethod.Get, "/location/v1/postal-codes/990002", TestTokens.Create(Guid.CreateVersion7()));
         Assert.True(lookup.Status == HttpStatusCode.OK, lookup.Raw);
         return lookup.Body.GetProperty("nearbyStations")[0].GetProperty("stationId").GetInt32();
     }

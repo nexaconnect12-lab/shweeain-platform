@@ -157,7 +157,7 @@ public static class SearchIndexerCommands
                     .ToDictionary(h => h.Key, h => h.Value),
                 DeliveryMode = DeliveryModes.Persistent,
             };
-            await channel.BasicPublishAsync(string.Empty, queue, mandatory: true, properties, message.Body, cancellationToken).ConfigureAwait(false);
+            await channel.BasicPublishAsync(IndexerTopology.RequeueExchange(settings.Queue), queue, mandatory: true, properties, message.Body, cancellationToken).ConfigureAwait(false);
             await channel.BasicAckAsync(message.DeliveryTag, multiple: false, cancellationToken).ConfigureAwait(false);
             moved++;
         }

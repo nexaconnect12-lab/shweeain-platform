@@ -21,6 +21,8 @@ export interface Session {
   refreshToken: string | null;
   refreshExpiresAt: number | null;
   idToken: string;
+  /** The provider's session ID (`sid`), matched by back-channel logout; null when the provider sent none. */
+  providerSessionId: string | null;
   createdAt: number;
   lastSeenAt: number;
   /** Hard limit: never extended, not even by a refresh. */
@@ -61,6 +63,7 @@ export class SessionStore {
       refreshToken: tokens.refreshToken,
       refreshExpiresAt: tokens.refreshExpiresAt,
       idToken: tokens.idToken,
+      providerSessionId: tokens.sessionId ?? null,
       createdAt: now,
       lastSeenAt: now,
       absoluteExpiresAt: now + this.limits.absoluteMs,
@@ -104,6 +107,25 @@ export class SessionStore {
       this.sessions.delete(session.key);
       this.refreshing.delete(session.key);
     }
+  }
+
+  /**
+   * Ends the sessions a back-channel logout names: with a `sid`, the sessions of that provider session (and of that
+   * user when `sub` is given too); with only a `sub`, every session of that user. Returns how many ended.
+   */
+  endProviderSession(match: { sid: string | null; sub: string | null }): number {
+    let ended = 0;
+    for (const session of [...this.sessions.values()]) {
+      const hit = match.sid
+        ? session.providerSessionId === match.sid && (!match.sub || session.subject === match.sub)
+        : match.sub !== null && session.subject === match.sub;
+      if (hit) {
+        this.destroy(session);
+        ended += 1;
+      }
+    }
+
+    return ended;
   }
 
   /** Removes every expired session. */
@@ -152,6 +174,7 @@ export class SessionStore {
         session.refreshToken = tokens.refreshToken;
         session.refreshExpiresAt = tokens.refreshExpiresAt;
         session.idToken = tokens.idToken;
+        session.providerSessionId = tokens.sessionId ?? session.providerSessionId;
         return this.sessions.has(session.key) ? session : null;
       } catch {
         this.destroy(session);

@@ -31,3 +31,11 @@ The owner answered the scope questions on 2026-12-21:
 - Staff who also use the apps sign in twice (app and portal) and are asked for their one-time code in the app too.
 - The audit log grows without bound until retention rules exist (C-06).
 - Master data and configuration editing, analytics dashboards, report-reason analytics, appeals, bulk actions and Myanmar notice text review (D-20) are follow-ups.
+
+## Amendment 2026-12-24 (Phase 21): staff must have a one-time code before they can sign in anywhere
+
+The owner chose to refuse staff who have not set up a code (K-138). This replaces "the first sign-in sets up the authenticator app" and "the realm's default browser flow (apps)" above.
+- The admin client refuses staff without a code instead of offering set-up.
+- That alone was not enough: a stolen staff password could still set up a code through the app client (`kc_action=CONFIGURE_TOTP`), and "forgot password" replaced it. Both were reproduced against Keycloak 26.7. The realm therefore has its own browser flow, post-broker flow and reset-credentials flow with the same rule for every client.
+- Consequence: staff also need the code in the app, on every sign-in, and a super administrator resets their password.
+- Enrolment: send the set-up link (1 hour), the person sets up the app while supervised, then grant the role.

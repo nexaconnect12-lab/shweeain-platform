@@ -4,8 +4,9 @@ using ShweEain.BuildingBlocks.Infrastructure;
 using ShweEain.Search.Api.Listings;
 using ShweEain.Search.Infrastructure;
 
-// Search.Api serves the search read model (SEARCH_ENGINE_DESIGN.md, SEARCH_FILTER_SPECIFICATION.md). It reads
-// PostgreSQL as shweeain_search; Search.Indexer fills the read model. Counts and station suggestions are cached in
+// Search.Api serves the search read model (SEARCH_ENGINE_DESIGN.md, SEARCH_FILTER_SPECIFICATION.md). It connects as
+// shweeain_search_api, which can only read the read model (K-35) and write saved rooms and searches; Search.Indexer
+// fills the read model as shweeain_search. Counts and station suggestions are cached in
 // process (SearchCaching.cs, Phase 09); Redis is wired for later shared state.
 var builder = WebApplication.CreateBuilder(args);
 

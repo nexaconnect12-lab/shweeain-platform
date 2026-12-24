@@ -8,7 +8,8 @@
 #   shweeain_owner     NOLOGIN  owns every schema and table (no one logs in as it)
 #   shweeain_migrator  LOGIN    member of shweeain_owner; runs EF Core migrations with "SET ROLE shweeain_owner"
 #   shweeain_core      LOGIN    Core.Api runtime: data access (no DDL) on the Core-hosted schemas only
-#   shweeain_search    LOGIN    Search.Api and Search.Indexer runtime: data access on the search schema only
+#   shweeain_search    LOGIN    Search.Indexer runtime: data access on the search and alert schemas only
+#   shweeain_search_api LOGIN   Search.Api runtime: read-only on search, saved rooms and searches in alert (02-search-api-role.sh, K-35)
 # Runtime roles cannot create, alter or drop anything. Roles for Messaging.Api and Workers are added with those hosts.
 # The append-only admin.audit_log (insert-only for runtime roles) is granted by its migration in Phase 20.
 set -euo pipefail

@@ -41,7 +41,7 @@ $k6Image = 'grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 
 # Every environment variable this script sets, with its value before, restored in the finally block at the end.
-$touched = 'POSTGRES_PASSWORD', 'SHWEEAIN_MIGRATOR_PASSWORD', 'SHWEEAIN_CORE_PASSWORD', 'SHWEEAIN_SEARCH_PASSWORD', 'KEYCLOAK_DB_PASSWORD',
+$touched = 'POSTGRES_PASSWORD', 'SHWEEAIN_MIGRATOR_PASSWORD', 'SHWEEAIN_CORE_PASSWORD', 'SHWEEAIN_SEARCH_PASSWORD', 'SHWEEAIN_SEARCH_API_PASSWORD', 'KEYCLOAK_DB_PASSWORD',
     'Postgres__Host', 'Postgres__Port', 'Postgres__Database', 'Postgres__Username', 'Postgres__Password', 'Postgres__SessionRole',
     'Logging__LogLevel__Default', 'Logging__LogLevel__Microsoft.AspNetCore', 'Search__CountCacheSeconds', 'Search__Location__StationSuggestionCacheSeconds',
     'ASPNETCORE_ENVIRONMENT', 'ASPNETCORE_URLS', 'Redis__Host', 'Redis__Port', 'Redis__Password',
@@ -68,6 +68,7 @@ $env:POSTGRES_PASSWORD = New-Secret
 $env:SHWEEAIN_MIGRATOR_PASSWORD = New-Secret
 $env:SHWEEAIN_CORE_PASSWORD = New-Secret
 $env:SHWEEAIN_SEARCH_PASSWORD = New-Secret
+$env:SHWEEAIN_SEARCH_API_PASSWORD = New-Secret
 $env:KEYCLOAK_DB_PASSWORD = New-Secret
 
 $existing = docker ps -a --filter "name=^/$container$" --format '{{.Names}}'
@@ -80,7 +81,7 @@ if ($existing) {
 Write-Host "Starting $container on 127.0.0.1:$PgPort"
 docker run -d --name $container -p "127.0.0.1:${PgPort}:5432" `
     -e POSTGRES_DB=shweeain -e POSTGRES_USER=bench_admin -e POSTGRES_PASSWORD `
-    -e SHWEEAIN_MIGRATOR_PASSWORD -e SHWEEAIN_CORE_PASSWORD -e SHWEEAIN_SEARCH_PASSWORD -e KEYCLOAK_DB_PASSWORD `
+    -e SHWEEAIN_MIGRATOR_PASSWORD -e SHWEEAIN_CORE_PASSWORD -e SHWEEAIN_SEARCH_PASSWORD -e SHWEEAIN_SEARCH_API_PASSWORD -e KEYCLOAK_DB_PASSWORD `
     -v "$(Join-Path $root 'infrastructure/database/init'):/docker-entrypoint-initdb.d:ro" `
     --shm-size=1g $postgisImage `
     -c shared_buffers=1GB -c effective_cache_size=3GB -c work_mem=16MB -c maintenance_work_mem=256MB `
@@ -120,7 +121,7 @@ function Start-Api([bool] $cached = $true, [string] $label = 'cached') {
     $env:Search__CountCacheSeconds = if ($cached) { '30' } else { '0' } # counts and location resolution
     $env:Search__Location__StationSuggestionCacheSeconds = if ($cached) { '300' } else { '0' }
     Set-Env @{
-        'Postgres__Username' = 'shweeain_search'; 'Postgres__Password' = $env:SHWEEAIN_SEARCH_PASSWORD
+        'Postgres__Username' = 'shweeain_search_api'; 'Postgres__Password' = $env:SHWEEAIN_SEARCH_API_PASSWORD
         'ASPNETCORE_ENVIRONMENT' = 'Development'; 'ASPNETCORE_URLS' = "http://127.0.0.1:$ApiPort"
         'Redis__Host' = '127.0.0.1'; 'Redis__Port' = '1'; 'Redis__Password' = 'unused'
         'Search__SearchRequestsPerMinute' = '100000'; 'Search__CountRequestsPerMinute' = '100000'

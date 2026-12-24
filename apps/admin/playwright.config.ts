@@ -36,6 +36,10 @@ export default defineConfig({
         ADMIN_API_BASE_URL: API,
         ADMIN_SESSION_IDLE_MINUTES: '30',
         ADMIN_SESSION_MAX_HOURS: '8',
+        // One trusted proxy hop so tests can act as different client addresses (X-Forwarded-For); browser requests
+        // carry none, so Next.js sets the socket address and they share one limit.
+        ADMIN_TRUSTED_PROXY_HOPS: '1',
+        ADMIN_AUTH_RATE_LIMIT_PER_MINUTE: '150',
       },
     },
   ],

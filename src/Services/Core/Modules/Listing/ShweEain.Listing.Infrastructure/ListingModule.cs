@@ -45,17 +45,8 @@ public static class ListingModule
         builder.Services.TryAddScoped<IListingMediaDirectory, NoListingMediaDirectory>();
 
         // Unit numbers (INV-10). One application name, so every instance reads the same key ring.
-        var dataProtection = builder.Services.AddDataProtection().SetApplicationName("shweeain-core");
-        if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
-        {
-            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
-        }
-        else if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
-        {
-            // Without a persistent, shared key ring every encrypted unit number becomes unreadable after a restart or on
-            // another instance (T-60). Protecting the key ring itself (KMS) is decided with hosting (K-101).
-            throw new InvalidOperationException("DataProtection:KeysPath must point to persistent storage shared by every Core.Api instance.");
-        }
+        // Key path and certificate protection: UnitNumberKeyRing (K-101).
+        UnitNumberKeyRing.Configure(builder.Services.AddDataProtection().SetApplicationName("shweeain-core"), builder.Configuration, builder.Environment);
 
         builder.Services.AddSingleton<IUnitNumberProtector, DataProtectionUnitNumberProtector>();
         builder.Services.AddScoped<ListingService>();

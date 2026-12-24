@@ -252,8 +252,8 @@ public sealed class SavedApiTests(DatabaseFixture db) : IDisposable
                 ["Postgres:Host"] = db.Host,
                 ["Postgres:Port"] = db.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["Postgres:Database"] = "shweeain",
-                ["Postgres:Username"] = "shweeain_search",
-                ["Postgres:Password"] = db.PasswordOf("shweeain_search"),
+                ["Postgres:Username"] = "shweeain_search_api", // Search.Api's read-only role (K-35)
+                ["Postgres:Password"] = db.PasswordOf("shweeain_search_api"),
                 ["Redis:Host"] = "127.0.0.1",
                 ["Redis:Port"] = "1",
                 ["Redis:Password"] = "unused",

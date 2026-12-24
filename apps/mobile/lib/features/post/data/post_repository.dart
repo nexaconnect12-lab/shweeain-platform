@@ -96,7 +96,7 @@ class HttpPostRepository implements PostRepository {
   @override
   Future<PostalAddress?> lookUpPostalCode(String code) async {
     try {
-      final json = await _api.getJson('/location/v1/postal-codes/${Uri.encodeComponent(code)}');
+      final json = await _api.getJson('/location/v1/postal-codes/${Uri.encodeComponent(code)}', authenticated: true);
       return _parse<PostalAddress>(() => PostalAddress.fromJson(json));
     } on ApiException catch (e) {
       if (e.failure == ApiFailure.notFound) {

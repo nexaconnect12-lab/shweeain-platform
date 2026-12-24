@@ -96,14 +96,18 @@ test.describe('CSRF and origin checks', () => {
 });
 
 test.describe('sign-out', () => {
-  test('ends the server session and the provider session with the ID token hint', async ({ watched: page }) => {
+  test('ends the server session, then the provider session with a POSTed ID token hint (never in a URL)', async ({ watched: page }) => {
     await signIn(page);
+    const urls: string[] = [];
+    page.on('request', (r) => urls.push(r.url()));
     const before = (await page.context().cookies(PORTAL)).find((c) => c.name === 'shweeain_admin_session');
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(`${PORTAL}/signed-out`);
     await expect(page.getByRole('heading', { name: 'You are signed out' })).toBeVisible();
     const stats = await (await page.request.get(`${OIDC}/__stats`)).json();
-    expect(stats.logouts).toEqual([{ idTokenHint: true, clientId: 'shweeain-admin', postLogout: `${PORTAL}/signed-out` }]);
+    expect(stats.logouts).toEqual([{ method: 'POST', idTokenHint: true, hintInUrl: false, clientId: 'shweeain-admin', postLogout: `${PORTAL}/signed-out` }]);
+    expect(urls.filter((u) => u.includes('id_token_hint') || u.includes('eyJ'))).toEqual([]);
+    await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
 
     // The old session ID no longer works.
     expect(before).toBeDefined();

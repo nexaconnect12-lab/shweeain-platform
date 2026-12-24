@@ -1,10 +1,15 @@
 // A fake Core.Api admin API for the admin portal's end-to-end tests, following the contract in
 // src/Services/Core/ShweEain.Core.Api/Admin/AdminEndpoints.cs (and the listing and wanted moderation groups). Synthetic
 // data only. It checks that a bearer token is present, issued to the admin client with acr = mfa (it does not verify
-// signatures: the portal does, and the real API does again). Test controls: GET /__requests, POST /__reset.
+// signatures: the portal does, and the real API does again). Test controls: GET /__requests, POST /__reset,
+// POST /__seed-audit {"count"} (adds synthetic audit entries to page through).
+// Modelled refusals: own ad, own case (admin.own_case), protected staff, a stale cursor (admin.invalid_cursor), the
+// identity provider failing during a suspension (502 admin.enforcement_failed) and note codes (admin.note_*).
 import { createServer } from 'node:http';
 
 const port = Number(process.env.FAKE_API_PORT ?? 5197);
+/** Audit entries per page (the real API: Admin:AuditPageSize); small so the tests can page. */
+const auditPageSize = Number(process.env.FAKE_API_AUDIT_PAGE_SIZE ?? 20);
 export const ADMIN = '00000000-0000-4000-8000-0000000000a1';
 export const NO_ACCESS = '00000000-0000-4000-8000-0000000000c3';
 const id = (prefix, n) => `${prefix}-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -12,13 +17,17 @@ export const LISTING = id('00000000', 1);
 export const LISTING_2 = id('00000000', 2);
 export const LISTING_ACTIVE = id('00000000', 3);
 export const LISTING_OWN = id('00000000', 4);
+export const LISTING_PAUSED = id('00000000', 5);
 export const WANTED = id('00000001', 1);
 export const CASE_LISTING = id('00000002', 1);
 export const CASE_CONVERSATION = id('00000002', 2);
 export const CASE_CLOSED = id('00000002', 3);
+export const CASE_OWN = id('00000002', 4);
 export const USER = id('00000003', 1);
 export const REPORTER = id('00000003', 2);
 export const STAFF = id('00000003', 3);
+/** Suspending this account fails at the identity provider after the suspension was recorded. */
+export const USER_IDP_FAILS = id('00000003', 4);
 export const SUSPENDED_ADMIN = '00000000-0000-4000-8000-0000000000a9';
 let verifications = [];
 
@@ -94,6 +103,7 @@ function reset() {
       [LISTING_2, listing(2, 'pending_review', USER, ['duplicate_suspected'])],
       [LISTING_ACTIVE, listing(3, 'active', USER, [])],
       [LISTING_OWN, listing(4, 'pending_review', ADMIN, ['first_listing'])],
+      [LISTING_PAUSED, listing(5, 'paused', USER, [])],
     ]),
     wanted: new Map([
       [
@@ -144,6 +154,7 @@ function reset() {
     cases: new Map([
       [CASE_LISTING, reportCase(CASE_LISTING, 'listing', LISTING_ACTIVE, { urgent: true, reportCount: 3 })],
       [CASE_CONVERSATION, reportCase(CASE_CONVERSATION, 'conversation', id('00000004', 1), { overdue: true })],
+      [CASE_OWN, reportCase(CASE_OWN, 'listing', LISTING_OWN, { reportedUserId: ADMIN })],
       [CASE_CLOSED, reportCase(CASE_CLOSED, 'wanted_request', WANTED, { status: 'dismissed', closedAt: '2026-12-19T05:00:00Z', closedBy: ADMIN, note: 'Synthetic note' })],
     ]),
     suspensions: [],
@@ -168,6 +179,13 @@ function audit(actorId, action, targetKind, targetId, reason = null, details = n
     correlationId,
     hash: `${String(sequence).padStart(4, '0')}${'ab'.repeat(30)}`,
   });
+}
+
+/** FreeText.Clean in the real API: control characters (other than tab and line breaks) are refused. */
+function noteProblem(note) {
+  if (typeof note !== 'string') return null;
+  if (note.trim().length > 1000) return 'admin.note_too_long';
+  return /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note) ? 'admin.note_invalid_characters' : null;
 }
 
 function send(res, status, body) {
@@ -231,6 +249,12 @@ createServer(async (req, res) => {
     return send(res, 204);
   }
 
+  if (p === '/__seed-audit' && req.method === 'POST') {
+    const { count = 0 } = await readJson(req).catch(() => ({}));
+    for (let i = 0; i < Math.min(Number(count) || 0, 500); i += 1) audit(USER, 'listing.viewed', 'listing', LISTING, null, `Synthetic entry ${i + 1}`, null);
+    return send(res, 204);
+  }
+
   const body = req.method === 'POST' ? await readJson(req).catch(() => null) : undefined;
   requests.push({ method: req.method, path: p, query: url.search, body, correlationId: req.headers['x-correlation-id'] ?? null, authorized: Boolean(req.headers.authorization) });
   const who = claims(req);
@@ -240,6 +264,9 @@ createServer(async (req, res) => {
   if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome'].includes(k))) {
     return send(res, 400, { title: 'Unknown fields.', status: 400, errors: { body: ['The request has unknown fields.'] } });
   }
+
+  const noteCode = req.method === 'POST' ? noteProblem(body?.note) : null;
+  if (noteCode) return problem(res, 400, noteCode, noteCode === 'admin.note_too_long' ? 'The text can be at most 1000 characters.' : 'The text contains characters that are not allowed.');
 
   const corr = req.headers['x-correlation-id'] ?? null;
   let m;
@@ -287,7 +314,9 @@ createServer(async (req, res) => {
     if (owner === who.sub) return problem(res, 403, isListing ? 'listing.own_listing' : 'wanted.own_ad', 'You cannot moderate your own ad.');
     if (m[3] !== 'approve' && !MODERATION_REASONS.includes(body?.reason)) return send(res, 400, { title: 'One or more validation errors occurred.', status: 400, errors: { reason: ['reason is misleading, prohibited, …'] } });
     const current = isListing ? item.state : item.request.state;
-    const allowed = m[3] === 'remove' ? current === 'active' : current === 'pending_review';
+    // Remove: a listing that is live or paused; a Room Wanted ad that was published and is not closed.
+    const removable = isListing ? ['active', 'paused'].includes(current) : !['pending_review', 'archived', 'removed', 'rejected', 'draft'].includes(current);
+    const allowed = m[3] === 'remove' ? removable : current === 'pending_review';
     if (!allowed) return problem(res, 409, isListing ? 'listing.invalid_state' : 'wanted.invalid_state', 'Invalid state.');
     const next = m[3] === 'approve' ? 'active' : m[3] === 'reject' ? 'rejected' : isListing ? 'removed' : 'archived';
     if (isListing) {
@@ -307,6 +336,7 @@ createServer(async (req, res) => {
     if (!['open', 'resolved', 'dismissed'].includes(status)) return send(res, 400, { title: 'Invalid', status: 400, errors: { status: ['status is open, resolved or dismissed.'] } });
     const all = [...state.cases.values()].filter((c) => c.status === status && (!kind || c.subjectKind === kind));
     const cursor = url.searchParams.get('cursor');
+    if (cursor !== null && !/^page-\d{1,4}$/.test(cursor)) return problem(res, 400, 'admin.invalid_cursor', 'The cursor is invalid.');
     const start = cursor ? Number(cursor.replace('page-', '')) : 0;
     const items = all.slice(start, start + 1);
     return send(res, 200, { items, nextCursor: start + 1 < all.length ? `page-${start + 1}` : null });
@@ -327,6 +357,7 @@ createServer(async (req, res) => {
     const c = state.cases.get(m[1]);
     if (!c) return problem(res, 404, 'admin.case_not_found', 'Case not found.');
     if (c.status !== 'open') return problem(res, 409, 'admin.case_closed', 'The case is closed.');
+    if (c.reportedUserId === who.sub) return problem(res, 403, 'admin.own_case', 'You cannot decide a case about yourself.');
     if (m[2] === 'resolve' && !['content_removed', 'account_suspended', 'advertiser_contacted', 'other_action'].includes(body?.outcome)) return send(res, 400, { title: 'Invalid', status: 400, errors: { outcome: ['outcome is …'] } });
     Object.assign(c, { status: m[2] === 'resolve' ? 'resolved' : 'dismissed', closedAt: new Date().toISOString(), closedBy: who.sub, outcome: m[2] === 'resolve' ? body.outcome : null, note: body?.note ?? null });
     audit(who.sub, m[2] === 'resolve' ? 'case.resolved' : 'case.dismissed', 'case', c.id, c.outcome, c.note, corr);
@@ -334,7 +365,7 @@ createServer(async (req, res) => {
   }
 
   if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})$/.exec(p)) && req.method === 'GET') {
-    if (![USER, REPORTER, ADMIN, STAFF].includes(m[1])) return problem(res, 404, 'admin.account_not_found', 'No such account.');
+    if (![USER, REPORTER, ADMIN, STAFF, USER_IDP_FAILS].includes(m[1])) return problem(res, 404, 'admin.account_not_found', 'No such account.');
     audit(who.sub, 'account.viewed', 'account', m[1], null, null, corr);
     return send(res, 200, user(m[1]));
   }
@@ -349,6 +380,10 @@ createServer(async (req, res) => {
       const s = { id: id('00000007', state.suspensions.length + 1), userId: m[1], reason: body.reason, note: body.note ?? null, suspendedBy: who.sub, suspendedAt: new Date().toISOString(), liftedBy: null, liftedAt: null, liftNote: null, active: true };
       state.suspensions.push(s);
       audit(who.sub, 'account.suspended', 'account', m[1], body.reason, body.note ?? null, corr);
+      if (m[1] === USER_IDP_FAILS) {
+        return problem(res, 502, 'admin.enforcement_failed', 'The suspension was recorded, but the identity provider did not respond. Apply the suspension again.');
+      }
+
       return send(res, 201, s);
     }
 
@@ -365,8 +400,10 @@ createServer(async (req, res) => {
     const items = [...state.audit]
       .reverse()
       .filter((e) => (!before || e.sequence < Number(before)) && (!actor || e.actorId === actor) && (!target || e.targetId === target))
-      .slice(0, 100);
-    return send(res, 200, { items, nextBefore: null });
+      .slice(0, auditPageSize + 1);
+    const more = items.length > auditPageSize;
+    const page = more ? items.slice(0, auditPageSize) : items;
+    return send(res, 200, { items: page, nextBefore: more ? page[page.length - 1].sequence : null });
   }
 
   if (req.method === 'POST' && p === '/admin/v1/audit/verify') {

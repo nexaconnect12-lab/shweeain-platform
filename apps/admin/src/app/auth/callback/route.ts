@@ -2,15 +2,13 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { safeEqual } from '@/lib/crypto';
 import { isOidcError } from '@/lib/oidc/client';
 import { seeOther } from '@/lib/server/actions';
+import { limitAuth } from '@/lib/server/auth-limit';
+import { escapeHtml } from '@/lib/server/html';
 import { cookieNames, loginCookieOptions, runtime, sessionCookieOptions } from '@/lib/server/runtime';
 import { type LoginTransaction, safeReturnTo, transactionValid } from '@/lib/session/login';
 import { app, authText } from '@/lib/strings';
 
 export const dynamic = 'force-dynamic';
-
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
 
 /**
  * Finishes sign-in: checks the state, exchanges the code (client secret + PKCE verifier), validates the ID and access
@@ -18,7 +16,12 @@ function escapeHtml(text: string): string {
  * starts a server-side session. Anything else is refused.
  */
 export async function GET(request: NextRequest) {
-  const { config, sealer, store, oidc } = runtime();
+  const limited = limitAuth(request, 'callback');
+  if (limited) {
+    return limited;
+  }
+
+  const { config, sealer, store, oidc, pendingLogins } = runtime();
   const names = cookieNames(config);
   const transaction = sealer.unseal<LoginTransaction>(request.cookies.get(names.login)?.value);
   const params = request.nextUrl.searchParams;
@@ -30,12 +33,25 @@ export async function GET(request: NextRequest) {
     return response;
   };
 
+  const stateMatches = transaction !== null && typeof transaction.state === 'string' && safeEqual(params.get('state'), transaction.state);
   if (params.get('error')) {
+    // The sign-in is over either way: its server-side record goes too.
+    if (stateMatches && transaction) {
+      pendingLogins.consume(transaction.state, now);
+    }
+
     return fail('cancelled');
   }
 
   const code = params.get('code');
-  if (!transactionValid(transaction, now) || !code || code.length > 4096 || !safeEqual(params.get('state'), transaction.state)) {
+  if (!transactionValid(transaction, now, config.loginTtlMinutes * 60_000) || !code || code.length > 4096 || !stateMatches) {
+    return fail('expired');
+  }
+
+  // Single use: the record is removed now, so a replayed callback (same cookie, state and code) is refused here,
+  // before the token endpoint is called.
+  if (!pendingLogins.consume(transaction.state, now)) {
+    console.warn('Admin sign-in refused: login transaction already used or unknown');
     return fail('expired');
   }
 

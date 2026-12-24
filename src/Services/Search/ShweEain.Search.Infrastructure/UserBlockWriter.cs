@@ -83,6 +83,11 @@ internal sealed class UserBlockWriter(SearchDbContext db, TimeProvider clock) : 
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var now = clock.GetUtcNow();
+        if (deleted)
+        {
+            // Waits for a save of this user in Search.Api that is in progress; saves that start later see the tombstone.
+            await UserWriteLock.AcquireAsync(db, userId, cancellationToken).ConfigureAwait(false);
+        }
 
         // Insert-or-lock: the first event of a user creates the row (version 0 is below every real version).
         await db.Database.ExecuteSqlAsync(

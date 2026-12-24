@@ -47,18 +47,21 @@ public sealed class SearchLocationTests(DatabaseFixture db)
         Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.UpsertLineAsync(C, new TransitLineContract(1, "RDL", "mrt", "#D42E12", new NameContract("Red Line", null), 1), 1, default)));
         await WriteAsync(host, w => w.UpsertLineAsync(C, new TransitLineContract(2, "BLL", "mrt", "#005EC4", new NameContract("Blue Line", null), 2), 1, default));
 
-        // Listing a at (1.30, 103.80). X (interchange of both lines) exactly 800 m east, Y 300 m north,
-        // a future station 100 m and a closed one 150 m away. Listing c sits on X; listing far is > 2 km away.
-        var east800 = await ProjectAsync(1.30, 103.80, 800, 90);
+        // Listing a at the centre of its public point cell (K-42: the read model measures from cell centres, so a listing
+        // placed on a centre is stored exactly there). X (interchange of both lines) exactly 800 m east, Y 300 m north,
+        // a future station 100 m and a closed one 150 m away. Listing c is on X (stored at its cell centre, within about
+        // 106 m of X); listing far is > 2 km away.
+        var anchor = PublicPointGrid.Snap(1.30, 103.80, 150);
+        var east800 = await ProjectAsync(anchor.Latitude, anchor.Longitude, 800, 90);
         await WriteAsync(host, w => w.UpsertStationAsync(C, Station(X, "Xchange", east800, lines: [("RDL", "RD1"), ("BLL", "BL1")]), 1, default));
-        var north300 = await ProjectAsync(1.30, 103.80, 300, 0);
-        var south100 = await ProjectAsync(1.30, 103.80, 100, 180);
-        var west150 = await ProjectAsync(1.30, 103.80, 150, 270);
+        var north300 = await ProjectAsync(anchor.Latitude, anchor.Longitude, 300, 0);
+        var south100 = await ProjectAsync(anchor.Latitude, anchor.Longitude, 100, 180);
+        var west150 = await ProjectAsync(anchor.Latitude, anchor.Longitude, 150, 270);
         await WriteAsync(host, w => w.UpsertStationAsync(C, Station(Y, "Yew", north300, lines: [("RDL", "RD2")]), 1, default));
         await WriteAsync(host, w => w.UpsertStationAsync(C, Station(Future, "Future", south100, opened: new DateOnly(2030, 1, 1), lines: [("RDL", "RD3")]), 1, default));
         await WriteAsync(host, w => w.UpsertStationAsync(C, Station(Closed, "Closed", west150, closed: new DateOnly(2020, 1, 1), lines: [("BLL", "BL9")]), 1, default));
 
-        var a = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Room a"));
+        var a = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Room a") with { Location = new PointContract(anchor.Latitude, anchor.Longitude) });
         var c = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Room c") with { Location = new PointContract(east800.Lat, east800.Lng) });
         var far = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Room far") with { Location = new PointContract(1.40, 103.90) });
         foreach (var d in new[] { a, c, far })
@@ -105,7 +108,7 @@ public sealed class SearchLocationTests(DatabaseFixture db)
         }
 
         // A station that moves has its distances recomputed; an older version is ignored.
-        var north1500 = await ProjectAsync(1.30, 103.80, 1500, 0);
+        var north1500 = await ProjectAsync(anchor.Latitude, anchor.Longitude, 1500, 0);
         Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.UpsertStationAsync(C, Station(Y, "Yew", north1500, lines: [("RDL", "RD2")]), 2, default)));
         Assert.Equal(IndexOutcome.Stale, await WriteAsync(host, w => w.UpsertStationAsync(C, Station(Y, "Yew", north300, lines: [("RDL", "RD2")]), 1, default)));
         var moved = await OkAsync(host, new SearchFilter { Country = C, Location = new LocationFilter { Lines = ["RDL"], MaxDistanceM = 2000 } });
@@ -143,7 +146,8 @@ public sealed class SearchLocationTests(DatabaseFixture db)
         Assert.Equal(OpensToday, shown.StationId);
         var unfiltered = await OkAsync(host, new SearchFilter { Country = C });
         Assert.Equal(OpensToday, unfiltered.Page!.Items.Single(i => i.ListingId == near.ListingId).NearestStation!.StationId); // the late station 0 m away is not open yet
-        Assert.Equal(100, shown.DistanceM);        // ≈ 111 m, shown rounded to 50 m
+        // ≈ 111 m from the building point; measured from its public cell centre (K-42) and shown rounded to 50 m.
+        Assert.Equal(150, shown.DistanceM);
         Assert.Equal(["AA1"], shown.Codes);
         Assert.Equal([null], shown.LineColours);
         Assert.Null(mixed.Page.Items[1].NearestStation);

@@ -89,7 +89,8 @@ public sealed class LocationSearchOptions
 
     [Range(100, 5000)] public int PostalCodeRadiusMeters { get; set; } = 1000;
 
-    [Range(10, 1000)] public int MinPointRadiusMeters { get; set; } = 100;
+    /// <summary>Smallest point circle; at least the public point cell size (SearchIndexer:PublicPointCellMeters, readiness check), K-42.</summary>
+    [Range(10, 5000)] public int MinPointRadiusMeters { get; set; } = 150;
 
     [Range(100, 50_000)] public int MaxPointRadiusMeters { get; set; } = 5000;
 

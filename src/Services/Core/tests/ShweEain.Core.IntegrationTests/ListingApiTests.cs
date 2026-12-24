@@ -44,6 +44,16 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
         Assert.DoesNotContain("postalCode", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("latitude", body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("\"block\"", body, StringComparison.OrdinalIgnoreCase);
+        // K-33/K-42: no coordinates at all, so certainly not the exact building point the Listing module keeps.
+        foreach (var key in new[] { "longitude", "\"lat\"", "\"lng\"", "coordinates", "\"point\"" })
+        {
+            Assert.DoesNotContain(key, body, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var exactLatitude = await db.ScalarAsync<double>("admin", $"SELECT ST_Y(public_point::geometry) FROM listing.property WHERE id = '{property.PropertyId}'");
+        var exactLongitude = await db.ScalarAsync<double>("admin", $"SELECT ST_X(public_point::geometry) FROM listing.property WHERE id = '{property.PropertyId}'");
+        Assert.DoesNotContain(exactLatitude.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture), body, StringComparison.Ordinal);
+        Assert.DoesNotContain(exactLongitude.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture), body, StringComparison.Ordinal);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("lease").GetProperty("maxMonths").ValueKind);
         Assert.Equal(["in_app_chat"], root.GetProperty("contactChannels").EnumerateArray().Select(c => c.GetString()));
         // Phase 12: only the public advertiser summary (type, declared CEA number, badge); null without a profile. Never an ID.

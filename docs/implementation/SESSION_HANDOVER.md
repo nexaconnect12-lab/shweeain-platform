@@ -1,5 +1,20 @@
 # Session Handover
 
+## Session 2026-12-24 (24) — Phase 21 security hardening delivered locally (Claude Code, Windows)
+
+**Approved by the owner 2026-12-24.** Scope, evidence and results: IMPLEMENTATION_STATUS (Phase 21 checklist); findings: docs/reviews/PHASE_21_REVIEW.md.
+
+**Tests:** .NET 984/984 (build 0 warnings); Flutter 301/301; portal Vitest 96/96 and Playwright 37/37. CI not run (K-08).
+
+**Owner actions before the local stack works again:**
+1. Add `RABBITMQ_CORE_PASSWORD`, `RABBITMQ_SEARCH_INDEXER_PASSWORD` and `POSTGRES_SEARCH_API_PASSWORD` to `infrastructure/docker/.env`, plus the two Keycloak secrets if they are still missing (K-145).
+2. Follow "existing volume" in infrastructure/docker/README.md (database role, migrate, user-secrets).
+3. Recreate the RabbitMQ container; re-import the realm (deletes local Keycloak users).
+
+**Not done:** running the upgraded stack, the portal against real Keycloak (K-157), and the open items K-154 to K-158.
+
+**Next:** by owner choice: the rest of Phase 21 (privacy and retention, localisation and accessibility, quality, performance and DR), Phase 18, or the admin follow-ups (K-144).
+
 ## Session 2026-12-21 (23) — Phase 20 delivered locally (Claude Code, Windows)
 
 **Approved by the owner 2026-12-21** (commit `342dc8a`); ADR-0018 accepted. Next phase by owner choice.

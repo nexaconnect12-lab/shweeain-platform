@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased] — 2026-12-24 · Phase 21 Security hardening (approved by owner 2026-12-24)
+### Security
+- Staff without a one-time code are refused by every client, and cannot reset a password by e-mail; set-up only through a super administrator's link (K-138).
+- Separate RabbitMQ users for Core.Api and Search.Indexer; retries through a `.requeue` exchange per queue (K-18).
+- Search.Api uses a read-only database role (K-35); a lock per user replaces its row lock on `user_block_state`.
+- Search indexes the centre of a 150 m grid cell instead of the building point; the smallest point radius is 150 m (K-42).
+- The postal-code lookup needs sign-in and is limited per member (K-25).
+- The unit-number key ring is encrypted with a certificate, required outside Development (K-101).
+- Admin portal: no ID token in URLs, single-use login transactions, sign-in limits, back-channel logout, dependency audit in CI (K-148).
+### Local setup
+- New `.env` values `RABBITMQ_CORE_PASSWORD`, `RABBITMQ_SEARCH_INDEXER_PASSWORD`, `POSTGRES_SEARCH_API_PASSWORD`; upgrade steps in infrastructure/docker/README.md. Migrations `PublicPointGrid` and `SearchApiRole`.
+
 ## [Unreleased] — 2026-12-21 · Phase 20 Administration and Moderation (approved by owner 2026-12-21)
 ### Local development (after approval)
 - Mailpit mail catcher in Docker Compose (inbox port 58025) and the realm's mail settings, so registration and password reset work locally (K-151). Core.Tools starts again (K-150).

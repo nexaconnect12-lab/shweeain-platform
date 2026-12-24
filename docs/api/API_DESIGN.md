@@ -62,7 +62,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Caller | Default |
 |---|---|
 | Anonymous search | 60 req/min per IP |
-| Location lookups (/location/v1/postal-codes) | 30 req/min per IP anonymous, 60 per user; required before real postal data is imported (K-25) |
+| Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); more is needed before real postal data (K-25, K-156) |
 | Signed-in search | 120 req/min per user |
 | Publish / repost | 20/hour per user |
 | Messages | 30/min per user, new conversations 20/day for new accounts |
@@ -89,7 +89,7 @@ The public listing response never contains: unit number (unless opted in), exact
 
 Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs). The projection has no advertiser ID, review flags or removal reason; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
 
-Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. Block, postal code and the map point are no longer public (the website indexes these pages); they will come with the contact step. The nearest MRT for a listing comes from search results.
+Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. Block, postal code and the map point are no longer public (Phase 21, K-33/K-42: the public detail carries no coordinates at all, neither exact nor approximate; the advertiser's own My Ads and draft views keep the exact address) (the website indexes these pages); they will come with the contact step. The nearest MRT for a listing comes from search results.
 
 ## 8. Search API as built (Phases 07–08)
 
@@ -102,7 +102,8 @@ Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. 
 | `GET /search/v1/transit/directory` (Phase 19) | Query: `country` | 200 `{ items: [...] }`: every station open today (Search time zone), same item shape as `/transit/stations`, ordered by English name; cached like the suggestions; 400 `search.invalid_query` |
 | `GET /search/v1/sitemap/listings` (Phase 19) | Query: `country`, `page` (0 or more, default 0) | 200 `{ items: [{ listingId, updatedAt }], page, pageCount, pageSize }`: what search shows (country, not expired), by listing ID, `Search:SitemapPageSize` (default 10,000, at most 25,000, because the website writes two URLs per listing) per page; a page past the end is empty; 400 `search.invalid_query` |
 
-- Anonymous, rate-limited per IP (the transit endpoints share the search limit). Result items carry no advertiser ID, address, postal code or coordinates. Money is the string form of §3; `score` (4 decimals, as a string) is present only for `best_match`.
+- Anonymous, rate-limited per IP (the transit endpoints share the search limit). Result items carry no advertiser ID, address, postal code or coordinates. Phase 21 (K-33/K-42): distances, `nearest_mrt` order, proximity and point/postal circles are measured from each listing's approximate public point (centre of a 150 m grid cell), never the building; `location.point.radiusM` is at least `Search:Location:MinPointRadiusMeters` (150).
+- Phase 21 (K-35): Search.Api connects to PostgreSQL as the read-only `shweeain_search_api`. Money is the string form of §3; `score` (4 decimals, as a string) is present only for `best_match`.
 - Phase 08: each item has `nearestStation { stationId, name {my, en}, codes[], lineColours[], distanceM, straightLine: true }` or `null` — among the selected stations when stations or lines are filtered, otherwise the nearest open station within 2 km. Location inputs (`location.*`, `SEARCH_FILTER_SPECIFICATION.md` §3.1) and `sort = nearest_mrt` work; unknown or not-open stations, unknown lines and areas, and unknown postal codes give 400 `search.invalid_filter` with the field. `excludeViewed = true` is still rejected (viewing history is not recorded yet, K-40); nothing is silently ignored.
 - Deviation from §1 and the Search row of §6: the filter travels in a `POST` body to `/search/v1/listings` (not `GET` with a query string or `POST …:query`), so a saved search and a request use the same JSON. The `GET` query-string form for shareable links is tracked in K-36.
 

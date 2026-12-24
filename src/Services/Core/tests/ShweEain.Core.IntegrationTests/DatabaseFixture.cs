@@ -25,7 +25,7 @@ using Testcontainers.PostgreSql;
 namespace ShweEain.Core.IntegrationTests;
 
 /// <summary>
-/// One PostGIS container per test run, initialised by <c>infrastructure/database/init/01-init.sh</c> (the same roles,
+/// One PostGIS container per test run, initialised by the scripts in <c>infrastructure/database/init</c> (the same roles,
 /// schemas and grants as the local stack). Migrations run as the migrator role acting as <c>shweeain_owner</c>; the
 /// synthetic dataset is then imported once. Passwords are random per run and never written anywhere.
 /// </summary>
@@ -43,6 +43,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         ["shweeain_migrator"] = NewPassword(),
         ["shweeain_core"] = NewPassword(),
         ["shweeain_search"] = NewPassword(),
+        ["shweeain_search_api"] = NewPassword(),
         ["keycloak"] = NewPassword(),
     };
 
@@ -212,21 +213,27 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _container = new PostgreSqlBuilder(Image)
+        var builder = new PostgreSqlBuilder(Image)
             .WithDatabase("shweeain")
             .WithUsername("shweeain_admin")
             .WithPassword(_passwords["admin"])
             .WithEnvironment("SHWEEAIN_MIGRATOR_PASSWORD", _passwords["shweeain_migrator"])
             .WithEnvironment("SHWEEAIN_CORE_PASSWORD", _passwords["shweeain_core"])
             .WithEnvironment("SHWEEAIN_SEARCH_PASSWORD", _passwords["shweeain_search"])
-            .WithEnvironment("KEYCLOAK_DB_PASSWORD", _passwords["keycloak"])
-            // Mode 0755 so the entrypoint executes the script (as on Linux checkouts) rather than sourcing it.
-            .WithResourceMapping(
-                File.ReadAllBytes(Path.Combine(RepositoryRoot, "infrastructure", "database", "init", "01-init.sh")),
-                DotNet.Testcontainers.Builders.FilePath.Of("/docker-entrypoint-initdb.d/01-init.sh"),
-                fileMode: UnixFileModes.UserRead | UnixFileModes.UserWrite | UnixFileModes.UserExecute | UnixFileModes.GroupRead | UnixFileModes.GroupExecute | UnixFileModes.OtherRead | UnixFileModes.OtherExecute)
-            .Build();
+            .WithEnvironment("SHWEEAIN_SEARCH_API_PASSWORD", _passwords["shweeain_search_api"])
+            .WithEnvironment("KEYCLOAK_DB_PASSWORD", _passwords["keycloak"]);
 
+        // Every init script, in name order like the entrypoint (01-init.sh, 02-search-api-role.sh). Mode 0755 so the
+        // entrypoint executes each script (as on Linux checkouts) rather than sourcing it.
+        foreach (var script in Directory.GetFiles(Path.Combine(RepositoryRoot, "infrastructure", "database", "init"), "*.sh").Order(StringComparer.Ordinal))
+        {
+            builder = builder.WithResourceMapping(
+                File.ReadAllBytes(script),
+                DotNet.Testcontainers.Builders.FilePath.Of("/docker-entrypoint-initdb.d/" + Path.GetFileName(script)),
+                fileMode: UnixFileModes.UserRead | UnixFileModes.UserWrite | UnixFileModes.UserExecute | UnixFileModes.GroupRead | UnixFileModes.GroupExecute | UnixFileModes.OtherRead | UnixFileModes.OtherExecute);
+        }
+
+        _container = builder.Build();
         await _container.StartAsync();
 
         await using (var db = CreateOwnerContext())

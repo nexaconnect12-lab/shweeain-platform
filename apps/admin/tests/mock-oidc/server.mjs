@@ -1,7 +1,9 @@
 // A mock OpenID Connect provider for the admin portal's end-to-end tests (not Keycloak; synthetic users only).
 // Discovery, JWKS, an authorization endpoint that approves at once, a token endpoint (authorization code + PKCE with
 // the client secret, refresh) and end-session. Tokens are RS256-signed with a key generated at start.
-// Test controls: POST /__next {"sub"?, "acr"?} sets the user and acr of the next sign-in; GET /__stats; POST /__reset.
+// Test controls: POST /__next {"sub"?, "acr"?} sets the user and acr of the next sign-in; GET /__stats; POST /__reset;
+// POST /__down {"down": true} makes discovery and end-session answer 503 (an outage); POST /__logout-token {claims}
+// signs a back-channel logout token for the last sign-in (claims override the defaults; null removes a claim).
 import { createHash, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -20,7 +22,9 @@ const jwk = { ...publicKey.export({ format: 'jwk' }), kid, use: 'sig', alg: 'RS2
 const codes = new Map();
 const refreshTokens = new Map();
 let next = {};
-let stats = { authorizations: 0, tokens: 0, refreshes: 0, logouts: [], lastAuthorization: null };
+let down = false;
+const freshStats = () => ({ authorizations: 0, tokens: 0, refreshes: 0, logouts: [], lastAuthorization: null, lastSid: null, lastSub: null });
+let stats = freshStats();
 
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
 function sign(payload) {
@@ -62,8 +66,34 @@ createServer(async (req, res) => {
     if (p === '/__stats') return send(res, 200, stats);
     if (p === '/__reset' && req.method === 'POST') {
       next = {};
-      stats = { authorizations: 0, tokens: 0, refreshes: 0, logouts: [], lastAuthorization: null };
+      down = false;
+      stats = freshStats();
       return send(res, 204);
+    }
+
+    if (p === '/__down' && req.method === 'POST') {
+      down = JSON.parse((await readBody(req)) || '{}').down === true;
+      return send(res, 204);
+    }
+
+    if (p === '/__logout-token' && req.method === 'POST') {
+      const overrides = JSON.parse((await readBody(req)) || '{}');
+      const claims = {
+        iss: issuer,
+        aud: clientId,
+        iat: Math.floor(Date.now() / 1000),
+        jti: randomBytes(12).toString('hex'),
+        sid: stats.lastSid,
+        sub: stats.lastSub,
+        events: { 'http://schemas.openid.net/event/backchannel-logout': {} },
+        ...overrides,
+      };
+      for (const [k, v] of Object.entries(claims)) if (v === null) delete claims[k];
+      return send(res, 200, { token: sign(claims) });
+    }
+
+    if (down && (p === '/realms/shweeain/.well-known/openid-configuration' || p === '/realms/shweeain/protocol/openid-connect/logout')) {
+      return send(res, 503, { error: 'temporarily_unavailable' });
     }
 
     if (p === '/__next' && req.method === 'POST') {
@@ -115,6 +145,8 @@ createServer(async (req, res) => {
         const challenge = createHash('sha256').update(form.get('code_verifier') ?? '').digest('base64url');
         if (challenge !== grant.challenge) return send(res, 400, { error: 'invalid_grant' });
         stats.tokens += 1;
+        stats.lastSid = grant.sid;
+        stats.lastSub = grant.sub;
         return send(res, 200, issue(grant));
       }
 
@@ -130,8 +162,17 @@ createServer(async (req, res) => {
     }
 
     if (p === '/realms/shweeain/protocol/openid-connect/logout') {
-      const q = Object.fromEntries(url.searchParams);
-      stats.logouts.push({ idTokenHint: Boolean(q.id_token_hint), clientId: q.client_id ?? null, postLogout: q.post_logout_redirect_uri ?? null });
+      // RP-Initiated Logout: GET with a query or POST with a form body. Records where the ID token hint came from.
+      const query = Object.fromEntries(url.searchParams);
+      const form = req.method === 'POST' ? Object.fromEntries(new URLSearchParams(await readBody(req))) : {};
+      const q = { ...query, ...form };
+      stats.logouts.push({
+        method: req.method,
+        idTokenHint: Boolean(q.id_token_hint),
+        hintInUrl: 'id_token_hint' in query,
+        clientId: q.client_id ?? null,
+        postLogout: q.post_logout_redirect_uri ?? null,
+      });
       if (q.post_logout_redirect_uri === `${portal}/signed-out`) {
         res.writeHead(302, { Location: q.post_logout_redirect_uri });
         return res.end();

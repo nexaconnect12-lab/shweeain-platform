@@ -37,6 +37,10 @@ jobs:
       - name: Dependencies
         run: npm ci --ignore-scripts
 
+      # Fails on a known high or critical vulnerability in what the portal ships (runtime dependencies only; K-148).
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Lint
         run: npm run lint
 

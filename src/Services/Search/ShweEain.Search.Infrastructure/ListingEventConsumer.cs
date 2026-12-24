@@ -33,6 +33,14 @@ public sealed class SearchIndexerOptions
     /// <summary>Listing ↔ station distances are stored up to this straight-line distance (MRT_SEARCH_DESIGN.md §2).</summary>
     [Range(250, 5000)] public int StationDistanceMeters { get; set; } = 2000;
 
+    /// <summary>
+    /// Size of the public point grid (K-33/K-42): listings are indexed at the centre of their cell, never at the building
+    /// point (<see cref="PublicPointGrid"/>). Search.Api's <c>Search:Location:MinPointRadiusMeters</c> must be at least this
+    /// (readiness check <c>search-public-point-grid</c>). A change re-snaps the stored points at the next start; run
+    /// <c>rebuild-search-index</c> afterwards for cells computed from the exact points again.
+    /// </summary>
+    [Range(PublicPointGrid.MinCellMeters, PublicPointGrid.MaxCellMeters)] public int PublicPointCellMeters { get; set; } = 150;
+
     /// <summary>How often the dead-letter queues are counted (gauge <c>shweeain.search.indexer.dlq</c>, error log on growth).</summary>
     [Range(5, 3600)] public int DeadLetterCheckSeconds { get; set; } = 60;
 
@@ -62,6 +70,12 @@ internal static class IndexerTopology
     /// <summary>Room Wanted requests from <c>wanted.events</c> (ADR-0016).</summary>
     public static string WantedQueue(string queue) => queue + ".wanted";
 
+    /// <summary>
+    /// Direct exchange for retries and dead-lettering by queue name. Not the default exchange: write on that one would let
+    /// a service publish into any queue on the virtual host, including another service's (K-18).
+    /// </summary>
+    public static string RequeueExchange(string queue) => queue + ".requeue";
+
     public static string DeadLetterQueue(string queue) => queue + ".dlq";
 
     /// <summary>The delay is part of the name, so changing the configured delays never conflicts with existing queues.</summary>
@@ -83,24 +97,30 @@ internal static class IndexerTopology
             await channel.ExchangeDeclareAsync(exchange, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
+        // Before the queues: retry queues dead-letter into it, and the broker checks that exchange when one is declared.
+        var requeue = RequeueExchange(options.Queue);
+        await channel.ExchangeDeclareAsync(requeue, ExchangeType.Direct, durable: true, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         foreach (var (queue, exchange, events) in Queues(options.Queue))
         {
             await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await channel.QueueBindAsync(queue, requeue, queue, cancellationToken: cancellationToken).ConfigureAwait(false);
             foreach (var routingKey in events)
             {
                 await channel.QueueBindAsync(queue, exchange, routingKey, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             await channel.QueueDeclareAsync(DeadLetterQueue(queue), durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await channel.QueueBindAsync(DeadLetterQueue(queue), requeue, DeadLetterQueue(queue), cancellationToken: cancellationToken).ConfigureAwait(false);
             foreach (var delay in options.RetryDelays.Distinct())
             {
                 var arguments = new Dictionary<string, object?>
                 {
                     ["x-message-ttl"] = delay,
-                    ["x-dead-letter-exchange"] = string.Empty,
+                    ["x-dead-letter-exchange"] = requeue,
                     ["x-dead-letter-routing-key"] = queue,
                 };
                 await channel.QueueDeclareAsync(RetryQueue(queue, delay), durable: true, exclusive: false, autoDelete: false, arguments, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await channel.QueueBindAsync(RetryQueue(queue, delay), requeue, RetryQueue(queue, delay), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
     }
@@ -220,7 +240,16 @@ internal sealed partial class ListingEventConsumer(
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<SearchDbContext>();
-                if (await StationDistanceRadius.EnsureAsync(db, settings.StationDistanceMeters, TimeSpan.FromSeconds(settings.RecomputeTimeoutSeconds), stoppingToken).ConfigureAwait(false))
+                var timeout = TimeSpan.FromSeconds(settings.RecomputeTimeoutSeconds);
+
+                // The public point grid first: re-snapping rewrites the distances of the listings it moves and must not
+                // run alongside the radius adjustment (both work under the shared derived-location lock).
+                if (await PublicPointGridSetting.EnsureAsync(db, settings.PublicPointCellMeters, settings.StationDistanceMeters, timeout, stoppingToken).ConfigureAwait(false) is { } moved)
+                {
+                    LogGridApplied(logger, settings.PublicPointCellMeters, moved);
+                }
+
+                if (await StationDistanceRadius.EnsureAsync(db, settings.StationDistanceMeters, timeout, stoppingToken).ConfigureAwait(false))
                 {
                     LogRadiusRecomputed(logger, settings.StationDistanceMeters);
                 }
@@ -393,7 +422,7 @@ internal sealed partial class ListingEventConsumer(
         }
 
         properties.Headers[IndexerTopology.ErrorHeader] = error.Length <= 200 ? error : error[..200];
-        await _publishChannel!.BasicPublishAsync(string.Empty, queue, mandatory: true, properties, delivery.Body.ToArray(), cancellationToken).ConfigureAwait(false);
+        await _publishChannel!.BasicPublishAsync(IndexerTopology.RequeueExchange(options.Value.Queue), queue, mandatory: true, properties, delivery.Body.ToArray(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The retry header comes from the broker and is not trusted: only an integer counts, clamped to the budget.</summary>
@@ -428,7 +457,10 @@ internal sealed partial class ListingEventConsumer(
     [LoggerMessage(Level = LogLevel.Information, Message = "Station distances recomputed for a radius of {Meters} m.")]
     private static partial void LogRadiusRecomputed(ILogger logger, int meters);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Station distance radius adjustment failed; retrying.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Public point grid set to {Meters} m cells: {Moved} indexed listings re-snapped from their stored points. Run rebuild-search-index to compute their cells from the exact points again.")]
+    private static partial void LogGridApplied(ILogger logger, int meters, int moved);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Station distance radius or public point grid adjustment failed; retrying.")]
     private static partial void LogRadiusFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The broker stopped the search indexer's consumer; restarting.")]

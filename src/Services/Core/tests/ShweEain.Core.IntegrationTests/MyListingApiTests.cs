@@ -51,6 +51,14 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
 
         var detail = await SendAsync(HttpMethod.Get, $"{Mine}/{id}", token);
         Assert.Equal("#12-345", detail.Body.GetProperty("data").GetProperty("unitNumber").GetString());
+        // K-33/K-42: rounding applies to public surfaces only. The advertiser still sees the exact home (postal code,
+        // which fixes the building point, and unit), and the Listing module keeps the exact building point.
+        Assert.Equal("990002", detail.Body.GetProperty("data").GetProperty("postalCode").GetString());
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"""
+            SELECT count(*) FROM listing.listing l JOIN listing.property p ON p.id = l.property_id
+            JOIN location.postal_lookup a ON a.country_code = p.country_code AND a.postal_code = '990002'
+            WHERE l.id = '{id}' AND ST_Equals(p.public_point::geometry, a.location::geometry)
+            """));
         Assert.Equal("whole_room", detail.Body.GetProperty("data").GetProperty("offer").GetProperty("arrangement").GetString());
 
         var other = await AdvertiserAsync();

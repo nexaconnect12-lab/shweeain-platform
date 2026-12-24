@@ -14,7 +14,7 @@ using static ShweEain.Core.IntegrationTests.SearchReadModelTests;
 
 namespace ShweEain.Core.IntegrationTests;
 
-/// <summary><c>POST /search/v1/listings</c> and <c>/count</c> through the real Search.Api host, as <c>shweeain_search</c>.</summary>
+/// <summary><c>POST /search/v1/listings</c> and <c>/count</c> through the real Search.Api host, as its read-only role <c>shweeain_search_api</c> (K-35).</summary>
 [Collection(DatabaseTestGroup.Name)]
 public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
 {
@@ -81,7 +81,8 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(940_001, station.GetProperty("stationId").GetInt32());
         Assert.Equal("Teal Point", station.GetProperty("name").GetProperty("en").GetString());
         Assert.Equal("TL1", station.GetProperty("codes")[0].GetString());
-        Assert.InRange(station.GetProperty("distanceM").GetInt32(), 100, 120);
+        // ≈ 111 m from the building point; measured from its public cell centre (K-42) and shown rounded to 50 m.
+        Assert.Equal(150, station.GetProperty("distanceM").GetInt32());
         Assert.True(station.GetProperty("straightLine").GetBoolean());
 
         var (unknown, problem, _) = await PostAsync("/search/v1/listings/count", """{ "country": "QP", "location": { "stations": [940999] } }""");
@@ -249,8 +250,8 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
                 ["Postgres:Host"] = db.Host,
                 ["Postgres:Port"] = db.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["Postgres:Database"] = "shweeain",
-                ["Postgres:Username"] = "shweeain_search",
-                ["Postgres:Password"] = db.PasswordOf("shweeain_search"),
+                ["Postgres:Username"] = "shweeain_search_api", // Search.Api's read-only role (K-35)
+                ["Postgres:Password"] = db.PasswordOf("shweeain_search_api"),
                 ["Redis:Host"] = "127.0.0.1",
                 ["Redis:Port"] = "1",
                 ["Redis:Password"] = "unused",

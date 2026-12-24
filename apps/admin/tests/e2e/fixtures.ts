@@ -7,11 +7,14 @@ export const NO_ACCESS = '00000000-0000-4000-8000-0000000000c3';
 const id = (prefix: string, n: number) => `${prefix}-0000-7000-8000-${String(n).padStart(12, '0')}`;
 export const LISTING = id('00000000', 1);
 export const LISTING_OWN = id('00000000', 4);
+export const LISTING_PAUSED = id('00000000', 5);
 export const WANTED = id('00000001', 1);
 export const CASE_LISTING = id('00000002', 1);
 export const CASE_CONVERSATION = id('00000002', 2);
+export const CASE_OWN = id('00000002', 4);
 export const USER = id('00000003', 1);
 export const STAFF = id('00000003', 3);
+export const USER_IDP_FAILS = id('00000003', 4);
 export const SUSPENDED_ADMIN = '00000000-0000-4000-8000-0000000000a9';
 
 export interface ApiCall {

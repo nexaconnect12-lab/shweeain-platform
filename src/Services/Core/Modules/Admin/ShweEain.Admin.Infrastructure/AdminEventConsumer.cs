@@ -16,10 +16,19 @@ internal static class AdminTopology
 
     public static string RetryQueue(string queue) => queue + ".retry";
 
+    /// <summary>
+    /// Direct exchange for retries and dead-lettering by queue name. Not the default exchange: write on that one would let
+    /// a service publish into any queue on the virtual host, including another service's (K-18).
+    /// </summary>
+    public static string RequeueExchange(string queue) => queue + ".requeue";
+
     public static string DeadLetterQueue(string queue) => queue + ".dlq";
 
     public static async Task DeclareAsync(IChannel channel, AdminEventOptions options, CancellationToken cancellationToken)
     {
+        // First: the retry queue dead-letters into it, and the broker checks that exchange when the queue is declared.
+        var requeue = RequeueExchange(options.Queue);
+        await channel.ExchangeDeclareAsync(requeue, ExchangeType.Direct, durable: true, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         await channel.ExchangeDeclareAsync(EventExchanges.Messaging, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         await channel.QueueDeclareAsync(options.Queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -28,10 +37,14 @@ internal static class AdminTopology
         var retry = new Dictionary<string, object?>
         {
             ["x-message-ttl"] = options.RetryDelaySeconds * 1000,
-            ["x-dead-letter-exchange"] = string.Empty,
+            ["x-dead-letter-exchange"] = requeue,
             ["x-dead-letter-routing-key"] = options.Queue,
         };
         await channel.QueueDeclareAsync(RetryQueue(options.Queue), durable: true, exclusive: false, autoDelete: false, retry, cancellationToken: cancellationToken).ConfigureAwait(false);
+        foreach (var target in new[] { options.Queue, RetryQueue(options.Queue), DeadLetterQueue(options.Queue) })
+        {
+            await channel.QueueBindAsync(target, requeue, target, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
     }
 }
 
@@ -157,7 +170,7 @@ internal sealed partial class AdminEventConsumer(
                     },
                     DeliveryMode = DeliveryModes.Persistent,
                 };
-                await _publish!.BasicPublishAsync(string.Empty, target, mandatory: true, properties, delivery.Body.ToArray(), cancellationToken).ConfigureAwait(false);
+                await _publish!.BasicPublishAsync(AdminTopology.RequeueExchange(options.Queue), target, mandatory: true, properties, delivery.Body.ToArray(), cancellationToken).ConfigureAwait(false);
             }
 
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, cancellationToken).ConfigureAwait(false);

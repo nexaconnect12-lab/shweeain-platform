@@ -77,8 +77,10 @@ Used in `POST /search/v1/listings`, `GET` query string form, saved searches and 
 | `maxDistanceM` | One of 250, 500, 800, 1000, 1500, 2000, or absent = "any" (up to the precomputed max, 2 000 m) | Only valid with stations or lines. Default when stations are given: 1 000 m |
 | `areas` | `area_id = ANY(areas ∪ descendants)` | OR |
 | `postalCode` | Resolved to a point; then `point` semantics with default radius 1 000 m | 400 field error if the postal code is unknown. Radius `Search:Location:PostalCodeRadiusMeters` |
-| `point` | `ST_DWithin(location, point, radiusM)` | `radiusM` 100–5 000 |
+| `point` | `ST_DWithin(location, point, radiusM)` | `radiusM` 150–5 000 (`MinPointRadiusMeters`, at least the public point cell, K-42) |
 | `viewport` | `location && ST_MakeEnvelope(...)` | Map view only. Min and max span configurable (T-31) |
+
+**Approximate public point (Phase 21, owner decision 2026-12-21, K-33/K-42).** `location` in the read model is never the building point: the indexer stores the centre of a fixed grid cell of `SearchIndexer:PublicPointCellMeters` (default 150 m; see `PublicPointGrid`). Every location predicate above, station distances, proximity and `nearest_mrt` are measured from that centre, so two listings in one cell are indistinguishable and no query narrows a listing below its cell. `MinPointRadiusMeters` must be at least the cell size (Search.Api readiness check `search-public-point-grid`). A station distance near the `maxDistanceM` boundary is decided on the cell centre (up to about 106 m from the building for 150 m cells); this is intended.
 
 If several location inputs are given (e.g. stations **and** areas), they combine with **OR**: a listing matches if it is near any selected station or line, **or** in any selected area, **or** within the postal-code or point radius (decision Q-6, 2026-12-16). The location filter as a whole is then combined with all other filters by AND. Exception: `viewport` (map view) always narrows with AND, because it describes what is on screen. When stations are part of an OR with areas, the nearest-station fields are filled only for listings matched through a station.
 

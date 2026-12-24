@@ -12,11 +12,13 @@ test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
     });
   }
 
-  test('/signed-out has no violations', async ({ watched: page }) => {
-    await page.goto('/signed-out');
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(results.violations).toEqual([]);
-  });
+  for (const path of ['/signed-out', '/signed-out?idp=unreachable']) {
+    test(`${path} has no violations`, async ({ watched: page }) => {
+      await page.goto(path);
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(results.violations).toEqual([]);
+    });
+  }
 
   test('the skip link moves focus to the main content', async ({ watched: page }) => {
     await signIn(page);

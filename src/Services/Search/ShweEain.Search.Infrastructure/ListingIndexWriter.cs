@@ -31,7 +31,7 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock,
                     """, cancellationToken).ConfigureAwait(false);
             }
 
-            Copy(document, version, row, clock.GetUtcNow());
+            Copy(document, version, row, clock.GetUtcNow(), options.Value.PublicPointCellMeters);
             await ApplyAdvertiserAsync(row, cancellationToken).ConfigureAwait(false);
         }, cancellationToken);
     }
@@ -103,13 +103,15 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock,
 
     private sealed record AdvertiserValues(string Type, bool Verified);
 
-    private static void Copy(ListingIndexDocument d, long version, IndexedListing r, DateTimeOffset now)
+    private static void Copy(ListingIndexDocument d, long version, IndexedListing r, DateTimeOffset now, int cellMeters)
     {
         r.AggregateVersion = version;
         r.AdvertiserId = d.AdvertiserId;
         r.CountryCode = d.CountryCode;
         r.Currency = d.Currency;
-        r.Location = new Point(d.Longitude, d.Latitude) { SRID = 4326 };
+        // Only the approximate public point is stored (K-33/K-42): never the building point from the snapshot.
+        var (latitude, longitude) = PublicPointGrid.Snap(d.Latitude, d.Longitude, cellMeters);
+        r.Location = new Point(longitude, latitude) { SRID = 4326 };
         r.PostalCode = d.PostalCode;
         r.PropertyType = d.PropertyType;
         r.FlatType = d.FlatType;

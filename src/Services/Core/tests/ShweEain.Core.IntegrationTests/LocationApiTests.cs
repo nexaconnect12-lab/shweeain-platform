@@ -125,10 +125,38 @@ public sealed class LocationApiTests(DatabaseFixture db) : IDisposable
         Assert.True(json.RootElement.TryGetProperty("correlationId", out _));
     }
 
+    [Fact]
+    public async Task Postal_lookup_needs_a_signed_in_member_and_is_limited_per_member()
+    {
+        using var client = _factory.CreateClient();
+        using (var anonymous = await client.GetAsync(new Uri("/location/v1/postal-codes/990001", UriKind.Relative)))
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        }
+
+        var member = ShweEain.Testing.TestTokens.Create(Guid.CreateVersion7());
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await GetAsync(client, "/location/v1/postal-codes/990001", member)).StatusCode);
+        }
+
+        // The test host allows 3 a minute: the next is refused, while another member still gets an answer.
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await GetAsync(client, "/location/v1/postal-codes/990001", member)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await GetAsync(client, "/location/v1/postal-codes/990001", ShweEain.Testing.TestTokens.Create(Guid.CreateVersion7()))).StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> GetAsync(HttpClient client, string url, string token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(url, UriKind.Relative));
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        return await client.SendAsync(request);
+    }
+
     private async Task<JsonDocument> GetJsonAsync(string url, HttpStatusCode expected)
     {
         using var client = _factory.CreateClient();
-        using var response = await client.GetAsync(new Uri(url, UriKind.Relative));
+        // A new member per call, so the per-member limit never interferes with these checks.
+        using var response = await GetAsync(client, url, ShweEain.Testing.TestTokens.Create(Guid.CreateVersion7()));
         var body = await response.Content.ReadAsStringAsync();
         Assert.True(expected == response.StatusCode, $"Expected {expected}, got {response.StatusCode}: {body}");
         return JsonDocument.Parse(body);
@@ -162,8 +190,13 @@ public sealed class LocationApiTests(DatabaseFixture db) : IDisposable
                 ["Profile:DeletionWorkerEnabled"] = "false",
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,
+                ["ListingRateLimits:PostalLookupsPerMinute"] = "3",
             }));
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now)));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now));
+                ShweEain.Testing.TestTokens.UseTestKeys(services);
+            });
         }
     }
 }

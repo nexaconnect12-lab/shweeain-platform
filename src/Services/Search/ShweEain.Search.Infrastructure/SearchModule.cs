@@ -74,7 +74,9 @@ public static partial class SearchModule
         builder.Services.AddScoped<SearchService>();
         builder.Services.AddSingleton<SqlTransitDirectory>();
         builder.Services.AddSingleton<ITransitDirectory>(sp => ActivatorUtilities.CreateInstance<CachingTransitDirectory>(sp, sp.GetRequiredService<SqlTransitDirectory>()));
-        builder.Services.AddHealthChecks().AddCheck<StationDistanceRadiusHealthCheck>("search-station-radius", tags: [HealthCheckTags.Ready]);
+        builder.Services.AddHealthChecks()
+            .AddCheck<StationDistanceRadiusHealthCheck>("search-station-radius", tags: [HealthCheckTags.Ready])
+            .AddCheck<PublicPointGridHealthCheck>("search-public-point-grid", tags: [HealthCheckTags.Ready]);
         builder.Services.AddScoped<TransitService>();
         builder.Services.AddSingleton<ISitemapSource, SqlSitemapSource>();
         builder.Services.AddScoped<SitemapService>();

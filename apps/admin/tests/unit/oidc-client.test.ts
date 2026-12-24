@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OidcClient, OidcError } from '@/lib/oidc/client';
-import { accessClaims, AUDIENCE, CLIENT, idClaims, ISSUER, jwks, keyPair, sign } from './tokens';
+import { BACKCHANNEL_LOGOUT_EVENT } from '@/lib/oidc/jwt';
+import { accessClaims, AUDIENCE, CLIENT, idClaims, ISSUER, jwks, keyPair, nowSeconds, sign, SUBJECT } from './tokens';
 
 const key = keyPair();
 const stranger = keyPair();
@@ -129,9 +130,111 @@ describe('OidcClient', () => {
     expect(await oidcError(new OidcClient(settings, fakeFetch(body).fetcher).refresh('r', '00000000-0000-4000-8000-0000000000b2', 'old-id'))).toBe('subject changed');
   });
 
-  it('builds the end-session URL with the ID token hint', async () => {
-    const url = new URL(await new OidcClient(settings, fakeFetch(() => ({})).fetcher).endSessionUrl('id-token'));
-    expect(url.searchParams.get('id_token_hint')).toBe('id-token');
-    expect(url.searchParams.get('post_logout_redirect_uri')).toBe(settings.postLogoutRedirectUri);
+  it('ends the provider session with a POST form (the ID token is a field, never in a URL)', async () => {
+    const end = await new OidcClient(settings, fakeFetch(() => ({})).fetcher).endSession('id-token');
+    expect(end).toEqual({
+      kind: 'form',
+      action: discovery.end_session_endpoint,
+      fields: { client_id: CLIENT, post_logout_redirect_uri: settings.postLogoutRedirectUri, id_token_hint: 'id-token' },
+    });
+    expect(new URL((end as { action: string }).action).search).toBe('');
+  });
+
+  it('signs out locally with a reason code when the provider does not answer or offers no end-session endpoint', async () => {
+    const down = (async () => {
+      throw new TypeError('connect ECONNREFUSED');
+    }) as typeof fetch;
+    expect(await new OidcClient(settings, down).endSession('id-token')).toEqual({ kind: 'local', reason: 'idp_unreachable' });
+    const noEnd = { ...discovery, end_session_endpoint: undefined };
+    expect(await new OidcClient(settings, fakeFetch(() => ({}), { discovery: noEnd }).fetcher).endSession('id-token')).toEqual({ kind: 'local', reason: 'no_end_session_endpoint' });
+  });
+
+  it('checks that the provider answers at sign-out even when discovery is cached', async () => {
+    let up = true;
+    const { fetcher } = fakeFetch(() => ({}));
+    const flaky = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!up) throw new TypeError('connect ECONNREFUSED');
+      return fetcher(input, init);
+    }) as typeof fetch;
+    const client = new OidcClient(settings, flaky);
+    await client.getDiscovery();
+    up = false;
+    expect(await client.endSession('id-token')).toEqual({ kind: 'local', reason: 'idp_unreachable' });
+    // The cached document still serves sign-in.
+    expect((await client.getDiscovery()).issuer).toBe(ISSUER);
+  });
+
+  it('remembers a discovery failure for the failure cache time and shares one request between callers', async () => {
+    let now = 1_800_000_000_000;
+    let calls = 0;
+    let up = false;
+    const { fetcher } = fakeFetch(() => ({}));
+    const counting = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls += 1;
+      if (!up) throw new TypeError('connect ECONNREFUSED');
+      return fetcher(input, init);
+    }) as typeof fetch;
+    const client = new OidcClient({ ...settings, oidcFailureCacheSeconds: 15 }, counting, () => now);
+    expect(await oidcError(client.getDiscovery())).toBe('identity provider unreachable');
+    expect(calls).toBe(1);
+    up = true;
+    now += 10_000;
+    expect(await oidcError(client.getDiscovery())).toBe('identity provider unreachable');
+    expect(calls).toBe(1);
+    now += 6_000;
+    const [a, b] = await Promise.all([client.getDiscovery(), client.getDiscovery()]);
+    expect(a).toBe(b);
+    expect(calls).toBe(2);
+  });
+
+  it('keeps the provider session ID (sid) from the ID token, also across a refresh without a new ID token', async () => {
+    const withSid = () => tokenResponse('n', {}, { sid: 'provider-session-1' });
+    const tokens = await new OidcClient(settings, fakeFetch(withSid).fetcher).exchangeCode('c', 'v', 'n', Date.now() - 1000);
+    expect(tokens.sessionId).toBe('provider-session-1');
+    const body = () => ({ access_token: sign(accessClaims(), key.privateKey), token_type: 'Bearer', expires_in: 300 });
+    const refreshed = await new OidcClient(settings, fakeFetch(body).fetcher).refresh('r', SUBJECT, tokens.idToken);
+    expect(refreshed.sessionId).toBe('provider-session-1');
+  });
+
+  describe('back-channel logout tokens', () => {
+    const logout = (overrides: Record<string, unknown> = {}, signer = key.privateKey, header?: Record<string, unknown>) =>
+      sign(
+        Object.fromEntries(
+          Object.entries({ iss: ISSUER, aud: CLIENT, iat: nowSeconds(), jti: 'jti-1', sid: 'provider-session-1', sub: SUBJECT, events: { [BACKCHANNEL_LOGOUT_EVENT]: {} }, ...overrides }).filter(([, v]) => v !== undefined),
+        ),
+        signer,
+        header,
+      );
+    const client = () => new OidcClient(settings, fakeFetch(() => ({})).fetcher);
+
+    it('accepts a valid token and returns sid, sub and jti', async () => {
+      expect(await client().validateLogoutToken(logout(), 120)).toEqual({ sid: 'provider-session-1', sub: SUBJECT, jti: 'jti-1' });
+      expect(await client().validateLogoutToken(logout({ sub: undefined }), 120)).toEqual({ sid: 'provider-session-1', sub: null, jti: 'jti-1' });
+    });
+
+    it('refuses a wrong signature, issuer, audience or authorised party', async () => {
+      expect(await oidcError(client().validateLogoutToken(logout({}, stranger.privateKey), 120))).toBe('bad signature');
+      expect(await oidcError(client().validateLogoutToken(logout({}, key.privateKey, { alg: 'none', kid: 'k1' }), 120))).toBe('unexpected algorithm');
+      expect(await oidcError(client().validateLogoutToken(logout({ iss: 'https://evil.example/realms/shweeain' }), 120))).toBe('wrong issuer');
+      expect(await oidcError(client().validateLogoutToken(logout({ aud: 'shweeain-mobile' }), 120))).toBe('wrong audience');
+      expect(await oidcError(client().validateLogoutToken(logout({ azp: 'shweeain-mobile' }), 120))).toBe('wrong authorised party');
+    });
+
+    it('refuses an old, future or expired token', async () => {
+      expect(await oidcError(client().validateLogoutToken(logout({ iat: nowSeconds() - 600 }), 120))).toBe('logout token too old');
+      expect(await oidcError(client().validateLogoutToken(logout({ iat: nowSeconds() + 600 }), 120))).toBe('issued in the future');
+      expect(await oidcError(client().validateLogoutToken(logout({ iat: undefined }), 120))).toBe('no issue time');
+      expect(await oidcError(client().validateLogoutToken(logout({ exp: nowSeconds() - 600 }), 120))).toBe('expired');
+    });
+
+    it('refuses a token without the logout event, with a nonce (an ID token), without jti, or without sid and sub', async () => {
+      expect(await oidcError(client().validateLogoutToken(logout({ events: undefined }), 120))).toBe('not a logout token');
+      expect(await oidcError(client().validateLogoutToken(logout({ events: { [BACKCHANNEL_LOGOUT_EVENT]: 'yes' } }), 120))).toBe('not a logout token');
+      expect(await oidcError(client().validateLogoutToken(logout({ events: { 'http://schemas.openid.net/event/other': {} } }), 120))).toBe('not a logout token');
+      expect(await oidcError(client().validateLogoutToken(logout({ nonce: 'n' }), 120))).toBe('logout token has a nonce');
+      expect(await oidcError(client().validateLogoutToken(logout({ jti: undefined }), 120))).toBe('logout token has no jti');
+      expect(await oidcError(client().validateLogoutToken(logout({ sid: undefined, sub: undefined }), 120))).toBe('logout token has no sid or sub');
+      expect(await oidcError(client().validateLogoutToken(sign(idClaims('n'), key.privateKey), 120))).toBe('not a logout token');
+    });
   });
 });

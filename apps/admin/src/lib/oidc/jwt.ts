@@ -186,6 +186,74 @@ export function checkAccessTokenClaims(payload: JwtPayload, rules: ClaimRules & 
   }
 }
 
+/** The event a back-channel logout token must carry (Back-Channel Logout 1.0 §2.4). */
+export const BACKCHANNEL_LOGOUT_EVENT = 'http://schemas.openid.net/event/backchannel-logout';
+
+/**
+ * Back-channel logout token rules (Back-Channel Logout 1.0 §2.6): issuer, audience contains the client (and `azp` is
+ * the client when present), `iat` present and no older than `maxAgeSeconds` (nor in the future), `exp` not passed when
+ * present, an `events` object with the back-channel logout event (an object), no `nonce` (so an ID token cannot be
+ * passed off as a logout token), a `jti` (for replay detection), and a `sid` or `sub`.
+ */
+export function checkLogoutTokenClaims(payload: JwtPayload, rules: { issuer: string; clientId: string; now: number; maxAgeSeconds: number; skewSeconds?: number }): void {
+  const skew = rules.skewSeconds ?? 30;
+  if (payload.iss !== rules.issuer) {
+    throw new TokenError('wrong issuer');
+  }
+
+  if (!audiences(payload).includes(rules.clientId)) {
+    throw new TokenError('wrong audience');
+  }
+
+  if (payload.azp !== undefined && payload.azp !== rules.clientId) {
+    throw new TokenError('wrong authorised party');
+  }
+
+  if (typeof payload.iat !== 'number') {
+    throw new TokenError('no issue time');
+  }
+
+  if (payload.iat - skew > rules.now) {
+    throw new TokenError('issued in the future');
+  }
+
+  if (rules.now - payload.iat > rules.maxAgeSeconds + skew) {
+    throw new TokenError('logout token too old');
+  }
+
+  if (payload.exp !== undefined && (typeof payload.exp !== 'number' || payload.exp + skew <= rules.now)) {
+    throw new TokenError('expired');
+  }
+
+  const events = payload.events;
+  const event = events && typeof events === 'object' && !Array.isArray(events) ? (events as Record<string, unknown>)[BACKCHANNEL_LOGOUT_EVENT] : undefined;
+  if (!event || typeof event !== 'object' || Array.isArray(event)) {
+    throw new TokenError('not a logout token');
+  }
+
+  if (payload.nonce !== undefined) {
+    throw new TokenError('logout token has a nonce');
+  }
+
+  if (typeof payload.jti !== 'string' || payload.jti.length === 0 || payload.jti.length > 200) {
+    throw new TokenError('logout token has no jti');
+  }
+
+  const sid = typeof payload.sid === 'string' && payload.sid.length > 0 ? payload.sid : null;
+  const sub = typeof payload.sub === 'string' && payload.sub.length > 0 ? payload.sub : null;
+  if (!sid && !sub) {
+    throw new TokenError('logout token has no sid or sub');
+  }
+
+  if (payload.sid !== undefined && !sid) {
+    throw new TokenError('malformed sid');
+  }
+
+  if (payload.sub !== undefined && !sub) {
+    throw new TokenError('no subject');
+  }
+}
+
 export function isTokenError(error: unknown): error is TokenError {
   return error instanceof Error && error.name === 'TokenError' && typeof (error as TokenError).reason === 'string';
 }

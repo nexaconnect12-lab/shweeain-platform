@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using ShweEain.BuildingBlocks.Hosting.Security;
 using ShweEain.Location.Application;
 
 namespace ShweEain.Core.Api.Location;
 
 /// <summary>
-/// Public, anonymous Location endpoints (API_DESIGN.md §6): <c>GET /location/v1/countries/{code}</c> and
-/// <c>GET /location/v1/postal-codes/{code}</c>. Errors are Problem Details with a stable <c>code</c>; the service defaults
+/// Location endpoints (API_DESIGN.md §6): <c>GET /location/v1/countries/{code}</c> (public) and
+/// <c>GET /location/v1/postal-codes/{code}</c> (signed-in members who can post, limited per member per minute and day,
+/// so the postal table cannot be enumerated: K-25, THREAT_MODEL T-20). Errors are Problem Details with a stable <c>code</c>; the service defaults
 /// derive the <c>type</c> URI from it and <c>Problems:TypeBaseUri</c>.
 /// </summary>
 internal static class LocationEndpoints
@@ -14,7 +16,9 @@ internal static class LocationEndpoints
     {
         var group = app.MapGroup("/location/v1").WithTags("Location");
         group.MapGet("/countries/{code}", GetCountryAsync).WithName("GetCountry");
-        group.MapGet("/postal-codes/{code}", LookupPostalCodeAsync).WithName("LookupPostalCode");
+        group.MapGet("/postal-codes/{code}", LookupPostalCodeAsync).WithName("LookupPostalCode")
+            .RequirePermission(Permissions.ListingManage)
+            .RequireRateLimiting(Listings.DraftEndpoints.PostalLookupPolicy);
         return app;
     }
 

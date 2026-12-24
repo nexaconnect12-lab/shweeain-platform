@@ -18,6 +18,21 @@ export interface AdminConfig {
   apiBaseUrl: string;
   idleMinutes: number;
   maxHours: number;
+  /** A sign-in must finish within this many minutes (login cookie and server-side record). */
+  loginTtlMinutes: number;
+  /** Most sign-ins waiting for the callback at once (the oldest is dropped beyond this). */
+  loginMaxPending: number;
+  /** Requests per minute to /auth/* from one client address. */
+  authRateLimitPerMinute: number;
+  /**
+   * Reverse proxies in front of the portal that append to `X-Forwarded-For`. 0 (default): only the TCP peer address
+   * counts and the header is ignored.
+   */
+  trustedProxyHops: number;
+  /** After a failed discovery request, further requests fail at once for this many seconds (0 = off). */
+  oidcFailureCacheSeconds: number;
+  /** A back-channel logout token issued longer ago than this (`iat`) is refused. */
+  backchannelMaxAgeSeconds: number;
   /** True when the portal is served over https: cookies are Secure and use the `__Host-` prefix. */
   secure: boolean;
 }
@@ -112,6 +127,12 @@ export function readConfig(env: Env = process.env): AdminConfig {
   const apiBaseUrl = readUrl(env, 'ADMIN_API_BASE_URL', undefined, problems, false);
   const idleMinutes = readInt(env, 'ADMIN_SESSION_IDLE_MINUTES', 30, 1, 480, problems);
   const maxHours = readInt(env, 'ADMIN_SESSION_MAX_HOURS', 8, 1, 24, problems);
+  const loginTtlMinutes = readInt(env, 'ADMIN_LOGIN_TTL_MINUTES', 10, 1, 30, problems);
+  const loginMaxPending = readInt(env, 'ADMIN_LOGIN_MAX_PENDING', 1000, 10, 100_000, problems);
+  const authRateLimitPerMinute = readInt(env, 'ADMIN_AUTH_RATE_LIMIT_PER_MINUTE', 30, 1, 10_000, problems);
+  const trustedProxyHops = readInt(env, 'ADMIN_TRUSTED_PROXY_HOPS', 0, 0, 5, problems);
+  const oidcFailureCacheSeconds = readInt(env, 'ADMIN_OIDC_FAILURE_CACHE_SECONDS', 15, 0, 300, problems);
+  const backchannelMaxAgeSeconds = readInt(env, 'ADMIN_BACKCHANNEL_MAX_AGE_SECONDS', 120, 10, 600, problems);
   if (problems.length > 0 || !issuer || !publicUrl || !apiBaseUrl) {
     throw new ConfigError(problems);
   }
@@ -129,6 +150,12 @@ export function readConfig(env: Env = process.env): AdminConfig {
     apiBaseUrl: trim(apiBaseUrl),
     idleMinutes,
     maxHours,
+    loginTtlMinutes,
+    loginMaxPending,
+    authRateLimitPerMinute,
+    trustedProxyHops,
+    oidcFailureCacheSeconds,
+    backchannelMaxAgeSeconds,
     secure: publicUrl.protocol === 'https:',
   };
 }

@@ -39,6 +39,14 @@ export const authText = {
   misconfiguredTitle: 'The admin portal is not configured',
   misconfiguredBody: 'The server configuration is incomplete. Check the ADMIN_* environment variables and restart.',
   forbiddenRequest: 'The request was refused: it did not come from an admin portal page, or the page was too old. Go back, reload the page and try again.',
+  tooManyRequests: 'Too many sign-in requests from your network. Wait a minute and try again.',
+  idpUnreachable:
+    'The identity provider could not be reached, so only your admin portal session was ended. Your identity provider session may still be active: close the browser if you are on a shared computer.',
+  idpNoEndSession:
+    'The identity provider does not offer sign-out, so only your admin portal session was ended. Your identity provider session may still be active: close the browser if you are on a shared computer.',
+  signingOutTitle: 'Signing out',
+  signingOutBody: 'Your admin session has ended. Ending your identity provider session too…',
+  signingOutButton: 'Finish signing out',
 } as const;
 
 export const common = {

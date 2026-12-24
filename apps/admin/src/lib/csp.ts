@@ -1,7 +1,7 @@
 /**
  * The Content-Security-Policy for one response. Scripts need the per-request nonce (Next.js adds it to its own); there
- * are no inline scripts. Forms may post to the portal and lead to the identity provider (sign-in and sign-out
- * redirects), nothing else; the portal cannot be framed.
+ * are no inline scripts. Forms may post to the portal and to the identity provider (the sign-out form; redirects that
+ * follow a form, such as sign-in), nothing else; the portal cannot be framed.
  */
 export function contentSecurityPolicy(nonce: string, options: { dev: boolean; https: boolean; identityOrigin: string | null }): string {
   const formTargets = ["'self'", ...(options.identityOrigin ? [options.identityOrigin] : [])].join(' ');

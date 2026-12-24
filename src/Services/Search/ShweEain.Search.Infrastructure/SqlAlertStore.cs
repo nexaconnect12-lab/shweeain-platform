@@ -6,9 +6,9 @@ using ShweEain.Search.Infrastructure.Persistence;
 namespace ShweEain.Search.Infrastructure;
 
 /// <summary>
-/// Saved rooms and saved searches in schema <c>alert</c> (ADR-0016). Every write first takes the user's row in
-/// <c>search.user_block_state</c> FOR UPDATE: writes of one user run one at a time (so limits hold), and an account
-/// deletion (which locks the same row) can never be overtaken by a save that would bring data back.
+/// Saved rooms and saved searches in schema <c>alert</c> (ADR-0016). Every write that a limit or a deletion could
+/// invalidate first takes the user's write lock (<see cref="UserWriteLock"/>): writes of one user run one at a time (so limits hold), and an account
+/// deletion (which takes the same lock) can never be overtaken by a save that would bring data back.
 /// </summary>
 internal sealed class SqlAlertStore(SearchDbContext db, SqlSearchReadModel readModel, SearchOptions searchOptions) : IAlertStore
 {
@@ -19,7 +19,7 @@ internal sealed class SqlAlertStore(SearchDbContext db, SqlSearchReadModel readM
     public async Task<bool?> SaveListingAsync(Guid userId, Guid listingId, int limit, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        if (await LockUserAsync(userId, now, cancellationToken).ConfigureAwait(false))
+        if (await LockUserAsync(userId, cancellationToken).ConfigureAwait(false))
         {
             return false;
         }
@@ -94,7 +94,7 @@ internal sealed class SqlAlertStore(SearchDbContext db, SqlSearchReadModel readM
     {
         ArgumentNullException.ThrowIfNull(search);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        if (await LockUserAsync(search.UserId, search.CreatedAt, cancellationToken).ConfigureAwait(false)
+        if (await LockUserAsync(search.UserId, cancellationToken).ConfigureAwait(false)
             || await db.SavedSearches.CountAsync(x => x.UserId == search.UserId, cancellationToken).ConfigureAwait(false) >= limit)
         {
             return false;
@@ -137,13 +137,16 @@ internal sealed class SqlAlertStore(SearchDbContext db, SqlSearchReadModel readM
         return removed;
     }
 
-    /// <summary>Locks the user's state row (created when missing); true when the account was deleted.</summary>
-    private async Task<bool> LockUserAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <summary>
+    /// Takes the user's write lock (<see cref="UserWriteLock"/>), then reads the deletion tombstone; true when the
+    /// account was deleted. Read after the lock, so a deletion the indexer committed first is always seen, and one it
+    /// applies later waits for this transaction and then removes what it saved. Search.Api cannot write the read model
+    /// (K-35), so this neither creates nor row-locks <c>search.user_block_state</c>.
+    /// </summary>
+    private async Task<bool> LockUserAsync(Guid userId, CancellationToken cancellationToken)
     {
-        await db.Database.ExecuteSqlAsync(
-            $"INSERT INTO search.user_block_state (user_id, last_version, deleted, updated_at) VALUES ({userId}, 0, FALSE, {now}) ON CONFLICT (user_id) DO NOTHING",
-            cancellationToken).ConfigureAwait(false);
-        return await db.Database.SqlQuery<bool>($"SELECT deleted AS \"Value\" FROM search.user_block_state WHERE user_id = {userId} FOR UPDATE")
+        await UserWriteLock.AcquireAsync(db, userId, cancellationToken).ConfigureAwait(false);
+        return await db.Database.SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM search.user_block_state WHERE user_id = {userId} AND deleted) AS \"Value\"")
             .SingleAsync(cancellationToken).ConfigureAwait(false);
     }
 

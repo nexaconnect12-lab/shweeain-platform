@@ -110,7 +110,7 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
     }
 
     [Fact]
-    public async Task The_admin_portal_client_needs_a_one_time_code_and_its_tokens_alone_carry_administrative_roles()
+    public async Task The_admin_portal_refuses_staff_without_a_code_and_needs_one_set_up_through_a_link_and_its_tokens_alone_carry_administrative_roles()
     {
         var (userId, username, password) = await keycloak.CreateUserAsync();
         await keycloak.AssignRealmRoleAsync(userId, "moderator");
@@ -120,26 +120,41 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         var authorize = $"{keycloak.Issuer}/protocol/openid-connect/auth?client_id=shweeain-admin&response_type=code&scope=openid"
             + $"&redirect_uri={Uri.EscapeDataString(AdminRedirectUri)}&code_challenge={challenge}&code_challenge_method=S256&state=a1";
 
-        // Password first; the first sign-in then sets up the authenticator app before any code is issued.
+        // Without an authenticator app the password alone is refused: no set-up page, no code (K-138).
         var page = await browser.GetStringAsync(new Uri(authorize));
-        using var login = await browser.PostAsync(new Uri(WebUtility.HtmlDecode(FormAction().Match(page).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        using (var refused = await browser.PostAsync(new Uri(WebUtility.HtmlDecode(FormAction().Match(page).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["username"] = username,
+            ["password"] = password,
+            ["credentialId"] = string.Empty,
+        })))
+        {
+            Assert.False(refused.Headers.Location?.ToString().StartsWith(AdminRedirectUri, StringComparison.Ordinal) ?? false, "A code was issued without a one-time code.");
+            var refusal = await FollowToPageAsync(browser, refused);
+            Assert.DoesNotMatch(TotpSecret(), refusal);
+            Assert.Contains("one-time code is not set up", PageText(refusal), StringComparison.Ordinal);
+        }
+
+        // A super administrator sends the set-up link; the person opens it (under supervision) and sets up the app.
+        var secret = await EnrolAsync(userId, username);
+
+        // Now the admin sign-in asks for the code (the next 30-second step, as a code is accepted once) and issues one.
+        using var signIn = new HttpClient(new CookieJar(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
+        var loginPage = await signIn.GetStringAsync(new Uri(authorize));
+        using var login = await signIn.PostAsync(new Uri(WebUtility.HtmlDecode(FormAction().Match(loginPage).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["username"] = username,
             ["password"] = password,
             ["credentialId"] = string.Empty,
         }));
-        var setup = await FollowToPageAsync(browser, login);
-        var secret = WebUtility.HtmlDecode(TotpSecret().Match(setup).Groups[1].Value);
-        Assert.False(string.IsNullOrEmpty(secret), "The authenticator set-up page was not shown: " + PageText(setup));
-        using var configured = await browser.PostAsync(new Uri(WebUtility.HtmlDecode(AnyFormAction().Match(setup).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        var codePage = await FollowToPageAsync(signIn, login);
+        Assert.Contains("name=\"otp\"", codePage, StringComparison.Ordinal);
+        using var entered = await signIn.PostAsync(new Uri(WebUtility.HtmlDecode(FormAction().Match(codePage).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["totp"] = Totp(Encoding.UTF8.GetBytes(secret), DateTimeOffset.UtcNow),
-            ["totpSecret"] = secret,
-            ["userLabel"] = "test phone",
-            ["mode"] = "manual",
+            ["otp"] = Totp(Encoding.UTF8.GetBytes(secret), DateTimeOffset.UtcNow.AddSeconds(30)),
         }));
-        Assert.True(configured.StatusCode == HttpStatusCode.Found, PageText(await configured.Content.ReadAsStringAsync()));
-        var location = configured.Headers.Location!.ToString();
+        Assert.True(entered.StatusCode == HttpStatusCode.Found, PageText(await entered.Content.ReadAsStringAsync()));
+        var location = entered.Headers.Location!.ToString();
         Assert.StartsWith(AdminRedirectUri, location, StringComparison.Ordinal);
 
         using var exchange = await keycloak.Http.PostAsync(keycloak.TokenEndpoint, new FormUrlEncodedContent(new Dictionary<string, string>
@@ -158,20 +173,12 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         Assert.Equal("mfa", access.GetClaim("acr").Value);
         Assert.Equal("shweeain-admin", access.GetClaim("azp").Value);
         Assert.Contains("shweeain-api", access.Audiences);
-        Assert.Equal(["moderator"], KeycloakClaims.RealmRoles(access.GetClaim("realm_access").Value)); // scope-mapped to administrative roles only
+        Assert.Equal(["moderator", "staff"], KeycloakClaims.RealmRoles(access.GetClaim("realm_access").Value).Order()); // administrative roles only; "staff" is the sign-in flows' marker and grants nothing
 
         await using var api = await StartApiAsync();
         using var client = api.GetTestClient();
         Assert.Equal("admin", await GetAsync(client, "/admin", adminToken, HttpStatusCode.OK));
         await GetAsync(client, "/own", adminToken, HttpStatusCode.Forbidden);
-
-        // A moderator signing in to the app gets member roles only (the realm's default browser flow also asks anyone who
-        // has set up a code for it, so this uses a moderator without one).
-        var (other, otherName, otherPassword) = await keycloak.CreateUserAsync();
-        await keycloak.AssignRealmRoleAsync(other, "moderator");
-        var mobile = (await SignInAsync(otherName, otherPassword)).GetProperty("access_token").GetString()!;
-        Assert.Equal(["user"], KeycloakClaims.RealmRoles(new JsonWebToken(mobile).GetClaim("realm_access").Value).Where(r => r is "user" or "moderator"));
-        await GetAsync(client, "/admin", mobile, HttpStatusCode.Forbidden);
 
         // The next admin sign-in asks for the code again.
         using var again = new HttpClient(new CookieJar(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
@@ -184,6 +191,159 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         }));
         var otpPage = await FollowToPageAsync(again, secondLogin);
         Assert.Contains("name=\"otp\"", otpPage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Staff_without_a_code_cannot_set_one_up_with_the_password_through_the_app()
+    {
+        var (userId, username, password) = await keycloak.CreateUserAsync();
+        await keycloak.AssignRealmRoleAsync(userId, "moderator");
+        using var browser = Browser();
+        using var login = await SubmitPasswordAsync(browser, MobileAuthorize("&kc_action=CONFIGURE_TOTP"), username, password);
+        await AssertRefusedForStaffAsync(browser, login);
+    }
+
+    [Fact]
+    public async Task Staff_without_a_code_cannot_set_one_up_through_a_session_from_before_they_became_staff()
+    {
+        var (userId, username, password) = await keycloak.CreateUserAsync();
+        using var browser = Browser();
+        using (var login = await SubmitPasswordAsync(browser, MobileAuthorize(), username, password))
+        {
+            Assert.StartsWith(RedirectUri, login.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
+        }
+
+        await keycloak.AssignRealmRoleAsync(userId, "support");
+        using var action = await browser.GetAsync(new Uri(MobileAuthorize("&kc_action=CONFIGURE_TOTP")));
+        await AssertRefusedForStaffAsync(browser, action);
+    }
+
+    [Fact]
+    public async Task Staff_with_a_code_need_it_in_the_app_too_and_get_member_roles_only()
+    {
+        var (userId, username, password) = await keycloak.CreateUserAsync();
+        await keycloak.AssignRealmRoleAsync(userId, "moderator");
+        var secret = await EnrolAsync(userId, username);
+
+        using var browser = Browser();
+        var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
+        using var login = await SubmitPasswordAsync(browser, MobileAuthorize(verifier: verifier), username, password);
+        var codePage = await FollowToPageAsync(browser, login);
+        Assert.Contains("name=\"otp\"", codePage, StringComparison.Ordinal);
+        using var entered = await browser.PostAsync(new Uri(WebUtility.HtmlDecode(FormAction().Match(codePage).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["otp"] = Totp(Encoding.UTF8.GetBytes(secret), DateTimeOffset.UtcNow.AddSeconds(30)),
+        }));
+        var location = entered.Headers.Location?.ToString() ?? PageText(await entered.Content.ReadAsStringAsync());
+        Assert.StartsWith(RedirectUri, location, StringComparison.Ordinal);
+        using var exchange = await keycloak.Http.PostAsync(keycloak.TokenEndpoint, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["client_id"] = "shweeain-mobile",
+            ["code"] = Uri.UnescapeDataString(CodeParameter().Match(location).Groups[1].Value),
+            ["redirect_uri"] = RedirectUri,
+            ["code_verifier"] = verifier,
+        }));
+        var raw = await exchange.Content.ReadAsStringAsync();
+        Assert.True(exchange.IsSuccessStatusCode, raw);
+        var token = JsonDocument.Parse(raw).RootElement.GetProperty("access_token").GetString()!;
+        Assert.Equal(["user"], KeycloakClaims.RealmRoles(new JsonWebToken(token).GetClaim("realm_access").Value));
+
+        await using var api = await StartApiAsync();
+        using var client = api.GetTestClient();
+        await GetAsync(client, "/admin", token, HttpStatusCode.Forbidden);
+
+        // A new request in the same browser asks staff for the code again, so an open session is not enough.
+        using var again = await browser.GetAsync(new Uri(MobileAuthorize("&kc_action=CONFIGURE_TOTP")));
+        Assert.Contains("name=\"otp\"", await FollowToPageAsync(browser, again), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Only_members_can_reset_a_password_by_email(bool staff)
+    {
+        var (userId, username, _) = await keycloak.CreateUserAsync();
+        if (staff)
+        {
+            await keycloak.AssignRealmRoleAsync(userId, "admin");
+        }
+
+        using var browser = Browser();
+        var login = await browser.GetStringAsync(new Uri(MobileAuthorize()));
+        var forgot = await browser.GetStringAsync(new Uri(new Uri(keycloak.BaseUrl), WebUtility.HtmlDecode(ForgotPasswordLink().Match(login).Groups[1].Value)));
+        using var asked = await browser.PostAsync(new Uri(new Uri(keycloak.BaseUrl), WebUtility.HtmlDecode(AnyFormAction().Match(forgot).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["username"] = username,
+        }));
+        await FollowToPageAsync(browser, asked);
+
+        // The page after the form is the same for both, so nobody learns who is staff; the link then refuses staff.
+        using var opened = await browser.GetAsync(new Uri(await keycloak.ActionLinkSentToAsync(username)));
+        if (staff)
+        {
+            await AssertRefusedForStaffAsync(browser, opened);
+        }
+        else
+        {
+            Assert.Contains("name=\"password-new\"", await FollowToPageAsync(browser, opened), StringComparison.Ordinal);
+        }
+    }
+
+    private static HttpClient Browser() => new(new CookieJar(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
+
+    private string MobileAuthorize(string extra = "", string? verifier = null) =>
+        $"{keycloak.Issuer}/protocol/openid-connect/auth?client_id=shweeain-mobile&response_type=code&scope=openid&redirect_uri={Uri.EscapeDataString(RedirectUri)}"
+        + $"&code_challenge={Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier ?? Base64Url(RandomNumberGenerator.GetBytes(32)))))}&code_challenge_method=S256&state=s1{extra}";
+
+    private static async Task<HttpResponseMessage> SubmitPasswordAsync(HttpClient browser, string authorize, string username, string password)
+    {
+        var page = await browser.GetStringAsync(new Uri(authorize));
+        return await browser.PostAsync(new Uri(WebUtility.HtmlDecode(FormAction().Match(page).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["username"] = username,
+            ["password"] = password,
+            ["credentialId"] = string.Empty,
+        }));
+    }
+
+    /// <summary>No sign-in code, no authenticator set-up and no new password: only the refusal.</summary>
+    private static async Task AssertRefusedForStaffAsync(HttpClient browser, HttpResponseMessage response)
+    {
+        Assert.False(response.Headers.Location?.ToString().StartsWith(RedirectUri, StringComparison.Ordinal) ?? false, "Staff without a one-time code were signed in.");
+        var page = await FollowToPageAsync(browser, response);
+        Assert.False(TotpSecret().IsMatch(page), "Staff were offered to set up an authenticator app with the password alone.");
+        Assert.DoesNotContain("name=\"password-new\"", page, StringComparison.Ordinal);
+        Assert.Contains("Ask a super administrator", PageText(page), StringComparison.Ordinal);
+    }
+
+    /// <summary>A super administrator sends the set-up link; the person opens it and sets up the authenticator app. Returns its secret.</summary>
+    private async Task<string> EnrolAsync(Guid userId, string username)
+    {
+        await keycloak.SendOneTimeCodeSetupLinkAsync(userId);
+        var link = await keycloak.ActionLinkSentToAsync(username);
+        using var setupBrowser = new HttpClient(new CookieJar(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
+        var setup = await FollowToPageAsync(setupBrowser, await setupBrowser.GetAsync(new Uri(link)));
+        if (!TotpSecret().IsMatch(setup) && ProceedLink().Match(setup) is { Success: true } proceed)
+        {
+            setup = await FollowToPageAsync(setupBrowser, await setupBrowser.GetAsync(new Uri(new Uri(keycloak.BaseUrl), WebUtility.HtmlDecode(proceed.Groups[1].Value))));
+        }
+
+        var secret = WebUtility.HtmlDecode(TotpSecret().Match(setup).Groups[1].Value);
+        Assert.False(string.IsNullOrEmpty(secret), "The authenticator set-up page was not shown: " + PageText(setup));
+        using (var configured = await setupBrowser.PostAsync(new Uri(new Uri(keycloak.BaseUrl), WebUtility.HtmlDecode(AnyFormAction().Match(setup).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["totp"] = Totp(Encoding.UTF8.GetBytes(secret), DateTimeOffset.UtcNow),
+            ["totpSecret"] = secret,
+            ["userLabel"] = "test phone",
+            ["mode"] = "manual",
+        })))
+        {
+            var done = await FollowToPageAsync(setupBrowser, configured);
+            Assert.DoesNotMatch(TotpSecret(), done);
+        }
+
+        return secret;
     }
 
     [Fact]
@@ -399,11 +559,17 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
     [GeneratedRegex("href=\"([^\"]*/login-actions/registration[^\"]*)\"")]
     private static partial Regex RegistrationLink();
 
+    [GeneratedRegex("href=\"([^\"]*/login-actions/reset-credentials[^\"]*)\"")]
+    private static partial Regex ForgotPasswordLink();
+
     [GeneratedRegex("action=\"([^\"]*/login-actions/[^\"]*)\"")]
     private static partial Regex AnyFormAction();
 
     [GeneratedRegex("name=\"totpSecret\"[^>]*value=\"([^\"]+)\"")]
     private static partial Regex TotpSecret();
+
+    [GeneratedRegex("href=\"([^\"]*/login-actions/[^\"]*)\"")]
+    private static partial Regex ProceedLink();
 
     [GeneratedRegex("[?&]code=([^&]+)")]
     private static partial Regex CodeParameter();
@@ -525,6 +691,42 @@ public sealed class KeycloakFixture : IAsyncLifetime
         using var response = await Http.SendAsync(request);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (Guid.Parse(response.Headers.Location!.Segments[^1]), username, password);
+    }
+
+    private static readonly string[] SetupActions = ["CONFIGURE_TOTP"];
+
+    /// <summary>What a super administrator does for new staff: e-mails a one-time link to set up the authenticator app (K-138).</summary>
+    public async Task SendOneTimeCodeSetupLinkAsync(Guid userId)
+    {
+        using var put = new HttpRequestMessage(HttpMethod.Put, new Uri($"{BaseUrl}/admin/realms/shweeain/users/{userId}/execute-actions-email"))
+        {
+            Content = JsonContent.Create(SetupActions),
+        };
+        put.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await MasterAdminTokenAsync());
+        using var sent = await Http.SendAsync(put);
+        Assert.True(sent.StatusCode == HttpStatusCode.NoContent, await sent.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>The action-token link in the latest e-mail Mailpit holds for the address.</summary>
+    public async Task<string> ActionLinkSentToAsync(string email)
+    {
+        for (var i = 0; i < 20; i++)
+        {
+            using var search = await Http.GetAsync(new Uri($"{MailpitUrl}/api/v1/search?query={Uri.EscapeDataString("to:" + email)}"));
+            var found = JsonDocument.Parse(await search.Content.ReadAsStringAsync()).RootElement.GetProperty("messages");
+            if (found.GetArrayLength() > 0)
+            {
+                var message = JsonDocument.Parse(await Http.GetStringAsync(new Uri($"{MailpitUrl}/api/v1/message/{found[0].GetProperty("ID").GetString()}"))).RootElement;
+                var text = message.GetProperty("Text").GetString() ?? string.Empty;
+                var link = System.Text.RegularExpressions.Regex.Match(text, @"https?://\S+/login-actions/action-token\?\S+");
+                Assert.True(link.Success, "No action link in: " + text);
+                return link.Value;
+            }
+
+            await Task.Delay(500);
+        }
+
+        throw new Xunit.Sdk.XunitException("No e-mail reached Mailpit for " + email);
     }
 
     public async Task AssignRealmRoleAsync(Guid userId, string role)

@@ -1,7 +1,7 @@
 import type { KeyObject } from 'node:crypto';
 import type { AdminConfig } from '@/lib/config';
 import { isLoopback } from '@/lib/config';
-import { checkAccessTokenClaims, checkIdTokenClaims, isTokenError, type Jwk, type JwtPayload, type KeySource, rsaKeyFromJwk, TokenError, verifyJwt } from '@/lib/oidc/jwt';
+import { checkAccessTokenClaims, checkIdTokenClaims, checkLogoutTokenClaims, decodeJwt, isTokenError, type Jwk, type JwtPayload, type KeySource, rsaKeyFromJwk, TokenError, verifyJwt } from '@/lib/oidc/jwt';
 
 /** The parts of the issuer's discovery document the portal uses. */
 export interface Discovery {
@@ -21,6 +21,22 @@ export interface TokenSet {
   refreshExpiresAt: number | null;
   idToken: string;
   subject: string;
+  /** The provider's session ID (`sid` in the ID token), used to match back-channel logout; null when absent. */
+  sessionId?: string | null;
+}
+
+/** How to end the provider session at sign-out. */
+export type EndSession =
+  /** The browser POSTs these fields to the end-session endpoint (the ID token never goes into a URL). */
+  | { kind: 'form'; action: string; fields: Record<string, string> }
+  /** Only the portal session ended; `reason` is a code that is safe to log. */
+  | { kind: 'local'; reason: 'idp_unreachable' | 'no_end_session_endpoint' };
+
+/** A validated back-channel logout token: the provider session (`sid`) and/or user (`sub`) whose sessions end. */
+export interface LogoutClaims {
+  sid: string | null;
+  sub: string | null;
+  jti: string;
 }
 
 /** Sign-in or refresh failed. `reason` is safe to log (no token material). */
@@ -32,13 +48,17 @@ export class OidcError extends Error {
 }
 
 type Fetch = typeof fetch;
-type Settings = Pick<AdminConfig, 'issuer' | 'clientId' | 'clientSecret' | 'apiAudience' | 'requiredAcr' | 'redirectUri' | 'postLogoutRedirectUri'>;
+type Settings = Pick<AdminConfig, 'issuer' | 'clientId' | 'clientSecret' | 'apiAudience' | 'requiredAcr' | 'redirectUri' | 'postLogoutRedirectUri'> &
+  Partial<Pick<AdminConfig, 'oidcFailureCacheSeconds'>>;
 
 const DISCOVERY_TTL_MS = 60 * 60 * 1000;
 const JWKS_TTL_MS = 10 * 60 * 1000;
 /** An unknown key ID refetches the key set at most this often (key rotation without hammering the issuer). */
 const JWKS_REFETCH_MS = 30 * 1000;
 const TIMEOUT_MS = 10_000;
+/** The reachability check at sign-out waits at most this long, then signs out locally with a notice. */
+const PROBE_TIMEOUT_MS = 3_000;
+const DEFAULT_FAILURE_CACHE_SECONDS = 15;
 
 function endpoint(value: unknown, name: string): string {
   if (typeof value !== 'string') {
@@ -53,8 +73,16 @@ function endpoint(value: unknown, name: string): string {
   return url.href;
 }
 
+/** The `sid` claim when it is a plausible session ID. */
+function providerSession(payload: JwtPayload): string | null {
+  return typeof payload.sid === 'string' && payload.sid.length > 0 && payload.sid.length <= 200 ? payload.sid : null;
+}
+
 export class OidcClient implements KeySource {
   private discovery: { value: Discovery; at: number } | null = null;
+  /** The last failed discovery request: further requests fail at once until the failure cache time has passed. */
+  private discoveryFailure: { error: OidcError; at: number } | null = null;
+  private discoveryInFlight: Promise<Discovery> | null = null;
   private keys: { value: Map<string, KeyObject>; at: number } | null = null;
 
   constructor(
@@ -63,10 +91,10 @@ export class OidcClient implements KeySource {
     private readonly clock: () => number = Date.now,
   ) {}
 
-  private async getJson(url: string, init?: RequestInit): Promise<{ status: number; body: unknown }> {
+  private async getJson(url: string, init?: RequestInit, timeoutMs: number = TIMEOUT_MS): Promise<{ status: number; body: unknown }> {
     let response: Response;
     try {
-      response = await this.fetcher(url, { ...init, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS) });
+      response = await this.fetcher(url, { ...init, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
     } catch {
       throw new OidcError('identity provider unreachable');
     }
@@ -81,12 +109,53 @@ export class OidcClient implements KeySource {
     return { status: response.status, body };
   }
 
+  private get failureCacheMs(): number {
+    return (this.settings.oidcFailureCacheSeconds ?? DEFAULT_FAILURE_CACHE_SECONDS) * 1000;
+  }
+
+  /**
+   * The discovery document, cached for an hour. Concurrent callers share one request. After a failure, callers within
+   * the failure cache time get the same error at once instead of each waiting for the timeout during an outage.
+   */
   async getDiscovery(): Promise<Discovery> {
-    if (this.discovery && this.clock() - this.discovery.at < DISCOVERY_TTL_MS) {
+    const now = this.clock();
+    if (this.discovery && now - this.discovery.at < DISCOVERY_TTL_MS) {
       return this.discovery.value;
     }
 
-    const { status, body } = await this.getJson(`${this.settings.issuer}/.well-known/openid-configuration`);
+    if (this.discoveryFailure && now - this.discoveryFailure.at < this.failureCacheMs) {
+      throw this.discoveryFailure.error;
+    }
+
+    this.discoveryInFlight ??= this.fetchDiscovery(TIMEOUT_MS).finally(() => {
+      this.discoveryInFlight = null;
+    });
+    return this.discoveryInFlight;
+  }
+
+  /**
+   * Fetches the discovery document now (ignoring both caches) with a short timeout: whether the provider answers at
+   * sign-out. A success refreshes the cache; a failure is recorded like any other.
+   */
+  async probe(): Promise<Discovery> {
+    return this.fetchDiscovery(PROBE_TIMEOUT_MS);
+  }
+
+  private async fetchDiscovery(timeoutMs: number): Promise<Discovery> {
+    try {
+      const value = await this.loadDiscovery(timeoutMs);
+      this.discovery = { value, at: this.clock() };
+      this.discoveryFailure = null;
+      return value;
+    } catch (error) {
+      const failure = isOidcError(error) ? error : new OidcError('discovery failed');
+      this.discoveryFailure = { error: failure, at: this.clock() };
+      throw failure;
+    }
+  }
+
+  private async loadDiscovery(timeoutMs: number): Promise<Discovery> {
+    const { status, body } = await this.getJson(`${this.settings.issuer}/.well-known/openid-configuration`, undefined, timeoutMs);
     if (status !== 200 || !body || typeof body !== 'object') {
       throw new OidcError('discovery failed');
     }
@@ -103,7 +172,6 @@ export class OidcClient implements KeySource {
       jwks_uri: endpoint(doc.jwks_uri, 'jwks_uri'),
       end_session_endpoint: doc.end_session_endpoint === undefined ? undefined : endpoint(doc.end_session_endpoint, 'end_session_endpoint'),
     };
-    this.discovery = { value, at: this.clock() };
     return value;
   }
 
@@ -190,6 +258,7 @@ export class OidcClient implements KeySource {
     }
 
     let access: JwtPayload;
+    let sessionId: string | null = null;
     try {
       access = (await verifyJwt(accessToken, this)).payload;
       checkAccessTokenClaims(access, { ...this.rules(), audience: this.settings.apiAudience });
@@ -198,6 +267,15 @@ export class OidcClient implements KeySource {
         checkIdTokenClaims(id, { ...this.rules(), nonce: expect.nonce, authenticatedAfter: expect.authenticatedAfter });
         if (id.sub !== access.sub) {
           throw new TokenError('subject mismatch');
+        }
+
+        sessionId = providerSession(id);
+      } else if (expect.previousIdToken) {
+        // Refresh without a new ID token: keep the provider session of the one validated at sign-in.
+        try {
+          sessionId = providerSession(decodeJwt(expect.previousIdToken).payload);
+        } catch {
+          sessionId = null;
         }
       }
     } catch (error) {
@@ -222,6 +300,7 @@ export class OidcClient implements KeySource {
       refreshExpiresAt: refreshIn === null ? null : now + refreshIn * 1000,
       idToken,
       subject,
+      sessionId,
     };
   }
 
@@ -241,27 +320,54 @@ export class OidcClient implements KeySource {
     return { ...tokens, refreshToken: tokens.refreshToken ?? refreshToken };
   }
 
-  /** The provider's end-session URL with the ID token hint, or the portal's signed-out page when there is none. */
-  async endSessionUrl(idToken: string | null): Promise<string> {
+  /**
+   * How to end the provider session after the portal session has ended. The provider is asked first whether it
+   * answers (a fresh discovery request with a short timeout): when it does not, only the portal session ends and the
+   * signed-out page says the provider session may still be active. Otherwise the browser POSTs `id_token_hint`,
+   * `client_id` and `post_logout_redirect_uri` to the end-session endpoint (RP-Initiated Logout §2 allows POST), so
+   * the ID token never appears in a URL, a server log or the browser history.
+   */
+  async endSession(idToken: string | null): Promise<EndSession> {
     let discovery: Discovery;
     try {
-      discovery = await this.getDiscovery();
+      discovery = await this.probe();
     } catch {
-      return this.settings.postLogoutRedirectUri;
+      return { kind: 'local', reason: 'idp_unreachable' };
     }
 
     if (!discovery.end_session_endpoint) {
-      return this.settings.postLogoutRedirectUri;
+      return { kind: 'local', reason: 'no_end_session_endpoint' };
     }
 
-    const url = new URL(discovery.end_session_endpoint);
-    const params = new URLSearchParams({ client_id: this.settings.clientId, post_logout_redirect_uri: this.settings.postLogoutRedirectUri });
+    const fields: Record<string, string> = { client_id: this.settings.clientId, post_logout_redirect_uri: this.settings.postLogoutRedirectUri };
     if (idToken) {
-      params.set('id_token_hint', idToken);
+      fields.id_token_hint = idToken;
     }
 
-    url.search = params.toString();
-    return url.href;
+    return { kind: 'form', action: discovery.end_session_endpoint, fields };
+  }
+
+  /**
+   * Validates an OpenID Connect back-channel logout token (Back-Channel Logout 1.0 §2.6): RS256 signature with the
+   * issuer's keys, `iss`, `aud` containing the client (`azp` the client when present), `iat` within `maxAgeSeconds`,
+   * the back-channel logout event, no `nonce`, a `jti`, and a `sid` or `sub`. Throws {@link OidcError} otherwise.
+   */
+  async validateLogoutToken(token: string, maxAgeSeconds: number): Promise<LogoutClaims> {
+    try {
+      const { payload } = await verifyJwt(token, this);
+      checkLogoutTokenClaims(payload, { issuer: this.settings.issuer, clientId: this.settings.clientId, now: Math.floor(this.clock() / 1000), maxAgeSeconds });
+      return {
+        sid: typeof payload.sid === 'string' ? payload.sid : null,
+        sub: typeof payload.sub === 'string' ? payload.sub : null,
+        jti: payload.jti as string,
+      };
+    } catch (error) {
+      if (isTokenError(error)) {
+        throw new OidcError(error.reason);
+      }
+
+      throw error;
+    }
   }
 }
 

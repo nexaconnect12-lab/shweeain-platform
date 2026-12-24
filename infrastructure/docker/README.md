@@ -18,9 +18,9 @@ Optional object storage (needed from Phase 13): `docker compose --profile storag
 
 | Service | Port (default) | Notes |
 |---|---|---|
-| PostgreSQL 17 + PostGIS 3.5 | 55432 | Database `shweeain`; schemas owned by `shweeain_owner` (no login); logins `shweeain_migrator` (migrations), `shweeain_core` and `shweeain_search` (data access to their own schemas only, no DDL); one schema per bounded context; extensions postgis, pg_trgm, btree_gist, pgcrypto (`../database/init/01-init.sh`, runs only when the volume is first created) |
+| PostgreSQL 17 + PostGIS 3.5 | 55432 | Database `shweeain`; schemas owned by `shweeain_owner` (no login); logins `shweeain_migrator` (migrations), `shweeain_core`, `shweeain_search` (Search.Indexer) and the read-only `shweeain_search_api` (Search.Api, `../database/init/02-search-api-role.sh`, K-35) (data access to their own schemas only, no DDL); one schema per bounded context; extensions postgis, pg_trgm, btree_gist, pgcrypto (`../database/init/01-init.sh`, runs only when the volume is first created) |
 | Redis 7 | 56379 | Password required |
-| RabbitMQ 4 | 55672 (AMQP), 55673 (management UI) | Virtual host `shweeain` |
+| RabbitMQ 4 | 55672 (AMQP), 55673 (management UI) | Virtual host `shweeain`. `../rabbitmq/setup-users.sh` creates `shweeain_core` and `shweeain_search_indexer` on every start; `RABBITMQ_USER` is the administrator, for the management UI only. When upgrading, it replaces the old retry queues once they are empty |
 | Keycloak 26.7 | 58080 | Realm `shweeain` imported from `../keycloak/shweeain-realm.json`: mobile client (PKCE, `shweeain-api` audience), `shweeain-account-admin` service account (Phase 11: deletes users, ends sessions), roles, brute-force protection, Google sign-in present but disabled. Web and admin clients come in Phase 20 |
 | Mailpit 1.35 | 58025 (inbox) | Local mail catcher: Keycloak sends e-mail confirmation and password-reset messages here (SMTP `mailpit:1025` on the internal network only). Open the inbox to confirm a new account. Never delivers mail. Realm `smtpServer` uses `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (defaults: Mailpit) |
 | OpenTelemetry collector | 54317 (gRPC), 54318 (HTTP) | Prints received telemetry (`docker compose logs otel-collector`) |
@@ -38,7 +38,7 @@ pwsh ./scripts/check-user-secrets.ps1 -Fix   # from the repository root; without
 
 Setting them by hand also works, but use single quotes (PowerShell expands `$` inside double quotes) and `--project`:
 `dotnet user-secrets set 'Postgres:Password' 'value' --project src/Services/Core/ShweEain.Core.Api`.
-Keys: Core.Api `Postgres:Password` (= `POSTGRES_CORE_PASSWORD`), `RabbitMq:Password`, `KeycloakAdmin:ClientSecret` (= `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET`); Search.Api `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`), `Redis:Password`; Core tools `Postgres:Password` (= `POSTGRES_MIGRATOR_PASSWORD`); Search.Indexer (own store) `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`) and `RabbitMq:Password`. RabbitMQ still uses the broker administrator account locally until per-service users arrive (K-18).
+Keys: Core.Api `Postgres:Password` (= `POSTGRES_CORE_PASSWORD`), `RabbitMq:Password` (= `RABBITMQ_CORE_PASSWORD`; Search.Indexer = `RABBITMQ_SEARCH_INDEXER_PASSWORD`), `KeycloakAdmin:ClientSecret` (= `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET`); Search.Api `Postgres:Password` (= `POSTGRES_SEARCH_API_PASSWORD`, user `shweeain_search_api`), `Redis:Password`; Core tools `Postgres:Password` (= `POSTGRES_MIGRATOR_PASSWORD`); Search.Indexer (own store) `Postgres:Password` (= `POSTGRES_SEARCH_PASSWORD`) and `RabbitMq:Password`. RabbitMQ still uses the broker administrator account locally until per-service users arrive (K-18).
 
 If `/health/ready` reports authentication failures although the secrets match `.env`, the containers were created with older `.env` values: database users keep the passwords from the first start.
 
@@ -95,3 +95,12 @@ These commands print their target database and log an audit line before changing
 ## Reset
 
 `docker compose down` stops the stack and keeps data. The init script and the Keycloak realm import run only on first start, so changes to them reach an existing stack only after a reset. Removing the volumes (`docker compose down -v`) **deletes all local data** and re-runs the init script on the next start.
+
+### Search.Api database role on an existing volume (Phase 21, K-35)
+
+Search.Api now connects as `shweeain_search_api`, which can only read the search read model (and write saved rooms and searches). The init scripts run only when the PostgreSQL volume is first created, so an existing local volume needs the role once:
+
+1. Add `POSTGRES_SEARCH_API_PASSWORD` to `.env` (a new random value; see `.env.example`).
+2. `docker compose up -d postgres` (re-creates the container with the new variable; the data volume is kept).
+3. `docker compose exec postgres bash /docker-entrypoint-initdb.d/02-search-api-role.sh` (idempotent: creates the role or resets its password, and applies the grants).
+4. Run the migrations (`Core.Tools migrate`; adds `PublicPointGrid` and `SearchApiRole`), then `pwsh ./scripts/check-user-secrets.ps1 -Fix` so Search.Api's `Postgres:Password` matches.
