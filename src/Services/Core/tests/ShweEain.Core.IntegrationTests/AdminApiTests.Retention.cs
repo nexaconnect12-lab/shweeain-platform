@@ -315,7 +315,8 @@ public sealed partial class AdminApiTests
 
     private async Task FinishDeletionAsync(Caller person)
     {
-        await db.ExecuteAsync("admin", $"UPDATE profile.user_profile SET deletion_scheduled_for = '2026-12-01' WHERE user_id = '{person.Subject}'");
+        // Asked for more than 30 days ago, so an open urgent report no longer delays it (AdminApiTests.Export covers the delay).
+        await db.ExecuteAsync("admin", $"UPDATE profile.user_profile SET deletion_requested_at = '2026-11-01', deletion_scheduled_for = '2026-12-01' WHERE user_id = '{person.Subject}'");
         await using var scope = Factory.Services.CreateAsyncScope();
         Assert.True(await scope.ServiceProvider.GetRequiredService<AccountDeletionService>().DeleteAsync(person.Subject, CancellationToken.None));
     }

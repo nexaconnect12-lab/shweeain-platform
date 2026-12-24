@@ -37,7 +37,8 @@ export function SiteFooter({ lang, d }: { lang: Lang; d: Dictionary }) {
         <p>{d.footerAbout}</p>
         <p>{d.footerApp}</p>
         <p>
-          <Link href={`/${lang}/mrt`}>{d.navMrt}</Link> · <Link href={`/${lang}/search`}>{d.navSearch}</Link>
+          <Link href={`/${lang}/mrt`}>{d.navMrt}</Link> · <Link href={`/${lang}/search`}>{d.navSearch}</Link> ·{' '}
+          <Link href={`/${lang}/account-deletion`}>{d.footerDeletion}</Link>
         </p>
       </div>
     </footer>

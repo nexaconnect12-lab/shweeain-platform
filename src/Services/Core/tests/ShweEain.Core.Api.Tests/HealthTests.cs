@@ -59,6 +59,7 @@ public sealed class HealthTests : IClassFixture<HealthTests.UnreachableDependenc
             builder.UseSetting("Profile:DeletionWorkerEnabled", "false");
             builder.UseSetting("KeycloakAdmin:Enabled", "false");
             builder.UseSetting("Auth:Authority", "https://keycloak.test/realms/shweeain");
+            builder.UseSetting("Export:SearchApiBaseUrl", "https://127.0.0.1:1");
             builder.UseSetting("RabbitMq:ConnectTimeoutSeconds", "2");
         }
     }

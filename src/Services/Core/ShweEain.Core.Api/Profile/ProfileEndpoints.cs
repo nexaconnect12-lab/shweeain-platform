@@ -32,12 +32,16 @@ internal static class ProfileEndpoints
         group.MapGet("/blocks", ListBlocksAsync).WithName("ListMyBlocks");
         group.MapPost("/blocks", BlockAsync).WithName("BlockAdvertiser").RequireRateLimiting(WritePolicy);
         group.MapDelete("/blocks/{blockId:guid}", UnblockAsync).WithName("Unblock").RequireRateLimiting(WritePolicy);
-        group.MapPost("/deletion", RequestDeletionAsync).WithName("RequestAccountDeletion").RequireRateLimiting(SensitivePolicy);
-        group.MapDelete("/deletion", CancelDeletionAsync).WithName("CancelAccountDeletion").RequireRateLimiting(SensitivePolicy);
+        group.MapPost("/deletion", RequestDeletionAsync).WithName("RequestAccountDeletion").RequireRateLimiting(SensitivePolicy).RequireRecentSignIn();
+        group.MapDelete("/deletion", CancelDeletionAsync).WithName("CancelAccountDeletion").RequireRateLimiting(WritePolicy);
         group.MapPost("/sessions/revoke", RevokeSessionsAsync).WithName("SignOutEverywhere").RequireRateLimiting(SensitivePolicy);
+        app.MapGet("/profile/v1/account-policy", (IOptions<ProfileOptions> profile, IOptions<RecentSignInOptions> recent) =>
+            TypedResults.Ok(new AccountPolicyResponse(profile.Value.DeletionGraceDays, Math.Max(profile.Value.DeletionGraceDays, profile.Value.DeletionHoldMaxDays), recent.Value.MaxAgeMinutes)))
+            .WithName("GetAccountPolicy").WithTags("Profile").RequirePermission(Permissions.ProfileManage);
         return app;
     }
 
+    public const string ExportPolicy = "profile-export";
     public const string WritePolicy = "profile-write";
     public const string SensitivePolicy = "profile-sensitive";
     public const string CodePolicy = "profile-code";
@@ -58,6 +62,7 @@ internal static class ProfileEndpoints
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.AddPolicy(WritePolicy, context => Window(context, "w", Limits(context).WritesPerMinute, TimeSpan.FromMinutes(1)));
             limiter.AddPolicy(SensitivePolicy, context => Window(context, "s", Limits(context).SensitivePerHour, TimeSpan.FromHours(1)));
+            limiter.AddPolicy(ExportPolicy, context => Window(context, "x", Limits(context).ExportsPerDay, TimeSpan.FromDays(1)));
             limiter.AddPolicy(CodePolicy, context => Window(context, "c", Limits(context).CodeRequestsPerHour, TimeSpan.FromHours(1)));
         });
         return builder;
@@ -130,7 +135,7 @@ internal static class ProfileEndpoints
         });
 
     /// <summary>Account-level actions a member takes on their own account go to the audit log too (K-55, SECURITY_ARCHITECTURE §6).</summary>
-    private static async Task AuditOwnAsync(AdminService admin, ICurrentUser user, HttpContext http, string action, CancellationToken cancellationToken) =>
+    internal static async Task AuditOwnAsync(AdminService admin, ICurrentUser user, HttpContext http, string action, CancellationToken cancellationToken) =>
         await admin.AuditAsync(new AuditRecord(UserId(user), user.Roles, action, "account", UserId(user).ToString(), CorrelationId: CorrelationId.Get(http)), cancellationToken).ConfigureAwait(false);
 
     private static async Task<IResult> RevokeSessionsAsync(ICurrentUser user, HttpContext http, IIdentityProviderAdmin identity, AdminService admin, CancellationToken cancellationToken)
@@ -404,6 +409,8 @@ internal sealed record BlockResponse(Guid BlockId, Guid? ListingId, DateTimeOffs
 internal sealed record BlockListResponse(IReadOnlyList<BlockResponse> Items);
 
 /// <summary>Per-user rate limits of the profile API (section <c>ProfileRateLimits</c>).</summary>
+internal sealed record AccountPolicyResponse(int DeletionGraceDays, int DeletionMaxDays, int RecentSignInMinutes);
+
 public sealed class ProfileRateLimitOptions
 {
     public const string SectionName = "ProfileRateLimits";
@@ -416,4 +423,7 @@ public sealed class ProfileRateLimitOptions
 
     /// <summary>Verification code requests and code checks per user and hour (on top of the per-contact limits).</summary>
     [Range(1, 1_000)] public int CodeRequestsPerHour { get; set; } = 30;
+
+    /// <summary>Data exports per user and day (each reads every module and all photos).</summary>
+    [Range(1, 100)] public int ExportsPerDay { get; set; } = 5;
 }

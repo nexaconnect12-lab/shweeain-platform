@@ -118,6 +118,10 @@ User accounts · contact details and messages · listing integrity (price, avail
 | T-98 | Destroying evidence or history through the erase functions | Tampering | Runtime role cannot delete cases, suspensions or listing history; functions with a fixed search path erase only ended rows, cases and suspensions only a year or more after their end; run-time erasures of cases and suspensions are audited. **Residual:** a compromised Core.Api can change the dates first (K-161) | 21 |
 | T-99 | Someone deletes the ad or the account to destroy evidence against them, or the reporter leaves | Repudiation | Ads with a report case, also about a chat on the ad, stay with their photos until the case is erased; message reports survive both accounts, without the reporter. **Residual:** hidden ads cannot be reported (K-162) | 21 |
 | T-100 | Screening of new accounts used to load Keycloak, or an outage stopping members | DoS | One check per account, only on existing routes, after the rate limiter; failures remembered for 15 s; reading keeps working. **Residual:** K-164 | 21 |
+| T-101 | A borrowed phone or stolen token is used to take all data or delete the account | Information disclosure, tampering | Sign-in within five minutes (`auth_time`), same account only, audited; the grace period allows cancelling (ADR-0020). **Residual:** K-167 | 21 |
+| T-102 | A reported person learns of the report from the export or from a late deletion, and warns others or hides evidence | Information disclosure | Ads kept only for a report are left out; the delay leaves no trace in the profile; neutral texts. **Residual:** K-168 | 21 |
+| T-103 | Exports used to exhaust memory or bandwidth | DoS | One per person, two per process, five a day, 30 minutes; messages and photos are streamed | 21 |
+| T-104 | A forged e-mail asks staff to delete an account or send its data | Spoofing | Not mitigated yet: the address is not published until the procedure exists (K-169) | 21, 23 |
 
 ## 4. Residual risks (accepted for MVP, owner to confirm)
 

@@ -46,6 +46,9 @@ abstract final class AppRoutes {
   static const inbox = '$search/notifications';
   static const notificationSettings = '$account/notifications';
 
+  /// Data export and account deletion, inside the Account tab.
+  static const accountData = '$account/data';
+
   /// Full-screen pickers above the tabs.
   static const stationPicker = '/stations';
   static const searchFilters = '/filters';

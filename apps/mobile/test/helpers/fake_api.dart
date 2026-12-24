@@ -40,6 +40,9 @@ class FakeApi {
   /// When true, requests fail as if there were no connection.
   bool offline = false;
 
+  /// Paths that fail as if there were no connection.
+  final Set<String> offlinePaths = {};
+
   final List<http.Request> requests = [];
 
   /// When set, requests for later pages (with a cursor) wait for it: lets a test change the filter meanwhile.
@@ -82,7 +85,7 @@ class FakeApi {
 
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
-    if (offline) {
+    if (offline || offlinePaths.contains(request.url.path)) {
       throw http.ClientException('offline', request.url);
     }
 
@@ -134,6 +137,10 @@ class FakeApi {
 
     if (path.startsWith('/profile/v1/')) {
       final (status, body) = profile.handle(request);
+      if (path == '/profile/v1/me/export' && status == 404) {
+        return http.Response.bytes(profile.exportBytes, 200, headers: {'content-type': 'application/zip'});
+      }
+
       return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);
     }
 
@@ -432,6 +439,22 @@ class FakeProfileServer {
   int declarationsVersion = 1;
   int? acceptedVersion;
   bool emailVerified = false;
+
+  /// When the requested deletion is due; null when none is requested.
+  String? deletionScheduledFor;
+
+  /// Tokens that count as a recent sign-in are the ones issued after this many earlier ones (`access-N`).
+  int staleTokens = 0;
+
+  /// The export file the server sends.
+  List<int> exportBytes = [0x50, 0x4b, 0x05, 0x06, ...List.filled(18, 0)];
+
+  Map<String, Object?> get _me => {
+    'displayName': null,
+    'deletion': deletionScheduledFor == null
+        ? null
+        : {'requestedAt': '2026-12-24T02:00:00Z', 'scheduledFor': deletionScheduledFor, 'listingsHidden': true},
+  };
   final List<Map<String, Object?>> contacts = [];
 
   /// When true, sending a code answers 503 (no provider).
@@ -485,6 +508,24 @@ class FakeProfileServer {
 
     tokensSeen.add(auth.substring(7));
     final body = request.body.isEmpty ? const <String, Object?>{} : jsonDecode(request.body) as Map<String, Object?>;
+    if (path == '/profile/v1/account-policy') {
+      return (200, {'deletionGraceDays': 14, 'deletionMaxDays': 30, 'recentSignInMinutes': 5});
+    }
+
+    final recent = int.parse(auth.split('-').last) > staleTokens;
+    if (!recent && method == 'POST' && {'/profile/v1/me/deletion', '/profile/v1/me/export'}.contains(path)) {
+      return _problem(403, 'auth.recent_sign_in_required');
+    }
+
+    if (path == '/profile/v1/me/deletion') {
+      deletionScheduledFor = method == 'POST' ? '2027-01-07T02:00:00Z' : null;
+      return (method == 'POST' ? 202 : 200, _me);
+    }
+
+    if (path == '/profile/v1/me' && method == 'GET') {
+      return (200, _me);
+    }
+
     if (path == '/profile/v1/me/advertiser' && method == 'GET') {
       return advertiserType == null ? _problem(404, 'profile.advertiser_required') : (200, _view);
     }

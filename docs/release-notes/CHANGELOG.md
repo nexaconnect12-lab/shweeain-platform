@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased] — 2026-12-24 · Phase 21 Data export and account deletion in the app (approved by owner 2026-12-24)
+### Added
+- "Your data" in the app: download a copy, delete the account, or keep it while a deletion is planned (ADR-0020, K-159).
+- `POST /profile/v1/me/export` and `GET /profile/v1/account-policy` (API_DESIGN §18).
+- Website page `/my/account-deletion` and `/en/account-deletion`; settings `SHWEEAIN_PRIVACY_CONTACT`, `SHWEEAIN_DELETION_GRACE_DAYS`, `SHWEEAIN_DELETION_MAX_DAYS`.
+### Changed
+- Asking for deletion needs a sign-in within the last five minutes (K-55).
+- An open urgent report delays the final deletion, at most 30 days after the request (K-160).
+- Core.Api needs `Export:SearchApiBaseUrl`.
+### Fixed
+- Website: the listing page no longer says that contacting advertisers is coming soon.
+
 ## [Unreleased] — 2026-12-24 · Phase 21 Privacy and retention (approved by owner 2026-12-24)
 ### Added
 - Retention job in Core.Api (`Retention` section) that erases ads, chats, contact reveals, report cases and suspensions past their period (ADR-0019, DATABASE_DESIGN §6).

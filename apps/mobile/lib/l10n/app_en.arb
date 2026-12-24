@@ -1369,5 +1369,58 @@
         "type": "int"
       }
     }
-  }
+  },
+  "accountDataTitle": "Your data",
+  "accountDataSubtitle": "Download a copy or delete your account",
+  "exportTitle": "Download your data",
+  "exportMessage": "You get one ZIP file with your profile, contacts, ads, room requests, saved items, settings, the messages you sent, and the photos of your ads. Ads you deleted are not included.",
+  "exportPrivate": "We ask you to sign in again first. The file contains private information: save it somewhere safe.",
+  "exportButton": "Download my data",
+  "exportWorking": "Preparing your file...",
+  "deleteAccountTitle": "Delete your account",
+  "deleteAccountErased": "Your ads are hidden and your room requests are closed at once. Later your account is erased for good: profile, contacts, ads, photos, room requests, saved items and conversations.",
+  "deleteAccountGrace": "{days, plural, =0{The account is erased shortly after you ask.} =1{You have 1 day to change your mind.} other{You have {days} days to change your mind.}}",
+  "@deleteAccountGrace": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteAccountKept": "What we keep: ads and messages that someone reported, and reports you sent, while they are needed; a record of the deletion and of account actions; and, if the account was suspended, the record of it and a scrambled code of the e-mail address.",
+  "deleteAccountDelay": "It can take longer in some cases, but at most {days} days after your request.",
+  "@deleteAccountDelay": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteAccountButton": "Delete account",
+  "deleteAccountConfirmTitle": "Delete your account?",
+  "deleteAccountConfirmMessage": "{days, plural, =0{Your account and data are erased. This cannot be undone. You sign in once more to confirm.} =1{Your ads are hidden and your room requests are closed now. After 1 day your account and data are erased and cannot be restored. You sign in once more to confirm.} other{Your ads are hidden and your room requests are closed now. After {days} days your account and data are erased and cannot be restored. You sign in once more to confirm.}}",
+  "@deleteAccountConfirmMessage": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteAccountPendingTitle": "Your account will be deleted",
+  "deleteAccountPendingMessage": "Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts.",
+  "@deleteAccountPendingMessage": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountCancel": "Keep my account",
+  "deleteAccountCancelled": "Your account stays. Show your hidden ads again under My ads. Closed room requests must be posted again.",
+  "deleteAccountInProgress": "The deletion has already started and cannot be stopped.",
+  "identityOtherAccount": "You signed in to a different account. Nothing was changed.",
+  "identityExpired": "Please sign in again to confirm it is you."
 }

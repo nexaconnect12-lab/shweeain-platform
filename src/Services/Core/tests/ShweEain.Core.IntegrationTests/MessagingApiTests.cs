@@ -447,6 +447,7 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
                 ["Messaging:NewConversationsPerDay"] = "100",
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = TestTokens.Issuer,
+                ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
             }));
             builder.ConfigureTestServices(services =>
             {

@@ -139,11 +139,11 @@ All routes are in Core.Api under `/profile/v1/me`, need a Keycloak **access toke
 | `GET /blocks` | 200 `{ items: [{ blockId, listingId, createdAt }] }`, newest first | |
 | `POST /blocks` | Exactly `{ listingId }` (other fields are refused) of a listing that has been public (published, not in review or rejected) → 201 with the block; blocking the same advertiser again returns the existing block. The advertiser's account ID is never returned | 400 `profile.invalid_request`, `profile.block_self`; 404 `profile.listing_not_found`; 409 `profile.block_limit` (`Profile:MaxBlocks`) |
 | `DELETE /blocks/{blockId}` | 204 | 404 `profile.block_not_found` (also for another user's block) |
-| `POST /deletion` | 202 with the profile; `deletion.scheduledFor` = request + `Profile:DeletionGraceDays`. Active listings are paused at once; `deletion.listingsHidden` is false if that failed (the deletion worker retries it; repeating the request is also safe and never moves the date) | |
+| `POST /deletion` | 202 with the profile; Needs a recent sign-in (§18). `deletion.scheduledFor` = request + `Profile:DeletionGraceDays`; the deletion can take up to `Profile:DeletionHoldMaxDays` (30) after the request. Active listings are paused at once; `deletion.listingsHidden` is false if that failed (the deletion worker retries it; repeating the request is also safe and never moves the date) | |
 | `DELETE /deletion` | 200; cancels a pending deletion (listings stay paused) | 409 `profile.no_deletion_pending`, `profile.deletion_in_progress` |
 | `POST /sessions/revoke` | 204; ends every Keycloak session of the user (refresh tokens stop working; access tokens expire within their lifetime) | 502 `profile.identity_provider_unavailable` when Keycloak refuses, fails or times out |
 
-Bodies are read in chunks and refused beyond 16 KB, with or without Content-Length. Rate limits per user (token subject), from `ProfileRateLimits`: `PATCH`, `POST /blocks` and `DELETE /blocks/{id}` share `WritesPerMinute` (30); `POST`/`DELETE /deletion` and `/sessions/revoke` share `SensitivePerHour` (10); beyond them 429. Concurrent changes of one profile are serialised by a row lock; a lost race on creation is retried once, then 409 `profile.concurrent_change`. Search.Api reads the optional bearer token on `POST /search/v1/listings` and `/count`: with a valid token, listings of advertisers the caller blocked are left out (and the count is not cached); an invalid or expired token gives 401 `auth.invalid_token` rather than a silently anonymous search.
+Bodies are read in chunks and refused beyond 16 KB, with or without Content-Length. Rate limits per user (token subject), from `ProfileRateLimits`: `PATCH`, `POST /blocks` and `DELETE /blocks/{id}` share `WritesPerMinute` (30); `POST /deletion` and `/sessions/revoke` share `SensitivePerHour` (10), `DELETE /deletion` counts as a write; beyond them 429. Concurrent changes of one profile are serialised by a row lock; a lost race on creation is retried once, then 409 `profile.concurrent_change`. Search.Api reads the optional bearer token on `POST /search/v1/listings` and `/count`: with a valid token, listings of advertisers the caller blocked are left out (and the count is not cached); an invalid or expired token gives 401 `auth.invalid_token` rather than a silently anonymous search.
 
 ### 9.1 Advertiser onboarding as built (Phase 12)
 
@@ -427,3 +427,17 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 - Any changing request (not GET, HEAD or OPTIONS) can answer **503** `account.check_unavailable` with `Retry-After` when a new account cannot be checked at the identity provider. Retry later.
 - `messaging.report_filed` v1 also carries `subjectKind` and `subjectId`.
 - In admin responses the actor `00000000-0000-0000-0000-000000000001` (role `system`) is the platform itself; new audit action `retention.records_erased` (target: kind of record, details: count).
+
+## 18. Data export and recent sign-in as built (Phase 21, ADR-0020)
+
+Permission `profile.manage`; the account is always the token's subject.
+
+| Route | Result | Errors |
+|---|---|---|
+| `GET /profile/v1/account-policy` | 200 `{ deletionGraceDays, deletionMaxDays, recentSignInMinutes }` | |
+| `POST /profile/v1/me/export` | 200 `application/zip`, streamed, `no-store`: `README.txt`, `data.json`, `messages.json` (own messages), `photos/{id}.jpg` | 403 `auth.recent_sign_in_required`; 410 `profile.account_deleted`; 429 (`profile.export_busy` while another runs, or more than `ProfileRateLimits:ExportsPerDay` = 5); 503 `profile.export_unavailable` |
+
+- **Recent sign-in** applies to the export and `POST /profile/v1/me/deletion`: the token's `auth_time` must be at most `RecentSignIn:MaxAgeMinutes` (5) old. Refreshing a token does not renew it; sign in with `prompt=login`.
+- **Not in the export:** ads and requests the person deleted, statistics, and records kept for safety or legal reasons.
+- A download that breaks off has no ZIP end record; treat it as failed.
+- Configuration `Export`: `SearchApiBaseUrl` (required), `RequireHttps`, `SearchApiTimeoutSeconds`, `MaxConcurrent`, `MaxMinutes`.

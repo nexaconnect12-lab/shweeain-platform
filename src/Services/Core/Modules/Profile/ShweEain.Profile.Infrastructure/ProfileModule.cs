@@ -38,6 +38,8 @@ public static class ProfileModule
         builder.Services.AddScoped<ProfileRepository>();
         builder.Services.AddScoped<IProfileRepository>(sp => sp.GetRequiredService<ProfileRepository>());
         builder.Services.AddScoped<IAdvertiserRepository>(sp => sp.GetRequiredService<ProfileRepository>());
+        builder.Services.TryAddSingleton<IAccountDeletionHold, NoAccountDeletionHold>();
+        builder.Services.AddScoped<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataSource, ProfilePersonalData>();
         builder.Services.AddScoped<IProfileUnitOfWork, ProfileUnitOfWork>();
         builder.Services.AddScoped<ProfileService>();
         builder.Services.AddScoped<AccountDeletionService>();

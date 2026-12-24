@@ -636,6 +636,7 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
                     ["ListingRateLimits:PublishesPerHour"] = "1000",
                     ["KeycloakAdmin:Enabled"] = "false",
                     ["Auth:Authority"] = TestTokens.Issuer,
+                    ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
                 };
                 foreach (var (key, value) in settings)
                 {

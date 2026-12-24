@@ -23,6 +23,18 @@ describe('readConfig', () => {
     expect(c).toMatchObject({ apiUrl: null, siteUrl: 'http://localhost:3000', country: 'SG', cacheSeconds: 60, stationPageDistanceM: 1000 });
     expect(readConfig({ SHWEEAIN_API_URL: 'http://gw:5110/' }).apiUrl).toBe('http://gw:5110');
   });
+
+  it('reads the deletion page settings', () => {
+    expect(readConfig({})).toMatchObject({ privacyContact: null, deletionGraceDays: 14, deletionMaxDays: 30 });
+    expect(readConfig({ SHWEEAIN_PRIVACY_CONTACT: ' privacy@shweeain.example ', SHWEEAIN_DELETION_GRACE_DAYS: '20', SHWEEAIN_DELETION_MAX_DAYS: '7' })).toMatchObject({
+      privacyContact: 'privacy@shweeain.example',
+      deletionGraceDays: 20,
+      deletionMaxDays: 20,
+    });
+    for (const bad of ['x', 'a@b', 'a@b.example?subject=x', 'a b@c.example', 'a@b.example,c@d.example']) {
+      expect(readConfig({ SHWEEAIN_PRIVACY_CONTACT: bad }).privacyContact).toBeNull();
+    }
+  });
 });
 
 describe('robots and alternates', () => {

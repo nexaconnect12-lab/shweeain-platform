@@ -190,6 +190,7 @@ public sealed class LocationApiTests(DatabaseFixture db) : IDisposable
                 ["Profile:DeletionWorkerEnabled"] = "false",
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,
+                ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
                 ["ListingRateLimits:PostalLookupsPerMinute"] = "3",
             }));
             builder.ConfigureTestServices(services =>

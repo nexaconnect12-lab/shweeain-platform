@@ -40,6 +40,7 @@ public static class NotificationModule
         builder.Services.TryAddSingleton(TimeProvider.System);
 
         builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+        builder.Services.AddScoped<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataSource, NotificationPersonalData>();
         builder.Services.AddScoped<INotificationUnitOfWork, NotificationUnitOfWork>();
         builder.Services.AddScoped<NotificationService>();
         builder.Services.AddScoped<PushDispatcher>();

@@ -34,6 +34,63 @@ void main() {
     });
   });
 
+  group('confirming the identity', () {
+    late FakeAuthenticator authenticator;
+    late MemoryTokenStore store;
+    late ProviderContainer c;
+
+    setUp(() async {
+      authenticator = FakeAuthenticator();
+      store = MemoryTokenStore(refreshToken: 'stored');
+      c = ProviderContainer(
+        overrides: [
+          authConfigProvider.overrideWithValue(AuthConfig(issuer: Uri.parse('https://auth.test/realms/x'))),
+          authenticatorProvider.overrideWithValue(authenticator),
+          tokenStoreProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.read(authControllerProvider);
+      await Future<void>.delayed(Duration.zero);
+    });
+
+    AuthController auth() => c.read(authControllerProvider.notifier);
+
+    test('the same person gets the new tokens, and a refresh still running does not bring back old ones', () async {
+      await auth().accessToken(); // access-1
+      expect(await auth().confirmIdentity(), IdentityCheck.confirmed); // access-2
+      expect(await auth().accessToken(), 'access-2');
+      expect(store.refreshToken, 'refresh-2');
+
+      final hold = authenticator.holdRefresh = Completer<void>();
+      final late = auth().accessToken(forceRefresh: true);
+      expect(
+        await auth().confirmIdentity().timeout(Duration.zero, onTimeout: () => IdentityCheck.confirmed),
+        IdentityCheck.confirmed,
+      );
+      hold.complete();
+      expect(await late, isNull);
+      expect(await auth().accessToken(), 'access-3');
+      expect(store.refreshToken, 'refresh-3');
+    });
+
+    test('another account changes nothing here and its browser session is ended', () async {
+      await auth().accessToken();
+      authenticator.subject = 'user-2';
+      expect(await auth().confirmIdentity(), IdentityCheck.otherAccount);
+      expect(store.refreshToken, 'refresh-1');
+      expect(await auth().accessToken(), 'access-1');
+      expect(authenticator.endedSessions, ['id-2']);
+    });
+
+    test('an ended session signs out instead of asking', () async {
+      authenticator.failRefresh = AuthFailure.sessionEnded;
+      expect(await auth().confirmIdentity(), IdentityCheck.sessionEnded);
+      expect(authenticator.identityChecks, 0);
+      expect(c.read(authControllerProvider).signedIn, isFalse);
+    });
+  });
+
   group('auth controller', () {
     late DateTime now;
     late FakeAuthenticator authenticator;

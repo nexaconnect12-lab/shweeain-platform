@@ -68,6 +68,12 @@ internal sealed class AdminAccountActions(
     }
 }
 
+/// <summary>Admin → Profile: an undecided urgent report delays the account deletion (ADR-0020, K-160).</summary>
+internal sealed class UrgentReportHold(IAdminRetention cases) : IAccountDeletionHold
+{
+    public Task<bool> IsHeldAsync(Guid userId, CancellationToken cancellationToken) => cases.HasOpenUrgentCaseAsync(userId, cancellationToken);
+}
+
 /// <summary>Keycloak → Admin: the address behind an account, only to make its one-way code (ADR-0019).</summary>
 internal sealed class AccountEmails(IIdentityAccountSwitch identity) : IAccountEmails
 {

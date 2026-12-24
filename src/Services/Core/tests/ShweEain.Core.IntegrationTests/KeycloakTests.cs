@@ -43,6 +43,21 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         Assert.Equal(keycloak.Issuer, access.Issuer);
         Assert.Contains("user", KeycloakClaims.RealmRoles(access.GetClaim("realm_access").Value));
 
+        // The export and the account deletion ask for a recent sign-in; a refreshed token must not count as one (K-55).
+        var signedInAt = access.GetClaim("auth_time").Value;
+        Assert.InRange(long.Parse(signedInAt, System.Globalization.CultureInfo.InvariantCulture), DateTimeOffset.UtcNow.AddMinutes(-3).ToUnixTimeSeconds(), DateTimeOffset.UtcNow.AddMinutes(1).ToUnixTimeSeconds());
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        using (var refreshed = await keycloak.Http.PostAsync(keycloak.TokenEndpoint, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["client_id"] = "shweeain-mobile",
+            ["refresh_token"] = tokens.GetProperty("refresh_token").GetString()!,
+        })))
+        {
+            var body = JsonDocument.Parse(await refreshed.Content.ReadAsStringAsync()).RootElement;
+            Assert.Equal(signedInAt, new JsonWebToken(body.GetProperty("access_token").GetString()).GetClaim("auth_time").Value);
+        }
+
         await using var api = await StartApiAsync();
         using var client = api.GetTestClient();
         Assert.Equal($"{userId}|True", await GetOwnAsync(client, tokens.GetProperty("access_token").GetString()!, HttpStatusCode.OK));
@@ -50,6 +65,49 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         // The ID token of the same sign-in and a service-account token are refused.
         await GetOwnAsync(client, tokens.GetProperty("id_token").GetString()!, HttpStatusCode.Unauthorized);
         await GetOwnAsync(client, await keycloak.ClientCredentialsTokenAsync(), HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Confirming_the_identity_asks_for_the_password_again_and_renews_the_sign_in_time()
+    {
+        var (_, username, password) = await keycloak.CreateUserAsync();
+        using var browser = new HttpClient(new CookieJar(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
+        async Task<JsonElement> SignInOnceAsync(string extra)
+        {
+            var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
+            using var login = await SubmitPasswordAsync(browser, MobileAuthorize(extra, verifier), username, password); // fails without a login form
+            Assert.Equal(HttpStatusCode.Found, login.StatusCode);
+            using var exchange = await keycloak.Http.PostAsync(keycloak.TokenEndpoint, new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"] = "authorization_code",
+                ["client_id"] = "shweeain-mobile",
+                ["code"] = Uri.UnescapeDataString(CodeParameter().Match(login.Headers.Location!.ToString()).Groups[1].Value),
+                ["redirect_uri"] = RedirectUri,
+                ["code_verifier"] = verifier,
+            }));
+            var raw = await exchange.Content.ReadAsStringAsync();
+            Assert.True(exchange.IsSuccessStatusCode, raw);
+            return JsonDocument.Parse(raw).RootElement.Clone();
+        }
+
+        static long AuthTime(JsonElement tokens) =>
+            long.Parse(new JsonWebToken(tokens.GetProperty("access_token").GetString()).GetClaim("auth_time").Value, System.Globalization.CultureInfo.InvariantCulture);
+
+        var first = await SignInOnceAsync(string.Empty);
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        var second = await SignInOnceAsync("&prompt=login");
+        Assert.True(AuthTime(second) >= AuthTime(first) + 2, $"{AuthTime(first)} -> {AuthTime(second)}");
+        Assert.Equal(new JsonWebToken(first.GetProperty("access_token").GetString()).Subject, new JsonWebToken(second.GetProperty("access_token").GetString()).Subject);
+
+        using var old = await keycloak.Http.PostAsync(keycloak.TokenEndpoint, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["client_id"] = "shweeain-mobile",
+            ["refresh_token"] = first.GetProperty("refresh_token").GetString()!,
+        }));
+        // Known limit (K-167): both tokens belong to one Keycloak session, so an older refresh token is renewed as well.
+        Assert.Equal(HttpStatusCode.OK, old.StatusCode);
+        Assert.Equal(AuthTime(second), AuthTime(JsonDocument.Parse(await old.Content.ReadAsStringAsync()).RootElement));
     }
 
     [Fact]

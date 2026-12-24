@@ -127,6 +127,9 @@ public static class KeycloakClaims
     public const string AuthorizedParty = "azp";
     public const string AuthenticationContext = "acr";
 
+    /// <summary>When the person last entered their credentials (Unix seconds); refreshing a token does not change it.</summary>
+    public const string AuthenticatedAt = "auth_time";
+
     /// <summary>Added on validation, one per realm role in <c>realm_access.roles</c>.</summary>
     public const string Role = "shweeain_role";
 
@@ -165,6 +168,9 @@ public interface ICurrentUser
 
     bool EmailVerified { get; }
 
+    /// <summary>When the person last signed in with their credentials; null when the token does not say.</summary>
+    DateTimeOffset? AuthenticatedAt { get; }
+
     bool Has(string permission);
 
     /// <summary>The realm roles that counted for this request (administrative ones only on admin-portal tokens).</summary>
@@ -178,6 +184,11 @@ internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentU
     public Guid? Id => User?.FindFirst(KeycloakClaims.Subject)?.Value is { } sub && Guid.TryParse(sub, out var id) && id != Guid.Empty ? id : null;
 
     public bool EmailVerified => string.Equals(User?.FindFirst(KeycloakClaims.EmailVerified)?.Value, "true", StringComparison.OrdinalIgnoreCase);
+
+    public DateTimeOffset? AuthenticatedAt =>
+        long.TryParse(User?.FindFirst(KeycloakClaims.AuthenticatedAt)?.Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seconds) && seconds is > 0 and < 253_402_300_800
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+            : null;
 
     public bool Has(string permission) => User is { } user && Permissions.Has(user, permission);
 

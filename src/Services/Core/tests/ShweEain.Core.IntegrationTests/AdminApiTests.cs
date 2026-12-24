@@ -11,6 +11,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using ShweEain.Admin.Application;
 using ShweEain.Profile.Application;
+using ShweEain.Core.Api.Export;
+using ShweEain.Media.Application;
 using ShweEain.Testing;
 
 namespace ShweEain.Core.IntegrationTests;
@@ -33,10 +35,12 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
 
     private readonly MovableClock _clock = new(DatabaseFixture.Now);
     private readonly FakeIdentity _identity = new();
+    private readonly FakeSavedItems _saved = new();
+    private readonly FakeStorage _storage = new();
     private readonly Dictionary<string, string?> _settings = [];
     private ApiFactory? _factory;
 
-    private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock, _identity, _settings);
+    private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock, _identity, _saved, _storage, _settings);
 
     public void Dispose() => _factory?.Dispose();
 
@@ -458,7 +462,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         }
     }
 
-    private sealed class ApiFactory(DatabaseFixture db, TimeProvider clock, FakeIdentity identity, Dictionary<string, string?> settings) : WebApplicationFactory<Program>
+    private sealed class ApiFactory(DatabaseFixture db, TimeProvider clock, FakeIdentity identity, FakeSavedItems saved, FakeStorage storage, Dictionary<string, string?> settings) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -497,6 +501,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
                 ["Admin:AuditVerifiesPerMinute"] = "60",
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = TestTokens.Issuer,
+                ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
                 ["Retention:Enabled"] = "false",
             }).AddInMemoryCollection(settings));
             builder.ConfigureTestServices(services =>
@@ -504,6 +509,8 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
                 services.AddSingleton(clock);
                 services.Replace(ServiceDescriptor.Singleton<IIdentityAccountSwitch>(identity));
                 services.Replace(ServiceDescriptor.Singleton<IIdentityProviderAdmin>(identity));
+                services.Replace(ServiceDescriptor.Singleton<ISavedItemsReader>(saved));
+                services.Replace(ServiceDescriptor.Singleton<IMediaStorage>(storage));
                 TestTokens.UseTestKeys(services);
             });
         }

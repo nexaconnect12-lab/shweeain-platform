@@ -27,6 +27,9 @@ internal sealed class AdminRetentionStore(AdminDbContext db) : IAdminRetention
         return reported.Concat(about).ToHashSet();
     }
 
+    public Task<bool> HasOpenUrgentCaseAsync(Guid reportedUserId, CancellationToken cancellationToken) =>
+        db.Cases.AnyAsync(c => c.ReportedUserId == reportedUserId && c.Status == CaseStatus.Open && c.Priority == 0, cancellationToken);
+
     public async Task<IReadOnlyList<ExpiredCase>> CasesClosedBeforeAsync(DateTimeOffset before, int limit, CancellationToken cancellationToken)
     {
         var ids = await db.Cases.AsNoTracking().Where(c => c.Status != CaseStatus.Open && c.ClosedAt < before)

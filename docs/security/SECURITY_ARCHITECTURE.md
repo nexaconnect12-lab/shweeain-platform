@@ -71,7 +71,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Baselines: OWASP ASVS L2 (A
 
 ## 7. Privacy (PDPA, C-06)
 
-Consent captured per purpose (marketing separate from service). Data access and export, correction and deletion are to be available in-app (C-10); deletion exists only in the API so far and export does not (K-159). Retention as in `DATABASE_DESIGN.md` §6 and ADR-0019. A DPO contact is required before launch (owner action). Legal review before Phase 23.
+Consent captured per purpose (marketing separate from service). Data export, correction and deletion are available in the app (C-10, ADR-0020); export and deletion need a sign-in within the last five minutes, and neither shows that a person was reported. Retention as in `DATABASE_DESIGN.md` §6 and ADR-0019. A DPO contact is required before launch (owner action). Legal review before Phase 23.
 
 ## 8. Mobile (MASVS L1)
 

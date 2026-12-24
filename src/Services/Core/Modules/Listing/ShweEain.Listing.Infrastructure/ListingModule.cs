@@ -38,6 +38,7 @@ public static class ListingModule
         });
 
         builder.Services.AddScoped<IListingRepository, ListingRepository>();
+        builder.Services.AddScoped<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataSource, ListingPersonalData>();
         builder.Services.AddScoped<IListingUnitOfWork, ListingUnitOfWork>();
         builder.Services.AddScoped<ILocationDirectory, LocationDirectory>();
         builder.Services.AddScoped<IListingReferenceData, ListingReferenceData>();

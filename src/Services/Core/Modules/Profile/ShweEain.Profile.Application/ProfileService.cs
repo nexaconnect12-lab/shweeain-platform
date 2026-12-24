@@ -228,6 +228,7 @@ public sealed class AccountDeletionService(
     IProfileUnitOfWork unitOfWork,
     IIdentityProviderAdmin identity,
     IEnumerable<IAccountClosureParticipant> participants,
+    IAccountDeletionHold hold,
     ProfileOptions options,
     TimeProvider clock)
 {
@@ -292,10 +293,16 @@ public sealed class AccountDeletionService(
     /// <summary>Returns false when the account is not (or no longer) due, for example cancelled meanwhile.</summary>
     public async Task<bool> DeleteAsync(Guid userId, CancellationToken cancellationToken)
     {
+        var held = await hold.IsHeldAsync(userId, cancellationToken).ConfigureAwait(false);
         var started = await unitOfWork.ExecuteAsync(async ct =>
         {
             var profile = await repository.FindAsync(userId, lockForUpdate: true, ct).ConfigureAwait(false);
             if (profile is null || !profile.IsDeletionDue(clock.GetUtcNow()))
+            {
+                return false;
+            }
+
+            if (held && profile.HoldDeletion(clock.GetUtcNow(), TimeSpan.FromMinutes(options.DeletionHoldRecheckMinutes), TimeSpan.FromDays(options.DeletionHoldMaxDays)))
             {
                 return false;
             }

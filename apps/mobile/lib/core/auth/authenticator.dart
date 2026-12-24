@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,12 +9,16 @@ import 'auth_config.dart';
 
 /// Tokens of a sign-in. The access token lives in memory only; the refresh and ID tokens are kept in [TokenStore].
 class AuthTokens {
-  const AuthTokens({required this.accessToken, required this.expiresAt, this.refreshToken, this.idToken});
+  const AuthTokens({required this.accessToken, required this.expiresAt, this.refreshToken, this.idToken, this.subject});
 
   final String accessToken;
   final DateTime expiresAt;
   final String? refreshToken;
   final String? idToken;
+
+  /// Whose tokens these are (the `sub` of the access token). Only compared with another sign-in on this device; the
+  /// server checks the token itself.
+  final String? subject;
 
   @override
   String toString() => 'AuthTokens(expiresAt: $expiresAt)';
@@ -42,7 +48,8 @@ class AuthException implements Exception {
 /// The identity provider, behind an interface so tests need no browser.
 abstract interface class Authenticator {
   /// Opens the system browser for the Keycloak sign-in (authorisation code with PKCE). Null when the user closed it.
-  Future<AuthTokens?> signIn();
+  /// [confirmIdentity] asks for the credentials again even while the browser still has a session.
+  Future<AuthTokens?> signIn({bool confirmIdentity = false});
 
   Future<AuthTokens> refresh(String refreshToken);
 
@@ -60,7 +67,7 @@ class AppAuthAuthenticator implements Authenticator {
   String get _issuer => _config.issuer?.toString() ?? (throw const AuthException(AuthFailure.notConfigured));
 
   @override
-  Future<AuthTokens?> signIn() async {
+  Future<AuthTokens?> signIn({bool confirmIdentity = false}) async {
     try {
       final response = await _appAuth.authorizeAndExchangeCode(
         AuthorizationTokenRequest(
@@ -68,6 +75,7 @@ class AppAuthAuthenticator implements Authenticator {
           _config.redirectUrl,
           issuer: _issuer,
           scopes: AuthConfig.scopes,
+          promptValues: confirmIdentity ? const ['login'] : null,
           allowInsecureConnections: _config.allowInsecureConnections,
         ),
       );
@@ -131,7 +139,18 @@ class AppAuthAuthenticator implements Authenticator {
       expiresAt: response.accessTokenExpirationDateTime ?? DateTime.now().add(const Duration(minutes: 1)),
       refreshToken: response.refreshToken,
       idToken: response.idToken,
+      subject: subjectOf(access),
     );
+  }
+
+  /// The `sub` of a JWT, or null when it cannot be read.
+  static String? subjectOf(String jwt) {
+    try {
+      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(jwt.split('.')[1]))));
+      return payload is Map<String, Object?> && payload['sub'] is String ? payload['sub']! as String : null;
+    } on Object {
+      return null;
+    }
   }
 }
 

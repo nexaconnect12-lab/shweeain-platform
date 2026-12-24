@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show IOException;
+import 'dart:io' show IOException, SocketException;
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,6 +142,51 @@ class ApiClient {
     }
 
     return _authorised(uri, authenticated, (token) => _sendBytes(() => build(token)));
+  }
+
+  /// Sends an empty POST and hands the body of a successful answer to [save] as it arrives (the data export): it can
+  /// be far larger than [maxResponseBytes], so it is never held in memory. [idle] is the longest wait for the answer
+  /// and between two pieces of it. Signed-in only.
+  Future<T> download<T>(
+    String path,
+    Future<T> Function(Stream<List<int>> content) save, {
+    required int maxBytes,
+    Duration idle = const Duration(seconds: 60),
+  }) {
+    final uri = _uri(path, null);
+    return _authorised(uri, true, (token) async {
+      final request = http.Request('POST', uri)
+        ..followRedirects = false
+        ..headers['Authorization'] = 'Bearer $token';
+      try {
+        final response = await _client.send(request).timeout(idle);
+        if (response.statusCode != 200) {
+          final json = _decode(
+            await response.stream.take(64).expand((c) => c).take(64 * 1024).toList().timeout(timeout),
+          );
+          final code = json?['code'] is String ? json!['code']! as String : null;
+          throw ApiException(_failureFor(response.statusCode, code), status: response.statusCode, code: code);
+        }
+
+        var received = 0;
+        return await save(
+          response.stream.timeout(idle).map((chunk) {
+            received += chunk.length;
+            return received <= maxBytes ? chunk : throw const ApiException(ApiFailure.server);
+          }),
+        );
+      } on ApiException {
+        rethrow;
+      } on TimeoutException {
+        throw const ApiException(ApiFailure.timeout);
+      } on http.ClientException {
+        throw const ApiException(ApiFailure.offline);
+      } on SocketException {
+        throw const ApiException(ApiFailure.offline);
+      } on Exception {
+        throw const ApiException(ApiFailure.server);
+      }
+    });
   }
 
   Future<Map<String, Object?>> _call(

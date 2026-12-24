@@ -2602,4 +2602,98 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get accountDataTitle => 'Your data';
+
+  @override
+  String get accountDataSubtitle => 'Download a copy or delete your account';
+
+  @override
+  String get exportTitle => 'Download your data';
+
+  @override
+  String get exportMessage =>
+      'You get one ZIP file with your profile, contacts, ads, room requests, saved items, settings, the messages you sent, and the photos of your ads. Ads you deleted are not included.';
+
+  @override
+  String get exportPrivate =>
+      'We ask you to sign in again first. The file contains private information: save it somewhere safe.';
+
+  @override
+  String get exportButton => 'Download my data';
+
+  @override
+  String get exportWorking => 'Preparing your file...';
+
+  @override
+  String get deleteAccountTitle => 'Delete your account';
+
+  @override
+  String get deleteAccountErased =>
+      'Your ads are hidden and your room requests are closed at once. Later your account is erased for good: profile, contacts, ads, photos, room requests, saved items and conversations.';
+
+  @override
+  String deleteAccountGrace(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'You have $days days to change your mind.',
+      one: 'You have 1 day to change your mind.',
+      zero: 'The account is erased shortly after you ask.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteAccountKept =>
+      'What we keep: ads and messages that someone reported, and reports you sent, while they are needed; a record of the deletion and of account actions; and, if the account was suspended, the record of it and a scrambled code of the e-mail address.';
+
+  @override
+  String deleteAccountDelay(int days) {
+    return 'It can take longer in some cases, but at most $days days after your request.';
+  }
+
+  @override
+  String get deleteAccountButton => 'Delete account';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Delete your account?';
+
+  @override
+  String deleteAccountConfirmMessage(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          'Your ads are hidden and your room requests are closed now. After $days days your account and data are erased and cannot be restored. You sign in once more to confirm.',
+      one: 'Your ads are hidden and your room requests are closed now. After 1 day your account and data are erased and cannot be restored. You sign in once more to confirm.',
+      zero: 'Your account and data are erased. This cannot be undone. You sign in once more to confirm.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteAccountPendingTitle => 'Your account will be deleted';
+
+  @override
+  String deleteAccountPendingMessage(String date, String latest) {
+    return 'Deletion is planned for $date and is finished by $latest at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts.';
+  }
+
+  @override
+  String get deleteAccountCancel => 'Keep my account';
+
+  @override
+  String get deleteAccountCancelled =>
+      'Your account stays. Show your hidden ads again under My ads. Closed room requests must be posted again.';
+
+  @override
+  String get deleteAccountInProgress => 'The deletion has already started and cannot be stopped.';
+
+  @override
+  String get identityOtherAccount => 'You signed in to a different account. Nothing was changed.';
+
+  @override
+  String get identityExpired => 'Please sign in again to confirm it is you.';
 }

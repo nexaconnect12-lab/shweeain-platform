@@ -1,5 +1,17 @@
 # Session Handover
 
+## Session 2026-12-24 (26) — Phase 21 data export and account deletion in the app (Claude Code, Windows)
+
+**Approved by owner 2026-12-24.** Scope and evidence: IMPLEMENTATION_STATUS; design: ADR-0020; findings: docs/reviews/PHASE_21_DATA_EXPORT_REVIEW.md. No migrations and no realm change.
+
+**Tests:** .NET 1010/1010 (build 0 warnings); Flutter 318/318, analyzer clean; website Vitest 51/51 and Playwright 45/45. Portal unchanged, not run again. CI not run (K-08).
+
+**Owner actions:** those of session 24 for the local stack, then try "Your data" on the phone. Locally Core.Api expects Search.Api on port 5102 for the export.
+
+**Owner decisions waiting:** the contact address and who answers it (K-169); the same 30-day period for everyone (K-168); a shorter hold for dismissed reports (K-166).
+
+**Next:** by owner choice: the rest of Phase 21 (localisation and accessibility, quality, performance and DR), Phase 18, or the admin follow-ups (K-144).
+
 ## Session 2026-12-24 (25) — Phase 21 privacy and retention built (Claude Code, Windows)
 
 **Approved by the owner 2026-12-24.** Scope, evidence and results: IMPLEMENTATION_STATUS; design: ADR-0019; findings: docs/reviews/PHASE_21_RETENTION_REVIEW.md.

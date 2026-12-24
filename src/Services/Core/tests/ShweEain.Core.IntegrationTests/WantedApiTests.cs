@@ -597,6 +597,7 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
                 ["WantedRateLimits:ReadsPerMinute"] = "1000",
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = TestTokens.Issuer,
+                ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
             }));
             builder.ConfigureTestServices(services =>
             {

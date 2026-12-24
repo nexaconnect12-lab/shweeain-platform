@@ -4822,6 +4822,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 character left} other{{count} characters left}}'**
   String reportDetailsRemaining(int count);
+
+  /// No description provided for @accountDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get accountDataTitle;
+
+  /// No description provided for @accountDataSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download a copy or delete your account'**
+  String get accountDataSubtitle;
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download your data'**
+  String get exportTitle;
+
+  /// No description provided for @exportMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You get one ZIP file with your profile, contacts, ads, room requests, saved items, settings, the messages you sent, and the photos of your ads. Ads you deleted are not included.'**
+  String get exportMessage;
+
+  /// No description provided for @exportPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'We ask you to sign in again first. The file contains private information: save it somewhere safe.'**
+  String get exportPrivate;
+
+  /// No description provided for @exportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Download my data'**
+  String get exportButton;
+
+  /// No description provided for @exportWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your file...'**
+  String get exportWorking;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountErased.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ads are hidden and your room requests are closed at once. Later your account is erased for good: profile, contacts, ads, photos, room requests, saved items and conversations.'**
+  String get deleteAccountErased;
+
+  /// No description provided for @deleteAccountGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{The account is erased shortly after you ask.} =1{You have 1 day to change your mind.} other{You have {days} days to change your mind.}}'**
+  String deleteAccountGrace(int days);
+
+  /// No description provided for @deleteAccountKept.
+  ///
+  /// In en, this message translates to:
+  /// **'What we keep: ads and messages that someone reported, and reports you sent, while they are needed; a record of the deletion and of account actions; and, if the account was suspended, the record of it and a scrambled code of the e-mail address.'**
+  String get deleteAccountKept;
+
+  /// No description provided for @deleteAccountDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'It can take longer in some cases, but at most {days} days after your request.'**
+  String deleteAccountDelay(int days);
+
+  /// No description provided for @deleteAccountButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccountButton;
+
+  /// No description provided for @deleteAccountConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountConfirmTitle;
+
+  /// No description provided for @deleteAccountConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Your account and data are erased. This cannot be undone. You sign in once more to confirm.} =1{Your ads are hidden and your room requests are closed now. After 1 day your account and data are erased and cannot be restored. You sign in once more to confirm.} other{Your ads are hidden and your room requests are closed now. After {days} days your account and data are erased and cannot be restored. You sign in once more to confirm.}}'**
+  String deleteAccountConfirmMessage(int days);
+
+  /// No description provided for @deleteAccountPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account will be deleted'**
+  String get deleteAccountPendingTitle;
+
+  /// No description provided for @deleteAccountPendingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts.'**
+  String deleteAccountPendingMessage(String date, String latest);
+
+  /// No description provided for @deleteAccountCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my account'**
+  String get deleteAccountCancel;
+
+  /// No description provided for @deleteAccountCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account stays. Show your hidden ads again under My ads. Closed room requests must be posted again.'**
+  String get deleteAccountCancelled;
+
+  /// No description provided for @deleteAccountInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'The deletion has already started and cannot be stopped.'**
+  String get deleteAccountInProgress;
+
+  /// No description provided for @identityOtherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'You signed in to a different account. Nothing was changed.'**
+  String get identityOtherAccount;
+
+  /// No description provided for @identityExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in again to confirm it is you.'**
+  String get identityExpired;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

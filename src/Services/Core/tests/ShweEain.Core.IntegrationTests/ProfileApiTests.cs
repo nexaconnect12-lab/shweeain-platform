@@ -228,7 +228,8 @@ public sealed class ProfileApiTests(DatabaseFixture db) : IDisposable
         (status, body, _) = await SendAsync(HttpMethod.Get, "", token);
         Assert.Equal(HttpStatusCode.Gone, status);
         Assert.Equal("profile.account_deleted", body.GetProperty("code").GetString());
-        Assert.Equal(HttpStatusCode.Gone, (await SendAsync(HttpMethod.Post, "/deletion", token)).Status);
+        var recent = TestTokens.Create(user, extraClaims: new Dictionary<string, object> { ["auth_time"] = _clock.Now.ToUnixTimeSeconds() });
+        Assert.Equal(HttpStatusCode.Gone, (await SendAsync(HttpMethod.Post, "/deletion", recent)).Status);
     }
 
     [Fact]
@@ -388,6 +389,7 @@ public sealed class ProfileApiTests(DatabaseFixture db) : IDisposable
                 ["ProfileRateLimits:SensitivePerHour"] = "6",
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = TestTokens.Issuer,
+                ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
             }));
             builder.ConfigureTestServices(services =>
             {

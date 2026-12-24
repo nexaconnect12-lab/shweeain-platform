@@ -19,7 +19,13 @@ class FakeAuthenticator implements Authenticator {
   /// When set, refreshes wait for it: lets a test sign out while a refresh is on its way.
   Completer<void>? holdRefresh;
 
+  /// Who the next sign-in is; refreshes keep the account of the last one.
+  String subject = 'user-1';
+
   int signIns = 0;
+
+  /// Sign-ins that asked for the credentials again.
+  int identityChecks = 0;
   int refreshes = 0;
   final List<String> endedSessions = [];
   final List<String> refreshTokensSeen = [];
@@ -33,12 +39,17 @@ class FakeAuthenticator implements Authenticator {
       expiresAt: _clock().add(lifetime),
       refreshToken: 'refresh-$_issued',
       idToken: 'id-$_issued',
+      subject: subject,
     );
   }
 
   @override
-  Future<AuthTokens?> signIn() async {
+  Future<AuthTokens?> signIn({bool confirmIdentity = false}) async {
     signIns++;
+    if (confirmIdentity) {
+      identityChecks++;
+    }
+
     if (failSignIn case final failure?) {
       throw AuthException(failure);
     }

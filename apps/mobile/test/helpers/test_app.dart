@@ -15,8 +15,22 @@ import 'package:shweeain_mobile/core/settings/app_settings.dart';
 import 'package:shweeain_mobile/features/messages/state/messaging_state.dart';
 import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 
+import 'package:shweeain_mobile/features/account/data/account_data.dart';
+
 import 'fake_api.dart';
 import 'fake_auth.dart';
+
+/// Widget tests touch neither files nor the share sheet.
+class NoExportFiles implements ExportFiles {
+  @override
+  Future<String> save(Stream<List<int>> content) => throw UnsupportedError('No files in widget tests.');
+
+  @override
+  Future<void> share(String path, {Rect? origin}) => throw UnsupportedError('No share sheet in widget tests.');
+
+  @override
+  Future<void> clear() async {}
+}
 
 class _FixedSettings extends AppSettingsNotifier {
   _FixedSettings(this._initial);
@@ -54,6 +68,7 @@ Future<void> pumpApp(
   FakeApi? api,
   TokenStore? tokenStore,
   Authenticator? authenticator,
+  ExportFiles? exportFiles,
   List<Override> overrides = const [],
 }) async {
   setSurface(tester, size, textScale: textScale);
@@ -68,6 +83,7 @@ Future<void> pumpApp(
         authConfigProvider.overrideWithValue(testAuthConfig),
         authenticatorProvider.overrideWithValue(authenticator ?? FakeAuthenticator()),
         tokenStoreProvider.overrideWithValue(tokenStore ?? MemoryTokenStore()),
+        exportFilesProvider.overrideWithValue(exportFiles ?? NoExportFiles()),
         liveSocketFactoryProvider.overrideWithValue(fake.live),
         ...overrides,
       ],

@@ -236,6 +236,21 @@ public sealed class UserProfile
         UpdatedAt = now;
     }
 
+    /// <summary>
+    /// Waits for the decision on an urgent report (ADR-0020): the next try is after <paramref name="recheck"/>, never later
+    /// than <paramref name="longest"/> after the request. False when that time has passed or the deletion already started.
+    /// </summary>
+    public bool HoldDeletion(DateTimeOffset now, TimeSpan recheck, TimeSpan longest)
+    {
+        if (DeletionStartedAt is not null || DeletionRequestedAt is not { } requested || now >= requested + longest)
+        {
+            return false;
+        }
+
+        DeletionRetryAt = now + recheck < requested + longest ? now + recheck : requested + longest;
+        return true; // UpdatedAt stays: the person sees it, and must not learn of the report from it
+    }
+
     public bool IsDeletionDue(DateTimeOffset now) =>
         DeletionScheduledFor is { } due && due <= now && (DeletionRetryAt is not { } retry || retry <= now);
 

@@ -53,6 +53,7 @@ public static class AdminModule
         builder.Services.TryAddSingleton(TimeProvider.System);
 
         builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+        builder.Services.AddScoped<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataSource, AdminPersonalData>();
         builder.Services.AddScoped<IAdminUnitOfWork, AdminUnitOfWork>();
         builder.Services.AddScoped<AdminService>();
 

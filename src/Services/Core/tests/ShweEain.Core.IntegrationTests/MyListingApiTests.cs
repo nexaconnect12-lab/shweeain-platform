@@ -408,6 +408,7 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
                 ["ListingRateLimits:SharesPerMinute"] = "1000",
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = TestTokens.Issuer,
+                ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
             }));
             builder.ConfigureTestServices(services =>
             {

@@ -254,6 +254,7 @@ public sealed class AdvertiserApiTests(DatabaseFixture db) : IDisposable
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Advertiser:DevelopmentCodeLog"] = "true",
                 ["Auth:Authority"] = TestTokens.Issuer,
+                ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
             }));
             builder.ConfigureTestServices(services =>
             {

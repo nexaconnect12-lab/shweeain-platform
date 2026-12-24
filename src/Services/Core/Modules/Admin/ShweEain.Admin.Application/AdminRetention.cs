@@ -99,6 +99,9 @@ public interface IAdminRetention
     /// <summary>Which of the subjects have a case, open or closed, about them or a conversation about them. Cases are erased after their period, and with them the hold.</summary>
     Task<IReadOnlySet<Guid>> SubjectsWithCasesAsync(ReportSubjectKind kind, IReadOnlyCollection<Guid> subjectIds, CancellationToken cancellationToken);
 
+    /// <summary>Whether an urgent case against the person is still open (it delays their account deletion, ADR-0020).</summary>
+    Task<bool> HasOpenUrgentCaseAsync(Guid reportedUserId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<ExpiredCase>> CasesClosedBeforeAsync(DateTimeOffset before, int limit, CancellationToken cancellationToken);
 
     /// <summary>Erases closed cases and their reports. The database refuses cases closed less than a year ago.</summary>

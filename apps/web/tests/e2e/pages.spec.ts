@@ -164,8 +164,20 @@ test.describe('MRT pages', () => {
   });
 });
 
+test('the account deletion page explains the steps, periods and contact, and is linked from the footer', async ({ watched: page }) => {
+  await page.goto('/en');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Delete your account' }).click();
+  await expect(page).toHaveURL(/\/en\/account-deletion$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delete your ShweEain account');
+  await expect(page.getByText('erased 14 days after your request')).toBeVisible();
+  await expect(page.getByText('at most 30 days')).toBeVisible();
+  await expect(page.getByText('A contact address will be published here')).toBeVisible();
+  await page.goto('http://localhost:3101/my/account-deletion');
+  await expect(page.getByRole('link', { name: 'privacy@shweeain.example' })).toHaveAttribute('href', 'mailto:privacy@shweeain.example');
+});
+
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en/search?station=101', `/en/listings/${listingId(2)}`, '/my/mrt', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en/search?station=101', `/en/listings/${listingId(2)}`, '/my/mrt', '/en/account-deletion', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

@@ -19,6 +19,14 @@ public sealed class ProfileOptions
     /// <summary>Days between a deletion request and the deletion; the user can cancel meanwhile. At most 30 (DATABASE_DESIGN §7).</summary>
     [Range(0, 30)] public int DeletionGraceDays { get; set; } = 14;
 
+    /// <summary>
+    /// With an undecided urgent report against the person, the deletion waits for the decision, but at most this many days
+    /// after the request (ADR-0020, K-160).
+    /// </summary>
+    [Range(0, 30)] public int DeletionHoldMaxDays { get; set; } = 30;
+
+    [Range(1, 1440)] public int DeletionHoldRecheckMinutes { get; set; } = 60;
+
     /// <summary>Runs the deletion worker in this process (Core.Api).</summary>
     public bool DeletionWorkerEnabled { get; set; } = true;
 
@@ -27,6 +35,17 @@ public sealed class ProfileOptions
     [Range(1, 500)] public int DeletionBatchSize { get; set; } = 50;
 
     public Language Default => DefaultLanguage == "en" ? Language.En : Language.My;
+}
+
+/// <summary>Whether staff still have to decide an urgent report against the person (the host asks the Admin module).</summary>
+public interface IAccountDeletionHold
+{
+    Task<bool> IsHeldAsync(Guid userId, CancellationToken cancellationToken);
+}
+
+public sealed class NoAccountDeletionHold : IAccountDeletionHold
+{
+    public Task<bool> IsHeldAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(false);
 }
 
 /// <summary>An account whose deletion finished: kept (user ID and dates only) so a token issued before the deletion cannot recreate the profile.</summary>

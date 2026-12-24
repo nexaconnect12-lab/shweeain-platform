@@ -83,7 +83,7 @@ fields, 16 cards. Touch target 48 dp (`Sizes.minTouchTarget`). Motion 150 / 250 
 Five tabs (`NavigationBar`, labels always shown): **Search** (Phase 10), **Saved** (16), **Post** (13),
 **Messages** (17), **Account**. Tabs without screens show an honest "Coming soon" state. Each tab keeps its own
 navigation stack (go_router `StatefulShellRoute`); tapping the current tab again returns to its first screen.
-Account holds language (phone / English / မြန်မာ) and appearance (phone / light / dark), kept in memory until the
+Account holds "Your data" (download a copy, delete the account or keep it; both first ask to sign in again), language (phone / English / မြန်မာ) and appearance (phone / light / dark), kept in memory until the
 app's sign-in (K-59), and the design-system gallery.
 
 ## 6a. Search screens (Phase 10)

@@ -206,5 +206,6 @@ public static class AuditActions
     public const string DeletionRequested = "account.deletion_requested";
     public const string DeletionCancelled = "account.deletion_cancelled";
     public const string SessionsRevoked = "account.sessions_revoked";
+    public const string DataExported = "account.data_exported";
     public const string RecordsErased = "retention.records_erased";
 }

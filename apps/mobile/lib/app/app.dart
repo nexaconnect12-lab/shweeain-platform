@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/design/theme.dart';
 import '../core/settings/app_settings.dart';
+import '../features/account/data/account_data.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'router.dart';
 
@@ -12,6 +13,7 @@ class ShweEainApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
+    ref.watch(exportCleanupProvider);
 
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,

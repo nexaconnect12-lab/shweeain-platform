@@ -12,6 +12,21 @@ enum AuthStatus {
   signedIn,
 }
 
+/// The answer to "sign in again to confirm it is you".
+enum IdentityCheck {
+  confirmed,
+
+  /// The browser was closed.
+  cancelled,
+
+  /// Someone signed in to a different account; nothing changed on this device.
+  otherAccount,
+
+  /// This device is no longer signed in.
+  sessionEnded,
+  unavailable,
+}
+
 class AuthState {
   const AuthState(this.status, {this.busy = false, this.failure});
 
@@ -106,6 +121,44 @@ class AuthController extends Notifier<AuthState> {
       if (ref.mounted) {
         state = AuthState(previous == AuthStatus.restoring ? AuthStatus.signedOut : previous, failure: e.failure);
       }
+    }
+  }
+
+  /// Asks for the credentials again before something that cannot be undone or hands over all data (K-55). The new
+  /// tokens replace the old ones only when they belong to the same account.
+  Future<IdentityCheck> confirmIdentity() async {
+    try {
+      if (await accessToken() == null) {
+        return IdentityCheck.sessionEnded;
+      }
+
+      final session = _session;
+      final subject = _tokens?.subject;
+      final tokens = await _authenticator.signIn(confirmIdentity: true);
+      if (tokens == null) {
+        return IdentityCheck.cancelled;
+      }
+
+      if (!isCurrent(session)) {
+        return IdentityCheck.sessionEnded;
+      }
+
+      if (subject == null || tokens.subject != subject) {
+        // Otherwise the next sign-in on this phone would silently use the other person's browser session.
+        if (tokens.idToken case final idToken?) {
+          await _authenticator.endSession(idToken);
+        }
+
+        return IdentityCheck.otherAccount;
+      }
+
+      // As in signIn: a refresh still running would bring back tokens of the earlier sign-in.
+      _session++;
+      _refreshing = null;
+      await _keep(tokens, _session);
+      return IdentityCheck.confirmed;
+    } on AuthException {
+      return IdentityCheck.unavailable;
     }
   }
 

@@ -107,6 +107,8 @@ Search.Api now connects as `shweeain_search_api`, which can only read the search
 
 ### Key for blocked addresses (Phase 21, ADR-0019)
 
+Outside Development, Core.Api also needs `Export:SearchApiBaseUrl`, the https address of Search.Api for the data export (`Export:RequireHttps=false` only on a private network).
+
 Core.Api refuses to start outside Development and Testing without `BlockedIdentity:Key`: Base64 of at least 32 random bytes, from the environment or a secret store. Locally it is optional; without it, people who delete a suspended account are not recognised. To try it locally:
 
 ```powershell

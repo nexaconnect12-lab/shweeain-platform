@@ -24,7 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
       return unavailable();
     }
 
-    const urls: SitemapUrl[] = [{ path: '' }, { path: '/mrt' }, ...[...stationSlugs(stations.data).keys()].sort().map((slug) => ({ path: `/mrt/${slug}` }))];
+    const urls: SitemapUrl[] = [{ path: '' }, { path: '/mrt' }, { path: '/account-deletion' }, ...[...stationSlugs(stations.data).keys()].sort().map((slug) => ({ path: `/mrt/${slug}` }))];
     return new Response(urlSet(config.siteUrl, urls), { headers: XML });
   }
 

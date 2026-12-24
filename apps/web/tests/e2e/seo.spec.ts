@@ -75,7 +75,7 @@ test.describe('indexable production configuration', () => {
     expect(index).not.toContain('listings-1.xml');
 
     const pages = await (await request.get(`${INDEXABLE}/sitemaps/pages.xml`)).text();
-    for (const loc of ['/my', '/en', '/en/mrt', '/my/mrt/synthetic-harbourside', '/en/mrt/synthetic-garden-se2']) {
+    for (const loc of ['/my', '/en', '/en/mrt', '/en/account-deletion', '/my/mrt/synthetic-harbourside', '/en/mrt/synthetic-garden-se2']) {
       expect(pages).toContain(`<loc>https://shweeain.example${loc}</loc>`);
     }
     expect(pages).toContain('hreflang="x-default" href="https://shweeain.example/"');

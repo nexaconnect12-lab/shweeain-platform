@@ -346,6 +346,8 @@ ADR-0018. Admin migration `AdminInitial`; Profile `ProfileSuspension` adds `prof
 
 ## 6. Data retention (Phase 21, ADR-0019; PDPA review C-06 pending)
 
+The final deletion of an account waits for an open urgent case against the person, through `profile.user_profile.deletion_retry_at`, at most 30 days after the request (ADR-0020).
+
 One job in Core.Api (`Retention` section, hourly) erases what is past its period. Periods are owner decisions of 2026-12-24.
 
 | Data | Retention | Setting |

@@ -36,6 +36,7 @@ public static class WantedModule
         builder.AddWantedDatabase();
 
         builder.Services.AddScoped<IWantedRepository, WantedRepository>();
+        builder.Services.AddScoped<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataSource, WantedPersonalData>();
         builder.Services.AddScoped<IWantedUnitOfWork, WantedUnitOfWork>();
         builder.Services.AddScoped<WantedService>();
         if (builder.Configuration.GetValue("Wanted:MaintenanceEnabled", true))

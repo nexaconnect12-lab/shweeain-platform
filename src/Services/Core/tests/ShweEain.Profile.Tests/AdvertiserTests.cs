@@ -434,7 +434,7 @@ public sealed class AdvertiserServiceTests
         await profiles.RequestDeletionAsync(User, default);
         _clock.Now = _clock.Now.AddDays(1);
 
-        var result = await new AccountDeletionService(_store, _store, _store, new NoIdentity(), [], new ProfileOptions(), _clock).RunAsync(null, default);
+        var result = await new AccountDeletionService(_store, _store, _store, new NoIdentity(), [], new NoAccountDeletionHold(), new ProfileOptions(), _clock).RunAsync(null, default);
 
         Assert.Equal(1, result.Deleted);
         Assert.Empty(_store.Advertisers);

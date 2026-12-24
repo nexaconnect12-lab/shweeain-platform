@@ -127,6 +127,7 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
                 ["Profile:DeletionWorkerEnabled"] = "false",
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,
+                ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
             }));
             builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now)));
         }

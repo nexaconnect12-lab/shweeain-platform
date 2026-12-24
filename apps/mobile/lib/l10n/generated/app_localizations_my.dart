@@ -2589,4 +2589,96 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'စာလုံး $count လုံး ကျန်ပါသည်');
     return '$_temp0';
   }
+
+  @override
+  String get accountDataTitle => 'သင့်အချက်အလက်များ';
+
+  @override
+  String get accountDataSubtitle => 'မိတ္တူ ဒေါင်းလုဒ်လုပ်ရန် သို့မဟုတ် အကောင့်ဖျက်ရန်';
+
+  @override
+  String get exportTitle => 'သင့်အချက်အလက်များ ဒေါင်းလုဒ်လုပ်ရန်';
+
+  @override
+  String get exportMessage =>
+      'သင့်ပရိုဖိုင်၊ ဆက်သွယ်ရန်အချက်အလက်၊ ကြော်ငြာများ၊ အခန်းရှာကြော်ငြာများ၊ သိမ်းထားသည်များ၊ ဆက်တင်များ၊ သင်ပို့ခဲ့သော မက်ဆေ့ချ်များနှင့် ကြော်ငြာဓာတ်ပုံများကို ZIP ဖိုင်တစ်ခုတည်းဖြင့် ရရှိပါမည်။ သင်ဖျက်ထားသော ကြော်ငြာများ မပါဝင်ပါ။';
+
+  @override
+  String get exportPrivate =>
+      'ရှေးဦးစွာ အကောင့်ပြန်ဝင်ရန် တောင်းဆိုပါမည်။ ဖိုင်တွင် ကိုယ်ရေးအချက်အလက်များ ပါဝင်သဖြင့် လုံခြုံသောနေရာတွင် သိမ်းပါ။';
+
+  @override
+  String get exportButton => 'ကျွန်ုပ်၏ အချက်အလက်များ ဒေါင်းလုဒ်လုပ်ရန်';
+
+  @override
+  String get exportWorking => 'ဖိုင် ပြင်ဆင်နေသည်...';
+
+  @override
+  String get deleteAccountTitle => 'အကောင့်ဖျက်ရန်';
+
+  @override
+  String get deleteAccountErased =>
+      'သင့်ကြော်ငြာများကို ချက်ချင်း ဖျောက်ပြီး အခန်းရှာကြော်ငြာများကို ပိတ်ပါမည်။ ထို့နောက် ပရိုဖိုင်၊ ဆက်သွယ်ရန်အချက်အလက်၊ ကြော်ငြာ၊ ဓာတ်ပုံ၊ အခန်းရှာကြော်ငြာ၊ သိမ်းထားသည်များနှင့် စကားပြောများ အပါအဝင် အကောင့်ကို အပြီးတိုင် ဖျက်ပါမည်။';
+
+  @override
+  String deleteAccountGrace(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'စိတ်ပြောင်းရန် $days ရက် အချိန်ရှိပါသည်။',
+      zero: 'တောင်းဆိုပြီး မကြာမီ အကောင့်ကို ဖျက်ပါမည်။',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteAccountKept =>
+      'ဆက်လက်သိမ်းထားမည့်အရာများ - တိုင်ကြားခံရသော ကြော်ငြာနှင့် မက်ဆေ့ချ်များ၊ သင်ပို့ခဲ့သော တိုင်ကြားချက်များ (လိုအပ်သရွေ့)၊ အကောင့်ဖျက်ခြင်းနှင့် အကောင့်လုပ်ဆောင်ချက် မှတ်တမ်း၊ အကောင့် ဆိုင်းငံ့ခံရဖူးပါက ထိုမှတ်တမ်းနှင့် အီးမေးလ်လိပ်စာ၏ ပြန်ဖော်၍မရသော ကုဒ်။';
+
+  @override
+  String deleteAccountDelay(int days) {
+    return 'အချို့ကိစ္စများတွင် ပိုကြာနိုင်သော်လည်း တောင်းဆိုပြီးနောက် အများဆုံး $days ရက် ဖြစ်သည်။';
+  }
+
+  @override
+  String get deleteAccountButton => 'အကောင့်ဖျက်မည်';
+
+  @override
+  String get deleteAccountConfirmTitle => 'အကောင့်ကို ဖျက်မလား။';
+
+  @override
+  String deleteAccountConfirmMessage(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          'ယခု သင့်ကြော်ငြာများကို ဖျောက်ပြီး အခန်းရှာကြော်ငြာများကို ပိတ်ပါမည်။ $days ရက်အကြာတွင် အကောင့်နှင့် အချက်အလက်များကို ဖျက်မည်ဖြစ်ပြီး ပြန်ယူ၍ မရပါ။ အတည်ပြုရန် အကောင့်ပြန်ဝင်ရပါမည်။',
+      zero: 'သင့်အကောင့်နှင့် အချက်အလက်များကို ဖျက်ပါမည်။ ပြန်ယူ၍ မရပါ။ အတည်ပြုရန် အကောင့်ပြန်ဝင်ရပါမည်။',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteAccountPendingTitle => 'သင့်အကောင့်ကို ဖျက်ပါမည်';
+
+  @override
+  String deleteAccountPendingMessage(String date, String latest) {
+    return '$date တွင် ဖျက်ရန် စီစဉ်ထားပြီး နောက်ဆုံးထား၍ $latest တွင် ပြီးစီးပါမည်။ သင့်ကြော်ငြာများကို ဖျောက်ထားပြီး အခန်းရှာကြော်ငြာများကို ပိတ်ထားပါသည်။ ဖျက်ခြင်း မစတင်မီ အကောင့်ကို ဆက်ထားနိုင်ပါသည်။';
+  }
+
+  @override
+  String get deleteAccountCancel => 'အကောင့်ကို ဆက်ထားမည်';
+
+  @override
+  String get deleteAccountCancelled =>
+      'သင့်အကောင့် ဆက်ရှိနေပါမည်။ ဖျောက်ထားသော ကြော်ငြာများကို \'ကျွန်ုပ်၏ ကြော်ငြာများ\' တွင် ပြန်ဖော်ပြပါ။ ပိတ်ထားသော အခန်းရှာကြော်ငြာများကို အသစ် ပြန်တင်ရပါမည်။';
+
+  @override
+  String get deleteAccountInProgress => 'ဖျက်ခြင်း စတင်နေပြီဖြစ်၍ ရပ်တန့်၍ မရတော့ပါ။';
+
+  @override
+  String get identityOtherAccount => 'အခြားအကောင့်တစ်ခုဖြင့် ဝင်ခဲ့ပါသည်။ မည်သည့်အရာမျှ မပြောင်းလဲပါ။';
+
+  @override
+  String get identityExpired => 'သင်ဖြစ်ကြောင်း အတည်ပြုရန် အကောင့်ပြန်ဝင်ပါ။';
 }

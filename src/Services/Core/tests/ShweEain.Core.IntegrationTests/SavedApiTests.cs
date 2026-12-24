@@ -99,6 +99,19 @@ public sealed class SavedApiTests(DatabaseFixture db) : IDisposable
         Assert.All(items, i => Assert.True(i.GetProperty("available").GetBoolean()));
         Assert.DoesNotContain(first.AdvertiserId.ToString(), page.Raw, StringComparison.OrdinalIgnoreCase);
 
+        // Core.Api's data export reads them through this API with the person's own token, over all pages (ADR-0020).
+        Assert.Equal(HttpStatusCode.Created, (await SendAsync(HttpMethod.Post, Searches, token, """{ "name": "Near work", "filter": { "country": "QV" }, "frequency": "instant" }""")).Status);
+        _factory.Services.GetRequiredService<AlertOptions>().SavedListingsPageSize = 1;
+        using (var http = _factory.CreateClient())
+        {
+            var exported = (await new ShweEain.Core.Api.Export.SearchApiSavedItemsReader(http).ReadAsync(token, CancellationToken.None)).ToDictionary(p => p.Name, p => JsonDocument.Parse(p.Json).RootElement);
+            Assert.Equal(new[] { first.ListingId, second.ListingId }.Order(), exported["savedRooms"].EnumerateArray().Select(r => r.GetProperty("listingId").GetGuid()).Order());
+            Assert.Equal("Near work", Assert.Single(exported["savedSearches"].EnumerateArray()).GetProperty("name").GetString());
+            await Assert.ThrowsAsync<HttpRequestException>(() => new ShweEain.Core.Api.Export.SearchApiSavedItemsReader(http).ReadAsync("wrong", CancellationToken.None));
+        }
+
+        _factory.Services.GetRequiredService<AlertOptions>().SavedListingsPageSize = 50;
+
         // Someone else sees none of it.
         Assert.Equal(0, (await SendAsync(HttpMethod.Get, $"{Listings}/ids", User().Token)).Body.GetProperty("ids").GetArrayLength());
 

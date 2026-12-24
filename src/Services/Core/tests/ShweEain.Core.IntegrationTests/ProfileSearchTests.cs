@@ -286,6 +286,7 @@ public sealed class ProfileSearchTests(DatabaseFixture db, RabbitMqFixture rabbi
                 ["Redis:Port"] = "1",
                 ["Redis:Password"] = "unused",
                 ["Auth:Authority"] = TestTokens.Issuer,
+                ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
             }));
             builder.ConfigureTestServices(services =>
             {

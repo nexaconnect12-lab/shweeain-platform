@@ -163,6 +163,8 @@ public sealed class NoMediaUsage : IMediaUsage
         Task.FromResult<IReadOnlySet<Guid>>(assetIds.ToHashSet());
 }
 
+public sealed record OwnPhoto(Guid Id, DateTimeOffset UploadedAt);
+
 public sealed record PhotoView(Guid Id, int Width, int Height, DateTimeOffset CreatedAt);
 
 /// <summary>A photo file to send: <see cref="IsPublic"/> decides how long caches may keep it.</summary>
@@ -222,6 +224,18 @@ public sealed class MediaService(IMediaRepository repository, IMediaStorage stor
         }
 
         return View(asset);
+    }
+
+    /// <summary>
+    /// The person's own photos for their data export: those in <paramref name="shown"/> (their exported ads and drafts) and
+    /// recent uploads. An older photo outside them is only kept because of a report, which the export must not reveal.
+    /// </summary>
+    public async Task<IReadOnlyList<OwnPhoto>> ListForExportAsync(Guid ownerId, IReadOnlySet<Guid> shown, CancellationToken cancellationToken)
+    {
+        var recent = clock.GetUtcNow().AddHours(-options.UnusedRetentionHours);
+        return [.. (await repository.ListOfOwnerAsync(ownerId, cancellationToken).ConfigureAwait(false))
+            .Where(a => shown.Contains(a.Id) || a.CreatedAt > recent)
+            .Select(a => new OwnPhoto(a.Id, a.CreatedAt))];
     }
 
     /// <summary>

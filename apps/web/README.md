@@ -34,6 +34,8 @@ All settings are environment variables read on the server at request time (see `
 | `SHWEEAIN_CACHE_SECONDS` | `60` | Server-side cache for search, listing and sitemap answers. |
 | `SHWEEAIN_DIRECTORY_CACHE_SECONDS` | `3600` | Cache for station and line lists. |
 | `SHWEEAIN_STATION_PAGE_DISTANCE_M` | `1000` | Search distance on MRT pages (one of the search distances). |
+| `SHWEEAIN_PRIVACY_CONTACT` | none | E-mail address on the account deletion page; required before release (K-169). |
+| `SHWEEAIN_DELETION_GRACE_DAYS`, `SHWEEAIN_DELETION_MAX_DAYS` | `14`, `30` | Periods on that page; must match Core.Api (`Profile:DeletionGraceDays`, `Profile:DeletionHoldMaxDays`). |
 | `SHWEEAIN_ANDROID_PACKAGE`, `SHWEEAIN_ANDROID_CERT_SHA256`, `SHWEEAIN_APPLE_APP_ID` | none | App-link association files (`/.well-known/...`); 404 until set (K-84). |
 
 ## Pages

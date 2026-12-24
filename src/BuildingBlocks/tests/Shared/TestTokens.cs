@@ -55,6 +55,7 @@ public static class TestTokens
             ["sub"] = subject.ToString(),
             ["typ"] = tokenType,
             ["email_verified"] = emailVerified,
+            ["auth_time"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             ["realm_access"] = new Dictionary<string, object> { ["roles"] = roles ?? ["user"] },
         };
         foreach (var (name, value) in extraClaims ?? new Dictionary<string, object>())

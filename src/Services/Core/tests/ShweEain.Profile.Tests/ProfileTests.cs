@@ -223,7 +223,7 @@ public sealed class ProfileServiceTests
         await service.BlockAdvertiserAsync(User, ListingA, null, default);
         await service.RequestDeletionAsync(User, default);
         var identity = new FakeIdentity(_closure);
-        var deletion = new AccountDeletionService(_store, _store, _store, identity, [_closure], new ProfileOptions(), _clock);
+        var deletion = new AccountDeletionService(_store, _store, _store, identity, [_closure], new NoAccountDeletionHold(), new ProfileOptions(), _clock);
 
         Assert.Equal(new DeletionRunResult(0, 0), await deletion.RunAsync(null, default));
 
@@ -247,7 +247,7 @@ public sealed class ProfileServiceTests
         var service = Service(new ProfileOptions { DeletionGraceDays = 0 });
         await service.RequestDeletionAsync(User, default);
         var identity = new FakeIdentity(_closure) { FailNext = true };
-        var deletion = new AccountDeletionService(_store, _store, _store, identity, [_closure], new ProfileOptions(), _clock);
+        var deletion = new AccountDeletionService(_store, _store, _store, identity, [_closure], new NoAccountDeletionHold(), new ProfileOptions(), _clock);
         var failures = new List<(Guid User, int Attempts)>();
 
         Assert.Equal(new DeletionRunResult(0, 1), await deletion.RunAsync((user, _, attempts) => failures.Add((user, attempts)), default));
@@ -272,7 +272,7 @@ public sealed class ProfileServiceTests
         Assert.False(view.Deletion!.ListingsHidden);
         Assert.Null(_store.Profiles[0].DeletionListingsHiddenAt);
 
-        var deletion = new AccountDeletionService(_store, _store, _store, new FakeIdentity(_closure), [_closure], new ProfileOptions(), _clock);
+        var deletion = new AccountDeletionService(_store, _store, _store, new FakeIdentity(_closure), [_closure], new NoAccountDeletionHold(), new ProfileOptions(), _clock);
         Assert.Equal(new DeletionRunResult(0, 0), await deletion.RunAsync(null, default));
         Assert.True((await service.GetAsync(User, default)).Deletion!.ListingsHidden);
         Assert.Equal(2, _closure.Requested.Count);
@@ -290,6 +290,26 @@ public sealed class ProfileServiceTests
     [InlineData(1000, 86_400)]
     public void Retry_delays_double_up_to_a_day(int attempts, int expectedSeconds) =>
         Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), AccountDeletionService.RetryDelay(attempts, 300));
+
+    [Fact]
+    public async Task A_held_deletion_is_checked_again_later_ends_at_the_limit_and_never_stops_one_that_started()
+    {
+        var service = Service(new ProfileOptions { DeletionGraceDays = 0 });
+        await service.RequestDeletionAsync(User, default);
+        var requested = _clock.Now;
+        var profile = _store.Profiles[0];
+        var (recheck, longest) = (TimeSpan.FromHours(1), TimeSpan.FromDays(30));
+
+        Assert.True(profile.HoldDeletion(requested, recheck, longest));
+        Assert.False(profile.IsDeletionDue(requested.AddMinutes(59)));
+        Assert.True(profile.IsDeletionDue(requested.AddHours(1)));
+        Assert.True(profile.HoldDeletion(requested.AddDays(30).AddMinutes(-10), recheck, longest));
+        Assert.True(profile.IsDeletionDue(requested.AddDays(30))); // not an hour later
+        Assert.False(profile.HoldDeletion(requested.AddDays(30), recheck, longest));
+
+        profile.BeginDeletion(requested.AddDays(30));
+        Assert.False(profile.HoldDeletion(requested.AddDays(1), recheck, longest));
+    }
 
     [Fact]
     public async Task Republishing_writes_every_block_list_with_a_newer_version()

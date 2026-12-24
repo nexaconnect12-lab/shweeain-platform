@@ -21,5 +21,6 @@
 | 0017 | Messaging in a Core module with a SignalR hub; consent-based contact reveal; share links and QR with app links off | Accepted | 2026-12-21 |
 | 0018 | Administration and moderation: Admin module in Core.Api, separate admin portal (BFF) with its own MFA client, admin-only tokens, report queue, full suspension, hash-chained append-only audit log | Accepted | 2026-12-21 |
 | 0019 | Retention and erasure: one job with a period per kind of data, report cases hold ads, one-way code of suspended addresses | Accepted | 2026-12-24 |
+| 0020 | Data export and account deletion in the app: recent sign-in, one streamed ZIP, urgent reports delay the deletion without telling the person | Accepted | 2026-12-24 |
 
 The full rationale for each is in `ADR-00NN-*.md`. 0001–0009 were **Accepted** on 2026-12-16 when the owner approved Phase 00.

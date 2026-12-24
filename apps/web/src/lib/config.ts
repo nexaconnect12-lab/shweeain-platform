@@ -14,6 +14,11 @@ export interface SiteConfig {
   directoryCacheSeconds: number;
   stationPageDistanceM: number;
   https: boolean;
+  /** Where people without the app ask for deletion; null until the owner chooses an address. */
+  privacyContact: string | null;
+  /** The same periods as Core.Api's Profile:DeletionGraceDays and Profile:DeletionHoldMaxDays. */
+  deletionGraceDays: number;
+  deletionMaxDays: number;
 }
 
 type Env = Record<string, string | undefined>;
@@ -65,6 +70,8 @@ export function readConfig(env: Env = process.env): SiteConfig {
   }
 
   const country = (env.SHWEEAIN_COUNTRY ?? 'SG').trim();
+  const contact = (env.SHWEEAIN_PRIVACY_CONTACT ?? '').trim();
+  const graceDays = integer(env.SHWEEAIN_DELETION_GRACE_DAYS, 14, 0, 30);
   const distance = integer(env.SHWEEAIN_STATION_PAGE_DISTANCE_M, 1000, 0, 100_000);
   return {
     apiUrl,
@@ -76,5 +83,8 @@ export function readConfig(env: Env = process.env): SiteConfig {
     directoryCacheSeconds: integer(env.SHWEEAIN_DIRECTORY_CACHE_SECONDS, 3600, 0, 604_800),
     stationPageDistanceM: (DISTANCES as readonly number[]).includes(distance) ? distance : 1000,
     https,
+    privacyContact: /^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$/.test(contact) ? contact : null,
+    deletionGraceDays: graceDays,
+    deletionMaxDays: Math.max(graceDays, integer(env.SHWEEAIN_DELETION_MAX_DAYS, 30, 0, 30)),
   };
 }

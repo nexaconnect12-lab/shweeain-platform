@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/routing/app_routes.dart';
+import '../features/account/account_data_page.dart';
 import '../features/account/account_page.dart';
 import '../features/advertiser/ui/advertiser_page.dart';
 import '../features/advertiser/ui/advertiser_type_page.dart';
@@ -96,9 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(path: AppRoutes.saved, builder: (_, _) => const SavedPage()),
-            ],
+            routes: [GoRoute(path: AppRoutes.saved, builder: (_, _) => const SavedPage())],
           ),
           StatefulShellBranch(
             routes: [
@@ -199,6 +198,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   if (AppRoutes.galleryAvailable) GoRoute(path: 'gallery', builder: (_, _) => const GalleryPage()),
                   GoRoute(path: 'notifications', builder: (_, _) => const NotificationSettingsPage()),
+                  GoRoute(path: 'data', builder: (_, _) => const AccountDataPage()),
                   GoRoute(
                     path: 'advertiser',
                     builder: (_, _) => const AdvertiserPage(),
