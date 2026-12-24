@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- EF Core persistence (schema "notification"), the RabbitMQ consumer of alert and reminder events, the push
+       dispatcher and the Firebase Cloud Messaging sender (off until configured, ADR-0016). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Notification.Application\ShweEain.Notification.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\..\BuildingBlocks\ShweEain.BuildingBlocks.Infrastructure\ShweEain.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Core.IntegrationTests" />
+    <InternalsVisibleTo Include="ShweEain.Notification.Tests" />
+  </ItemGroup>
+</Project>

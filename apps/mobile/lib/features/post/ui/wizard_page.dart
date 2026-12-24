@@ -1,0 +1,1273 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/api/api_error_view.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/format/formatters.dart';
+import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/adaptive_dialog.dart';
+import '../../../core/widgets/selectable_chips.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../advertiser/state/advertiser_state.dart';
+import '../../my_ads/state/my_ads_state.dart';
+import '../../my_ads/ui/my_ads_labels.dart';
+import '../../search/ui/search_labels.dart';
+import '../data/description_template.dart';
+import '../data/post_models.dart';
+import '../state/post_state.dart';
+import 'post_labels.dart';
+import 'wizard_widgets.dart';
+
+/// The ad wizard (FR-LST-01): the 23 question groups of the agreement on eight screens, then a preview with the
+/// server's check, the declarations reminder and publishing (FR-LST-06). Every answer is saved as a draft while the
+/// user types (FR-LST-02); questions that do not apply stay hidden (progressive disclosure).
+///
+/// [WizardPage.edit] opens a published listing instead (Phase 14, FR-LST-08): the address, property and rooms are
+/// fixed, nothing is saved until Save, and the server decides whether the change goes live or waits for review.
+class WizardPage extends ConsumerStatefulWidget {
+  const WizardPage({super.key, required this.draftId}) : editing = false;
+
+  const WizardPage.edit({super.key, required String listingId}) : draftId = listingId, editing = true;
+
+  /// The draft, or the listing when [editing].
+  final String draftId;
+  final bool editing;
+
+  @override
+  ConsumerState<WizardPage> createState() => _WizardPageState();
+}
+
+class _WizardPageState extends ConsumerState<WizardPage> {
+  WizardStep? _step;
+  bool _saving = false;
+
+  /// The steps a published listing may change.
+  static const _editSteps = [
+    WizardStep.offer,
+    WizardStep.moveIn,
+    WizardStep.photos,
+    WizardStep.text,
+    WizardStep.contact,
+  ];
+
+  List<WizardStep> get _steps => widget.editing ? _editSteps : WizardStep.values;
+
+  DraftEditor get _editor => widget.editing
+      ? ref.read(listingEditorProvider(widget.draftId).notifier)
+      : ref.read(draftEditorProvider(widget.draftId).notifier);
+
+  void _retry() => widget.editing
+      ? ref.invalidate(listingEditorProvider(widget.draftId))
+      : ref.invalidate(draftEditorProvider(widget.draftId));
+
+  Future<void> _go(WizardStep step) async {
+    if (widget.editing) {
+      setState(() => _step = step);
+      return;
+    }
+
+    _editor.set('step', step.index);
+    await _editor.flush();
+    if (mounted) {
+      setState(() => _step = step);
+    }
+  }
+
+  /// Edit mode: sends every change at once and says whether it is live or waits for review.
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final editor = ref.read(listingEditorProvider(widget.draftId).notifier);
+    setState(() => _saving = true);
+    final saved = await editor.flush();
+    if (!mounted) {
+      return;
+    }
+
+    setState(() => _saving = false);
+    final status = ref.read(listingEditorProvider(widget.draftId)).value?.status;
+    if (!saved) {
+      if (status != SaveStatus.conflict) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(MyAdsLabels.error(l10n, editor.lastError))));
+      }
+
+      return;
+    }
+
+    final edit = editor.lastEdit;
+    ref
+      ..invalidate(myAdsProvider)
+      ..invalidate(myAdProvider(widget.draftId))
+      ..invalidate(myAdHistoryProvider(widget.draftId));
+    if (edit != null && edit.heldForReview) {
+      final reasons = [for (final r in edit.reviewReasons) ?PostLabels.reviewReason(l10n, r)];
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.editHeldTitle),
+          content: Text([l10n.editHeldMessage, ...reasons].join('\n')),
+          actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.dialogOk))],
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.editSaved)));
+    }
+
+    if (mounted) {
+      context.pop();
+    }
+  }
+
+  /// Edit mode: leaving with unsaved changes asks first.
+  Future<void> _leave() async {
+    final l10n = AppLocalizations.of(context);
+    final unsaved =
+        (widget.editing
+                ? ref.read(listingEditorProvider(widget.draftId))
+                : ref.read(draftEditorProvider(widget.draftId)))
+            .value
+            ?.status !=
+        SaveStatus.saved;
+    final leave =
+        !unsaved ||
+        await showConfirmDialog(
+          context,
+          title: l10n.editDiscardTitle,
+          message: l10n.editDiscardMessage,
+          cancelLabel: l10n.dialogCancel,
+          confirmLabel: l10n.editDiscard,
+          destructive: true,
+        );
+    if (leave && mounted) {
+      context.pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final editor = widget.editing
+        ? ref.watch(listingEditorProvider(widget.draftId))
+        : ref.watch(draftEditorProvider(widget.draftId));
+
+    return switch (editor) {
+      AsyncData(:final value) => _buildWizard(context, l10n, value),
+      AsyncError(:final error) => Scaffold(
+        appBar: AppBar(title: Text(l10n.postTitle)),
+        body: ApiErrorView(error: error, onRetry: _retry),
+      ),
+      _ => Scaffold(
+        appBar: AppBar(title: Text(widget.editing ? l10n.editTitle : l10n.postTitle)),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+    };
+  }
+
+  Widget _buildWizard(BuildContext context, AppLocalizations l10n, DraftEditorState state) {
+    final steps = _steps;
+    final step =
+        _step ??
+        (widget.editing ? steps.first : WizardStep.values[state.data.step.clamp(0, WizardStep.preview.index - 1)]);
+    final position = steps.indexOf(step);
+    final last = step == WizardStep.preview;
+    final finalEditStep = widget.editing && position == steps.length - 1;
+    final body = switch (step) {
+      WizardStep.location => _LocationStep(state: state, editor: _editor),
+      WizardStep.property => _PropertyStep(data: state.data, editor: _editor),
+      WizardStep.rooms => _RoomsStep(data: state.data, editor: _editor),
+      WizardStep.offer => _OfferStep(data: state.data, editor: _editor, locked: widget.editing),
+      WizardStep.moveIn => _MoveInStep(data: state.data, editor: _editor),
+      WizardStep.photos => _PhotosStep(data: state.data, editor: _editor),
+      WizardStep.text => _TextStep(state: state, editor: _editor),
+      WizardStep.contact => _ContactStep(data: state.data, editor: _editor),
+      WizardStep.preview => _PreviewStep(draftId: widget.draftId, onFix: _go),
+    };
+
+    return PopScope(
+      canPop: !widget.editing && step == WizardStep.location,
+      onPopInvokedWithResult: (popped, _) {
+        if (popped) {
+          // A saved edit is already on the server; an unsaved one was discarded on purpose.
+          if (!widget.editing) {
+            _editor.flush();
+          }
+        } else if (position > 0) {
+          _go(steps[position - 1]);
+        } else {
+          _leave();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(step.title(l10n)),
+          actions: [if (!widget.editing) SaveIndicator(status: state.status)],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(4),
+            child: Semantics(
+              label: l10n.wizardProgress(position + 1, steps.length),
+              child: LinearProgressIndicator(value: (position + 1) / steps.length),
+            ),
+          ),
+        ),
+        body: Column(
+          children: [
+            if (state.status == SaveStatus.conflict)
+              MaterialBanner(
+                content: Text(widget.editing ? l10n.editConflict : l10n.draftConflict),
+                actions: [TextButton(onPressed: _editor.reload, child: Text(l10n.draftReload))],
+              ),
+            if (widget.editing && position == 0)
+              MaterialBanner(
+                leading: const Icon(Icons.lock_outline),
+                content: Text('${l10n.editLockedTitle}. ${l10n.editLockedMessage}'),
+                actions: const [SizedBox.shrink()],
+              ),
+            Expanded(
+              child: KeyedSubtree(
+                key: ValueKey(step),
+                child: last ? body : ListView(padding: const EdgeInsets.all(Space.l), children: [body]),
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: last
+            ? null
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.l),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.wizardProgress(position + 1, steps.length),
+                          style: Theme.of(context).textTheme.labelMedium,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (position > 0)
+                        TextButton(onPressed: () => _go(steps[position - 1]), child: Text(l10n.wizardBack)),
+                      const SizedBox(width: Space.s),
+                      if (finalEditStep)
+                        FilledButton(
+                          onPressed: _saving || state.status == SaveStatus.conflict ? null : _save,
+                          child: Text(l10n.editSave),
+                        )
+                      else
+                        FilledButton(onPressed: () => _go(steps[position + 1]), child: Text(l10n.wizardNext)),
+                    ],
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+num? _number(String text) => text.trim().isEmpty ? null : num.tryParse(text.trim());
+
+String _show(num? value) => value == null ? '' : Formatters.decimal(value).replaceAll(',', '');
+
+// ---------------------------------------------------------------------------------------------------------------
+// 1. Location: postal code with nearby MRT (FR-LST-03) and the private unit number (FR-LST-12).
+
+class _LocationStep extends StatefulWidget {
+  const _LocationStep({required this.state, required this.editor});
+
+  final DraftEditorState state;
+  final DraftEditor editor;
+
+  @override
+  State<_LocationStep> createState() => _LocationStepState();
+}
+
+class _LocationStepState extends State<_LocationStep> {
+  late String _postal = widget.state.data.text('postalCode') ?? '';
+  bool _looking = false;
+  bool _notFound = false;
+
+  Future<void> _lookUp() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _looking = true;
+      _notFound = false;
+    });
+    try {
+      final address = await widget.editor.lookUp(_postal);
+      if (mounted) {
+        setState(() => _notFound = address == null);
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(PostLabels.error(l10n, e))));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _looking = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final address = widget.state.address;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Question(
+          label: l10n.postalCodeLabel,
+          hint: l10n.postalCodeHint,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.s,
+            children: [
+              Expanded(
+                child: AnswerField(
+                  value: _postal,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: wholeNumber.take(1).toList(),
+                  maxLength: 6,
+                  onChanged: (v) => setState(() => _postal = v),
+                ),
+              ),
+              FilledButton.tonal(
+                onPressed: _looking || _postal.length != 6 ? null : _lookUp,
+                child: Text(l10n.postalLookUp),
+              ),
+            ],
+          ),
+        ),
+        if (_notFound)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.l),
+            child: Text(l10n.postalNotFound),
+          ),
+        if (address != null && address.postalCode == widget.state.data.text('postalCode'))
+          Card(
+            margin: const EdgeInsets.only(bottom: Space.xl),
+            child: Padding(
+              padding: const EdgeInsets.all(Space.l),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Space.s,
+                children: [
+                  Text(address.line, style: theme.textTheme.titleSmall),
+                  Text(l10n.postalAddressPrivate, style: theme.textTheme.bodySmall),
+                  if (address.stations.isNotEmpty) ...[
+                    Text(l10n.nearbyStationsTitle, style: theme.textTheme.labelLarge),
+                    for (final s in address.stations.take(3))
+                      Text(
+                        '${s.codes.join(' ')}  ${l10n.localeName == 'my' ? s.nameMy ?? s.nameEn : s.nameEn}  '
+                        '${SearchLabels.distance(l10n, s.distanceM)}',
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        Question(
+          label: l10n.unitNumberLabel,
+          hint: l10n.unitNumberHint,
+          child: UnitNumberField(value: widget.state.data.text('unitNumber'), editor: widget.editor),
+        ),
+      ],
+    );
+  }
+}
+
+/// The unit number is saved only once it has the form the server accepts (#05-123, 05-123A, B1-02): a half-typed one
+/// would make every autosave fail. Until then the field shows how to write it.
+class UnitNumberField extends StatefulWidget {
+  const UnitNumberField({super.key, required this.value, required this.editor});
+
+  final String? value;
+  final DraftEditor editor;
+
+  static final _pattern = RegExp(r'^#?[0-9A-Z]{1,3}-[0-9A-Z]{1,5}$');
+
+  static bool isValid(String value) => _pattern.hasMatch(value.trim().toUpperCase());
+
+  @override
+  State<UnitNumberField> createState() => _UnitNumberFieldState();
+}
+
+class _UnitNumberFieldState extends State<UnitNumberField> {
+  bool _invalid = false;
+
+  void _changed(String value) {
+    final text = value.trim();
+    final valid = text.isEmpty || UnitNumberField.isValid(text);
+    setState(() => _invalid = !valid);
+    if (valid) {
+      widget.editor.set('unitNumber', text);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AnswerField(
+    value: widget.value,
+    hint: '#05-123',
+    maxLength: 12,
+    errorText: _invalid ? AppLocalizations.of(context).unitNumberInvalid : null,
+    onChanged: _changed,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 2. The home: type, flat type (HDB only), whether the owner lives there, other occupants.
+
+class _PropertyStep extends StatelessWidget {
+  const _PropertyStep({required this.data, required this.editor});
+
+  final DraftData data;
+  final DraftEditor editor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final type = data.text('property.propertyType');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Question(
+          label: l10n.propertyTypeLabel,
+          child: SingleChoice(
+            options: const ['hdb', 'condo', 'apartment', 'landed', 'shophouse', 'other'],
+            value: type,
+            labelOf: (v) => SearchLabels.propertyType(l10n, v) ?? v,
+            onChanged: (v) => editor.edit((d) {
+              final next = d.set('property.propertyType', v);
+              return v == 'hdb' ? next : next.set('property.flatType', null);
+            }),
+          ),
+        ),
+        if (type == 'hdb')
+          Question(
+            label: l10n.flatTypeLabel,
+            child: SingleChoice(
+              options: const ['one_room', 'two_room', 'three_room', 'four_room', 'five_room', 'executive', 'jumbo'],
+              value: data.text('property.flatType'),
+              labelOf: (v) => SearchLabels.flatType(l10n, v) ?? v,
+              onChanged: (v) => editor.set('property.flatType', v),
+            ),
+          ),
+        Question(
+          label: l10n.ownerStayingLabel,
+          hint: type == 'hdb' ? l10n.ownerStayingHdbHint : null,
+          child: SingleChoice(
+            options: const ['yes', 'no'],
+            value: data.text('property.ownerStaying'),
+            labelOf: (v) => SearchLabels.yesNo(l10n, v) ?? v,
+            onChanged: (v) => editor.set('property.ownerStaying', v),
+          ),
+        ),
+        Question(
+          label: l10n.otherOccupantsLabel,
+          hint: l10n.otherOccupantsHint,
+          child: AnswerField(
+            value: _show(data.number('property.otherOccupants')),
+            keyboardType: TextInputType.number,
+            inputFormatters: wholeNumber,
+            onChanged: (v) => editor.set('property.otherOccupants', _number(v)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 3. Rooms: each with its type, bathroom, bed, furnishing and how many people it fits.
+
+class _RoomsStep extends StatelessWidget {
+  const _RoomsStep({required this.data, required this.editor});
+
+  final DraftData data;
+  final DraftEditor editor;
+
+  static const maxRooms = 20;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final rooms = data.rooms;
+    void setRoom(int i, String key, Object? value) => editor.set('rooms.$i.$key', value);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.roomsIntro, style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: Space.l),
+        for (var i = 0; i < rooms.length; i++)
+          Card(
+            margin: const EdgeInsets.only(bottom: Space.l),
+            child: Padding(
+              padding: const EdgeInsets.all(Space.l),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(l10n.roomNumber(i + 1), style: Theme.of(context).textTheme.titleMedium)),
+                      IconButton(
+                        tooltip: l10n.roomRemove,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => editor.edit((d) {
+                          final list = d.list('rooms')..removeAt(i);
+                          // Room positions shift: the offer's room choice is asked again.
+                          return d.set('rooms', list).set('offer.roomIndexes', null);
+                        }),
+                      ),
+                    ],
+                  ),
+                  Question(
+                    label: l10n.roomTypeLabel,
+                    child: SingleChoice(
+                      options: const ['master', 'common', 'junior', 'study', 'studio', 'utility', 'other'],
+                      value: rooms[i]['roomType'] as String?,
+                      labelOf: (v) => SearchLabels.roomType(l10n, v) ?? v,
+                      onChanged: (v) => setRoom(i, 'roomType', v),
+                    ),
+                  ),
+                  Question(
+                    label: l10n.bathroomLabel,
+                    child: SingleChoice(
+                      options: const ['attached', 'shared'],
+                      value: rooms[i]['bathroomType'] as String?,
+                      labelOf: (v) => SearchLabels.bathroom(l10n, v) ?? v,
+                      onChanged: (v) => setRoom(i, 'bathroomType', v),
+                    ),
+                  ),
+                  Question(
+                    label: l10n.bedLabel,
+                    child: SingleChoice(
+                      options: const ['single', 'super_single', 'queen', 'king', 'bunk', 'none'],
+                      value: rooms[i]['bedType'] as String?,
+                      labelOf: (v) => SearchLabels.bed(l10n, v) ?? v,
+                      onChanged: (v) => setRoom(i, 'bedType', v),
+                    ),
+                  ),
+                  Question(
+                    label: l10n.furnishingLabel,
+                    child: SingleChoice(
+                      options: const ['full', 'partial', 'none'],
+                      value: rooms[i]['furnishing'] as String?,
+                      labelOf: (v) => SearchLabels.furnishing(l10n, v) ?? v,
+                      onChanged: (v) => setRoom(i, 'furnishing', v),
+                    ),
+                  ),
+                  Question(
+                    label: l10n.roomMaxOccupancyLabel,
+                    child: AnswerField(
+                      value: _show(rooms[i]['maxOccupancy'] as num?),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: wholeNumber,
+                      onChanged: (v) => setRoom(i, 'maxOccupancy', _number(v)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (rooms.length < maxRooms)
+          OutlinedButton.icon(
+            onPressed: () => editor.edit(
+              (d) => d.set('rooms', [
+                ...d.list('rooms'),
+                <String, Object?>{'roomType': 'common'},
+              ]),
+            ),
+            icon: const Icon(Icons.add),
+            label: Text(l10n.roomAdd),
+          ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 4. The offer: what is rented, which rooms, rent with its basis, deposit, agent fee and utilities.
+
+class _OfferStep extends StatelessWidget {
+  const _OfferStep({required this.data, required this.editor, this.locked = false});
+
+  final DraftData data;
+  final DraftEditor editor;
+
+  /// A published listing: the arrangement and rooms are shown but cannot change (the offer's identity).
+  final bool locked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final arrangement = data.text('offer.arrangement');
+    final rooms = data.rooms;
+    final chosen = {
+      for (final i in data.list('offer.roomIndexes'))
+        if (i is num) i.toInt(),
+    };
+    final deposit = data.text('offer.deposit.status');
+    final fee = data.text('offer.agentFee.status');
+    final utilities = data.text('offer.utilities.status');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (locked)
+          Question(
+            label: l10n.arrangementLabel,
+            child: Text(
+              [
+                SearchLabels.arrangement(l10n, arrangement ?? '') ?? '',
+                if (arrangement != 'entire_property')
+                  for (final i in chosen)
+                    if (i < rooms.length)
+                      '${l10n.roomNumber(i + 1)}: ${SearchLabels.roomType(l10n, rooms[i]['roomType'] as String? ?? '') ?? ''}',
+              ].join(' · '),
+            ),
+          )
+        else
+          Question(
+            label: l10n.arrangementLabel,
+            child: SingleChoice(
+              options: const ['whole_room', 'shared_room', 'bed_space', 'entire_property'],
+              value: arrangement,
+              labelOf: (v) => SearchLabels.arrangement(l10n, v) ?? v,
+              onChanged: (v) => editor.edit((d) {
+                var next = d.set('offer.arrangement', v);
+                // With one room there is nothing to choose; the whole home covers every room.
+                if (v == 'entire_property') {
+                  next = next.set('offer.roomIndexes', null).set('offer.priceBasis', 'per_property');
+                } else if (d.rooms.length == 1) {
+                  next = next.set('offer.roomIndexes', [0]);
+                }
+                return next;
+              }),
+            ),
+          ),
+        if (!locked && arrangement != null && arrangement != 'entire_property' && rooms.length > 1)
+          Question(
+            label: l10n.offerRoomsLabel,
+            child: SelectableChips<int>(
+              options: [for (var i = 0; i < rooms.length; i++) i],
+              selected: chosen,
+              labelOf: (i) =>
+                  '${l10n.roomNumber(i + 1)}: ${SearchLabels.roomType(l10n, rooms[i]['roomType'] as String? ?? '') ?? ''}',
+              onChanged: (s) => editor.set('offer.roomIndexes', s.toList()..sort()),
+            ),
+          ),
+        Question(
+          label: l10n.rentLabel,
+          child: AnswerField(
+            value: _show(data.number('offer.priceAmount')),
+            prefixText: 'S\$ ',
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: moneyInput,
+            onChanged: (v) => editor.set('offer.priceAmount', _number(v)),
+          ),
+        ),
+        Question(
+          label: l10n.priceBasisLabel,
+          hint: l10n.priceBasisHint,
+          child: SingleChoice(
+            options: const ['per_person', 'per_bed', 'per_room', 'per_property'],
+            value: data.text('offer.priceBasis'),
+            labelOf: (v) => switch (v) {
+              'per_person' => l10n.basisPerPerson,
+              'per_bed' => l10n.basisPerBed,
+              'per_room' => l10n.basisPerRoom,
+              _ => l10n.basisPerProperty,
+            },
+            onChanged: (v) => editor.set('offer.priceBasis', v),
+          ),
+        ),
+        Question(
+          label: l10n.depositLabel,
+          child: SingleChoice(
+            options: const ['required', 'none'],
+            value: deposit,
+            labelOf: (v) => v == 'none' ? l10n.valueNone : l10n.valueRequired,
+            onChanged: (v) => editor.set('offer.deposit', v == null ? null : {'status': v}),
+          ),
+        ),
+        if (deposit == 'required')
+          Question(
+            label: l10n.depositMonthsLabel,
+            hint: l10n.depositMonthsHint,
+            child: AnswerField(
+              value: _show(data.number('offer.deposit.months')),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: moneyInput,
+              onChanged: (v) => editor.set('offer.deposit.months', _number(v)),
+            ),
+          ),
+        Question(
+          label: l10n.agentFeeLabel,
+          child: SingleChoice(
+            options: const ['required', 'none'],
+            value: fee,
+            labelOf: (v) => v == 'none' ? l10n.valueNone : l10n.valueRequired,
+            onChanged: (v) => editor.set('offer.agentFee', v == null ? null : {'status': v}),
+          ),
+        ),
+        if (fee == 'required')
+          Question(
+            label: l10n.agentFeeAmountLabel,
+            child: AnswerField(
+              value: _show(data.number('offer.agentFee.amount')),
+              prefixText: 'S\$ ',
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: moneyInput,
+              onChanged: (v) => editor.set('offer.agentFee.amount', _number(v)),
+            ),
+          ),
+        Question(
+          label: l10n.utilitiesLabel,
+          child: SingleChoice(
+            options: const ['included', 'separate'],
+            value: utilities,
+            labelOf: (v) => v == 'included' ? l10n.utilitiesIncluded : l10n.utilitiesSeparate,
+            onChanged: (v) => editor.set('offer.utilities', v == null ? null : {'status': v}),
+          ),
+        ),
+        if (utilities == 'separate')
+          Question(
+            label: l10n.utilitiesAmountLabel,
+            child: AnswerField(
+              value: _show(data.number('offer.utilities.amount')),
+              prefixText: 'S\$ ',
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: moneyInput,
+              onChanged: (v) => editor.set('offer.utilities.amount', _number(v)),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 5. Move-in and house rules: date, lease, occupancy, cooking, smoking, visitors, pets.
+
+class _MoveInStep extends StatelessWidget {
+  const _MoveInStep({required this.data, required this.editor});
+
+  final DraftData data;
+  final DraftEditor editor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final from = DateTime.tryParse(data.text('offer.availableFrom') ?? '');
+    Widget policy(String label, String path) => Question(
+      label: label,
+      child: SingleChoice(
+        options: const ['allowed', 'restricted', 'not_allowed'],
+        value: data.text(path),
+        labelOf: (v) => SearchLabels.policy(l10n, v) ?? v,
+        onChanged: (v) => editor.set(path, v),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Question(
+          label: l10n.availableFromLabel,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.event_outlined),
+            label: Text(from == null ? l10n.availableFromPick : Formatters.date(from, l10n.localeName)),
+            onPressed: () async {
+              final today = DateUtils.dateOnly(DateTime.now());
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: from != null && !from.isBefore(today) ? from : today,
+                firstDate: today,
+                lastDate: today.add(const Duration(days: 366)),
+              );
+              if (picked != null) {
+                final iso =
+                    '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-'
+                    '${picked.day.toString().padLeft(2, '0')}';
+                editor.set('offer.availableFrom', iso);
+              }
+            },
+          ),
+        ),
+        Question(
+          label: l10n.leaseLabel,
+          hint: l10n.leaseHint,
+          child: Row(
+            spacing: Space.s,
+            children: [
+              Expanded(
+                child: AnswerField(
+                  label: l10n.leaseMinLabel,
+                  value: _show(data.number('offer.minLeaseMonths')),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: wholeNumber,
+                  onChanged: (v) => editor.set('offer.minLeaseMonths', _number(v)),
+                ),
+              ),
+              Expanded(
+                child: AnswerField(
+                  label: l10n.leaseMaxLabel,
+                  value: _show(data.number('offer.maxLeaseMonths')),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: wholeNumber,
+                  onChanged: (v) => editor.set('offer.maxLeaseMonths', _number(v)),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Question(
+          label: l10n.occupancyLabel,
+          hint: l10n.occupancyHint,
+          child: Row(
+            spacing: Space.s,
+            children: [
+              Expanded(
+                child: AnswerField(
+                  label: l10n.occupancyMaxLabel,
+                  value: _show(data.number('offer.maxOccupancy')),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: wholeNumber,
+                  onChanged: (v) => editor.set('offer.maxOccupancy', _number(v)),
+                ),
+              ),
+              Expanded(
+                child: AnswerField(
+                  label: l10n.occupancyCurrentLabel,
+                  value: _show(data.number('offer.currentOccupants')),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: wholeNumber,
+                  onChanged: (v) => editor.set('offer.currentOccupants', _number(v)),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Question(
+          label: l10n.cookingLabel,
+          child: SingleChoice(
+            options: const ['full', 'light', 'none'],
+            value: data.text('offer.cooking'),
+            labelOf: (v) => SearchLabels.cooking(l10n, v) ?? v,
+            onChanged: (v) => editor.set('offer.cooking', v),
+          ),
+        ),
+        policy(l10n.smokingLabel, 'offer.smoking'),
+        policy(l10n.visitorsLabel, 'offer.visitors'),
+        policy(l10n.petsLabel, 'offer.pets'),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 6. Photos (FR-LST-04): pick, upload, reorder; the first is the cover.
+
+class _PhotosStep extends ConsumerStatefulWidget {
+  const _PhotosStep({required this.data, required this.editor});
+
+  final DraftData data;
+  final DraftEditor editor;
+
+  @override
+  ConsumerState<_PhotosStep> createState() => _PhotosStepState();
+}
+
+class _PhotosStepState extends ConsumerState<_PhotosStep> {
+  bool _uploading = false;
+
+  Future<void> _add() async {
+    final l10n = AppLocalizations.of(context);
+    final room = maxPhotosPerListing - widget.data.photoIds.length;
+    final picked = await ref.read(photoPickerProvider).pick(max: room);
+    if (picked.isEmpty || !mounted) {
+      return;
+    }
+
+    setState(() => _uploading = true);
+    final failed = await widget.editor.addPhotos(picked, limit: maxPhotosPerListing);
+    if (!mounted) {
+      return;
+    }
+
+    setState(() => _uploading = false);
+    if (failed > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.photosFailed(failed))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final ids = widget.data.photoIds;
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.l,
+      children: [
+        Text(l10n.photosIntro, style: theme.textTheme.bodyMedium),
+        Text(l10n.photosPrivacy, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Wrap(
+          spacing: Space.l,
+          runSpacing: Space.s,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            FilledButton.tonalIcon(
+              onPressed: _uploading || ids.length >= maxPhotosPerListing ? null : _add,
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: Text(l10n.photosAdd),
+            ),
+            Text(l10n.photosCount(ids.length, maxPhotosPerListing)),
+          ],
+        ),
+        if (_uploading) const LinearProgressIndicator(),
+        if (ids.isNotEmpty)
+          ReorderableListView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            onReorderItem: widget.editor.movePhoto,
+            children: [
+              for (var i = 0; i < ids.length; i++)
+                ListTile(
+                  key: ValueKey(ids[i]),
+                  contentPadding: EdgeInsets.zero,
+                  // Room around the 56 high thumbnail: the default row is lower, and the photos would touch.
+                  minTileHeight: 72,
+                  leading: SizedBox(width: 72, height: 56, child: PhotoThumbnail(id: ids[i])),
+                  title: Text(i == 0 ? l10n.photoCover : l10n.photoNumber(i + 1)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (i > 0)
+                        IconButton(
+                          tooltip: l10n.photoMakeCover,
+                          icon: const Icon(Icons.star_outline),
+                          onPressed: () => widget.editor.movePhoto(i, 0),
+                        ),
+                      IconButton(
+                        tooltip: l10n.photoRemove,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => widget.editor.removePhoto(ids[i]),
+                      ),
+                      ReorderableDragStartListener(index: i, child: const Icon(Icons.drag_handle)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 7. Title and description in Myanmar and English, written from a template on request (FR-LST-05).
+
+class _TextStep extends StatelessWidget {
+  const _TextStep({required this.state, required this.editor});
+
+  final DraftEditorState state;
+  final DraftEditor editor;
+
+  Future<void> _write(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final data = state.data;
+    final hasText = [
+      'text.titleMy',
+      'text.titleEn',
+      'text.descriptionMy',
+      'text.descriptionEn',
+    ].any((p) => data.text(p) != null);
+    if (hasText &&
+        !await showConfirmDialog(
+          context,
+          title: l10n.templateReplaceTitle,
+          message: l10n.templateReplaceMessage,
+          cancelLabel: l10n.dialogCancel,
+          confirmLabel: l10n.templateReplaceButton,
+        )) {
+      return;
+    }
+
+    final station = state.address?.stations.firstOrNull;
+    final my = DescriptionTemplate.write(
+      lookupAppLocalizations(const Locale('my')),
+      data,
+      nearestStation: station?.nameMy ?? station?.nameEn,
+    );
+    final en = DescriptionTemplate.write(
+      lookupAppLocalizations(const Locale('en')),
+      data,
+      nearestStation: station?.nameEn,
+    );
+    editor.edit(
+      (d) => d
+          .set('text.titleMy', my.title)
+          .set('text.titleEn', en.title)
+          .set('text.descriptionMy', my.description)
+          .set('text.descriptionEn', en.description),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final data = state.data;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.textIntro, style: theme.textTheme.bodyMedium),
+        const SizedBox(height: Space.s),
+        Text(
+          l10n.textNoContactHint,
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: Space.l),
+        FilledButton.tonalIcon(
+          onPressed: () => _write(context),
+          icon: const Icon(Icons.auto_awesome_outlined),
+          label: Text(l10n.templateWrite),
+        ),
+        const SizedBox(height: Space.xl),
+        Question(
+          label: l10n.titleMyLabel,
+          child: AnswerField(
+            value: data.text('text.titleMy'),
+            maxLength: 120,
+            onChanged: (v) => editor.set('text.titleMy', v),
+          ),
+        ),
+        Question(
+          label: l10n.descriptionMyLabel,
+          child: AnswerField(
+            value: data.text('text.descriptionMy'),
+            maxLength: 4000,
+            maxLines: 8,
+            keyboardType: TextInputType.multiline,
+            onChanged: (v) => editor.set('text.descriptionMy', v),
+          ),
+        ),
+        Question(
+          label: l10n.titleEnLabel,
+          child: AnswerField(
+            value: data.text('text.titleEn'),
+            maxLength: 120,
+            onChanged: (v) => editor.set('text.titleEn', v),
+          ),
+        ),
+        Question(
+          label: l10n.descriptionEnLabel,
+          child: AnswerField(
+            value: data.text('text.descriptionEn'),
+            maxLength: 4000,
+            maxLines: 8,
+            keyboardType: TextInputType.multiline,
+            onChanged: (v) => editor.set('text.descriptionEn', v),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 8. How tenants contact the advertiser. The numbers themselves come from the advertiser profile.
+
+class _ContactStep extends StatelessWidget {
+  const _ContactStep({required this.data, required this.editor});
+
+  final DraftData data;
+  final DraftEditor editor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final selected = {
+      for (final c in data.list('contactChannels'))
+        if (c is String) c,
+    };
+    return Question(
+      label: l10n.contactChannelsLabel,
+      hint: l10n.contactChannelsHint,
+      child: SelectableChips<String>(
+        options: const ['in_app_chat', 'phone', 'whatsapp', 'telegram', 'viber'],
+        selected: selected,
+        labelOf: (c) => switch (c) {
+          'in_app_chat' => l10n.contactInAppChat,
+          'phone' => l10n.contactKindPhone,
+          'whatsapp' => 'WhatsApp',
+          'telegram' => 'Telegram',
+          _ => 'Viber',
+        },
+        onChanged: (s) => editor.set('contactChannels', [
+          for (final c in const ['in_app_chat', 'phone', 'whatsapp', 'telegram', 'viber'])
+            if (s.contains(c)) c,
+        ]),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 9. Preview: the server's check, the review notice, the declarations reminder and publishing (FR-LST-06).
+
+class _PreviewStep extends ConsumerStatefulWidget {
+  const _PreviewStep({required this.draftId, required this.onFix});
+
+  final String draftId;
+  final ValueChanged<WizardStep> onFix;
+
+  @override
+  ConsumerState<_PreviewStep> createState() => _PreviewStepState();
+}
+
+class _PreviewStepState extends ConsumerState<_PreviewStep> {
+  late Future<DraftCheck> _check = ref.read(draftEditorProvider(widget.draftId).notifier).check();
+  bool _publishing = false;
+
+  Future<void> _publish() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _publishing = true);
+    try {
+      final result = await ref.read(draftEditorProvider(widget.draftId).notifier).publish();
+      if (mounted) {
+        context.go(AppRoutes.published, extra: result);
+      }
+    } on ApiException catch (e) {
+      if (e.code == 'listing.draft_not_found' && mounted) {
+        // K-106: an earlier try may have published the draft (the answer was lost); My ads shows whether it did.
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.publishMaybeDone)));
+        context.go(AppRoutes.myAds);
+        return;
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(PostLabels.error(l10n, e))));
+        setState(() {
+          _publishing = false;
+          _check = ref.read(draftEditorProvider(widget.draftId).notifier).check();
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final data = ref.watch(draftEditorProvider(widget.draftId)).value?.data ?? DraftData();
+    final advertiser = ref.watch(advertiserControllerProvider).value;
+
+    return FutureBuilder<DraftCheck>(
+      future: _check,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return ApiErrorView(
+            error: snapshot.error!,
+            onRetry: () => setState(() => _check = ref.read(draftEditorProvider(widget.draftId).notifier).check()),
+          );
+        }
+
+        final check = snapshot.data;
+        if (check == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final title = l10n.localeName == 'my'
+            ? data.text('text.titleMy') ?? data.text('text.titleEn')
+            : data.text('text.titleEn') ?? data.text('text.titleMy');
+        final price = data.number('offer.priceAmount');
+        final reasons = [for (final r in check.reviewReasons) ?PostLabels.reviewReason(l10n, r)];
+
+        return ListView(
+          padding: const EdgeInsets.all(Space.l),
+          children: [
+            Card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (data.photoIds.isNotEmpty)
+                    AspectRatio(
+                      aspectRatio: 4 / 3,
+                      child: PhotoThumbnail(id: data.photoIds.first),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.all(Space.l),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: Space.xs,
+                      children: [
+                        Text(title ?? l10n.draftUntitled, style: theme.textTheme.titleMedium),
+                        if (price != null)
+                          Text(l10n.pricePerMonth(Formatters.money(price)), style: theme.textTheme.titleSmall),
+                        Text(
+                          l10n.photosCount(data.photoIds.length, maxPhotosPerListing),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: Space.l),
+            if (check.problems.isNotEmpty) ...[
+              Text(l10n.previewProblemsTitle, style: theme.textTheme.titleSmall),
+              for (final problem in check.problems)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.error_outline, color: theme.colorScheme.error),
+                  title: Text(PostLabels.problem(l10n, problem)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => widget.onFix(WizardStepLabels.forField(problem.field)),
+                ),
+            ] else if (check.willBeReviewed)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.hourglass_top_outlined),
+                title: Text(l10n.previewWillBeReviewed),
+                subtitle: reasons.isEmpty ? null : Text(reasons.join('\n')),
+              )
+            else
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.check_circle_outline, color: theme.colorScheme.primary),
+                title: Text(l10n.previewReady),
+              ),
+            const Divider(height: Space.xxl),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.assignment_turned_in_outlined),
+              title: Text(l10n.previewDeclarationsTitle),
+              subtitle: Text(
+                advertiser?.readyToPublish ?? false ? l10n.previewDeclarationsAccepted : l10n.problemAdvertiserNotReady,
+              ),
+            ),
+            const SizedBox(height: Space.xl),
+            Row(
+              children: [
+                TextButton(onPressed: () => widget.onFix(WizardStep.contact), child: Text(l10n.wizardBack)),
+                const Spacer(),
+                FilledButton(
+                  onPressed: check.canPublish && !_publishing ? _publish : null,
+                  child: Text(check.willBeReviewed ? l10n.publishForReview : l10n.publishButton),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

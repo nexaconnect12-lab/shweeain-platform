@@ -1,0 +1,61 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
+
+/// Route paths, shared by features without importing the router itself.
+/// Incoming app links stay switched off (Phase 17, T-39): these are reached only from inside the app. The parser for
+/// listing links is ready in app_links.dart.
+abstract final class AppRoutes {
+  static const search = '/search';
+  static const saved = '/saved';
+  static const post = '/post';
+  static const messages = '/messages';
+  static const account = '/account';
+
+  /// A conversation (Phase 17), inside the Messages tab.
+  static String conversation(String id) => '$messages/$id';
+
+  /// The first message about a listing or room request (`listing` or `wanted_request`), above the tabs.
+  static String newMessage(String kind, String subjectId) => '/compose/$kind/$subjectId';
+  static const gallery = '/account/gallery';
+
+  /// Advertiser onboarding (Phase 12), inside the Account tab.
+  static const advertiser = '/account/advertiser';
+  static const advertiserType = '$advertiser/type';
+  static const advertiserDeclarations = '$advertiser/declarations';
+  static const advertiserAddContact = '$advertiser/contacts/new';
+  static String advertiserVerifyContact(String id) => '$advertiser/contacts/$id/verify';
+
+  /// The ad wizard (Phase 13), inside the Post tab.
+  static String draft(String id) => '$post/drafts/$id';
+  static const published = '$post/published';
+
+  /// My ads (Phase 14), inside the Post tab.
+  static const myAds = '$post/ads';
+  static String myAd(String id) => '$myAds/$id';
+  static String editAd(String id) => '$myAds/$id/edit';
+
+  /// Room Wanted and roommate ads (Phase 15): browsing inside the Search tab, one's own inside the Post tab.
+  static const wanted = '$search/requests';
+  static String wantedAd(String id) => '$wanted/$id';
+  static const myWanted = '$post/requests';
+  static const newWanted = '$myWanted/new';
+  static String myWantedAd(String id) => '$myWanted/$id';
+  static String editWanted(String id) => '$myWanted/$id/edit';
+  static String matchingRequests(String listingId) => '$myAds/$listingId/requests';
+
+  /// The inbox (Phase 16), inside the Search tab, and its settings inside the Account tab.
+  static const inbox = '$search/notifications';
+  static const notificationSettings = '$account/notifications';
+
+  /// Data export and account deletion, inside the Account tab.
+  static const accountData = '$account/data';
+
+  /// Full-screen pickers above the tabs.
+  static const stationPicker = '/stations';
+  static const searchFilters = '/filters';
+
+  /// A listing opened from the results, inside the Search tab.
+  static String listing(String id) => '$search/listing/$id';
+
+  /// The design-system gallery is a review tool: debug and profile builds only.
+  static const galleryAvailable = !kReleaseMode;
+}

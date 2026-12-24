@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Schema "search" (EF Core migrations, PostGIS), the SQL read model behind the Search API, the index writer and the
+       RabbitMQ consumer of listing events (ADR-0003, ADR-0005). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL.NetTopologySuite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Search.Application\ShweEain.Search.Application.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\ShweEain.BuildingBlocks.Infrastructure\ShweEain.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Core.IntegrationTests" />
+    <InternalsVisibleTo Include="ShweEain.Search.Tests" />
+    <InternalsVisibleTo Include="ShweEain.Search.Bench" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Messaging domain (BOUNDED_CONTEXTS.md, ADR-0017): conversations about a listing or a Room Wanted request, their
+       messages, read positions, reports and contact reveals. No framework or persistence dependencies. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Messaging.Infrastructure" />
+    <InternalsVisibleTo Include="ShweEain.Messaging.Tests" />
+  </ItemGroup>
+</Project>

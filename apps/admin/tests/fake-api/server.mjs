@@ -1,0 +1,432 @@
+// A fake Core.Api admin API for the admin portal's end-to-end tests, following the contract in
+// src/Services/Core/ShweEain.Core.Api/Admin/AdminEndpoints.cs (and the listing and wanted moderation groups). Synthetic
+// data only. It checks that a bearer token is present, issued to the admin client with acr = mfa (it does not verify
+// signatures: the portal does, and the real API does again). Test controls: GET /__requests, POST /__reset,
+// POST /__seed-audit {"count"} (adds synthetic audit entries to page through).
+// Modelled refusals: own ad, own case (admin.own_case), protected staff, a stale cursor (admin.invalid_cursor), the
+// identity provider failing during a suspension (502 admin.enforcement_failed) and note codes (admin.note_*).
+import { createServer } from 'node:http';
+
+const port = Number(process.env.FAKE_API_PORT ?? 5197);
+/** Audit entries per page (the real API: Admin:AuditPageSize); small so the tests can page. */
+const auditPageSize = Number(process.env.FAKE_API_AUDIT_PAGE_SIZE ?? 20);
+export const ADMIN = '00000000-0000-4000-8000-0000000000a1';
+export const NO_ACCESS = '00000000-0000-4000-8000-0000000000c3';
+const id = (prefix, n) => `${prefix}-0000-7000-8000-${String(n).padStart(12, '0')}`;
+export const LISTING = id('00000000', 1);
+export const LISTING_2 = id('00000000', 2);
+export const LISTING_ACTIVE = id('00000000', 3);
+export const LISTING_OWN = id('00000000', 4);
+export const LISTING_PAUSED = id('00000000', 5);
+export const WANTED = id('00000001', 1);
+export const CASE_LISTING = id('00000002', 1);
+export const CASE_CONVERSATION = id('00000002', 2);
+export const CASE_CLOSED = id('00000002', 3);
+export const CASE_OWN = id('00000002', 4);
+export const USER = id('00000003', 1);
+export const REPORTER = id('00000003', 2);
+export const STAFF = id('00000003', 3);
+/** Suspending this account fails at the identity provider after the suspension was recorded. */
+export const USER_IDP_FAILS = id('00000003', 4);
+export const SUSPENDED_ADMIN = '00000000-0000-4000-8000-0000000000a9';
+let verifications = [];
+
+const PERMISSIONS = ['admin.access', 'audit.view', 'listing.moderate', 'reports.handle', 'reports.view', 'users.suspend', 'users.view', 'wanted.moderate'];
+let state;
+let requests;
+
+/** A tiny synthetic JPEG (1x1). */
+const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8qqKKKAP/2Q==', 'base64');
+export const PHOTOS = [id('00000005', 1), id('00000005', 2)];
+/** An ad's photo that is stored but not readable (an old ad's, or someone else's). */
+export const PHOTO_HIDDEN = id('00000005', 9);
+
+function listing(n, listingState, advertiserId, reasons, photos = []) {
+  return {
+    state: listingState,
+    reviewReasons: reasons,
+    advertiserId,
+    listing: {
+      id: id('00000000', n),
+      countryCode: 'SG',
+      state: listingState,
+      title: { en: `Synthetic room ${n}`, my: `ဆင်သက်တစ် အခန်း ${n}` },
+      description: { en: 'A synthetic description.\n<script>window.__xss = 1</script>', my: 'ဆင်သက်တစ် ဖော်ပြချက်' },
+      propertyType: 'hdb',
+      flatType: 'four_room',
+      floorAreaSqm: null,
+      ownerStaying: 'yes',
+      arrangement: 'whole_room',
+      rooms: [{ roomType: 'common', bathroomType: 'shared', bedType: 'single', furnishing: 'full', maxOccupancy: 1 }],
+      price: { amount: 800 + n, currency: 'SGD', basis: 'per_room', period: 'monthly' },
+      deposit: { status: 'required', amount: null, months: 1 },
+      agentFee: { status: 'unknown', amount: null },
+      utilities: { status: 'separate', amount: 60 },
+      occupancy: { max: 2, current: 1, available: 1 },
+      lease: { availableFrom: '2027-01-15', minMonths: 6, maxMonths: null },
+      houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'unknown' },
+      amenityIds: [],
+      address: { street: 'Synthetic Street 1', building: null },
+      contactChannels: ['in_app_chat'],
+      advertiser: { type: 'owner', ceaNumber: null, ceaNumberStatus: null, contactVerified: false },
+      photos: photos.map((p) => ({ id: p })),
+      publishedAt: listingState === 'active' ? '2026-12-01T00:00:00Z' : null,
+      repostedAt: null,
+      expiresAt: null,
+      availabilityConfirmedAt: null,
+    },
+    submittedAt: '2026-12-20T02:00:00Z',
+  };
+}
+
+function reportCase(caseId, kind, subjectId, extra = {}) {
+  return {
+    id: caseId,
+    subjectKind: kind,
+    subjectId,
+    reportedUserId: USER,
+    status: 'open',
+    urgent: false,
+    overdue: false,
+    openedAt: '2026-12-19T01:00:00Z',
+    lastReportAt: '2026-12-19T03:00:00Z',
+    reportCount: 1,
+    dueAt: '2026-12-22T01:00:00Z',
+    closedAt: null,
+    closedBy: null,
+    outcome: null,
+    note: null,
+    ...extra,
+  };
+}
+
+function reset() {
+  requests = [];
+  verifications = [];
+  state = {
+    listings: new Map([
+      [LISTING, listing(1, 'pending_review', USER, ['first_listing', 'contact_details_in_text'], PHOTOS)],
+      [LISTING_2, listing(2, 'pending_review', USER, ['duplicate_suspected'])],
+      [LISTING_ACTIVE, listing(3, 'active', USER, [])],
+      [LISTING_OWN, listing(4, 'pending_review', ADMIN, ['first_listing'])],
+      [LISTING_PAUSED, listing(5, 'paused', USER, [], [PHOTO_HIDDEN])],
+    ]),
+    wanted: new Map([
+      [
+        WANTED,
+        {
+          ownerId: USER,
+          request: {
+            ad: {
+              id: WANTED,
+              kind: 'room_seeker',
+              criteria: {
+                stations: [{ id: 101, name: { en: 'Synthetic Harbourside', my: 'ဆင်သက်တစ် ဆိပ်ကမ်းဘေး' }, lines: ['SNL'] }],
+                lineCodes: [],
+                maxDistanceM: 800,
+                budget: { max: 900, currency: 'SGD', basis: 'per_room' },
+                maxDeposit: null,
+                roomTypes: ['common'],
+                arrangements: ['whole_room'],
+                propertyTypes: ['hdb'],
+                cooking: [],
+                groupSize: 1,
+                maxSharing: null,
+                moveIn: '2027-02-01',
+                flexibleDays: 7,
+                leaseMonths: 12,
+              },
+              linkedListingId: null,
+              lifestyle: { aboutMe: ['non_smoker'], lookingFor: [] },
+              description: { en: 'Synthetic seeker looking for a common room.', my: null },
+              contactChannels: ['in_app_chat'],
+              postedAt: null,
+              mine: false,
+            },
+            state: 'pending_review',
+            version: 1,
+            reviewReasons: ['link_in_text'],
+            commands: [],
+            createdAt: '2026-12-20T01:00:00Z',
+            updatedAt: '2026-12-20T01:00:00Z',
+            publishedAt: null,
+            expiresAt: null,
+            repostAvailableAt: null,
+            repostCount: 0,
+          },
+        },
+      ],
+    ]),
+    cases: new Map([
+      [CASE_LISTING, reportCase(CASE_LISTING, 'listing', LISTING_ACTIVE, { urgent: true, reportCount: 3 })],
+      [CASE_CONVERSATION, reportCase(CASE_CONVERSATION, 'conversation', id('00000004', 1), { overdue: true })],
+      [CASE_OWN, reportCase(CASE_OWN, 'listing', LISTING_OWN, { reportedUserId: ADMIN })],
+      [CASE_CLOSED, reportCase(CASE_CLOSED, 'wanted_request', WANTED, { status: 'dismissed', closedAt: '2026-12-19T05:00:00Z', closedBy: ADMIN, note: 'Synthetic note' })],
+    ]),
+    suspensions: [],
+    audit: [],
+  };
+}
+
+reset();
+
+function audit(actorId, action, targetKind, targetId, reason = null, details = null, correlationId = null) {
+  const sequence = state.audit.length + 1;
+  state.audit.push({
+    sequence,
+    occurredAt: new Date().toISOString(),
+    actorId,
+    actorRoles: ['admin'],
+    action,
+    targetKind,
+    targetId,
+    reason,
+    details,
+    correlationId,
+    hash: `${String(sequence).padStart(4, '0')}${'ab'.repeat(30)}`,
+  });
+}
+
+/** FreeText.Clean in the real API: control characters (other than tab and line breaks) are refused. */
+function noteProblem(note) {
+  if (typeof note !== 'string') return null;
+  if (note.trim().length > 1000) return 'admin.note_too_long';
+  return /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note) ? 'admin.note_invalid_characters' : null;
+}
+
+function send(res, status, body) {
+  const problem = status >= 400;
+  res.writeHead(status, { 'Content-Type': problem ? 'application/problem+json' : 'application/json', 'Cache-Control': 'no-store' });
+  res.end(body === undefined ? '' : JSON.stringify(body));
+}
+
+const problem = (res, status, code, title) => send(res, status, { type: 'about:blank', title, status, code });
+
+function claims(req) {
+  const header = req.headers.authorization ?? '';
+  const match = /^Bearer ([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(header);
+  if (!match) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(match[2], 'base64url').toString('utf8'));
+    if (payload.azp !== 'shweeain-admin' || payload.acr !== 'mfa' || typeof payload.exp !== 'number' || payload.exp * 1000 < Date.now()) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+async function readJson(req) {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const text = Buffer.concat(chunks).toString('utf8');
+  return text ? JSON.parse(text) : {};
+}
+
+const MODERATION_REASONS = ['misleading', 'prohibited', 'duplicate', 'discriminatory', 'scam', 'poor_quality', 'already_rented', 'other'];
+
+function user(userId) {
+  const suspensions = state.suspensions.filter((s) => s.userId === userId);
+  const active = suspensions.find((s) => s.active);
+  return {
+    userId,
+    hasProfile: true,
+    deleted: false,
+    displayName: userId === USER ? 'Synthetic Advertiser' : 'Synthetic Member',
+    language: 'my',
+    createdAt: '2026-11-01T00:00:00Z',
+    deletionScheduledFor: null,
+    suspendedAt: active ? active.suspendedAt : null,
+    advertiserKind: 'owner',
+    hasCeaNumber: false,
+    blockCount: 0,
+    listings: userId === USER ? { pending_review: 2, active: 1 } : {},
+    wantedRequests: userId === USER ? { pending_review: 1 } : {},
+    suspensions,
+    cases: [...state.cases.values()].filter((c) => c.reportedUserId === userId),
+  };
+}
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, `http://127.0.0.1:${port}`);
+  const p = url.pathname;
+  if (p === '/__requests') return send(res, 200, requests);
+  if (p === '/__reset' && req.method === 'POST') {
+    reset();
+    return send(res, 204);
+  }
+
+  if (p === '/__seed-audit' && req.method === 'POST') {
+    const { count = 0 } = await readJson(req).catch(() => ({}));
+    for (let i = 0; i < Math.min(Number(count) || 0, 500); i += 1) audit(USER, 'listing.viewed', 'listing', LISTING, null, `Synthetic entry ${i + 1}`, null);
+    return send(res, 204);
+  }
+
+  const body = req.method === 'POST' ? await readJson(req).catch(() => null) : undefined;
+  requests.push({ method: req.method, path: p, query: url.search, body, correlationId: req.headers['x-correlation-id'] ?? null, authorized: Boolean(req.headers.authorization) });
+  const who = claims(req);
+  if (!who) return problem(res, 401, 'auth.unauthenticated', 'Sign in.');
+  if (who.sub === NO_ACCESS) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
+  if (who.sub === SUSPENDED_ADMIN) return problem(res, 403, 'admin.actor_suspended', 'Your account is suspended.');
+  if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome'].includes(k))) {
+    return send(res, 400, { title: 'Unknown fields.', status: 400, errors: { body: ['The request has unknown fields.'] } });
+  }
+
+  const noteCode = req.method === 'POST' ? noteProblem(body?.note) : null;
+  if (noteCode) return problem(res, 400, noteCode, noteCode === 'admin.note_too_long' ? 'The text can be at most 1000 characters.' : 'The text contains characters that are not allowed.');
+
+  const corr = req.headers['x-correlation-id'] ?? null;
+  let m;
+
+  if (req.method === 'GET' && (m = /^\/media\/v1\/photos\/([0-9a-f-]{36})\/(medium|large)$/.exec(p))) {
+    if (!PHOTOS.includes(m[1])) return problem(res, 404, 'media.not_found', 'Photo not found.');
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store' });
+    return res.end(JPEG);
+  }
+
+  if (req.method === 'GET' && p === '/admin/v1/me') return send(res, 200, { userId: who.sub, roles: ['admin'], permissions: PERMISSIONS });
+  if (req.method === 'GET' && p === '/admin/v1/dashboard') {
+    const open = [...state.cases.values()].filter((c) => c.status === 'open');
+    return send(res, 200, {
+      pendingListings: 200,
+      pendingWanted: [...state.wanted.values()].filter((w) => w.request.state === 'pending_review').length,
+      pendingLimit: 200,
+      openCases: open.length,
+      urgentCases: open.filter((c) => c.urgent).length,
+      overdueCases: open.filter((c) => c.overdue).length,
+      activeSuspensions: state.suspensions.filter((s) => s.active).length,
+    });
+  }
+
+  if (req.method === 'GET' && p === '/admin/v1/listings/review') {
+    const items = [...state.listings.values()].filter((l) => l.state === 'pending_review').map((l) => ({ listingId: l.listing.id, title: l.listing.title, reviewReasons: l.reviewReasons, submittedAt: l.submittedAt }));
+    return send(res, 200, { items });
+  }
+
+  if ((m = /^\/admin\/v1\/(listings|wanted)\/([0-9a-f-]{36})$/.exec(p)) && req.method === 'GET') {
+    const item = (m[1] === 'listings' ? state.listings : state.wanted).get(m[2]);
+    if (!item) return problem(res, 404, m[1] === 'listings' ? 'listing.not_found' : 'wanted.not_found', 'Not found.');
+    if (m[1] === 'listings') {
+      const view = { ...item };
+      delete view.submittedAt;
+      return send(res, 200, view);
+    }
+
+    return send(res, 200, item);
+  }
+
+  if (req.method === 'GET' && p === '/admin/v1/wanted/review') {
+    return send(res, 200, { items: [...state.wanted.values()].filter((w) => w.request.state === 'pending_review').map((w) => w.request) });
+  }
+
+  if ((m = /^\/admin\/v1\/(listings|wanted)\/([0-9a-f-]{36})\/(approve|reject|remove)$/.exec(p)) && req.method === 'POST') {
+    const isListing = m[1] === 'listings';
+    const item = (isListing ? state.listings : state.wanted).get(m[2]);
+    if (!item) return problem(res, 404, isListing ? 'listing.not_found' : 'wanted.not_found', 'Not found.');
+    const owner = isListing ? item.advertiserId : item.ownerId;
+    if (owner === who.sub) return problem(res, 403, isListing ? 'listing.own_listing' : 'wanted.own_ad', 'You cannot moderate your own ad.');
+    if (m[3] !== 'approve' && !MODERATION_REASONS.includes(body?.reason)) return send(res, 400, { title: 'One or more validation errors occurred.', status: 400, errors: { reason: ['reason is misleading, prohibited, …'] } });
+    const current = isListing ? item.state : item.request.state;
+    // Remove: a listing that is live or paused; a Room Wanted ad that was published and is not closed.
+    const removable = isListing ? ['active', 'paused'].includes(current) : !['pending_review', 'archived', 'removed', 'rejected', 'draft'].includes(current);
+    const allowed = m[3] === 'remove' ? removable : current === 'pending_review';
+    if (!allowed) return problem(res, 409, isListing ? 'listing.invalid_state' : 'wanted.invalid_state', 'Invalid state.');
+    const next = m[3] === 'approve' ? 'active' : m[3] === 'reject' ? 'rejected' : isListing ? 'removed' : 'archived';
+    if (isListing) {
+      item.state = next;
+      item.listing.state = next;
+    } else {
+      item.request.state = next;
+    }
+
+    audit(who.sub, `${isListing ? 'listing' : 'wanted'}.${m[3] === 'approve' ? 'approved' : m[3] === 'reject' ? 'rejected' : 'removed'}`, isListing ? 'listing' : 'wanted_request', m[2], body?.reason ?? null, body?.note ?? null, corr);
+    return send(res, 204);
+  }
+
+  if (req.method === 'GET' && p === '/admin/v1/reports') {
+    const status = url.searchParams.get('status') ?? 'open';
+    const kind = url.searchParams.get('kind');
+    if (!['open', 'resolved', 'dismissed'].includes(status)) return send(res, 400, { title: 'Invalid', status: 400, errors: { status: ['status is open, resolved or dismissed.'] } });
+    const all = [...state.cases.values()].filter((c) => c.status === status && (!kind || c.subjectKind === kind));
+    const cursor = url.searchParams.get('cursor');
+    if (cursor !== null && !/^page-\d{1,4}$/.test(cursor)) return problem(res, 400, 'admin.invalid_cursor', 'The cursor is invalid.');
+    const start = cursor ? Number(cursor.replace('page-', '')) : 0;
+    const items = all.slice(start, start + 1);
+    return send(res, 200, { items, nextCursor: start + 1 < all.length ? `page-${start + 1}` : null });
+  }
+
+  if ((m = /^\/admin\/v1\/reports\/([0-9a-f-]{36})$/.exec(p)) && req.method === 'GET') {
+    const c = state.cases.get(m[1]);
+    if (!c) return problem(res, 404, 'admin.case_not_found', 'Case not found.');
+    audit(who.sub, 'case.viewed', 'case', c.id, null, null, corr);
+    const evidence =
+      c.subjectKind === 'conversation'
+        ? { conversationId: c.subjectId, messageId: id('00000005', 1), details: 'Synthetic details', evidence: 'Synthetic reported message text', subjectKind: 'listing', subjectId: LISTING_ACTIVE, titleEn: 'Synthetic room 3', titleMy: 'ဆင်သက်တစ် အခန်း ၃' }
+        : null;
+    return send(res, 200, { case: c, reports: [{ id: id('00000006', 1), reporterId: REPORTER, reason: c.subjectKind === 'conversation' ? 'harassment' : 'scam', details: 'Synthetic report details', createdAt: '2026-12-19T01:00:00Z', evidence }] });
+  }
+
+  if ((m = /^\/admin\/v1\/reports\/([0-9a-f-]{36})\/(resolve|dismiss)$/.exec(p)) && req.method === 'POST') {
+    const c = state.cases.get(m[1]);
+    if (!c) return problem(res, 404, 'admin.case_not_found', 'Case not found.');
+    if (c.status !== 'open') return problem(res, 409, 'admin.case_closed', 'The case is closed.');
+    if (c.reportedUserId === who.sub) return problem(res, 403, 'admin.own_case', 'You cannot decide a case about yourself.');
+    if (m[2] === 'resolve' && !['content_removed', 'account_suspended', 'advertiser_contacted', 'other_action'].includes(body?.outcome)) return send(res, 400, { title: 'Invalid', status: 400, errors: { outcome: ['outcome is …'] } });
+    Object.assign(c, { status: m[2] === 'resolve' ? 'resolved' : 'dismissed', closedAt: new Date().toISOString(), closedBy: who.sub, outcome: m[2] === 'resolve' ? body.outcome : null, note: body?.note ?? null });
+    audit(who.sub, m[2] === 'resolve' ? 'case.resolved' : 'case.dismissed', 'case', c.id, c.outcome, c.note, corr);
+    return send(res, 200, c);
+  }
+
+  if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})$/.exec(p)) && req.method === 'GET') {
+    if (![USER, REPORTER, ADMIN, STAFF, USER_IDP_FAILS].includes(m[1])) return problem(res, 404, 'admin.account_not_found', 'No such account.');
+    audit(who.sub, 'account.viewed', 'account', m[1], null, null, corr);
+    return send(res, 200, user(m[1]));
+  }
+
+  if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})\/(suspend|unsuspend)$/.exec(p)) && req.method === 'POST') {
+    if (m[1] === who.sub) return problem(res, 403, 'admin.self', 'You cannot suspend your own account.');
+    if (m[1] === STAFF) return problem(res, 403, 'admin.target_protected', 'Staff accounts need a super admin.');
+    const active = state.suspensions.find((s) => s.userId === m[1] && s.active);
+    if (m[2] === 'suspend') {
+      if (!['scam', 'spam', 'harassment', 'discrimination', 'fake_listings', 'other'].includes(body?.reason)) return send(res, 400, { title: 'Invalid', status: 400, errors: { reason: ['reason is …'] } });
+      if (active) return send(res, 200, active);
+      const s = { id: id('00000007', state.suspensions.length + 1), userId: m[1], reason: body.reason, note: body.note ?? null, suspendedBy: who.sub, suspendedAt: new Date().toISOString(), liftedBy: null, liftedAt: null, liftNote: null, active: true };
+      state.suspensions.push(s);
+      audit(who.sub, 'account.suspended', 'account', m[1], body.reason, body.note ?? null, corr);
+      if (m[1] === USER_IDP_FAILS) {
+        return problem(res, 502, 'admin.enforcement_failed', 'The suspension was recorded, but the identity provider did not respond. Apply the suspension again.');
+      }
+
+      return send(res, 201, s);
+    }
+
+    if (!active) return problem(res, 409, 'admin.not_suspended', 'The account is not suspended.');
+    Object.assign(active, { active: false, liftedBy: who.sub, liftedAt: new Date().toISOString(), liftNote: body?.note ?? null });
+    audit(who.sub, 'account.unsuspended', 'account', m[1], null, body?.note ?? null, corr);
+    return send(res, 200, active);
+  }
+
+  if (req.method === 'GET' && p === '/admin/v1/audit') {
+    const before = url.searchParams.get('before');
+    const actor = url.searchParams.get('actor');
+    const target = url.searchParams.get('target');
+    const items = [...state.audit]
+      .reverse()
+      .filter((e) => (!before || e.sequence < Number(before)) && (!actor || e.actorId === actor) && (!target || e.targetId === target))
+      .slice(0, auditPageSize + 1);
+    const more = items.length > auditPageSize;
+    const page = more ? items.slice(0, auditPageSize) : items;
+    return send(res, 200, { items: page, nextBefore: more ? page[page.length - 1].sequence : null });
+  }
+
+  if (req.method === 'POST' && p === '/admin/v1/audit/verify') {
+    const now = Date.now();
+    verifications = verifications.filter((t) => now - t < 60_000);
+    if (verifications.length >= 2) return problem(res, 429, 'rate_limited', 'Too many requests.');
+    verifications.push(now);
+    const checked = state.audit.length;
+    audit(who.sub, 'audit.verified', 'audit_log', 'chain', null, null, corr);
+    return send(res, 200, { checked, lastSequence: checked, valid: true, firstInvalidSequence: null });
+  }
+
+  return problem(res, 404, 'not_found', 'Not found.');
+}).listen(port, '127.0.0.1', () => console.log(`Fake admin API on http://127.0.0.1:${port}`));

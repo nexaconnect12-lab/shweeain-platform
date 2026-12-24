@@ -27,7 +27,7 @@ erDiagram
 | listing_id, offer_id, aggregate_version | uuid, uuid, bigint | Idempotency and reconciliation |
 | status, visibility | enum | Only `active` + `visible` are returned |
 | country_code, currency | char(2), char(3) | Multi-country ready |
-| location | geography(Point,4326) | Approximate (block/building) point, never the unit |
+| location | geography(Point,4326) | Approximate public point: the centre of a fixed grid cell (`SearchIndexer:PublicPointCellMeters`, 150 m; Phase 21, K-33/K-42), never the building or the unit |
 | area_id, district_id, postal_code | | |
 | property_type, room_type, rental_arrangement, bathroom_type, furnishing | enum | |
 | price_amount, price_basis | numeric, enum(`per_person`,`per_bed`,`per_room`,`per_property`) | |
@@ -66,6 +66,7 @@ erDiagram
 - Radius: `ST_DWithin(location, :point, :m)` on a GiST index.
 - Map viewport: `location && ST_MakeEnvelope(...)`. Clustering is done on the server with `ST_SnapToGrid` (zoom-dependent) or on the client below N = 500.
 - Distances are straight-line in the MVP and labelled "approx. straight-line distance". Walking distance is a future routing provider behind `IRoutingService`.
+- Phase 21 (K-33/K-42): all of the above work on the approximate public point (cell centre), never the building point; a point circle is at least one cell wide (`MinPointRadiusMeters` ≥ cell size). See `SEARCH_FILTER_SPECIFICATION.md` §3.1.
 
 ## 5. Multi-MRT query (sketch)
 

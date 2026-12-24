@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Local passwords: dotnet user-secrets set "Postgres:Password" "..." (see infrastructure/docker/README.md) -->
+    <UserSecretsId>shweeain-search-api</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\ShweEain.BuildingBlocks.Hosting\ShweEain.BuildingBlocks.Hosting.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\ShweEain.BuildingBlocks.Infrastructure\ShweEain.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Search.Api.Tests" />
+  </ItemGroup>
+
+</Project>

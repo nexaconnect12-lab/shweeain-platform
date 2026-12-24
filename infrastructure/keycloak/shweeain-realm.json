@@ -1,0 +1,831 @@
+{
+  "realm": "shweeain",
+  "displayName": "ShweEain",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "actionTokenGeneratedByAdminLifespan": 3600,
+  "smtpServer": {
+    "host": "${SHWEEAIN_SMTP_HOST:mailpit}",
+    "port": "${SHWEEAIN_SMTP_PORT:1025}",
+    "from": "${SHWEEAIN_SMTP_FROM:no-reply@shweeain.local}",
+    "fromDisplayName": "ShweEain",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "rememberMe": true,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "passwordPolicy": "length(10) and notUsername and notEmail",
+  "accessTokenLifespan": 300,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "ssoSessionIdleTimeout": 2592000,
+  "ssoSessionMaxLifespan": 7776000,
+  "offlineSessionMaxLifespanEnabled": true,
+  "offlineSessionMaxLifespan": 7776000,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "en"
+  ],
+  "defaultLocale": "en",
+  "defaultRole": {
+    "name": "default-roles-shweeain",
+    "description": "Roles every new account receives, including self-registered users",
+    "composite": true,
+    "composites": {
+      "realm": [
+        "user"
+      ]
+    }
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "default-roles-shweeain",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "user"
+          ]
+        }
+      },
+      {
+        "name": "offline_access",
+        "description": "Offline token access"
+      },
+      {
+        "name": "uma_authorization",
+        "description": "UMA authorization"
+      },
+      {
+        "name": "user",
+        "description": "Registered user (tenant and/or advertiser)"
+      },
+      {
+        "name": "moderator",
+        "description": "Moderation queue and reports",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "staff"
+          ]
+        }
+      },
+      {
+        "name": "support",
+        "description": "Customer support operator",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "staff"
+          ]
+        }
+      },
+      {
+        "name": "admin",
+        "description": "Administration portal",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "staff"
+          ]
+        }
+      },
+      {
+        "name": "super_admin",
+        "description": "Role changes and system configuration",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "staff"
+          ]
+        }
+      },
+      {
+        "name": "staff",
+        "description": "Contained in every administrative role; used only by the sign-in flows (K-138). Never assign it directly."
+      }
+    ]
+  },
+  "scopeMappings": [
+    {
+      "client": "shweeain-mobile",
+      "roles": [
+        "user"
+      ]
+    },
+    {
+      "client": "shweeain-admin",
+      "roles": [
+        "moderator",
+        "support",
+        "admin",
+        "super_admin"
+      ]
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "shweeain-account-admin",
+        "roles": [
+          "manage-users"
+        ]
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "shweeain-mobile",
+      "name": "ShweEain mobile app",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "com.shweeain.app:/oauthredirect"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "com.shweeain.app:/logout"
+      },
+      "protocolMappers": [
+        {
+          "name": "shweeain-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "shweeain-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "shweeain-admin",
+      "name": "ShweEain admin portal",
+      "description": "The admin portal (apps/admin) as a confidential server-side client (Phase 20, ADR-0018). Authorization code + PKCE, a one-time code at every sign-in, administrative roles only.",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${SHWEEAIN_ADMIN_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "${SHWEEAIN_ADMIN_PORTAL_URL:http://localhost:3001}/auth/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${SHWEEAIN_ADMIN_PORTAL_URL:http://localhost:3001}/signed-out",
+        "backchannel.logout.url": "${SHWEEAIN_ADMIN_BACKCHANNEL_LOGOUT_URL:http://host.docker.internal:3001/auth/backchannel-logout}",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "acr.loa.map": "{\"pwd\":1,\"mfa\":2}",
+        "default.acr.values": "mfa",
+        "minimum.acr.value": "mfa",
+        "client.session.idle.timeout": "1800",
+        "client.session.max.lifespan": "28800"
+      },
+      "authenticationFlowBindingOverrides": {
+        "browser": "5a0c7f3e-2b1d-4e6a-9c8f-0d1e2f3a4b20"
+      },
+      "protocolMappers": [
+        {
+          "name": "shweeain-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "shweeain-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "shweeain-account-admin",
+      "name": "ShweEain account administration (Core.Api service account)",
+      "description": "Client credentials only. Its service account may delete users and end their sessions (account deletion, sign out everywhere).",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${SHWEEAIN_ACCOUNT_ADMIN_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": []
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-shweeain-account-admin",
+      "enabled": true,
+      "serviceAccountClientId": "shweeain-account-admin",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": false,
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "${SHWEEAIN_GOOGLE_CLIENT_ID:not-configured}",
+        "clientSecret": "${SHWEEAIN_GOOGLE_CLIENT_SECRET:not-configured}",
+        "syncMode": "IMPORT",
+        "defaultScope": "openid profile email"
+      },
+      "postBrokerLoginFlowAlias": "after broker sign-in"
+    }
+  ],
+  "attributes": {
+    "acr.loa.map": "{\"pwd\":1,\"mfa\":2}"
+  },
+  "browserFlow": "member browser",
+  "resetCredentialsFlow": "member reset credentials",
+  "authenticatorConfig": [
+    {
+      "alias": "admin-loa-password",
+      "config": {
+        "loa-condition-level": "1",
+        "loa-max-age": "0"
+      }
+    },
+    {
+      "alias": "admin-loa-otp",
+      "config": {
+        "loa-condition-level": "2",
+        "loa-max-age": "0"
+      }
+    },
+    {
+      "alias": "admin-otp-not-enrolled",
+      "config": {
+        "flow_to_check": "admin browser otp enrolled",
+        "check_result": "not-executed"
+      }
+    },
+    {
+      "alias": "admin-otp-refused",
+      "config": {
+        "denyErrorMessage": "Your one-time code is not set up. Ask a super administrator for a set-up link."
+      }
+    },
+    {
+      "alias": "role-is-staff",
+      "config": {
+        "condUserRole": "staff",
+        "negate": "false"
+      }
+    },
+    {
+      "alias": "role-is-not-staff",
+      "config": {
+        "condUserRole": "staff",
+        "negate": "true"
+      }
+    },
+    {
+      "alias": "member-staff-code-not-entered",
+      "config": {
+        "flow_to_check": "member browser staff code",
+        "check_result": "not-executed"
+      }
+    },
+    {
+      "alias": "broker-staff-code-not-entered",
+      "config": {
+        "flow_to_check": "after broker staff code",
+        "check_result": "not-executed"
+      }
+    },
+    {
+      "alias": "staff-reset-refused",
+      "config": {
+        "denyErrorMessage": "This password cannot be reset here. Ask a super administrator."
+      }
+    },
+    {
+      "alias": "member-staff-refused",
+      "config": {
+        "denyErrorMessage": "Your one-time code is not set up. Ask a super administrator for a set-up link."
+      }
+    },
+    {
+      "alias": "broker-staff-refused",
+      "config": {
+        "denyErrorMessage": "Your one-time code is not set up. Ask a super administrator for a set-up link."
+      }
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "id": "5a0c7f3e-2b1d-4e6a-9c8f-0d1e2f3a4b20",
+      "alias": "admin browser",
+      "description": "Admin portal sign-in (Phase 20, ADR-0018): password and a one-time code every time; tokens carry acr=mfa.",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "flowAlias": "admin browser forms",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "admin browser forms",
+      "description": "Password, then the authenticator-app code. Staff without one are refused (K-138).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "flowAlias": "admin browser password",
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "flowAlias": "admin browser otp",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "admin browser password",
+      "description": "Level 1 (pwd).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-level-of-authentication",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "admin-loa-password"
+        },
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "admin browser otp",
+      "description": "Level 2 (mfa).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-level-of-authentication",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "admin-loa-otp"
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "flowAlias": "admin browser otp enrolled",
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "flowAlias": "admin browser otp missing",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "admin browser otp enrolled",
+      "description": "Staff who have an authenticator app enter its code.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "admin browser otp missing",
+      "description": "No authenticator app: refused. Staff set it up only through a set-up link a super administrator sends (K-138, ADR-0018).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-sub-flow-executed",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "admin-otp-not-enrolled"
+        },
+        {
+          "authenticator": "deny-access-authenticator",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "admin-otp-refused"
+        }
+      ]
+    },
+    {
+      "alias": "member browser",
+      "description": "Sign-in for every client without its own flow (the app, the account console).",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "requirement": "REQUIRED",
+          "flowAlias": "member browser identify",
+          "userSetupAllowed": false,
+          "priority": 10
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "flowAlias": "member browser staff code",
+          "userSetupAllowed": false,
+          "priority": 20
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "flowAlias": "member browser staff refused",
+          "userSetupAllowed": false,
+          "priority": 30
+        }
+      ]
+    },
+    {
+      "alias": "member browser identify",
+      "description": "An open session, an identity provider, or the password.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "userSetupAllowed": false,
+          "priority": 10
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "userSetupAllowed": false,
+          "priority": 20
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "ALTERNATIVE",
+          "flowAlias": "member browser forms",
+          "userSetupAllowed": false,
+          "priority": 30
+        }
+      ]
+    },
+    {
+      "alias": "member browser forms",
+      "description": "Password, then the code of members who set one up.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "priority": 10
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "flowAlias": "member browser member code",
+          "userSetupAllowed": false,
+          "priority": 20
+        }
+      ]
+    },
+    {
+      "alias": "member browser member code",
+      "description": "Members who set up an authenticator app; staff are asked in their own step.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "role-is-not-staff",
+          "priority": 10
+        },
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "priority": 20
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "priority": 30
+        }
+      ]
+    },
+    {
+      "alias": "member browser staff code",
+      "description": "Staff enter their code on every sign-in, also when a session is already open.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "role-is-staff",
+          "priority": 10
+        },
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "priority": 20
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "priority": 30
+        }
+      ]
+    },
+    {
+      "alias": "member browser staff refused",
+      "description": "Staff without an authenticator app are refused, so a password alone can never set one up (K-138).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "role-is-staff",
+          "priority": 10
+        },
+        {
+          "authenticator": "conditional-sub-flow-executed",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "member-staff-code-not-entered",
+          "priority": 20
+        },
+        {
+          "authenticator": "deny-access-authenticator",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "member-staff-refused",
+          "priority": 30
+        }
+      ]
+    },
+    {
+      "alias": "after broker sign-in",
+      "description": "After signing in with an identity provider such as Google: the same staff rules.",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "flowAlias": "after broker staff code",
+          "userSetupAllowed": false,
+          "priority": 10
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "flowAlias": "after broker staff refused",
+          "userSetupAllowed": false,
+          "priority": 20
+        }
+      ]
+    },
+    {
+      "alias": "after broker staff code",
+      "description": "Staff enter their code on every sign-in, also when a session is already open.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "role-is-staff",
+          "priority": 10
+        },
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "priority": 20
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "priority": 30
+        }
+      ]
+    },
+    {
+      "alias": "after broker staff refused",
+      "description": "Staff without an authenticator app are refused, so a password alone can never set one up (K-138).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "role-is-staff",
+          "priority": 10
+        },
+        {
+          "authenticator": "conditional-sub-flow-executed",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "broker-staff-code-not-entered",
+          "priority": 20
+        },
+        {
+          "authenticator": "deny-access-authenticator",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "broker-staff-refused",
+          "priority": 30
+        }
+      ]
+    },
+    {
+      "alias": "member reset credentials",
+      "description": "Forgot password, for members only. Unlike the built-in flow it never removes or replaces a one-time code.",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "reset-credentials-choose-user",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "priority": 10
+        },
+        {
+          "authenticator": "reset-credential-email",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "priority": 20
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "flowAlias": "member reset staff refused",
+          "userSetupAllowed": false,
+          "priority": 30
+        },
+        {
+          "authenticator": "reset-password",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "priority": 40
+        }
+      ]
+    },
+    {
+      "alias": "member reset staff refused",
+      "description": "Staff passwords are reset by a super administrator; a mailbox alone must not be enough. Checked after the e-mail link, so the form does not reveal who is staff.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "role-is-staff",
+          "priority": 10
+        },
+        {
+          "authenticator": "deny-access-authenticator",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "userSetupAllowed": false,
+          "authenticatorConfig": "staff-reset-refused",
+          "priority": 20
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Use cases and contracts of the Location module. Depends on the domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Location.Domain\ShweEain.Location.Domain.csproj" />
+  </ItemGroup>
+</Project>

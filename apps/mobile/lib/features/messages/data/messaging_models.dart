@@ -1,0 +1,216 @@
+/// What a conversation is about (ADR-0017).
+enum SubjectKind {
+  listing('listing'),
+  wantedRequest('wanted_request');
+
+  const SubjectKind(this.wire);
+
+  final String wire;
+
+  static SubjectKind? parse(Object? value) => switch (value) {
+    'listing' => SubjectKind.listing,
+    'wanted_request' => SubjectKind.wantedRequest,
+    _ => null,
+  };
+}
+
+/// Why a conversation or message is reported.
+enum ReportReason {
+  spam('spam'),
+  scam('scam'),
+  harassment('harassment'),
+  other('other');
+
+  const ReportReason(this.wire);
+
+  final String wire;
+}
+
+/// A conversation as the signed-in person sees it. The other person is never named: the app shows what the
+/// conversation is about and whether the caller started it (a tenant or advertiser) or owns the ad.
+class Conversation {
+  const Conversation({
+    required this.id,
+    required this.subjectKind,
+    required this.subjectId,
+    required this.isStarter,
+    required this.lastMessageAt,
+    required this.unread,
+    required this.lastSeq,
+    required this.otherReadSeq,
+    this.titleEn,
+    this.titleMy,
+    this.lastMessage,
+    this.lastMessageMine = false,
+    this.canSend,
+  });
+
+  final String id;
+  final SubjectKind subjectKind;
+  final String subjectId;
+
+  /// True when the caller started it; false when it is about the caller's own listing or request.
+  final bool isStarter;
+  final String? titleEn;
+  final String? titleMy;
+  final DateTime lastMessageAt;
+  final String? lastMessage;
+  final bool lastMessageMine;
+  final int unread;
+  final int lastSeq;
+
+  /// The newest message the other person has read.
+  final int otherReadSeq;
+
+  /// Whether the caller can write here now (null in the list: checked when the conversation is opened).
+  final bool? canSend;
+
+  String? title(String language) => language == 'my' ? (titleMy ?? titleEn) : (titleEn ?? titleMy);
+
+  Conversation read() => copyWith(unread: 0);
+
+  Conversation copyWith({
+    int? unread,
+    int? lastSeq,
+    int? otherReadSeq,
+    DateTime? lastMessageAt,
+    String? lastMessage,
+    bool? lastMessageMine,
+    bool? canSend,
+  }) => Conversation(
+    id: id,
+    subjectKind: subjectKind,
+    subjectId: subjectId,
+    isStarter: isStarter,
+    titleEn: titleEn,
+    titleMy: titleMy,
+    lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+    lastMessage: lastMessage ?? this.lastMessage,
+    lastMessageMine: lastMessageMine ?? this.lastMessageMine,
+    unread: unread ?? this.unread,
+    lastSeq: lastSeq ?? this.lastSeq,
+    otherReadSeq: otherReadSeq ?? this.otherReadSeq,
+    canSend: canSend ?? this.canSend,
+  );
+
+  /// Null when the conversation cannot be read (unknown subject, missing fields).
+  static Conversation? fromJson(Object? json) {
+    if (json is! Map) {
+      return null;
+    }
+
+    final kind = SubjectKind.parse(json['subjectKind']);
+    final id = json['id'];
+    final subjectId = json['subjectId'];
+    final at = DateTime.tryParse('${json['lastMessageAt']}');
+    final unread = json['unread'];
+    final lastSeq = json['lastSeq'];
+    final otherReadSeq = json['otherReadSeq'];
+    // Counts are never guessed: a conversation without them is not shown.
+    if (kind == null ||
+        id is! String ||
+        subjectId is! String ||
+        at == null ||
+        unread is! num ||
+        lastSeq is! num ||
+        otherReadSeq is! num) {
+      return null;
+    }
+
+    return Conversation(
+      id: id,
+      subjectKind: kind,
+      subjectId: subjectId,
+      isStarter: json['role'] == 'starter',
+      titleEn: json['titleEn'] as String?,
+      titleMy: json['titleMy'] as String?,
+      lastMessageAt: at,
+      lastMessage: json['lastMessage'] as String?,
+      lastMessageMine: json['lastMessageMine'] == true,
+      unread: unread.toInt(),
+      lastSeq: lastSeq.toInt(),
+      otherReadSeq: otherReadSeq.toInt(),
+      canSend: json['canSend'] as bool?,
+    );
+  }
+}
+
+class ChatMessage {
+  const ChatMessage({
+    required this.id,
+    required this.conversationId,
+    required this.seq,
+    required this.mine,
+    required this.body,
+    required this.sentAt,
+  });
+
+  final String id;
+  final String conversationId;
+  final int seq;
+  final bool mine;
+  final String body;
+  final DateTime sentAt;
+
+  static ChatMessage? fromJson(Object? json) {
+    if (json is! Map) {
+      return null;
+    }
+
+    final id = json['id'];
+    final conversationId = json['conversationId'];
+    final seq = json['seq'];
+    final body = json['body'];
+    final at = DateTime.tryParse('${json['sentAt']}');
+    if (id is! String || conversationId is! String || seq is! num || body is! String || at == null) {
+      return null;
+    }
+
+    return ChatMessage(
+      id: id,
+      conversationId: conversationId,
+      seq: seq.toInt(),
+      mine: json['mine'] == true,
+      body: body,
+      sentAt: at,
+    );
+  }
+}
+
+class ConversationPage {
+  const ConversationPage({required this.items, this.nextCursor});
+
+  final List<Conversation> items;
+  final String? nextCursor;
+}
+
+/// Messages newest first.
+class MessagePage {
+  const MessagePage({required this.conversation, required this.items, this.nextBeforeSeq});
+
+  final Conversation conversation;
+  final List<ChatMessage> items;
+  final int? nextBeforeSeq;
+}
+
+/// A sent message and the conversation it is in (created or continued).
+class SentMessage {
+  const SentMessage({required this.conversation, required this.message});
+
+  final Conversation conversation;
+  final ChatMessage message;
+}
+
+/// A contact channel the advertiser verified and agreed to show: `phone`, `whatsapp`, `telegram` or `viber`.
+class ContactChannel {
+  const ContactChannel({required this.kind, required this.value});
+
+  final String kind;
+  final String value;
+
+  @override
+  bool operator ==(Object other) => other is ContactChannel && other.kind == kind && other.value == value;
+
+  @override
+  int get hashCode => Object.hash(kind, value);
+}

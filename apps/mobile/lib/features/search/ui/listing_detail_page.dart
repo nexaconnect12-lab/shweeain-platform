@@ -1,0 +1,366 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/api/api_error_view.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/format/formatters.dart';
+import '../../../core/share/share_links.dart';
+import '../../../core/share/share_sheet.dart';
+import '../../../core/share/sharer.dart';
+import '../../../core/widgets/distance_label.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/fact_row.dart';
+import '../../../core/widgets/listing_photo.dart';
+import '../../../core/widgets/price_label.dart';
+import '../../../core/widgets/station_code.dart';
+import '../../../core/widgets/verification_badge.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../messages/ui/contact_sheet.dart';
+import '../../my_ads/data/my_ads_repository.dart';
+import '../../reports/data/report_repository.dart';
+import '../../reports/ui/report_sheet.dart';
+import '../data/search_models.dart';
+import '../../saved/ui/saved_page.dart';
+import '../state/search_state.dart';
+import 'search_labels.dart';
+
+/// A public listing. Unknown values read "Not stated". Contact needs sign-in and messaging (Phases 12 and 17).
+class ListingDetailPage extends ConsumerWidget {
+  const ListingDetailPage({super.key, required this.id, this.station});
+
+  final String id;
+
+  /// From the search result; the detail API has no station data.
+  final NearestStation? station;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final detail = ref.watch(listingDetailProvider(id));
+    return switch (detail) {
+      AsyncData(:final value) => _Detail(listing: value, station: station),
+      AsyncError(:final error) => Scaffold(
+        appBar: AppBar(),
+        body: switch (ApiErrorView.failureOf(error)) {
+          ApiFailure.gone => _Unavailable(title: l10n.detailGoneTitle, message: l10n.detailGoneMessage),
+          ApiFailure.notFound => _Unavailable(title: l10n.detailNotFoundTitle, message: l10n.detailNotFoundMessage),
+          _ => ApiErrorView(error: error, onRetry: () => ref.invalidate(listingDetailProvider(id))),
+        },
+      ),
+      _ => Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+    };
+  }
+}
+
+class _Unavailable extends StatelessWidget {
+  const _Unavailable({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => EmptyState(
+    icon: Icons.home_outlined,
+    title: title,
+    message: message,
+    action: OutlinedButton(
+      onPressed: () => Navigator.of(context).maybePop(),
+      child: Text(AppLocalizations.of(context).detailBack),
+    ),
+  );
+}
+
+class _Detail extends ConsumerWidget {
+  const _Detail({required this.listing, required this.station});
+
+  final ListingDetail listing;
+  final NearestStation? station;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    final localeName = Localizations.localeOf(context).toLanguageTag();
+    final title = listing.title.resolve(language) ?? l10n.detailUntitled;
+    final description = listing.description.resolve(language);
+    final station = this.station;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          SaveRoomButton(listingId: listing.id),
+          // The detail does not say whose listing it is: anyone may open the sheet (signed out, it asks to sign in);
+          // the server refuses one's own listing (`report.own_content`).
+          IconButton(
+            tooltip: l10n.reportAction,
+            icon: const Icon(Icons.flag_outlined),
+            onPressed: () => showReportSheet(context, subject: ReportSubject.listing, subjectId: listing.id),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl),
+        children: [
+          if (listing.photoIds.isNotEmpty) ...[_Photos(ids: listing.photoIds), const SizedBox(height: Space.m)],
+          Semantics(header: true, child: Text(title, style: theme.textTheme.headlineSmall)),
+          const SizedBox(height: Space.m),
+          PriceLabel(amount: listing.price.amount, basis: listing.basis, currency: listing.price.currency),
+          if (station != null && station.name.resolve(language) != null) ...[
+            const SizedBox(height: Space.m),
+            Wrap(
+              spacing: Space.xs,
+              runSpacing: Space.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (var i = 0; i < station.codes.length; i++)
+                  StationCode(code: station.codes[i], colour: i < station.colours.length ? station.colours[i] : null),
+                Text(l10n.nearestStation(station.name.resolve(language)!), style: theme.textTheme.bodyMedium),
+              ],
+            ),
+            DistanceLabel(meters: station.distanceM),
+          ],
+          if (listing.advertiser case final advertiser?) ...[
+            const SizedBox(height: Space.m),
+            FactRow(label: l10n.detailAdvertiser, value: SearchLabels.advertiserType(l10n, advertiser.type)),
+            if (advertiser.ceaNumber case final cea?)
+              Text(l10n.ceaNumberDeclared(cea), style: theme.textTheme.bodySmall),
+            if (advertiser.contactVerified) ...[
+              const SizedBox(height: Space.xs),
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: VerificationBadge(kind: VerificationKind.contact),
+              ),
+            ],
+          ],
+          _Section(l10n.detailCosts),
+          FactRow(
+            label: l10n.factDeposit,
+            value: SearchLabels.deposit(l10n, listing.depositStatus, listing.deposit, months: listing.depositMonths),
+          ),
+          FactRow(
+            label: l10n.factAgentFee,
+            value: SearchLabels.agentFee(l10n, listing.agentFeeStatus, listing.agentFee),
+          ),
+          FactRow(
+            label: l10n.factUtilities,
+            value: SearchLabels.utilities(l10n, listing.utilitiesStatus, listing.utilities),
+          ),
+          _Section(l10n.detailPlace),
+          FactRow(label: l10n.filterPropertyType, value: SearchLabels.propertyType(l10n, listing.propertyType)),
+          if (listing.flatType != 'not_applicable')
+            FactRow(label: l10n.factFlatType, value: SearchLabels.flatType(l10n, listing.flatType)),
+          FactRow(
+            label: l10n.factFloorArea,
+            value: listing.floorAreaSqm == null ? null : l10n.floorAreaValue(Formatters.decimal(listing.floorAreaSqm!)),
+          ),
+          FactRow(label: l10n.filterArrangement, value: SearchLabels.arrangement(l10n, listing.arrangement)),
+          FactRow(label: l10n.factOwnerStaying, value: SearchLabels.yesNo(l10n, listing.ownerStaying)),
+          FactRow(label: l10n.factAvailableFrom, value: Formatters.date(listing.availableFrom, localeName)),
+          FactRow(
+            label: l10n.factLease,
+            value: SearchLabels.lease(l10n, listing.minLeaseMonths, listing.maxLeaseMonths),
+          ),
+          FactRow(
+            label: l10n.factOccupancy,
+            value: listing.currentOccupants == null || listing.maxOccupancy == null
+                ? null
+                : l10n.occupancyValue(listing.currentOccupants!, listing.maxOccupancy!),
+          ),
+          FactRow(label: l10n.factSpaces, value: listing.availableSpaces?.toString()),
+          if (listing.rooms.isNotEmpty) _Section(l10n.detailRooms),
+          for (final (index, room) in listing.rooms.indexed) ...[
+            if (listing.rooms.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s),
+                child: Text(l10n.detailRoomNumber(index + 1), style: theme.textTheme.titleSmall),
+              ),
+            FactRow(label: l10n.factRoomType, value: SearchLabels.roomType(l10n, room.roomType)),
+            FactRow(label: l10n.factBathroom, value: SearchLabels.bathroom(l10n, room.bathroomType)),
+            FactRow(label: l10n.factBed, value: SearchLabels.bed(l10n, room.bedType)),
+            FactRow(label: l10n.factFurnishing, value: SearchLabels.furnishing(l10n, room.furnishing)),
+            FactRow(
+              label: l10n.factMaxOccupancy,
+              value: room.maxOccupancy == null ? null : l10n.peopleCount(room.maxOccupancy!),
+            ),
+          ],
+          _Section(l10n.detailRules),
+          FactRow(label: l10n.factCooking, value: SearchLabels.cooking(l10n, listing.cooking)),
+          FactRow(label: l10n.factSmoking, value: SearchLabels.policy(l10n, listing.smoking)),
+          FactRow(label: l10n.factVisitors, value: SearchLabels.policy(l10n, listing.visitors)),
+          FactRow(label: l10n.factPets, value: SearchLabels.policy(l10n, listing.pets)),
+          _Section(l10n.detailLocation),
+          if (listing.street != null) Text(listing.street!, style: theme.textTheme.bodyLarge),
+          if (listing.building != null) Text(listing.building!, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: Space.xs),
+          Text(
+            l10n.detailLocationNote,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          _Section(l10n.detailAbout),
+          Text(
+            description ?? l10n.detailNoDescription,
+            style: description == null
+                ? theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)
+                : theme.textTheme.bodyMedium,
+          ),
+          if (listing.availabilityConfirmedAt != null) ...[
+            const SizedBox(height: Space.l),
+            FactRow(
+              label: l10n.factLastConfirmed,
+              value: Formatters.date(listing.availabilityConfirmedAt!.toLocal(), localeName),
+            ),
+          ],
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.s),
+          child: Row(
+            children: [
+              Builder(
+                builder: (button) => OutlinedButton.icon(
+                  onPressed: () => _share(button, ref, title),
+                  icon: const Icon(Icons.share_outlined),
+                  label: Text(l10n.detailShare),
+                ),
+              ),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () =>
+                      showContactSheet(context, listingId: listing.id, title: title, channels: listing.contactChannels),
+                  icon: const Icon(Icons.chat_bubble_outline),
+                  label: Text(l10n.detailContact),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Shares the title, price and basis, and the listing's public website page when the website address is set up
+  /// (FR-SHR-01): first a sheet with its QR code, then the system share sheet. Never the address. A share sheet that
+  /// fails to open changes nothing on the page.
+  Future<void> _share(BuildContext button, WidgetRef ref, String title) async {
+    final l10n = AppLocalizations.of(button);
+    final box = button.findRenderObject() as RenderBox?;
+    final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final price = SearchLabels.money(listing.price);
+    final link = ref.read(shareLinksProvider).listing(listing.id, Localizations.localeOf(button).languageCode);
+    final text = l10n.shareText(title, price, listing.basis.label(l10n));
+    Future<void> shareNow() async {
+      // Counted for the advertiser's statistics (a number per day, nothing about who shared); failures are ignored.
+      unawaited(ref.read(myAdsRepositoryProvider).countShare(listing.id).catchError((Object _) {}));
+      try {
+        await ref.read(sharerProvider).shareText(link == null ? text : '$text\n$link', subject: title, origin: origin);
+      } on Exception {
+        // Nothing to tell: the person can simply try again.
+      }
+    }
+
+    if (link == null) {
+      await shareNow();
+    } else {
+      await showShareSheet(button, link: link, shareLink: shareNow);
+    }
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.xl, bottom: Space.s),
+    child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
+  );
+}
+
+/// The listing's photos, swiped sideways, with the position ("1 / 3") when there are several.
+class _Photos extends StatefulWidget {
+  const _Photos({required this.ids});
+
+  final List<String> ids;
+
+  @override
+  State<_Photos> createState() => _PhotosState();
+}
+
+class _PhotosState extends State<_Photos> {
+  int _page = 0;
+
+  @override
+  void didUpdateWidget(_Photos old) {
+    super.didUpdateWidget(old);
+    // The advertiser may have removed photos meanwhile.
+    if (_page >= widget.ids.length) {
+      _page = widget.ids.length - 1;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final ids = widget.ids;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: AspectRatio(
+        aspectRatio: 4 / 3,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            PageView(
+              onPageChanged: (page) => setState(() => _page = page),
+              children: [
+                for (var i = 0; i < ids.length; i++)
+                  Semantics(
+                    image: true,
+                    label: ids.length > 1
+                        ? '${l10n.photoNumber(i + 1)} (${i + 1} / ${ids.length})'
+                        : l10n.photoNumber(i + 1),
+                    child: ListingPhoto(id: ids[i], size: PhotoSize.medium),
+                  ),
+              ],
+            ),
+            if (ids.length > 1)
+              PositionedDirectional(
+                end: Space.s,
+                bottom: Space.s,
+                // Part of each photo's label already; not a target of its own.
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.inverseSurface,
+                        borderRadius: BorderRadius.circular(Radii.m),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
+                        child: Text(
+                          '${_page + 1} / ${ids.length}',
+                          style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onInverseSurface),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

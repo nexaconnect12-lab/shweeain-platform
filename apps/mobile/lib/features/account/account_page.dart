@@ -1,0 +1,202 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/auth/auth_controller.dart';
+import '../../core/auth/authenticator.dart';
+import '../../core/routing/app_routes.dart';
+import '../../core/widgets/adaptive_dialog.dart';
+import '../../core/design/tokens.dart';
+import '../../core/settings/app_settings.dart';
+import '../../l10n/generated/app_localizations.dart';
+
+/// Account tab: sign-in and the advertiser profile (Phase 12), language and appearance.
+class AccountPage extends ConsumerWidget {
+  const AccountPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(appSettingsProvider);
+    final notifier = ref.read(appSettingsProvider.notifier);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.accountTitle)),
+      body: ListView(
+        children: [
+          const _AccountSection(),
+          const Divider(),
+          _SectionTitle(l10n.languageTitle),
+          _Choice(label: l10n.languageSystem, selected: settings.locale == null, onTap: () => notifier.setLocale(null)),
+          _Choice(
+            label: l10n.languageEnglish,
+            selected: settings.locale?.languageCode == 'en',
+            onTap: () => notifier.setLocale(const Locale('en')),
+          ),
+          _Choice(
+            label: l10n.languageMyanmar,
+            selected: settings.locale?.languageCode == 'my',
+            onTap: () => notifier.setLocale(const Locale('my')),
+          ),
+          const Divider(),
+          _SectionTitle(l10n.appearanceTitle),
+          for (final (mode, label) in [
+            (ThemeMode.system, l10n.appearanceSystem),
+            (ThemeMode.light, l10n.appearanceLight),
+            (ThemeMode.dark, l10n.appearanceDark),
+          ])
+            _Choice(label: label, selected: settings.themeMode == mode, onTap: () => notifier.setThemeMode(mode)),
+          if (AppRoutes.galleryAvailable) ...[
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.palette_outlined),
+              title: Text(l10n.galleryTitle),
+              subtitle: Text(l10n.galleryOpen),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go(AppRoutes.gallery),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Signed out: why and how to sign in. Signed in: the advertiser profile and signing out.
+class _AccountSection extends ConsumerWidget {
+  const _AccountSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final auth = ref.watch(authControllerProvider);
+    final controller = ref.read(authControllerProvider.notifier);
+
+    if (auth.status == AuthStatus.restoring) {
+      return const Padding(
+        padding: EdgeInsets.all(Space.l),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (!auth.signedIn) {
+      final note = switch (auth.failure) {
+        AuthFailure.notConfigured => l10n.signInNotConfigured,
+        AuthFailure.unavailable => l10n.signInUnavailable,
+        AuthFailure.sessionEnded => l10n.sessionEnded,
+        null => null,
+      };
+      return Padding(
+        padding: const EdgeInsets.all(Space.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Space.s,
+          children: [
+            Semantics(header: true, child: Text(l10n.accountSignInTitle, style: theme.textTheme.titleMedium)),
+            Text(l10n.accountSignInMessage, style: theme.textTheme.bodyMedium),
+            if (note != null)
+              Text(
+                note,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: auth.failure == AuthFailure.notConfigured
+                      ? theme.colorScheme.onSurfaceVariant
+                      : theme.colorScheme.error,
+                ),
+              ),
+            const SizedBox(height: Space.xs),
+            FilledButton(
+              onPressed: auth.busy || auth.failure == AuthFailure.notConfigured ? null : controller.signIn,
+              child: Text(l10n.signInButton),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle(l10n.accountSectionAccount),
+        ListTile(leading: const Icon(Icons.account_circle_outlined), title: Text(l10n.signedInTitle)),
+        ListTile(
+          leading: const Icon(Icons.storefront_outlined),
+          title: Text(l10n.advertiserProfileTitle),
+          subtitle: Text(l10n.advertiserProfileSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.advertiser),
+        ),
+        ListTile(
+          leading: const Icon(Icons.notifications_none),
+          title: Text(l10n.notificationSettingsTitle),
+          subtitle: Text(l10n.notificationSettingsSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.notificationSettings),
+        ),
+        ListTile(
+          leading: const Icon(Icons.shield_outlined),
+          title: Text(l10n.accountDataTitle),
+          subtitle: Text(l10n.accountDataSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.accountData),
+        ),
+        ListTile(
+          leading: const Icon(Icons.logout),
+          title: Text(l10n.signOutButton),
+          enabled: !auth.busy,
+          onTap: () async {
+            final confirmed = await showConfirmDialog(
+              context,
+              title: l10n.signOutConfirmTitle,
+              message: l10n.signOutConfirmMessage,
+              cancelLabel: l10n.dialogCancel,
+              confirmLabel: l10n.signOutButton,
+            );
+            if (confirmed) {
+              await controller.signOut();
+            }
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.xs),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary),
+      ),
+    ),
+  );
+}
+
+/// One option of a single choice; the selected one carries a check mark.
+class _Choice extends StatelessWidget {
+  const _Choice({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    inMutuallyExclusiveGroup: true,
+    checked: selected,
+    child: ListTile(
+      title: Text(label),
+      selected: selected,
+      trailing: selected ? const Icon(Icons.check) : null,
+      onTap: onTap,
+    ),
+  );
+}

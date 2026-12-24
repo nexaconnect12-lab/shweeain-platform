@@ -1,0 +1,123 @@
+import { cache } from 'react';
+import { TtlCache } from './cache';
+import { readConfig } from './config';
+import type { Lang } from './languages';
+import type { Listing, SearchPage, SitemapPage, Station, TransitLine } from './types';
+
+// Server-side calls to the ShweEain API (through the gateway). Answers are cached in this server's memory (TtlCache:
+// hard expiry, bounded size) for SHWEEAIN_CACHE_SECONDS, so that crawlers and visitors do not each cost an API call:
+// every request comes from this server's address, which Search.Api rate-limits as one client (K-85). The Next.js fetch
+// cache is not used (it serves stale copies, see cache.ts).
+
+export type ApiFailure = 'not_found' | 'gone' | 'invalid' | 'stale_cursor' | 'rate_limited' | 'unavailable' | 'not_configured';
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiFailure };
+
+const TIMEOUT_MS = 8000;
+let shared: TtlCache | null = null;
+
+function apiCache(): TtlCache {
+  shared ??= new TtlCache(readConfig().cacheEntries);
+  return shared;
+}
+
+/** Successful answers and definite "not found" / "gone" answers are cached; failures are not. */
+function keep(result: ApiResult<unknown>): boolean {
+  return result.ok || result.error === 'not_found' || result.error === 'gone';
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function problemCode(response: Response): Promise<string | undefined> {
+  const problem = (await response.json().catch(() => null)) as { code?: unknown } | null;
+  return typeof problem?.code === 'string' ? problem.code : undefined;
+}
+
+function call<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unknown; lang?: Lang; revalidate: number }): Promise<ApiResult<T>> {
+  const key = JSON.stringify([init.method ?? 'GET', path, init.lang ?? null, init.body ?? null]);
+  return apiCache().get(key, init.revalidate, () => send<T>(path, init), keep);
+}
+
+async function send<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unknown; lang?: Lang }): Promise<ApiResult<T>> {
+  const { apiUrl } = readConfig();
+  if (!apiUrl) {
+    return { ok: false, error: 'not_configured' };
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiUrl}${path}`, {
+      method: init.method ?? 'GET',
+      headers: {
+        Accept: 'application/json',
+        ...(init.lang && { 'Accept-Language': init.lang }),
+        ...(init.body !== undefined && { 'Content-Type': 'application/json' }),
+      },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      redirect: 'error',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: 'no-store',
+    });
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+
+  if (response.ok) {
+    try {
+      return { ok: true, data: (await response.json()) as T };
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+  }
+
+  switch (response.status) {
+    case 404:
+      return { ok: false, error: 'not_found' };
+    case 410:
+      return { ok: false, error: 'gone' };
+    case 429:
+      return { ok: false, error: 'rate_limited' };
+    // 409 search.stale_cursor (expired or the results changed) and 400 search.invalid_cursor (a cursor from another
+    // search or edited by hand) both mean: start again from the first page.
+    case 409:
+      return { ok: false, error: (await problemCode(response)) === 'search.stale_cursor' ? 'stale_cursor' : 'invalid' };
+    case 400:
+      return { ok: false, error: (await problemCode(response)) === 'search.invalid_cursor' ? 'stale_cursor' : 'invalid' };
+    default:
+      return { ok: false, error: 'unavailable' };
+  }
+}
+
+export function searchListings(filter: Record<string, unknown>, lang: Lang, cursor: string | null, pageSize = 20): Promise<ApiResult<SearchPage>> {
+  const query = new URLSearchParams({ pageSize: String(pageSize) });
+  if (cursor) {
+    query.set('cursor', cursor);
+  }
+
+  return call<SearchPage>(`/search/v1/listings?${query}`, { method: 'POST', body: filter, lang, revalidate: readConfig().cacheSeconds });
+}
+
+/** One listing, once per request (the page and its metadata share it). Not a UUID → not found without a call. */
+export const getListing = cache(async (id: string): Promise<ApiResult<Listing>> => {
+  if (!UUID.test(id)) {
+    return { ok: false, error: 'not_found' };
+  }
+
+  return call<Listing>(`/listings/v1/listings/${id.toLowerCase()}`, { revalidate: readConfig().cacheSeconds });
+});
+
+export const getStations = cache(async (): Promise<ApiResult<Station[]>> => {
+  const config = readConfig();
+  const result = await call<{ items: Station[] }>(`/search/v1/transit/directory?country=${config.country}`, { revalidate: config.directoryCacheSeconds });
+  return result.ok ? { ok: true, data: result.data.items } : result;
+});
+
+export const getLines = cache(async (): Promise<ApiResult<TransitLine[]>> => {
+  const config = readConfig();
+  const result = await call<{ items: TransitLine[] }>(`/search/v1/transit/lines?country=${config.country}`, { revalidate: config.directoryCacheSeconds });
+  return result.ok ? { ok: true, data: result.data.items } : result;
+});
+
+export function getSitemapPage(page: number): Promise<ApiResult<SitemapPage>> {
+  const config = readConfig();
+  return call<SitemapPage>(`/search/v1/sitemap/listings?country=${config.country}&page=${page}`, { revalidate: config.cacheSeconds });
+}

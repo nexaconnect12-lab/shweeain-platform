@@ -1,5 +1,5 @@
 # Keeps GitHub Actions versions current. Ecosystems for NuGet, npm and pub are added
-# in the phase that introduces each (03 for .NET, 04 for Flutter, 19 for web).
+# in the phase that introduces each (03 for .NET, 19 for web; pub is still to come, K-73).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,3 +8,40 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
+
+  - package-ecosystem: nuget
+    directory: /                     # Directory.Packages.props (central package management)
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    ignore:
+      # Stay on .NET 10 LTS packages until the owner decides to move to a newer .NET.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      opentelemetry:
+        patterns: ["OpenTelemetry*"]
+      test-tooling:
+        patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "coverlet.collector", "Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"]
+
+  - package-ecosystem: docker-compose
+    directory: /infrastructure/docker
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+
+  - package-ecosystem: npm
+    directory: /apps/web                 # public website (Phase 19); lockfile committed
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    ignore:
+      # TypeScript 7 has no JavaScript API yet, which Next.js needs for type checking.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+    groups:
+      next-react:
+        patterns: ["next", "eslint-config-next", "react", "react-dom", "@types/react", "@types/react-dom"]

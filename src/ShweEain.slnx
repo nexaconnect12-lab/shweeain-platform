@@ -1,0 +1,90 @@
+<Solution>
+  <Folder Name="/BuildingBlocks/">
+    <Project Path="BuildingBlocks/ShweEain.BuildingBlocks.Hosting/ShweEain.BuildingBlocks.Hosting.csproj" />
+    <Project Path="BuildingBlocks/ShweEain.BuildingBlocks.Infrastructure/ShweEain.BuildingBlocks.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/BuildingBlocks/tests/">
+    <Project Path="BuildingBlocks/tests/ShweEain.BuildingBlocks.Tests/ShweEain.BuildingBlocks.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Gateway/">
+    <Project Path="Gateway/ShweEain.Gateway/ShweEain.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/Gateway/tests/">
+    <Project Path="Gateway/tests/ShweEain.Gateway.Tests/ShweEain.Gateway.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Services/" />
+  <Folder Name="/Services/Core/">
+    <Project Path="Services/Core/ShweEain.Core.Api/ShweEain.Core.Api.csproj" />
+    <Project Path="Services/Core/ShweEain.Core.Tools/ShweEain.Core.Tools.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/Modules/" />
+  <Folder Name="/Services/Core/Modules/Listing/">
+    <Project Path="Services/Core/Modules/Listing/ShweEain.Listing.Application/ShweEain.Listing.Application.csproj" />
+    <Project Path="Services/Core/Modules/Listing/ShweEain.Listing.Domain/ShweEain.Listing.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Listing/ShweEain.Listing.Infrastructure/ShweEain.Listing.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/Modules/Location/">
+    <Project Path="Services/Core/Modules/Location/ShweEain.Location.Application/ShweEain.Location.Application.csproj" />
+    <Project Path="Services/Core/Modules/Location/ShweEain.Location.Domain/ShweEain.Location.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Location/ShweEain.Location.Infrastructure/ShweEain.Location.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/Modules/Media/">
+    <Project Path="Services/Core/Modules/Media/ShweEain.Media.Application/ShweEain.Media.Application.csproj" />
+    <Project Path="Services/Core/Modules/Media/ShweEain.Media.Domain/ShweEain.Media.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Media/ShweEain.Media.Infrastructure/ShweEain.Media.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/Modules/Profile/">
+    <Project Path="Services/Core/Modules/Profile/ShweEain.Profile.Application/ShweEain.Profile.Application.csproj" />
+    <Project Path="Services/Core/Modules/Profile/ShweEain.Profile.Domain/ShweEain.Profile.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Profile/ShweEain.Profile.Infrastructure/ShweEain.Profile.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/Modules/Reference/">
+    <Project Path="Services/Core/Modules/Reference/ShweEain.Reference.Application/ShweEain.Reference.Application.csproj" />
+    <Project Path="Services/Core/Modules/Reference/ShweEain.Reference.Domain/ShweEain.Reference.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Reference/ShweEain.Reference.Infrastructure/ShweEain.Reference.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/Modules/Admin/">
+    <Project Path="Services/Core/Modules/Admin/ShweEain.Admin.Application/ShweEain.Admin.Application.csproj" />
+    <Project Path="Services/Core/Modules/Admin/ShweEain.Admin.Domain/ShweEain.Admin.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Admin/ShweEain.Admin.Infrastructure/ShweEain.Admin.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/Modules/Messaging/">
+    <Project Path="Services/Core/Modules/Messaging/ShweEain.Messaging.Application/ShweEain.Messaging.Application.csproj" />
+    <Project Path="Services/Core/Modules/Messaging/ShweEain.Messaging.Domain/ShweEain.Messaging.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Messaging/ShweEain.Messaging.Infrastructure/ShweEain.Messaging.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/Modules/Notification/">
+    <Project Path="Services/Core/Modules/Notification/ShweEain.Notification.Application/ShweEain.Notification.Application.csproj" />
+    <Project Path="Services/Core/Modules/Notification/ShweEain.Notification.Domain/ShweEain.Notification.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Notification/ShweEain.Notification.Infrastructure/ShweEain.Notification.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/Modules/Wanted/">
+    <Project Path="Services/Core/Modules/Wanted/ShweEain.Wanted.Application/ShweEain.Wanted.Application.csproj" />
+    <Project Path="Services/Core/Modules/Wanted/ShweEain.Wanted.Domain/ShweEain.Wanted.Domain.csproj" />
+    <Project Path="Services/Core/Modules/Wanted/ShweEain.Wanted.Infrastructure/ShweEain.Wanted.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/Core/tests/">
+    <Project Path="Services/Core/tests/ShweEain.Core.Api.Tests/ShweEain.Core.Api.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Core.IntegrationTests/ShweEain.Core.IntegrationTests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Listing.Tests/ShweEain.Listing.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Location.Tests/ShweEain.Location.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Media.Tests/ShweEain.Media.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Profile.Tests/ShweEain.Profile.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Messaging.Tests/ShweEain.Messaging.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Admin.Tests/ShweEain.Admin.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Notification.Tests/ShweEain.Notification.Tests.csproj" />
+    <Project Path="Services/Core/tests/ShweEain.Wanted.Tests/ShweEain.Wanted.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Services/Search/">
+    <Project Path="Services/Search/ShweEain.Search.Api/ShweEain.Search.Api.csproj" />
+    <Project Path="Services/Search/ShweEain.Search.Application/ShweEain.Search.Application.csproj" />
+    <Project Path="Services/Search/ShweEain.Search.Bench/ShweEain.Search.Bench.csproj" />
+    <Project Path="Services/Search/ShweEain.Search.Indexer/ShweEain.Search.Indexer.csproj" />
+    <Project Path="Services/Search/ShweEain.Search.Infrastructure/ShweEain.Search.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Services/Search/tests/">
+    <Project Path="Services/Search/tests/ShweEain.Search.Api.Tests/ShweEain.Search.Api.Tests.csproj" />
+    <Project Path="Services/Search/tests/ShweEain.Search.Tests/ShweEain.Search.Tests.csproj" />
+  </Folder>
+  <Project Path="../tests/ShweEain.ArchitectureTests/ShweEain.ArchitectureTests.csproj" />
+</Solution>

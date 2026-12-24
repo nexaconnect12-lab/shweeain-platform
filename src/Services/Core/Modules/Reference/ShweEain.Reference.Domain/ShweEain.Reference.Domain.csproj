@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reference Data domain (DOMAIN_MODEL.md §3): amenities and regulatory rules. No framework or persistence dependencies. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Listing.Tests" />
+  </ItemGroup>
+</Project>

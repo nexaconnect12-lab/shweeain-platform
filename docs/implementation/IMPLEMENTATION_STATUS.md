@@ -1,6 +1,420 @@
 # Implementation Status
 
-Last updated: **2026-12-16** · Current phase: **02 — Repository and Claude Code Foundation** · Phase 02 state: **Deliverables done locally; awaiting owner approval** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-24** · Current phase: **none in progress** (next by owner choice) · Phase 21 (data export and account deletion in the app): **Approved by owner 2026-12-24** (CI not run, K-08; local stack upgraded 2026-12-24, export and deletion request run signed in on the emulator 2026-12-24; rest K-100; contact address K-169) · Phase 21 (privacy and retention): **Approved by owner 2026-12-24** (CI not run, K-08; migrations not on the local database, K-100) · Phase 21 (security hardening): **Approved by owner 2026-12-24** (CI not run, K-08; local stack not upgraded, K-100) · Phase 20: **Approved by owner 2026-12-21** (CI not run, K-08; real-realm portal run and local migrations not done, K-100; staff onboarding procedure K-138) · Phase 17: **Approved by owner 2026-12-21** (CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; hub through the gateway and backplane, K-131; report moderation Phase 20, K-130) · Phase 16: **Approved by owner 2026-12-20** (push off until Firebase, K-122; CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; 60 s alert target not measured, K-121) · Phase 15: **Approved by owner 2026-12-20** (CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; legal review of roommate terms C-12, K-116) · Phase 14: **Approved by owner 2026-12-20** (CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; retention of deleted ads K-107) · Phase 13: **Approved by owner 2026-12-20** (CI not run, K-08; device run and signed-in local run not done, K-100; key ring protection K-101) · Phase 19: **Approved by owner 2026-12-20** (CI not yet run, K-08; site stays noindex until K-85, K-89 and a domain, D-02; Myanmar web strings K-92) · Phase 12: **Approved by owner 2026-12-20** (CI not yet run, K-08; device sign-in not yet done, K-82; SMS provider D-09 / K-78; declaration texts are drafts, K-77; badge meaning K-79) · Phase 10: **Approved by owner 2026-12-19** (CI not yet run, K-08; local-stack run done 2026-12-19, K-72; map deferred, K-66; more filters K-71) · Phase 04: **Approved by owner 2026-12-18** (CI not yet run, K-08; Myanmar copy review D-20, K-61; iOS not built, K-03) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 21 checklist: data export and account deletion in the app
+
+Owner decisions (2026-12-24): sign in again for both; one ZIP with data, own messages and photos; an open urgent report delays the deletion at most 30 days; an information page on the website.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Export API and recent sign-in (K-159, K-55) | Done | `AdminApiTests` (export), `SavedApiTests`, `KeycloakTests` |
+| 2 | Urgent reports delay the deletion (K-160 a) | Done | `AdminApiTests` (export), `ProfileTests` |
+| 3 | "Your data" in the app, English and Myanmar | Done (Myanmar draft, D-20; run on the Android emulator, not on a phone or iPhone) | `account_data_test`, `auth_test` |
+| 4 | Account deletion page on the website | Done (contact address missing, K-169) | `pages.spec`, `config-seo.test` |
+| 5 | Code and security reviews, and tests | Done | PHASE_21_DATA_EXPORT_REVIEW.md; .NET 1010/1010 (build 0 warnings); Flutter 318/318, analyzer clean; website Vitest 51/51 and Playwright 45/45. Portal unchanged, not run again. CI not run (K-08) |
+| 6 | Owner approval | Done | Approved in chat 2026-12-24; ADR-0020 accepted. Still open: K-100, K-167 to K-170 |
+
+## Phase 21 checklist: privacy and retention
+
+Owner decisions (2026-12-24): account deletion erases ads, reported ones stay until their case is erased; deleted ads 90 days, ended ads 1 year; chats 1 year, closed cases 2 years; a one-way code of a suspended person's address for 2 years.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Account deletion erases ads, history, property and photos; report cases hold ads (K-51, K-52) | Done | `AdminApiTests` (retention), `ProfileApiTests`, `MediaTests` |
+| 2 | Retention job with a configured period per kind of data (K-107, K-118, K-130, K-133) | Done | `AdminApiTests` (retention), DATABASE_DESIGN §6 |
+| 3 | Published outbox rows deleted after 7 days (K-127) | Done (K-165) | `SearchPipelineTests` |
+| 4 | Returning suspended people recognised (K-142) | Done (gaps K-160) | `AdminApiTests` (retention), `BlockedIdentityOptionsTests`, `KeycloakTests` |
+| 5 | Code and security reviews, and tests | Done | PHASE_21_RETENTION_REVIEW.md; .NET 998/998 (build 0 warnings); portal Vitest 96/96 and Playwright 37/37. Flutter unchanged, not run again. CI not run (K-08) |
+| 6 | Owner approval | Done | Approved in chat 2026-12-24; ADR-0019 accepted. Still open: K-100, K-159 to K-166 |
+
+Account deletion and data export in the app: see the checklist above. Migrations applied to the local database 2026-12-24.
+
+## Phase 21 checklist: security hardening
+
+Owner scope decisions (2026-12-21): security hardening only; refuse staff who have no one-time code; round the location of all listings. Not in this phase: privacy and retention, localisation and accessibility, quality, performance and DR.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Staff refused without a one-time code in every client; no reset by e-mail (K-138) | Done (realm re-import, K-145) | `KeycloakTests` (11, real Keycloak 26.7) |
+| 2 | RabbitMQ user per service (K-18) | Done (K-155 open) | `BrokerPermissionsTests` (7) |
+| 3 | Read-only database role for Search.Api (K-35) | Done | `SearchApiRoleTests` |
+| 4 | Rounded listing locations (K-42) | Done (K-33 partly) | `PublicPointGridTests`, `SearchPublicPointTests` |
+| 5 | Postal lookup behind sign-in with limits (K-25) | Done (K-156 before real data) | `LocationApiTests` |
+| 6 | Encrypted unit-number key ring (K-101) | Done | `UnitNumberKeyRingTests` (6) |
+| 7 | Admin portal hardening (K-148, K-149) | Done (mock provider only, K-157) | Vitest 96/96, Playwright 37/37 |
+| 8 | Code and security reviews, and tests | Done | PHASE_21_REVIEW.md; .NET 984/984 (build 0 warnings); Flutter 301/301; portal Vitest 96/96 and Playwright 37/37. CI not run (K-08) |
+| 9 | Owner approval | Done | Approved in chat 2026-12-24. Still open: K-100, K-154 to K-158 |
+
+## Phase 20 checklist
+
+Owner scope decisions (2026-12-21):
+- **Portal:** a separate Next.js admin app (BFF) with its own Keycloak client requiring MFA, never through the public gateway.
+- **Scope:** trust and safety first: moderation with reasons and notices, report queue, account lookup, suspensions, audit log, basic counts. Master data, configuration and analytics later.
+- **Suspension:** full (profile, Keycloak disabled and signed out, content hidden, messaging stopped), reversible, reason required, audited.
+- **App:** Report buttons on listing and Wanted detail.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Admin module: report cases, suspensions, hash-chained append-only audit log (FR-ADM-04) | Done | `ShweEain.Admin.*`, migration `AdminInitial` (grants, triggers); `AdminTests` (37); DATABASE_DESIGN §5b; ADR-0018 (Proposed) |
+| 2 | Admin API `/admin/v1` (not routed by the gateway) and member reports `/reports/v1` | Done | `AdminEndpoints`, `ModerationEndpoints`, Wanted moderation; `AdminApiTests` (8); gateway tests; API_DESIGN §16 |
+| 3 | Moderation with reason codes and notices; message reports in the queue (K-98, K-130) | Done | Notification `moderation_notice`; ingestion test from the outbox payload |
+| 4 | Full suspension across Profile, Listing, Wanted, Messaging and Keycloak | Done (5-minute token window, K-140) | `AccountStandingService`, `AdminAccountActions`; suspension integration test; Keycloak enable/disable test |
+| 5 | Admin-only MFA tokens; Keycloak `shweeain-admin` client and flow (K-102, T-61) | Done (enrolment procedure, K-138; realm re-import, K-145) | `Authentication.cs` `AcceptedRoles`; `AuthenticationTests`; `KeycloakTests` (real TOTP sign-in) |
+| 6 | Admin portal `apps/admin` | Done (mocks only; real-realm run not done, K-100) | Vitest 61/61, Playwright 26/26, build, lint, typecheck |
+| 7 | App: Report sheet and moderation notices; 37 strings | Done (Myanmar review D-20; device run K-100) | `reports_test.dart` (21), goldens; Flutter 301/301 |
+| 8 | Code and security reviews, and tests | Done | docs/reviews/PHASE_20_REVIEW.md; K-136…K-149, T-87…T-97. **.NET 920/920** (build 0 warnings); **Flutter 301/301**; portal 61 + 26. CI not run (K-08) |
+| 9 | Owner approval of Phase 20 | Done | Approved in chat 2026-12-21 (commit `342dc8a`); ADR-0018 accepted. Still open: K-100, K-136…K-149 |
+
+## Phase 17 checklist
+
+Owner scope decisions (2026-12-20):
+- **Architecture:** a Messaging module in Core.Api with a SignalR hub through the gateway; the app falls back to refreshing.
+- **Subjects:** listings and Room Wanted requests (closes K-117); blocks both ways.
+- **Contact:** an advertiser's verified, consented channels revealed on tap, signed in, rate-limited.
+- **Sharing:** website links and QR codes; app links built but off.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Ad-linked conversations with history, unread counts, read receipts, hiding (FR-MSG-01) | Done | `ShweEain.Messaging.*`, migration `MessagingConversations`; `MessagingTests`, `MessagingApiTests`; API_DESIGN §15; ADR-0017 (Proposed) |
+| 2 | Block and report, spam and rate limits (FR-MSG-02) | Done (moderation queue Phase 20, K-130) | Verified email, daily limits, rate limits, blocks after the row lock, report limits; unit and integration tests |
+| 3 | Consent-based contact reveal (FR-MSG-03) | Done (no Messenger channel in Profile) | `RevealContactAsync`, `MessagingContacts`; reveal tests (consent, offered kinds, limit, blocks, own listing) |
+| 4 | Live updates: SignalR hub, WebSockets only, token in header, connection limits | Done (one instance, K-131) | `MessagingHub.cs`; hub test over a direct WebSocket; `HubConnectionLimiterTests` |
+| 5 | Message push: `messaging.message_received`, `messages` preference, outside inbox and cap | Done (push off until Firebase, K-122) | Notification changes, migration `NotificationMessages`; `NotificationTests` |
+| 6 | Room Wanted Message button (closes K-117) | Done | `WantedService.FindMessageTargetAsync`; app test |
+| 7 | App: Messages tab and badge, conversations, thread, new conversation, contact sheet, share link and QR, app-link parser (off), Messages switch; 60 new strings in English and Myanmar | Done (device run not done, K-100; Myanmar review D-20) | `lib/features/messages/**`, `lib/core/share/**`, `lib/core/routing/app_links.dart`; `messaging_test.dart` (27 tests, incl. accessibility en/my light/dark), `share_and_links_test.dart` |
+| 8 | Code and security reviews, and tests | Done | docs/reviews/PHASE_17_REVIEW.md: all major and medium findings fixed; rest tracked K-130…K-135, T-79…T-86. **.NET 862/862** (build 0 warnings; 204 Core integration tests); **Flutter 277/277**, analyzer clean. Not run: local-stack migration and signed-in run, emulator, gateway WebSocket, CI (K-08, K-100, K-131) |
+| 9 | Owner approval of Phase 17 | Done | Approved in chat 2026-12-21 (commit `12c9d6d`); ADR-0017 accepted. Still open: K-100 (local-stack and device run), K-130…K-135 |
+
+## Phase 16 checklist
+
+Owner scope decisions (2026-12-20):
+- **Scope:** full: saved rooms synced, saved searches with alerts, an inbox with preferences, device registration, expiry reminders as notifications.
+- **Push:** an FCM adapter behind `Push:Enabled`, off until the owner creates a Firebase project; no cost incurred.
+- **Alerts:** instant or daily, a daily cap, quiet hours 22:00–08:00 Singapore time.
+- **Matching:** saved-search and request matching in Search; advertisers alerted about new requests that fit.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Saved rooms synced to the account, unavailable ones kept and marked (FR-TEN-01) | Done | `SavedEndpoints.cs`, `SqlAlertStore`; `SavedApiTests`; API_DESIGN §13 |
+| 2 | Saved searches: named, validated, limited, instant or daily, alerts on/off (FR-SRCH-17) | Done | Search migration `SavedSearchAlerts`; `SavedApiTests` (validation, limit, dedupe, account deletion) |
+| 3 | Alert matching in Search.Indexer through the search SQL, blocks both ways, one alert per search and listing, `alert.matched` through an outbox | Done (60 s target not measured, K-121) | `AlertMatcher.cs`; `SavedApiTests`, `NotificationTests` (end to end over RabbitMQ); ADR-0016 (Proposed) |
+| 4 | Room Wanted matching moved to Search: Wanted outbox and events, request replica, wanted-matches endpoint, batch endpoint, advertiser alerts (closes the scan part of K-114) | Done | Wanted migration `WantedOutbox`; `WantedApiTests`, `WantedEventTests`, `WantedEventsTests` |
+| 5 | Notification module: inbox, preferences, devices, consumer with retry and dead-letter queue, dispatcher with quiet hours, daily cap and digest, localised templates (FR-NTF-01) | Done | `ShweEain.Notification.*`, migrations `NotificationInbox`, `NotificationPushClaims`; `NotificationTests` (8 integration tests), `ShweEain.Notification.Tests` (29); API_DESIGN §14 |
+| 6 | Push: FCM HTTP v1 adapter behind a switch | Built, off (K-122) | `PushSenders.cs`; assertion, token endpoint and error-classification unit tests. No Firebase project, SDK or device test |
+| 7 | App: heart on the detail, Saved tab (rooms, searches), save search, inbox with unread bell, notification settings; 54 strings in English and Myanmar | Done (device run not done, K-100; Myanmar review D-20) | `lib/features/saved/**`, `lib/features/notifications/**`; `saved_test.dart` (10 tests); goldens updated for the new icons |
+| 8 | Code and security reviews, and tests | Done | docs/reviews/PHASE_16_REVIEW.md: 2 high and all mediums fixed except token proof (K-126); rest tracked K-121…K-129, T-71…T-78. **.NET 810/810** (build 0 warnings; 195 Core integration tests); **Flutter 245/245**, analyzer clean. Not run: local-stack migration and signed-in run, emulator, CI (K-08, K-100) |
+| 9 | Owner approval of Phase 16 | Done | Approved in chat 2026-12-20 (commit `a91c6de`); ADR-0016 accepted. Still open: K-100 (local-stack and device run), K-121…K-129, Firebase project for push (K-122) |
+
+## Phase 15 checklist
+
+Owner scope decisions (2026-12-20):
+- **Scope:** full (API, app, matching).
+- **Visibility:** signed-in users only; no name or contact value; contact with messaging in Phase 17.
+- **Preferences:** lifestyle items from reference data only, no protected attributes.
+- **Lifecycle:** the same as listings (live unless flagged; validity, expiry and repost from configuration).
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Wanted module (Domain, Application, Infrastructure): one `WantedAd` aggregate for four kinds, structured criteria, lifecycle with review, repost cooldown, soft delete, expiry worker; schema `wanted`, ADR-0015 (FR-WNT-01) | Done | `ShweEain.Wanted.*`, migration `InitialWanted`; `WantedAdTests`, `WantedTextTests` (36 unit tests); architecture test (no module knows Wanted) |
+| 2 | Lifestyle reference data (dataset v2, 10 everyday habits, retired items still named) | Done (Myanmar names D-20, legal review C-12, K-116) | Reference migration `LifestyleOptions`, `reference-v2.json`; `ListingTests` (import, privileges) |
+| 3 | Wanted API: browse (keyset), detail, matching for one's own live listing, own ads with commands, moderation; strict bodies, read limits, email verification (API_DESIGN §12) | Done | `WantedEndpoints.cs`; `WantedApiTests` (12 integration tests: privacy, review, validation, lifecycle, matching, existing tenant, account deletion, cursor, strict bodies, protected-attribute terms, other users, resubmit limit) |
+| 4 | Matching with the search filter semantics in reverse (FR-WNT-02) | Done (scan bounded by `MatchScanLimit`, K-114) | `WantedMatcher.cs`; `WantedMatcherTests`; integration matching test |
+| 5 | Roommate ads: roommate wanted, existing tenant (own live listing), group; privacy controls (FR-RMT-01) | Done (blocking K-115; contact Phase 17, K-117) | Kind rules in `WantedAd`; existing-tenant integration test; `WantedVocabularyTests` |
+| 6 | App: browse with kind filter, detail, "find rooms like this", my requests with commands and repost, post and edit form, matching requests from My ads; 98 strings in English and Myanmar | Done (device run not done, K-100) | `lib/features/wanted/**`, router; `wanted_test.dart` (11 tests); Search goldens updated for the new app-bar icon |
+| 7 | Code and security reviews | Done | docs/reviews/PHASE_15_REVIEW.md. Invisible characters, strict bodies, protected-attribute screening, resubmit limit, closure race, email checks, read limits, paging and filter race fixed. Rest tracked (K-114…K-120) |
+| 8 | Tests and checks | Done | **.NET 762/762** (build 0 warnings; 183 Core integration tests); **Flutter 235/235**, analyzer clean. Not run: local-stack migration and signed-in run, emulator, CI (K-08, K-100) |
+| 9 | Owner approval of Phase 15 | Done | Approved in chat 2026-12-20 (commit `ae93a77`); ADR-0015 accepted. Still open: K-100 (local-stack and device run), K-114…K-120, legal review C-12 |
+
+## Phase 14 checklist
+
+Owner scope decisions (2026-12-20):
+- **Scope:** full (API, app, history and statistics).
+- **Statistics:** daily view and share counts, no personal data, the advertiser's own views excluded.
+- **Edits:** re-checked; flagged edits go to review.
+- **Reminders:** shown in the app now; push in Phase 16.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Lifecycle with configurable validity, expiry reminder (`listing.expiry_reminder_due`) and expiry (FR-LST-07) | Done (push delivery Phase 16) | `Listing.cs`, maintenance worker; `ManagementTests`, `MyListingApiTests` (reminder once, shown in My Ads) |
+| 2 | My Ads API: list with allowed commands, edit (version-checked, screened, flagged edits held), pause, resume, mark rented, confirm availability, archive, resubmit, soft delete, share count, statistics (FR-LST-08) | Done | `MyListingEndpoints.cs`, `ListingService.Management.cs`; API_DESIGN §11; ADR-0014 (Proposed) |
+| 3 | Repost with confirmation of rent, basis and move-in date, cooldown in every state, one live ad per offer, history (FR-LST-09) | Done | `Listing.Repost`; unit and integration tests; app repost in 3 taps (OBJ-3) |
+| 4 | Revision and publication history, append-only (FR-LST-10) | Done | `listing_history`, migration `ListingManagement`, privilege test |
+| 5 | Daily view and share statistics without personal data, per-client view limit | Done (approximate, K-108) | `ListingStats.cs`, `ListingStatsFlusher`; `ManagementTests`, `ViewClientKeyTests`, `MyListingApiTests` |
+| 6 | App: My ads list, manage screen (actions, share, 30-day chart, history), repost dialog, edit in the wizard with locked offer identity | Done (device run not done, K-100) | `lib/features/my_ads/**`, `wizard_page.dart`; `my_ads_test.dart` (17 tests, incl. Myanmar at 2× text); 87 new strings in English and Myanmar (drafts, K-61) |
+| 7 | K-97, K-103 (b), K-106 | Done | KNOWN_ISSUES resolution notes; integration and app tests |
+| 8 | Code and security reviews | Done | docs/reviews/PHASE_14_REVIEW.md. Review bypass by state cycling, room copying (K-97), cooldown bypass, approval of unseen edits, view inflation and flush loss fixed. Rest tracked (K-107…K-113) |
+| 9 | Tests and checks | Done | **.NET 708/708** (build 0 warnings; 168 Core integration tests); **Flutter 224/224**, analyzer clean; no vulnerable NuGet packages. Not run: local-stack migration and signed-in run, emulator, CI (K-08, K-100) |
+| 10 | Owner approval of Phase 14 | Done | Approved in chat 2026-12-20 (commit `d19bbe2`); ADR-0014 accepted. Still open: K-100 (local-stack and device run), K-107…K-113 |
+
+## Phase 13 checklist
+
+Owner scope decisions (2026-12-20):
+- **Full scope:** listing write API, media and the app wizard.
+- **Review:** listings go live except flagged ones, which are held (`Listing:ReviewMode`, minimal approve/reject API until Phase 20).
+- **Storage:** an S3 interface with local MinIO (opt-in `storage` profile).
+- **Images:** SkiaSharp on the server, image_picker in the app.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Listing drafts: JSON document, version-checked autosave, check, publish in one transaction; limits, retention and maintenance from configuration | Done | `ListingService.Drafts.cs`, `DraftDocument.cs`, `DraftEndpoints.cs`; `DraftTests`, `DraftApiTests` (15 tests); API_DESIGN §10 |
+| 2 | Review on publish (`Flagged`/`All`/`None`): content screen, duplicates (photo hash; same address, arrangement and rent), first listing; minimal moderation API | Done (duplicates partial, K-95; portal Phase 20, K-98) | `ModerationEndpoints.cs`; review and moderation integration tests |
+| 3 | Unit number encrypted (Data Protection), owner only, erased on account deletion (FR-LST-12, K-30) | Done (key protection K-101) | `UnitNumbersAndMaintenance.cs`; `DraftTests`, `DraftApiTests` |
+| 4 | Media module: upload through the API, SkiaSharp re-encoding to 3 JPEG variants with no metadata, S3 storage (MinIO locally), served with access control, clean-up; ADR-0013 | Done | `ShweEain.Media.*`; `MediaTests` (33), `MediaStorageTests` against MinIO, `DraftApiTests` |
+| 5 | Photos in the public listing detail and search (`coverPhotoId`, `photoCount`) | Done | Search migration `ListingCoverPhoto`; `IndexingTests`; listing API test |
+| 6 | App: Post tab, drafts list, 9-step wizard (postal lookup and MRT, progressive disclosure, autosave with conflict reload, photos with reorder and cover, bilingual template, preview, check, publish), photos on listing detail | Done (amenities not asked, K-94; device run not done, K-100) | `lib/features/post/**`; `post_test.dart`; 152 new strings in English and Myanmar (drafts, K-61) |
+| 7 | Code and security reviews | Done | docs/reviews/PHASE_13_REVIEW.md. Image-processing DoS fixed. Pinning, clean-up stall, moderator photo access, unit-number erasure and the text screen fixed. Rest tracked (K-101…K-106) |
+| 8 | Tests and checks | Done | **.NET 670/670** (build 0 warnings; 155 Core integration tests); **Flutter 206/206**, analyzer clean; no vulnerable NuGet packages; local Core.Api run with migrations and throwaway MinIO. Not run: signed-in wizard on the local stack, emulator, CI (K-08, K-100) |
+| 9 | Owner approval of Phase 13 | Done | Approved in chat 2026-12-20 (commit `23e01a1`). Still open: K-100 (device and signed-in local run), K-101 (key ring protection), K-102…K-106 |
+
+## Phase 19 checklist
+
+Owner scope decisions (2026-12-20): public pages only (anonymous search, listing pages, MRT landing pages,
+sitemap and robots, app links; web sign-in and the BFF later); npm packages and Playwright with Chromium allowed;
+URLs `/my/...` (first) and `/en/...` with hreflang and `/` choosing from the browser; the site address comes from
+configuration and the whole site is noindex until a production address is set (D-02); K-70 fixed now (public
+listing address is street and building only).
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | K-70: public listing response without block, postal code and map point | Done | `ListingEndpoints.cs`; `ListingApiTests` asserts the address fields; app fake updated; Flutter 192/192 |
+| 2 | Search.Api: `GET /search/v1/transit/directory` (open stations, cached) and `GET /search/v1/sitemap/listings` (search visibility, `Search:SitemapPageSize` ≤ 25,000) | Done | `SearchApiTests` (closed and future stations left out, expired listing left out, past-end and negative pages), `SitemapServiceTests`; API_DESIGN §8 |
+| 3 | Next.js 16 site in `apps/web`: home, search (query-string filters, cursor paging, noindex), listing pages, MRT index and station pages, both languages with hreflang, `/` language redirect | Done | Playwright `pages.spec.ts`; local-stack run (K-93) |
+| 4 | SEO and privacy: metadata, canonical, Open Graph, sitemap index with pages and listings files, robots.txt; noindex everywhere until `SHWEEAIN_SITE_INDEXING=allow` with an https non-local address; removed and private listings 404 with noindex (410 not possible, K-86) | Done | Playwright `seo.spec.ts` (both configurations; removed listing after caching) |
+| 5 | Security: nonce CSP, security headers, HSTS on https, escaped output, input allow-lists, bounded hard-expiry API cache | Done | `seo.spec.ts`, unit tests; SECURITY_ARCHITECTURE §9; THREAT_MODEL T-53…T-58 |
+| 6 | Sharing and app links: Open Graph, share button (share sheet or copy), association files when configured | Done (app side open, K-84) | Playwright share test; unit tests for app links |
+| 7 | Accessibility and responsive layout | Done | axe (WCAG 2.1 AA) on five pages, no sideways scrolling on a phone-sized screen, 44 px targets, skip link |
+| 8 | Strings: shared with the app (checked by a test) plus website strings; Myanmar drafts | Done (draft, K-92) | `shared-strings.test.ts` |
+| 9 | CI workflow `ci-web.yml` (lint, types, unit, build, Playwright); Dependabot npm | Done (not run, K-08) | `.github/workflows/ci-web.yml` |
+| 10 | Code and security reviews | Done | docs/reviews/PHASE_19_REVIEW.md: two highs (stale cache, shared rate limit): first fixed, second mitigated and tracked as a blocker for indexing (K-85) |
+| 11 | Tests and checks | Done | **.NET 565/565** (build 0 warnings); **web** ESLint and TypeScript clean, **Vitest 50/50**, **Playwright 41/41** (run twice); **Flutter 192/192**; repository checks pass. CI not run (K-08) |
+| 12 | Owner approval of Phase 19 | Done | Approved in chat 2026-12-20 (commit `35c1456`). Still open before indexing: K-85, K-89, K-88, D-02; also K-84 (app side of app links), K-86, K-87, K-90, K-92 |
+
+## Phase 12 checklist
+
+Owner scope decisions (2026-12-18): sign-in plus onboarding in the app (Keycloak PKCE, system browser); the full
+one-time-code flow behind a sender interface with no provider (Development logs the code; a Keycloak-verified e-mail
+earns the badge until SMS, D-09); draft declaration texts in English and Myanmar, versioned, with recorded acceptance
+and re-acceptance on a new version (legal D-19 and native review); CEA number format check, shown on listings as
+"declared" (register check later).
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Domain: advertiser type (owner / authorised tenant / agent), CEA format (agents only), declarations acceptance by version, contacts (phone, WhatsApp, Telegram, Viber) with E.164 / username normalisation, one-time codes (random, salted hash, constant-time compare, expiry, attempts, cooldown, daily caps per contact and per advertiser) | Done | `AdvertiserTests` (Profile.Tests 84) |
+| 2 | Persistence: `advertiser_profile`, `contact_channel`, `declaration_acceptance`; deletion removes them; TRUNCATE revoked | Done | Migrations `AdvertiserOnboarding`, `AdvertiserSendLimits`; DATABASE_DESIGN Phase 12 notes |
+| 3 | Versioned declarations (embedded JSON, effective date, validated at start); new version requires acceptance again | Done (draft text) | `AdvertiserTests` catalogue tests; `AdvertiserApiTests`. Legal and native review K-77 |
+| 4 | API (API_DESIGN §9.1): declarations (public), advertiser, contacts, verification and confirm; strict bodies; problem codes; `profile-code` rate limit | Done | `AdvertiserApiTests` (incl. 503 without provider, 7th code request 429) |
+| 5 | Code sender: interface; Development log sender only with the Development environment **and** `Advertiser:DevelopmentCodeLog`; otherwise 503 before anything is recorded; send committed first, then sent outside the lock | Done | `AdvertiserApiTests`, `A_failed_send_voids_the_code_but_still_counts`, `Without_a_provider_nothing_is_recorded`. Real provider D-09 (K-78) |
+| 6 | Events and search: `profile.advertiser_changed` → `search.advertiser` replica → `advertiser_type` / `contact_verified` on indexed listings; republisher includes advertisers | Done | `ProfileEventTests`, `ProfileSearchTests` (through RabbitMQ), `The_republisher_also_writes_the_advertiser_snapshot` |
+| 7 | Listing detail shows advertiser type, declared CEA number and the badge (never an ID or contact) via the Listing-owned `IAdvertiserDirectory` port (ADR-0011) | Done | `AdvertiserApiTests`, `ListingApiTests`; architecture tests (14) |
+| 8 | App sign-in: `flutter_appauth` PKCE, secure storage for refresh/ID tokens, access token in memory with single refresh, bearer only to the API, 401 retry once, sign-out (local first, then Keycloak), session counter against refresh races | Done | `auth_test` (config, controller incl. races, API client) |
+| 9 | App onboarding: Account sign-in section, advertiser profile (type + CEA, declarations, contacts, verify with code, readiness), listing detail advertiser row; en/my strings | Done | `advertiser_test` (incl. Myanmar at 200 % text); goldens `account_my_light*` updated by design (sign-in section). Myanmar copy draft (K-61, K-77) |
+| 10 | Code and security reviews | Done | docs/reviews/PHASE_12_REVIEW.md: no critical; both highs fixed (SMS limits partly, rest K-78); mediums fixed or tracked (K-79 badge decision, K-80) |
+| 11 | Tests and checks | Done | **.NET 559/559** (build 0 warnings); **Flutter 192/192**, analyze and format clean; repository checks pass. CI not run (K-08) |
+| 12 | Emulator run against the local stack | Partly done (2026-12-20) | APK built with `SHWEEAIN_AUTH_ISSUER`, `adb reverse tcp:58080`; migrations applied; sign-in reached the local Keycloak and opened Chrome; cancel returned signed out without error. Sign-in and onboarding on the device wait for the owner (Chrome first-run terms, synthetic test user; K-82) |
+| 13 | Owner approval of Phase 12 | Done | Approved in chat 2026-12-20 (commit `682376f`). Still open: K-82 (device sign-in), K-78 (before an SMS provider), K-79 (badge meaning), K-80 (type change after publish), K-77 (legal and Myanmar review), K-76 (CEA register) |
+
+## Phase 10 checklist
+
+Owner scope decisions (2026-12-18): map deferred to its own follow-up once a provider is chosen (K-66); core filter
+set first (K-71); local stack plus fakes (API address from `--dart-define`, plain HTTP only in debug builds, tests
+with fake responses); details plus share (contact button says "coming soon").
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | API client: address from build settings, `http` only in debug, timeouts, failure mapping (offline, timeout, 429, 404, 410, stale cursor, invalid, server), 2 MiB response cap, `Accept-Language` | Done | `search_data_test` (config, failures, TLS and socket errors, size limit, base path) |
+| 2 | Search data: `SearchFilter` v1 JSON (only what is set, distance always with stations, refused sorts fall back), result and detail models with money in cents, unreadable items skipped and counted | Done | `search_data_test`; every sort × empty and full filter passes the server rules in the fake; contract test against `Search.Api/appsettings.json` (K-65) |
+| 3 | Results: cards with price basis, station codes, straight-line distance, contact badge, lease note; paging without repeats; stale cursor; pull to refresh; no automatic retries or loops | Done | `search_screens_test` (incl. the filter-change race, which fails without the fix) |
+| 4 | MRT picker: name or code search (debounced), whole lines, interchange, limits 30/10, distance chips with "Any (up to 2 km)" | Done | `search_screens_test` |
+| 5 | Filters: price basis then amounts, min > max blocked, maximum deposit, no agent fee, room type, arrangement, property type, cooking, move-in date, live count, reset | Done | `search_screens_test`; Myanmar at 200 % text |
+| 6 | Sort: best match, price (with a basis), lowest move-in, nearest MRT (with a station), newest | Done | `search_screens_test` |
+| 7 | Listing detail: every fact with "Not stated", street and building only, removed and not-found pages, share (text only), contact "coming soon" | Done | `search_screens_test`; goldens `detail_*` |
+| 8 | Strings en/my for all of the above | Done | `arb_test`. Myanmar copy is a draft (K-61) |
+| 9 | Accessibility: guidelines in my/en × light/dark on search; 200 % text in Myanmar filters | Done | `search_screens_test` |
+| 10 | Android: `INTERNET` in the release manifest; debug-only cleartext for `10.0.2.2`/`localhost` | Done | `platform_config_test`; merged manifest checked (share_plus adds no permission or exported component) |
+| 11 | Android build and emulator run | Done (debug) | `flutter build apk --debug` (NDK r30, K-60; Kotlin incremental off, K-74); run on `Pixel_10a` with `SHWEEAIN_API_BASE_URL=http://10.0.2.2:5110`, first without a backend ("No connection"), then against the local stack (row 12) |
+| 12 | Run against the local stack with synthetic listings | Done (2026-12-19) | Secrets copied, migrate/import/seed/publish, services healthy; emulator showed the 5 listings (incl. Myanmar-only title fallback), detail, MRT picker (Central, RD4/GR4), distance chips; results match direct API calls; server confirmed 400 for price sort without basis (review H1). Found and fixed: "1 months of rent" (singular wording, tested) and the selected distance chip off-screen (chips now wrap). Core.Api ran with the admin client off (empty secret in `.env`, K-72) |
+| 13 | Map | Deferred by owner | K-66 |
+| 14 | Code and security reviews | Done | docs/reviews/PHASE_10_REVIEW.md: no critical; all 3 high and all medium findings fixed or tracked |
+| 15 | Tests and checks | Done | **158/158 tests** (8 golden images), analyze and format clean, repository checks pass. CI not run (K-08) |
+| 16 | Owner approval of Phase 10 | Done | Approved in chat 2026-12-19 (commits `9a8d14e`, `d1a3ada`). Still open: K-66 (map), K-70 (public detail minimisation), K-71 (more filters), K-61 (Myanmar copy), K-72 (Keycloak admin secret in `.env`) |
+
+## Phase 04 checklist
+
+Owner scope decisions (2026-12-18): downloads allowed (pub.dev packages, Noto Sans Myanmar, Gradle and Android build
+dependencies); gold + deep teal palette; five-tab shell with honest "coming soon" states plus a component gallery;
+Material 3 with iOS touches.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Flutter app `apps/mobile` (Flutter 3.50.3, Riverpod 3.5, go_router 18.2; Material from `material_ui`) | Done | `flutter analyze` clean; format check clean |
+| 2 | Design tokens: colours (light/dark, WCAG AA), spacing, radii, sizes, motion | Done | `design_tokens_test` (contrast pairs); docs/ui-ux/DESIGN_SYSTEM.md §2 |
+| 3 | Typography with bundled Noto Sans Myanmar (OFL, variable font) and Myanmar line heights | Done | `design_tokens_test`; golden images in Myanmar (no clipping found) |
+| 4 | Strings en/my (ARB, gen-l10n), language switch | Done | `arb_test` (parity, placeholders, Myanmar script, Latin digits, glyph coverage, no Zawgyi). Myanmar copy is a draft (K-61, D-20) |
+| 5 | Light and dark themes, appearance switch | Done | `app_shell_test`; goldens light and dark |
+| 6 | Components: price with basis, fact with "not stated", straight-line distance, verification badge, chips, listing card, empty state, confirmation dialog | Done | `components_test`; gallery |
+| 7 | Five-tab shell with per-tab navigation, "coming soon" states, not-found page | Done | `app_shell_test` |
+| 8 | Component gallery (debug and profile builds) | Done | `app_shell_test`; goldens |
+| 9 | Accessibility: tap targets, labels, contrast in my/en × light/dark; 200 % text | Done | `app_shell_test` guidelines; `account_my_light_2x.png` |
+| 10 | iOS touches: iOS transitions, adaptive switch, iOS alert with Myanmar-safe text | Done (tests only) | `app_shell_test` with iOS platform. Not built on iOS (K-03) |
+| 11 | Android/iOS configuration: app ID `com.shweeain.app` (overridable), no backup, HTTPS only, deep linking off, release signing from `key.properties` only, Gradle checksum | Done | `platform_config_test` |
+| 12 | CI workflow `ci-mobile.yml` (Flutter from its repository at a fixed tag; strings, format, analyze, tests without goldens) | Done, never run | K-08 |
+| 13 | Android build and emulator run | Done (debug) | `flutter build apk --debug` with NDK r30 (K-60); installed and run on the `Pixel_10a` emulator (Android 37): tabs, Myanmar + dark, gallery, dialog closes and keeps the page; no errors in the log |
+| 14 | Code and security reviews | Done | docs/reviews/PHASE_04_REVIEW.md: no critical; both high and all medium findings fixed or tracked |
+| 15 | Tests and checks | Done | **92/92 tests** (87 + 5 golden images); repository checks pass. CI not run (K-08) |
+| 16 | Owner approval of Phase 04 | Done | Approved in chat 2026-12-18 (commits `87eba4c`, `f83bee7`). Still open: D-20 / K-61 (Myanmar copy), K-60 (NDK argument), K-62 before release |
+
+## Phase 11 checklist
+
+Owner scope decisions (2026-12-18): the full account deletion flow now; social login as disabled placeholders; blocks
+together with the search filter (K-40); both kinds of authentication tests (test-signed tokens and a real Keycloak
+container from the local image `quay.io/keycloak/keycloak:26.7.0`).
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Access-token validation in Core.Api and Search.Api (audience, `typ`, UUID `sub`, RS256, injected role claims removed, roles → permissions, HTTPS outside Development) | Done | `AuthenticationTests` (41 BuildingBlocks tests in total) |
+| 2 | Realm: audience mapper, `shweeain-account-admin` service account (`manage-users` only, client scope mapping), Google disabled; Compose, `.env.example`, env and user-secrets checks | Done | `KeycloakTests` against Keycloak 26.7 with the checked-in realm: PKCE sign-in, PKCE enforced, audience and roles, ID and service tokens refused, admin client signs out and deletes, wrong secret fails. Existing local stacks need a re-import (K-50) |
+| 3 | Profile module: profile on first use, settings, display names, blocks from a listing, outbox `profile.events` | Done | `DisplayNameTests`, `UserProfileTests`, `ProfileServiceTests`, `ProfileApiTests` |
+| 4 | Account deletion: grace period, listings hidden at request (retried when it fails), worker with sign-out → close → identity delete → close → purge, backoff, `deleted_account` (410 afterwards) | Done | `ProfileApiTests`, `ProfileServiceTests`, `AccountClosureTests`, grant test; ADR-0011 (Accepted) |
+| 5 | Search: block replica with version and tombstone, viewer filter from the token, uncached signed-in counts, 401 for invalid tokens, `publish-profile-blocks` | Done | `ProfileSearchTests` (writer ordering, API filter, pipeline through RabbitMQ including the account deletion), `ProfileEventTests`, `SearchCacheTests` |
+| 6 | Profile API (API_DESIGN §9): strict bodies (16 KB, chunked-safe), per-user rate limits, error codes | Done | `ProfileApiTests` |
+| 7 | Sign in with Apple | Not possible with stock Keycloak | K-49; Google stays disabled |
+| 8 | `user_viewed` / `excludeViewed` | Not in scope | K-40 (with listing detail for signed-in users) |
+| 9 | Code and security reviews | Done | docs/reviews/PHASE_11_REVIEW.md: no critical; the high and all medium findings fixed; the rest tracked (K-49…K-58, T-34…T-38) |
+| 10 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **496/496 tests** (128 integration on PostGIS, RabbitMQ and Keycloak containers); migrations generated from the model; repository checks pass. CI not run (K-08). Not run against the local stack |
+| 11 | Owner approval of Phase 11 | Done | Approved in chat 2026-12-18 (commit `10e3001`); ADR-0011 accepted with it. Still open: K-49 (Apple), K-50 (realm re-import), K-54 before production |
+
+## Phase 09 checklist
+
+Owner scope decisions (2026-12-17): k6 in Docker; a direct benchmark seeder with 100k synthetic listings in a separate
+database; benchmark first, build `base_score` only if query-time scoring misses the budget; all sync operations (lag
+metric, DLQ redrive, relay parking, reconciliation and rebuild, count and station caches, K-41 radius guard).
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Event-lag metric (`shweeain.event.lag`, replays labelled), processed counter, DLQ depth gauge and monitor, `Search.Indexer redrive` | Done | `IndexerMetricsTests`; `Redrive_moves_dead_lettered_messages_back_without_their_retry_headers` |
+| 2 | Relay parking after `MaxAttempts` broker refusals (visibility rows never parked), `shweeain.outbox.parked`, `Core.Tools outbox-unpark` (closes the K-37 head-of-line item) | Done | `A_row_the_broker_keeps_refusing_is_parked_so_later_rows_go_out_and_unpark_releases_it` |
+| 3 | `reconcile-search [--fix]` (index-first window merge; republish, rewind, hide orphans) and in-place `rebuild-search-index --confirm <database>@<host>`; republished events; audit line | Done | `ReconciliationPlannerTests`; `SearchOperationsTests` (reconcile, rewind, rebuild with tombstones) |
+| 4 | Caches: counts and location resolution (30 s), station suggestions and lines (300 s), bounded, no empty or user-dependent entries | Done | `SearchCacheTests` |
+| 5 | Station distance radius recorded in `search.index_setting`, background incremental adjustment, Search.Api readiness check (closes K-41) | Done | `The_indexer_recomputes_station_distances_when_its_radius_changes`; migration `IndexSetting` in sync |
+| 6 | Benchmark seeder, k6 script, runner; 100k run with caches on and off; EXPLAIN per shape; report | Done | docs/testing/PERFORMANCE_REPORTS/PHASE_09_SEARCH_BENCHMARK.md: search p95 60 ms, count 43 ms, autocomplete 2.5 ms (caches off), 0 errors. Local evidence only (K-44); worst cases above budget (K-48) |
+| 7 | `base_score` decision | Done | Query-time score kept (best match without location p95 80–99 ms); SEARCH_RANKING §4 as built (Phase 09) |
+| 8 | Ranking: golden ordering test | Done | `SearchRankingTests`. Offline NDCG evaluation deferred to Phase 24 |
+| 9 | Code, security and search reviews | Done | docs/reviews/PHASE_09_REVIEW.md: no critical; all high and medium findings fixed; rest tracked (K-44…K-48, T-32, T-33) |
+| 10 | Concurrency bug found by the benchmark (reader disposed twice, corrupted pooled connections) | Done | Fixed in `SqlSearchReadModel`; `Concurrent_searches_never_share_a_connection` |
+| 11 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **401/401 tests** (112 integration on PostGIS + RabbitMQ containers); migrations in sync; repository checks pass. CI not run (K-08). Not run against the local stack |
+| 12 | Owner approval of Phase 09 | Done | Approved in chat 2026-12-18 (commit `24f2a33`). Still open: K-48 worst-case location searches before launch |
+
+## Phase 08 checklist
+
+Owner scope decisions (2026-12-17): location data reaches Search through Location events (outbox, relay, indexer);
+postal addresses name their area in a new dataset version (K-32); postal points are copied into the search schema
+(Search never calls Location at query time); station autocomplete built in this phase.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Location outbox and four events written by each import (changed records only; version = import run ID); `Core.Tools publish-location` for a full refill; column grant for the relay | Done | `Postal_addresses_name_their_area_and_every_imported_record_has_an_event`, `Later_imports_publish_only_changed_records_and_republish_covers_everything` |
+| 2 | Postal → area link: `postal_lookup.area_id`, dataset v2 with `areaKey`, unknown key rejected (closes K-32) | Done | Import tests; migration `LocationOutboxAndPostalArea` in sync |
+| 3 | Shared `OutboxRelay<TContext>` (Listing and Location), batch inside the execution strategy | Done | Listing and location pipeline tests |
+| 4 | Search replica (areas, lines, stations, station lines, postal points), version-checked; consumer queue `search.indexer.location` with retry and DLQ; strict event validation | Done | `LocationIndexingTests`; `Location_imports_reach_the_search_replica_and_set_listing_areas_and_distances` |
+| 5 | Listing ↔ station distances (≤ 2 km + 0.5 m), recomputed on listing and station changes under advisory locks; listing area from postal point | Done | Station-moved and pipeline tests; migrations `SearchLocationReplica`, `ListingStationDistanceOrderedIndex` in sync |
+| 6 | Location filters (stations, lines, distance options, areas with descendants, postal code, point, viewport), OR with viewport AND, resolution errors (400) | Done | `SearchLocationTests` (4 tests), filter validation cases |
+| 7 | `nearest_mrt` sort, `nearestStation` in results (rounded distance, paired colours), proximity in best match | Done | Paging, mixed OR and API tests |
+| 8 | `GET /search/v1/transit/stations` and `/lines` | Done | Autocomplete integration and API tests; input validation unit test |
+| 9 | Code, security and search reviews | Done | docs/reviews/PHASE_08_REVIEW.md: no critical; 4 high and the medium findings fixed; rest tracked (K-41…K-43, T-31, K-25) |
+| 10 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **378/378 tests** (104 integration on PostGIS + RabbitMQ containers); migrations in sync; repository checks pass. CI not run (K-08). Not run against the local stack. No performance claim (K-39, K-43) |
+| 11 | Owner approval of Phase 08 | Done | Approved in chat 2026-12-17 (commit `3dbdbde`). Still open: approximate public point (K-33 with K-42) before real listings |
+
+## Phase 07 checklist
+
+Owner scope decisions (2026-12-17): full sync path now (outbox relay → RabbitMQ → Search.Indexer with dedup, retry
+and DLQ; reconciliation, rebuild and lag metric in Phase 09); non-location filters now (location, station distances,
+`nearest_mrt` and the postal → area link in Phase 08); room filters match any room of an offer; best match scored at
+query time against the cursor's `asOf`.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Core outbox relay (`ListingOutboxRelay`): `listing.outbox` → exchange `listing.events`, publisher confirms, mandatory, `FOR UPDATE SKIP LOCKED`, exponential backoff, settings `ListingOutbox:*` | Done | End-to-end pipeline test; broker-down test (commands succeed, rows wait) |
+| 2 | Shared RabbitMQ connection in BuildingBlocks (one per process, reused unless closed by the app) | Done | Used by relay, indexer and readiness checks |
+| 3 | Search.Indexer host: queues `search.indexer` / `search.indexer.visibility`, retry queues, DLQ, version-checked upsert/delete (`search.index_state`), strict snapshot contract, restart after broker cancel, readiness check | Done | Pipeline tests (publish → pause → resume; invalid → DLQ; failing → 2 retries → DLQ); contract tests against real outbox payloads; concurrent-writer test |
+| 4 | Search schema (migrations `InitialSearch`, `SearchTrigramExtension`): `room_listing_index` (active rows only), `index_state`, CHECK constraints, GIN/GiST indexes, generated text columns; runtime role cannot write history or truncate | Done | Migrations in sync with the model; role-privilege tests; DATABASE_DESIGN §4 Phase 07 notes |
+| 5 | Search.Application: filter model and validation (SEARCH_FILTER_SPECIFICATION §3.2–§3.9, §4), normalisation and hash, HMAC-signed keyset cursor with `asOf` and max age, search and count services, projection with derived deposit, cost estimates and completeness | Done | 58 unit tests (incl. indexer failure rules) |
+| 6 | Read model queries: all non-location filters, 9 sorts with unknown values last, keyset pagination, count, keyword search (full text + indexable trigram `<%`), query-time best match | Done | Filter, boundary, pagination (9 sorts × 6 pages), unknown-last, best-match and score-stability integration tests |
+| 7 | `POST /search/v1/listings` and `/count` (API_DESIGN §8): money as strings, no advertiser or address data, 400/409/413/415/429/503 problems, per-IP rate limits, statement timeout | Done | API integration tests through the real Search.Api host |
+| 8 | Location filters, station distances, `nearest_mrt`, area link | Not in scope | Phase 08 (owner decision); delivered in Phase 08 |
+| 9 | Reconciliation, rebuild, lag metric, DLQ alert and redrive | Not in scope | Phase 09 (K-37) |
+| 10 | Architecture rules: Search never references Core, Listing, Location or Reference; those never reference Search; Search.Application knows no infrastructure | Done | 13 architecture tests |
+| 11 | Code, security and search reviews | Done | docs/reviews/PHASE_07_REVIEW.md: no critical; 1 high and the medium code findings fixed; rest tracked (K-35…K-40, T-26…T-30) |
+| 12 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **341/341 tests** (95 integration on PostGIS + RabbitMQ containers); migrations in sync; repository checks pass. CI not run (K-08). Not run against the local stack (owner runs `check-user-secrets.ps1 -Fix` first). No performance claim (K-39) |
+| 13 | Owner approval of Phase 07 | Done | Approved in chat 2026-12-17 (commit `e98840e`). Still open: Search.Api read-only role (K-35), GET form (K-36), stale-freshness cap semantics |
+
+## Phase 06 checklist
+
+Owner scope decisions (2026-12-17): regulatory rules and amenities as a small Reference module with a versioned seed
+import; read-only HTTP API (commands in the application layer, write endpoints in Phases 11/13).
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Reference module (src/Services/Core/Modules/Reference): amenity categories, amenities, regulatory rules (country, property type, optional flat type / minimum area, value, effective dates, https source, legal review status); module API with in-process cache; shweeain_core read-only | Done | Unit tests for rule validity, matching (approved only, most specific wins, unknown area never matches a minimum-area rule) and cache expiry/invalidation; integration: core role cannot write 
+eference |
+| 2 | Versioned reference seed data/seed/reference/reference-v1.json and ShweEain.Core.Tools import-reference | Done | 3 categories, 15 amenities, 4 rules all pending (not enforced, K-29); re-import is a no-op (integration) |
+| 3 | Listing domain: Property with rooms; Listing with rental offer (arrangement, price with basis, deposit/agent fee/utilities with explicit unknown, occupancy, lease terms, house rules, amenities), state machine, publication and repost history, domain events | Done | 67 unit tests (Listing and Reference) covering every transition and INV-01…09, INV-11 (INV-10: no unit number stored, K-30) |
+| 4 | Compliance policies: occupancy cap across live offers + other residents (INV-06, unknown → flag, no approved rule → flag), HDB owner-staying and minimum lease from rule data (INV-07) | Done | Unit tests; integration with synthetic approved rules; seeded pending rules only flag (integration) |
+| 5 | Application services: create property (postal lookup through the Location API), draft, change offer, submit, pause, resume, mark rented, confirm availability, repost (confirmed price/availability, cooldown from config), expire (batch, one transaction per listing), archive, delete draft; moderation service (approve with re-check, reject, remove with reason code) | Done | Integration tests as shweeain_core against PostGIS |
+| 6 | Schema listing (migrations InitialListing, ListingPropertyForeignKey): CHECK constraints, INV-02 partial unique index, property row lock for INV-06, ersion concurrency, append-only history (FK RESTRICT, no runtime UPDATE/DELETE), outbox | Done | Concurrent submits (same offer; same property over the cap) publish exactly one; stale write rejected; history cannot be cascaded away; deviations in DATABASE_DESIGN §3 notes |
+| 7 | Integration events in listing.outbox (envelope per DOMAIN_EVENTS §2, one event per commit, full snapshot for active listings, visibility priority for hide events) | Done | Outbox assertions in integration tests; relay and indexer are Phase 07 |
+| 8 | GET /listings/v1/listings/{id}: 200 active, 404 draft/review/rejected/paused/unknown, 410 rented/expired/archived/removed; no advertiser, property, room IDs or review data | Done | 2 API tests through the real Core.Api host |
+| 9 | Synthetic listings: ShweEain.Core.Tools seed-listings (5 listings on the synthetic postal codes; Development + localhost only) | Done (code) | Not run against the local stack (same blocker as Phase 05 row 10) |
+| 10 | Architecture rules for Reference and Listing (domain/application isolation; other modules only through their application layer) | Done | 12 architecture tests |
+| 11 | Code, security and search reviews | Done | docs/reviews/PHASE_06_REVIEW.md: no critical/blocking; 21 items fixed; rest tracked (K-31…K-34, T-23…T-25) |
+| 12 | Tests and checks | Done | Build 0 warnings (-p:CI=true); **248/248 tests**; migrations in sync with the model; repository checks pass. CI not run (K-08) |
+| 13 | Owner approval of Phase 06 | Done | Approved in chat 2026-12-17 (commit `8f5d424`). Open decision K-33 (address precision for landed/shophouse) before real listings |
+
+Not in this phase (by design): write endpoints and authentication (11, 13); property edit commands and
+property.updated (K-31); media (13); relay, indexer and search (07); unit number (K-30); real listings.
+
+## Phase 05 checklist
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Location module (`src/Services/Core/Modules/Location`: Domain, Application, Infrastructure) hosted by Core.Api (ADR-0002) | Done | Domain has no framework dependencies; Application does not know Infrastructure (architecture tests) |
+| 2 | Country configuration: currency, IANA time zone, default languages, postal-code format (data, not code), address format, active flag | Done | Unit tests: format from data, anchored match, unsafe patterns refused, "today" in the country's time zone |
+| 3 | Areas (region → planning area → district), transit lines (MRT/LRT, colour, order), physical stations with lines and codes (interchange = one station), future (`opened_on`) and closed (`closed_on`) stations | Done | Unit tests for every invariant; integration: 4 interchanges, line order, open-on-date boundaries |
+| 4 | PostgreSQL schema `location` via EF Core migrations (snake_case, PostGIS geography + GiST, CHECK constraints, deferrable per-line uniqueness); runtime role read-only | Done | 2 migrations; run as `shweeain_migrator` acting as `shweeain_owner` in tests; owner, DDL and DML denial tested |
+| 5 | Versioned, idempotent dataset import (`ShweEain.Core.Tools import-location`): SHA-256 per version, same file = no-op, changed file needs a new version, older versions refused, whole file rejected on any error, records never deleted | Done | 13 import integration tests (incl. missing fields, swaps/shifts, hierarchy, postal normalisation) |
+| 6 | Synthetic dataset `data/seed/location/synthetic-location-v1.json` (no real data, D-08) | Done | 1 country, 6 areas, 4 lines, 20 stations, 5 postal codes in the unallocated 99xxxx range |
+| 7 | Public API `GET /location/v1/countries/{code}`, `GET /location/v1/postal-codes/{code}` (address + nearby open stations, straight-line distance, configurable radius/limit/default country), Problem Details with stable codes | Done | 13 API tests through the real host against PostGIS as `shweeain_core` |
+| 8 | Code and security review | Done | `docs/reviews/PHASE_05_REVIEW.md`: 0 critical; 1 high + 6 medium fixed; low items fixed or tracked (K-24…K-28) |
+| 9 | Tests and checks | Done | Build 0 warnings (`-p:CI=true`); **156/156 tests** (79 unit, 39 integration, 9 architecture, 29 other); repository checks pass. CI not run (K-08) |
+| 10 | Import into the running local stack | **Not done** | Needs the migrator password in Core.Tools user-secrets (`check-user-secrets.ps1 -Fix`, owner runs it). Same commands are covered by the integration tests on a fresh PostGIS container |
+| 11 | Owner approval of Phase 05 | Done | Approved in chat 2026-12-17 |
+
+Not in this phase (by design): transit search endpoints and the station read model (Search, Phases 07–09);
+`location.transit_station_changed` event (K-24); admin editing of master data (Phase 20); real data (D-08).
+
+## Phase 03 checklist
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | .NET 10 solution `src/ShweEain.slnx`, shared build settings, central package versions, `global.json` (SDK 10.0.400) | Done | `Directory.Build.props` (nullable, analyzers `latest-recommended`, warnings as errors when `CI=true`), `Directory.Packages.props` (ASP.NET Core packages kept on 10.0.x) |
+| 2 | `ShweEain.BuildingBlocks.Hosting`: Problem Details with correlation ID, `X-Correlation-Id` middleware (validated, forwarded downstream), `/health/live`, `/health/ready`, OpenTelemetry traces/metrics/logs (OTLP export when configured) | Done | 16 tests in `ShweEain.BuildingBlocks.Tests` (incl. invalid IDs replaced; health output leaks no exception details) |
+| 3 | `ShweEain.BuildingBlocks.Infrastructure`: validated Postgres/RabbitMQ/Redis settings (no default host or password; start-up fails on missing values) and readiness checks | Done | Tests: missing password and bad ports stop start-up; start-up does not connect |
+| 4 | YARP gateway with routes for search and core prefixes; destinations from configuration | Done | 9 tests in `ShweEain.Gateway.Tests` against a real stub service: forwarding, correlation ID end-to-end, unknown and `/admin` routes 404, health served locally |
+| 5 | `Core.Api` and `Search.Api` hosts with readiness for their dependencies | Done | 2 + 2 tests: live 200 and ready 503 with the right checks when dependencies are unreachable |
+| 6 | Architecture tests | Done | 6 tests (NetArchTest): building blocks don't depend on hosts; gateway and Hosting have no data clients; Core and Search don't reference each other; root namespace; a guard test proving rules can fail |
+| 7 | Docker Compose: PostgreSQL 17 + PostGIS 3.5, Redis 7.4.10, RabbitMQ 4.3.4, Keycloak 26.7 (realm import, own database), OTel collector, MinIO (opt-in profile); least-privilege database roles; `scripts/check-env.ps1` | Done | Started and verified 2026-12-17 (row 10). PostGIS pinned by digest |
+| 8 | CI: `ci-dotnet` (Release build with warnings as errors, tests, results artefact), `codeql` (C#), Dependabot for NuGet | Written, **not run** | Same commands pass locally: Release build 0 warnings; 35/35 tests (K-08) |
+| 9 | Code and security review | Done | `docs/reviews/PHASE_03_REVIEW.md`: no critical or high findings; 16 fixed (incl. least-privilege database roles, Keycloak scope limits, TCP Postgres healthcheck, `.env` check script); 8 deferred with K-entries (K-18…K-23); settings change left to owner (K-22). After fixes: build 0 warnings, 35/35 tests, repo checks pass |
+| 10 | Smoke test: stack up, all containers healthy, `Core.Api` and `Search.Api` `/health/ready` = 200 against it | Done 2026-12-17 | Postgres, Redis, RabbitMQ, Keycloak healthy; init script created 4 extensions, 12 schemas, 5 roles; role grants checked in a rolled-back transaction (9/9 as designed); realm imported (PKCE S256 offered); both services ready = 200; gateway on 5110 forwards (collector received 18 spans from 3 services for 6 requests); services refuse to start without passwords |
+| 11 | Owner approval of Phase 03 | Done | Approved in chat 2026-12-17 |
+
+Naming note: the shared library is `ShweEain.BuildingBlocks.Hosting` (HTTP defaults + observability) rather than the `Observability` name in `PROPOSED_REPOSITORY_STRUCTURE.md`, because it also carries health endpoints and error handling.
+
+### Phase 03 decisions needed
+
+| ID | Decision | Recommendation |
+|---|---|---|
+| D-21 | Long-term S3-compatible object storage, since MinIO no longer publishes maintained community images | Decide before Phase 13. For production, the hosting provider's managed object storage (D-16); locally, any S3-compatible image with an active release stream |
 
 ## Phase 02 checklist
 
@@ -14,7 +428,7 @@ Last updated: **2026-12-16** · Current phase: **02 — Repository and Claude Co
 | 6 | Conventions: `CONTRIBUTING.md` (branches, commits, review checklist) | Done | Repository root |
 | 7 | Repository check script | Done | `scripts/check-repo.ps1`: passes on the repo (66 files, 13 agents). Self-test on a scratch copy with 7 injected faults: all 7 detected, exit 1. The self-test also found and fixed a bug (links in root-level Markdown files) |
 | 8 | CI skeleton | Done, **not run** | `.github/workflows/repo-checks.yml` (repository checks + gitleaks), `.github/dependabot.yml`. No remote yet (K-08, K-09); CodeQL deferred to Phase 03 (K-10) |
-| 9 | Owner approval of Phase 02 | **Pending** | — |
+| 9 | Owner approval of Phase 02 | Done | Approved in chat 2026-12-16 |
 
 ## Phase 01 checklist
 
@@ -87,8 +501,8 @@ Run `scripts/check-dev-environment.ps1` on the Windows host (Windows 11 Pro 10.0
 | Docker / Compose | 29.6.2 / v5.3.1, engine running, WSL2 backend | Local infrastructure, Phase 02+ |
 | Node.js / npm | v24.19.0 / 11.17.0 | Web and admin apps |
 | pnpm | **Not found** | Optional |
-| Flutter / Dart | **Not found** | Mobile app |
-| Android Studio | Found. `ANDROID_HOME` not set; `java` not on PATH | Android builds |
+| Flutter / Dart | Found 2026-12-18: Flutter 3.50.3 stable, Dart 3.14.3 (K-01 resolved). Android NDK r30 installed; Flutter asks for 28.2 (K-60) | Mobile app |
+| Android Studio | Found. SDK at `C:\Android\Sdk` (API 37, build-tools 36), `ANDROID_HOME` and `JAVA_HOME` set, licences accepted, emulator `Pixel_10a` (2026-12-18) | Android builds |
 | GitHub CLI (gh) | **Not found** | Optional (PRs) |
 | PostgreSQL client (psql) | **Not found** | Optional; Docker provides it |
 | Xcode (iOS builds) | **Not possible on Windows.** A Mac is needed for iOS builds and signing | Phase 22 |

@@ -1,6 +1,6 @@
 # Search Performance Plan
 
-Status: **Approved by owner 2026-12-16 (Phase 01).** No target has been measured yet. All numbers below are **targets**, proven only by the evidence described in §4 (Phase 09).
+Status: **Approved by owner 2026-12-16 (Phase 01).** All numbers below are **targets**, proven only by the evidence described in §4. Phase 09 measured them on a developer workstation (see §7); that is local evidence, not a production claim.
 
 ## 1. Budgets (from NFR-PERF-01…07)
 
@@ -51,6 +51,13 @@ Concurrency target: to be agreed with the owner with the budget (D-17); the prop
 4. Postgres tuning: `work_mem`, `random_page_cost` for SSD, `effective_cache_size`; keep the search schema hot in memory (≈ 1–2 GB at 100k listings, estimate to verify).
 5. Read replica for Search.Api when CPU-bound.
 6. Only if 1–5 fail with evidence: OpenSearch (ADR-0003 revisit).
+
+## 7. As built (Phase 09)
+
+- Dataset generator: `src/Services/Search/ShweEain.Search.Bench` (writes through the real index writers into a marked benchmark database; reproducible by seed). Load test: `tests/performance/search/search-load.js` (the §3 mix plus a worst-case scenario and per-shape, per-page and per-status breakdowns; `MODE=explain` sends one fixed query per shape). Runner: `scripts/bench/run-search-bench.ps1` (own PostGIS container, k6 in Docker, both images pinned by digest).
+- Report: `docs/testing/PERFORMANCE_REPORTS/PHASE_09_SEARCH_BENCHMARK.md` with raw k6 summaries, `auto_explain` plans and the environment record. At 100k listings and 50 searches/s, 50 counts/s and 150 autocomplete/s for 10 min: search p95 60 ms, count 43 ms, autocomplete 2.5 ms (caches off), 0 errors, 0 duplicates.
+- Caches as built: counts and successful location resolutions for `Search:CountCacheSeconds` (30 s), station suggestions and lines for `Search:Location:StationSuggestionCacheSeconds` (300 s), one bounded in-process cache (`Search:CacheMaxEntries`), empty results never cached, filters that depend on the user never cached; expiry only, no event-driven refresh (K-46).
+- Not measured yet: index and hide sync under load, the gateway path, 1M listings; the CI benchmark of §6 is not built (K-44). Worst cases above budget: K-48.
 
 ## 6. Continuous checks
 

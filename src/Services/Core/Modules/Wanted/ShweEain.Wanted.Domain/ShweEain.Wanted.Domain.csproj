@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Room Wanted & Roommate domain (BOUNDED_CONTEXTS.md, DOMAIN_MODEL.md §5, ADR-0015): requests of people looking for
+       a room or roommates, their lifecycle, and matching against a listing with the search filter semantics.
+       No framework or persistence dependencies. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Wanted.Infrastructure" />
+    <InternalsVisibleTo Include="ShweEain.Wanted.Tests" />
+  </ItemGroup>
+</Project>

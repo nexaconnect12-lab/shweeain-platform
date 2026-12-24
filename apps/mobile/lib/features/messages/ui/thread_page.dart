@@ -1,0 +1,527 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/api/api_error_view.dart';
+import '../../../core/auth/auth_controller.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/format/formatters.dart';
+import '../../../core/routing/app_routes.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../data/messaging_models.dart';
+import '../data/messaging_repository.dart';
+import '../state/messaging_state.dart';
+import 'conversations_page.dart';
+
+/// The longest message the API accepts by default (Messaging:MaxMessageLength), counted like the server counts: in
+/// UTF-16 code units, so Myanmar marks and emoji count as the server sees them. The server checks it and answers
+/// `messaging.message_too_long` if its setting is lower.
+const maxMessageLength = 2000;
+
+/// Stops typing at [maxMessageLength] UTF-16 code units (Flutter's own counter counts characters as people see them).
+class _CodeUnitLimit extends TextInputFormatter {
+  const _CodeUnitLimit();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) =>
+      newValue.text.length <= maxMessageLength ? newValue : oldValue;
+}
+
+/// The message for a refused send or start, from the problem code.
+String messagingError(AppLocalizations l10n, Object error) => switch (error) {
+  ApiException(code: 'messaging.blocked') => l10n.messagesErrorBlocked,
+  ApiException(code: 'messaging.daily_limit') => l10n.messagesErrorLimit,
+  ApiException(code: 'messaging.email_unverified') => l10n.messagesErrorUnverified,
+  ApiException(code: 'messaging.chat_not_offered') => l10n.messagesErrorNotOffered,
+  ApiException(code: 'messaging.subject_unavailable') => l10n.messagesErrorUnavailable,
+  ApiException(code: 'messaging.account_closing') => l10n.messagesErrorClosing,
+  ApiException(code: 'messaging.message_invalid_characters') => l10n.messagesErrorCharacters,
+  ApiException(code: 'messaging.message_too_long') => l10n.messagesErrorTooLong,
+  ApiException(failure: ApiFailure.rateLimited) => l10n.messagesErrorTooFast,
+  _ => l10n.messagesSendFailed,
+};
+
+/// One conversation (FR-MSG-01, FR-MSG-02): history, a safety notice, sending, read receipts, reporting and blocking.
+class ThreadPage extends ConsumerStatefulWidget {
+  const ThreadPage({super.key, required this.id});
+
+  final String id;
+
+  @override
+  ConsumerState<ThreadPage> createState() => _ThreadPageState();
+}
+
+class _ThreadPageState extends ConsumerState<ThreadPage> {
+  Timer? _poll;
+  // Back from the background: catch up (a live connection may have missed events meanwhile).
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onResume: () => unawaited(ref.read(threadProvider(widget.id).notifier).refresh()),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+    _poll = Timer.periodic(messagingPollInterval, (_) {
+      if (!ref.read(liveConnectionProvider)) {
+        unawaited(ref.read(threadProvider(widget.id).notifier).refresh());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    ref.watch(liveConnectionProvider);
+    // (Re)connected: fetch what arrived while there was no connection.
+    ref.listen(liveConnectionProvider, (previous, connected) {
+      if (connected && previous == false) {
+        unawaited(ref.read(threadProvider(widget.id).notifier).refresh());
+      }
+    });
+    final thread = ref.watch(threadProvider(widget.id));
+    // Opening the conversation, and new messages arriving while it is open, mark it read.
+    ref.listen(threadProvider(widget.id), (_, next) {
+      if ((next.value?.conversation.unread ?? 0) > 0) {
+        unawaited(ref.read(threadProvider(widget.id).notifier).markRead());
+      }
+    });
+
+    final value = thread.value;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          value == null ? l10n.messagesTitle : conversationTitle(l10n, value.conversation, language),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [if (value != null) _ThreadMenu(conversation: value.conversation)],
+      ),
+      body: switch (thread) {
+        AsyncData(:final value) => Column(
+          children: [
+            const SafetyNotice(),
+            Expanded(
+              child: _Messages(id: widget.id, state: value),
+            ),
+            value.conversation.canSend == false
+                ? _CannotSend(text: l10n.messagesCannotSend)
+                : Composer(onSend: (text) => ref.read(threadProvider(widget.id).notifier).send(text)),
+          ],
+        ),
+        AsyncError(:final error) => ApiErrorView(
+          error: error,
+          onRetry: () => ref.invalidate(threadProvider(widget.id)),
+        ),
+        _ => const Center(child: CircularProgressIndicator()),
+      },
+    );
+  }
+}
+
+class _Messages extends ConsumerWidget {
+  const _Messages({required this.id, required this.state});
+
+  final String id;
+  final ThreadState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final messages = state.messages;
+    // The newest message of mine the other person has read gets "Seen".
+    final seen = messages.where((m) => m.mine && m.seq <= state.conversation.otherReadSeq).firstOrNull?.seq;
+    return ListView.builder(
+      reverse: true,
+      padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
+      itemCount: messages.length + (state.nextBeforeSeq == null ? 0 : 1),
+      itemBuilder: (context, index) {
+        if (index == messages.length) {
+          return Center(
+            child: TextButton(
+              onPressed: () => ref.read(threadProvider(id).notifier).loadOlder().catchError((Object _) {}),
+              child: Text(l10n.messagesLoadOlder),
+            ),
+          );
+        }
+
+        final m = messages[index];
+        return _Bubble(message: m, seen: m.seq == seen);
+      },
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.message, required this.seen});
+
+  final ChatMessage message;
+  final bool seen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final localeName = Localizations.localeOf(context).toLanguageTag();
+    final mine = message.mine;
+    final at = message.sentAt.toLocal();
+    final colors = theme.colorScheme;
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.xs),
+          child: Column(
+            crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: mine ? colors.primaryContainer : colors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(Radii.m),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+                  child: SelectableText(
+                    message.body,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: mine ? colors.onPrimaryContainer : colors.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  seen
+                      ? '${Formatters.date(at, localeName)} ${Formatters.time(at, localeName)} · ${l10n.messagesSeen}'
+                      : '${Formatters.date(at, localeName)} ${Formatters.time(at, localeName)}',
+                  style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CannotSend extends StatelessWidget {
+  const _CannotSend({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.all(Space.l),
+      child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+    ),
+  );
+}
+
+/// Shown above every conversation (FR-MSG-02): the scams people meet when renting.
+class SafetyNotice extends StatelessWidget {
+  const SafetyNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
+        child: Row(
+          children: [
+            Icon(Icons.shield_outlined, size: 20, color: theme.colorScheme.onSecondaryContainer),
+            const SizedBox(width: Space.s),
+            Expanded(
+              child: Text(
+                l10n.messagesSafety,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSecondaryContainer),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A text field and Send button. The text stays when sending fails.
+class Composer extends StatefulWidget {
+  const Composer({super.key, required this.onSend, this.hint});
+
+  final Future<void> Function(String text) onSend;
+  final String? hint;
+
+  @override
+  State<Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends State<Composer> {
+  final _controller = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _sending) {
+      return;
+    }
+
+    setState(() => _sending = true);
+    try {
+      await widget.onSend(text);
+      _controller.clear();
+    } on Exception catch (e) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(messagingError(l10n, e))));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _sending = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.s, Space.s),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                minLines: 1,
+                maxLines: 5,
+                inputFormatters: const [_CodeUnitLimit()],
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(hintText: widget.hint ?? l10n.messagesComposerHint),
+              ),
+            ),
+            IconButton(
+              tooltip: l10n.messagesSend,
+              onPressed: _sending ? null : _send,
+              icon: _sending
+                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.send),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _Action { open, report, block }
+
+class _ThreadMenu extends ConsumerWidget {
+  const _ThreadMenu({required this.conversation});
+
+  final Conversation conversation;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final listing = conversation.subjectKind == SubjectKind.listing;
+    return PopupMenuButton<_Action>(
+      tooltip: l10n.messagesMoreActions,
+      onSelected: (action) => switch (action) {
+        _Action.open => context.push(
+          listing ? AppRoutes.listing(conversation.subjectId) : AppRoutes.wantedAd(conversation.subjectId),
+        ),
+        _Action.report => _report(context, ref),
+        _Action.block => _block(context, ref),
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(value: _Action.open, child: Text(listing ? l10n.messagesViewListing : l10n.messagesViewRequest)),
+        PopupMenuItem(value: _Action.report, child: Text(l10n.messagesReport)),
+        if (conversation.canSend != false) PopupMenuItem(value: _Action.block, child: Text(l10n.messagesBlock)),
+      ],
+    );
+  }
+
+  Future<void> _block(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.messagesBlockConfirmTitle),
+        content: Text(l10n.messagesBlockConfirmMessage),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(l10n.dialogCancel)),
+          FilledButton(onPressed: () => Navigator.of(dialog).pop(true), child: Text(l10n.messagesBlock)),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(threadProvider(conversation.id).notifier).block();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.messagesBlocked)));
+    } on Exception {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.errorServerMessage)));
+    }
+  }
+
+  Future<void> _report(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final choice = await showDialog<(ReportReason, bool)>(context: context, builder: (_) => const _ReportDialog());
+    if (choice == null || !context.mounted) {
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(threadProvider(conversation.id).notifier).report(choice.$1, block: choice.$2);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.messagesReportSent)));
+    } on Exception {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.errorServerMessage)));
+    }
+  }
+}
+
+class _ReportDialog extends StatefulWidget {
+  const _ReportDialog();
+
+  @override
+  State<_ReportDialog> createState() => _ReportDialogState();
+}
+
+class _ReportDialogState extends State<_ReportDialog> {
+  ReportReason? _reason;
+  bool _block = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    String label(ReportReason r) => switch (r) {
+      ReportReason.spam => l10n.messagesReportSpam,
+      ReportReason.scam => l10n.messagesReportScam,
+      ReportReason.harassment => l10n.messagesReportHarassment,
+      ReportReason.other => l10n.messagesReportOther,
+    };
+    return AlertDialog(
+      title: Text(l10n.messagesReportTitle),
+      content: SingleChildScrollView(
+        child: RadioGroup<ReportReason>(
+          groupValue: _reason,
+          onChanged: (v) => setState(() => _reason = v),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final r in ReportReason.values) RadioListTile<ReportReason>(value: r, title: Text(label(r))),
+              CheckboxListTile(
+                value: _block,
+                onChanged: (v) => setState(() => _block = v ?? false),
+                title: Text(l10n.messagesReportAlsoBlock),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.dialogCancel)),
+        FilledButton(
+          onPressed: _reason == null ? null : () => Navigator.of(context).pop((_reason!, _block)),
+          child: Text(l10n.messagesReport),
+        ),
+      ],
+    );
+  }
+}
+
+/// The first message about a listing or request. Sending creates the conversation (or continues the one the person
+/// already has about it) and opens it.
+class NewConversationPage extends ConsumerWidget {
+  const NewConversationPage({super.key, required this.kind, required this.subjectId, this.title});
+
+  final SubjectKind kind;
+  final String subjectId;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final signedIn = ref.watch(authControllerProvider.select((auth) => auth.signedIn));
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.messagesNewTitle)),
+      body: Column(
+        children: [
+          const SafetyNotice(),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(Space.l),
+              children: [
+                if (title != null) Text(title!, style: theme.textTheme.titleMedium),
+                const SizedBox(height: Space.s),
+                Text(kind == SubjectKind.listing ? l10n.messagesFirstHint : l10n.messagesFirstHintRequest),
+              ],
+            ),
+          ),
+          if (signedIn)
+            Composer(
+              onSend: (text) async {
+                final sent = await ref
+                    .read(messagingRepositoryProvider)
+                    .start(kind: kind, subjectId: subjectId, body: text);
+                ref.invalidate(messagingUnreadProvider);
+                if (ref.read(conversationsProvider.exists)) {
+                  ref.read(conversationsProvider.notifier).upsert(sent.conversation);
+                }
+
+                if (context.mounted) {
+                  // Opens it in the Messages tab; the page this was started from keeps its place in its own tab.
+                  context.go(AppRoutes.conversation(sent.conversation.id));
+                }
+              },
+            )
+          else
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(Space.l),
+                child: FilledButton(
+                  onPressed: () => ref.read(authControllerProvider.notifier).signIn(),
+                  child: Text(l10n.signInButton),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

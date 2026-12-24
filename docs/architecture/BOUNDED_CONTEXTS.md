@@ -81,3 +81,4 @@ Solid double arrows are asynchronous integration events. Dotted arrows are synch
 3. Data needed by another context travels as versioned integration events (`DOMAIN_EVENTS.md`) through the transactional outbox (ADR-0005), or through a published query API.
 4. Search never calls Listing at query time. It has everything it needs in its read model.
 5. Reference data used for validation (amenities, rules) is read through a module API with an in-process cache, never by direct table access.
+6. A module may call another module of the same service through a **port** it defines itself, implemented by an adapter in the composition root (ADR-0011, Phase 11: Profile's `IListingAdvertiserLookup` and `IAccountClosureParticipant`, implemented in Core.Api over `ListingService`). The module itself references no other module (architecture test).

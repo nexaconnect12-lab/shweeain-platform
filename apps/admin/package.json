@@ -1,0 +1,37 @@
+{
+  "name": "shweeain-admin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ShweEain staff admin portal (Phase 20, ADR-0018): moderation, report cases, account suspension and the audit log. A server-side BFF; the browser never holds a token.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "fake-api": "node tests/fake-api/server.mjs",
+    "mock-oidc": "node tests/mock-oidc/server.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

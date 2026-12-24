@@ -1,0 +1,215 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+using ShweEain.Search.Application;
+using ShweEain.Search.Infrastructure.Persistence;
+using PublicPointGridMigration = ShweEain.Search.Infrastructure.Persistence.Migrations.PublicPointGrid;
+
+namespace ShweEain.Core.IntegrationTests;
+
+/// <summary>
+/// Owner decision "round all listings" (K-33/K-42, THREAT_MODEL T-23/T-31): the read model stores only the approximate
+/// public point (the centre of a fixed 150 m cell), so search can never tell apart two listings in one cell or narrow a
+/// listing below its cell. Each test uses its own synthetic country.
+/// </summary>
+[Collection(DatabaseTestGroup.Name)]
+public sealed class SearchPublicPointTests(DatabaseFixture db)
+{
+    private const int Cell = 150;
+
+    private static readonly DateOnly Opened = new(1999, 1, 1);
+
+    /// <summary>Two buildings about 35 m apart in one cell (half a cell is 75 m), and that cell's centre.</summary>
+    private static ((double Lat, double Lng) First, (double Lat, double Lng) Second, (double Latitude, double Longitude) Centre) OneCell()
+    {
+        var centre = PublicPointGrid.Snap(1.3301, 103.8301, Cell);
+        return ((centre.Latitude + 0.00021, centre.Longitude - 0.00012), (centre.Latitude - 0.00009, centre.Longitude + 0.00017), centre);
+    }
+
+    private async Task<(double Latitude, double Longitude)> StoredPointAsync(Guid listingId) =>
+        (await db.ScalarAsync<double>("admin", $"SELECT ST_Y(location::geometry) FROM search.room_listing_index WHERE listing_id = '{listingId}'"),
+         await db.ScalarAsync<double>("admin", $"SELECT ST_X(location::geometry) FROM search.room_listing_index WHERE listing_id = '{listingId}'"));
+
+    private static async Task<SearchResult> OkAsync(IHost host, SearchFilter filter, string? cursor = null, int? pageSize = 50)
+    {
+        var result = await SearchReadModelTests.SearchAsync(host, filter, cursor, pageSize);
+        Assert.True(result.Outcome == SearchOutcome.Ok, string.Join("; ", result.Errors?.Select(e => $"{e.Key}: {string.Join(", ", e.Value)}") ?? []));
+        return result;
+    }
+
+    [Fact]
+    public async Task Two_listings_in_one_cell_are_indistinguishable_by_point_and_distance()
+    {
+        using var host = db.CreateSearchHost();
+        const string C = "XG";
+        const int Station = 970_001;
+        var (first, second, centre) = OneCell();
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ILocationIndexWriter>().UpsertStationAsync(C,
+                new TransitStationContract(Station, "SYN-STN-XG", new NameContract("Grid Gate", null), new GeoContract(centre.Latitude + 0.006, centre.Longitude), Opened, null,
+                    [new StationLineContract("XGL", "XG1", 1)]), 1, default);
+        }
+
+        var a = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Cell a") with { Location = new PointContract(first.Lat, first.Lng) });
+        var b = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Cell b") with { Location = new PointContract(second.Lat, second.Lng) });
+        await SearchReadModelTests.IndexAsync(host, a);
+        await SearchReadModelTests.IndexAsync(host, b);
+
+        // Both rows hold the cell centre, never their building point.
+        Assert.Equal(centre, await StoredPointAsync(a.ListingId));
+        Assert.Equal(centre, await StoredPointAsync(b.ListingId));
+        Assert.Equal(0L, await db.ScalarAsync<long>("admin", string.Create(CultureInfo.InvariantCulture,
+            $"SELECT count(*) FROM search.room_listing_index WHERE country_code = '{C}' AND (ST_Equals(location::geometry, ST_SetSRID(ST_MakePoint({first.Lng:R}, {first.Lat:R}), 4326)) OR ST_Equals(location::geometry, ST_SetSRID(ST_MakePoint({second.Lng:R}, {second.Lat:R}), 4326)))")));
+
+        // The same stored station distance, the same shown distance, and nearest_mrt falls back to the listing ID.
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(DISTINCT distance_m) FROM search.listing_station_distance WHERE station_id = {Station} AND listing_id IN ('{a.ListingId}', '{b.ListingId}')"));
+        var filter = new SearchFilter { Country = C, Location = new LocationFilter { Stations = [Station], MaxDistanceM = 1000 }, Sort = SearchValues.NearestMrt };
+        var page = await OkAsync(host, filter);
+        Assert.Equal(new[] { a.ListingId, b.ListingId }.Order(), page.Page!.Items.Select(i => i.ListingId));
+        Assert.Single(page.Page.Items.Select(i => i.NearestStation!.DistanceM).Distinct());
+
+        // Without a station filter (nearest station overall, best match) the same holds.
+        var all = await OkAsync(host, new SearchFilter { Country = C });
+        Assert.Single(all.Page!.Items.Select(i => i.NearestStation!.DistanceM).Distinct());
+    }
+
+    [Fact]
+    public async Task A_point_search_cannot_narrow_below_the_cell()
+    {
+        using var host = db.CreateSearchHost();
+        const string C = "XH";
+        var (first, second, centre) = OneCell();
+        var a = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Cell a") with { Location = new PointContract(first.Lat, first.Lng) });
+        var b = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Cell b") with { Location = new PointContract(second.Lat, second.Lng) });
+        await SearchReadModelTests.IndexAsync(host, a);
+        await SearchReadModelTests.IndexAsync(host, b);
+
+        // A circle smaller than the cell is refused (Search:Location:MinPointRadiusMeters defaults to the cell size).
+        var small = await SearchReadModelTests.SearchAsync(host, new SearchFilter { Country = C, Location = new LocationFilter { Point = new PointFilter { Lat = first.Lat, Lng = first.Lng, RadiusM = Cell - 1 } } });
+        Assert.Equal(SearchOutcome.InvalidFilter, small.Outcome);
+        Assert.Contains("location.point.radiusM", small.Errors!.Keys);
+
+        // Smallest circles swept around both buildings: every answer has both listings or neither, in the same order.
+        var step = Cell / PublicPointGrid.MetersPerDegree / 2;
+        var outcomes = new HashSet<string>();
+        for (var i = -3; i <= 3; i++)
+        {
+            for (var j = -3; j <= 3; j++)
+            {
+                var point = new PointFilter { Lat = centre.Latitude + (i * step), Lng = centre.Longitude + (j * step), RadiusM = Cell };
+                var ids = (await OkAsync(host, new SearchFilter { Country = C, Location = new LocationFilter { Point = point } })).Page!.Items.Select(x => x.ListingId).ToList();
+                Assert.True(ids.Count is 0 or 2, $"A circle at ({i}, {j}) separated the two listings.");
+                outcomes.Add(string.Join(",", ids));
+            }
+        }
+
+        Assert.Contains(string.Join(",", new[] { a.ListingId, b.ListingId }.Order()), outcomes);
+        Assert.Contains(string.Empty, outcomes);
+    }
+
+    [Fact]
+    public async Task Search_api_is_not_ready_while_its_minimum_point_radius_is_below_the_cell()
+    {
+        foreach (var (radius, expected) in new[] { ("100", HealthStatus.Unhealthy), ("150", HealthStatus.Healthy) })
+        {
+            using var host = db.CreateSearchHost(settings: new Dictionary<string, string?> { ["Search:Location:MinPointRadiusMeters"] = radius });
+            var report = await host.Services.GetRequiredService<HealthCheckService>().CheckHealthAsync(r => r.Name == "search-public-point-grid");
+            Assert.Equal(expected, report.Status);
+        }
+
+        // The migration recorded the grid the read model was built with.
+        Assert.Equal("150", await db.ScalarAsync<string>("admin", "SELECT value FROM search.index_setting WHERE name = 'public_point_cell_meters'"));
+    }
+
+    [Fact]
+    public async Task The_migration_snaps_older_rows_like_the_indexer_and_running_it_again_changes_nothing()
+    {
+        using var host = db.CreateSearchHost();
+        const string C = "XJ";
+        var (first, second, centre) = OneCell();
+        var old = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Indexed before") with { Location = new PointContract(first.Lat, first.Lng) });
+        var current = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Indexed now") with { Location = new PointContract(second.Lat, second.Lng) });
+        await SearchReadModelTests.IndexAsync(host, old);
+        await SearchReadModelTests.IndexAsync(host, current);
+        var sql = string.Join("\n", new PublicPointGridMigration().UpOperations.OfType<SqlOperation>().Select(o => o.Sql));
+
+        // In a transaction that is rolled back: the shared test database keeps its rows.
+        await using var connection = new NpgsqlConnection(db.ConnectionString("shweeain_migrator", "shweeain_owner"));
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        async Task<(double Latitude, double Longitude)> PointAsync(Guid id)
+        {
+            await using var command = new NpgsqlCommand($"SELECT ST_Y(location::geometry), ST_X(location::geometry) FROM search.room_listing_index WHERE listing_id = '{id}'", connection, transaction);
+            await using var reader = await command.ExecuteReaderAsync();
+            Assert.True(await reader.ReadAsync());
+            return (reader.GetDouble(0), reader.GetDouble(1));
+        }
+
+        async Task RunAsync(string text)
+        {
+            await using var command = new NpgsqlCommand(text, connection, transaction);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        // A row as indexed before the rule: the exact building point.
+        await RunAsync(string.Create(CultureInfo.InvariantCulture,
+            $"UPDATE search.room_listing_index SET location = ST_SetSRID(ST_MakePoint({first.Lng:R}, {first.Lat:R}), 4326)::geography WHERE listing_id = '{old.ListingId}'"));
+        Assert.NotEqual(centre, await PointAsync(old.ListingId));
+
+        await RunAsync(sql);
+        Assert.Equal(centre, await PointAsync(old.ListingId));     // the SQL gives the same cell centre as the indexer (C#)
+        Assert.Equal(centre, await PointAsync(current.ListingId)); // an indexer-snapped row is unchanged
+        await RunAsync(sql);
+        Assert.Equal(centre, await PointAsync(old.ListingId));
+        await using (var distances = new NpgsqlCommand($"SELECT count(*) FROM search.listing_station_distance d JOIN search.room_listing_index r USING (listing_id) WHERE r.country_code = '{C}'", connection, transaction))
+        {
+            Assert.Equal(0L, (long)(await distances.ExecuteScalarAsync())!); // no station in this country: none recomputed
+        }
+
+        await transaction.RollbackAsync();
+    }
+
+    [Fact]
+    public async Task A_changed_grid_resnaps_stored_points_once()
+    {
+        using var host = db.CreateSearchHost();
+        const string C = "XK";
+        var (first, _, centre) = OneCell();
+        var listing = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Regrid") with { Location = new PointContract(first.Lat, first.Lng) });
+        await SearchReadModelTests.IndexAsync(host, listing);
+        await using var scope = host.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<SearchDbContext>();
+
+        // The re-snap touches every listing in the shared database: keep the originals and put them back exactly.
+        await db.ExecuteAsync("admin", """
+            CREATE TABLE public.regrid_points AS SELECT listing_id, location FROM search.room_listing_index;
+            CREATE TABLE public.regrid_distances AS SELECT * FROM search.listing_station_distance;
+            """);
+        try
+        {
+            var moved = await ShweEain.Search.Infrastructure.PublicPointGridSetting.EnsureAsync(context, 300, 2000, TimeSpan.FromMinutes(1), default);
+            Assert.True(moved >= 1);
+            Assert.Equal(PublicPointGrid.Snap(centre.Latitude, centre.Longitude, 300), await StoredPointAsync(listing.ListingId));
+            Assert.Equal("300", await db.ScalarAsync<string>("admin", "SELECT value FROM search.index_setting WHERE name = 'public_point_cell_meters'"));
+            Assert.Null(await ShweEain.Search.Infrastructure.PublicPointGridSetting.EnsureAsync(context, 300, 2000, TimeSpan.FromMinutes(1), default));
+        }
+        finally
+        {
+            await db.ExecuteAsync("admin", $"""
+                BEGIN;
+                UPDATE search.room_listing_index r SET location = p.location FROM public.regrid_points p WHERE p.listing_id = r.listing_id;
+                DELETE FROM search.listing_station_distance;
+                INSERT INTO search.listing_station_distance SELECT * FROM public.regrid_distances;
+                UPDATE search.index_setting SET value = '{Cell}' WHERE name = 'public_point_cell_meters';
+                DROP TABLE public.regrid_points, public.regrid_distances;
+                COMMIT;
+                """);
+        }
+
+        Assert.Equal(centre, await StoredPointAsync(listing.ListingId));
+    }
+}

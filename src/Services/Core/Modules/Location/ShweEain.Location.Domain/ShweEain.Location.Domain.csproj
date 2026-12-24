@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Location & Transit domain (DOMAIN_MODEL.md §2). No framework or persistence dependencies. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Location.Tests" />
+  </ItemGroup>
+</Project>

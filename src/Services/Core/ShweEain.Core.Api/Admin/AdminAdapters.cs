@@ -1,0 +1,119 @@
+using System.Text.Json;
+using ShweEain.Admin.Application;
+using ShweEain.Admin.Domain;
+using ShweEain.Listing.Application;
+using ShweEain.Notification.Application;
+using ShweEain.Notification.Domain;
+using ShweEain.Profile.Application;
+using ShweEain.Wanted.Application;
+
+namespace ShweEain.Core.Api.Admin;
+
+// The Admin module meets the other modules only through its ports; these adapters translate (ADR-0011 pattern, ADR-0018).
+
+/// <summary>Listing and Wanted → Admin: what can be reported (only what people can see now) and whose it is.</summary>
+internal sealed class AdminSubjects(ListingService listings, WantedService wanted) : IAdminSubjects
+{
+    public async Task<ReportSubject?> FindListingAsync(Guid listingId, CancellationToken cancellationToken) =>
+        await listings.GetPublicListingAsync(listingId, cancellationToken).ConfigureAwait(false) is { Outcome: PublicListingOutcome.Found, Listing: { } listing }
+            ? new ReportSubject(listing.Snapshot.AdvertiserId, Visible: true)
+            : null;
+
+    public async Task<ReportSubject?> FindRequestAsync(Guid requestId, CancellationToken cancellationToken) =>
+        await wanted.FindMessageTargetAsync(requestId, cancellationToken).ConfigureAwait(false) is { } target
+            ? new ReportSubject(target.OwnerId, Visible: true)
+            : null;
+}
+
+/// <summary>Profile → Admin: an account that is closing, deleted or suspended cannot file reports.</summary>
+internal sealed class AdminMembers(IProfileRepository profiles) : IAdminMembers
+{
+    public async Task<bool> IsRestrictedAsync(Guid userId, CancellationToken cancellationToken) =>
+        await profiles.FindAsync(userId, lockForUpdate: false, cancellationToken).ConfigureAwait(false) is { } profile
+            ? profile.Restricted
+            : await profiles.IsDeletedAsync(userId, cancellationToken).ConfigureAwait(false);
+}
+
+/// <summary>
+/// Admin → Profile, Listing, Wanted and Keycloak: applies a suspension. The profile flag goes first (every write path
+/// checks it at once), then content is hidden (live listings paused, open requests closed), then sign-in is disabled
+/// and every session ended, so the remaining access token lapses within its 5-minute lifetime. Lifting turns the flag
+/// and sign-in back on; paused listings stay paused for the person to resume, and closed requests stay closed.
+/// Every step is idempotent, so a failed run is simply repeated.
+/// </summary>
+internal sealed class AdminAccountActions(
+    AccountStandingService standing,
+    ListingService listings,
+    WantedService wanted,
+    IIdentityAccountSwitch identitySwitch,
+    IIdentityProviderAdmin identity,
+    BlockedIdentities blocked) : IAdminAccountActions
+{
+    public Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken) => identitySwitch.RealmRolesAsync(userId, cancellationToken);
+
+    public async Task SuspendAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await standing.SetSuspendedAsync(userId, true, cancellationToken).ConfigureAwait(false);
+        await listings.WithdrawAdvertiserAsync(userId, cancellationToken).ConfigureAwait(false);
+        await wanted.HideAllOfAsync(userId, cancellationToken).ConfigureAwait(false);
+        await identitySwitch.SetEnabledAsync(userId, false, cancellationToken).ConfigureAwait(false);
+        await identity.SignOutEverywhereAsync(userId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task LiftAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await blocked.ForgetAsync(userId, cancellationToken).ConfigureAwait(false);
+        await identitySwitch.SetEnabledAsync(userId, true, cancellationToken).ConfigureAwait(false);
+        await standing.SetSuspendedAsync(userId, false, cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>Admin → Profile: an undecided urgent report delays the account deletion (ADR-0020, K-160).</summary>
+internal sealed class UrgentReportHold(IAdminRetention cases) : IAccountDeletionHold
+{
+    public Task<bool> IsHeldAsync(Guid userId, CancellationToken cancellationToken) => cases.HasOpenUrgentCaseAsync(userId, cancellationToken);
+}
+
+/// <summary>Keycloak → Admin: the address behind an account, only to make its one-way code (ADR-0019).</summary>
+internal sealed class AccountEmails(IIdentityAccountSwitch identity) : IAccountEmails
+{
+    public Task<string?> FindAsync(Guid userId, CancellationToken cancellationToken) => identity.EmailAsync(userId, cancellationToken);
+}
+
+/// <summary>
+/// Account deletion: the person's reports stay with their cases, without them as the reporter; a suspended person's
+/// e-mail address is kept as a one-way code only.
+/// </summary>
+internal sealed class AdminAccountClosure(BlockedIdentities blocked) : IAccountClosureParticipant
+{
+    public Task OnDeletionRequestedAsync(Guid userId, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task OnAccountDeletingAsync(Guid userId, CancellationToken cancellationToken) => blocked.OnAccountDeletingAsync(userId, cancellationToken);
+}
+
+/// <summary>
+/// Admin → Notification: tells the advertiser that an ad was rejected or removed, with the reason code (the app shows
+/// it in the person's language). Best effort: the decision stands even if the notice cannot be recorded.
+/// </summary>
+internal sealed partial class ModerationNotices(NotificationService notifications, TimeProvider clock, ILogger<ModerationNotices> logger)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public async Task SendAsync(Guid userId, ReportSubjectKind kind, Guid subjectId, string decision, ModerationReason reason, CancellationToken cancellationToken)
+    {
+        var data = kind == ReportSubjectKind.Listing
+            ? JsonSerializer.Serialize(new { SubjectKind = "listing", ListingId = subjectId, Decision = decision, Reason = AdminCodes.Of(reason) }, Json)
+            : JsonSerializer.Serialize(new { SubjectKind = "wanted_request", RequestId = subjectId, Decision = decision, Reason = AdminCodes.Of(reason) }, Json);
+        try
+        {
+            await notifications.RecordAsync(new IncomingNotification(Guid.CreateVersion7(clock.GetUtcNow()), userId, NotificationKind.ModerationNotice, data, Daily: false), cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            LogNoticeFailed(logger, ex, subjectId);
+        }
+    }
+
+    [LoggerMessage(EventId = 2001, Level = LogLevel.Error, Message = "The moderation notice about {SubjectId} could not be recorded.")]
+    private static partial void LogNoticeFailed(ILogger logger, Exception exception, Guid subjectId);
+}

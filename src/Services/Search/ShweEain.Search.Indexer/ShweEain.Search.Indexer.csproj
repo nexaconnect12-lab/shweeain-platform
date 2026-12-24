@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Search.Indexer: consumes listing events from RabbitMQ into the search read model (ADR-0005). A web host only for
+       the shared health endpoints. Own user-secrets, so Search.Api never holds the broker password. -->
+  <PropertyGroup>
+    <!-- Local passwords: dotnet user-secrets set "Postgres:Password" / "RabbitMq:Password" (see infrastructure/docker/README.md) -->
+    <UserSecretsId>shweeain-search-indexer</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\ShweEain.BuildingBlocks.Hosting\ShweEain.BuildingBlocks.Hosting.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\ShweEain.BuildingBlocks.Infrastructure\ShweEain.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

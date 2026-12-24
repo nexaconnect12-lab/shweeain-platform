@@ -1,0 +1,28 @@
+import AxeBuilder from '@axe-core/playwright';
+import { CASE_CONVERSATION, expect, LISTING, signIn, test, USER, WANTED } from './fixtures';
+
+const pages = ['/', '/listings', `/listings/${LISTING}`, '/wanted', `/wanted/${WANTED}`, '/reports', `/reports/${CASE_CONVERSATION}`, '/users', `/users/${USER}`, `/users/${USER}/suspend`, '/audit'];
+
+test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
+  for (const path of pages) {
+    test(`${path} has no violations`, async ({ watched: page }) => {
+      await signIn(page, path);
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    });
+  }
+
+  for (const path of ['/signed-out', '/signed-out?idp=unreachable']) {
+    test(`${path} has no violations`, async ({ watched: page }) => {
+      await page.goto(path);
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(results.violations).toEqual([]);
+    });
+  }
+
+  test('the skip link moves focus to the main content', async ({ watched: page }) => {
+    await signIn(page);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+  });
+});

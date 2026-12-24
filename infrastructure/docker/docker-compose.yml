@@ -1,0 +1,174 @@
+# ShweEain local infrastructure (DEPLOYMENT_ARCHITECTURE.md §2).
+# Usage:   cd infrastructure/docker && cp .env.example .env  (then set passwords)  &&  docker compose up -d
+# Ports bind to 127.0.0.1 only. Host ports are configurable in .env so this stack can run next to others.
+# Images are pinned to exact versions (postgis by digest). Dependabot tracks this file (docker-compose ecosystem).
+
+name: shweeain
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6   # PostgreSQL 17.5, PostGIS 3.5.2
+    environment:
+      POSTGRES_DB: shweeain
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set in .env}
+      # Read by init/01-init.sh (psql \getenv) to create the migrator, per-service runtime and Keycloak roles.
+      SHWEEAIN_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:?set in .env}
+      SHWEEAIN_CORE_PASSWORD: ${POSTGRES_CORE_PASSWORD:?set in .env}
+      SHWEEAIN_SEARCH_PASSWORD: ${POSTGRES_SEARCH_PASSWORD:?set in .env}
+      SHWEEAIN_SEARCH_API_PASSWORD: ${POSTGRES_SEARCH_API_PASSWORD:?set in .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Replaces the image's own init script (10_postgis.sh): template_postgis, topology and tiger are NOT created.
+      # Only the extensions in DATABASE_DESIGN.md §7 are installed, by 01-init.sh.
+      - ../database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Probe over TCP: during first initialisation the temporary server listens only on the Unix socket,
+      # so a socket probe would report ready while 01-init.sh is still running.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d shweeain"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.10-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set in .env}", "--appendonly", "no"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-56379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4.3.4-management
+    hostname: shweeain-rabbitmq   # fixed node name so the data volume survives container re-creation
+    # ../rabbitmq/setup-users.sh creates the per-service users (K-18) once the broker runs, on every start.
+    entrypoint: ["/bin/sh", "-c", "/bin/sh /opt/shweeain/setup-users.sh & exec docker-entrypoint.sh rabbitmq-server"]
+    environment:
+      # The default user is the broker administrator, for the management UI only: no service connects with it.
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?set in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set in .env}
+      RABBITMQ_DEFAULT_VHOST: shweeain
+      RABBITMQ_CORE_PASSWORD: ${RABBITMQ_CORE_PASSWORD:?set in .env}
+      RABBITMQ_SEARCH_INDEXER_PASSWORD: ${RABBITMQ_SEARCH_INDEXER_PASSWORD:?set in .env}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-55672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-55673}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ../rabbitmq/setup-users.sh:/opt/shweeain/setup-users.sh:ro
+    healthcheck:
+      # Healthy only once the service users exist, so nothing starts against a broker it cannot log in to.
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping && test -f /tmp/shweeain-users-ready"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # the admin portal on the host, for back-channel logout
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?set in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in .env}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      # Placeholders in ../keycloak/shweeain-realm.json, resolved when the realm is first imported.
+      SHWEEAIN_ACCOUNT_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET:?set in .env}
+      # The admin portal (Phase 20, ADR-0018): confidential client secret and the portal origin for its redirect URIs.
+      SHWEEAIN_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_PORTAL_CLIENT_SECRET:?set in .env}
+      SHWEEAIN_ADMIN_PORTAL_URL: ${ADMIN_PORTAL_URL:-http://localhost:3001}
+      # Back-channel logout (K-148): Keycloak calls the portal from inside its container, so not localhost.
+      SHWEEAIN_ADMIN_BACKCHANNEL_LOGOUT_URL: ${ADMIN_BACKCHANNEL_LOGOUT_URL:-http://host.docker.internal:3001/auth/backchannel-logout}
+      SHWEEAIN_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-configured}
+      SHWEEAIN_GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-configured}
+      # Outgoing mail (e-mail confirmation, password reset). Locally: Mailpit, which keeps every message in its inbox.
+      SHWEEAIN_SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SHWEEAIN_SMTP_PORT: ${SMTP_PORT:-1025}
+      SHWEEAIN_SMTP_FROM: ${SMTP_FROM:-no-reply@shweeain.local}
+      KC_HTTP_PORT: "8080"
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-58080}:8080"
+    volumes:
+      - ../keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl; use bash's /dev/tcp against the management port (9000).
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  # Local mail catcher: Keycloak's e-mails (confirmation, password reset) land here and are never delivered.
+  # Inbox: http://localhost:58025. SMTP only on the internal network, without authentication. Local development only.
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "false"
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-58025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.135.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ../monitoring/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:${OTEL_GRPC_PORT:-54317}:4317"
+      - "127.0.0.1:${OTEL_HTTP_PORT:-54318}:4318"
+    restart: unless-stopped
+
+  # S3-compatible object storage for photos (Phase 13). Opt-in: docker compose --profile storage up -d
+  # SeaweedFS replaced MinIO, whose images can no longer be downloaded (K-13, D-21). Local development and tests only.
+  # Only the S3 port is published; SeaweedFS's other ports have no authentication and stay on the internal network.
+  # The MINIO_* names are kept so an existing .env keeps working; they hold the S3 access key and secret.
+  storage:
+    profiles: ["storage"]
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    command: ["server", "-dir=/data", "-ip=localhost", "-ip.bind=0.0.0.0", "-master.telemetry=false", "-s3"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-shweeain}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?set in .env}
+    ports:
+      - "127.0.0.1:${MINIO_PORT:-59000}:8333"
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+  storage-data:

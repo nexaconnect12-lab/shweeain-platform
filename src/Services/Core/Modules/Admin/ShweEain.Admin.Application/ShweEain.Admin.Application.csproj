@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Administration use cases (file and queue reports, resolve cases, suspend accounts, audit) and their ports:
+       persistence, subjects and members owned by other contexts, and account enforcement. Depends on the domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Admin.Domain\ShweEain.Admin.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Admin.Tests" />
+  </ItemGroup>
+</Project>

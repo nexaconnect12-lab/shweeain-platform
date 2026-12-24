@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Administration domain (BOUNDED_CONTEXTS.md, ADR-0018): report cases and the reports in them, account suspensions
+       and the hash-chained audit log. No framework or persistence dependencies. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Admin.Infrastructure" />
+    <InternalsVisibleTo Include="ShweEain.Admin.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,208 @@
+using ShweEain.Wanted.Domain;
+
+namespace ShweEain.Wanted.Tests;
+
+public sealed class WantedAdTests
+{
+    internal static readonly DateTimeOffset Now = new(2027, 1, 10, 2, 0, 0, TimeSpan.Zero);
+    internal static readonly WantedSettings Flagged = new(TimeSpan.FromDays(30), TimeSpan.FromHours(24), WantedReviewMode.Flagged);
+    private static readonly IReadOnlySet<WantedReviewReason> Clean = new HashSet<WantedReviewReason>();
+    private static readonly IReadOnlySet<WantedReviewReason> Phone = new HashSet<WantedReviewReason> { WantedReviewReason.ContactDetailsInText };
+
+    internal static WantedCriteria Criteria(int groupSize = 1, DateOnly? moveIn = null, decimal budget = 900) => WantedCriteria.Create(
+        [101], [], 800, Budget.Create(budget, "SGD", PriceBasis.PerPerson), 1000, [RoomType.Common], [Arrangement.WholeRoom], [], [Cooking.Full, Cooking.Light],
+        groupSize, null, moveIn ?? new DateOnly(2027, 2, 1), 7, 6);
+
+    internal static WantedContent Content(WantedCriteria? criteria = null, string en = "Quiet student, non-smoker.", Guid? listing = null) =>
+        new(listing is null ? criteria ?? Criteria() : null, listing, Lifestyle.Create(["student"], ["non_smoking"]), WantedText.Create(null, en, 1500), [ContactChannel.InAppChat]);
+
+    private static WantedAd Post(IReadOnlySet<WantedReviewReason>? reasons = null, WantedSettings? settings = null, WantedKind kind = WantedKind.RoomWanted) =>
+        WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", kind, kind == WantedKind.ExistingTenantSeeking ? Content(listing: Guid.NewGuid()) : Content(Criteria(kind == WantedKind.GroupSeeking ? 2 : 1)),
+            reasons ?? Clean, Now, settings ?? Flagged);
+
+    [Fact]
+    public void A_clean_ad_goes_live_for_the_configured_validity()
+    {
+        var ad = Post();
+        Assert.Equal(WantedState.Active, ad.State);
+        Assert.Equal(Now, ad.PublishedAt);
+        Assert.Equal(Now.AddDays(30), ad.ExpiresAt);
+        Assert.True(ad.IsVisible(Now));
+        Assert.False(ad.IsVisible(Now.AddDays(30)));
+    }
+
+    [Fact]
+    public void Flagged_text_waits_for_a_moderator_and_review_mode_all_holds_everything()
+    {
+        var flagged = Post(Phone);
+        Assert.Equal(WantedState.PendingReview, flagged.State);
+        Assert.Null(flagged.PublishedAt);
+        Assert.False(flagged.IsVisible(Now));
+
+        var all = Post(settings: Flagged with { ReviewMode = WantedReviewMode.All });
+        Assert.Equal(WantedState.PendingReview, all.State);
+        Assert.Contains(WantedReviewReason.ReviewAll, all.ReviewFlags);
+
+        var none = Post(Phone, Flagged with { ReviewMode = WantedReviewMode.None });
+        Assert.Equal(WantedState.Active, none.State);
+    }
+
+    [Fact]
+    public void Kinds_need_their_own_content()
+    {
+        var tenant = Post(kind: WantedKind.ExistingTenantSeeking);
+        Assert.NotNull(tenant.LinkedListingId);
+        Assert.Null(tenant.Criteria);
+
+        var noListing = Assert.Throws<WantedDomainException>(() =>
+            WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.ExistingTenantSeeking, Content(), Clean, Now, Flagged));
+        Assert.Equal("wanted.criteria_not_allowed", noListing.Code);
+
+        var smallGroup = Assert.Throws<WantedDomainException>(() =>
+            WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.GroupSeeking, Content(Criteria(1)), Clean, Now, Flagged));
+        Assert.Equal("wanted.group_size_invalid", smallGroup.Code);
+
+        var noChannel = Assert.Throws<WantedDomainException>(() =>
+            WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.RoomWanted, Content() with { ContactChannels = [] }, Clean, Now, Flagged));
+        Assert.Equal("wanted.contact_required", noChannel.Code);
+    }
+
+    [Fact]
+    public void Criteria_round_trip_through_the_stored_fields()
+    {
+        var ad = Post();
+        Assert.True(Criteria().SameAs(ad.Criteria));
+        Assert.Equal(["student"], ad.Lifestyle.AboutMe);
+        Assert.Equal([ContactChannel.InAppChat], ad.ContactChannels);
+    }
+
+    [Fact]
+    public void A_flagged_edit_of_a_live_ad_hides_it_until_approved_and_keeps_its_expiry()
+    {
+        var ad = Post();
+        var later = Now.AddDays(5);
+        Assert.True(ad.Edit(Content(en: "Call 9123 4567"), Phone, later, Flagged));
+        Assert.Equal(WantedState.PendingReview, ad.State);
+        Assert.Throws<WantedDomainException>(() => ad.Edit(Content(), Clean, later, Flagged));
+
+        ad.Approve(later, Flagged);
+        Assert.Equal(WantedState.Active, ad.State);
+        Assert.Equal(Now.AddDays(30), ad.ExpiresAt);
+        Assert.Empty(ad.ReviewFlags);
+    }
+
+    [Fact]
+    public void Editing_a_paused_ad_keeps_the_reasons_so_resuming_goes_to_review()
+    {
+        var ad = Post();
+        ad.Pause(Now);
+        Assert.True(ad.Edit(Content(en: "Call 9123 4567"), Phone, Now, Flagged));
+        Assert.Equal(WantedState.Paused, ad.State);
+        ad.Resume(Now, Flagged);
+        Assert.Equal(WantedState.PendingReview, ad.State);
+    }
+
+    [Fact]
+    public void An_unchanged_edit_changes_nothing()
+    {
+        var ad = Post();
+        var version = ad.Version;
+        Assert.False(ad.Edit(Content(), Clean, Now, Flagged));
+        Assert.Equal(version, ad.Version);
+    }
+
+    [Fact]
+    public void Resuming_after_the_validity_ended_expires_the_ad()
+    {
+        var ad = Post();
+        ad.Pause(Now);
+        ad.Resume(Now.AddDays(31), Flagged);
+        Assert.Equal(WantedState.Expired, ad.State);
+    }
+
+    [Fact]
+    public void Repost_waits_for_the_cooldown_confirms_the_move_in_date_and_starts_a_new_validity()
+    {
+        var ad = Post();
+        var early = Assert.Throws<WantedDomainException>(() => ad.Repost(new DateOnly(2027, 3, 1), Now.AddHours(23), Flagged));
+        Assert.Equal("wanted.repost_cooldown", early.Code);
+        Assert.Equal("wanted.move_in_required", Assert.Throws<WantedDomainException>(() => ad.Repost(null, Now.AddHours(25), Flagged)).Code);
+
+        ad.Repost(new DateOnly(2027, 3, 1), Now.AddHours(25), Flagged);
+        Assert.Equal(new DateOnly(2027, 3, 1), ad.Criteria!.MoveIn);
+        Assert.Equal(Now.AddHours(25).AddDays(30), ad.ExpiresAt);
+        Assert.Equal(Now.AddHours(25), ad.FreshAt);
+        Assert.Equal(1, ad.RepostCount);
+
+        // Closing and reposting does not reset the cooldown.
+        ad.MarkFound(Now.AddHours(26));
+        Assert.DoesNotContain(WantedCommand.Repost, ad.AllowedCommands(Now.AddHours(26), Flagged));
+        Assert.Throws<WantedDomainException>(() => ad.Repost(new DateOnly(2027, 3, 1), Now.AddHours(30), Flagged));
+    }
+
+    [Fact]
+    public void An_ad_that_never_went_live_cannot_be_reposted_and_approval_starts_its_validity()
+    {
+        var ad = Post(Phone);
+        ad.Reject(Now);
+        Assert.Equal(WantedState.Rejected, ad.State);
+        Assert.Contains(WantedCommand.Resubmit, ad.AllowedCommands(Now, Flagged));
+        Assert.DoesNotContain(WantedCommand.Repost, ad.AllowedCommands(Now.AddDays(5), Flagged));
+
+        ad.Resubmit(Phone, Now.AddDays(1), Flagged);
+        Assert.Equal(WantedState.PendingReview, ad.State);
+        ad.Approve(Now.AddDays(2), Flagged);
+        Assert.Equal(Now.AddDays(2), ad.PublishedAt);
+        Assert.Equal(Now.AddDays(32), ad.ExpiresAt);
+    }
+
+    [Fact]
+    public void Expiry_and_delete_rules()
+    {
+        var ad = Post();
+        Assert.False(ad.ExpireIfDue(Now.AddDays(29)));
+        Assert.Equal("wanted.invalid_state", Assert.Throws<WantedDomainException>(() => ad.Delete(Now)).Code);
+        Assert.True(ad.ExpireIfDue(Now.AddDays(30)));
+        Assert.Equal(WantedState.Expired, ad.State);
+
+        ad.Delete(Now.AddDays(31));
+        Assert.NotNull(ad.DeletedAt);
+        Assert.Empty(ad.AllowedCommands(Now.AddDays(31), Flagged));
+        Assert.Equal("wanted.not_found", Assert.Throws<WantedDomainException>(() => ad.Archive(Now.AddDays(31))).Code);
+    }
+
+    [Fact]
+    public void Withdraw_closes_an_ad_in_any_state()
+    {
+        var pending = Post(Phone);
+        Assert.True(pending.Withdraw(Now));
+        Assert.Equal(WantedState.Archived, pending.State);
+        Assert.False(pending.Withdraw(Now));
+    }
+
+    [Fact]
+    public void Allowed_commands_follow_the_state()
+    {
+        var ad = Post();
+        Assert.Equal([WantedCommand.Edit, WantedCommand.Pause, WantedCommand.MarkFound, WantedCommand.Archive], ad.AllowedCommands(Now, Flagged));
+        Assert.Contains(WantedCommand.Repost, ad.AllowedCommands(Now.AddDays(2), Flagged));
+        ad.Pause(Now);
+        Assert.Equal([WantedCommand.Edit, WantedCommand.Resume, WantedCommand.MarkFound, WantedCommand.Archive, WantedCommand.Delete], ad.AllowedCommands(Now, Flagged));
+    }
+
+    [Theory]
+    [InlineData("WholeRoom", "whole_room")]
+    [InlineData("InAppChat", "in_app_chat")]
+    [InlineData("ExistingTenantSeeking", "existing_tenant_seeking")]
+    public void Wire_text_is_snake_case(string name, string wire)
+    {
+        Assert.Equal(wire, name switch
+        {
+            "WholeRoom" => Wire.Of(Arrangement.WholeRoom),
+            "InAppChat" => Wire.Of(ContactChannel.InAppChat),
+            _ => Wire.Of(WantedKind.ExistingTenantSeeking),
+        });
+        Assert.True(Wire.TryParse<WantedKind>("existing_tenant_seeking", out _));
+        Assert.False(Wire.TryParse<WantedKind>("ExistingTenantSeeking", out _));
+    }
+}

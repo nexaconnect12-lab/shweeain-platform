@@ -1,5 +1,437 @@
 # Session Handover
 
+## Session 2026-12-24 (26) — Phase 21 data export and account deletion in the app (Claude Code, Windows)
+
+**Approved by owner 2026-12-24.** Scope and evidence: IMPLEMENTATION_STATUS; design: ADR-0020; findings: docs/reviews/PHASE_21_DATA_EXPORT_REVIEW.md. No migrations and no realm change.
+
+**Tests:** .NET 1010/1010 (build 0 warnings); Flutter 325/325 (after K-171 to K-175), analyzer clean; website Vitest 51/51 and Playwright 45/45. Portal after K-174: Vitest 100/100, Playwright 39/39. CI not run (K-08).
+
+**Local stack:** Local stack upgraded to Phase 21 on 2026-12-24 (new realm, database role, broker users, all migrations; four services healthy; the app on the emulator shows search results). The realm reset removed the two old local accounts; both databases were backed up first (outside the repository). Android builds started from the desktop app needed `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<short folder>` ("Unable to establish loopback connection").
+
+**Signed-in run:** Signed-in run by the owner on the Android emulator, 2026-12-24: registration with a confirmed e-mail address, sign-in again, export to the share sheet, deletion request (planned 2027-01-07, latest 2027-01-23); the server recorded `account.data_exported` and `account.deletion_requested`. Exported files deleted at the next app start (K-170). Cancelling was run later the same day, with an ad and three photos up to "Waiting for review" (K-100); it found and fixed K-171 and K-172. The owner approved the ad in the portal (moderator with a one-time code); it is live on the local stack with its photos. Found: the portal and the search cards did not show photos; both built the same day (K-174, K-175; the website is still open). `scripts/setup-admin-portal.ps1` writes the portal's local settings. Not run: the final deletion, a real phone.
+
+**Local setup:** `check-user-secrets.ps1 -Fix` now also sets `Media:S3:SecretKey` for photo storage. Locally Core.Api expects Search.Api on port 5102 for the export.
+
+**GitHub:** the branch was pushed on 2026-12-24 with the owner's authorisation (the repository is public). The first CI runs failed on app formatting and four .NET tests (K-08, K-13, K-147); all have been fixed, and all six workflows pass. The compose service `minio` is now `storage` (SeaweedFS); `.env` needs no change, and the old empty volume `shweeain_minio-data` can be deleted.
+
+**Owner decisions waiting:** public or private repository (D-04); the contact address and who answers it (K-169); the same 30-day period for everyone (K-168); a shorter hold for dismissed reports (K-166).
+
+**Next:** by owner choice: the rest of Phase 21 (localisation and accessibility, quality, performance and DR), Phase 18, or the admin follow-ups (K-144).
+
+## Session 2026-12-24 (25) — Phase 21 privacy and retention built (Claude Code, Windows)
+
+**Approved by the owner 2026-12-24.** Scope, evidence and results: IMPLEMENTATION_STATUS; design: ADR-0019; findings: docs/reviews/PHASE_21_RETENTION_REVIEW.md.
+
+**Tests:** .NET 998/998 (build 0 warnings); portal Vitest 96/96 and Playwright 37/37. Flutter unchanged, not run again. CI not run (K-08).
+
+**Owner actions:** those of session 24 for the local stack. The same `Core.Tools migrate` run also applies the six new migrations. `BlockedIdentity:Key` is optional locally and required elsewhere (infrastructure/docker/README.md).
+
+**Owner decisions waiting:** what to do when someone reported for a scam deletes the account before staff act (K-160); a shorter hold for dismissed reports (K-166).
+
+**Next:** by owner choice: account deletion and data export in the app (K-159, needed for the app stores), the rest of Phase 21 (localisation and accessibility, quality, performance and DR), Phase 18, or the admin follow-ups (K-144).
+
+## Session 2026-12-24 (24) — Phase 21 security hardening delivered locally (Claude Code, Windows)
+
+**Approved by the owner 2026-12-24.** Scope, evidence and results: IMPLEMENTATION_STATUS (Phase 21 checklist); findings: docs/reviews/PHASE_21_REVIEW.md.
+
+**Tests:** .NET 984/984 (build 0 warnings); Flutter 301/301; portal Vitest 96/96 and Playwright 37/37. CI not run (K-08).
+
+**Owner actions before the local stack works again:**
+1. Add `RABBITMQ_CORE_PASSWORD`, `RABBITMQ_SEARCH_INDEXER_PASSWORD` and `POSTGRES_SEARCH_API_PASSWORD` to `infrastructure/docker/.env`, plus the two Keycloak secrets if they are still missing (K-145).
+2. Follow "existing volume" in infrastructure/docker/README.md (database role, migrate, user-secrets).
+3. Recreate the RabbitMQ container; re-import the realm (deletes local Keycloak users).
+
+**Not done:** running the upgraded stack, the portal against real Keycloak (K-157), and the open items K-154 to K-158.
+
+**Next:** by owner choice: the rest of Phase 21 (privacy and retention, localisation and accessibility, quality, performance and DR), Phase 18, or the admin follow-ups (K-144).
+
+## Session 2026-12-21 (23) — Phase 20 delivered locally (Claude Code, Windows)
+
+**Approved by the owner 2026-12-21** (commit `342dc8a`); ADR-0018 accepted. Next phase by owner choice.
+
+**Done:** Phase 20 (Administration and Moderation), owner's scope: separate admin portal with its own MFA client; trust and safety first; full suspension; Report buttons in the app.
+
+Built:
+- the Admin module (schema `admin`): report cases, suspensions, hash-chained append-only audit log; the `/admin/v1` API in Core.Api (not routed by the gateway) and `/reports/v1`;
+- moderation moved under `/admin/v1` with reason codes and notices; suspension across Profile, Listing, Wanted and Keycloak;
+- Keycloak client `shweeain-admin` with password + TOTP; admin-only tokens;
+- the admin portal `apps/admin` (Next.js BFF);
+- the app's Report sheet and moderation notices.
+
+Code and security reviews were run on the backend and on the portal and app; findings fixed or tracked (docs/reviews/PHASE_20_REVIEW.md, K-136…K-149, T-87…T-97).
+
+**Tests:**
+- .NET 920/920, build 0 warnings, including 214 Core integration tests and 4 Keycloak tests against a real Keycloak 26.7.
+- Flutter 301/301, analyzer clean.
+- Admin portal: lint and typecheck clean, Vitest 61/61, build OK, Playwright 26/26 (mock OIDC and fake API).
+- CI not run (K-08).
+
+**Owner actions:**
+- Add `KEYCLOAK_ADMIN_PORTAL_CLIENT_SECRET` to `infrastructure/docker/.env` and re-import the realm (K-145); set the same secret in `apps/admin/.env.local`.
+- Adopt the staff onboarding procedure: grant administrative roles only after supervised OTP enrolment (K-138).
+- Decide on ban evasion (K-142) and retention (C-06); review the Myanmar strings (D-20).
+
+**Not done:**
+- A signed-in run of the portal against the real realm and Core.Api (TOTP), and applying the migrations to the local database (K-100).
+- Master data, configuration editing, analytics (K-144); audit chain anchoring (K-139); atomic cross-module audit (K-136).
+
+**Next:** by owner choice (18 AI Advertisement Assistant, 21 security hardening, or the admin follow-ups).
+
+## Session 2026-12-21 (22) — Phase 17 delivered locally (Claude Code, Windows)
+
+**Approved by the owner 2026-12-21** (commit `12c9d6d`); ADR-0017 accepted. Next phase by owner choice.
+
+**Done:** Phase 17 (Messaging and Social Sharing) with the owner's scope: a Core module with a SignalR hub, conversations about listings and room requests, contact reveal on tap, website links and QR with app links off.
+
+Built:
+- the Messaging module (schema `messaging`, API_DESIGN §15, DATABASE_DESIGN §5a): conversations, messages, reports, contact reveals, outbox;
+- the hub `/messaging/v1/hub` and port adapters in Core.Api; gateway route `core-messaging`;
+- message pushes through the Notification module (`message_received`, `messages` preference);
+- the app's Messages tab, thread, contact sheet, share link and QR, Wanted Message button, app-link parser (off).
+
+Code and security reviews were run; all major and medium findings are fixed (docs/reviews/PHASE_17_REVIEW.md). The rest is tracked in K-130…K-135 and T-79…T-86. The fixes were not re-reviewed by the agents; tests cover them.
+
+**Tests:**
+- .NET 862/862, build 0 warnings, including 204 Core integration tests.
+- Flutter 277/277, analyzer clean.
+- CI not run (K-08).
+
+**Not done:**
+- Applying `MessagingConversations` and `NotificationMessages` to the local database and a signed-in run on the local stack or a device (K-100).
+- WebSockets through the gateway end to end, and a backplane for more than one Core.Api instance (K-131).
+- Moderation of reports and retention of reports and messages (K-130, K-133; Phase 20, C-06).
+- App links (K-84, K-132): domain, signing details, platform files.
+
+**Next:** by owner choice (roadmap: 18 AI Advertisement Assistant, or 20 Administration and Moderation, which also picks up message reports).
+
+## Session 2026-12-20 (21) — Phase 16 delivered locally (Claude Code, Windows)
+
+**Approved by the owner 2026-12-20** (commit `a91c6de`); ADR-0016 accepted. Next phase by owner choice (roadmap: 17 Messaging, which also gives Notification its planned home, or 20 Administration and Moderation).
+
+**Done:** Phase 16 (Saved Rooms and Search Alerts), with the owner's scope: full scope, FCM behind a switch (off), instant or daily alerts with a cap and quiet hours, matching moved to Search.
+
+Built:
+- saved rooms and saved searches in Search.Api (schema `alert`, API_DESIGN §13);
+- the alert matcher in Search.Indexer, for saved searches and for Room Wanted requests (advertiser alerts);
+- the Wanted outbox and events, the request replica in Search, wanted-matches and the batch endpoint (replaces `/requests/matching`);
+- the Notification module in Core (schema `notification`, API_DESIGN §14): inbox, preferences, devices, consumer, dispatcher, FCM adapter;
+- the app's heart, Saved tab, save search, inbox with bell and notification settings.
+
+Code and security reviews were run: both high findings and all mediums are fixed, except proof for token moves (K-126). The rest is tracked in K-121…K-129 and T-71…T-78 (docs/reviews/PHASE_16_REVIEW.md). The fixes were not re-reviewed by the agents; tests cover them.
+
+**Tests:**
+- .NET 810/810, build 0 warnings, including 195 Core integration tests.
+- Flutter 245/245, analyzer clean.
+- CI not run (K-08).
+
+**Not done:**
+- Applying the new migrations to the local database (`SavedSearchAlerts`, `WantedOutbox`, `NotificationInbox`, `NotificationPushClaims`) and a signed-in run on the local stack or a device (K-100).
+- Push delivery: needs the owner's Firebase project and APNs key, then the SDK, a token source and unregister on sign-out (K-122).
+- A benchmark for the 60 s alert target (K-121).
+
+**Next:** by owner choice: 17 Messaging or 20 Administration and Moderation.
+
+**Open for the owner:**
+- Create a Firebase project when push is wanted (no cost was incurred).
+- Decide whether to delete the unused Phase 15 matcher (`WantedMatcher.cs` and its tests, K-124).
+
+## Session 2026-12-20 (20) — Phase 15 delivered locally (Claude Code, Windows)
+
+**Approved by the owner 2026-12-20** (commit `ae93a77`); ADR-0015 accepted. Next phase by owner choice (roadmap: 16 Saved Search and Alerts, which moves matching to Search, or 20 Administration and Moderation).
+
+**Done:** Phase 15 (Room Wanted and Roommate), with the owner's scope:
+- **Scope:** full (API, app, matching).
+- **Visibility:** signed-in users only; no name or contact value; contact with messaging in Phase 17.
+- **Preferences:** lifestyle items from reference data only, no protected attributes.
+- **Lifecycle:** the same as listings.
+
+Built:
+- the Wanted module and API (browse, detail, matching, own requests, moderation; ADR-0015, API_DESIGN §12);
+- migrations `InitialWanted` (Wanted) and `LifestyleOptions` (Reference, dataset v2);
+- matching with the search semantics in reverse, from My ads;
+- the app's request browse, detail, my requests, post and edit form;
+- protected-attribute terms that send request text to a moderator (`Wanted:ReviewTerms`).
+
+Code and security reviews were run: no critical or high findings. All mediums are fixed except retention (K-118), and the rest are tracked in K-114…K-120 (docs/reviews/PHASE_15_REVIEW.md). The fixes were not re-reviewed by the agents; tests cover them.
+
+**Tests:**
+- .NET 762/762, build 0 warnings, including 183 Core integration tests.
+- Flutter 235/235, analyzer clean.
+- CI not run (K-08).
+
+**Not done:** applying `InitialWanted` and `LifestyleOptions` to the local database (`dotnet run --project src/Services/Core/ShweEain.Core.Tools`) and a signed-in run on the local stack or a device (K-100).
+
+**Next:** by owner choice: 16 Saved Search and Alerts (moves matching to Search) or 20 Administration and Moderation.
+
+**Open for the owner:** legal review of the roommate terms and lifestyle list (C-12, K-116); Myanmar names for lifestyle items (D-20).
+
+## Session 2026-12-20 (19) — Phase 14 delivered locally (Claude Code, Windows)
+
+**Approved by the owner 2026-12-20** (commit `d19bbe2`); ADR-0014 accepted. Next phase by owner choice (roadmap: 15 Room Wanted and Roommate and 20 Administration and Moderation depend on 14; 16 Saved Rooms and Search Alerts and 17 Messaging need only earlier phases).
+
+**Done:** Phase 14 (Advertisement Management and Reposting), with the owner's scope:
+- **Scope:** full (API, app, history and statistics).
+- **Statistics:** daily views and shares, no personal data, own views excluded.
+- **Edits:** re-checked; flagged edits go to review.
+- **Reminders:** in the app now, push in Phase 16.
+
+Built:
+- the My Ads API (`/listings/v1/my-listings`): list, edit of published ads, lifecycle commands, repost with confirmation and cooldown, soft delete, history and statistics (ADR-0014, Proposed);
+- the expiry reminder event and the maintenance step that raises it;
+- migration `ListingManagement` (history, daily stats, soft delete, reminder time);
+- view and share counting with a buffered writer;
+- the app's My ads list, manage screen, repost dialog and edit mode in the wizard;
+- fixes for K-97 (one property per home, rooms matched), K-103 (b) (advisory lock) and K-106.
+
+Code and security reviews were run. All highs and mediums are fixed; the rest are tracked in K-107…K-113 (docs/reviews/PHASE_14_REVIEW.md). The fixes were not re-reviewed by the agents; tests cover them.
+
+**Tests:**
+- .NET 708/708, build 0 warnings, including 168 Core integration tests.
+- Flutter 224/224, analyzer clean.
+- No vulnerable NuGet packages.
+- CI not run (K-08).
+
+**Not done:** applying `ListingManagement` to the local database and a signed-in run on the local stack or a device (K-100).
+
+**Owner actions:**
+1. Run `Core.Tools migrate` against the local database before starting Core.Api.
+2. ADR-0014 accepted with the phase approval.
+
+**Open decisions:**
+- Review of resubmitted ads in `ReviewMode=None` (they go live without review).
+- How web views should be counted (K-108).
+- Retention purge of deleted ads (K-107, with K-51 in Phase 23).
+
+## Session 2026-12-20 (18) — Phase 13 delivered locally (Claude Code, Windows)
+
+**Done:** Phase 13 (Advertisement Creation and Media), with the owner's scope:
+- **Scope:** full (API, media and the app wizard).
+- **Review:** listings go live except flagged ones, which are held.
+- **Storage:** an S3 interface with local MinIO.
+- **Images:** SkiaSharp and image_picker.
+
+Built:
+- listing drafts with autosave, check and publish;
+- review mode with a minimal moderation API;
+- encrypted unit number;
+- a new Media module (upload through the API, re-encoding without metadata, S3 storage, access-controlled serving, clean-up; ADR-0013);
+- photos in the listing detail and search;
+- the app's Post tab with the 9-step wizard.
+
+Code and security reviews were run. All highs and most mediums are fixed; the rest are tracked in K-101…K-106 (docs/reviews/PHASE_13_REVIEW.md).
+
+**Tests:**
+- .NET 670/670, build 0 warnings, including 155 Core integration tests and the S3 adapter against a throwaway MinIO container.
+- Flutter 206/206, analyzer clean.
+- No vulnerable NuGet packages.
+- CI not run (K-08).
+
+**Local stack:**
+- `Core.Tools migrate` applied `WizardDraftsAndPhotos`, `InitialMedia` and `ListingCoverPhoto` to the local database.
+- Core.Api ran in Development against a throwaway MinIO container (random credentials, removed afterwards). Health was green, the bucket was created at start-up, and the new endpoints answered 401 without a token.
+- Not done: a signed-in wizard run (no synthetic realm user; the mobile client allows no password grant), and an emulator or device run (K-100).
+
+**Owner actions before running photos locally:**
+1. Start MinIO with the `storage` Compose profile (needs `MINIO_ROOT_PASSWORD` in `.env`).
+2. Set the Core.Api user secret `Media:S3:SecretKey` to the same value.
+3. Outside Development, set `DataProtection:KeysPath` to persistent, shared storage. Core.Api refuses to start without it.
+
+**Open decisions:**
+- Production object store and CDN, with hosting (D-16, K-99, K-105).
+- Key ring protection (K-101).
+- Moderation hardening and audit (K-102, Phase 20).
+- Amenities step in the wizard (K-94).
+- Better duplicate detection (K-95).
+
+**Lessons:**
+- SkiaSharp decodes PNG at full size: limit pixels per format and shrink before rotating.
+- In JavaScript `String.replace`, replacement patterns (`$$`, `$'`) corrupt C# and SQL text. Use a function or split/join.
+- A Markdown table row must stay on one line.
+
+**Approved:** the owner approved Phase 13 on 2026-12-20 (commit `23e01a1`).
+
+**Next session should:** start the next phase when the owner says so. Phase 14 (My Ads, reposting) builds directly on Phase 13 (K-97, K-103, K-106).
+
+
+## Session 2026-12-20 (17) — Phase 19 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 12. Phase 19 (Public Website and SEO) with the owner's scope (public pages only; npm and Playwright allowed; `/my` and `/en` URLs; noindex until a production address; K-70 now): K-70 fixed in Core.Api; Search.Api station directory and sitemap endpoints; `apps/web` Next.js 16 site (home, search, listing, MRT pages, sitemaps, robots, app-link files, nonce CSP, hard-expiry API cache); ADR-0012; `ci-web.yml`; Dependabot npm. Reviews in docs/reviews/PHASE_19_REVIEW.md.
+
+**Tests:** .NET 565/565 (0 warnings); web ESLint and TypeScript clean, Vitest 50/50, Playwright 41/41 (run twice); Flutter 192/192; repo checks pass. CI not run (K-08).
+
+**Local stack:** Core, Search, Indexer and Gateway started with `--no-build` (`KeycloakAdmin__Enabled=false`), the site on port 3200 against the gateway: all page types and sitemaps rendered (5 synthetic listings, 18 stations), no CSP errors; everything stopped again (K-93).
+
+**Open decisions:** before indexing: K-85 (shared rate limit: forwarded IP or a service partition), K-89 (personal data in listing text), K-88 (location inference), a domain (D-02). Myanmar web strings need the native review (K-92). App links need the app side (K-84).
+
+**Lessons:** in Next.js 16, `force-cache` fetches still cache under `force-dynamic` and serve stale copies while keeping the last 200, so a removed page lives on; test with caching on. Next.js pages cannot send 410. Read the bundled docs in `node_modules/next/dist/docs`: proxy replaced middleware.
+
+**Approved:** the owner approved Phase 19 on 2026-12-20 (commit `35c1456`).
+
+**Next session should:** start the next phase when the owner says so. Indexing stays off until K-85, K-89 and a domain (D-02).
+
+## Session 2026-12-19/20 (16) — Phase 12 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 10. Phase 12 (Advertiser Onboarding) with the owner's scope decisions (sign-in plus onboarding, code flow without a provider, draft versioned declarations, CEA format check shown as declared): Profile domain, persistence, API, declarations catalogue, code senders; `profile.advertiser_changed` and the `search.advertiser` replica; advertiser on the public listing detail through a Listing port; app sign-in (flutter_appauth, secure storage), API client auth, Account sign-in section, onboarding screens, listing detail row. Code and security reviews run; both highs fixed (the SMS-abuse one partly, rest K-78), mediums fixed or tracked (docs/reviews/PHASE_12_REVIEW.md).
+
+**Tests:** .NET 559/559 (build 0 warnings), Flutter 192/192 (account goldens updated by design), analyze and format clean, repo checks pass. CI not run (K-08).
+
+**Emulator:** APK with `SHWEEAIN_AUTH_ISSUER=http://localhost:58080/realms/shweeain` and `adb reverse tcp:58080 tcp:58080`; migrations applied, services started and stopped again. Sign-in reached Keycloak and opened Chrome; cancelling left the app signed out. Not done: signing in and onboarding on the device. Chrome's first-run screen accepts Google's terms (the owner's to complete), and there is no local test user: the realm requires e-mail verification and has no mail server (K-82).
+
+**Approved:** the owner approved Phase 12 on 2026-12-20 (commit `682376f`).
+
+**Open decisions:** what the "contact verified" badge means (K-79: e-mail verified by Keycloak is effectively everyone); SMS provider D-09 with the abuse controls in K-78; legal and Myanmar review of the declarations (K-77); type change after publishing (K-80, publish phase).
+
+**Lessons:** a refresh racing sign-out can write tokens back, so guard async auth work with a session counter; never call an external sender inside a database transaction that may be retried; limits stored on a row the user can delete are no limits; a placeholder replica row must respect deletion tombstones; new tables inherit default privileges, so repeat REVOKEs in later migrations; Riverpod overrides can be given only once per container (pass test doubles as `pumpApp` parameters).
+
+**Next session should:** start the next phase when the owner says so. Before the device sign-in check (K-82), the owner completes Chrome's first-run screen on the emulator and creates a synthetic local Keycloak user with a verified e-mail.
+## Session 2026-12-18 (15) — Phase 10 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 04. Phase 10 (Tenant Mobile Search Experience) with the owner's scope decisions (map deferred, core filters, local stack plus fakes, details plus share): API client, search data and state, results, MRT picker, filters, sort, listing detail, share, en/my strings, Android `INTERNET` and debug-only cleartext. Code and security reviews run; all 3 high and all medium findings fixed or tracked (docs/reviews/PHASE_10_REVIEW.md).
+
+**Tests:** analyze and format clean, 158/158 tests (8 golden images, unchanged by the fixes), repo checks pass. CI not run (K-08).
+
+**Android:** debug APK built (NDK r30, K-60; Kotlin incremental compilation off after `share_plus` failed to compile, K-74) and run on `Pixel_10a` with `SHWEEAIN_API_BASE_URL=http://10.0.2.2:5110`: search screen and "No connection", because the gateway is not running.
+
+**Local stack (2026-12-19, owner approved):** three user-secrets copied; migrate, import-location, import-reference, seed-listings, publish-location; indexer, Core.Api, Search.Api, gateway healthy. The app on the emulator showed the 5 synthetic listings, detail, MRT picker and distances, matching direct API calls. Fixed from the device: "1 months of rent" and the off-screen selected distance chip; 158/158 tests. `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET` is empty in `.env`, so Core.Api ran with `KeycloakAdmin__Enabled=false` (K-72). Run Core.Tools from its own folder.
+
+**Approved:** the owner approved Phase 10 on 2026-12-19 (commits `9a8d14e`, `d1a3ada`).
+
+**Open decisions:** map provider (K-66); public detail API minimisation (K-70); more filters (K-71); Myanmar copy (K-61).
+
+**Lessons:** in Riverpod 3 a notifier's `ref.mounted` stays true across rebuilds, so async work must compare a build generation; the server refuses price sorts without a basis and fills in a 1 km distance when none is sent, so a fake API must apply the server's rules or such bugs pass the tests; Dart's JSON parser is not recursive; widget tests never compile Android code, so build the APK after adding a plugin; Kotlin incremental caches break across Windows drives; PowerShell expands `${...}` in double-quoted replacement strings.
+
+**Next session should:** start the next phase when the owner says so: 12 Advertiser Onboarding, 19 Public Website and SEO, or the search map follow-up (K-66, needs a provider decision). The owner should add `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET` to `.env` (K-72).
+## Session 2026-12-18 (14) — Phase 04 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 11; owner installed Flutter 3.50.3 and moved the Android SDK to `C:\Android\Sdk` (K-01 resolved). Phase 04 (Mobile Design System) with the owner's scope decisions (downloads allowed, gold + deep teal, five tabs + gallery, Material 3 with iOS touches): `apps/mobile`, tokens, Myanmar typography, themes, components, en/my strings, shell, gallery, Android/iOS hardening, `ci-mobile.yml`. Code and security reviews run; both high and all medium findings fixed or tracked (docs/reviews/PHASE_04_REVIEW.md).
+
+**Tests:** `flutter analyze` clean, format clean, 92/92 tests (5 golden images, checked by eye), repo checks pass. CI not run (K-08).
+
+**Android:** owner installed NDK r30; Flutter asks for 28.2, so the build takes `-P shweeainNdkVersion` (K-60, README). Debug APK built, installed and run on the `Pixel_10a` emulator: tabs, Myanmar + dark, gallery, dialog all correct, no errors in the log. iOS needs a Mac (K-03).
+
+**Open decisions:** approval of Phase 04; Myanmar copy and the Latin-digit choice (D-20, K-61); brand app icon (K-63).
+
+**Lessons:** Flutter 3.50 moved Material to `package:material_ui` and Cupertino to `package:cupertino_ui`. A `ThemeData` only gets font sizes inside `MaterialApp`; build text themes on `Typography.englishLike`. Noto Sans Myanmar is variable: set the `wght` axis with every weight. It has no `≈`: write words. iOS alert dialogs override text styles (pass complete `inherit: false` styles). Dialog actions must pop the dialog's navigator, not the tab's. `R` is a PowerShell alias (`Invoke-History`): never name a helper `R`.
+
+**Approved:** the owner approved Phase 04 on 2026-12-18 (commits `87eba4c`, `f83bee7`).
+
+**Next session should:** start the next phase when the owner says so. Phases whose dependencies are met: 10 (Tenant Mobile Search Experience, needs 04 and 09), 12 (Advertiser Onboarding, needs 11), 19 (Public Website and SEO).
+## Session 2026-12-18 (13) — Phase 11 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 09; Phase 11 (Authentication and User Profiles) with the owner's scope decisions (full deletion flow, disabled social-login placeholders, blocks with the search filter, test-signed and real-Keycloak tests). JWT validation in BuildingBlocks; Profile module and API; account deletion worker with the Keycloak admin client; Listing account-closure commands; Search block replica and viewer filter; realm export, Compose and env checks; ADR-0011 (accepted with the approval). Code and security reviews run; the high and all medium findings fixed (docs/reviews/PHASE_11_REVIEW.md).
+
+**Tests:** build 0 warnings (-p:CI=true), 496/496 tests (128 integration on fresh PostGIS, RabbitMQ and Keycloak 26.7 containers; the Keycloak image was already local), repo checks pass. CI not run (K-08).
+
+**Not done:** running against the local stack. The owner must first: add `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET` to `.env` (Compose now refuses to start without it; `check-env.ps1` reports it), run `check-user-secrets.ps1 -Fix` (copies it to Core.Api `KeycloakAdmin:ClientSecret`), and re-import the realm or add the client by hand (K-50, infrastructure/docker/README.md). Then `Core.Tools migrate`.
+
+**Open decisions:** approval of Phase 11 and ADR-0011; Sign in with Apple needs a Keycloak extension or another approach before Google can be enabled (K-49); still open K-33 with K-42, K-35, K-36, K-48.
+
+**Lessons:** Keycloak marks login cookies `Secure`, so .NET's cookie container drops them over http (tests keep cookies themselves); with `registrationEmailAsUsername` the e-mail is the username; a client with `fullScopeAllowed` off needs scope mappings even for its own service-account roles; EF Core `FromSql` ignores complex-property column names (take the row lock in its own statement). The real-Keycloak test found the missing scope mapping, which unit tests could not.
+
+**Approved:** the owner approved Phase 11 on 2026-12-18 (commit `10e3001`); ADR-0011 accepted with it.
+
+**Toolchain:** the owner installed Flutter 3.50.3 and moved the Android SDK to `C:\Android\Sdk`; `flutter doctor` passes for Android (K-01 resolved 2026-12-18).
+
+**Next session should:** start the next phase when the owner says so. Phases whose dependencies are met: 04 (Mobile Design System, now unblocked), 12 (Advertiser Onboarding), 19 (Public Website and SEO). Phase 10 waits on Phase 04.
+## Session 2026-12-17/18 (12) — Phase 09 delivered locally (Claude Code, Windows)
+
+**Done:** Phase 09 (Search Ranking and Performance) with the owner's scope decisions (k6 in Docker, direct bench seeder, benchmark before `base_score`, all sync operations). Lag metric, DLQ monitor and redrive, relay parking and unpark, reconciliation and in-place rebuild, caches, station radius guard (K-41), benchmark tooling and a 100k report. Three reviews; all high and medium findings fixed (reconciliation redesigned around "rewind", rebuild in place, visibility never parked). The benchmark found a pre-existing concurrency bug in `SqlSearchReadModel` (reader disposed twice), now fixed with a regression test.
+
+**Tests:** build 0 warnings (-p:CI=true), 401/401 tests (112 integration on fresh PostGIS and RabbitMQ containers), migrations in sync, repo checks pass. CI not run (K-08). Benchmark: search p95 60 ms, count 43 ms, autocomplete 2.5 ms with caches off, 0 errors over 10 min (local workstation only, K-44).
+
+**Not done:** running against the local stack; after deploying Phase 09 run `Core.Tools outbox-unpark listing` and `location` once (K-47). Index-sync latency under load not measured; CI benchmark job (K-44); worst-case location searches above budget (K-48).
+
+**Open decisions:** approval of Phase 09; still open K-33 with K-42, K-35, K-36.
+
+**Lessons:** never dispose an Npgsql data-source reader twice (the second dispose drains a pooled connection someone else holds); short smoke runs do not show concurrency bugs; give every k6 request a fixed `name` tag (cursor URLs explode the metric series); keep one API log per benchmark run. The bench container `shweeain-bench-postgres` is left running for inspection (`docker rm -f shweeain-bench-postgres` removes it).
+
+**Approved:** the owner approved Phase 09 on 2026-12-18 (commit `24f2a33`).
+
+**Next session should:** start the next phase when the owner says so. Phase 10 (Tenant Mobile Search Experience) waits on Phase 04, blocked by K-01; phases whose dependencies are met: 11 (Authentication and User Profiles) and 19 (Public Website and SEO). Consider K-48 before launch.
+
+## Session 2026-12-17 (11) — Phase 08 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 07; Phase 08 (Advanced MRT and Geospatial Search) with the owner's scope decisions (location events; area on postal rows; copied postal points; autocomplete now). Location outbox and events, dataset v2 with `areaKey`, shared outbox relay in BuildingBlocks (`ListingOutboxRelay.cs` removed, recoverable from `e98840e`), search replica and station distances, location filters, `nearest_mrt`, `nearestStation`, transit endpoints. Code, security and search reviews run; findings fixed or tracked (docs/reviews/PHASE_08_REVIEW.md).
+
+**Tests:** build 0 warnings (-p:CI=true), 378/378 tests (104 integration on fresh PostGIS and RabbitMQ containers), Location and Search migrations in sync, repo checks pass. CI not run (K-08).
+
+**Not done:** running against the local stack. Order there: `Core.Tools migrate`, `import-location data/seed/location/synthetic-location-v2.json`, `publish-location` (once, for data imported before Phase 08), then Core.Api (both relays) and Search.Indexer (infrastructure/docker/README.md). Owner runs `check-user-secrets.ps1 -Fix` first.
+
+**Open decisions:** approximate public point for search and listing pages (K-33 with K-42, release blocker); still open: K-35, K-36.
+
+**Lessons:** a context with a retrying execution strategy refuses user transactions: run outbox batches through `CreateExecutionStrategy().ExecuteAsync`. The configuration binder appends to array defaults: keep array options nullable with a code default. Unsorted expected lists of v7 GUIDs from one millisecond make flaky asserts. Exact distances and fine scores leak positions: round what the API returns.
+
+**Approved:** the owner approved Phase 08 on 2026-12-17 (commit `3dbdbde`).
+
+**Next session should:** start Phase 09 when the owner says so (ranking and performance: EXPLAIN/latency evidence for the location queries and autocomplete, reconciliation and rebuild, K-37, K-39, K-41, K-43).
+
+## Session 2026-12-17 (10) — Phase 07 delivered locally (Claude Code, Windows)
+
+**Done:** owner approved Phase 06; Phase 07 (Core Search Engine) with the owner's scope decisions (full sync path now; non-location filters now; any-room matching; query-time score). New projects Search.Application, Search.Infrastructure, Search.Indexer and Search.Tests; Core outbox relay; shared RabbitMQ connection; search schema and migrations; search and count endpoints on Search.Api. Code, security and search reviews run and their findings fixed or tracked (docs/reviews/PHASE_07_REVIEW.md).
+
+**Tests:** build 0 warnings (-p:CI=true), 341/341 tests (95 integration on fresh PostGIS and RabbitMQ containers; Testcontainers.RabbitMq added with owner approval), migrations in sync, repo checks pass. CI not run (K-08).
+
+**Not done:** running the relay and indexer against the local stack. Search.Indexer now has its own user-secrets store: the owner runs `pwsh ./scripts/check-user-secrets.ps1 -Fix` once, then `Core.Tools migrate` (now includes the search schema), Core.Api and Search.Indexer (infrastructure/docker/README.md).
+
+**Open decisions:** K-35 (read-only role for Search.Api), K-36 (GET form of the search API), stale-freshness cap semantics (SEARCH_RANKING as built); still open from before: K-33, K-32 area link.
+
+**Lessons:** RabbitMQ.Client 7 has no `IAutorecoveringConnection`; use `CloseReason.Initiator`. A passive declare of a missing queue closes its channel: probe with a throwaway channel. Two hosts with a `Program` class in one test project need an `extern alias`. Npgsql's `Down` for a removed extension drops it: keep shared extensions out of rollback.
+
+**Approved:** the owner approved Phase 07 on 2026-12-17 (commit `e98840e`).
+
+**Next session should:** start Phase 08 (Advanced MRT and Geospatial Search) when the owner says so, starting with the postal → area link (K-32); optionally run the relay and indexer against the local stack first (owner runs `check-user-secrets.ps1 -Fix`).
+
+## Session 2026-12-17 (9) — Phase 06 delivered locally (Claude Code, Windows)
+
+**Done:** Phase 06 (Property, Room and Listing domain) with the owner's scope decisions (Reference module for rules and amenities; read-only API). New modules Reference and Listing (Domain/Application/Infrastructure) hosted by Core.Api; schemas eference and listing through EF migrations; GET /listings/v1/listings/{id}; Core.Tools import-reference and seed-listings; reference seed v1 (rules pending legal review). Code, security and search reviews done and fixed (docs/reviews/PHASE_06_REVIEW.md).
+
+**Tests:** build 0 warnings (-p:CI=true), 248/248 tests (61 integration on a fresh PostGIS container), migrations in sync with the model, repo checks pass. CI not run (K-08).
+
+**Not done:** migrate/import/seed against the running local stack (owner runs pwsh ./scripts/check-user-secrets.ps1 -Fix once; then migrate, import-location, import-reference, seed-listings).
+
+**Open decisions:** K-33 (address precision for landed/shophouse listings, before real listings); K-32 multi-room filter semantics and the postal → area link (before Phase 07 contract tests); legal review of rules (K-29).
+
+**Lessons:** PowerShell edit scripts must match the file's line endings (LF vs CRLF); dotnet ef … --no-build checks the last build, so rebuild after adding a migration. Never let one commit emit two events with the same aggregate version.
+
+**Approved:** the owner approved Phase 06 on 2026-12-17 (commit `8f5d424`).
+
+**Next session should:** start Phase 07 (Core Search Engine: outbox relay, indexer, read model) when the owner says so; resolve K-32 (postal → area link, multi-room filters) before the indexer contract tests. Optionally load the synthetic data into the local stack first (owner runs `check-user-secrets.ps1 -Fix`).
+## Session 2026-12-17 (8) — Phase 05 delivered locally (Claude Code, Windows)
+
+**Done:** Phase 05 (Country, Location and MRT master data), uncommitted until the Phase 05 commit on `feature/shweeain-foundation`. Location module (Domain/Application/Infrastructure) hosted by Core.Api; schema `location` via 2 EF Core migrations; `ShweEain.Core.Tools` (`migrate`, `import-location`); synthetic dataset in `data/seed/location`; endpoints `GET /location/v1/countries/{code}` and `/postal-codes/{code}`. Code and security reviews done (`docs/reviews/PHASE_05_REVIEW.md`); all critical/high/medium findings fixed except the postal rate limit (K-25, blocker before real data). Npgsql moved 11 → 10.0.4 for the EF provider.
+
+**Tests:** build 0 warnings (`-p:CI=true`), 156/156 tests, including 39 integration tests on a fresh `postgis/postgis` container initialised with `01-init.sh` (needs Docker; Ryuk disabled, K-27). Repo checks pass. CI not run (K-08).
+
+**Not done:** migrate/import against the running local stack. The owner needs to run `pwsh ./scripts/check-user-secrets.ps1 -Fix` once (adds the Core.Tools migrator password), then the two commands in `data/seed/location/README.md`. Search Architect review deferred to Phase 07 (only the nearby query is search-facing).
+
+**Lessons:** EF commands must never reach another project's database: the design-time factory uses port 1 on purpose. In scripts, `[IO.File]` uses the process directory, not `Set-Location`.
+
+**Approved:** the owner approved Phase 05 on 2026-12-17 (commit `de1f43c`).
+
+**Next session should:** start Phase 06 (Property, Room and Listing domain) when the owner says so. Optionally load the synthetic data into the local stack first (owner runs `check-user-secrets.ps1 -Fix`). Open: K-24…K-28, D-08 (data licence), D-20 (Myanmar names review), D-04, D-21, K-22.
+
+## Session 2026-12-17 (7) — Phase 03 smoke test (Claude Code, Windows)
+
+**Done:** With owner permission, pulled `postgis/postgis:17-3.5` (PostgreSQL 17.5, PostGIS 3.5.2) and pinned it by digest (`5b126cb`). The owner created `infrastructure/docker/.env` and set the service user-secrets. Smoke test passed: all containers healthy; init script created the extensions, schemas and least-privilege roles (grants checked in a rolled-back transaction); Keycloak realm imported; Core.Api and Search.Api `/health/ready` = 200; gateway forwards to both services and all three export traces and logs to the collector. Fixes found on the way: the `.env` reader in the helper scripts cut values at `#` (now `scripts/EnvFile.psm1`, Compose rules); added `scripts/check-user-secrets.ps1 -Fix`; gateway dev port moved 5100 → 5110 because another local project (Merchora) listens on 5100.
+
+**Tests:** build 0 warnings, 35/35 tests, repo checks pass. Smoke-test evidence in IMPLEMENTATION_STATUS (Phase 03 row 10). CI still not run (K-08).
+
+**State left running:** the ShweEain Docker stack (`docker compose down` in `infrastructure/docker` stops it and keeps data). Services were stopped.
+
+**Approved:** the owner approved Phase 03 on 2026-12-17.
+
+**Next session should:** start the next phase the owner chooses: Phase 04 (needs Flutter, K-01) or Phase 05 (master data; depends only on 03). Open decisions: D-04 (GitHub repository and `main`), D-21 (object storage), K-22 (permission settings).
+
+## Session 2026-12-16 (6) — Phase 02 approved; Phase 03 delivered locally (Claude Code, Windows)
+
+**Done:** Recorded the Phase 02 approval (`77d0fd4`). Phase 03: .NET 10 solution `src/ShweEain.slnx` (BuildingBlocks.Hosting, BuildingBlocks.Infrastructure, Gateway, Core.Api, Search.Api, five test projects), shared build settings, `global.json`, Docker Compose stack with init script, Keycloak realm and OTel collector config, `scripts/check-env.ps1`, CI workflows `ci-dotnet` and `codeql`, Dependabot for NuGet and compose. Code Reviewer and Security Reviewer agents reviewed the work; fixes applied (`docs/reviews/PHASE_03_REVIEW.md`).
+
+**Tests:** `dotnet build src/ShweEain.slnx -p:CI=true`: 0 warnings, 0 errors (Debug and Release). `dotnet test`: 35/35 pass. `scripts/check-repo.ps1` passes. `docker compose config` valid; init script passes `bash -n`; realm JSON parses; `check-env.ps1` tested on scratch files (placeholders, reuse, short password rejected; valid file accepted). **Not run:** the stack itself (PostGIS image not downloaded, K-12) and all CI workflows (no remote, K-08).
+
+**Blockers:** Owner permission to pull `postgis/postgis:17-3.5` for the smoke test. D-04 (main branch, GitHub repository). Owner decision on `.claude/settings.json` hardening (K-22). D-21 (object storage).
+
+**Next session should:** with permission, pull the PostGIS image, have the owner create `.env`, run `check-env.ps1`, `docker compose up -d`, confirm all containers healthy, set user-secrets, and confirm `/health/ready` = 200 for Core.Api and Search.Api (checklist item 10). Then request Phase 03 approval. Phase 04 (Flutter) is blocked by K-01.
+
 ## Session 2026-12-16 (5) — Phase 01 approved; Phase 02 delivered locally (Claude Code, Windows)
 
 **Done:** The owner approved Phase 01 (Q-1…Q-4 as proposed). Committed the approval and review fixes as `3b34a13`. Phase 02: added `.gitignore`, `.gitattributes`, `.editorconfig`, 13 agents in `.claude/agents/`, `.claude/settings.json`, `CONTRIBUTING.md`, `scripts/check-repo.ps1`, `.github/workflows/repo-checks.yml` and `.github/dependabot.yml`. Updated CLAUDE.md §6.

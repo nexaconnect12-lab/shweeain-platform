@@ -1,0 +1,104 @@
+using ShweEain.Location.Domain;
+
+namespace ShweEain.Location.Application;
+
+public enum PostalLookupOutcome
+{
+    Found,
+    InvalidFormat,
+    NotFound,
+    CountryNotFound,
+}
+
+public sealed record PostalLookupResult(PostalLookupOutcome Outcome, PostalAddressDto? Address = null);
+
+/// <summary>Location use cases: country configuration and postal-code lookup with nearby stations (FR-LST-03).</summary>
+public sealed class LocationService(ILocationQueries queries, LocationOptions options, TimeProvider clock)
+{
+    /// <summary>An active country, or <c>null</c> when it does not exist or is inactive.</summary>
+    public async Task<CountryDto?> GetCountryAsync(string? countryCode, CancellationToken cancellationToken)
+    {
+        var country = await FindActiveCountryAsync(countryCode, cancellationToken).ConfigureAwait(false);
+        return country is null ? null : CountryDto.From(country);
+    }
+
+    /// <summary>
+    /// Looks up a postal code in a country (the configured default when none is given) and lists the open stations
+    /// within the configured radius, nearest first. The format is checked against the country's pattern first, so a
+    /// malformed code is reported as such and never reaches the database.
+    /// </summary>
+    public async Task<PostalLookupResult> LookupPostalCodeAsync(string? countryCode, string? postalCode, CancellationToken cancellationToken)
+    {
+        var country = await FindActiveCountryAsync(string.IsNullOrWhiteSpace(countryCode) ? options.DefaultCountryCode : countryCode, cancellationToken).ConfigureAwait(false);
+        if (country is null)
+        {
+            return new PostalLookupResult(PostalLookupOutcome.CountryNotFound);
+        }
+
+        var code = country.NormalizePostalCode(postalCode);
+        if (code is null)
+        {
+            return new PostalLookupResult(PostalLookupOutcome.InvalidFormat);
+        }
+
+        var address = await queries.FindPostalAddressAsync(country.Code, code, cancellationToken).ConfigureAwait(false);
+        if (address is null)
+        {
+            return new PostalLookupResult(PostalLookupOutcome.NotFound);
+        }
+
+        var stations = await queries.FindNearbyStationsAsync(
+            country.Code, address.Location, options.NearbyStationRadiusMeters, country.Today(clock), options.NearbyStationLimit,
+            cancellationToken).ConfigureAwait(false);
+
+        return new PostalLookupResult(PostalLookupOutcome.Found, new PostalAddressDto(
+            address.CountryCode, address.PostalCode, address.Block, address.Street, address.Building,
+            GeoPointDto.From(address.Location), stations));
+    }
+
+    /// <summary>The open stations among <paramref name="stationIds"/> (unknown, future and closed ones are left out).</summary>
+    public async Task<IReadOnlyList<StationDto>> GetOpenStationsAsync(string? countryCode, IReadOnlyCollection<int> stationIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(stationIds);
+        var country = await FindActiveCountryAsync(string.IsNullOrWhiteSpace(countryCode) ? options.DefaultCountryCode : countryCode, cancellationToken).ConfigureAwait(false);
+        if (country is null || stationIds.Count == 0)
+        {
+            return [];
+        }
+
+        return await queries.FindOpenStationsAsync(country.Code, stationIds, country.Today(clock), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The country's transit line codes (empty for an unknown or inactive country).</summary>
+    public async Task<IReadOnlyList<string>> GetLineCodesAsync(string? countryCode, CancellationToken cancellationToken)
+    {
+        var country = await FindActiveCountryAsync(string.IsNullOrWhiteSpace(countryCode) ? options.DefaultCountryCode : countryCode, cancellationToken).ConfigureAwait(false);
+        return country is null ? [] : await queries.FindLineCodesAsync(country.Code, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Open stations within <paramref name="radiusMeters"/> (straight line) of a point, nearest first.</summary>
+    public async Task<IReadOnlyList<NearbyStationDto>> FindStationsNearAsync(
+        string? countryCode, double latitude, double longitude, int radiusMeters, int limit, CancellationToken cancellationToken)
+    {
+        var country = await FindActiveCountryAsync(string.IsNullOrWhiteSpace(countryCode) ? options.DefaultCountryCode : countryCode, cancellationToken).ConfigureAwait(false);
+        return country is null
+            ? []
+            : await queries.FindNearbyStationsAsync(country.Code, GeoPoint.Create(latitude, longitude), radiusMeters, country.Today(clock), limit, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Country?> FindActiveCountryAsync(string? countryCode, CancellationToken cancellationToken)
+    {
+        string code;
+        try
+        {
+            code = LocationCodes.CountryCode(countryCode);
+        }
+        catch (LocationDomainException)
+        {
+            return null;
+        }
+
+        var country = await queries.FindCountryAsync(code, cancellationToken).ConfigureAwait(false);
+        return country is { IsActive: true } ? country : null;
+    }
+}

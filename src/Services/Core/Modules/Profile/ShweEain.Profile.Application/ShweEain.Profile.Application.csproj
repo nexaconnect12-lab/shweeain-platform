@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Use cases of the Profile module and the ports it needs (repository, identity provider administration, listing
+       lookups and account-closure participants). Depends on the domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Profile.Domain\ShweEain.Profile.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Profile.Tests" />
+  </ItemGroup>
+</Project>

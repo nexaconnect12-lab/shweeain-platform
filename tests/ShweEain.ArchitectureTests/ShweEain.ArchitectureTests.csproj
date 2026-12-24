@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gateway\ShweEain.Gateway\ShweEain.Gateway.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\ShweEain.Core.Api\ShweEain.Core.Api.csproj" />
+    <ProjectReference Include="..\..\src\Services\Search\ShweEain.Search.Api\ShweEain.Search.Api.csproj" />
+    <ProjectReference Include="..\..\src\Services\Search\ShweEain.Search.Indexer\ShweEain.Search.Indexer.csproj" />
+    <ProjectReference Include="..\..\src\Services\Search\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\ShweEain.BuildingBlocks.Hosting\ShweEain.BuildingBlocks.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\ShweEain.BuildingBlocks.Infrastructure\ShweEain.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Location\ShweEain.Location.Infrastructure\ShweEain.Location.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Reference\ShweEain.Reference.Infrastructure\ShweEain.Reference.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Listing\ShweEain.Listing.Infrastructure\ShweEain.Listing.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Profile\ShweEain.Profile.Infrastructure\ShweEain.Profile.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Media\ShweEain.Media.Infrastructure\ShweEain.Media.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Wanted\ShweEain.Wanted.Infrastructure\ShweEain.Wanted.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Notification\ShweEain.Notification.Infrastructure\ShweEain.Notification.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Messaging\ShweEain.Messaging.Infrastructure\ShweEain.Messaging.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Services\Core\Modules\Admin\ShweEain.Admin.Infrastructure\ShweEain.Admin.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

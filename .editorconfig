@@ -44,3 +44,7 @@ indent_size = 2
 
 [*.{dart,ts,tsx,js,jsx,json,yml,yaml,sql}]
 indent_size = 2
+
+# EF Core migrations are generated code: analyzers and style rules do not apply.
+[**/Migrations/*.cs]
+generated_code = true

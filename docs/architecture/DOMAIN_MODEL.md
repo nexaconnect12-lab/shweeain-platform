@@ -156,19 +156,53 @@ No NRIC is collected (C-07).
 
 ## 5. Room Wanted & Roommate context
 
-| Aggregate | Key fields |
-|---|---|
-| `RoomWantedRequest` | requester, stations and lines, areas, budget (`Money` + basis), max deposit, room types, arrangements, group size, max sharing, cooking need, required amenities, move-in date, duration, contact preference, lifecycle (same states as Listing, simplified) |
-| `RoommateAd` | kind (`roommate_wanted`, `existing_tenant_seeking`, `group_seeking`), linked listing (optional), lawful preferences only (C-12; list maintained as reference data), privacy level |
+Built in Phase 15 as the Wanted module (ADR-0015). The planned `RoomWantedRequest` and `RoommateAd` became one aggregate, because all kinds share the lifecycle, the text screen and the privacy rules.
 
-Matching uses the same filter definition as search (`SEARCH_FILTER_SPECIFICATION.md`), applied in reverse.
+| Aggregate | Key fields and rules |
+|---|---|
+| `WantedAd` | owner, market, kind (`room_wanted`, `roommate_wanted`, `existing_tenant_seeking`, `group_seeking`; fixed once posted), `WantedCriteria`, linked listing (existing tenant only, the owner's own live listing), `Lifestyle` (about me, I prefer), `WantedText` (my, en), contact channels (names only), review flags, version, publication, freshness, repost count, expiry |
+| `WantedCriteria` (value object) | stations and lines, maximum distance, `Budget` (max, currency, basis), max deposit, room types, arrangements, property types, cooking, group size (≥ 2 for a group), max sharing, move-in date with flexible days, lease months. Unknown stays null. Areas and amenities are not in requests yet (K-114) |
+| `Lifestyle` (value object) | keys from `reference.lifestyle_option`: everyday habits only, never protected attributes (C-12) |
+
+**Lifecycle:** `PendingReview → Active ⇄ Paused → Found | Expired → Archived`, plus Rejected.
+- Posting goes to Active, or to PendingReview when the text is flagged (`Wanted:ReviewMode`).
+- A flagged edit of an Active ad goes to PendingReview. On a hidden ad the flags are kept for the next resume or repost.
+- An ad waiting for review cannot be edited.
+- A repost confirms the move-in date and starts a new validity; the cooldown runs from the last publication or repost.
+- Delete is soft and is refused while Active. Account deletion archives every ad (`Withdraw`).
+- `AllowedCommands` lists what each state permits; the API and the app show only those.
+
+**Matching** (`WantedMatcher`) uses the search filter definition (`SEARCH_FILTER_SPECIFICATION.md`) in reverse: a request's criteria are applied to a listing's facts. Unknown never matches a set filter, except that an unknown lease is no constraint (Q-1). The price must have the same basis and currency.
 
 ## 6. Saved Search & Alerts context
 
+Built in Phase 16 in the Search service (schema `alert`, ADR-0016).
+
 | Aggregate | Key fields |
 |---|---|
-| `SavedSearch` | id, user_id, name, filter (versioned `SearchFilter` JSON, see the filter spec), frequency (`instant`, `daily`), active flag |
-| `AlertDelivery` | saved_search_id, listing_id, offer_version, delivered_at — unique on (saved_search_id, listing_id, offer_version) |
+| `SavedListing` | user_id, listing_id, saved_at, unavailable_since — at most `Alerts:MaxSavedListings` per person |
+| `SavedSearch` | id, user_id, name (1–60), filter (versioned `SearchFilter` JSON, see the filter spec), frequency (`instant`, `daily`), alerts_enabled — at most `Alerts:MaxSavedSearches` per person |
+| `AlertDelivery` | saved_search_id, listing_id, user_id, delivered_at — unique on (saved_search_id, listing_id): one alert per search and listing, ever (a repost does not alert again; replaces the planned offer version) |
+| `WantedAlert` | request_id, advertiser_id, listing_id, delivered_at — unique on (request_id, advertiser_id) |
+
+### 6.1 Notification context (Core module until Messaging.Api, ADR-0016)
+
+| Aggregate | Key fields |
+|---|---|
+| `InboxNotification` | id, user_id, kind (`saved_search_match`, `wanted_match`, `expiry_reminder`, and `message_received` since Phase 17: recorded already read, never listed, outside the daily cap), source_event_id (unique), structured data, read_at, push status, due time, claim, push ID |
+| `NotificationPreference` | user_id, push on/off, a switch per kind (including `messages`, Phase 17) — no row means all on; governs push only |
+| `PushDevice` | token (unique), user_id, platform, language, last seen — at most 10 per person |
+
+### 6.2 Messaging context (Core module, ADR-0017, Phase 17)
+
+| Aggregate | Key fields |
+|---|---|
+| `Conversation` | id, subject (listing or Room Wanted request, by ID), starter, owner (never the same person), title snapshot, last message time and sequence, per-side read position, last-notified position and hidden time. One per subject and starter. `Append` moves the sender's read position and says whether to notify; `MarkRead` never moves back; `Hide` lasts until the next message |
+| `Message` | id, conversation, sequence, sender, text (`MessageText`: trimmed, NFC, 1–2000 characters, no control, format or separator characters except line feed, tab, ZWJ and ZWNJ), sent at |
+| `ConversationReport` | reporter (a participant), reported user (the other one), conversation, optional message, reason (`spam`, `scam`, `harassment`, `other`), details, copied evidence. Moderation comes with Phase 20 |
+| `ContactReveal` | (user, listing) key, advertiser, revealed at — counts reveals for the daily limit; holds no contact value |
+
+Policies: starting needs a subject that offers in-app chat and a verified email; blocks apply both ways to starting and sending; people closing their account cannot start or send; daily limits for new conversations and reveals.
 
 ## 7. Moderation & Trust context
 

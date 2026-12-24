@@ -1,0 +1,1430 @@
+{
+  "@@locale": "en",
+  "appTitle": "ShweEain",
+  "tabSearch": "Search",
+  "tabSaved": "Saved",
+  "tabPost": "Post",
+  "tabMessages": "Messages",
+  "tabAccount": "Account",
+  "searchTitle": "Find a room",
+  "savedTitle": "Saved",
+  "postTitle": "Post an ad",
+  "messagesTitle": "Messages",
+  "accountTitle": "Account",
+  "comingSoonTitle": "Coming soon",
+  "comingSoonMessage": "This part of the app is still being built.",
+  "languageTitle": "Language",
+  "languageSystem": "Same as the phone",
+  "languageEnglish": "English",
+  "languageMyanmar": "မြန်မာ",
+  "appearanceTitle": "Appearance",
+  "appearanceSystem": "Same as the phone",
+  "appearanceLight": "Light",
+  "appearanceDark": "Dark",
+  "galleryTitle": "Design system",
+  "galleryOpen": "Colours, text styles and components",
+  "galleryColours": "Colours",
+  "galleryTypography": "Text styles",
+  "galleryButtons": "Buttons",
+  "galleryInputs": "Inputs",
+  "galleryChips": "Choices",
+  "galleryBadges": "Verification badges",
+  "galleryPrices": "Prices",
+  "galleryFacts": "Facts",
+  "galleryDistances": "Distances",
+  "galleryCards": "Listing cards",
+  "galleryEmptyState": "Empty state",
+  "galleryAdaptive": "Platform controls",
+  "sampleSearchButton": "Search rooms",
+  "sampleSaveButton": "Save search",
+  "sampleResetButton": "Reset filters",
+  "sampleBudgetLabel": "Monthly budget (S$)",
+  "sampleBudgetHelper": "Prices are only compared with the same pricing basis.",
+  "sampleBudgetError": "Enter a whole number, for example 900.",
+  "sampleCookingLabel": "Cooking allowed",
+  "sampleDialogButton": "Show dialog",
+  "sampleDialogTitle": "Remove this saved search?",
+  "sampleDialogMessage": "You can save it again at any time.",
+  "dialogCancel": "Cancel",
+  "dialogRemove": "Remove",
+  "factRoomType": "Room type",
+  "factAvailableFrom": "Available from",
+  "factCooking": "Cooking",
+  "valueAllowed": "Allowed",
+  "valueNotAllowed": "Not allowed",
+  "notStated": "Not stated",
+  "@notStated": {
+    "description": "Shown when the advertiser did not give a value. Never replace an unknown value with zero or no."
+  },
+  "roomTypeMaster": "Master room",
+  "roomTypeCommon": "Common room",
+  "pricePerMonth": "{price} / month",
+  "@pricePerMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "example": "S$900"
+      }
+    }
+  },
+  "basisPerPerson": "per person",
+  "basisPerBed": "per bed",
+  "basisPerRoom": "whole room",
+  "basisPerProperty": "whole unit",
+  "priceSemantics": "{price} per month, {basis}",
+  "@priceSemantics": {
+    "description": "Screen-reader label of a price.",
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "example": "S$900"
+      },
+      "basis": {
+        "type": "String",
+        "example": "per person"
+      }
+    }
+  },
+  "distanceMeters": "About {meters} m (straight line)",
+  "@distanceMeters": {
+    "description": "Straight-line distance, never walking distance.",
+    "placeholders": {
+      "meters": {
+        "type": "String",
+        "example": "450"
+      }
+    }
+  },
+  "distanceKilometres": "About {kilometres} km (straight line)",
+  "@distanceKilometres": {
+    "placeholders": {
+      "kilometres": {
+        "type": "String",
+        "example": "1.2"
+      }
+    }
+  },
+  "nearestStation": "Nearest MRT: {station}",
+  "@nearestStation": {
+    "placeholders": {
+      "station": {
+        "type": "String",
+        "example": "Synthetic Harbourside"
+      }
+    }
+  },
+  "badgePhoneVerified": "Phone verified",
+  "badgeEmailVerified": "Email verified",
+  "badgeIdentityVerified": "Identity verified",
+  "badgeOwnershipVerified": "Ownership verified",
+  "sampleListingComplete": "Common room near Synthetic Harbourside",
+  "sampleListingSparse": "Bed space in a shared room",
+  "notFoundTitle": "Page not found",
+  "notFoundMessage": "This link does not lead to a page of the app.",
+  "notFoundAction": "Go to search",
+  "emptySampleTitle": "No rooms match yet",
+  "emptySampleMessage": "Try a longer distance or fewer filters.",
+  "searchAddStations": "Add MRT stations or lines",
+  "searchRemoveLocation": "Remove {name}",
+  "@searchRemoveLocation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchDistanceAny": "Any (up to {km} km)",
+  "searchDistanceMeters": "Within {meters} m",
+  "@searchDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "searchDistanceKilometres": "Within {km} km",
+  "@searchDistanceKilometres": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "searchDistanceNote": "Straight-line distance from the station",
+  "searchFilters": "Filters",
+  "searchFiltersActive": "Filters ({count})",
+  "@searchFiltersActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchSort": "Sort",
+  "sortBestMatch": "Best match",
+  "sortPriceAsc": "Lowest price",
+  "sortPriceDesc": "Highest price",
+  "sortLowestMoveIn": "Lowest move-in cost",
+  "sortNearestMrt": "Nearest MRT",
+  "sortLatest": "Newest",
+  "sortNeedsStation": "Choose a station first",
+  "searchEmptyTitle": "No rooms match",
+  "searchEmptyMessage": "Try fewer filters, more stations or a longer distance.",
+  "searchClearFilters": "Clear filters",
+  "errorOfflineTitle": "No connection",
+  "errorOfflineMessage": "Check your internet connection and try again.",
+  "errorTimeoutMessage": "The server took too long to answer. Try again.",
+  "errorServerTitle": "Something went wrong",
+  "errorServerMessage": "We could not load this. Try again in a moment.",
+  "errorRateLimitedMessage": "Too many searches in a short time. Wait a minute, then try again.",
+  "errorInvalidMessage": "The search could not run with these choices. Change the filters and try again.",
+  "errorNotConfiguredTitle": "Search is not set up",
+  "errorNotConfiguredMessage": "This build of the app has no server address.",
+  "tryAgain": "Try again",
+  "loadMoreFailed": "Could not load more rooms.",
+  "resultsEnd": "That is all the rooms for this search.",
+  "stationPickerTitle": "MRT stations and lines",
+  "stationSearchHint": "Station name or code",
+  "stationSearchPrompt": "Type a station name or code.",
+  "stationSearchEmpty": "No stations found.",
+  "stationLinesTitle": "Whole lines",
+  "stationSelectedTitle": "Selected",
+  "stationInterchange": "Interchange",
+  "stationPickerDone": "Done",
+  "stationLineLabel": "{code} line",
+  "@stationLineLabel": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "filtersUnknownNote": "When you choose a value, listings that do not state it are not shown.",
+  "filterPrice": "Monthly price",
+  "filterPriceBasisHelp": "Prices are only compared with the same basis. Choose what the price covers.",
+  "filterPriceAny": "Any price",
+  "filterPriceMin": "Minimum",
+  "filterPriceMax": "Maximum",
+  "filterWholeDollars": "Whole amounts only, for example 900",
+  "filterMinAboveMax": "The minimum is more than the maximum",
+  "filterMaxDeposit": "Maximum deposit",
+  "filterNoAgentFee": "No agent fee",
+  "filterArrangement": "Rental arrangement",
+  "filterPropertyType": "Property type",
+  "filterMoveIn": "Move in by",
+  "filterMoveInAny": "Any date",
+  "filterMoveInChoose": "Choose a date",
+  "filtersReset": "Reset",
+  "filtersShowCount": "{count, plural, =0{No rooms match} =1{Show 1 room} other{Show {count} rooms}}",
+  "@filtersShowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filtersShow": "Show rooms",
+  "roomTypeJunior": "Junior room",
+  "roomTypeStudy": "Study room",
+  "roomTypeStudio": "Studio",
+  "roomTypeUtility": "Utility room",
+  "roomTypeOther": "Other room",
+  "arrangementWholeRoom": "Whole room",
+  "arrangementSharedRoom": "Shared room",
+  "arrangementBedSpace": "Bed space",
+  "arrangementEntireProperty": "Entire property",
+  "propertyHdb": "HDB flat",
+  "propertyCondo": "Condo",
+  "propertyApartment": "Apartment",
+  "propertyLanded": "Landed house",
+  "propertyShophouse": "Shophouse",
+  "propertyOther": "Other property",
+  "cookingFull": "Full cooking",
+  "cookingLight": "Light cooking",
+  "cookingNone": "No cooking",
+  "valueRestricted": "With limits",
+  "valueYes": "Yes",
+  "valueNo": "No",
+  "valueNone": "None",
+  "bathroomAttached": "Attached bathroom",
+  "bathroomShared": "Shared bathroom",
+  "furnishingFull": "Fully furnished",
+  "furnishingPartial": "Partly furnished",
+  "furnishingNone": "Unfurnished",
+  "bedSingle": "Single bed",
+  "bedSuperSingle": "Super single bed",
+  "bedQueen": "Queen bed",
+  "bedKing": "King bed",
+  "bedBunk": "Bunk bed",
+  "bedNone": "No bed",
+  "flatRooms": "{count}-room flat",
+  "@flatRooms": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flatExecutive": "Executive flat",
+  "flatJumbo": "Jumbo flat",
+  "badgeContactVerified": "Contact verified",
+  "leaseTermsNotStated": "Lease terms not stated",
+  "detailUntitled": "Room for rent",
+  "detailShare": "Share",
+  "detailContact": "Contact the advertiser",
+  "detailCosts": "Costs",
+  "detailPlace": "The place",
+  "detailRooms": "Rooms",
+  "detailRules": "House rules",
+  "detailAbout": "About this place",
+  "detailLocation": "Location",
+  "detailLocationNote": "The advertiser shares the exact address when you contact them.",
+  "detailNoDescription": "The advertiser did not write a description.",
+  "detailGoneTitle": "This room is no longer available",
+  "detailGoneMessage": "It may have been rented. Go back to see other rooms.",
+  "detailNotFoundTitle": "Room not found",
+  "detailNotFoundMessage": "This listing does not exist or is not public.",
+  "detailBack": "Back to results",
+  "detailRoomNumber": "Room {number}",
+  "@detailRoomNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "factDeposit": "Deposit",
+  "depositAbout": "About {amount}",
+  "@depositAbout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositMonths": "{months} months of rent",
+  "@depositMonths": {
+    "placeholders": {
+      "months": {
+        "type": "String"
+      }
+    }
+  },
+  "factAgentFee": "Agent fee",
+  "factUtilities": "Utilities",
+  "utilitiesIncluded": "Included",
+  "utilitiesSeparate": "Paid separately",
+  "utilitiesSeparateAmount": "About {amount} a month, paid separately",
+  "@utilitiesSeparateAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "factLease": "Lease",
+  "leaseMin": "{months, plural, =1{At least 1 month} other{At least {months} months}}",
+  "@leaseMin": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "leaseMax": "{months, plural, =1{Up to 1 month} other{Up to {months} months}}",
+  "@leaseMax": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "leaseRange": "{min} to {max} months",
+  "@leaseRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "factOccupancy": "People living there",
+  "occupancyValue": "{current} of {max}",
+  "@occupancyValue": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "factSpaces": "Spaces available",
+  "factFlatType": "Flat type",
+  "factFloorArea": "Floor area",
+  "floorAreaValue": "{area} sq m",
+  "@floorAreaValue": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "factOwnerStaying": "Owner lives there",
+  "factBathroom": "Bathroom",
+  "factBed": "Bed",
+  "factFurnishing": "Furnishing",
+  "factMaxOccupancy": "Up to",
+  "peopleCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@peopleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "factSmoking": "Smoking",
+  "factVisitors": "Visitors",
+  "factPets": "Pets",
+  "factLastConfirmed": "Availability confirmed",
+  "shareText": "{title}, {price} a month ({basis})",
+  "@shareText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "basis": {
+        "type": "String"
+      }
+    }
+  },
+  "@searchDistanceAny": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "sortNeedsPriceBasis": "Choose a price basis in Filters first",
+  "loadMoreButton": "Show more rooms",
+  "resultsChanged": "The results changed while you were scrolling.",
+  "searchAgain": "Search again",
+  "stationLimit": "You can choose up to {stations} stations and {lines} lines.",
+  "@stationLimit": {
+    "placeholders": {
+      "stations": {
+        "type": "int"
+      },
+      "lines": {
+        "type": "int"
+      }
+    }
+  },
+  "depositOneMonth": "1 month of rent",
+  "accountSignInTitle": "Sign in to ShweEain",
+  "accountSignInMessage": "Sign in to post rooms and set up your advertiser profile.",
+  "signInButton": "Sign in",
+  "signOutButton": "Sign out",
+  "signedInTitle": "You are signed in",
+  "signInUnavailable": "Signing in did not work. Check your connection and try again.",
+  "sessionEnded": "You were signed out. Sign in again to continue.",
+  "signInNotConfigured": "Sign-in is not set up in this build of the app.",
+  "signOutConfirmTitle": "Sign out?",
+  "signOutConfirmMessage": "You will need to sign in again to post or manage rooms.",
+  "accountSectionAccount": "Account",
+  "advertiserProfileTitle": "Advertiser profile",
+  "advertiserProfileSubtitle": "Set this up before you post a room",
+  "signInRequiredMessage": "Sign in to set up your advertiser profile.",
+  "advertiserIntro": "Tell tenants who is advertising. You need this before you can post a room.",
+  "advertiserTypeTitle": "Who is advertising?",
+  "advertiserTypeOwner": "Owner",
+  "advertiserTypeOwnerHint": "You own the place.",
+  "advertiserTypeTenant": "Main tenant",
+  "advertiserTypeTenantHint": "You rent the place, and the owner allows you to rent out rooms.",
+  "advertiserTypeAgent": "Property agent",
+  "advertiserTypeAgentHint": "You are registered with the Council for Estate Agencies (CEA).",
+  "ceaNumberLabel": "CEA registration number",
+  "ceaNumberHelp": "For example R123456A. Your ads show it as declared by you: ShweEain does not check it against the CEA register yet.",
+  "ceaNumberInvalid": "Enter a number like R123456A or L1234567A.",
+  "ceaNumberDeclared": "CEA {number} (declared by the agent)",
+  "@ceaNumberDeclared": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "saveButton": "Save",
+  "changeButton": "Change",
+  "declarationsTitle": "Declarations",
+  "declarationsAccepted": "Accepted",
+  "declarationsNeeded": "Read and accept them before you post.",
+  "declarationsUpdated": "The declarations have changed. Read and accept the new version.",
+  "declarationsIntro": "These are your own statements. ShweEain does not check ownership.",
+  "declarationsAgree": "I have read these statements and they are true.",
+  "declarationsAccept": "Accept",
+  "declarationsOpen": "Read and accept",
+  "contactsTitle": "Contact details",
+  "contactsIntro": "Tenants can always message you in the app. Add a phone number or messaging account if you also want to be reached there.",
+  "contactAdd": "Add contact",
+  "contactKindPhone": "Phone",
+  "contactKindLabel": "Type",
+  "contactValuePhoneLabel": "Number with country code",
+  "contactValuePhoneHelp": "For example +65 9123 4567. Singapore numbers can be entered without +65.",
+  "contactValueTelegramLabel": "Telegram user name",
+  "contactShowOnListings": "Show on my listings",
+  "contactShowOnListingsHint": "Tenants see this contact on your ads. You can change this at any time.",
+  "contactHidden": "Not shown on listings",
+  "contactVerify": "Verify",
+  "contactNotVerifiable": "Cannot be verified yet",
+  "contactRemove": "Remove",
+  "contactRemoveConfirmTitle": "Remove this contact?",
+  "contactRemoveConfirmMessage": "It will no longer be shown on your listings.",
+  "contactExists": "You have already added this contact.",
+  "contactLimit": "You cannot add more contacts.",
+  "contactValueInvalid": "Check the number or user name.",
+  "contactsEmpty": "No contact details yet.",
+  "verifyTitle": "Verify contact",
+  "verifyIntro": "We will send a 6-digit code to {value}.",
+  "@verifyIntro": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "verifySend": "Send code",
+  "verifyResend": "Send a new code",
+  "verifyResendIn": "New code possible in {seconds} s",
+  "@verifyResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "verifyCodeLabel": "6-digit code",
+  "verifyConfirm": "Confirm",
+  "verifySent": "Code sent. Enter it before {time}.",
+  "@verifySent": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyDone": "Contact verified",
+  "codeWrong": "That code is not right.",
+  "codeExpired": "The code has expired. Ask for a new one.",
+  "codeAttempts": "Too many wrong codes. Ask for a new one.",
+  "codeCooldown": "Wait a moment before asking for another code.",
+  "codeLimit": "Too many codes today. Try again tomorrow.",
+  "codeUnavailable": "Codes cannot be sent at the moment. Try again later.",
+  "codeCountryUnsupported": "Codes cannot be sent to numbers in this country yet.",
+  "@codeCountryUnsupported": {
+    "description": "A code was requested for a phone number whose country code is not in the supported list."
+  },
+  "readyTitle": "Ready to post",
+  "readyMessage": "Your advertiser profile is complete. You can post rooms from the Post tab.",
+  "notReadyTitle": "Before you post",
+  "notReadyDeclarations": "Accept the declarations.",
+  "notReadyRestricted": "Your account cannot post right now. If you asked to delete it, choose Keep my account under Your data.",
+  "@notReadyRestricted": {
+    "description": "The declarations are accepted, but a planned deletion or a suspension stops publishing. Uses the texts of deleteAccountCancel and accountDataTitle."
+  },
+  "contactVerifiedHint": "Your ads show this badge because your e-mail address or a contact is verified.",
+  "contactUnverifiedHint": "Verify a contact to show the contact verified badge on your ads.",
+  "actionFailed": "That did not work. Try again.",
+  "detailAdvertiser": "Posted by",
+  "wizardStepLocation": "Where is it?",
+  "wizardStepProperty": "The home",
+  "wizardStepRooms": "Rooms",
+  "wizardStepOffer": "Rent and costs",
+  "wizardStepMoveIn": "Move-in and rules",
+  "wizardStepPhotos": "Photos",
+  "wizardStepText": "Title and description",
+  "wizardStepContact": "Contact",
+  "wizardStepPreview": "Check and publish",
+  "wizardProgress": "Step {current} of {total}",
+  "@wizardProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "wizardBack": "Back",
+  "wizardNext": "Next",
+  "draftSaved": "Saved",
+  "draftSaving": "Saving",
+  "draftSaveFailed": "Not saved yet",
+  "draftConflictShort": "Changed elsewhere",
+  "draftConflict": "This draft was changed on another device. Load the latest version to continue.",
+  "draftReload": "Load latest",
+  "draftLimit": "You have reached the most drafts you can keep. Finish or delete one first.",
+  "draftsTitle": "Your drafts",
+  "draftUntitled": "Untitled ad",
+  "draftSavedAt": "Saved {date}",
+  "@draftSavedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "draftDeleteTitle": "Delete this draft?",
+  "draftDeleteMessage": "Its answers are deleted. Photos not used elsewhere are removed later.",
+  "draftDeleteButton": "Delete draft",
+  "postNewAd": "New ad",
+  "postSignInMessage": "Sign in to post a room.",
+  "postAdvertiserTitle": "Finish your advertiser profile",
+  "postAdvertiserMessage": "Choose who you are and accept the declarations before posting.",
+  "postAdvertiserButton": "Open advertiser profile",
+  "postEmptyTitle": "No drafts yet",
+  "postEmptyMessage": "Start a new ad. Your answers are saved as you go, so you can finish later.",
+  "postalCodeLabel": "Postal code",
+  "postalCodeHint": "We use it to find the address and nearby MRT stations. It is never shown on the ad.",
+  "postalLookUp": "Find",
+  "postalNotFound": "This postal code was not found. Check it and try again.",
+  "postalAddressPrivate": "Only you see the address. The ad shows the area and nearest station.",
+  "nearbyStationsTitle": "Nearby MRT stations",
+  "unitNumberLabel": "Unit number (private)",
+  "unitNumberHint": "Stored encrypted and never shown to anyone. Optional.",
+  "unitNumberInvalid": "Write it like #05-123. It is saved once it has this form.",
+  "propertyTypeLabel": "Type of home",
+  "flatTypeLabel": "HDB flat type",
+  "ownerStayingLabel": "Does the owner live there?",
+  "ownerStayingHdbHint": "To rent out rooms in an HDB flat, the owner must live in the flat.",
+  "otherOccupantsLabel": "Other people living there",
+  "otherOccupantsHint": "Not counting the tenants of this ad. Leave empty if you prefer not to say.",
+  "roomsIntro": "Add the rooms of the home that tenants should know about.",
+  "roomNumber": "Room {number}",
+  "@roomNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "roomAdd": "Add room",
+  "roomRemove": "Remove room",
+  "roomTypeLabel": "Room type",
+  "bathroomLabel": "Bathroom",
+  "bedLabel": "Bed",
+  "furnishingLabel": "Furniture",
+  "roomMaxOccupancyLabel": "Most people in this room",
+  "arrangementLabel": "What are you renting out?",
+  "offerRoomsLabel": "Which rooms?",
+  "rentLabel": "Monthly rent",
+  "priceBasisLabel": "The rent is",
+  "priceBasisHint": "Say what the rent covers, so tenants can compare fairly.",
+  "depositLabel": "Deposit",
+  "depositMonthsLabel": "Deposit in months of rent",
+  "depositMonthsHint": "For example 1 or 1.5.",
+  "agentFeeLabel": "Agent fee",
+  "agentFeeAmountLabel": "Agent fee amount",
+  "utilitiesLabel": "Utilities",
+  "utilitiesAmountLabel": "Utilities per month (about)",
+  "valueRequired": "Required",
+  "availableFromLabel": "Available from",
+  "availableFromPick": "Choose a date",
+  "leaseLabel": "Lease length in months",
+  "leaseHint": "Leave empty if any length is fine.",
+  "leaseMinLabel": "At least",
+  "leaseMaxLabel": "At most",
+  "occupancyLabel": "People in this offer",
+  "occupancyHint": "How many may stay, and how many already stay.",
+  "occupancyMaxLabel": "Most",
+  "occupancyCurrentLabel": "Already living",
+  "cookingLabel": "Cooking",
+  "smokingLabel": "Smoking",
+  "visitorsLabel": "Visitors",
+  "petsLabel": "Pets",
+  "photosIntro": "Add clear photos of the room and shared areas. The first photo is the cover.",
+  "photosPrivacy": "Photos are made smaller, and location and camera details are removed before they are stored.",
+  "photosAdd": "Add photos",
+  "photosCount": "{count} of {max} photos",
+  "@photosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "photosFailed": "{count} photos could not be added.",
+  "@photosFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoCover": "Cover photo",
+  "photoNumber": "Photo {number}",
+  "@photoNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "photoMakeCover": "Make cover photo",
+  "photoRemove": "Remove photo",
+  "photoLimit": "You have uploaded the most photos allowed. Remove some you do not use.",
+  "photoTooLarge": "This photo is too large.",
+  "photoTooSmall": "This photo is too small. Use a sharper photo.",
+  "photoUnsupported": "This file is not a photo the app can use. Use JPEG, PNG or WebP.",
+  "photoStorageUnavailable": "Photos cannot be saved right now. Try again later.",
+  "textIntro": "Write a title in Myanmar, English or both. The app can write a first version from your answers.",
+  "textNoContactHint": "Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.",
+  "templateWrite": "Write it for me",
+  "templateReplaceTitle": "Replace your text?",
+  "templateReplaceMessage": "The titles and descriptions in both languages are written again from your answers.",
+  "templateReplaceButton": "Replace",
+  "titleMyLabel": "Title in Myanmar",
+  "titleEnLabel": "Title in English",
+  "descriptionMyLabel": "Description in Myanmar",
+  "descriptionEnLabel": "Description in English",
+  "templateTitle": "{what} in {home}",
+  "@templateTitle": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "home": {
+        "type": "String"
+      }
+    }
+  },
+  "templateTitleNear": "{what} in {home} near {station}",
+  "@templateTitleNear": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "home": {
+        "type": "String"
+      },
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "templateTitleStation": "{what} near {station}",
+  "@templateTitleStation": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "station": {
+        "type": "String"
+      }
+    }
+  },
+  "templateRoom": "Room: {value}",
+  "@templateRoom": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateBathroom": "Bathroom: {value}",
+  "@templateBathroom": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateFurnishing": "Furniture: {value}",
+  "@templateFurnishing": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateRent": "Rent: {value}",
+  "@templateRent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateDeposit": "Deposit: {value}",
+  "@templateDeposit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateUtilities": "Utilities: {value}",
+  "@templateUtilities": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateAvailable": "Available from {value}",
+  "@templateAvailable": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateLease": "Lease: {value}",
+  "@templateLease": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateCooking": "Cooking: {value}",
+  "@templateCooking": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateSmoking": "Smoking: {value}",
+  "@templateSmoking": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateVisitors": "Visitors: {value}",
+  "@templateVisitors": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templatePets": "Pets: {value}",
+  "@templatePets": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateOwnerStaying": "The owner lives in the home.",
+  "templateStation": "Near {value} MRT station.",
+  "@templateStation": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "contactChannelsLabel": "How can tenants contact you?",
+  "contactChannelsHint": "Your numbers come from your advertiser profile; verified contacts earn a badge.",
+  "contactInAppChat": "Chat in the app",
+  "previewProblemsTitle": "Still needed before publishing",
+  "previewReady": "Ready to publish. It goes live at once.",
+  "previewWillBeReviewed": "A moderator checks this ad before it is shown.",
+  "previewDeclarationsTitle": "Your declarations",
+  "previewDeclarationsAccepted": "By publishing, you confirm the declarations you accepted are true for this ad.",
+  "problemFieldRequired": "Answer the missing question in: {step}",
+  "@problemFieldRequired": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "problemPhotoMissing": "A photo is no longer available. Remove it and add it again.",
+  "problemAdvertiserNotReady": "Finish your advertiser profile and accept the current declarations first.",
+  "problemHdbOwnerMustStay": "Rooms in an HDB flat can be rented out only while the owner lives there.",
+  "publishBlocked": "Something still stops publishing. Check the list and try again.",
+  "publishButton": "Publish",
+  "publishForReview": "Send for review",
+  "publishedLiveTitle": "Your ad is live",
+  "publishedLiveMessage": "Tenants can find it in search now.",
+  "publishedReviewTitle": "Waiting for review",
+  "publishedReviewMessage": "A moderator checks your ad before it is shown. Reasons:",
+  "publishedViewListing": "View ad",
+  "publishedBackToAds": "Back to my ads",
+  "reviewContactInText": "The text has contact details.",
+  "reviewLinkInText": "The text has a link.",
+  "reviewUnitInText": "The text has a unit number.",
+  "reviewDuplicate": "It looks like another ad.",
+  "reviewFirstListing": "It is your first ad.",
+  "reviewAll": "All new ads are checked at the moment.",
+  "tooManyRequests": "Too many tries. Wait a moment and try again.",
+  "myAdsTitle": "My ads",
+  "myAdsEmptyTitle": "No ads yet",
+  "myAdsEmptyMessage": "Ads you publish appear here, with their views and what you can do next.",
+  "adStateActive": "Live",
+  "adStatePendingReview": "Waiting for review",
+  "adStatePaused": "Paused",
+  "adStateRented": "Rented",
+  "adStateExpired": "Expired",
+  "adStateArchived": "Archived",
+  "adStateRejected": "Not approved",
+  "adStateRemoved": "Removed",
+  "adExpiresOn": "Visible until {date}",
+  "@adExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adExpiresSoon": "Expires on {date}. Repost to keep it visible.",
+  "@adExpiresSoon": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adExpiredMessage": "This ad has expired. Repost it to show it again.",
+  "adViews": "{count, plural, =0{No views in 30 days} =1{1 view in 30 days} other{{count} views in 30 days}}",
+  "@adViews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adRepostAvailableOn": "You can repost from {date}.",
+  "@adRepostAvailableOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adReviewReasonsTitle": "Why it waits for review",
+  "adRejectedMessage": "A moderator did not approve this ad. Change it, then send it for review again.",
+  "adPendingMessage": "A moderator checks this ad before it shows in search.",
+  "adPausedMessage": "Paused ads are hidden from search until you show them again.",
+  "adActionRepost": "Repost",
+  "adActionEdit": "Edit",
+  "adActionPause": "Pause",
+  "adActionResume": "Show again",
+  "adActionMarkRented": "Mark as rented",
+  "adActionConfirmAvailability": "Still available",
+  "adActionArchive": "Archive",
+  "adActionDelete": "Delete",
+  "adActionResubmit": "Send for review again",
+  "adActionShare": "Share",
+  "adActionView": "View ad",
+  "adDeleteTitle": "Delete this ad?",
+  "adDeleteMessage": "It disappears from My ads. You cannot undo this.",
+  "adMarkRentedTitle": "Mark as rented?",
+  "adMarkRentedMessage": "The ad is hidden from search. You can repost it later.",
+  "adConfirmed": "Thanks, tenants see that it is still available.",
+  "adDone": "Done.",
+  "repostTitle": "Repost ad",
+  "repostMessage": "Check the rent and the move-in date. The ad then shows again as new.",
+  "repostConfirm": "Repost now",
+  "repostDone": "Your ad is live again.",
+  "repostPriceInvalid": "Enter the monthly rent.",
+  "statsTitle": "Views",
+  "statsViews": "{count, plural, =1{1 view} other{{count} views}}",
+  "@statsViews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsShares": "{count, plural, =1{1 share} other{{count} shares}}",
+  "@statsShares": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsLast30Days": "Last 30 days",
+  "statsNote": "Your own views are not counted.",
+  "historyTitle": "History",
+  "historySubmitted": "Published",
+  "historyApproved": "Approved",
+  "historyRejected": "Not approved",
+  "historyEdited": "Edited",
+  "historyHeldForReview": "Sent for review",
+  "historyResubmitted": "Sent for review again",
+  "historyPaused": "Paused",
+  "historyResumed": "Shown again",
+  "historyMarkedRented": "Marked as rented",
+  "historyExpired": "Expired",
+  "historyReposted": "Reposted",
+  "historyAvailabilityConfirmed": "Confirmed still available",
+  "historyArchived": "Archived",
+  "historyRemoved": "Removed by a moderator",
+  "historyDeleted": "Deleted",
+  "historyChangeText": "text",
+  "historyChangePhotos": "photos",
+  "historyChangeContact": "contact",
+  "historyChangePrice": "price",
+  "historyChangeAvailability": "move-in",
+  "historyChangeDetails": "details",
+  "editTitle": "Edit ad",
+  "editSave": "Save changes",
+  "editSaved": "Changes saved.",
+  "editLockedTitle": "Fixed after publishing",
+  "editLockedMessage": "The address, the property and the rooms cannot change. Post a new ad for another room.",
+  "editHeldTitle": "Waiting for review",
+  "editHeldMessage": "A moderator checks your changes before the ad shows again.",
+  "editDiscardTitle": "Discard your changes?",
+  "editDiscardMessage": "They are not saved.",
+  "editDiscard": "Discard",
+  "editConflict": "This ad was changed on another device. Load the latest version to continue.",
+  "adInvalidState": "This is not possible for the ad right now. Pull down to refresh.",
+  "adRepostTooSoon": "This ad was posted recently. Try again later.",
+  "adOfferAlreadyLive": "Another live ad already offers this room.",
+  "adTitleRequired": "Add a title in Myanmar or English.",
+  "adContactRequired": "Choose at least one way for tenants to contact you.",
+  "publishMaybeDone": "We could not confirm the publish. Check My ads: the ad may already be there.",
+  "dialogOk": "OK",
+  "wantedBrowseTitle": "Room requests",
+  "wantedSignInMessage": "Sign in to see and post room requests. Requests are shown only to signed-in members.",
+  "wantedBrowseEmptyTitle": "No requests yet",
+  "wantedBrowseEmptyMessage": "When people post what they are looking for, their requests appear here.",
+  "wantedLoadMore": "Show more requests",
+  "wantedDetailTitle": "Room request",
+  "wantedFindRooms": "Find rooms like this",
+  "wantedSeeRoom": "See the room",
+  "wantedManage": "Manage my request",
+  "wantedMatchingButton": "Requests that fit",
+  "wantedMatchingTitle": "Requests that fit your room",
+  "wantedMatchingIntro": "{count, plural, =1{1 person is looking for a room like yours.} other{{count} people are looking for a room like yours.}}",
+  "@wantedMatchingIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wantedMatchingEmptyTitle": "No matching requests",
+  "wantedMatchingEmptyMessage": "Nobody has asked for a room like this yet. Check again later.",
+  "myWantedTitle": "My room requests",
+  "myWantedEmptyTitle": "Tell people what you need",
+  "myWantedEmptyMessage": "Post a room request or look for a roommate. Advertisers with a matching room can find you.",
+  "wantedNew": "New request",
+  "wantedNewTitle": "Post a request",
+  "wantedEditTitle": "Change request",
+  "wantedPostInstead": "Looking for a room? Post a request",
+  "wantedKindLabel": "What are you looking for?",
+  "wantedKindRoomWanted": "A room for me",
+  "wantedKindRoomWantedHint": "You need a room or bed space.",
+  "wantedKindRoommateWanted": "A roommate to rent with",
+  "wantedKindRoommateWantedHint": "You want to find someone to rent a place together.",
+  "wantedKindExistingTenant": "A flatmate for my place",
+  "wantedKindExistingTenantHint": "You already rent and have a room or bed listed. People can open your listing, which shows you as its advertiser.",
+  "wantedKindGroup": "A place for our group",
+  "wantedKindGroupHint": "Two or more people looking to move in together.",
+  "wantedListingLabel": "Your listing",
+  "wantedNoLiveListing": "You have no live listing. Publish your room first, then post this request.",
+  "wantedStationsLabel": "MRT stations",
+  "wantedStationsHint": "Optional. Leave empty for anywhere.",
+  "wantedChooseStations": "Choose stations or lines",
+  "wantedDistanceLabel": "Distance to the station",
+  "wantedDistanceDefault": "Usual distance (1 km)",
+  "wantedBudgetLabel": "Budget",
+  "wantedBudgetMax": "Most you can pay a month",
+  "wantedBudgetUpTo": "Up to {amount} {basis}",
+  "@wantedBudgetUpTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "basis": {
+        "type": "String"
+      }
+    }
+  },
+  "wantedBudgetInvalid": "Enter the most you can pay, for example 900.",
+  "wantedDepositInvalid": "Enter the deposit as a number, or leave it empty.",
+  "wantedMoveInLabel": "Move-in date",
+  "wantedMoveInFrom": "Move in from {date}",
+  "@wantedMoveInFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "wantedMoveInFlexible": "{date}, give or take {days} days",
+  "@wantedMoveInFlexible": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "wantedExactDate": "Exact date",
+  "wantedFlexibleDays": "{days, plural, other{Flexible by {days} days}}",
+  "@wantedFlexibleDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "wantedMoveInInvalid": "Choose a move-in date from today up to a year ahead.",
+  "wantedRepostMoveIn": "Confirm your move-in date",
+  "wantedPeopleLabel": "People moving in",
+  "wantedPeople": "{count, plural, =1{1 person} other{{count} people}}",
+  "@wantedPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wantedFewer": "Fewer people",
+  "wantedMore": "More people",
+  "wantedMaxSharingLabel": "Most people sharing the room",
+  "wantedLeaseLabel": "Lease length",
+  "wantedLeaseMonths": "{months, plural, =1{1 month} other{{months} months}}",
+  "@wantedLeaseMonths": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "wantedAny": "Any",
+  "wantedAboutMeLabel": "About me",
+  "wantedLookingForLabel": "I prefer",
+  "wantedLifestyleHint": "Only everyday habits. Do not ask for or describe race, religion, nationality, gender or age.",
+  "wantedDescriptionLabel": "A few words",
+  "wantedDescriptionHint": "Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.",
+  "wantedDescriptionMy": "In Myanmar",
+  "wantedDescriptionEn": "In English",
+  "wantedDescriptionRequired": "Write a few words about yourself in Myanmar or English.",
+  "wantedContactLabel": "How people may contact you",
+  "wantedPost": "Post request",
+  "wantedSave": "Save changes",
+  "wantedSaved": "Your request is live.",
+  "wantedHeldForReview": "Saved. A moderator checks your request before it is shown.",
+  "wantedStateFound": "Found",
+  "wantedEdit": "Edit",
+  "wantedPause": "Pause",
+  "wantedResume": "Show again",
+  "wantedMarkFound": "I found a place",
+  "wantedArchive": "Close",
+  "wantedResubmit": "Send for review again",
+  "wantedRepost": "Repost",
+  "wantedReposted": "Your request is shown again for another period.",
+  "wantedDelete": "Delete",
+  "wantedDeleteTitle": "Delete this request?",
+  "wantedDeleteMessage": "It is removed from your list and cannot be shown again.",
+  "wantedExpiresOn": "Shown until {date}",
+  "@wantedExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "wantedPausedMessage": "Paused: nobody sees this request until you show it again.",
+  "wantedExistingTenantLine": "Looking for a flatmate for a listed room",
+  "wantedOpenAdsLimit": "You have the most open requests allowed. Close one first.",
+  "wantedEmailUnverified": "Verify your email address before posting a request.",
+  "wantedAccountClosing": "Your account is being deleted. Cancel the deletion to post or show requests.",
+  "wantedListingInvalid": "Choose one of your own live listings.",
+  "wantedReviewProtectedAttribute": "The text mentions race, religion, nationality, sex or age. A moderator checks that it describes you and does not exclude people.",
+  "wantedDescriptionMyInvalid": "The Myanmar description has no Myanmar text. Write it in Myanmar, or use the English field.",
+  "wantedDescriptionTooLong": "The description is too long. Shorten it a little.",
+  "wantedDescriptionInvalid": "The description contains hidden characters. Retype it without copying from elsewhere.",
+  "wantedStationsInvalid": "Check the stations, lines and distance you chose.",
+  "wantedLifestyleInvalid": "One of the lifestyle choices is no longer offered. Choose again.",
+  "wantedGroupSizeInvalid": "A group is 2 to 8 people.",
+  "wantedCheckFields": "Some details could not be saved. Check the form and try again.",
+  "savedSignInMessage": "Sign in to save rooms and searches. They are kept with your account on all your phones.",
+  "savedRoomsTab": "Rooms",
+  "savedSearchesTab": "Searches",
+  "savedRoomsEmptyTitle": "No saved rooms yet",
+  "savedRoomsEmptyMessage": "Tap the heart on a room to keep it here.",
+  "savedRoomUnavailableTitle": "No longer available",
+  "savedRoomUnavailableMessage": "This room was rented out, expired or removed.",
+  "savedRemove": "Remove",
+  "savedSearchesEmptyTitle": "No saved searches yet",
+  "savedSearchesEmptyMessage": "Save a search from the results to be told about new rooms that fit.",
+  "alertFrequencyInstant": "Right away",
+  "alertFrequencyDaily": "Once a day",
+  "savedSearchAlertsOn": "Alerts: {frequency}",
+  "@savedSearchAlertsOn": {
+    "placeholders": {
+      "frequency": {
+        "type": "String"
+      }
+    }
+  },
+  "savedSearchAlertsOff": "Alerts off",
+  "savedSearchOptions": "Search options",
+  "savedSearchDeleteTitle": "Remove this search?",
+  "savedSearchDeleteMessage": "\"{name}\" and its alerts will be removed.",
+  "@savedSearchDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savedSearchTurnAlertsOff": "Turn alerts off",
+  "savedSearchTurnAlertsOn": "Turn alerts on",
+  "savedRemoveRoom": "Remove from saved",
+  "savedSaveRoom": "Save room",
+  "savedSearchSignInMessage": "Sign in to save searches and get alerts.",
+  "savedSearchSaved": "Search saved. We will tell you about new rooms that fit.",
+  "savedSearchDialogTitle": "Save search",
+  "savedSearchNameLabel": "Name",
+  "savedSearchNameHint": "For example: Near work",
+  "savedSearchAlertLabel": "Tell me about new rooms",
+  "savedSearchAlertHint": "Alerts are free. No pushes between 22:00 and 08:00; they wait until morning.",
+  "savedSearchSave": "Save",
+  "savedRoomsLimit": "You have saved the most rooms allowed. Remove some first.",
+  "savedSearchesLimit": "You have saved the most searches allowed. Remove one first.",
+  "inboxTitle": "Notifications",
+  "inboxMarkAllRead": "Mark all as read",
+  "inboxSignInMessage": "Sign in to see alerts about new rooms and your ads.",
+  "inboxEmptyTitle": "Nothing here yet",
+  "inboxEmptyMessage": "Alerts for your saved searches and your ads will appear here.",
+  "inboxLoadMore": "Show older notifications",
+  "inboxSavedSearchTitle": "New room for \"{name}\"",
+  "@inboxSavedSearchTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxSavedSearchMessage": "A new room fits your saved search.",
+  "inboxWantedTitle": "Someone is looking for a room like yours",
+  "inboxWantedMessage": "A new room request fits one of your ads.",
+  "inboxExpiryTitle": "Your ad expires soon",
+  "inboxExpiryMessage": "Repost it or confirm it is still available to keep it live.",
+  "inboxUnread": "Unread",
+  "inboxBellUnread": "{count, plural, =1{Notifications, 1 unread} other{Notifications, {count} unread}}",
+  "@inboxBellUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationSettingsTitle": "Notifications",
+  "notificationSettingsSubtitle": "Alerts on this phone",
+  "notificationSettingsIntro": "Choose which alerts come to your phone. Your inbox keeps all of them.",
+  "notificationPushEnabled": "Phone notifications",
+  "notificationQuietHours": "None between 22:00 and 08:00 Singapore time.",
+  "notificationSavedSearches": "New rooms for saved searches",
+  "notificationWanted": "People looking for a room like yours",
+  "notificationExpiry": "Ads about to expire",
+  "messagesSignInMessage": "Sign in to message advertisers and people looking for rooms. Messaging is free.",
+  "messagesEmptyTitle": "No messages yet",
+  "messagesEmptyMessage": "Open a room or a room request and tap Message to start a conversation.",
+  "messagesLoadMore": "Show older conversations",
+  "messagesRoomRequest": "Room request",
+  "messagesYourRoomRequest": "Your room request",
+  "messagesYou": "You: {text}",
+  "@messagesYou": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesUnread": "{count, plural, =1{1 unread message} other{{count} unread messages}}",
+  "@messagesUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messagesHide": "Remove from list",
+  "messagesHidden": "Conversation removed. It comes back if a new message arrives.",
+  "messagesErrorBlocked": "You cannot message this person.",
+  "messagesErrorLimit": "You have started the most conversations allowed today. Try again tomorrow.",
+  "messagesErrorUnverified": "Verify your email address before contacting someone new.",
+  "messagesErrorNotOffered": "This advertiser does not take messages in the app.",
+  "messagesErrorUnavailable": "This ad is no longer available.",
+  "messagesErrorClosing": "Your account is being deleted, so you cannot send messages.",
+  "messagesErrorCharacters": "The message has characters that cannot be sent.",
+  "messagesErrorTooFast": "You are sending too fast. Wait a moment.",
+  "messagesSendFailed": "The message was not sent. Try again.",
+  "messagesCannotSend": "You can no longer send messages in this conversation.",
+  "messagesLoadOlder": "Show earlier messages",
+  "messagesSeen": "Seen",
+  "messagesSafety": "Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.",
+  "messagesComposerHint": "Write a message",
+  "messagesSend": "Send",
+  "messagesMoreActions": "More actions",
+  "messagesViewListing": "View the room",
+  "messagesViewRequest": "View the request",
+  "messagesReport": "Report",
+  "messagesBlock": "Block",
+  "messagesBlockConfirmTitle": "Block this person?",
+  "messagesBlockConfirmMessage": "Neither of you will be able to message the other.",
+  "messagesBlocked": "Blocked.",
+  "messagesReportSent": "Thank you. We will review your report.",
+  "messagesReportTitle": "Why are you reporting this?",
+  "messagesReportSpam": "Spam",
+  "messagesReportScam": "Scam or asking for money",
+  "messagesReportHarassment": "Harassment",
+  "messagesReportOther": "Something else",
+  "messagesReportAlsoBlock": "Also block this person",
+  "messagesNewTitle": "New message",
+  "messagesFirstHint": "Introduce yourself and ask about the room. Your email and phone number are not shared.",
+  "messagesFirstHintRequest": "Tell them about your room. Your email and phone number are not shared.",
+  "contactTitle": "Contact the advertiser",
+  "contactSignIn": "Sign in to message the advertiser or see their contact details.",
+  "contactMessage": "Message in the app",
+  "contactShowDetails": "Show contact details",
+  "contactNone": "No contact details are available for this room.",
+  "contactDetailsNote": "Shown with the consent of the advertiser. Do not pay before you have seen the room.",
+  "contactCopy": "Copy",
+  "contactCopied": "Copied",
+  "contactRevealLimit": "You have seen the most contact details allowed today. Try again tomorrow.",
+  "shareSheetTitle": "Share this room",
+  "shareQrLabel": "QR code of the link to this room",
+  "shareQrHint": "Someone nearby can scan this to open the room.",
+  "shareSheetLink": "Share link",
+  "wantedMessage": "Message",
+  "wantedContactNote": "Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.",
+  "notificationMessages": "New messages",
+  "messagesErrorTooLong": "The message is too long. Shorten it and try again.",
+  "reportAction": "Report this ad",
+  "reportTitle": "Why are you reporting this ad?",
+  "reportReasonScam": "Scam or fraud",
+  "reportReasonWrongInformation": "Wrong information",
+  "reportReasonAlreadyRented": "Already rented",
+  "reportReasonOffensive": "Offensive",
+  "reportReasonDiscriminatory": "Discriminatory",
+  "reportReasonOther": "Something else",
+  "reportDetailsLabel": "Details (optional)",
+  "reportDetailsHint": "Tell us what is wrong. Do not include phone numbers or other personal details.",
+  "reportSubmit": "Send report",
+  "reportSent": "Thank you. Our team will review this ad.",
+  "reportSignIn": "Sign in to report an ad.",
+  "reportErrorUnverified": "Verify your email address before reporting an ad.",
+  "reportErrorOwnContent": "You cannot report your own ad.",
+  "reportErrorRestricted": "Your account cannot send reports right now.",
+  "reportErrorNotFound": "This ad is no longer available.",
+  "reportErrorDailyLimit": "You have sent the most reports allowed today. Try again tomorrow.",
+  "reportErrorTooFast": "Too many attempts in a short time. Wait a moment, then try again.",
+  "reportErrorTooLong": "The details are too long. Shorten them and try again.",
+  "reportErrorCharacters": "The details have characters that cannot be sent.",
+  "reportErrorFailed": "We could not send your report. Try again in a moment.",
+  "inboxModerationListingRemovedTitle": "Your listing was removed",
+  "inboxModerationListingRejectedTitle": "Your listing was not approved",
+  "inboxModerationRequestRemovedTitle": "Your room request was removed",
+  "inboxModerationRequestRejectedTitle": "Your room request was not approved",
+  "inboxModerationRejectedMessage": "Reason: {reason}. Edit it and submit again.",
+  "@inboxModerationRejectedMessage": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxModerationRemovedMessage": "Reason: {reason}.",
+  "@inboxModerationRemovedMessage": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "moderationReasonMisleading": "misleading information",
+  "moderationReasonProhibited": "content that is not allowed",
+  "moderationReasonDuplicate": "duplicate ad",
+  "moderationReasonDiscriminatory": "discriminatory content",
+  "moderationReasonScam": "suspected scam",
+  "moderationReasonPoorQuality": "poor quality",
+  "moderationReasonAlreadyRented": "already rented",
+  "moderationReasonOther": "other",
+  "reportDetailsRemaining": "{count, plural, =1{1 character left} other{{count} characters left}}",
+  "@reportDetailsRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountDataTitle": "Your data",
+  "accountDataSubtitle": "Download a copy or delete your account",
+  "exportTitle": "Download your data",
+  "exportMessage": "You get one ZIP file with your profile, contacts, ads, room requests, saved items, settings, the messages you sent, and the photos of your ads. Ads you deleted are not included.",
+  "exportPrivate": "We ask you to sign in again first. The file contains private information: save it somewhere safe.",
+  "exportButton": "Download my data",
+  "exportWorking": "Preparing your file...",
+  "deleteAccountTitle": "Delete your account",
+  "deleteAccountErased": "Your ads are hidden and your room requests are closed at once. Later your account is erased for good: profile, contacts, ads, photos, room requests, saved items and conversations.",
+  "deleteAccountGrace": "{days, plural, =0{The account is erased shortly after you ask.} =1{You have 1 day to change your mind.} other{You have {days} days to change your mind.}}",
+  "@deleteAccountGrace": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteAccountKept": "What we keep: ads and messages that someone reported, and reports you sent, while they are needed; a record of the deletion and of account actions; and, if the account was suspended, the record of it and a scrambled code of the e-mail address.",
+  "deleteAccountDelay": "It can take longer in some cases, but at most {days} days after your request.",
+  "@deleteAccountDelay": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteAccountButton": "Delete account",
+  "deleteAccountConfirmTitle": "Delete your account?",
+  "deleteAccountConfirmMessage": "{days, plural, =0{Your account and data are erased. This cannot be undone. You sign in once more to confirm.} =1{Your ads are hidden and your room requests are closed now. After 1 day your account and data are erased and cannot be restored. You sign in once more to confirm.} other{Your ads are hidden and your room requests are closed now. After {days} days your account and data are erased and cannot be restored. You sign in once more to confirm.}}",
+  "@deleteAccountConfirmMessage": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteAccountPendingTitle": "Your account will be deleted",
+  "deleteAccountPendingMessage": "Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts.",
+  "@deleteAccountPendingMessage": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccountCancel": "Keep my account",
+  "deleteAccountCancelled": "Your account stays. Show your hidden ads again under My ads. Closed room requests must be posted again.",
+  "deleteAccountInProgress": "The deletion has already started and cannot be stopped.",
+  "identityOtherAccount": "You signed in to a different account. Nothing was changed.",
+  "identityExpired": "Please sign in again to confirm it is you."
+}

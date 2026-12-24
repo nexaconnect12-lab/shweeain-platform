@@ -1,6 +1,338 @@
 # Changelog
 
-## [Unreleased] — 2026-12-16 · Phase 02 repository foundation (awaiting owner approval)
+## [Unreleased] — 2026-12-24 · Phase 21 Data export and account deletion in the app (approved by owner 2026-12-24)
+### Added
+- "Your data" in the app: download a copy, delete the account, or keep it while a deletion is planned (ADR-0020, K-159).
+- `POST /profile/v1/me/export` and `GET /profile/v1/account-policy` (API_DESIGN §18).
+- Website page `/my/account-deletion` and `/en/account-deletion`; settings `SHWEEAIN_PRIVACY_CONTACT`, `SHWEEAIN_DELETION_GRACE_DAYS`, `SHWEEAIN_DELETION_MAX_DAYS`.
+- Admin portal: moderators see an ad's photos before they decide (K-174).
+- App: cover photo on search cards and a photo counter on the ad's page (K-175).
+### Changed
+- Asking for deletion needs a sign-in within the last five minutes (K-55).
+- An open urgent report delays the final deletion, at most 30 days after the request (K-160).
+- Core.Api needs `Export:SearchApiBaseUrl`.
+### Local setup and CI
+- SeaweedFS replaces MinIO for local photo storage and tests (K-13); the `.env` names stay the same.
+### Fixed
+- Posting an ad: rooms no longer disappear when one of their details is chosen (K-171).
+- Posting works again at once after "Keep my account" (K-172).
+- Posting an ad: the photo thumbnails no longer overlap (K-173).
+- A valid postal code could be refused on a slow server (time limit of 100 ms, now 5 seconds).
+- Website: the listing page no longer says that contacting advertisers is coming soon.
+
+## [Unreleased] — 2026-12-24 · Phase 21 Privacy and retention (approved by owner 2026-12-24)
+### Added
+- Retention job in Core.Api (`Retention` section) that erases ads, chats, contact reveals, report cases and suspensions past their period (ADR-0019, DATABASE_DESIGN §6).
+- People who deleted a suspended account are recognised by a one-way code of their address and suspended again; staff can lift it (`BlockedIdentity` section, K-142).
+### Changed
+- Deleting an account erases its ads with their history and photos; ads with a report case stay until the case is erased (K-51).
+- Reports about a chat keep the ad it was about, and stay as evidence without the reporter when the reporter leaves.
+- Published outbox rows are deleted after 7 days (K-127).
+### Database
+- Migrations `ListingErasure`, `WantedOwnerDeleted`, `MessagingRetention`, `MessagingReportSubject`, `AdminRetention`, `AdminCaseAbout`.
+
+## [Unreleased] — 2026-12-24 · Phase 21 Security hardening (approved by owner 2026-12-24)
+### Security
+- Staff without a one-time code are refused by every client, and cannot reset a password by e-mail; set-up only through a super administrator's link (K-138).
+- Separate RabbitMQ users for Core.Api and Search.Indexer; retries through a `.requeue` exchange per queue (K-18).
+- Search.Api uses a read-only database role (K-35); a lock per user replaces its row lock on `user_block_state`.
+- Search indexes the centre of a 150 m grid cell instead of the building point; the smallest point radius is 150 m (K-42).
+- The postal-code lookup needs sign-in and is limited per member (K-25).
+- The unit-number key ring is encrypted with a certificate, required outside Development (K-101).
+- Admin portal: no ID token in URLs, single-use login transactions, sign-in limits, back-channel logout, dependency audit in CI (K-148).
+### Local setup
+- New `.env` values `RABBITMQ_CORE_PASSWORD`, `RABBITMQ_SEARCH_INDEXER_PASSWORD`, `POSTGRES_SEARCH_API_PASSWORD`; upgrade steps in infrastructure/docker/README.md. Migrations `PublicPointGrid` and `SearchApiRole`.
+
+## [Unreleased] — 2026-12-21 · Phase 20 Administration and Moderation (approved by owner 2026-12-21)
+### Local development (after approval)
+- Mailpit mail catcher in Docker Compose (inbox port 58025) and the realm's mail settings, so registration and password reset work locally (K-151). Core.Tools starts again (K-150).
+### Added
+- Admin module in Core (`ShweEain.Admin.*`, schema `admin`, migration `AdminInitial`; ADR-0018 Proposed, API_DESIGN §16, DATABASE_DESIGN §5b): report cases with reports from listing and room-request detail and from conversations (`messaging.report_filed`), suspensions, and an append-only, SHA-256 hash-chained audit log (FR-ADM-04) with on-demand verification.
+- Admin API `/admin/v1` (Core.Api only, not routed by the gateway): dashboard counts, listing and Wanted review queues with approve, reject and remove (reason codes, notices to the advertiser), report queue and decisions, account lookup, suspend and lift, audit log and verification. Member reports `/reports/v1/listings|wanted/{id}` (gateway route `core-reports`, replaces `core-moderation`).
+- Full suspension: profile flag (member ports refuse posting, messaging, reports, alerts), listings paused and requests closed, Keycloak user disabled and signed out; reversible, reason required, audited. Migration `ProfileSuspension`.
+- Moderation notices in the inbox (Notification kind `moderation_notice`, migration `NotificationModerationNotice`).
+- Keycloak: confidential client `shweeain-admin` with an `admin browser` flow (password + TOTP at every sign-in, `acr=mfa`), scope-mapped to the four administrative roles. Compose needs `KEYCLOAK_ADMIN_PORTAL_CLIENT_SECRET`.
+- Admin portal `apps/admin` (Next.js BFF on port 3001): server-side sessions, CSRF and Origin checks, strict CSP, dashboard, queues, report cases with evidence, account pages, suspension, audit log; Vitest and Playwright with a mock OIDC server and fake API; workflow `ci-admin.yml`.
+- App: Report button and sheet on listing and room-request detail; moderation notices in the inbox; 37 new strings (English and Myanmar).
+- Tests: `ShweEain.Admin.Tests` (37), `AdminApiTests` (8, incl. concurrent reports, tamper detection), Keycloak MFA and enable/disable tests, authentication theories, gateway routes; Flutter `reports_test.dart` and goldens.
+### Changed
+- Administrative roles count only on `azp=shweeain-admin` + `acr=mfa` tokens, which keep only administrative roles (closes K-102, T-61). Moderation moved from `/moderation/v1` to `/admin/v1`; reject and remove need a reason code.
+- Members' deletion requests, cancellations and "sign out everywhere" are audited (K-55 partly).
+- `KeycloakIdentityAdmin`: role lookup, enable/disable by read-then-write, request body rebuilt on the 401 retry.
+### Security and fixes (Phase 20 review)
+- Serialised reports per subject; staff accounts protected (super admin only; super admins not suspendable in the portal); suspended administrators refused at once; case views audited; reporters cannot decide their case; strict request bodies; verification limited. Details in docs/reviews/PHASE_20_REVIEW.md.
+
+## [Unreleased] — 2026-12-21 · Phase 17 Messaging and Social Sharing (approved by owner 2026-12-21)
+### Added
+- Messaging module in Core (`ShweEain.Messaging.*`, schema `messaging`, migration `MessagingConversations`; FR-MSG-01, ADR-0017 Proposed): conversations about a live listing or an active Room Wanted request, one per subject and starter, with history, unread counts, read positions and hiding. API `/messaging/v1` (API_DESIGN §15), permission `messaging.use`. Messaging is free (BR-04).
+- Safety and limits (FR-MSG-02): verified email and 20 new conversations a day to start; chat only where the advertiser or poster offers it; blocks both ways on start and send; block from a conversation; reports with copied evidence (one per message or conversation, 10 a day); per-user rate limits; message text screened for hidden characters in every Unicode plane.
+- Contact reveal (FR-MSG-03): `POST /messaging/v1/listings/{id}/contact` returns the advertiser's verified channels marked to show on listings and offered by the listing, on tap, signed in, 20 listings a day; values never logged.
+- Live updates: SignalR hub `/messaging/v1/hub` (WebSockets only, token in the header, closes on token expiry, connection limits) sending `message` and `read` events. Gateway route `core-messaging`.
+- `messaging.message_received` v1 through `messaging.outbox`: one push ("New message") per unread burst, never the text; Notification kind `message_received` (not in the inbox, outside the daily cap) and a `messages` preference (migration `NotificationMessages`).
+- Closes K-117: Room Wanted requests that offer in-app chat have a Message button.
+- App: Messages tab with an unread badge, conversation list, thread with safety notice, read receipts, report and block, new-conversation screen; listing Contact sheet (message, or show contact details with copy); a minimal SignalR client over WebSocket with reconnect, catch-up and a polling fallback (`SHWEEAIN_MESSAGING_POLL_SECONDS`); share with the website link and a QR code when `SHWEEAIN_WEB_BASE_URL` is set (FR-SHR-01); a strict app-link parser that stays switched off (T-39); Messages switch in notification settings. 60 new strings in English and Myanmar (2 removed). Package `qr_flutter`.
+- Tests: `ShweEain.Messaging.Tests`, `MessagingApiTests` (API, hub over WebSocket, limits, account deletion), `HubConnectionLimiterTests`, new Notification tests, the Messaging architecture rule; app `messaging_test.dart`, `share_and_links_test.dart`.
+### Changed
+- `ProfileService.BlockUserAsync` (blocks any user; `BlockAdvertiserAsync` delegates to it). `WantedService.FindMessageTargetAsync`.
+- Settings: `Messaging`, `MessagingOutbox`.
+- The listing page's Contact button no longer says "coming soon"; the share text adds the website link when configured.
+### Security and fixes (Phase 17 review)
+- Live connection: a generation guard so no socket outlives sign-out; catch-up after reconnect and on resume; state merges that never lose a message arriving during mark-read; dead connections detected.
+- Report limits, connection limits, block checks after the row lock, reporting refused while closing, tightened database grants (also for `notification`'s migration history). Details in docs/reviews/PHASE_17_REVIEW.md.
+
+## [Unreleased] — 2026-12-20 · Phase 16 Saved Rooms and Search Alerts (approved by owner 2026-12-20)
+### Added
+- Saved rooms synced to the account (FR-TEN-01): `/search/v1/saved-listings`, at most 500, rooms that are no longer live stay listed as unavailable for 90 days (ADR-0016, API_DESIGN §13).
+- Saved searches (FR-SRCH-17): `/search/v1/saved-searches`, named, at most 10, instant or daily alerts with an on/off switch, the filter checked by the search validator.
+- Alert matching in Search.Indexer (`AlertMatcher`): new listings are matched against saved searches through the search SQL, with blocks applied and own listings left out; one alert per saved search and listing; `alert.matched` v1 through `alert.outbox`. Schema `alert` (migration `SavedSearchAlerts`).
+- Room Wanted matching moved to Search: `wanted.request_published` / `wanted.request_withdrawn` v1 through `wanted.outbox` (migration `WantedOutbox`), `search.wanted_request`, `GET /search/v1/listings/{id}/wanted-matches` over every active request (closes the scan limit of K-114), and alerts to advertisers when a new request fits one of their live listings.
+- Notification module in Core (`ShweEain.Notification.*`, schema `notification`, migration `NotificationInbox`; FR-NTF-01): an inbox, preferences, device registration, a RabbitMQ consumer for `alert.matched` and `listing.expiry_reminder_due` with retry and dead-letter queue, and a push dispatcher with quiet hours (22:00–08:00 Singapore), a daily cap (10) and a daily digest (19:00). API `/notifications/v1` (API_DESIGN §14), routed by the gateway.
+- Push: Firebase Cloud Messaging HTTP v1 adapter with service-account signing, behind `Push:Enabled` (off). No Firebase project exists yet (K-122).
+- Permission `alerts.use` for every signed-in member.
+- App: a heart on the listing detail, the Saved tab (rooms and searches), "Save search" on the results, an inbox behind a bell with an unread count, notification settings in Account. Push registration point without the Firebase SDK. 54 new strings in English and Myanmar.
+- Tests: `SavedApiTests`, `NotificationTests`, new `WantedApiTests`, `ShweEain.Notification.Tests`, `WantedEventTests`, `WantedEventsTests`, the Notification architecture rule, app `saved_test.dart`.
+### Changed
+- `GET /wanted/v1/requests/matching` is replaced by `GET /wanted/v1/requests/batch?ids=` (at most 50 IDs); the app asks Search for the IDs first. The Phase 15 in-memory matcher is unused (K-124).
+- Settings: `Alerts` (Search.Api and Search.Indexer), `Notifications`, `Push`, `WantedOutbox`; `Wanted:BatchLimit`.
+### Security and fixes (Phase 16 review)
+- Push dispatch claims, sends and settles in separate steps (no duplicate sends on a retry; migration `NotificationPushClaims`); the daily cap counts pushes, a digest once.
+- Alerts honour blocks both ways; nothing is recorded for an account already deleted; a deleted saved search drops its unsent alerts.
+- Pushes never show the saved search's own name; tokens must match the FCM format; only FCM's "unregistered" answer removes a device.
+- Wanted-matches checks at most 2000 requests with its own rate limit; edited or reposted requests alert advertisers who now fit; request alerts reach one listing per advertiser.
+- The app rebuilds per-account state (saved searches, inbox, preferences) on every sign-out and sign-in.
+
+## [Unreleased] — 2026-12-20 · Phase 15 Room Wanted and Roommate (approved by owner 2026-12-20)
+### Added
+- Wanted module (`ShweEain.Wanted.*`, schema `wanted`, migration `InitialWanted`, ADR-0015): one `WantedAd` aggregate for room wanted, roommate wanted, existing tenant and group requests; structured criteria (stations, lines, distance, budget with basis, deposit, room facts, group size, sharing, move-in with flexible days, lease); lifecycle with review, repost cooldown, soft delete and an expiry worker (FR-WNT-01, FR-RMT-01).
+- Wanted API (API_DESIGN §12): browse with keyset paging, detail, matching for one's own live listing (FR-WNT-02), own requests with commands, moderation queue. Signed-in only (`wanted.use`, `wanted.moderate`); answers carry no owner ID, name or contact value.
+- Matching applies the search filter semantics in reverse (unknown never matches, lease unknown is no constraint, same basis and currency, deposit rules, group spaces, sharing, move-in, station distance and lines).
+- Reference dataset v2: `lifestyle_option` with 10 everyday habits (no protected attributes; Myanmar names pending D-20).
+- Protected-attribute terms (`Wanted:ReviewTerms`) send request text to a moderator (T-15).
+- Settings: `Wanted` section (validity, cooldown, review mode, open-ads limit, distances, page size, match limits, maintenance, review terms) and `WantedRateLimits:ReadsPerMinute`.
+- Listing: own live snapshot and batch live check for linked requests; Location: open stations, line codes and stations near a point.
+- App: room requests from the Search tab (kind filter, detail, "find rooms like this"), My room requests from the Post tab (commands, repost with move-in date), the post and edit form (stations and lines, budget, room facts, lifestyle, text, contact channels), requests that fit a live listing from My ads. 98 new strings in English and Myanmar.
+- Tests: `WantedAdTests`, `WantedMatcherTests`, `WantedTextTests`, `WantedApiTests`, `WantedVocabularyTests`, the Wanted architecture rule, privilege tests for `wanted_ad` and `lifestyle_option`, app `wanted_test.dart`.
+### Security (Phase 15 review)
+- Request text refuses invisible and control characters (T-66); bodies are read strictly (unknown fields and wrong types answer 400).
+- Resubmitting respects the open-ads limit; posting and account closure share a lock; every write that shows an ad needs a verified email address.
+- Reads are limited per user (30 a minute), including own ads, moderation and the lifestyle list (per IP).
+- The app checks listing IDs from deep links and from requests before routing.
+
+## [Unreleased] — 2026-12-20 · Phase 14 Advertisement Management and Reposting (approved by owner 2026-12-20)
+### Added
+- My Ads API (`/listings/v1/my-listings`, API_DESIGN §11): the advertiser's listings with the commands each allows; edit of a published listing (version-checked); pause, resume, mark rented, confirm availability, archive, resubmit; repost with confirmed rent, basis and move-in date; soft delete; revision and publication history; daily view and share statistics (FR-LST-07…10, ADR-0014).
+- Edits of live listings go live at once unless the content screen flags them; flagged edits are held for review (`listing.held_for_review`, a visibility event for Search). Flagged edits of hidden listings are reviewed before the listing shows again. Approval keeps the original expiry.
+- Expiry reminder: `listing.expiry_reminder_due`, raised once per validity `Listing:ExpiryReminderDays` (3) before expiry; shown in My Ads now, delivered as push in Phase 16.
+- Listing migration `ListingManagement`: `listing_history` (append-only for the runtime role), `listing_daily_stat`, `deleted_at`, `expiry_reminder_at`, the `reinstated` publication kind.
+- View counting on the public detail (not the advertiser's own views, at most `Listing:ViewsPerClientPerMinute` per client) and anonymous `POST /listings/v1/listings/{id}/shares`; counts are buffered and flushed (`StatsFlushSeconds`, `MaxPendingStats`, `StatsRetentionDays`). No viewer data is stored.
+- Settings: `Listing:ExpiryReminderDays`, `RepostCooldownHours`, `ReviewMode`, `AvailableFromMaxDaysAhead`, `ViewsPerClientPerMinute`, stats settings, `ListingRateLimits:SharesPerMinute`.
+- App: "My ads" (from the Post tab) with state, price, expiry and views; repost in three taps with a confirmation of rent, basis and move-in date; a manage screen with actions, share, a 30-day statistics chart and history; editing a published ad in the wizard (address, property, arrangement and rooms locked; Save with a held-for-review notice). 87 new strings in English and Myanmar.
+- Tests: `ManagementTests`, `MyListingApiTests`, `ViewClientKeyTests`, indexing of held listings, the history privilege test, app `my_ads_test.dart`.
+### Fixed
+- K-97: publishing reuses the advertiser's property at the same home and matches its rooms instead of copying them.
+- K-103 (b): draft creation and publishing take a per-advertiser advisory lock, so `Listing:MaxDrafts` cannot be raced.
+- K-106: if publishing answers `listing.draft_not_found`, the app opens My ads and says the ad may already be there.
+- The listing detail in the app sends the sign-in token when signed in.
+### Security (Phase 14 review)
+- Hiding an ad, editing risky content into it and reposting, resuming or resubmitting it now goes to review; ads under review cannot be edited.
+- The repost cooldown applies in every state, so mark rented → repost cannot bump an ad more often.
+- Move-in dates are bounded; the arrangement and rooms of a published ad cannot change, also through room indexes.
+- Views are limited per client (IPv6 per /64); counts saturate instead of overflowing; counts are kept when a flush is cancelled at shutdown.
+- The app no longer sends the decrypted unit number back with edits.
+
+## [Unreleased] — 2026-12-20 · Phase 13 Advertisement Creation and Media (approved by owner 2026-12-20)
+### Added
+- Listing drafts: JSON documents of partial answers with version-checked autosave, a check that lists what is missing, and publish in one transaction (`/listings/v1/drafts`, API_DESIGN §10). Settings: `Listing:MaxDrafts`, `DraftRetentionDays`, `MaxPhotos`, maintenance worker.
+- Review on publish: `Listing:ReviewMode` (`Flagged` by default, `All`, `None`). Risk reasons are contact details, a link or a unit number in the text, a possible duplicate, and a first listing. Held listings are approved or rejected through a minimal moderation API (`/moderation/v1/listings`, permission `listing.moderate`, realm role `moderator`).
+- Unit number: normalised, encrypted with ASP.NET Data Protection, shown only to the owner (K-30 closed).
+- Media module (`media` schema): photo upload through the API. Photos are re-encoded with SkiaSharp into 3 JPEG variants with EXIF and GPS removed. Storage is S3-compatible (AWSSDK.S3) behind an interface; without storage, photo calls answer 503. Photos are served by the API: public only while a live listing shows them. Unused photos are cleaned up. ADR-0013.
+- The public listing detail has `photos`; search results have `coverPhotoId`, and `photoCount` now counts photos (Search migration `ListingCoverPhoto`).
+- Account deletion also removes drafts and photos.
+- App: "Post" tab with a drafts list and a 9-step ad wizard:
+  - postal lookup with nearby MRT;
+  - questions that appear only when they apply;
+  - debounced autosave with conflict reload;
+  - photos from the gallery (image_picker, compressed on the phone), with reorder and cover;
+  - a bilingual description template;
+  - preview, check and publish.
+  - The listing detail shows photos.
+  - Also added: iOS photo-library usage strings and 152 strings in English and Myanmar.
+- Tests: `ShweEain.Media.Tests`, `DraftTests`, `DraftApiTests`, `MediaStorageTests` (S3 adapter against a throwaway MinIO container), architecture rule for Media, and app `post_test.dart`.
+### Changed
+- `API_DESIGN` §6: the planned pre-signed `/media/v1/uploads` is replaced by `POST /media/v1/photos` (ADR-0013).
+- App API client: binary upload and download, and 422 answers mapped to a validation failure.
+### Fixed
+- The phone-number screen in listing text no longer flags dates (15.01.2027, 2027-01-15, 15-01-2027) or money amounts (1500000 ကျပ်). It now needs 8 or more digits, and every screen pattern runs without backtracking.
+### Security (Phase 13 review)
+- Image processing is bounded:
+  - a lower pixel limit for formats decoded at full size;
+  - shrinking before rotating;
+  - a per-instance processing gate (`Media:MaxConcurrentProcessing`, 503 `media.busy`);
+  - early `Content-Length` refusal;
+  - uploads need an advertiser profile.
+- Another user's photo IDs in a draft no longer keep the owner from deleting the photo.
+- Clean-up pages through all old photos, so photos in use no longer stall it.
+- Unit numbers:
+  - start-up requires `DataProtection:KeysPath` outside Development;
+  - undecryptable values are kept and logged;
+  - unit numbers are erased on account deletion.
+- Moderators can see photos of listings in review, cannot decide on their own listings, and every decision is logged.
+- Draft responses are `no-store`. Photo variant names come from an exact list. Plain-http S3 endpoints are refused outside Development.
+- App: signed-in requests never follow redirects; the API path check respects path boundaries; a half-typed unit number is not autosaved.
+
+## [Unreleased] — 2026-12-20 · Phase 19 Public Website and SEO (approved by owner 2026-12-20)
+### Added
+- `apps/web`: Next.js 16 public website rendered on the server: home with search form, search results (filters in the query string, cursor paging), listing pages, MRT index and station landing pages, in Myanmar (`/my`, first) and English (`/en`) with hreflang; `/` picks the language from the browser
+- Sitemap index (`/sitemap.xml`) with `/sitemaps/pages.xml` and `/sitemaps/listings-N.xml`, robots.txt, Open Graph metadata, share button, app-link association files when configured
+- Noindex everywhere until `SHWEEAIN_SITE_INDEXING=allow` with an https production address; nonce Content-Security-Policy and security headers; bounded in-memory API cache with a hard expiry
+- Search.Api: `GET /search/v1/transit/directory` and `GET /search/v1/sitemap/listings`; setting `Search:SitemapPageSize`
+- Tests: Vitest unit tests, Playwright end-to-end tests (desktop and phone, axe) against a synthetic fake API; `ci-web.yml`; Dependabot for npm
+- ADR-0012
+### Changed
+- Public listing detail: the address is street and building only; block, postal code and the map point removed (K-70 resolved)
+
+## [Unreleased] — 2026-12-20 · Phase 12 Advertiser Onboarding (approved by owner 2026-12-20)
+### Added
+- Profile: advertiser type (owner, authorised tenant, agent), CEA number for agents (format-checked, shown as "declared"), versioned draft declarations in English and Myanmar with recorded acceptance, contacts (phone, WhatsApp, Telegram, Viber) with one-time-code verification behind a sender interface (Development logs the code; elsewhere 503 until a provider, D-09)
+- API under `/profile/v1/me/advertiser`, `/me/contacts` and public `/profile/v1/declarations/current` (API_DESIGN §9.1); settings section `Advertiser`; rate limit `profile-code`
+- Event `profile.advertiser_changed`; Search replica `search.advertiser` feeding `advertiser_type` / `contact_verified`; `publish-profile-blocks` also republishes advertisers
+- Public listing detail: `advertiser { type, ceaNumber, ceaNumberStatus, contactVerified }`
+- App: Keycloak sign-in (PKCE, system browser; `SHWEEAIN_AUTH_ISSUER`), secure token storage, Account sign-in section, advertiser profile screens (type and CEA, declarations, contacts, code verification), advertiser row on listing detail; packages `flutter_appauth`, `flutter_secure_storage`
+- Migrations `AdvertiserOnboarding`, `AdvertiserSendLimits` (profile), `AdvertiserReplica`, `SearchTruncatePrivileges` (search)
+### Changed
+- `ApiClient`: authenticated calls (bearer only to the API origin, one refresh and retry on 401), PUT/PATCH/DELETE, conflict/unauthorized/forbidden/unavailable failures
+- K-38 partly resolved (advertiser fields in the search index are real now)
+## [Unreleased] — 2026-12-18 · Phase 10 Tenant Mobile Search Experience (approved by owner 2026-12-19)
+### Added
+- Search tab in `apps/mobile`: results from the search API with price basis, station codes and straight-line distance, paging, pull to refresh, honest empty and error states
+- MRT picker (stations by name or code, whole lines, distance chips), filters (price with basis, deposit, agent fee, room type, arrangement, property type, cooking, move-in date) with a live count, sort
+- Listing detail with "Not stated" for unknowns, street and building only, share (text only) and a "coming soon" contact button
+- API client (`SHWEEAIN_API_BASE_URL`, `SHWEEAIN_COUNTRY`, `SHWEEAIN_CURRENCY`, `SHWEEAIN_SEARCH_PAGE_SIZE` build settings); packages `http`, `share_plus`
+- 158 tests, including a fake API that applies the server's filter rules and a contract test against the Search.Api settings
+### Changed
+- Android: `INTERNET` permission in release builds; debug-only cleartext for the emulator host; Kotlin incremental compilation off (K-74)
+- `ListingCard` shows station code pills, arrangement and an unstated lease; `VerificationBadge` has "Contact verified"
+## [Unreleased] — 2026-12-18 · Phase 04 Mobile Design System (approved by owner 2026-12-18)
+### Added
+- Flutter app `apps/mobile` (Flutter 3.50.3, Riverpod, go_router): five-tab shell (Search, Saved, Post, Messages, Account) with "coming soon" states, language (phone / English / Myanmar) and appearance (phone / light / dark) settings, not-found page
+- Design system (docs/ui-ux/DESIGN_SYSTEM.md): gold + deep teal tokens (WCAG AA), bundled Noto Sans Myanmar with Myanmar line heights, light and dark themes, components (price with basis, "not stated" facts, straight-line distance, verification badges, chips, listing card, empty state, Myanmar-safe confirmation dialog), gallery in debug and profile builds
+- Strings in English and Myanmar (draft Myanmar copy, D-20)
+- Android/iOS hardening: no backup, HTTPS only, deep linking off, release signing from `key.properties` only, Gradle checksum
+- `.github/workflows/ci-mobile.yml`; 92 tests including accessibility guidelines and golden images
+## [Unreleased] — 2026-12-18 · Phase 11 Authentication and User Profiles (approved by owner 2026-12-18)
+### Added
+- Keycloak access-token validation for Core.Api and Search.Api (`AddShweEainAuthentication`, section `Auth`): audience `shweeain-api`, `typ` Bearer, UUID `sub`, RS256, realm roles mapped to permissions (`user` → `profile.manage`); HTTPS metadata required outside Development
+- Profile module (schema `profile`, migration `InitialProfile`): profile created on first use, display name, language, appearance, notification settings, marketing consent; blocks made from a listing; account deletion with `Profile:DeletionGraceDays` grace period, deletion worker (sign out, close listings, delete the Keycloak user, purge, `deleted_account` record) with retry backoff; outbox to `profile.events` (`profile.blocks_changed`, `profile.account_deleted`)
+- Profile API under `/profile/v1/me` (API_DESIGN §9) with per-user rate limits (`ProfileRateLimits`)
+- Search: `search.user_block` replica with versioned state and deletion tombstone (migration `UserBlocks`, queue `search.indexer.profile`); signed-in searches leave out blocked advertisers; invalid tokens get 401 `auth.invalid_token`
+- Listing: account-closure commands (pause on request; drafts deleted and everything else archived on deletion)
+- Realm: `shweeain-api` audience mapper, `shweeain-account-admin` service account (`manage-users` only), Google provider present but disabled; `KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET` in Compose and `.env.example`
+- `Core.Tools publish-profile-blocks`; `check-env.ps1` checks `*SECRET*` variables and reports variables missing from `.env`; `check-user-secrets.ps1` covers `KeycloakAdmin:ClientSecret`
+- ADR-0011 (Accepted with the Phase 11 approval): in-process module ports
+- Tests: authentication (test-signed tokens and a real Keycloak 26.7 container), Profile unit and API tests, block replica and pipeline tests, grant test, architecture rules (496 in total)
+### Changed
+- Packages: `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.11; `Microsoft.Bcl.Cryptography` pinned to 10.0.16 (10.0.2 has advisory GHSA-jhxf-6qff-p2jg)
+## [Unreleased] — 2026-12-18 · Phase 09 Search Ranking and Performance (approved by owner 2026-12-18)
+### Added
+- Event-pipeline operations: lag metric `shweeain.event.lag` (relay header `x-shweeain-occurred-at`; replays labelled), indexer processed counter, dead-letter queue gauge and monitor, `Search.Indexer redrive <queue> [max]`
+- Relay parking: rows the broker keeps refusing are skipped after `<Outbox>:MaxAttempts` (visibility rows never), gauge `shweeain.outbox.parked`, `Core.Tools outbox-unpark listing|location`
+- `Core.Tools reconcile-search [--fix]` and `rebuild-search-index --confirm <database>@<host>` (in place), events `listing.snapshot_republished` / `listing.hidden_republished`
+- Search caches: counts and location resolution (30 s), station suggestions and line list (300 s), bounded by `Search:CacheMaxEntries`
+- `search.index_setting` (migration `IndexSetting`): the station distance radius, adjusted in the background when it changes; Search.Api readiness check `search-station-radius`
+- Benchmark tooling: `ShweEain.Search.Bench` seeder, `tests/performance/search/search-load.js`, `scripts/bench/run-search-bench.ps1`; 100k report in docs/testing/PERFORMANCE_REPORTS/
+- Tests: planner, cache, metric, golden ranking, operations and concurrency tests (401 in total)
+### Changed
+- Best match stays scored at query time; `base_score` not built (benchmark decision)
+### Fixed
+- Search page reader was disposed twice, corrupting pooled connections under concurrent load (HTTP 500, pool exhausted); found by the benchmark
+- `DatasetImportTests` counted outbox rows per version and broke once location events were republished
+### Security
+- Operator commands print their target and write an audit line; the rebuild requires the target named after `--confirm`
+- Repairs never raise a recorded version; hidden listings keep their tombstones through reconcile and rebuild (T-03)
+- Benchmark refuses non-loopback, unmarked or already-seeded databases; images pinned by digest; environment restored
+- Phase 09 review: docs/reviews/PHASE_09_REVIEW.md
+
+## [Unreleased] — 2026-12-17 · Phase 08 Advanced MRT and Geospatial Search (approved by owner 2026-12-17)
+### Added
+- Location outbox (`location.outbox`) and events `location.area_changed`, `transit_line_changed`, `transit_station_changed`, `postal_address_changed` written by each import; `Core.Tools publish-location` for a full refill
+- Postal addresses name their area: dataset `synthetic-location-v2.json` (`areaKey`), `postal_lookup.area_id` (closes K-32)
+- Search replica of areas, lines, stations and postal points; precomputed listing ↔ station distances; listing area from its postal code
+- Location filters (stations, lines, `maxDistanceM`, areas with descendants, postal code, point, viewport), `nearest_mrt` sort, `nearestStation` in results, proximity in best match
+- `GET /search/v1/transit/stations` (autocomplete) and `GET /search/v1/transit/lines`
+- 37 new tests (unit and integration, incl. the MRT_SEARCH_DESIGN §7 cases and the location event pipeline)
+### Changed
+- The Listing outbox relay became a shared `OutboxRelay<TContext>` in BuildingBlocks (`ListingOutboxRelay.cs` removed); batches run inside the context's execution strategy
+### Security
+- Location inference limits: minimum viewport, shown distances rounded to 50 m, proximity rounded before scoring (T-31; approximate point still open, K-42)
+- Location event names rejected with control or bidi characters; indexer messages over 256 KiB go to the DLQ unparsed
+- Postal events carry postal code, point and area only
+
+## [Unreleased] — 2026-12-17 · Phase 07 Core Search Engine (approved by owner 2026-12-17)
+### Added
+- Core outbox relay publishing `listing.outbox` to the `listing.events` exchange with publisher confirms (at least once, backoff when the broker is down)
+- Search.Indexer service: snapshot and visibility queues, retry queues and dead-letter queues, version-checked upserts and deletes, strict snapshot contract
+- Search schema (migrations `InitialSearch`, `SearchTrigramExtension`): `room_listing_index` with active rows only and `index_state`
+- `POST /search/v1/listings` and `POST /search/v1/listings/count`: all non-location filters, 9 sorts with unknown values last, signed keyset cursors, query-time best match
+- Core.Tools `migrate` now also migrates the search schema
+- 93 new tests: unit (filters, cursor, projection, snapshot rules, indexer failure rules), integration (read model, API, pipeline with RabbitMQ, contract) and an architecture rule
+### Security
+- Per-IP rate limits and a statement timeout for search; error messages never echo input; keywords reject control characters
+- Cursor signing key required outside Development/Testing; dead-letter headers carry no message text
+- Search.Indexer has its own user-secrets store; the search runtime role cannot write the migrations history or truncate
+- Phase 07 review: docs/reviews/PHASE_07_REVIEW.md
+## [Unreleased] — 2026-12-17 · Phase 06 Property, Room and Listing Domain (approved by owner 2026-12-17)
+### Added
+- Reference module: amenity categories, amenities and regulatory rules (legal review status; only approved rules are enforced), module API with an in-process cache, versioned seed data/seed/reference/reference-v1.json (rules pending legal review)
+- Listing module: Property with rooms; Listing with rental offer (arrangement, price with basis, deposit, agent fee, utilities, occupancy, lease terms, house rules, amenities), state machine, publication and repost history; invariants INV-01…09 and INV-11 (INV-10: no unit number stored yet)
+- Occupancy cap across a property's live offers and HDB rules from rule data; unknown values or missing approved rules flag the listing instead of blocking
+- Schema listing (migrations InitialListing, ListingPropertyForeignKey) with a partial unique index for one live listing per offer, a property row lock for occupancy checks, optimistic concurrency and a transactional outbox with one event per commit
+- GET /listings/v1/listings/{id} (200 active, 404 not public, 410 no longer available)
+- Core.Tools: migrate covers location, reference and listing; new import-reference and seed-listings (synthetic, Development + localhost only)
+- 92 new tests: 67 unit (Listing and Reference), 22 integration against PostGIS, 3 architecture rules
+### Changed
+- Shared EnumText helper in BuildingBlocks.Infrastructure (snake_case enum text, CHECK constraint SQL)
+### Security
+- Runtime role read-only on eference; no writes to the listing migrations history; append-only publication and repost history (foreign keys RESTRICT)
+- Listing text rejects control, bidirectional and invisible format characters (ZWJ/ZWNJ kept for Myanmar); removal reasons are codes
+- Moderator commands separated from advertiser commands (ListingModerationService)
+- Phase 06 review: docs/reviews/PHASE_06_REVIEW.md
+## [Unreleased] — 2026-12-17 · Phase 05 Country, Location and MRT master data (approved by owner 2026-12-17)
+### Added
+- Location module (Domain, Application, Infrastructure) hosted by Core.Api: countries with currency, time zone, languages and postal-code format as data; areas; MRT/LRT lines; physical stations with line codes (interchanges), opening and closing dates; postal lookup
+- PostgreSQL schema `location` through EF Core migrations (PostGIS points with GiST indexes, CHECK constraints, deferrable per-line uniqueness)
+- `GET /location/v1/countries/{code}` and `GET /location/v1/postal-codes/{code}` (address and nearby open stations with straight-line distance; radius, limit and default country from configuration)
+- `ShweEain.Core.Tools` with `migrate` and `import-location` (versioned, idempotent, all-or-nothing dataset import)
+- Synthetic dataset `data/seed/location/synthetic-location-v1.json`
+- 121 new tests: 79 unit, 39 integration against a PostGIS container initialised like the local stack, 3 architecture rules
+### Changed
+- Npgsql 11.0.0 → 10.0.4 (the EF Core provider requires Npgsql 10)
+- Problem `type` URIs come from `Problems:TypeBaseUri` configuration
+- Postgres settings accept `SessionRole` (migrations act as the schema owner)
+### Security
+- Runtime role `shweeain_core` is read-only on `location`, including the migrations history
+- Postal-code patterns run on the non-backtracking regex engine with an input length cap
+- Phase 05 review: `docs/reviews/PHASE_05_REVIEW.md`
+## [Unreleased] — 2026-12-17 · Phase 03 infrastructure foundation (approved by owner 2026-12-17)
+### Added
+- .NET 10 solution `src/ShweEain.slnx`: `BuildingBlocks.Hosting` (Problem Details, correlation IDs, health endpoints, OpenTelemetry), `BuildingBlocks.Infrastructure` (validated Postgres/RabbitMQ/Redis settings, readiness checks), YARP `Gateway`, `Core.Api` and `Search.Api` hosts
+- 35 automated tests (building blocks, gateway forwarding, service readiness, architecture rules), all passing
+- Shared build settings (`Directory.Build.props`, central package versions, `global.json`)
+- Docker Compose stack (PostGIS, Redis, RabbitMQ, Keycloak with realm import, OTel collector, optional MinIO), database init script with one schema per bounded context, `.env.example`
+- CI workflows `ci-dotnet` and `codeql`; Dependabot for NuGet and the compose file (none run yet: no remote)
+- `scripts/check-env.ps1`: refuses placeholder, short or reused passwords in the local `.env`
+- `scripts/check-user-secrets.ps1` (`-Fix` copies service passwords from `.env` into user-secrets) and `scripts/EnvFile.psm1` (reads `.env` the way Compose does)
+### Changed
+- Gateway development port 5100 → 5110 (5100 is used by another local project)
+- PostGIS image pinned by digest (PostgreSQL 17.5, PostGIS 3.5.2)
+### Verified
+- Smoke test 2026-12-17: stack healthy, services ready against it, gateway forwarding and OTLP export confirmed
+- Phase 03 code and security review (`docs/reviews/PHASE_03_REVIEW.md`)
+### Security
+- Separate database roles: schema owner without login, migrator, and one runtime role per service limited to its own schemas
+- Keycloak mobile client limited to the `user` role; new accounts get `user`; offline and SSO sessions have maximum lifetimes
+- CI checkouts no longer keep the GitHub token; `.gitignore` covers key and certificate files
+
+## [Unreleased] — 2026-12-16 · Phase 02 repository foundation (approved by owner 2026-12-16)
 ### Added
 - `.gitignore`, `.gitattributes` (LF; CRLF for PowerShell and `.sln`), `.editorconfig` (C# naming and file-scoped namespaces)
 - 13 project agents in `.claude/agents/` and `.claude/settings.json` (ask before push, merge, rebase, hard reset; deny `.env` access)

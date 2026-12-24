@@ -1,0 +1,444 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shweeain_mobile/features/post/data/description_template.dart';
+import 'package:shweeain_mobile/features/post/data/post_models.dart';
+import 'package:shweeain_mobile/features/post/state/post_state.dart';
+import 'package:shweeain_mobile/features/post/ui/wizard_widgets.dart';
+import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
+
+import '../../helpers/fake_api.dart';
+import '../../helpers/fake_auth.dart';
+import '../../helpers/test_app.dart';
+
+/// A 1x1 PNG: a real image, so thumbnails decode in tests.
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+);
+
+class _FakePicker implements PhotoPicker {
+  int picks = 0;
+  int count = 2;
+
+  @override
+  Future<List<PickedPhoto>> pick({required int max}) async {
+    picks++;
+    return [for (var i = 0; i < count && i < max; i++) PickedPhoto(Uint8List.fromList(_png), 'image/png')];
+  }
+}
+
+Map<String, Object?> get _complete => {
+  'countryCode': 'SG',
+  'postalCode': '990002',
+  'property': {'propertyType': 'hdb', 'flatType': 'four_room', 'ownerStaying': 'yes'},
+  'rooms': [
+    {'roomType': 'common', 'bathroomType': 'shared', 'furnishing': 'full', 'maxOccupancy': 2},
+  ],
+  'offer': {
+    'arrangement': 'whole_room',
+    'roomIndexes': [0],
+    'priceAmount': 850,
+    'priceBasis': 'per_room',
+    'deposit': {'status': 'required', 'months': 1},
+    'utilities': {'status': 'included'},
+    'availableFrom': '2027-01-15',
+    'minLeaseMonths': 6,
+    'cooking': 'light',
+    'smoking': 'not_allowed',
+  },
+  'text': {'titleEn': 'Common room near Test Central'},
+  'contactChannels': ['in_app_chat'],
+};
+
+void main() {
+  /// Opens the Post tab signed in, with a ready advertiser profile unless [ready] is false.
+  Future<FakeApi> openPost(
+    WidgetTester tester, {
+    bool signedIn = true,
+    bool ready = true,
+    FakeApi? api,
+    _FakePicker? picker,
+  }) async {
+    final fake = api ?? FakeApi();
+    if (ready) {
+      fake.profile
+        ..advertiserType = 'owner'
+        ..acceptedVersion = 1;
+    }
+
+    await pumpApp(
+      tester,
+      api: fake,
+      size: const Size(400, 2000),
+      tokenStore: MemoryTokenStore(refreshToken: signedIn ? 'stored' : null),
+      overrides: [
+        autosaveDelayProvider.overrideWithValue(const Duration(milliseconds: 300)),
+        photoPickerProvider.overrideWithValue(picker ?? _FakePicker()),
+      ],
+    );
+    await tester.tap(find.text('Post').last);
+    await tester.pumpAndSettle();
+    return fake;
+  }
+
+  /// Waits past the autosave delay.
+  Future<void> autosave(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> next(WidgetTester tester) async {
+    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+    await tester.pumpAndSettle();
+  }
+
+  List<Map<String, Object?>> saves(FakeApi api) => [
+    for (final r in api.requests)
+      if (r.method == 'PUT' && r.url.path.startsWith('/listings/v1/drafts/'))
+        jsonDecode(r.body) as Map<String, Object?>,
+  ];
+
+  group('Post tab', () {
+    testWidgets('signed out it asks to sign in', (tester) async {
+      await openPost(tester, signedIn: false, ready: false);
+      expect(find.text('Sign in to post a room.'), findsOneWidget);
+    });
+
+    testWidgets('without a ready advertiser profile it leads to the profile first', (tester) async {
+      final api = await openPost(tester, ready: false);
+      expect(find.text('Finish your advertiser profile'), findsOneWidget);
+      expect(api.requests.where((r) => r.url.path.startsWith('/listings/v1/drafts')), isEmpty);
+
+      await tester.tap(find.text('Open advertiser profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Who is advertising?'), findsWidgets);
+    });
+
+    testWidgets('a new ad is created as a draft and opens the wizard at the first step', (tester) async {
+      final api = await openPost(tester);
+      expect(find.text('No drafts yet'), findsOneWidget);
+
+      await tester.tap(find.text('New ad'));
+      await tester.pumpAndSettle();
+      expect(api.post.drafts, hasLength(1));
+      expect(find.text('Where is it?'), findsOneWidget);
+      expect(find.text('Step 1 of 9'), findsWidgets);
+    });
+  });
+
+  group('wizard', () {
+    testWidgets('the postal code finds the address and nearby stations; answers autosave with the version', (
+      tester,
+    ) async {
+      final api = await openPost(tester);
+      await tester.tap(find.text('New ad'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, '990002');
+      await tester.pump();
+      await tester.tap(find.text('Find'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Synthetic Avenue'), findsOneWidget);
+      expect(find.textContaining('Test Central'), findsOneWidget);
+      expect(find.textContaining('NS99'), findsOneWidget);
+
+      // A half-typed unit number is not sent (it would make every autosave fail); the field says how to write it.
+      await tester.enterText(find.byType(TextField).last, '#05');
+      await autosave(tester);
+      expect(find.textContaining('Write it like #05-123'), findsOneWidget);
+      expect(saves(api).where((s) => (s['data']! as Map).containsKey('unitNumber')), isEmpty);
+
+      await tester.enterText(find.byType(TextField).last, '05-123');
+      await autosave(tester);
+      expect(find.textContaining('Write it like #05-123'), findsNothing);
+      final saved = saves(api);
+      expect(saved, isNotEmpty);
+      expect(saved.last['version'], saved.length);
+      final data = saved.last['data']! as Map<String, Object?>;
+      expect(data['postalCode'], '990002');
+      expect(data['unitNumber'], '05-123');
+      expect(find.descendant(of: find.byType(SaveIndicator), matching: find.text('Saved')), findsOneWidget);
+      // The draft document on the server never holds the unit number (it is encrypted apart).
+      expect((api.post.drafts.values.single['data']! as Map).containsKey('unitNumber'), isFalse);
+
+      await next(tester);
+      expect(find.text('The home'), findsOneWidget);
+      // HDB asks for the flat type and explains the owner rule; other types do not.
+      expect(find.text('HDB flat type'), findsNothing);
+      await tester.tap(find.text('HDB flat'));
+      await tester.pumpAndSettle();
+      expect(find.text('HDB flat type'), findsOneWidget);
+      expect(find.textContaining('the owner must live in the flat'), findsOneWidget);
+      await tester.tap(find.text('Condo'));
+      await tester.pumpAndSettle();
+      expect(find.text('HDB flat type'), findsNothing);
+      await autosave(tester);
+      final property = (saves(api).last['data']! as Map)['property']! as Map;
+      expect(property['propertyType'], 'condo');
+      // Unanswered questions are absent, never false or zero.
+      expect(property.containsKey('ownerStaying'), isFalse);
+      expect(property.containsKey('otherOccupants'), isFalse);
+    });
+
+    testWidgets('a room keeps its card while its details are chosen, and the details are saved', (tester) async {
+      final api = await openPost(tester);
+      await tester.tap(find.text('New ad'));
+      await tester.pumpAndSettle();
+      await next(tester);
+      await next(tester);
+      await tester.tap(find.text('Add room'));
+      await tester.pumpAndSettle();
+      for (final answer in ['Shared bathroom', 'Queen bed', 'Master room']) {
+        await tester.tap(find.text(answer));
+        await tester.pumpAndSettle();
+        expect(find.text('Room 1'), findsOneWidget);
+      }
+
+      await autosave(tester);
+      expect((saves(api).last['data']! as Map)['rooms'], [
+        {'roomType': 'master', 'bathroomType': 'shared', 'bedType': 'queen'},
+      ]);
+    });
+
+    testWidgets('a change made on another device is not overwritten: the user reloads', (tester) async {
+      final api = await openPost(tester);
+      await tester.tap(find.text('New ad'));
+      await tester.pumpAndSettle();
+      api.post.conflictNextSave = true;
+      await tester.enterText(find.byType(TextField).last, '#01-01');
+      await autosave(tester);
+      expect(find.textContaining('changed on another device'), findsOneWidget);
+
+      await tester.tap(find.text('Load latest'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('changed on another device'), findsNothing);
+      expect(find.descendant(of: find.byType(SaveIndicator), matching: find.text('Saved')), findsOneWidget);
+    });
+
+    testWidgets('photos upload as image bodies; the first is the cover and another can become it', (tester) async {
+      final picker = _FakePicker();
+      final api = FakeApi();
+      api.post.drafts['00000000-0000-7000-8000-00000000aaaa'] = {
+        'id': '00000000-0000-7000-8000-00000000aaaa',
+        'version': 1,
+        'data': {'step': 5},
+        'unit': null,
+      };
+      await openPost(tester, api: api, picker: picker);
+      await tester.tap(find.text('Untitled ad'));
+      await tester.pumpAndSettle();
+      expect(find.text('Photos'), findsOneWidget);
+
+      await tester.tap(find.text('Add photos'));
+      await tester.pumpAndSettle();
+      expect(api.post.uploadTypes, ['image/png', 'image/png']);
+      expect(find.text('Cover photo'), findsOneWidget);
+      expect(find.text('2 of 12 photos'), findsOneWidget);
+      await autosave(tester);
+      final ids = (saves(api).last['data']! as Map)['photoIds']! as List;
+      expect(ids, hasLength(2));
+
+      await tester.tap(find.byTooltip('Make cover photo'));
+      await autosave(tester);
+      expect((saves(api).last['data']! as Map)['photoIds'], [ids[1], ids[0]]);
+
+      await tester.tap(find.byTooltip('Remove photo').first);
+      await autosave(tester);
+      expect((saves(api).last['data']! as Map)['photoIds'], [ids[0]]);
+      expect(api.post.photos.keys, [ids[0]]);
+    });
+
+    testWidgets('the photo rows do not overlap', (tester) async {
+      await openPost(tester, picker: _FakePicker()..count = 3);
+      await tester.tap(find.text('New ad'));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 5; i++) {
+        await next(tester);
+      }
+
+      await tester.tap(find.text('Add photos'));
+      await tester.pumpAndSettle();
+      final thumbnails = [for (var i = 0; i < 3; i++) tester.getRect(find.byType(PhotoThumbnail).at(i))];
+      expect(thumbnails[1].top - thumbnails[0].bottom, greaterThanOrEqualTo(8));
+      expect(thumbnails[2].top - thumbnails[1].bottom, greaterThanOrEqualTo(8));
+      await autosave(tester);
+    });
+
+    testWidgets('the check lists what is missing and leads back to that step', (tester) async {
+      final api = FakeApi();
+      api.post.drafts['00000000-0000-7000-8000-00000000bbbb'] = {
+        'id': '00000000-0000-7000-8000-00000000bbbb',
+        'version': 1,
+        'data': {'postalCode': '990002', 'step': 7},
+        'unit': null,
+      };
+      await openPost(tester, api: api);
+      await tester.tap(find.text('Untitled ad'));
+      await tester.pumpAndSettle();
+      await next(tester);
+
+      expect(find.text('Check and publish'), findsOneWidget);
+      expect(find.text('Still needed before publishing'), findsOneWidget);
+      final publish = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Publish'));
+      expect(publish.onPressed, isNull);
+
+      await tester.tap(find.text('Answer the missing question in: Rent and costs'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rent and costs'), findsWidgets);
+      expect(find.text('Monthly rent'), findsOneWidget);
+    });
+
+    testWidgets('a complete first ad is sent for review and the result says why', (tester) async {
+      final api = FakeApi();
+      api.post.drafts['00000000-0000-7000-8000-00000000cccc'] = {
+        'id': '00000000-0000-7000-8000-00000000cccc',
+        'version': 1,
+        'data': {..._complete, 'step': 7},
+        'unit': '#05-123',
+      };
+      await openPost(tester, api: api);
+      await tester.tap(find.text('Common room near Test Central'));
+      await tester.pumpAndSettle();
+      await next(tester);
+
+      expect(find.text('A moderator checks this ad before it is shown.'), findsOneWidget);
+      expect(find.text('It is your first ad.'), findsOneWidget);
+      // Compliance notes are not reasons to hold an ad and are not shown as such.
+      expect(find.textContaining('occupancy'), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Send for review'));
+      await tester.pumpAndSettle();
+      final publish = api.requests.lastWhere((r) => r.url.path.endsWith('/publish'));
+      // Moving to the preview saved the step, so the draft is at version 2.
+      expect(jsonDecode(publish.body), {'version': 2});
+      expect(find.text('Waiting for review'), findsOneWidget);
+      expect(find.textContaining('It is your first ad.'), findsOneWidget);
+      expect(api.post.drafts, isEmpty);
+
+      await tester.tap(find.text('Back to my ads'));
+      await tester.pumpAndSettle();
+      expect(find.text('My ads'), findsWidgets);
+      expect(find.text('Common room near Test Central'), findsOneWidget);
+      expect(find.text('Waiting for review'), findsOneWidget);
+    });
+
+    testWidgets('a publish whose earlier answer was lost leads to My ads instead of an error (K-106)', (tester) async {
+      final api = FakeApi();
+      api.post.drafts['00000000-0000-7000-8000-00000000dddd'] = {
+        'id': '00000000-0000-7000-8000-00000000dddd',
+        'version': 1,
+        'data': {..._complete, 'step': 7},
+        'unit': null,
+      };
+      api.post.draftGoneOnPublish = true;
+      api.post.ads.add('00000000-0000-7000-8000-00000000eeee', state: 'pending_review');
+      await openPost(tester, api: api);
+      await tester.tap(find.text('Common room near Test Central'));
+      await tester.pumpAndSettle();
+      await next(tester);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Send for review'));
+      await tester.pumpAndSettle();
+      expect(find.text('We could not confirm the publish. Check My ads: the ad may already be there.'), findsOneWidget);
+      expect(find.text('My ads'), findsWidgets);
+      expect(find.text('Waiting for review'), findsOneWidget);
+    });
+
+    testWidgets('the template writes both languages and never the address or unit number', (tester) async {
+      final api = FakeApi();
+      api.post.drafts['00000000-0000-7000-8000-00000000dddd'] = {
+        'id': '00000000-0000-7000-8000-00000000dddd',
+        'version': 1,
+        'data': {..._complete, 'text': <String, Object?>{}, 'step': 6},
+        'unit': '#05-123',
+      };
+      await openPost(tester, api: api);
+      await tester.tap(find.text('Untitled ad'));
+      await tester.pumpAndSettle();
+      expect(find.text('Title and description'), findsOneWidget);
+
+      await tester.tap(find.text('Write it for me'));
+      await autosave(tester);
+      final text = (saves(api).last['data']! as Map)['text']! as Map;
+      expect(text['titleEn'], 'Common room in 4-room flat near Test Central');
+      expect(text['titleMy'], isNotNull);
+      expect(text['descriptionMy'], contains(RegExp('[\u1000-\u109F]')));
+      for (final value in text.values) {
+        expect(value, isNot(contains('990002')));
+        expect(value, isNot(contains('05-123')));
+        expect(value, isNot(contains('Synthetic Avenue')));
+      }
+    });
+  });
+
+  group('draft data', () {
+    test('setting a path adds nested answers, and clearing removes them with empty parents', () {
+      final data = DraftData().set('offer.deposit.status', 'required').set('offer.deposit.months', 1.5);
+      expect(data.toJson(), {
+        'offer': {
+          'deposit': {'status': 'required', 'months': 1.5},
+        },
+      });
+      expect(data['offer.deposit.months'], 1.5);
+      final cleared = data.set('offer.deposit.status', null).set('offer.deposit.months', '  ');
+      expect(cleared.toJson(), isEmpty);
+      expect(
+        DraftData({
+          'rooms': [
+            {'roomType': 'common'},
+          ],
+        })['rooms.0.roomType'],
+        'common',
+      );
+      expect(DraftData()['rooms.3.roomType'], isNull);
+    });
+
+    test('setting an answer of one room keeps the list, the other rooms and the other answers', () {
+      final data = DraftData().set('rooms', [
+        {'roomType': 'common'},
+        {'roomType': 'master'},
+      ]);
+      final edited = data.set('rooms.0.bathroomType', 'shared').set('rooms.1.maxOccupancy', 2);
+      expect(edited.toJson(), {
+        'rooms': [
+          {'roomType': 'common', 'bathroomType': 'shared'},
+          {'roomType': 'master', 'maxOccupancy': 2},
+        ],
+      });
+
+      // Clearing a room's last answer leaves the room, so the rooms after it keep their position.
+      final cleared = data.set('rooms.0.roomType', null);
+      expect(cleared.rooms, [
+        <String, Object?>{},
+        {'roomType': 'master'},
+      ]);
+      expect(data.set('rooms.5.roomType', 'studio'), data); // no such room
+    });
+
+    test('the template says nothing it does not know', () async {
+      final en = await stringsFor(const Locale('en'));
+      final empty = DescriptionTemplate.write(en, DraftData());
+      expect(empty.title, isEmpty);
+      expect(empty.description, isEmpty);
+
+      final some = DescriptionTemplate.write(
+        en,
+        DraftData({
+          'offer': {'arrangement': 'bed_space', 'priceAmount': 400},
+        }),
+      );
+      expect(some.title, 'Bed space');
+      expect(some.description, 'Rent: S\$400 / month');
+    });
+
+    test('Myanmar strings are used for the Myanmar text', () async {
+      final my = await stringsFor(const Locale('my'));
+      final text = DescriptionTemplate.write(my, DraftData(_complete), nearestStation: 'Test Central');
+      expect(text.title, contains('Test Central'));
+      expect(text.description, contains(RegExp('[\u1000-\u109F]')));
+      expect(my, isA<AppLocalizations>());
+    });
+  });
+}

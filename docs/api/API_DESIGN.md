@@ -62,6 +62,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Caller | Default |
 |---|---|
 | Anonymous search | 60 req/min per IP |
+| Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); more is needed before real postal data (K-25, K-156) |
 | Signed-in search | 120 req/min per user |
 | Publish / repost | 20/hour per user |
 | Messages | 30/min per user, new conversations 20/day for new accounts |
@@ -72,15 +73,371 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Service | Endpoints (abridged) | Phase |
 |---|---|---|
 | Search | `GET /search/v1/listings`, `GET …/listings/count`, `GET …/transit/stations`, `GET …/transit/lines`, `GET …/areas/autocomplete` | 07–09 |
-| Listings | `POST /listings/v1/drafts`, `PATCH …/drafts/{id}`, `POST …/drafts/{id}/publish`, `GET …/listings/{id}` (public detail), `GET …/me/listings`, `POST …/listings/{id}/{repost|pause|resume|mark-rented|confirm-availability}` | 06, 13–14 |
+| Listings | `GET/POST /listings/v1/drafts`, `GET/PUT/DELETE …/drafts/{id}`, `POST …/drafts/{id}/check`, `POST …/drafts/{id}/publish` (built, §10), `GET …/listings/{id}` (public detail), `GET/PUT/DELETE …/my-listings[/{id}]`, `POST …/my-listings/{id}/{pause|resume|mark-rented|confirm-availability|archive|resubmit|repost}`, `GET …/my-listings/{id}/{history|stats}`, `POST …/listings/{id}/shares` (built, §11; replaces the planned `…/me/listings`) | 06 (`GET …/listings/{id}` only, built), 13–14 (built) |
 | Location | `GET /location/v1/postal-codes/{code}`, `GET …/countries/{code}` | 05 |
-| Media | `POST /media/v1/uploads` (pre-signed URL), `POST …/uploads/{id}/complete` | 13 |
-| Profile | `GET/PATCH /profile/v1/me`, `POST …/me/advertiser`, `POST …/me/contact-channels/{id}/verify`, `POST …/blocks` | 11–12 |
-| Alerts | `GET/POST/DELETE /alerts/v1/saved-searches` | 16 |
-| Wanted | `/wanted/v1/requests`, `/wanted/v1/roommates` | 15 |
-| Messaging | `/messaging/v1/conversations`, SignalR hub `/messaging/hub` | 17 |
-| Moderation | `POST /moderation/v1/reports`; admin endpoints under `/admin/v1/...` (admin client only) | 20 |
+| Media | `POST /media/v1/photos` (image body through the API, ADR-0013; replaces the planned pre-signed uploads), `GET …/photos/{id}/{variant}`, `DELETE …/photos/{id}` (built, §10) | 13 |
+| Profile | `GET/PATCH /profile/v1/me`, `…/me/blocks`, `…/me/deletion`, `…/me/sessions/revoke` (built, Phase 11, §9); `POST …/me/advertiser`, `POST …/me/contact-channels/{id}/verify` | 11–12 |
+| Saved & alerts | `GET /search/v1/saved-listings[/ids]`, `PUT/DELETE …/saved-listings/{id}`, `GET/POST /search/v1/saved-searches`, `PATCH/DELETE …/saved-searches/{id}`, `GET /search/v1/listings/{id}/wanted-matches` (built, §13; in Search.Api, ADR-0016, replacing the planned `/alerts/v1`) | 16 (built) |
+| Notifications | `GET /notifications/v1/inbox[/unread-count]`, `POST …/inbox/{id}/read`, `POST …/inbox/read-all`, `GET/PUT …/preferences`, `PUT …/devices`, `POST …/devices/unregister` (built, §14; in Core.Api until Messaging.Api exists) | 16 (built) |
+| Wanted | `GET /wanted/v1/lifestyle-options`, `GET /wanted/v1/requests[/{id}]`, `GET …/requests/batch?ids=` (Phase 16; replaces `…/requests/matching`), `GET/POST/PUT/DELETE …/my-requests[/{id}]`, `POST …/my-requests/{id}/{pause|resume|mark-found|archive|resubmit|repost}`; moderation under `/moderation/v1/wanted` (built, §12; roommate ads are kinds of request, so there is no separate `/roommates`) | 15 (built) |
+| Messaging | `GET/POST /messaging/v1/conversations`, `GET …/unread-count`, `GET/POST …/conversations/{id}/messages`, `POST …/conversations/{id}/{read|hide|block|report}`, `POST …/listings/{id}/contact`, SignalR hub `/messaging/v1/hub` (built, §15; in Core.Api, ADR-0017) | 17 (built) |
+| Moderation and admin | `/admin/v1/...` on Core.Api, admin-portal tokens with MFA only, never through the gateway; member reports `POST /reports/v1/listings\|wanted/{id}` (built, Phase 20, §16) | 20 |
 
 ## 7. Public listing detail and privacy
 
 The public listing response never contains: unit number (unless opted in), exact coordinates (block-level only), email, phone, or Keycloak IDs. Contact channels are revealed by a separate, authenticated, rate-limited call (`POST …/listings/{id}/contact-reveal`) that is logged — this limits scraping (THREAT_MODEL T-05).
+
+Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs). The projection has no advertiser ID, review flags or removal reason; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
+
+Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. Block, postal code and the map point are no longer public (Phase 21, K-33/K-42: the public detail carries no coordinates at all, neither exact nor approximate; the advertiser's own My Ads and draft views keep the exact address) (the website indexes these pages); they will come with the contact step. The nearest MRT for a listing comes from search results.
+
+## 8. Search API as built (Phases 07–08)
+
+| Endpoint | Body / query | Responses |
+|---|---|---|
+| `POST /search/v1/listings` | Body: `SearchFilter` v1 (`SEARCH_FILTER_SPECIFICATION.md` §2), `application/json`, max 16 KiB. Query: `pageSize` (1–50, default 20), `cursor` (opaque, from `nextCursor`) | 200 `{ items, nextCursor, sort, asOf, suggestions: [] }`; 400 `search.invalid_filter` with `errors` per field (unknown fields, wrong types, values outside the enumerations, rules of §4); 400 `search.invalid_cursor` (tampered, or issued for another filter or sort); 409 `search.stale_cursor` (older than `Search:CursorMaxAgeMinutes`); 413 `search.filter_too_large`; 415 `search.json_required` |
+| `POST /search/v1/listings/count` | Body: `SearchFilter` v1 | 200 `{ count }`; same 400/413/415 |
+| `GET /search/v1/transit/stations` (Phase 08) | Query: `q` (1–40 characters, required), `country` (default `Search:DefaultCountryCode`), `limit` (1–20, default 10) | 200 `{ items: [{ stationId, name {my, en}, lines [{ lineCode, stationCode, colour }], interchange }] }`, open stations only, ordered: exact code, code prefix, English-name prefix, then English/Myanmar name similarity; 400 `search.invalid_query` |
+| `GET /search/v1/transit/lines` (Phase 08) | Query: `country` | 200 `{ items: [{ code, transportType, colour, name {my, en} }] }` in line order; 400 `search.invalid_query` |
+| `GET /search/v1/transit/directory` (Phase 19) | Query: `country` | 200 `{ items: [...] }`: every station open today (Search time zone), same item shape as `/transit/stations`, ordered by English name; cached like the suggestions; 400 `search.invalid_query` |
+| `GET /search/v1/sitemap/listings` (Phase 19) | Query: `country`, `page` (0 or more, default 0) | 200 `{ items: [{ listingId, updatedAt }], page, pageCount, pageSize }`: what search shows (country, not expired), by listing ID, `Search:SitemapPageSize` (default 10,000, at most 25,000, because the website writes two URLs per listing) per page; a page past the end is empty; 400 `search.invalid_query` |
+
+- Anonymous, rate-limited per IP (the transit endpoints share the search limit). Result items carry no advertiser ID, address, postal code or coordinates. Phase 21 (K-33/K-42): distances, `nearest_mrt` order, proximity and point/postal circles are measured from each listing's approximate public point (centre of a 150 m grid cell), never the building; `location.point.radiusM` is at least `Search:Location:MinPointRadiusMeters` (150).
+- Phase 21 (K-35): Search.Api connects to PostgreSQL as the read-only `shweeain_search_api`. Money is the string form of §3; `score` (4 decimals, as a string) is present only for `best_match`.
+- Phase 08: each item has `nearestStation { stationId, name {my, en}, codes[], lineColours[], distanceM, straightLine: true }` or `null` — among the selected stations when stations or lines are filtered, otherwise the nearest open station within 2 km. Location inputs (`location.*`, `SEARCH_FILTER_SPECIFICATION.md` §3.1) and `sort = nearest_mrt` work; unknown or not-open stations, unknown lines and areas, and unknown postal codes give 400 `search.invalid_filter` with the field. `excludeViewed = true` is still rejected (viewing history is not recorded yet, K-40); nothing is silently ignored.
+- Deviation from §1 and the Search row of §6: the filter travels in a `POST` body to `/search/v1/listings` (not `GET` with a query string or `POST …:query`), so a saved search and a request use the same JSON. The `GET` query-string form for shareable links is tracked in K-36.
+
+### 8.1 Mobile client notes (Phase 10)
+
+- The app sends `Accept-Language: my, en;q=0.5` or `en, my;q=0.5` and every filter field only when set; with stations
+  or lines it always sends `maxDistanceM` ("any" is the 2 km maximum). Price sorts are sent only with a price basis,
+  `nearest_mrt` only with stations or lines.
+- 409 `search.stale_cursor` → "The results changed" with a new search from page one; 404 and 410 on detail have their
+  own pages; 429 shows a wait message and is never retried automatically.
+- The detail endpoint returns money as numbers, not the strings of §3 (K-68).
+
+### 8.2 Website notes (Phase 19)
+
+- `apps/web` calls these APIs from its server only (ADR-0012), never from browsers, and caches the answers in
+  memory with a hard expiry (`SHWEEAIN_CACHE_SECONDS`, station lists `SHWEEAIN_DIRECTORY_CACHE_SECONDS`). Every call comes from the web server's
+  address, which the rate limits treat as one client (K-85).
+- Search pages carry the filter in the query string (`station`, `line`, `distance`, `basis`, `min`, `max`,
+  `arrangement`, `type`, `room`, `cooking`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
+  v1; values the API would refuse are dropped, never guessed. 409 `search.stale_cursor` and 400 `search.invalid_cursor`
+  offer a new search from page one; 429 shows a wait message.
+- Deviation from the 410 row of §4: website listing pages answer **404** with `noindex` for listings the API reports
+  as 410, because Next.js pages cannot send 410 (K-86). Search engines drop both.
+
+## 9. Profile API as built (Phase 11)
+
+All routes are in Core.Api under `/profile/v1/me`, need a Keycloak **access token** (`typ` `Bearer`, audience `shweeain-api`, `sub` a UUID) and permission `profile.manage` (realm role `user`). The account is always the token's subject; no route takes a user ID. The profile row is created on first use.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /` | 200 `{ displayName, language (my/en), appearance (system/light/dark), notifications { savedSearchAlerts, messages, listingReminders }, marketingConsent, marketingConsentAt, deletion { requestedAt, scheduledFor } or null, createdAt, updatedAt }` — no account ID, e-mail or role | 410 `profile.account_deleted` |
+| `PATCH /` | Any subset of `displayName` (string or null), `language`, `appearance`, `notifications.*`, `marketingConsent`; at most 16 KB. Unknown fields and wrong types are errors, never ignored | 400 `profile.invalid_request` (field errors), `profile.display_name_invalid`, `profile.display_name_too_long` |
+| `GET /blocks` | 200 `{ items: [{ blockId, listingId, createdAt }] }`, newest first | |
+| `POST /blocks` | Exactly `{ listingId }` (other fields are refused) of a listing that has been public (published, not in review or rejected) → 201 with the block; blocking the same advertiser again returns the existing block. The advertiser's account ID is never returned | 400 `profile.invalid_request`, `profile.block_self`; 404 `profile.listing_not_found`; 409 `profile.block_limit` (`Profile:MaxBlocks`) |
+| `DELETE /blocks/{blockId}` | 204 | 404 `profile.block_not_found` (also for another user's block) |
+| `POST /deletion` | 202 with the profile; Needs a recent sign-in (§18). `deletion.scheduledFor` = request + `Profile:DeletionGraceDays`; the deletion can take up to `Profile:DeletionHoldMaxDays` (30) after the request. Active listings are paused at once; `deletion.listingsHidden` is false if that failed (the deletion worker retries it; repeating the request is also safe and never moves the date) | |
+| `DELETE /deletion` | 200; cancels a pending deletion (listings stay paused) | 409 `profile.no_deletion_pending`, `profile.deletion_in_progress` |
+| `POST /sessions/revoke` | 204; ends every Keycloak session of the user (refresh tokens stop working; access tokens expire within their lifetime) | 502 `profile.identity_provider_unavailable` when Keycloak refuses, fails or times out |
+
+Bodies are read in chunks and refused beyond 16 KB, with or without Content-Length. Rate limits per user (token subject), from `ProfileRateLimits`: `PATCH`, `POST /blocks` and `DELETE /blocks/{id}` share `WritesPerMinute` (30); `POST /deletion` and `/sessions/revoke` share `SensitivePerHour` (10), `DELETE /deletion` counts as a write; beyond them 429. Concurrent changes of one profile are serialised by a row lock; a lost race on creation is retried once, then 409 `profile.concurrent_change`. Search.Api reads the optional bearer token on `POST /search/v1/listings` and `/count`: with a valid token, listings of advertisers the caller blocked are left out (and the count is not cached); an invalid or expired token gives 401 `auth.invalid_token` rather than a silently anonymous search.
+
+### 9.1 Advertiser onboarding as built (Phase 12)
+
+Same rules as §9 (token subject only, `profile.manage`, strict 16 KB bodies with unknown fields refused). Problem codes are listed per route.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /profile/v1/declarations/current` (public) | 200 `{ version, effectiveFrom (date), items: [{ id, text { my, en } }] }`: the latest version whose `effectiveFrom` ≤ today in **UTC** (a version dated 2027-01-01 applies from 08:00 Singapore time) | |
+| `GET /me/advertiser` | 200 `AdvertiserResponse` `{ advertiserType (owner/authorised_tenant/agent), ceaNumber, ceaNumberStatus ("declared" — format-checked only, never "verified", K-76), declarations { currentVersion, acceptedVersion, acceptedAt, upToDate }, emailVerified, contactVerified, contacts [ContactResponse], readyToPublish }` | 404 `profile.advertiser_required` (not an advertiser yet) |
+| `PUT /me/advertiser` | `{ advertiserType, ceaNumber? }` → 200. Agents need a CEA number matching `R\d{6}[A-Z]` or `L\d{7}[A-Z]` (spaces removed, upper-cased); other types must not send one | 400 `profile.cea_number_required`, `profile.cea_number_invalid`, `profile.cea_number_not_applicable`, `profile.advertiser_type_invalid` |
+| `POST /me/advertiser/declarations` | `{ version }` of the current set → 200; accepting the same version again changes nothing. Each new acceptance is kept in `declaration_acceptance` | 409 `profile.declarations_outdated`; 404 `profile.advertiser_required` |
+| `POST /me/contacts` | `{ kind (phone/whatsapp/telegram/viber), value, showOnListings }` → 201 `ContactResponse { id, kind, value, showOnListings, verified, verifiedAt, canVerify, codeExpiresAt }`. Phones in E.164 (8 digits without `+` get `Advertiser:DefaultCallingCode`); Telegram usernames 5–32 characters, stored lower-case | 400 `profile.contact_value_invalid`; 409 `profile.contact_exists`, `profile.contact_limit` (`Advertiser:MaxContacts`) |
+| `PATCH /me/contacts/{id}` | `{ showOnListings }` → 200 | 404 `profile.contact_not_found` (also another user's ID) |
+| `DELETE /me/contacts/{id}` | 204 | 404 |
+| `POST /me/contacts/{id}/verification` | 202 `{ expiresAt, resendAfter }`; never contains the code | 400 `profile.contact_not_verifiable` (Telegram, or a calling code outside `Advertiser:VerifiableCallingCodes`); 409 `profile.contact_already_verified`; 429 `profile.code_cooldown`, `profile.code_limit` (per contact `MaxSendsPerDay`, per advertiser `MaxSendsPerUserPerDay`); 503 `profile.verification_unavailable` (no provider, D-09) |
+| `POST /me/contacts/{id}/verification/confirm` | `{ code }` → 200 `ContactResponse` | 400 `profile.code_wrong` (attempt stored first), `profile.code_expired`, `profile.code_missing`, `profile.code_attempts` |
+
+Settings (section `Advertiser`): `CodeLifetimeMinutes` 10, `ResendCooldownSeconds` 60, `MaxSendsPerDay` 5, `MaxCodeAttempts` 5, `MaxSendsPerUserPerDay` 10, `VerifiableCallingCodes` ["65","95"], `MaxContacts` 5, `DefaultCallingCode` "65", `DevelopmentCodeLog` false (only honoured in Development, where the code is written to the log). Rate limit `profile-code` (`ProfileRateLimits:CodeRequestsPerHour`, 30) covers both code routes; the others share `WritesPerMinute`.
+
+The public listing detail (`GET /listings/v1/listings/{id}`) adds `advertiser { type, ceaNumber, ceaNumberStatus, contactVerified }`, or null when the advertiser has no profile. It never includes the advertiser's ID or any contact value.
+
+## 10. Ad wizard, photos and moderation as built (Phase 13)
+
+Signed-in callers only, unless marked public. The token subject is the advertiser. Drafts and photo writes need `listing.manage` (realm role `user`); moderation needs `listing.moderate` (realm role `moderator`).
+
+**Drafts** (`/listings/v1/drafts`). A draft is a JSON document of partial answers (`DraftDocument`): `countryCode`, `postalCode`, `unitNumber`, `property`, `rooms[]`, `offer`, `text`, `contactChannels[]`, `photoIds[]`, `step`.
+- Enum values are snake_case strings; numbers must be JSON numbers.
+- Unknown members, wrong types and unknown values give 400 with `errors` keyed by path, for example `data.offer.priceBasis`.
+- An unanswered question is absent, never zero or false.
+- `unitNumber` is normalised to `#05-123`, encrypted (ASP.NET Data Protection) into its own column, and returned only to the owner. It is never in the stored document.
+- Bodies are limited to 32 KB plus an envelope.
+- Responses are `Cache-Control: no-store`.
+- `photoIds` is kept as sent, but only the caller's own photos count as used by the draft.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /listings/v1/drafts` | 200 `{ items: [{ id, version, titleMy, titleEn, step, coverPhotoId, updatedAt }] }`, newest first | |
+| `POST /listings/v1/drafts` | `{ data }` → 201 `DraftResponse { id, version: 1, data, createdAt, updatedAt }` | 403 `listing.advertiser_required` (no advertiser profile); 409 `listing.draft_limit` (`Listing:MaxDrafts`) |
+| `GET /…/drafts/{id}` | 200 `DraftResponse` | 404 `listing.draft_not_found`, also for another user's draft |
+| `PUT /…/drafts/{id}` | `{ version, data }` replaces the whole document and returns 200 with `version + 1` (autosave) | 409 `listing.draft_version_conflict`; 400 validation |
+| `DELETE /…/drafts/{id}` | 204 | 404 |
+| `POST /…/drafts/{id}/check` | 200 `{ canPublish, willBeReviewed, problems: [{ code, message, field }], reviewReasons: [] }`. `field` is a path in the document, such as `offer.priceAmount` | 404 |
+| `POST /…/drafts/{id}/publish` | `{ version }` → 201 `{ listingId, state: active \| pending_review, reviewReasons }`. Creates the property and listing in one transaction and deletes the draft | 422 `listing.publish_blocked` with `problems`; 409 `listing.draft_version_conflict`, `listing.offer_already_live` |
+
+Problem codes include:
+- `listing.field_required` (with `field`)
+- `listing.photo_not_found` (a photo that is not the caller's)
+- `listing.postal_code_not_found`
+- the domain's own codes (for example `listing.hdb_owner_must_stay`, `listing.declarations_required`)
+
+**Review decision** (`Listing:ReviewMode`): `Flagged` (default), `All` or `None`.
+- With `Flagged`, a listing goes live unless a risk reason fires:
+  - `contact_details_in_text` (8 or more digits, after removing dates and money amounts; e-mail addresses; messaging handles; Myanmar digits are read too)
+  - `link_in_text`
+  - `unit_number_in_text`
+  - `possible_duplicate` (a photo with the same content hash uploaded by another account, or another advertiser's live listing with the same postal code, arrangement and rent)
+  - `first_listing` (`Listing:ReviewFirstListing`)
+- `All` adds `review_all`.
+- Compliance notes (for example `occupancy_rule_missing`) are listed in `reviewReasons` but never hold a listing on their own.
+
+**Photos** (`/media/v1/photos`, ADR-0013):
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `POST /media/v1/photos` | The raw image body with `Content-Type` `image/jpeg`, `image/png` or `image/webp`, at most `Media:MaxUploadBytes`. Returns 201 `{ id, width, height, urls { thumb, medium, large } }` (relative URLs). Stored as three JPEG variants (1600, 800 and 320 px) without any metadata. Needs an advertiser profile | 403 `listing.advertiser_required`; 415 `media.unsupported_type`; 413 `media.too_large` (also from `Content-Length`, before reading); 422 `media.unsupported_image`, `media.image_too_small` (`MinShortEdge`), `media.image_too_large` (`MaxPixels`, or `MaxDecodedPixels` for formats decoded at full size, such as PNG); 409 `media.photo_limit` (`MaxPhotosPerUser`); 503 `media.busy` (no processing slot within `ProcessingWaitSeconds`), `media.storage_unavailable` |
+| `GET /media/v1/photos/{id}/{thumb\|medium\|large}` (public or owner) | 200 `image/jpeg`. Anyone may read it while an active, unexpired listing shows the photo (`Cache-Control: public, max-age=PublicCacheSeconds`); otherwise only the owner, or a caller with `listing.moderate` while a listing waiting for review shows it (`private, no-store`, `Vary: Authorization`). Always sent with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox` | 404 `media.not_found` for everyone else and for unknown variants |
+| `DELETE /media/v1/photos/{id}` | 204 | 404; 409 `media.in_use` (a listing or draft uses it) |
+
+The public listing detail adds `photos: [{ id, urls { thumb, medium, large } }]` in display order; the first photo is the cover. Search results add `coverPhotoId`; `photoCount` now counts the listing's photos.
+
+**Moderation** (`/moderation/v1/listings` in Phase 13; moved to `/admin/v1/listings` with reasons, audit and notices in Phase 20, §16):
+- `GET /` → `{ items: [{ listingId, title, reviewReasons, submittedAt }] }`, oldest first, at most 100.
+- `GET /{id}` → `{ state, reviewReasons, listing }`.
+- `POST /{id}/approve` and `POST /{id}/reject` → 204.
+- 409 `listing.invalid_state` when the listing is not waiting for review. 403 `listing.own_listing` when the moderator is the listing's advertiser. Approving re-checks the advertiser's current standing.
+- Each decision is logged with the moderator's ID (event 1301).
+
+**Rate limits** per user (`ListingRateLimits`):
+- `DraftWritesPerMinute` (60): draft writes and photo deletes.
+- `PublishesPerHour` (20): publishing.
+- `UploadsPerHour` (120): photo uploads.
+
+**Lifecycle workers** (Core.Api):
+- Every `Listing:MaintenanceIntervalMinutes`: expire due listings, and delete drafts not saved for `DraftRetentionDays`.
+- Every `Media:CleanupIntervalMinutes`: delete photos unused for `UnusedRetentionHours`.
+
+## 11. My Ads, repost, history and statistics as built (Phase 14)
+
+Group `/listings/v1/my-listings` (ADR-0014):
+- Signed in, `listing.manage`. The token subject is the advertiser.
+- Only the caller's own published listings are visible. Drafts, soft-deleted listings and other advertisers' listings answer 404 `listing.not_found`.
+- Responses are `Cache-Control: no-store`.
+- Every write checks the listing's state, and edits check `version`.
+
+`MyListing` = `{ id, version, state, titleMy, titleEn, cover { id, urls } | null, price { amount, currency, basis }, availableFrom, publishedAt, expiresAt, expiresSoon, repostedAt, repostCount, repostAvailableAt, availabilityConfirmedAt, reviewReasons, commands, views30Days, updatedAt }`
+- `state` is one of: `active`, `pending_review`, `paused`, `rented`, `expired`, `archived`, `rejected`, `removed`.
+- `commands` lists what is allowed now: `edit`, `pause`, `resume`, `mark_rented`, `confirm_availability`, `repost`, `archive`, `delete`, `resubmit`. The app shows only these.
+- `expiresSoon` is true within `Listing:ExpiryReminderDays` (3) before expiry.
+- `repostAvailableAt` is when the repost cooldown (`Listing:RepostCooldownHours`, 24) ends. It is null when the state does not allow a repost.
+- `reviewReasons` is filled only for `pending_review` and `rejected`.
+- `views30Days` counts views over 30 days.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /` | 200 `{ items: [MyListing] }`, most recently changed first, at most 200 | |
+| `GET /{id}` | 200 `{ listing: MyListing, data: DraftDocument }`: the listing as the wizard's document, with the decrypted `unitNumber` for its owner | 404 |
+| `PUT /{id}` | `{ version, data }`, where `data` is a full `DraftDocument` (same validation as drafts). The address, property, rooms and arrangement are kept from the listing; text, photos, contact options, price, deposit, utilities, move-in and house rules may change. Returns 200 `{ listing: { listing, data }, heldForReview, reviewReasons }`. A flagged change to an Active listing moves it to `pending_review`; on a hidden listing (paused, expired, rented, rejected) the reasons are kept and its resume, repost or resubmission goes to review. `heldForReview` is true in both cases (ADR-0014). `offer.roomIndexes` other than the listing's own are refused. A changed move-in date may be at most `Listing:AvailableFromMaxDaysAhead` (365) days ahead | 409 `listing.concurrent_change`, `listing.offer_identity_locked`, `listing.invalid_state` (also while the listing waits for review); 422 `listing.publish_blocked` with `problems`; 400 `listing.title_required`, `listing.contact_required`, `listing.photo_not_found`, validation |
+| `POST /{id}/pause`, `/resume`, `/mark-rented`, `/confirm-availability`, `/archive` | 200 `MyListing`. `resume` goes to `pending_review` when an edit made while paused was flagged | 409 `listing.invalid_state`, `listing.expired` (resume after expiry), `listing.offer_already_live`; 403 `listing.advertiser_required` (resume with an advertiser profile that is not ready) |
+| `POST /{id}/resubmit` | 200 `MyListing`. A rejected listing goes back to review (straight back to Active only when `ReviewMode` is `None`) | 409 `listing.invalid_state`, `listing.offer_already_live`; 422 `listing.publish_blocked` |
+| `POST /{id}/repost` | `{ priceAmount, priceBasis, availableFrom }`: the confirmed rent, basis and move-in date (FR-LST-09), the date from today up to `AvailableFromMaxDaysAhead` days ahead. Returns 200 `MyListing`, Active with a new validity, recorded in the history; `pending_review` (with the new validity) when an edit made while it was hidden was flagged. The cooldown runs from the last publication or repost in every state | 409 `listing.repost_cooldown`, `listing.offer_already_live`, `listing.invalid_state`; 400 `listing.available_from_out_of_range`, validation |
+| `DELETE /{id}` | 204. Soft delete: the listing becomes `archived` with `deletedAt` and leaves My Ads; a `removed` listing stays removed. Active listings cannot be deleted (pause, mark rented or archive first) | 409 `listing.invalid_state` |
+| `GET /{id}/history` | 200 `{ items: [{ at, action, stateAfter, changes, priceAmount }] }`, newest first. `action` is one of: `submitted`, `approved`, `rejected`, `edited`, `held_for_review`, `resubmitted`, `paused`, `resumed`, `marked_rented`, `expired`, `reposted`, `availability_confirmed`, `archived`, `removed`, `deleted`. `changes` lists the parts an edit changed: `text`, `photos`, `contact`, `price`, `availability`, `details` | 404 |
+| `GET /{id}/stats?days=30` | 200 `{ from, to, totalViews, totalShares, days: [{ day, views, shares }] }`, with every day included (0 when nothing happened) in `Listing:StatsTimeZone` | 400 when `days` is not 1–365; 404 |
+
+**Statistics:** counts only, with no viewer ID, IP address or device (ADR-0014).
+- `GET /listings/v1/listings/{id}` counts a view unless the caller is the listing's advertiser (the app sends its token when signed in). At most `Listing:ViewsPerClientPerMinute` (20) views per IP address (IPv6 per /64) are counted per minute; more are served but not counted.
+- `POST /listings/v1/listings/{id}/shares` (public) counts a share:
+  - 204, or 404 when the listing is not active;
+  - rate-limited per IP address by `ListingRateLimits:SharesPerMinute` (30).
+- Counts are buffered in memory (`Listing:MaxPendingStats`), written every `Listing:StatsFlushSeconds`, and kept for `Listing:StatsRetentionDays`.
+
+**Rate limits:**
+- Edits and lifecycle commands use `DraftWritesPerMinute`.
+- `resubmit` and `repost` use `PublishesPerHour`.
+
+**Workers:** the listing maintenance worker also:
+- raises `listing.expiry_reminder_due` once per validity (delivered as a push notification in Phase 16);
+- deletes statistics rows past retention.
+
+## 12. Room Wanted and roommate ads as built (Phase 15)
+
+ADR-0015. Requests are visible to signed-in users only. The website neither shows nor indexes them, and answers never carry the poster's ID, name or a contact value.
+
+`GET /wanted/v1/lifestyle-options` (anonymous, `Cache-Control: public, max-age=3600`): 200 `{ items: [{ key, name: { en, my }, active }] }`: the lifestyle items from reference data (everyday habits only; no protected attribute). Retired items (`active: false`) are listed so ads that carry them still show a name; clients offer only active ones. Rate-limited per IP address.
+
+`WantedAd` = `{ id, kind, criteria | null, linkedListingId | null, lifestyle: { aboutMe, lookingFor }, description: { my, en }, contactChannels, postedAt, mine }`
+- `kind` is one of: `room_wanted`, `roommate_wanted`, `existing_tenant_seeking`, `group_seeking`.
+- `criteria` = `{ stations: [{ id, name: { en, my }, lines }], lineCodes, maxDistanceM, budget: { max, currency, basis }, maxDeposit, roomTypes, arrangements, propertyTypes, cooking, groupSize, maxSharing, moveIn, flexibleDays, leaseMonths }`. It is null for `existing_tenant_seeking`, which links the poster's live listing instead.
+- `contactChannels` names only the channels (`in_app_chat`, `phone`, `whatsapp`, `telegram`, `viber`). Contact itself comes with messaging (Phase 17).
+- `mine` is true for the caller's own ad.
+
+**Group `/wanted/v1/requests`:** `wanted.use`, rate-limited per user (`WantedRateLimits:ReadsPerMinute`, 30), `no-store`.
+
+| Route | Result | Errors |
+|---|---|---|
+| `GET /?kind=&station=&basis=&price=&cursor=&limit=` | 200 `{ items: [WantedAd], nextCursor }`, freshest first (keyset on publication or repost time). `kind` and `station` take comma-separated values (OR). `basis` with `price` keeps requests with the same basis whose budget reaches the price. An existing tenant's ad is hidden while its listing is not live. `limit` is at most `Wanted:BrowsePageSize` (20) | 400 `wanted.validation_failed` |
+| `GET /batch?ids=` | 200 `{ items: [WantedAd] }`: the active requests among the comma-separated IDs, in the order asked; IDs that are not active are left out (Phase 16). The app gets the IDs from Search (§13) | 400 `wanted.validation_failed` (an ID that is not a UUID); 422 `wanted.batch_too_large` (more than `Wanted:BatchLimit`, 50) |
+| `GET /{id}` | 200 `WantedAd` for an active ad, or for the caller's own ad in any state except deleted | 404 `wanted.not_found` |
+
+**Group `/wanted/v1/my-requests`:** `wanted.use`, `no-store`. Reads share the read limit. Bodies are read strictly: at most 32 KB, and unknown fields, values of the wrong type or invalid JSON answer 400 `wanted.validation_failed` with the field. Every write except pause, mark-found, archive and delete needs a verified email address (403 `wanted.email_unverified`).
+
+`MyWantedAd` = `{ ad: WantedAd, state, version, reviewReasons, commands, createdAt, updatedAt, publishedAt, expiresAt, repostAvailableAt, repostCount }`
+- `state` is one of: `pending_review`, `active`, `paused`, `found`, `expired`, `archived`, `rejected`.
+- `commands` lists what is allowed now: `edit`, `pause`, `resume`, `mark_found`, `archive`, `repost`, `resubmit`, `delete`.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /` | 200 `{ items: [MyWantedAd] }` | |
+| `GET /{id}` | 200 `MyWantedAd` | 404 |
+| `POST /` | `{ kind, criteria, linkedListingId, lifestyle: { aboutMe, lookingFor }, description: { my, en }, contactChannels }`, at most 32 KB. Returns 201 `MyWantedAd`: `active`, or `pending_review` when the text has contact details, links or unit numbers, or names a protected attribute from `Wanted:ReviewTerms` (`reviewReasons`: `contact_details_in_text`, `link_in_text`, `unit_number_in_text`, `protected_attribute_in_text`, `review_all`). Rate limit: `PublishesPerHour` | 403 `wanted.email_unverified`, `wanted.account_closing`; 409 `wanted.open_ads_limit` (`Wanted:MaxOpenAds`, 3); 400 `wanted.validation_failed` (body shape); 422 with the rule's code, for example `wanted.station_invalid`, `wanted.line_invalid`, `wanted.lifestyle_invalid`, `wanted.distance_invalid`, `wanted.move_in_out_of_range`, `wanted.group_size_invalid`, `wanted.contact_required`, `wanted.description_too_long`, `wanted.description_my_invalid`, `wanted.description_invalid` (control or invisible characters), `wanted.listing_invalid` |
+| `PUT /{id}` | The same body with `version`. Returns 200 `{ ad: MyWantedAd, heldForReview }`. The kind cannot change. A flagged change to an Active ad moves it to `pending_review`; on a hidden ad the reasons are kept for the next resume or repost | 409 `wanted.concurrent_change`, `wanted.kind_locked`, `wanted.invalid_state` (also while it waits for review); 400 |
+| `POST /{id}/pause`, `/resume`, `/mark-found`, `/archive` | 200 `MyWantedAd` | 409 `wanted.invalid_state`; 403 `wanted.account_closing` (resume) |
+| `POST /{id}/resubmit` | 200 `MyWantedAd`: back to review. The ad becomes open again, so the open-ads limit applies | 409 `wanted.invalid_state`, `wanted.open_ads_limit` |
+| `POST /{id}/repost` | `{ moveIn }`: the confirmed move-in date. 200 `MyWantedAd`, Active with a new validity (`Wanted:ValidityDays`, 30). The cooldown (`RepostCooldownHours`, 24) runs from the last publication or repost | 409 `wanted.repost_cooldown`, `wanted.invalid_state`, `wanted.open_ads_limit`; 400 |
+| `DELETE /{id}` | 204. Soft delete; refused while Active | 409 `wanted.invalid_state` |
+
+Edits and lifecycle commands use `DraftWritesPerMinute`; post, resubmit and repost use `PublishesPerHour`.
+
+**Group `/moderation/v1/wanted`** (moved to `/admin/v1/wanted` in Phase 20, §16): `wanted.moderate` (role `moderator`), under the read limit. `GET /` lists ads waiting for review, oldest first; `GET /{id}` returns one with its reasons; `POST /{id}/approve` and `POST /{id}/reject` decide. A moderator cannot decide their own ad (403 `wanted.own_ad`). Decisions are logged (event 1501) and are not audited yet (K-102).
+
+**Worker:** the Wanted maintenance worker expires ads past their validity in batches of `Wanted:ExpiryBatchSize` every `MaintenanceIntervalSeconds`.
+
+## 13. Saved rooms, saved searches and alerts as built (Phase 16)
+
+ADR-0016. Served by Search.Api. Every route needs `alerts.use` (any signed-in member), answers `no-store`, and is rate-limited per user: reads `Alerts:ReadsPerMinute` (120), writes `Alerts:WritesPerMinute` (30). An account that has been deleted gets 403 `search.account_closed` on writes.
+
+**Group `/search/v1/saved-listings`:**
+
+| Route | Result | Errors |
+|---|---|---|
+| `GET /?cursor=` | 200 `{ items: [{ listingId, savedAt, available, listing: SearchResultItem \| null }], nextCursor }`, newest first, `Alerts:SavedListingsPageSize` (50) a page. A room that is no longer live has `available: false` and no card; it is dropped after `Alerts:UnavailableRetentionDays` (90) | 400 `search.invalid_cursor` |
+| `GET /ids` | 200 `{ ids }`: every saved listing ID, for the hearts | |
+| `PUT /{listingId}` | 204. Idempotent; only a live listing can be saved | 404 `search.listing_not_found`; 409 `search.saved_listings_limit` (`Alerts:MaxSavedListings`, 500) |
+| `DELETE /{listingId}` | 204, also when it was not saved | |
+
+**Group `/search/v1/saved-searches`:** bodies are strict JSON, at most 16 KB (415 `search.json_required`, 413 `search.body_too_large`).
+
+`SavedSearch` = `{ id, name, filter: SearchFilter v1, frequency: instant | daily, alertsEnabled, createdAt, updatedAt }`
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /` | 200 `{ items: [SavedSearch] }` | |
+| `POST /` | `{ name, filter, frequency, alertsEnabled? }` → 201 `SavedSearch`. The filter is checked by the search validator (§8); a sort is not stored. The same filter saved twice returns the existing search | 400 `search.invalid_saved_search` with `errors`; 409 `search.saved_searches_limit` (`Alerts:MaxSavedSearches`, 10) |
+| `PATCH /{id}` | any of `{ name, filter, frequency, alertsEnabled }` → 200 `SavedSearch` | 400; 404 `search.saved_search_not_found` |
+| `DELETE /{id}` | 204; removes its alert history too | 404 |
+
+**`GET /search/v1/listings/{listingId}/wanted-matches`** (`wanted.use`, its own limit `Alerts:WantedMatchesPerMinute`, 10): 200 `{ requestIds }`, the active Room Wanted requests that fit one of the caller's own live listings, newest first, at most `Alerts:WantedMatchLimit` (50), checking at most `Alerts:WantedMatchMaxScan` (2000) requests. No owner ID is returned. 404 `search.listing_not_found` when the listing is not the caller's or not live.
+
+**Matching (Search.Indexer):** a listing that becomes visible is matched against every saved search with alerts on, through the search SQL with the search owner as viewer; a new request is matched against live listings (excluding the requester's own and blocked either way). Each match writes `alert.matched` v1 to the outbox, once per saved search and listing, and once per request and advertiser.
+
+## 14. Notifications as built (Phase 16)
+
+ADR-0016. Served by Core.Api through the gateway. Group `/notifications/v1`: `alerts.use`, `no-store`, per-user limits `Notifications:ReadsPerMinute` (120) and `WritesPerMinute` (30). Bodies are strict JSON.
+
+`Notification` = `{ id, kind: saved_search_match | wanted_match | expiry_reminder, data: { savedSearchId?, savedSearchName?, listingId?, requestId?, titleEn?, titleMy?, expiresAt? }, createdAt, readAt }`. The app writes the text in the reader's language; unknown kinds are shown generically.
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /inbox?cursor=` | 200 `{ items: [Notification], nextCursor, unreadCount }`, newest first, `Notifications:InboxPageSize` (30) a page; items older than `RetentionDays` (90) are deleted | 400 `notification.invalid_cursor` |
+| `GET /inbox/unread-count` | 200 `{ count }` | |
+| `POST /inbox/{id}/read` | 204 | 404 `notification.not_found` |
+| `POST /inbox/read-all` | 204 | |
+| `GET /preferences`, `PUT /preferences` | `{ pushEnabled, savedSearchAlerts, wantedAlerts, expiryReminders, messages }` (`messages` since Phase 17); everything is on until changed. Preferences govern push only; the inbox always records | 400 `notification.validation_failed` |
+| `PUT /devices` | `{ token, platform: android \| ios, language: my \| en }` → 204. Registers or refreshes an FCM token (20–`MaxTokenLength` (512) letters, digits, `-`, `_` or `:`). At most `MaxDevicesPerUser` (10); the one seen longest ago is dropped | 400; 409 `notification.account_closing` |
+| `POST /devices/unregister` | `{ token }` → 204, only the caller's own token | 400 |
+
+**Workers (Core.Api):** a RabbitMQ consumer on `Notifications:Queue` takes `alert.matched` and `listing.expiry_reminder_due`, records one inbox item per source event, retries with `RetryDelaySeconds` up to `MaxDeliveryAttempts`, then dead-letters. The push dispatcher (every `DispatchIntervalSeconds`) honours preferences, quiet hours (22:00–08:00 Asia/Singapore), the daily cap (`MaxPushesPerDay`, 10) and the daily digest (`DigestTime`, 19:00); it claims, sends and settles in separate steps, and a push shows a generic title and the listing title, never the saved search's name. With `Push:Enabled` false (the default) nothing is sent and items are marked `off` (K-122).
+
+## 15. Messaging, contact reveal and sharing as built (Phase 17)
+
+ADR-0017. Served by Core.Api through the gateway (route `core-messaging`). Group `/messaging/v1`: permission `messaging.use` (role `user`), `no-store`, per-user limits `Messaging:ReadsPerMinute` (120), `MessagesPerMinute` (20), `WritesPerMinute` (60) and `RevealsPerMinute` (10). Bodies are strict JSON (at most 32 KiB). Messaging is free (BR-04).
+
+`Conversation` = `{ id, subjectKind: listing | wanted_request, subjectId, role: starter | owner, titleEn, titleMy, lastMessageAt, lastMessage, lastMessageMine, unread, lastSeq, otherReadSeq, canSend }`; `canSend` is null in the list and set when one conversation is read. The other participant is never named. `Message` = `{ id, conversationId, seq, mine, body, sentAt }`. Text is 1–`MaxMessageLength` (2000) characters after trimming and NFC; control, format and separator characters are refused (line feed, tab, ZWJ and ZWNJ allowed).
+
+| Route | Body / result | Errors |
+|---|---|---|
+| `GET /conversations?cursor=` | 200 `{ items: [Conversation], nextCursor }`, newest message first, `ConversationPageSize` (30); hidden ones left out | 400 `invalid_cursor` |
+| `GET /unread-count` | 200 `{ count }` (unread messages across visible conversations) | |
+| `POST /conversations` | `{ subjectKind, subjectId, body }` → 201 `{ conversation, message }`; 200 when the caller already has a conversation about it (the message goes there). A new one needs a verified email; at most `NewConversationsPerDay` (20) a day | 404 `subject_unavailable`; 403 `email_unverified`, `blocked`, `account_closing`; 409 `chat_not_offered`, `own_subject`, `conflict`; 429 `daily_limit` |
+| `GET /conversations/{id}/messages?before=` | 200 `{ conversation, items: [Message] (newest first), nextBeforeSeq }`, `MessagePageSize` (50) | 404 `not_found` (also for non-participants) |
+| `POST /conversations/{id}/messages` | `{ body }` → 201 `{ conversation, message }` | 404; 403 `blocked` (either way, or the other account is closing), `account_closing` |
+| `POST /conversations/{id}/read` | `{ seq }` → 204; never moves back, clamped to the last message | 404 |
+| `POST /conversations/{id}/hide` | 204; hidden for the caller until a new message arrives; marks it read | 404 |
+| `POST /conversations/{id}/block` | 204; blocks the other participant (Profile blocks; the listing is kept as the source). No user ID is accepted | 404; 409 `block_limit` |
+| `POST /conversations/{id}/report` | `{ reason: spam \| scam \| harassment \| other, messageId?, details?, block? }` → 204. Evidence: the named message (it must be the other person's) or their last `ReportEvidenceMessages` (5) messages | 404; 400 |
+| `POST /listings/{listingId}/contact` | 200 `{ channels: [{ kind: phone \| whatsapp \| telegram \| viber, value }] }`: the advertiser's verified channels marked to show on listings and offered by this listing; empty when none (not counted). Verified email; at most `ContactRevealsPerDay` (20) different listings a day; the same listing again within a day is not counted again | 404 `subject_unavailable`; 403 `email_unverified`, `blocked`, `account_closing`; 409 `own_subject`; 429 `daily_limit` |
+
+Error codes are prefixed `messaging.`.
+
+**Hub** `/messaging/v1/hub`: SignalR JSON protocol, WebSockets only, no negotiation; the token in the `Authorization` header; closed when the token expires; at most `HubMaxReceiveBytes` (4096) a message. After each commit the server sends `message` (a `Message` as each participant sees it) and `read` (`{ conversationId, seq }`); clients only listen.
+
+**Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst, becomes a `message_received` push ("New message"), governed by the `messages` preference, outside the daily cap and the inbox.
+
+**Sharing (app):** the website page `<SHWEEAIN_WEB_BASE_URL>/{my|en}/listings/{id}` with a QR code; text only when it is not configured. App links are off (K-84, K-132).
+
+## 16. Administration, moderation and reports as built (Phase 20)
+
+ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp` = `AdminAuth:ClientId`, `acr` = `AdminAuth:RequiredAcr`) carry administrative roles; the gateway does not route `/admin` or `/moderation`. Every response is `no-store`; limit `Admin:RequestsPerMinute` (120) per administrator; decision bodies at most 8 KiB. Notes are up to 1000 characters (trimmed, NFC; control and invisible characters refused: `admin.note_too_long`, `admin.note_invalid_characters`, 422). Each change is written to the audit log with the correlation ID. Request bodies refuse unknown fields (400). An administrator whose own account is suspended gets 403 `admin.actor_suspended` everywhere.
+
+| Route | Permission | Body / result | Errors |
+|---|---|---|---|
+| `GET /me` | `admin.access` | `{ userId, roles, permissions }` | |
+| `GET /dashboard` | `admin.access` | `{ pendingListings, pendingWanted, pendingLimit (200), openCases, urgentCases, overdueCases, activeSuspensions }` | |
+| `GET /listings/review` | `listing.moderate` | `{ items: [{ listingId, title, reviewReasons, submittedAt }] }`, oldest first, at most 100 | |
+| `GET /listings/{id}` | `reports.view` | `{ state, reviewReasons, advertiserId, listing }` (any state) | 404 `listing.not_found` |
+| `POST /listings/{id}/approve` | `listing.moderate` | 204 | 403 `listing.own_listing`; 409 `listing.invalid_state` |
+| `POST /listings/{id}/reject`, `/remove` | `listing.moderate` | `{ reason, note? }` → 204; reject: waiting for review; remove: live or paused. The advertiser gets a `moderation_notice` | 400 reason; 403; 404; 409 |
+| `GET /wanted/review`, `GET /wanted/{id}` | `wanted.moderate`, `reports.view` | the queue; one request `{ ownerId, request }` | 404 `wanted.not_found` |
+| `POST /wanted/{id}/approve`, `/reject`, `/remove` | `wanted.moderate` | as for listings; remove closes an open request | 403 `wanted.own_ad`; 409 `wanted.invalid_state` |
+| `GET /reports?status=open\|resolved\|dismissed&kind=listing\|wanted_request\|conversation&cursor=` | `reports.view` | `{ items: [Case], nextCursor }`, urgent first then oldest, `Admin:QueuePageSize` (50) | 400 |
+| `GET /reports/{id}` | `reports.view` | `{ case, reports: [{ id, reporterId?, reason, details, createdAt, evidence? }] }`; `evidence` (conversation reports) comes from Messaging: `{ conversationId, messageId, details, evidence, subjectKind, subjectId, titleEn, titleMy }`. Audited (`case.viewed`) | 404 `admin.case_not_found` |
+| `POST /reports/{id}/resolve` | `reports.handle` | `{ outcome: content_removed \| account_suspended \| advertiser_contacted \| other_action, note? }` → 200 Case | 403 `admin.own_case` (about or reported by the caller); 409 `admin.case_closed` |
+| `POST /reports/{id}/dismiss` | `reports.handle` | `{ note? }` → 200 Case | same |
+| `GET /users/{id}` | `users.view` | profile summary (display name, language, created, deletion date, suspended at, advertiser kind, has CEA number, block count), listing and request counts by state, suspensions, the latest 50 cases about the account. Audited (`account.viewed`) | 404 `admin.account_not_found` |
+| `POST /users/{id}/suspend` | `users.suspend` | `{ reason: scam \| spam \| harassment \| discrimination \| fake_listings \| other, note? }` → 201 Suspension, or 200 when already suspended (applied again) | 403 `admin.self`, `admin.target_protected` (staff need a super admin; super admins cannot be suspended here); 404 `admin.account_not_found` (unknown at Keycloak or deleted); 502 `admin.enforcement_failed` (recorded; repeat) |
+| `POST /users/{id}/unsuspend` | `users.suspend` | `{ note? }` → 200 Suspension | 409 `admin.not_suspended`; 403 `admin.self`, `admin.target_protected`; 502 (nothing recorded) |
+| `GET /audit?before=&actor=&target=` | `audit.view` | `{ items: [{ sequence, occurredAt, actorId, actorRoles, action, targetKind, targetId, reason, details, correlationId, hash }], nextBefore }`, newest first, `Admin:AuditPageSize` (100) | 400 |
+| `POST /audit/verify` | `audit.view` | `{ checked, lastSequence, valid, firstInvalidSequence }`; the check is itself audited; at most `Admin:AuditVerifiesPerMinute` (2) | 429 |
+
+`Case` = `{ id, subjectKind, subjectId, reportedUserId, status, urgent, overdue, openedAt, lastReportAt, reportCount, dueAt, closedAt, closedBy, outcome, note }`.
+
+**Member reports** (through the gateway, route `core-reports`): `POST /reports/v1/listings/{id}` and `POST /reports/v1/wanted/{id}`, permission `reports.file` (role `user`), verified e-mail, `{ reason: scam | wrong_information | already_rented | offensive | discriminatory | other, details? (≤ 500) }` → **202**, also when the person already reported it. Limits: `Admin:ReportsPerDay` (10) and `Admin:ReportWritesPerMinute` (5). Errors: 400 reason; 403 `report.email_unverified`, `report.own_content`, `report.account_restricted`; 404 `report.subject_not_found` (not visible); 429 `report.daily_limit`; 422 `report.details_*`.
+
+**Events:** `messaging.report_filed` v1 (`reportId, conversationId, reporterId, reportedUserId, reason, createdAt`; never the evidence) on `messaging.events`, consumed by Admin (`AdminEvents:Queue`, retry `RetryDelaySeconds`, dead-letter after `MaxDeliveryAttempts`).
+
+**Notices:** inbox kind `moderation_notice`, data `{ subjectKind: listing | wanted_request, listingId | requestId, decision: rejected | removed, reason }`; pushed regardless of alert preferences and outside the daily cap; quiet hours apply.
+
+## 17. Retention and returning suspended people as built (Phase 21)
+
+- No new endpoints. Account deletion (§9) erases ads instead of archiving them; reported ones stay until their case is erased (ADR-0019).
+- Any changing request (not GET, HEAD or OPTIONS) can answer **503** `account.check_unavailable` with `Retry-After` when a new account cannot be checked at the identity provider. Retry later.
+- `messaging.report_filed` v1 also carries `subjectKind` and `subjectId`.
+- In admin responses the actor `00000000-0000-0000-0000-000000000001` (role `system`) is the platform itself; new audit action `retention.records_erased` (target: kind of record, details: count).
+
+## 18. Data export and recent sign-in as built (Phase 21, ADR-0020)
+
+Permission `profile.manage`; the account is always the token's subject.
+
+| Route | Result | Errors |
+|---|---|---|
+| `GET /profile/v1/account-policy` | 200 `{ deletionGraceDays, deletionMaxDays, recentSignInMinutes }` | |
+| `POST /profile/v1/me/export` | 200 `application/zip`, streamed, `no-store`: `README.txt`, `data.json`, `messages.json` (own messages), `photos/{id}.jpg` | 403 `auth.recent_sign_in_required`; 410 `profile.account_deleted`; 429 (`profile.export_busy` while another runs, or more than `ProfileRateLimits:ExportsPerDay` = 5); 503 `profile.export_unavailable` |
+
+- **Recent sign-in** applies to the export and `POST /profile/v1/me/deletion`: the token's `auth_time` must be at most `RecentSignIn:MaxAgeMinutes` (5) old. Refreshing a token does not renew it; sign in with `prompt=login`.
+- **Not in the export:** ads and requests the person deleted, statistics, and records kept for safety or legal reasons.
+- A download that breaks off has no ZIP end record; treat it as failed.
+- Configuration `Export`: `SearchApiBaseUrl` (required), `RequireHttps`, `SearchApiTimeoutSeconds`, `MaxConcurrent`, `MaxMinutes`.
