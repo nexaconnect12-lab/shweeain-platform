@@ -545,3 +545,33 @@ public sealed class AdminServiceTests
         public void Add(AuditEntry entry) => Audit.Add(entry);
     }
 }
+
+/// <summary>The one-way code of blocked e-mail addresses (Phase 21, ADR-0019).</summary>
+public sealed class BlockedIdentityOptionsTests
+{
+    private static string Key(byte fill, int length = 32) => Convert.ToBase64String(Enumerable.Repeat(fill, length).ToArray());
+
+    [Fact]
+    public void The_code_ignores_case_and_spaces_and_depends_on_the_key()
+    {
+        var options = new BlockedIdentityOptions { Key = Key(1) };
+        var code = options.HashOf("person@example.test");
+        Assert.Equal(code, options.HashOf(" Person@Example.TEST "));
+        Assert.Equal(code, options.HashOf("person+again@example.test"));
+        Assert.NotEqual(code, options.HashOf("per.son@example.test")); // dots matter outside Gmail
+        Assert.Equal(options.HashOf("aye.aye@gmail.com"), options.HashOf("ayeaye+2@googlemail.com"));
+        Assert.NotEqual(code, options.HashOf("person2@example.test"));
+        Assert.NotEqual(code, new BlockedIdentityOptions { Key = Key(2) }.HashOf("person@example.test"));
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("not base64!", false)]
+    [InlineData("c2hvcnQ=", false)]
+    public void A_key_must_be_long_enough(string? key, bool valid)
+    {
+        var options = new BlockedIdentityOptions { Key = key };
+        Assert.Equal(valid, !options.Validate(new System.ComponentModel.DataAnnotations.ValidationContext(options)).Any());
+        Assert.False(options.Enabled && valid);
+    }
+}

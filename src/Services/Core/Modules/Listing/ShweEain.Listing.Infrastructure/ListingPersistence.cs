@@ -103,6 +103,46 @@ internal sealed class ListingRepository(ListingDbContext db) : IListingRepositor
         db.Properties.Where(p => p.AdvertiserId == advertiserId && p.UnitNumberProtected != null)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.UnitNumberProtected, (byte[]?)null), cancellationToken);
 
+    private static readonly ListingState[] Ended = [ListingState.Rented, ListingState.Expired, ListingState.Archived, ListingState.Rejected, ListingState.Removed];
+
+    public async Task<IReadOnlyList<Guid>> ListErasableAsync(DateTimeOffset deletedBefore, DateTimeOffset endedBefore, Guid? after, int limit, CancellationToken cancellationToken)
+    {
+        var query = db.Listings.AsNoTracking().Where(l => Ended.Contains(l.State)
+            && (l.OwnerDeletedAt != null || (l.DeletedAt != null && l.UpdatedAt <= deletedBefore) || l.UpdatedAt <= endedBefore));
+        if (after is { } id)
+        {
+            query = query.Where(l => l.Id.CompareTo(id) > 0);
+        }
+
+        return await query.OrderBy(l => l.Id).Select(l => l.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // The history tables are append-only for the runtime role; this function (owner rights) erases ended listings only.
+    public async Task<int> EraseListingsAsync(IReadOnlyCollection<Guid> listingIds, DateTimeOffset unchangedSince, CancellationToken cancellationToken)
+    {
+        var ids = listingIds.ToArray();
+        var rows = await db.Database.SqlQuery<int>($"SELECT listing.erase_ended_listings({ids}, {unchangedSince}) AS \"Value\"").ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows[0];
+    }
+
+    public Task<int> MarkOwnerDeletedAsync(Guid advertiserId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        db.Listings.Where(l => l.AdvertiserId == advertiserId && l.OwnerDeletedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.OwnerDeletedAt, now), cancellationToken);
+
+    public Task<int> DeleteUnusedPropertiesOfAsync(Guid advertiserId, CancellationToken cancellationToken) =>
+        db.Properties.Where(p => p.AdvertiserId == advertiserId && !db.Listings.Any(l => l.PropertyId == p.Id)).ExecuteDeleteAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ClosedListingPhotos>> ClosedListingsWithPhotosAsync(IReadOnlyCollection<Guid> photoIds, CancellationToken cancellationToken)
+    {
+        var ids = photoIds.ToArray();
+        var rows = await db.Database.SqlQuery<ClosedPhotosRow>($"""
+            SELECT l.id AS "Id", l.photo_ids AS "PhotoIds" FROM listing.listing l WHERE l.photo_ids && {ids} AND l.state IN ('archived', 'removed')
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows.Select(r => new ClosedListingPhotos(r.Id, r.PhotoIds))];
+    }
+
+    private sealed record ClosedPhotosRow(Guid Id, Guid[] PhotoIds);
+
     public void Add(ListingDraft draft) => db.Drafts.Add(draft);
 
     public void Remove(ListingDraft draft) => db.Drafts.Remove(draft);

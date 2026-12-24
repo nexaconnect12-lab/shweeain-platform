@@ -217,8 +217,8 @@ public sealed class ProfileApiTests(DatabaseFixture db) : IDisposable
         Assert.True(result.Deleted >= 1);
         Assert.Contains(user, _identity.Deleted);
 
-        Assert.Equal("archived", await ListingStateAsync(listingId));
-        Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM listing.listing WHERE id = '{draftId}'"));
+        // Nobody reported the ad, so it is erased with the draft (ADR-0019; reported ads: AdminApiTests.Retention).
+        Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM listing.listing WHERE id IN ('{listingId}', '{draftId}')"));
         Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM profile.user_profile WHERE user_id = '{user}'"));
         Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM profile.user_block WHERE user_id = '{user}'"));
         Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM profile.deleted_account WHERE user_id = '{user}'"));

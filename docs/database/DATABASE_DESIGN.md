@@ -330,7 +330,7 @@ ADR-0017. Messaging migration `MessagingConversations`; `shweeain_core` gets DML
 - `report (id PK, conversation_id, message_id NULL, reporter_id, reported_user_id, reason, details NULL, evidence, created_at)`: no foreign key, so a report outlives the conversation; indexes on the reporter and `(reported_user_id, created_at)`.
 - `contact_reveal (user_id, listing_id) PK, advertiser_id, revealed_at`: for the daily limit (index `(user_id, revealed_at)`); never holds contact values.
 - `outbox` (`messaging.message_received` v1), like the other outboxes.
-- Account deletion removes the person's conversations (with every message, for both sides), the reveals they made or that name them as advertiser, the reports they made and unpublished outbox rows. Reports about them stay (K-130).
+- Account deletion removes the person's conversations (with every message, for both sides), the reveals they made or that name them as advertiser, and unpublished outbox rows. Reports stay with their case; the reports the person made lose their reporter ID (ADR-0019).
 
 ## 5b. Administration schema (built in Phase 20)
 
@@ -342,17 +342,36 @@ ADR-0018. Admin migration `AdminInitial`; Profile `ProfileSuspension` adds `prof
 - `suspension (id PK, user_id, reason, note NULL, suspended_by, suspended_at, lifted_by NULL, lifted_at NULL, lift_note NULL)`: one active (`lifted_at IS NULL`) per user.
 - `audit_log (sequence PK, occurred_at, actor_id, actor_roles, action, target_kind, target_id, reason NULL, details NULL, correlation_id NULL, previous_hash, hash UNIQUE)`: append-only. Row triggers refuse UPDATE and DELETE and a statement trigger refuses TRUNCATE (function `admin.audit_log_is_append_only()`), on top of the missing grants. Each `hash` is the SHA-256 of `previous_hash` and the entry's canonical JSON; the first entry follows 64 zeros. Indexes `(actor_id, sequence)` and `(target_id, sequence)`.
 - Advisory locks: class 1801 (per reporter or account, keyed by its ID) and 1802 (the single audit head).
-- The audit log and closed cases have no retention period yet (C-06).
+- Retention: §6. Migrations `AdminRetention` and `AdminCaseAbout` add columns, two tables and the erase functions.
 
-## 6. Data retention (proposed, needs PDPA review C-06)
+## 6. Data retention (Phase 21, ADR-0019; PDPA review C-06 pending)
 
-| Data | Retention |
-|---|---|
-| Drafts untouched | Configurable, default 180 days, then deleted |
-| Archived listings | 2 years for dispute and fraud investigation, then anonymised |
-| Messages | Built (Phase 17): kept until either participant's account is deleted, which removes the conversation for both; no time limit yet (K-133) |
-| Audit log | 7 years (proposed), append-only |
-| Deleted account | Profile deleted within 30 days; listings removed; moderation records kept anonymised |
+One job in Core.Api (`Retention` section, hourly) erases what is past its period. Periods are owner decisions of 2026-12-24.
+
+| Data | Retention | Setting |
+|---|---|---|
+| Drafts untouched | 180 days | `Listing` options |
+| Listings and room requests the person deleted | 90 days | `DeletedAdDays` |
+| Rented, expired, rejected, removed listings; found, expired, rejected requests | 1 year without change | `EndedAdDays` |
+| Ads of a deleted account | Erased with the account | none |
+| Any of these with a report case about it, or about a chat on it | Until the case is erased | none |
+| Conversations with their messages | 1 year after the last message; at once when either person deletes the account | `ConversationDays` |
+| Contact reveals | 1 year | `ContactRevealDays` |
+| Report cases, their reports and the copied message text | 2 years after closing (minimum 1 year) | `ClosedCaseDays` |
+| Suspensions | 2 years after lifting or account deletion (minimum 1 year) | `SuspensionDays` |
+| Code of a suspended person's e-mail address | 2 years | `BlockedIdentity:RetentionDays` |
+| Published outbox rows | 7 days | `PublishedRetentionDays` |
+| Photos of erased or archived listings | 72 hours (Media clean-up), unless a case holds the listing | `Media` options |
+| Audit log | 7 years (proposed), append-only; nothing erases it yet (K-163) | none |
+
+Migrations:
+- `ListingErasure`: `listing.listing.owner_deleted_at` and `listing.erase_ended_listings(uuid[], timestamptz)`.
+- `WantedOwnerDeleted`: `wanted.wanted_ad.owner_deleted_at`.
+- `MessagingRetention` (two indexes) and `MessagingReportSubject`: `messaging.report` gets `subject_kind`, `subject_id`, `title_en`, `title_my`; `reporter_id` may be null, and the runtime role may update only that column.
+- `AdminRetention`: `suspension.account_deleted_at`; tables `blocked_identity (email_hash PK, reason, created_at, expires_at)` and `screened_account (user_id PK, screened_at)`; functions `admin.erase_closed_cases` and `admin.erase_ended_suspensions`.
+- `AdminCaseAbout`: `report_case.about_kind` and `about_id`, the ad a reported chat was about.
+
+The erase functions run with the owner's rights, have a fixed search path and are executable by `shweeain_core` only (limits: K-161).
 
 ## 7. Operations
 

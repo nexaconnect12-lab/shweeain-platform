@@ -40,7 +40,7 @@ public static class LocationModule
         return builder;
     }
 
-    public static readonly OutboxDefinition Outbox = new("LocationOutbox", "location.outbox", EventExchanges.Location);
+    public static readonly OutboxDefinition Outbox = new("LocationOutbox", "location.outbox", EventExchanges.Location, PurgePublished: false);
 
     /// <summary>
     /// Runs the outbox relay (<c>location.outbox</c> → RabbitMQ) in this process unless <c>LocationOutbox:Enabled</c> is

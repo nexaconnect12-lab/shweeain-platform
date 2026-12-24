@@ -200,6 +200,10 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(64)")
                         .HasColumnName("offer_key");
 
+                    b.Property<DateTimeOffset?>("OwnerDeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("owner_deleted_at");
+
                     b.PrimitiveCollection<Guid[]>("PhotoIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

@@ -330,6 +330,7 @@ public sealed class AccountDeletionService(
                 repository.RemoveBlock(block);
             }
 
+            await repository.RemoveBlocksNamingAsync(userId, ct).ConfigureAwait(false);
             await advertisers.RemoveAdvertiserDataAsync(userId, ct).ConfigureAwait(false);
             repository.Remove(profile);
             repository.AddDeleted(new DeletedAccount(userId, profile.DeletionRequestedAt ?? now, now));

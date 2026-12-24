@@ -420,3 +420,10 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 **Events:** `messaging.report_filed` v1 (`reportId, conversationId, reporterId, reportedUserId, reason, createdAt`; never the evidence) on `messaging.events`, consumed by Admin (`AdminEvents:Queue`, retry `RetryDelaySeconds`, dead-letter after `MaxDeliveryAttempts`).
 
 **Notices:** inbox kind `moderation_notice`, data `{ subjectKind: listing | wanted_request, listingId | requestId, decision: rejected | removed, reason }`; pushed regardless of alert preferences and outside the daily cap; quiet hours apply.
+
+## 17. Retention and returning suspended people as built (Phase 21)
+
+- No new endpoints. Account deletion (§9) erases ads instead of archiving them; reported ones stay until their case is erased (ADR-0019).
+- Any changing request (not GET, HEAD or OPTIONS) can answer **503** `account.check_unavailable` with `Retry-After` when a new account cannot be checked at the identity provider. Retry later.
+- `messaging.report_filed` v1 also carries `subjectKind` and `subjectId`.
+- In admin responses the actor `00000000-0000-0000-0000-000000000001` (role `system`) is the platform itself; new audit action `retention.records_erased` (target: kind of record, details: count).

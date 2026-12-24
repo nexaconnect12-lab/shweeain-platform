@@ -1,5 +1,17 @@
 # Session Handover
 
+## Session 2026-12-24 (25) — Phase 21 privacy and retention built (Claude Code, Windows)
+
+**Approved by the owner 2026-12-24.** Scope, evidence and results: IMPLEMENTATION_STATUS; design: ADR-0019; findings: docs/reviews/PHASE_21_RETENTION_REVIEW.md.
+
+**Tests:** .NET 998/998 (build 0 warnings); portal Vitest 96/96 and Playwright 37/37. Flutter unchanged, not run again. CI not run (K-08).
+
+**Owner actions:** those of session 24 for the local stack. The same `Core.Tools migrate` run also applies the six new migrations. `BlockedIdentity:Key` is optional locally and required elsewhere (infrastructure/docker/README.md).
+
+**Owner decisions waiting:** what to do when someone reported for a scam deletes the account before staff act (K-160); a shorter hold for dismissed reports (K-166).
+
+**Next:** by owner choice: account deletion and data export in the app (K-159, needed for the app stores), the rest of Phase 21 (localisation and accessibility, quality, performance and DR), Phase 18, or the admin follow-ups (K-144).
+
 ## Session 2026-12-24 (24) — Phase 21 security hardening delivered locally (Claude Code, Windows)
 
 **Approved by the owner 2026-12-24.** Scope, evidence and results: IMPLEMENTATION_STATUS (Phase 21 checklist); findings: docs/reviews/PHASE_21_REVIEW.md.

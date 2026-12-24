@@ -301,16 +301,27 @@ public sealed class MediaService(IMediaRepository repository, IMediaStorage stor
         return new MediaCleanupBatch(deleted, old.Count < batchSize ? null : new MediaCleanupCursor(last.CreatedAt, last.Id));
     }
 
-    /// <summary>Account deletion: every photo of the user, files first. Safe to repeat.</summary>
+    /// <summary>
+    /// Account deletion: every photo of the user, files first. Safe to repeat. Photos still in use then belong to a
+    /// listing kept for a report case (the other listings are gone); the clean-up deletes them once it is erased.
+    /// </summary>
     public async Task<int> DeleteAllOfAsync(Guid ownerId, CancellationToken cancellationToken)
     {
         var assets = await repository.ListOfOwnerAsync(ownerId, cancellationToken).ConfigureAwait(false);
-        foreach (var asset in assets)
+        if (assets.Count == 0)
         {
-            await DeleteAsync(asset, cancellationToken).ConfigureAwait(false);
+            return 0;
         }
 
-        return assets.Count;
+        var kept = await usage.InUseAsync([.. assets.Select(a => a.Id)], cancellationToken).ConfigureAwait(false);
+        var deleted = 0;
+        foreach (var asset in assets.Where(a => !kept.Contains(a.Id)))
+        {
+            await DeleteAsync(asset, cancellationToken).ConfigureAwait(false);
+            deleted++;
+        }
+
+        return deleted;
     }
 
     private async Task DeleteAsync(MediaAsset asset, CancellationToken cancellationToken)

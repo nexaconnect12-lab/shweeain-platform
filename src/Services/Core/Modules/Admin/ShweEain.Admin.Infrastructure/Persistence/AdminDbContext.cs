@@ -21,6 +21,10 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
 
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
 
+    public DbSet<BlockedIdentity> BlockedIdentities => Set<BlockedIdentity>();
+
+    public DbSet<ScreenedAccount> ScreenedAccounts => Set<ScreenedAccount>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -55,6 +59,11 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
         c.HasIndex(x => new { x.SubjectKind, x.SubjectId, x.ReportedUserId }).IsUnique().HasFilter("status = 'open'").HasDatabaseName("ux_report_case_open_subject");
         c.HasIndex(x => new { x.Status, x.Priority, x.OpenedAt, x.Id }).HasDatabaseName("ix_report_case_queue");
         c.HasIndex(x => new { x.ReportedUserId, x.OpenedAt }).HasDatabaseName("ix_report_case_reported");
+        c.HasIndex(x => new { x.SubjectId, x.SubjectKind }).HasDatabaseName("ix_report_case_subject");
+        c.Property(x => x.AboutKind).HasColumnName("about_kind").HasMaxLength(20).HasConversion(EnumText.Converter<ReportSubjectKind>());
+        c.Property(x => x.AboutId).HasColumnName("about_id");
+        c.HasIndex(x => x.AboutId).HasFilter("about_id IS NOT NULL").HasDatabaseName("ix_report_case_about");
+        c.HasIndex(x => x.ClosedAt).HasFilter("closed_at IS NOT NULL").HasDatabaseName("ix_report_case_closed");
 
         var r = modelBuilder.Entity<UserReport>();
         r.ToTable("user_report", t =>
@@ -96,9 +105,28 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
         s.Property(x => x.LiftedBy).HasColumnName("lifted_by");
         s.Property(x => x.LiftedAt).HasColumnName("lifted_at");
         s.Property(x => x.LiftNote).HasColumnName("lift_note").HasMaxLength(Suspension.MaxNoteLength);
+        s.Property(x => x.AccountDeletedAt).HasColumnName("account_deleted_at");
         s.Ignore(x => x.IsActive);
         s.HasIndex(x => x.UserId).IsUnique().HasFilter("lifted_at IS NULL").HasDatabaseName("ux_suspension_active");
         s.HasIndex(x => new { x.UserId, x.SuspendedAt }).HasDatabaseName("ix_suspension_user");
+
+        var b = modelBuilder.Entity<BlockedIdentity>();
+        b.ToTable("blocked_identity", t =>
+        {
+            t.HasCheckConstraint("ck_blocked_identity_hash", "email_hash ~ '^[0-9a-f]{64}$'");
+            t.HasCheckConstraint("ck_blocked_identity_reason", EnumText.CheckSql<SuspensionReason>("reason"));
+        });
+        b.HasKey(x => x.EmailHash).HasName("pk_blocked_identity");
+        b.Property(x => x.EmailHash).HasColumnName("email_hash").HasMaxLength(64).IsFixedLength();
+        b.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(40).HasConversion(EnumText.Converter<SuspensionReason>());
+        b.Property(x => x.CreatedAt).HasColumnName("created_at");
+        b.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+
+        var n = modelBuilder.Entity<ScreenedAccount>();
+        n.ToTable("screened_account");
+        n.HasKey(x => x.UserId).HasName("pk_screened_account");
+        n.Property(x => x.UserId).HasColumnName("user_id").ValueGeneratedNever();
+        n.Property(x => x.ScreenedAt).HasColumnName("screened_at");
 
         var a = modelBuilder.Entity<AuditEntry>();
         a.ToTable("audit_log", t =>

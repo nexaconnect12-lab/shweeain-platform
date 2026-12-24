@@ -109,6 +109,9 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                     b.HasIndex("AdvertiserId")
                         .HasDatabaseName("ix_contact_reveal_advertiser");
 
+                    b.HasIndex("RevealedAt")
+                        .HasDatabaseName("ix_contact_reveal_revealed");
+
                     b.HasIndex("UserId", "RevealedAt")
                         .HasDatabaseName("ix_contact_reveal_user_recent");
 
@@ -188,6 +191,9 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_conversation");
 
+                    b.HasIndex("LastMessageAt")
+                        .HasDatabaseName("ix_conversation_last_message");
+
                     b.HasIndex("StarterId", "CreatedAt")
                         .HasDatabaseName("ix_conversation_starter_created");
 
@@ -250,9 +256,28 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reported_user_id");
 
-                    b.Property<Guid>("ReporterId")
+                    b.Property<Guid?>("ReporterId")
                         .HasColumnType("uuid")
                         .HasColumnName("reporter_id");
+
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<string>("TitleEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title_en");
+
+                    b.Property<string>("TitleMy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title_my");
 
                     b.HasKey("Id")
                         .HasName("pk_report");
@@ -266,6 +291,8 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                     b.ToTable("report", "messaging", t =>
                         {
                             t.HasCheckConstraint("ck_report_reason", "reason IN ('spam', 'scam', 'harassment', 'other')");
+
+                            t.HasCheckConstraint("ck_report_subject_kind", "subject_kind IN ('listing', 'wanted_request')");
                         });
                 });
 

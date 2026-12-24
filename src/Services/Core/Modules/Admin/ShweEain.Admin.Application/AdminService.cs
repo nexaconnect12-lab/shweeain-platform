@@ -86,7 +86,7 @@ public sealed class AdminService(
                 return false;
             }
 
-            await AddToCaseAsync(ReportSubjectKind.Conversation, report.ConversationId, report.ReportedUserId, report.ReporterId, report.Reason, null, report.ReportId, report.CreatedAt, ct).ConfigureAwait(false);
+            await AddToCaseAsync(ReportSubjectKind.Conversation, report.ConversationId, report.ReportedUserId, report.ReporterId, report.Reason, null, report.ReportId, report.CreatedAt, ct, report.About).ConfigureAwait(false);
             return true;
         }, cancellationToken);
     }
@@ -183,6 +183,38 @@ public sealed class AdminService(
 
         await ApplyAsync(() => accounts.SuspendAsync(userId, cancellationToken), "The suspension was recorded but could not be applied; suspend again to retry.", cancellationToken).ConfigureAwait(false);
         return result;
+    }
+
+    /// <summary>
+    /// Suspends an account whose e-mail address belongs to an account deleted while suspended (K-142); staff can lift it.
+    /// Returns false for staff accounts, which are never suspended automatically.
+    /// </summary>
+    /// <exception cref="AdminEnforcementException">Recorded but not applied; the caller tries again.</exception>
+    public async Task<bool> SuspendReturningAsync(Guid userId, SuspensionReason reason, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<string>? roles = null;
+        await ApplyAsync(async () => roles = await accounts.RealmRolesAsync(userId, cancellationToken).ConfigureAwait(false),
+            "The account could not be checked at the identity provider; try again.", cancellationToken).ConfigureAwait(false);
+        if (roles is null || roles.Any(r => AdministrativeRoles.Contains(r)))
+        {
+            return false;
+        }
+
+        await unitOfWork.ExecuteAsync(async ct =>
+        {
+            await repository.LockAsync(userId, ct).ConfigureAwait(false);
+            if (await repository.FindActiveSuspensionAsync(userId, ct).ConfigureAwait(false) is null)
+            {
+                var now = clock.GetUtcNow();
+                const string note = "Automatic: this e-mail address belonged to an account that was deleted while suspended.";
+                repository.Add(Suspension.Create(Guid.CreateVersion7(now), userId, reason, note, SystemActor.Id, now));
+                await AppendAsync(new AuditRecord(SystemActor.Id, [SystemActor.Role], AuditActions.AccountSuspended, "account", userId.ToString(), AdminCodes.Of(reason), note), ct).ConfigureAwait(false);
+            }
+
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
+        await ApplyAsync(() => accounts.SuspendAsync(userId, cancellationToken), "The suspension was recorded but could not be applied.", cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>
@@ -303,7 +335,7 @@ public sealed class AdminService(
     public Task<int> ForgetReporterAsync(Guid userId, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(ct => repository.ForgetReporterAsync(userId, ct), cancellationToken);
 
-    private async Task AddToCaseAsync(ReportSubjectKind kind, Guid subjectId, Guid reportedUserId, Guid reporterId, ReportReason reason, string? details, Guid? sourceReportId, DateTimeOffset reportedAt, CancellationToken ct)
+    private async Task AddToCaseAsync(ReportSubjectKind kind, Guid subjectId, Guid reportedUserId, Guid reporterId, ReportReason reason, string? details, Guid? sourceReportId, DateTimeOffset reportedAt, CancellationToken ct, (ReportSubjectKind Kind, Guid Id)? about = null)
     {
         // Serialise every report about the subject (and the open case row against a close), so concurrent reports
         // neither open two cases nor land in a case that was just closed.
@@ -314,6 +346,11 @@ public sealed class AdminService(
         {
             reportCase = ReportCase.Open(Guid.CreateVersion7(now), kind, subjectId, reportedUserId, now, options.NormalResponse);
             repository.Add(reportCase);
+        }
+
+        if (about is { } ad)
+        {
+            reportCase.SetAbout(ad.Kind, ad.Id);
         }
 
         var report = UserReport.Create(Guid.CreateVersion7(now), reportCase, reporterId, reason, details, sourceReportId, reportedAt);
@@ -343,14 +380,7 @@ public sealed class AdminService(
         }, cancellationToken);
     }
 
-    private async Task<AuditEntry> AppendAsync(AuditRecord record, CancellationToken ct)
-    {
-        await repository.LockAuditAsync(ct).ConfigureAwait(false);
-        var previous = await repository.LastAuditAsync(ct).ConfigureAwait(false);
-        var entry = AuditEntry.Append(previous, record, clock.GetUtcNow());
-        repository.Add(entry);
-        return entry;
-    }
+    private Task<AuditEntry> AppendAsync(AuditRecord record, CancellationToken ct) => AuditLog.AppendAsync(repository, record, clock.GetUtcNow(), ct);
 
     private static async Task ApplyAsync(Func<Task> apply, string message, CancellationToken cancellationToken)
     {

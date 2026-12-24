@@ -25,6 +25,7 @@ using ShweEain.Messaging.Infrastructure;
 using ShweEain.Admin.Application;
 using ShweEain.Admin.Infrastructure;
 using ShweEain.Core.Api.Admin;
+using ShweEain.Core.Api.Retention;
 
 // Core.Api hosts the transactional bounded-context modules (BOUNDED_CONTEXTS.md §2).
 var builder = WebApplication.CreateBuilder(args);
@@ -93,11 +94,24 @@ builder.Services.AddScoped<IAdminMembers, AdminMembers>();
 builder.Services.AddScoped<IAdminAccountActions, AdminAccountActions>();
 builder.Services.AddScoped<ModerationNotices>();
 
+// Retention (ADR-0019): report cases hold the ads they are about; one job erases what is past its period.
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IAccountEmails, AccountEmails>();
+builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.IListingRetentionHolds, ListingReportHolds>());
+builder.Services.AddScoped<IWantedRetentionHolds, WantedReportHolds>();
+builder.Services.AddOptions<RetentionOptions>().Bind(builder.Configuration.GetSection(RetentionOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddScoped<RetentionRun>();
+if (builder.Configuration.GetValue("Retention:Enabled", true))
+{
+    builder.Services.AddHostedService<RetentionWorker>();
+}
+
 var app = builder.Build();
 
 app.UseServiceDefaults();
 app.UseShweEainAuthentication();
 app.UseRateLimiter();
+app.UseMiddleware<AccountScreeningMiddleware>();
 app.MapLocationEndpoints();
 app.MapListingEndpoints();
 app.MapDraftEndpoints();

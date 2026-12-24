@@ -43,6 +43,7 @@ public static class ListingModule
         builder.Services.AddScoped<IListingReferenceData, ListingReferenceData>();
         builder.Services.TryAddScoped<IAdvertiserDirectory, UnknownAdvertiserDirectory>();
         builder.Services.TryAddScoped<IListingMediaDirectory, NoListingMediaDirectory>();
+        builder.Services.TryAddSingleton<IListingRetentionHolds, HoldEveryListing>();
 
         // Unit numbers (INV-10). One application name, so every instance reads the same key ring.
         // Key path and certificate protection: UnitNumberKeyRing (K-101).

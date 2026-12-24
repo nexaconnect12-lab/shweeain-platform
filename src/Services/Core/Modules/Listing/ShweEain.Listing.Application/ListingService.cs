@@ -59,6 +59,7 @@ public sealed partial class ListingService(
     IListingReferenceData reference,
     IAdvertiserDirectory advertisers,
     IListingMediaDirectory media,
+    IListingRetentionHolds holds,
     IUnitNumberProtector unitNumbers,
     ListingOptions options,
     TimeProvider clock)
@@ -238,9 +239,10 @@ public sealed partial class ListingService(
     }
 
     /// <summary>
-    /// The advertiser's account is deleted: wizard drafts and draft listings are deleted and every other listing ends
-    /// Archived (<see cref="ListingAggregate.CloseForAccountDeletion"/>); unit numbers are erased. Safe to repeat. Returns
-    /// how many listings changed.
+    /// The advertiser's account is deleted: wizard drafts and draft listings are deleted, every other listing is closed
+    /// (<see cref="ListingAggregate.CloseForAccountDeletion"/>, which takes it out of search) and then erased with its
+    /// history and property. Listings with a report case stay, closed and without unit number, until the case is erased
+    /// (<see cref="EraseEndedAsync"/>). Safe to repeat. Returns how many listings changed.
     /// </summary>
     public async Task<int> CloseAdvertiserAsync(Guid advertiserId, CancellationToken cancellationToken)
     {
@@ -268,7 +270,53 @@ public sealed partial class ListingService(
             changed++;
         }
 
+        var closed = await repository.ListByAdvertiserAsync(advertiserId, cancellationToken).ConfigureAwait(false);
+        await EraseUnheldAsync([.. closed.Select(l => l.ListingId)], DateTimeOffset.MaxValue, cancellationToken).ConfigureAwait(false);
+        await unitOfWork.ExecuteAsync(ct => repository.MarkOwnerDeletedAsync(advertiserId, clock.GetUtcNow(), ct), cancellationToken).ConfigureAwait(false);
+        await unitOfWork.ExecuteAsync(ct => repository.DeleteUnusedPropertiesOfAsync(advertiserId, ct), cancellationToken).ConfigureAwait(false);
         return changed;
+    }
+
+    /// <summary>
+    /// Retention: erases listings the advertiser deleted more than <paramref name="deletedAfter"/> ago and listings that
+    /// ended and have not changed for <paramref name="endedAfter"/>, except those with a report case. Returns how many.
+    /// </summary>
+    public async Task<int> EraseEndedAsync(TimeSpan deletedAfter, TimeSpan endedAfter, int batchSize, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var (deletedBefore, endedBefore) = (now - deletedAfter, now - endedAfter);
+        var unchangedSince = deletedBefore > endedBefore ? deletedBefore : endedBefore;
+        var erased = 0;
+        Guid? after = null;
+        while (true)
+        {
+            var page = await repository.ListErasableAsync(deletedBefore, endedBefore, after, batchSize, cancellationToken).ConfigureAwait(false);
+            if (page.Count > 0)
+            {
+                erased += await EraseUnheldAsync(page, unchangedSince, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (page.Count < batchSize)
+            {
+                return erased;
+            }
+
+            after = page[^1]; // held listings stay behind the cursor, so they never block later ones
+        }
+    }
+
+    private async Task<int> EraseUnheldAsync(IReadOnlyCollection<Guid> listingIds, DateTimeOffset unchangedSince, CancellationToken cancellationToken)
+    {
+        if (listingIds.Count == 0)
+        {
+            return 0;
+        }
+
+        var held = await holds.HeldAsync(listingIds, cancellationToken).ConfigureAwait(false);
+        var free = listingIds.Where(id => !held.Contains(id)).ToArray();
+        return free.Length == 0
+            ? 0
+            : await unitOfWork.ExecuteAsync(ct => repository.EraseListingsAsync(free, unchangedSince, ct), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

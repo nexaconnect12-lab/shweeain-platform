@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] — 2026-12-24 · Phase 21 Privacy and retention (approved by owner 2026-12-24)
+### Added
+- Retention job in Core.Api (`Retention` section) that erases ads, chats, contact reveals, report cases and suspensions past their period (ADR-0019, DATABASE_DESIGN §6).
+- People who deleted a suspended account are recognised by a one-way code of their address and suspended again; staff can lift it (`BlockedIdentity` section, K-142).
+### Changed
+- Deleting an account erases its ads with their history and photos; ads with a report case stay until the case is erased (K-51).
+- Reports about a chat keep the ad it was about, and stay as evidence without the reporter when the reporter leaves.
+- Published outbox rows are deleted after 7 days (K-127).
+### Database
+- Migrations `ListingErasure`, `WantedOwnerDeleted`, `MessagingRetention`, `MessagingReportSubject`, `AdminRetention`, `AdminCaseAbout`.
+
 ## [Unreleased] — 2026-12-24 · Phase 21 Security hardening (approved by owner 2026-12-24)
 ### Security
 - Staff without a one-time code are refused by every client, and cannot reset a password by e-mail; set-up only through a super administrator's link (K-138).

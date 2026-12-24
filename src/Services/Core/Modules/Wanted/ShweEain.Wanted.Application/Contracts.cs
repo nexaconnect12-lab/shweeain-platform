@@ -120,6 +120,12 @@ public interface IWantedMemberDirectory
     Task<bool> IsClosingAccountAsync(Guid userId, CancellationToken cancellationToken);
 }
 
+/// <summary>Which ads must be kept as evidence because a report case is about them (Admin context, adapter in Core.Api).</summary>
+public interface IWantedRetentionHolds
+{
+    Task<IReadOnlySet<Guid>> HeldAsync(IReadOnlyCollection<Guid> adIds, CancellationToken cancellationToken);
+}
+
 /// <summary>Lifestyle options, owned by the Reference context.</summary>
 public interface IWantedLifestyleCatalog
 {
@@ -163,6 +169,15 @@ public interface IWantedRepository
     Task<IReadOnlyList<WantedAd>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<WantedAd>> DueForExpiryAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ads to erase, in ID order after <paramref name="after"/>: deleted and unchanged since <paramref name="deletedBefore"/>,
+    /// or ended (found, expired, archived, rejected) and unchanged since <paramref name="endedBefore"/>.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListErasableAsync(DateTimeOffset deletedBefore, DateTimeOffset endedBefore, Guid? after, int limit, CancellationToken cancellationToken);
+
+    /// <summary>Erases those of the ads that still match the same rule; returns how many.</summary>
+    Task<int> EraseAsync(IReadOnlyCollection<Guid> ids, DateTimeOffset deletedBefore, DateTimeOffset endedBefore, CancellationToken cancellationToken);
 
     /// <summary>Serialises the owner's writes in this transaction (the open-ads limit cannot be raced).</summary>
     Task LockOwnerAsync(Guid ownerId, CancellationToken cancellationToken);

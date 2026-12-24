@@ -250,6 +250,11 @@ public sealed class ReportCase
 
     public Guid ReportedUserId { get; private set; }
 
+    /// <summary>For a conversation: the ad it was about, which is kept while this case exists (ADR-0019).</summary>
+    public ReportSubjectKind? AboutKind { get; private set; }
+
+    public Guid? AboutId { get; private set; }
+
     public CaseStatus Status { get; private set; }
 
     /// <summary>0 = urgent (a scam report), 1 = normal. Ascending order puts urgent cases first.</summary>
@@ -273,6 +278,16 @@ public sealed class ReportCase
     public string? Note { get; private set; }
 
     public bool IsUrgent => Priority == 0;
+
+    /// <summary>Records the ad a reported conversation was about; the first one known stays.</summary>
+    public void SetAbout(ReportSubjectKind kind, Guid id)
+    {
+        if (SubjectKind == ReportSubjectKind.Conversation && kind != ReportSubjectKind.Conversation && id != Guid.Empty)
+        {
+            AboutId ??= id;
+            AboutKind ??= kind;
+        }
+    }
 
     /// <summary>Opens a case for its first report (counted by <see cref="Add"/>, which the caller calls next).</summary>
     public static ReportCase Open(Guid id, ReportSubjectKind kind, Guid subjectId, Guid reportedUserId, DateTimeOffset now, TimeSpan normalResponse)
@@ -386,6 +401,9 @@ public sealed class Suspension
 
     public string? LiftNote { get; private set; }
 
+    /// <summary>When the account was deleted while suspended; the record is then erased after its retention period.</summary>
+    public DateTimeOffset? AccountDeletedAt { get; private set; }
+
     public bool IsActive => LiftedAt is null;
 
     public static Suspension Create(Guid id, Guid userId, SuspensionReason reason, string? note, Guid adminId, DateTimeOffset now)
@@ -428,6 +446,23 @@ public sealed class Suspension
         LiftedAt = now;
     }
 }
+
+/// <summary>The actor of decisions the platform takes itself (retention, returning suspended people).</summary>
+public static class SystemActor
+{
+    public const string Role = "system";
+
+    public static readonly Guid Id = new("00000000-0000-0000-0000-000000000001");
+}
+
+/// <summary>
+/// The keyed one-way code of the e-mail address of an account that was deleted while suspended (K-142). It is all that is
+/// kept of the address: without the key (never in the database) it cannot be tested against known addresses.
+/// </summary>
+public sealed record BlockedIdentity(string EmailHash, SuspensionReason Reason, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt);
+
+/// <summary>An account already compared with the blocked identities.</summary>
+public sealed record ScreenedAccount(Guid UserId, DateTimeOffset ScreenedAt);
 
 /// <summary>What happened, by whom, to what: the input of one audit entry.</summary>
 public sealed record AuditRecord(

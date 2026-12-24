@@ -55,6 +55,19 @@ public static class AdminModule
         builder.Services.AddScoped<IAdminRepository, AdminRepository>();
         builder.Services.AddScoped<IAdminUnitOfWork, AdminUnitOfWork>();
         builder.Services.AddScoped<AdminService>();
+
+        // Retention and returning suspended people (ADR-0019). Development and tests may run without the key.
+        var keyOptional = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
+        builder.Services.AddOptions<BlockedIdentityOptions>()
+            .Bind(builder.Configuration.GetSection(BlockedIdentityOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(o => o.Enabled || keyOptional, "BlockedIdentity:Key is required outside Development (user secrets or environment).")
+            .ValidateOnStart();
+        builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<BlockedIdentityOptions>>().Value);
+        builder.Services.AddScoped<IAdminRetention, AdminRetentionStore>();
+        builder.Services.AddScoped<BlockedIdentities>();
+        builder.Services.AddScoped<AccountScreening>();
+        builder.Services.AddScoped<AdminRetentionService>();
         if (builder.Configuration.GetValue($"{AdminEventOptions.SectionName}:{nameof(AdminEventOptions.ConsumerEnabled)}", true))
         {
             builder.Services.AddHostedService<AdminEventConsumer>();

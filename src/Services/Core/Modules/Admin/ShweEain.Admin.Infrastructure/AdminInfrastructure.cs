@@ -77,7 +77,7 @@ internal sealed class AdminRepository(AdminDbContext db) : IAdminRepository
         await db.Suspensions.AsNoTracking().Where(s => s.UserId == userId).OrderByDescending(s => s.SuspendedAt).ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<int> CountActiveSuspensionsAsync(CancellationToken cancellationToken) =>
-        db.Suspensions.CountAsync(s => s.LiftedAt == null, cancellationToken);
+        db.Suspensions.CountAsync(s => s.LiftedAt == null && s.AccountDeletedAt == null, cancellationToken);
 
     public async Task LockAsync(Guid key, CancellationToken cancellationToken)
     {

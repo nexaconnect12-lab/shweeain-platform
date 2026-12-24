@@ -86,6 +86,7 @@ public sealed class WantedDbContext(DbContextOptions<WantedDbContext> options) :
         e.Property(x => x.RepostCount).HasColumnName("repost_count");
         e.Property(x => x.FoundAt).HasColumnName("found_at");
         e.Property(x => x.DeletedAt).HasColumnName("deleted_at");
+        e.Property(x => x.OwnerDeletedAt).HasColumnName("owner_deleted_at");
         e.Property(x => x.Version).HasColumnName("version").IsConcurrencyToken();
 
         e.Property<int[]>(Fields.StationIds).HasColumnName("station_ids");

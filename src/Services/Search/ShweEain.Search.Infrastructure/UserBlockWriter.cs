@@ -25,15 +25,15 @@ internal sealed class UserBlockWriter(SearchDbContext db, TimeProvider clock) : 
     public Task<IndexOutcome> DeleteUserAsync(Guid userId, long version, CancellationToken cancellationToken) =>
         InTransactionAsync(userId, version, deleted: true, async ct =>
         {
-            await db.Database.ExecuteSqlAsync($"DELETE FROM search.user_block WHERE user_id = {userId}", ct).ConfigureAwait(false);
+            await db.Database.ExecuteSqlAsync($"DELETE FROM search.user_block WHERE user_id = {userId} OR blocked_advertiser_id = {userId}", ct).ConfigureAwait(false);
             await db.Database.ExecuteSqlAsync($"DELETE FROM search.advertiser WHERE user_id = {userId}", ct).ConfigureAwait(false);
             // Saved rooms, saved searches and alerts of the person (ADR-0016), and their Room Wanted requests (Wanted
-            // withdraws them too; the replica forgets the owner at once). Unpublished alerts for them are dropped.
+            // withdraws them too; the replica forgets the owner at once). Alerts for them are dropped, published or not.
             await db.Database.ExecuteSqlAsync($"DELETE FROM alert.saved_listing WHERE user_id = {userId}", ct).ConfigureAwait(false);
             await db.Database.ExecuteSqlAsync($"DELETE FROM alert.saved_search WHERE user_id = {userId}", ct).ConfigureAwait(false);
             await db.Database.ExecuteSqlAsync($"DELETE FROM alert.alert_delivery WHERE user_id = {userId}", ct).ConfigureAwait(false);
             await db.Database.ExecuteSqlAsync($"DELETE FROM alert.wanted_alert WHERE advertiser_id = {userId}", ct).ConfigureAwait(false);
-            await db.Database.ExecuteSqlAsync($"DELETE FROM alert.outbox WHERE published_at IS NULL AND payload -> 'data' ->> 'userId' = {userId.ToString()}", ct).ConfigureAwait(false);
+            await db.Database.ExecuteSqlAsync($"DELETE FROM alert.outbox WHERE payload -> 'data' ->> 'userId' = {userId.ToString()}", ct).ConfigureAwait(false);
             await db.Database.ExecuteSqlAsync($"""
                 DELETE FROM alert.wanted_candidate c USING search.wanted_request w WHERE w.request_id = c.request_id AND w.owner_id = {userId}
                 """, ct).ConfigureAwait(false);

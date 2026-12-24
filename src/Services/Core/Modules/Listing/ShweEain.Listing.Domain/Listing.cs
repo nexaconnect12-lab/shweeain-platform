@@ -265,6 +265,9 @@ public sealed class Listing : AggregateRoot
     /// <summary>When the advertiser deleted the listing from My Ads (it stays stored, Archived, per the retention policy).</summary>
     public DateTimeOffset? DeletedAt { get; private set; }
 
+    /// <summary>Set when the owner's account was deleted while a report case held the ad: it is erased with the case, without waiting (ADR-0019).</summary>
+    public DateTimeOffset? OwnerDeletedAt { get; private set; }
+
     /// <summary>When the expiry reminder for the current validity was raised; cleared by every publication.</summary>
     public DateTimeOffset? ExpiryReminderAt { get; private set; }
 

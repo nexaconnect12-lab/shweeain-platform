@@ -68,6 +68,27 @@ public sealed class SearchPipelineTests(DatabaseFixture db, RabbitMqFixture rabb
         db.ScalarAsync<long>("admin", $"SELECT COALESCE((SELECT aggregate_version FROM search.room_listing_index WHERE listing_id = '{id}'), 0)");
 
     [Fact]
+    public async Task The_relay_deletes_rows_a_week_after_they_were_published_and_keeps_unpublished_and_recent_ones()
+    {
+        var (old, recent) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        await db.ExecuteAsync("admin", $"""
+            INSERT INTO listing.outbox (id, event_type, event_version, aggregate_id, aggregate_version, priority, payload, occurred_at, published_at, attempts) VALUES
+              ('{old}', 'listing.test', 1, '{old}', 1, 'normal', JSON_OBJECT(), '2026-12-01', '2026-12-09', 1), ('{recent}', 'listing.test', 1, '{recent}', 1, 'normal', JSON_OBJECT(), '2026-12-01', '2026-12-12', 1)
+            """);
+        using var core = CoreHostWithRelay();
+        await core.StartAsync();
+        try
+        {
+            await Eventually(async () => await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM listing.outbox WHERE id = '{old}'") == 0, "the old published row to be deleted");
+            Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM listing.outbox WHERE id = '{recent}'"));
+        }
+        finally
+        {
+            await core.StopAsync();
+        }
+    }
+
+    [Fact]
     public async Task Published_paused_and_resumed_listings_reach_the_read_model()
     {
         using var core = CoreHostWithRelay();

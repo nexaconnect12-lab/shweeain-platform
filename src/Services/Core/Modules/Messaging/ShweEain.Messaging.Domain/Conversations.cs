@@ -293,7 +293,8 @@ public sealed class ConversationReport
 
     public Guid ConversationId { get; private set; }
 
-    public Guid ReporterId { get; private set; }
+    /// <summary>Null once the reporter's account is deleted; the report stays as evidence for its case (ADR-0019).</summary>
+    public Guid? ReporterId { get; private set; }
 
     public Guid ReportedUserId { get; private set; }
 
@@ -302,6 +303,15 @@ public sealed class ConversationReport
     public ReportReason Reason { get; private set; }
 
     public string? Details { get; private set; }
+
+    /// <summary>What the conversation was about, copied because the report outlives it; it holds the ad while a case exists.</summary>
+    public SubjectKind? SubjectKind { get; private set; }
+
+    public Guid? SubjectId { get; private set; }
+
+    public string? TitleEn { get; private set; }
+
+    public string? TitleMy { get; private set; }
 
     /// <summary>The reported message's text, or the other person's latest messages, when the report was made.</summary>
     public string? Evidence { get; private set; }
@@ -334,6 +344,10 @@ public sealed class ConversationReport
             MessageId = messageId,
             Reason = reason,
             Details = cleaned,
+            SubjectKind = conversation.SubjectKind,
+            SubjectId = conversation.SubjectId,
+            TitleEn = conversation.TitleEn,
+            TitleMy = conversation.TitleMy,
             Evidence = evidence,
             CreatedAt = now,
         };

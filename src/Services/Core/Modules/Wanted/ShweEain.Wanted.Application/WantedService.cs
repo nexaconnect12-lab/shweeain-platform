@@ -43,6 +43,7 @@ public sealed class WantedService(
     IWantedLocationDirectory locations,
     IWantedLifestyleCatalog lifestyle,
     IWantedMemberDirectory members,
+    IWantedRetentionHolds holds,
     WantedOptions options,
     TimeProvider clock)
 {
@@ -317,18 +318,58 @@ public sealed class WantedService(
             return ads.Count(a => a.Withdraw(now));
         }, cancellationToken);
 
-    /// <summary>Account deleted: the person's ads and their text are removed for good (PDPA).</summary>
+    /// <summary>
+    /// Account deleted: the person's ads and their text are removed for good (PDPA). Ads with a report case are only
+    /// closed; <see cref="EraseEndedAsync"/> erases them after the case.
+    /// </summary>
     public Task<int> RemoveAllOfAsync(Guid ownerId, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(async ct =>
         {
             var ads = await repository.ListAllByOwnerAsync(ownerId, ct).ConfigureAwait(false);
+            var held = ads.Count == 0 ? new HashSet<Guid>() : await holds.HeldAsync([.. ads.Select(a => a.Id)], ct).ConfigureAwait(false);
             foreach (var ad in ads)
             {
-                repository.Remove(ad);
+                if (held.Contains(ad.Id))
+                {
+                    ad.CloseForAccountDeletion(clock.GetUtcNow());
+                }
+                else
+                {
+                    repository.Remove(ad);
+                }
             }
 
             return ads.Count;
         }, cancellationToken);
+
+    /// <summary>
+    /// Retention: erases ads deleted more than <paramref name="deletedAfter"/> ago and ads that ended and have not changed
+    /// for <paramref name="endedAfter"/>, except those with a report case. Returns how many.
+    /// </summary>
+    public async Task<int> EraseEndedAsync(TimeSpan deletedAfter, TimeSpan endedAfter, int batchSize, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var (deletedBefore, endedBefore) = (now - deletedAfter, now - endedAfter);
+        var erased = 0;
+        Guid? after = null;
+        while (true)
+        {
+            var page = await repository.ListErasableAsync(deletedBefore, endedBefore, after, batchSize, cancellationToken).ConfigureAwait(false);
+            if (page.Count > 0)
+            {
+                var held = await holds.HeldAsync(page, cancellationToken).ConfigureAwait(false);
+                var free = page.Where(id => !held.Contains(id)).ToArray();
+                erased += await unitOfWork.ExecuteAsync(ct => repository.EraseAsync(free, deletedBefore, endedBefore, ct), cancellationToken).ConfigureAwait(false);
+            }
+
+            if (page.Count < batchSize)
+            {
+                return erased;
+            }
+
+            after = page[^1];
+        }
+    }
 
     /// <summary>
     /// All lifestyle options in display order, retired ones flagged: an ad may still carry a retired key and needs its

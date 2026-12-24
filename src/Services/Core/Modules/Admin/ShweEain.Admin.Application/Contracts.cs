@@ -163,7 +163,11 @@ public sealed record AuditVerification(long Checked, long LastSequence, bool Val
 public sealed record SuspensionResult(Suspension Suspension, bool Created);
 
 /// <summary>A conversation report from Messaging (<c>messaging.report_filed</c> v1).</summary>
-public sealed record MessageReportFiled(Guid EventId, Guid ReportId, Guid ConversationId, Guid ReporterId, Guid ReportedUserId, ReportReason Reason, DateTimeOffset CreatedAt);
+public sealed record MessageReportFiled(Guid EventId, Guid ReportId, Guid ConversationId, Guid ReporterId, Guid ReportedUserId, ReportReason Reason, DateTimeOffset CreatedAt)
+{
+    /// <summary>The ad the conversation was about; absent in events from before ADR-0019.</summary>
+    public (ReportSubjectKind Kind, Guid Id)? About { get; init; }
+}
 
 /// <summary>A suspension was recorded but applying it failed; repeat the command to apply it again.</summary>
 public sealed class AdminEnforcementException : Exception
@@ -202,4 +206,5 @@ public static class AuditActions
     public const string DeletionRequested = "account.deletion_requested";
     public const string DeletionCancelled = "account.deletion_cancelled";
     public const string SessionsRevoked = "account.sessions_revoked";
+    public const string RecordsErased = "retention.records_erased";
 }

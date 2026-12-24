@@ -87,6 +87,24 @@ internal sealed class WantedRepository(WantedDbContext db) : IWantedRepository
             .Take(limit)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Guid>> ListErasableAsync(DateTimeOffset deletedBefore, DateTimeOffset endedBefore, Guid? after, int limit, CancellationToken cancellationToken)
+    {
+        var query = Erasable(deletedBefore, endedBefore);
+        if (after is { } id)
+        {
+            query = query.Where(a => a.Id.CompareTo(id) > 0);
+        }
+
+        return await query.OrderBy(a => a.Id).Select(a => a.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<int> EraseAsync(IReadOnlyCollection<Guid> ids, DateTimeOffset deletedBefore, DateTimeOffset endedBefore, CancellationToken cancellationToken) =>
+        Erasable(deletedBefore, endedBefore).Where(a => ids.Contains(a.Id)).ExecuteDeleteAsync(cancellationToken);
+
+    private IQueryable<WantedAd> Erasable(DateTimeOffset deletedBefore, DateTimeOffset endedBefore) =>
+        db.Ads.Where(a => (a.State == WantedState.Found || a.State == WantedState.Expired || a.State == WantedState.Archived || a.State == WantedState.Rejected)
+            && (a.OwnerDeletedAt != null || (a.DeletedAt != null && a.UpdatedAt <= deletedBefore) || a.UpdatedAt <= endedBefore));
+
     public async Task LockOwnerAsync(Guid ownerId, CancellationToken cancellationToken)
     {
         // A 32-bit digest of the ID: two owners sharing one only wait for each other, which is harmless.

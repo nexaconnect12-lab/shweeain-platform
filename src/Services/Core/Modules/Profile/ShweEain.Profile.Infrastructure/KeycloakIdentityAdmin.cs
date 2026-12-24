@@ -103,6 +103,20 @@ internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAd
         }
     }
 
+    public async Task<string?> EmailAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Get, $"users/{userId}", cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        EnsureSuccess(response, "read the user");
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+        return json.RootElement.TryGetProperty("emailVerified", out var verified) && verified.ValueKind == JsonValueKind.True
+            && json.RootElement.TryGetProperty("email", out var email) ? email.GetString() : null;
+    }
+
     public async Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(HttpMethod.Get, $"users/{userId}/role-mappings/realm/composite", cancellationToken).ConfigureAwait(false);
@@ -211,6 +225,8 @@ internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAd
 internal sealed class DisabledIdentityProviderAdmin : IIdentityProviderAdmin, IIdentityAccountSwitch
 {
     public Task SetEnabledAsync(Guid userId, bool enabled, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");
+
+    public Task<string?> EmailAsync(Guid userId, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");
 
     public Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");
 

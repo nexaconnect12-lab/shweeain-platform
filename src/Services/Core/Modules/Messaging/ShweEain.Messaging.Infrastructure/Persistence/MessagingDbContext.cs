@@ -72,6 +72,7 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
         c.HasIndex(x => new { x.SubjectKind, x.SubjectId, x.StarterId }).IsUnique().HasDatabaseName("ux_conversation_subject_starter");
         c.HasIndex(x => new { x.StarterId, x.LastMessageAt, x.Id }).HasDatabaseName("ix_conversation_starter_recent").IsDescending(false, true, true);
         c.HasIndex(x => new { x.OwnerId, x.LastMessageAt, x.Id }).HasDatabaseName("ix_conversation_owner_recent").IsDescending(false, true, true);
+        c.HasIndex(x => x.LastMessageAt).HasDatabaseName("ix_conversation_last_message");
         c.HasIndex(x => new { x.StarterId, x.CreatedAt }).HasDatabaseName("ix_conversation_starter_created");
 
         var m = modelBuilder.Entity<Message>();
@@ -92,7 +93,11 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
 
         // Reports outlive the conversation (evidence for moderation, Phase 20): no foreign key.
         var r = modelBuilder.Entity<ConversationReport>();
-        r.ToTable("report", t => t.HasCheckConstraint("ck_report_reason", EnumText.CheckSql<ReportReason>("reason")));
+        r.ToTable("report", t =>
+        {
+            t.HasCheckConstraint("ck_report_reason", EnumText.CheckSql<ReportReason>("reason"));
+            t.HasCheckConstraint("ck_report_subject_kind", EnumText.CheckSql<SubjectKind>("subject_kind"));
+        });
         r.HasKey(x => x.Id).HasName("pk_report");
         r.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
         r.Property(x => x.ConversationId).HasColumnName("conversation_id");
@@ -101,6 +106,10 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
         r.Property(x => x.MessageId).HasColumnName("message_id");
         r.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(40).HasConversion(EnumText.Converter<ReportReason>());
         r.Property(x => x.Details).HasColumnName("details").HasMaxLength(ConversationReport.MaxDetailsLength);
+        r.Property(x => x.SubjectKind).HasColumnName("subject_kind").HasMaxLength(20).HasConversion(EnumText.Converter<SubjectKind>());
+        r.Property(x => x.SubjectId).HasColumnName("subject_id");
+        r.Property(x => x.TitleEn).HasColumnName("title_en").HasMaxLength(Conversation.MaxTitleLength);
+        r.Property(x => x.TitleMy).HasColumnName("title_my").HasMaxLength(Conversation.MaxTitleLength);
         r.Property(x => x.Evidence).HasColumnName("evidence");
         r.Property(x => x.CreatedAt).HasColumnName("created_at");
         r.HasIndex(x => x.ReporterId).HasDatabaseName("ix_report_reporter");
@@ -114,6 +123,7 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
         v.Property(x => x.AdvertiserId).HasColumnName("advertiser_id");
         v.Property(x => x.RevealedAt).HasColumnName("revealed_at");
         v.HasIndex(x => new { x.UserId, x.RevealedAt }).HasDatabaseName("ix_contact_reveal_user_recent");
+        v.HasIndex(x => x.RevealedAt).HasDatabaseName("ix_contact_reveal_revealed");
         v.HasIndex(x => x.AdvertiserId).HasDatabaseName("ix_contact_reveal_advertiser");
     }
 }

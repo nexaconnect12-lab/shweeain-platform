@@ -96,11 +96,11 @@ public interface IMessagingLiveNotifier
     Task ReadAsync(Guid recipientId, Guid conversationId, long seq, CancellationToken cancellationToken);
 }
 
-/// <summary>A stored report with its evidence, for moderators (Phase 20). Subject and title are null once the conversation is gone.</summary>
+/// <summary>A stored report with its evidence, for moderators (Phase 20). The reporter is null once their account is deleted.</summary>
 public sealed record ReportRecord(
     Guid Id,
     Guid ConversationId,
-    Guid ReporterId,
+    Guid? ReporterId,
     Guid ReportedUserId,
     Guid? MessageId,
     ReportReason Reason,
@@ -122,6 +122,18 @@ public sealed record MessagingOutboxMessage(
     string Priority,
     string Payload,
     DateTimeOffset OccurredAt);
+
+/// <summary>Retention of schema <c>messaging</c> (Core.Api's retention job). Each call is its own transaction.</summary>
+public interface IMessagingRetention
+{
+    /// <summary>Erases up to <paramref name="limit"/> conversations, with their messages, whose last message is older.</summary>
+    Task<int> EraseConversationsIdleSinceAsync(DateTimeOffset before, int limit, CancellationToken cancellationToken);
+
+    Task<int> EraseRevealsBeforeAsync(DateTimeOffset before, CancellationToken cancellationToken);
+
+    /// <summary>Erases reports with the message text they copied (their moderation case is being erased).</summary>
+    Task<int> EraseReportsAsync(IReadOnlyCollection<Guid> reportIds, CancellationToken cancellationToken);
+}
 
 public interface IMessagingRepository
 {

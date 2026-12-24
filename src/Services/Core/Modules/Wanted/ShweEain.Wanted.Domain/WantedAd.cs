@@ -86,6 +86,9 @@ public sealed class WantedAd
     /// <summary>Removed by the owner: gone from My requests and never shown again.</summary>
     public DateTimeOffset? DeletedAt { get; private set; }
 
+    /// <summary>Set when the owner's account was deleted while a report case held the ad: it is erased with the case, without waiting (ADR-0019).</summary>
+    public DateTimeOffset? OwnerDeletedAt { get; private set; }
+
     /// <summary>Optimistic concurrency: every change adds one; edits must name the version they were made on.</summary>
     public long Version { get; private set; }
 
@@ -358,6 +361,20 @@ public sealed class WantedAd
         State = WantedState.Archived;
         Touch(now);
         return true;
+    }
+
+    /// <summary>The account is deleted but a report case still needs the ad: closed and deleted in any state. Repeating is a no-op.</summary>
+    public void CloseForAccountDeletion(DateTimeOffset now)
+    {
+        OwnerDeletedAt ??= now;
+        if (DeletedAt is not null)
+        {
+            return;
+        }
+
+        State = WantedState.Archived;
+        DeletedAt = now;
+        Touch(now);
     }
 
     /// <summary>Shown to other signed-in users now.</summary>

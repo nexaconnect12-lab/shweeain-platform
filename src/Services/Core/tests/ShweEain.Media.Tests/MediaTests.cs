@@ -286,6 +286,18 @@ public sealed class MediaTests
     }
 
     [Fact]
+    public async Task Account_deletion_keeps_photos_a_report_case_still_needs()
+    {
+        var (service, repository, _, usage) = Create();
+        var evidence = await service.UploadPhotoAsync(Owner, new MemoryStream(Jpeg(400, 400)), CancellationToken.None);
+        await service.UploadPhotoAsync(Owner, new MemoryStream(Jpeg(400, 401)), CancellationToken.None);
+        usage.Used.Add(evidence.Id);
+
+        Assert.Equal(1, await service.DeleteAllOfAsync(Owner, CancellationToken.None));
+        Assert.Equal(evidence.Id, Assert.Single(repository.Assets).Id);
+    }
+
+    [Fact]
     public async Task The_same_file_uploaded_by_someone_else_is_reported_for_the_duplicate_check()
     {
         var (service, repository, _, _) = Create();

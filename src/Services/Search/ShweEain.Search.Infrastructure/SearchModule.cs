@@ -99,7 +99,7 @@ public static partial class SearchModule
     }
 
     /// <summary>The outbox of <c>alert.matched</c> events (schema <c>alert</c> → exchange <c>alert.events</c>).</summary>
-    public static readonly OutboxDefinition AlertOutbox = new("AlertOutbox", "alert.outbox", EventExchanges.Alert);
+    public static readonly OutboxDefinition AlertOutbox = new("AlertOutbox", "alert.outbox", EventExchanges.Alert, PurgePublished: false);
 
     private static void AddAlertOptions(this IHostApplicationBuilder builder)
     {

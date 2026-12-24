@@ -46,7 +46,8 @@ internal sealed class AdminAccountActions(
     ListingService listings,
     WantedService wanted,
     IIdentityAccountSwitch identitySwitch,
-    IIdentityProviderAdmin identity) : IAdminAccountActions
+    IIdentityProviderAdmin identity,
+    BlockedIdentities blocked) : IAdminAccountActions
 {
     public Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken) => identitySwitch.RealmRolesAsync(userId, cancellationToken);
 
@@ -61,17 +62,27 @@ internal sealed class AdminAccountActions(
 
     public async Task LiftAsync(Guid userId, CancellationToken cancellationToken)
     {
+        await blocked.ForgetAsync(userId, cancellationToken).ConfigureAwait(false);
         await identitySwitch.SetEnabledAsync(userId, true, cancellationToken).ConfigureAwait(false);
         await standing.SetSuspendedAsync(userId, false, cancellationToken).ConfigureAwait(false);
     }
 }
 
-/// <summary>Account deletion: the person's reports stay with their cases, without them as the reporter.</summary>
-internal sealed class AdminAccountClosure(AdminService admin) : IAccountClosureParticipant
+/// <summary>Keycloak → Admin: the address behind an account, only to make its one-way code (ADR-0019).</summary>
+internal sealed class AccountEmails(IIdentityAccountSwitch identity) : IAccountEmails
+{
+    public Task<string?> FindAsync(Guid userId, CancellationToken cancellationToken) => identity.EmailAsync(userId, cancellationToken);
+}
+
+/// <summary>
+/// Account deletion: the person's reports stay with their cases, without them as the reporter; a suspended person's
+/// e-mail address is kept as a one-way code only.
+/// </summary>
+internal sealed class AdminAccountClosure(BlockedIdentities blocked) : IAccountClosureParticipant
 {
     public Task OnDeletionRequestedAsync(Guid userId, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public Task OnAccountDeletingAsync(Guid userId, CancellationToken cancellationToken) => admin.ForgetReporterAsync(userId, cancellationToken);
+    public Task OnAccountDeletingAsync(Guid userId, CancellationToken cancellationToken) => blocked.OnAccountDeletingAsync(userId, cancellationToken);
 }
 
 /// <summary>

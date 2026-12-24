@@ -32,6 +32,7 @@ public static class MessagingModule
         builder.AddMessagingDatabase();
 
         builder.Services.AddScoped<IMessagingRepository, MessagingRepository>();
+        builder.Services.AddScoped<IMessagingRetention, MessagingRetention>();
         builder.Services.AddScoped<IMessagingUnitOfWork, MessagingUnitOfWork>();
         builder.Services.AddScoped<MessagingService>();
         return builder;

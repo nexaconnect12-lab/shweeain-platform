@@ -60,6 +60,8 @@ public static class MessagingEvents
                 report.ConversationId,
                 report.ReporterId,
                 report.ReportedUserId,
+                SubjectKind = report.SubjectKind is SubjectKind.WantedRequest ? "wanted_request" : "listing",
+                report.SubjectId,
                 Reason = ReasonText(report.Reason),
                 report.CreatedAt,
             },

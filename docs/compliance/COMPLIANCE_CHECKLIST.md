@@ -9,7 +9,7 @@
 | C-03 | Private residential minimum stay | URA minimum stay period for private homes (short-term letting restricted) | Enforce minimum lease for private listings | ura.gov.sg "Renting Property" | ⚖ Pending (confirm current value) |
 | C-04 | Unauthorised dormitories / overcrowding | Enforcement exists (e.g. URA pr24-29) | Bed-space listings checked against caps. Moderation flags | ura.gov.sg | ⚖ Pending |
 | C-05 | Property agents (CEA) | Agents must be registered. Advertising rules apply (show CEA registration numbers) | Agent advertiser type requires a CEA registration number field and optional verification against the public register | cea.gov.sg | ⚖ Pending |
-| C-06 | PDPA | Consent, purpose limitation, access and correction, retention, protection, breach notification, DPO appointment, Do-Not-Call rules for marketing | Privacy policy, consent records, data export and deletion, DPO contact | pdpc.gov.sg | ⚖ Pending |
+| C-06 | PDPA | Consent, purpose limitation, access and correction, retention, protection, breach notification, DPO appointment, Do-Not-Call rules for marketing | Privacy policy, consent records, data export and deletion, DPO contact | pdpc.gov.sg | ⚖ Pending (retention periods and deletion built, ADR-0019; the lawyer still has to confirm them, and the suspended-address code; export missing, K-159) |
 | C-07 | NRIC | PDPC advisory restricts collecting NRIC numbers | Do not collect NRIC in the MVP | pdpc.gov.sg | Design decision: no NRIC |
 | C-08 | Consumer protection | Fair advertising, no misleading claims | AI must not invent facts. Badges must be accurate. Sponsored content labelled | CPFTA | ⚖ Pending |
 | C-09 | Online safety / scams | Scam awareness and reporting | Scam warnings, reporting, moderation SLA | — | Design |

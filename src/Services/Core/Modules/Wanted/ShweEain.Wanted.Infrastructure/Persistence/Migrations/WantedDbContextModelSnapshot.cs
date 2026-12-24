@@ -136,6 +136,10 @@ namespace ShweEain.Wanted.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("linked_listing_id");
 
+                    b.Property<DateTimeOffset?>("OwnerDeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("owner_deleted_at");
+
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid")
                         .HasColumnName("owner_id");

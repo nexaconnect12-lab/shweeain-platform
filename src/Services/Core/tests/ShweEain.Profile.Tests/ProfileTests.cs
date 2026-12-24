@@ -442,6 +442,8 @@ public sealed class ProfileServiceTests
 
         public void RemoveBlock(UserBlock block) => Blocks.Remove(block);
 
+        public Task<int> RemoveBlocksNamingAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(Blocks.RemoveAll(b => b.BlockedUserId == userId));
+
         public void AddDeleted(DeletedAccount account) => Deleted.Add(account);
 
         public void AddOutbox(OutboxMessage message) => Outbox.Add(message);

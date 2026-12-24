@@ -59,6 +59,9 @@ internal sealed class ProfileRepository(ProfileDbContext db) : IProfileRepositor
 
     public void RemoveBlock(UserBlock block) => db.Blocks.Remove(block);
 
+    public Task<int> RemoveBlocksNamingAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Blocks.Where(b => b.BlockedUserId == userId).ExecuteDeleteAsync(cancellationToken);
+
     public void AddDeleted(DeletedAccount account) => db.DeletedAccounts.Add(account);
 
     public void AddOutbox(OutboxMessage message) => db.Outbox.Add(message);

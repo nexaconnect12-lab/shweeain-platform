@@ -81,7 +81,14 @@ export function StateLabel({ state }: { state: string }) {
   return <span className={`state state-${state.replace(/[^a-z_]/g, '')}`}>{label('state', state)}</span>;
 }
 
+/** The actor of automatic decisions (ADR-0019); it has no account page. */
+const SYSTEM_ACTOR = '00000000-0000-0000-0000-000000000001';
+
 export function IdLink({ href, id }: { href: string; id: string }) {
+  if (id === SYSTEM_ACTOR) {
+    return <span>{common.system}</span>;
+  }
+
   return (
     <Link href={href} className="mono">
       {id}

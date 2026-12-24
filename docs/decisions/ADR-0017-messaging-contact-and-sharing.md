@@ -1,5 +1,5 @@
 # ADR-0017 Messaging in a Core module with a SignalR hub; consent-based contact reveal; share links and QR with app links off
-Status: Accepted · 2026-12-21 (owner approved Phase 17)
+Status: Accepted · 2026-12-21 (owner approved Phase 17) · Amended by ADR-0019 (retention; reports survive the reporter's account)
 
 **Context:** Phase 17 delivers ad-linked conversations with unread counts and history (FR-MSG-01), blocking, reporting and spam limits (FR-MSG-02), consent-based external contact (FR-MSG-03), and sharing with links, QR codes and app links (FR-SHR-01). BOUNDED_CONTEXTS places Messaging and Notification in a separate Messaging.Api with a SignalR connection profile. Phase 15 left Room Wanted requests without any way to contact the poster (K-117), and the listing page shows "Contact" as coming soon. No domain exists yet (D-02), so app links cannot be verified.
 

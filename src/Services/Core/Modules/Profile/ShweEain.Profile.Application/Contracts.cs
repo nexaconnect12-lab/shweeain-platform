@@ -56,6 +56,9 @@ public interface IProfileRepository
 
     void RemoveBlock(UserBlock block);
 
+    /// <summary>Account deletion: other people's blocks that name the user (they match nothing any more, K-52).</summary>
+    Task<int> RemoveBlocksNamingAsync(Guid userId, CancellationToken cancellationToken);
+
     void AddDeleted(DeletedAccount account);
 
     void AddOutbox(OutboxMessage message);
@@ -104,6 +107,9 @@ public interface IIdentityAccountSwitch
 {
     /// <summary>Enables or disables the user; a user that no longer exists is ignored.</summary>
     Task SetEnabledAsync(Guid userId, bool enabled, CancellationToken cancellationToken);
+
+    /// <summary>The user's e-mail address, or null when the user does not exist or has none. Never log it.</summary>
+    Task<string?> EmailAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>The user's effective realm roles, or null when the user does not exist.</summary>
     Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken);

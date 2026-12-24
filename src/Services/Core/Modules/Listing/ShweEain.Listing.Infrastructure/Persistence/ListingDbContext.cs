@@ -173,6 +173,7 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         e.Property(x => x.AvailabilityConfirmedAt).HasColumnName("availability_confirmed_at");
         e.Property(x => x.RemovalReason).HasColumnName("removal_reason").HasMaxLength(60);
         e.Property(x => x.DeletedAt).HasColumnName("deleted_at");
+        e.Property(x => x.OwnerDeletedAt).HasColumnName("owner_deleted_at");
         e.Property(x => x.ExpiryReminderAt).HasColumnName("expiry_reminder_at");
         Aggregate(e);
 

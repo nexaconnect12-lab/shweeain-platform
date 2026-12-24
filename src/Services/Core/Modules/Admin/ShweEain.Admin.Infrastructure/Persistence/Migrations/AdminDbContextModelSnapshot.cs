@@ -111,11 +111,53 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Admin.Domain.BlockedIdentity", b =>
+                {
+                    b.Property<string>("EmailHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("email_hash")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("EmailHash")
+                        .HasName("pk_blocked_identity");
+
+                    b.ToTable("blocked_identity", "admin", t =>
+                        {
+                            t.HasCheckConstraint("ck_blocked_identity_hash", "email_hash ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_blocked_identity_reason", "reason IN ('scam', 'spam', 'harassment', 'discrimination', 'fake_listings', 'other')");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Admin.Domain.ReportCase", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("AboutId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("about_id");
+
+                    b.Property<string>("AboutKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("about_kind");
 
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("timestamp with time zone")
@@ -178,8 +220,19 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_report_case");
 
+                    b.HasIndex("AboutId")
+                        .HasDatabaseName("ix_report_case_about")
+                        .HasFilter("about_id IS NOT NULL");
+
+                    b.HasIndex("ClosedAt")
+                        .HasDatabaseName("ix_report_case_closed")
+                        .HasFilter("closed_at IS NOT NULL");
+
                     b.HasIndex("ReportedUserId", "OpenedAt")
                         .HasDatabaseName("ix_report_case_reported");
+
+                    b.HasIndex("SubjectId", "SubjectKind")
+                        .HasDatabaseName("ix_report_case_subject");
 
                     b.HasIndex("SubjectKind", "SubjectId", "ReportedUserId")
                         .IsUnique()
@@ -205,11 +258,31 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Admin.Domain.ScreenedAccount", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("ScreenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("screened_at");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_screened_account");
+
+                    b.ToTable("screened_account", "admin");
+                });
+
             modelBuilder.Entity("ShweEain.Admin.Domain.Suspension", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AccountDeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("account_deleted_at");
 
                     b.Property<string>("LiftNote")
                         .HasMaxLength(1000)

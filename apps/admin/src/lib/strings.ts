@@ -53,6 +53,7 @@ export const common = {
   loading: 'Loading',
   none: 'None',
   unknown: 'Unknown',
+  system: 'System (automatic)',
   yes: 'Yes',
   no: 'No',
   note: 'Internal note (optional)',

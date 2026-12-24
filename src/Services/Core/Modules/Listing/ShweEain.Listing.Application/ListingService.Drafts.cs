@@ -160,8 +160,21 @@ public sealed partial class ListingService
         await advertisers.GetStandingAsync(userId, cancellationToken).ConfigureAwait(false) is not null;
 
     /// <summary>For the Media module's clean-up: which photos a listing or draft still uses.</summary>
-    public Task<IReadOnlySet<Guid>> PhotosInUseAsync(IReadOnlyCollection<Guid> photoIds, CancellationToken cancellationToken) =>
-        unitOfWork.ExecuteAsync(ct => repository.PhotosInUseAsync(photoIds, ct), cancellationToken);
+    /// <remarks>Photos of a closed listing count as used while a report case holds it: they are evidence.</remarks>
+    public async Task<IReadOnlySet<Guid>> PhotosInUseAsync(IReadOnlyCollection<Guid> photoIds, CancellationToken cancellationToken)
+    {
+        var (used, closed) = await unitOfWork.ExecuteAsync(
+            async ct => (await repository.PhotosInUseAsync(photoIds, ct).ConfigureAwait(false), await repository.ClosedListingsWithPhotosAsync(photoIds, ct).ConfigureAwait(false)),
+            cancellationToken).ConfigureAwait(false);
+        if (closed.Count == 0)
+        {
+            return used;
+        }
+
+        var held = await holds.HeldAsync([.. closed.Select(l => l.ListingId)], cancellationToken).ConfigureAwait(false);
+        var asked = photoIds.ToHashSet();
+        return used.Concat(closed.Where(l => held.Contains(l.ListingId)).SelectMany(l => l.PhotoIds).Where(asked.Contains)).ToHashSet();
+    }
 
     private static ListingDomainException DraftNotFound => new("listing.draft_not_found", "Draft not found.");
 

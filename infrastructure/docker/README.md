@@ -104,3 +104,13 @@ Search.Api now connects as `shweeain_search_api`, which can only read the search
 2. `docker compose up -d postgres` (re-creates the container with the new variable; the data volume is kept).
 3. `docker compose exec postgres bash /docker-entrypoint-initdb.d/02-search-api-role.sh` (idempotent: creates the role or resets its password, and applies the grants).
 4. Run the migrations (`Core.Tools migrate`; adds `PublicPointGrid` and `SearchApiRole`), then `pwsh ./scripts/check-user-secrets.ps1 -Fix` so Search.Api's `Postgres:Password` matches.
+
+### Key for blocked addresses (Phase 21, ADR-0019)
+
+Core.Api refuses to start outside Development and Testing without `BlockedIdentity:Key`: Base64 of at least 32 random bytes, from the environment or a secret store. Locally it is optional; without it, people who delete a suspended account are not recognised. To try it locally:
+
+```powershell
+dotnet user-secrets set 'BlockedIdentity:Key' ([Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))) --project src/Services/Core/ShweEain.Core.Api
+```
+
+Keep the key: changing it makes the stored codes useless (K-164).

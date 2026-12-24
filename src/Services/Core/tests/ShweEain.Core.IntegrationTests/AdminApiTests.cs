@@ -21,7 +21,7 @@ namespace ShweEain.Core.IntegrationTests;
 /// from Messaging's event, suspensions and their effects, and the tamper-evident audit log.
 /// </summary>
 [Collection(DatabaseTestGroup.Name)]
-public sealed class AdminApiTests(DatabaseFixture db) : IDisposable
+public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
 {
     private static readonly int[] FirstRoom = [0];
     private static readonly int[] NoStations = [];
@@ -33,9 +33,10 @@ public sealed class AdminApiTests(DatabaseFixture db) : IDisposable
 
     private readonly MovableClock _clock = new(DatabaseFixture.Now);
     private readonly FakeIdentity _identity = new();
+    private readonly Dictionary<string, string?> _settings = [];
     private ApiFactory? _factory;
 
-    private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock, _identity);
+    private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock, _identity, _settings);
 
     public void Dispose() => _factory?.Dispose();
 
@@ -339,6 +340,11 @@ public sealed class AdminApiTests(DatabaseFixture db) : IDisposable
         var advertiser = User();
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Put, "/profile/v1/me/advertiser", advertiser.Token, """{ "advertiserType": "owner" }""")).Status);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, "/profile/v1/me/advertiser/declarations", advertiser.Token, """{ "version": 1 }""")).Status);
+        return (advertiser, await PublishAsAsync(advertiser));
+    }
+
+    private async Task<Guid> PublishAsAsync(Caller advertiser)
+    {
         var price = Interlocked.Increment(ref _price);
         var data = JsonSerializer.Serialize(new
         {
@@ -367,7 +373,7 @@ public sealed class AdminApiTests(DatabaseFixture db) : IDisposable
         Assert.True(created.Status == HttpStatusCode.Created, created.Raw);
         var published = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{created.Body.GetProperty("id").GetGuid()}/publish", advertiser.Token, """{ "version": 1 }""");
         Assert.True(published.Status == HttpStatusCode.Created, published.Raw);
-        return (advertiser, published.Body.GetProperty("listingId").GetGuid());
+        return published.Body.GetProperty("listingId").GetGuid();
     }
 
     private async Task<Response> SendAsync(HttpMethod method, string path, string? token, string? json = null)
@@ -397,6 +403,14 @@ public sealed class AdminApiTests(DatabaseFixture db) : IDisposable
     /// <summary>Keycloak's admin API as the suspension sees it; it can be made to fail.</summary>
     private sealed class FakeIdentity : IIdentityAccountSwitch, IIdentityProviderAdmin
     {
+        public Dictionary<Guid, string> Emails { get; } = [];
+
+        public Task<string?> EmailAsync(Guid userId, CancellationToken cancellationToken)
+        {
+            Check();
+            return Task.FromResult(Emails.GetValueOrDefault(userId));
+        }
+
         public bool Fail { get; set; }
 
         public List<(Guid UserId, bool Enabled)> Switched { get; } = [];
@@ -444,7 +458,7 @@ public sealed class AdminApiTests(DatabaseFixture db) : IDisposable
         }
     }
 
-    private sealed class ApiFactory(DatabaseFixture db, TimeProvider clock, FakeIdentity identity) : WebApplicationFactory<Program>
+    private sealed class ApiFactory(DatabaseFixture db, TimeProvider clock, FakeIdentity identity, Dictionary<string, string?> settings) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -483,7 +497,8 @@ public sealed class AdminApiTests(DatabaseFixture db) : IDisposable
                 ["Admin:AuditVerifiesPerMinute"] = "60",
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = TestTokens.Issuer,
-            }));
+                ["Retention:Enabled"] = "false",
+            }).AddInMemoryCollection(settings));
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton(clock);

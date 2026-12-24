@@ -72,7 +72,20 @@ public static class AdminEvents
             throw new InvalidAdminEventException("A person cannot report themselves.");
         }
 
-        return new MessageReportFiled(Id(root, "eventId"), Id(data, "reportId"), Id(data, "conversationId"), reporter, reported, parsed, Date(data, "createdAt"));
+        return new MessageReportFiled(Id(root, "eventId"), Id(data, "reportId"), Id(data, "conversationId"), reporter, reported, parsed, Date(data, "createdAt")) { About = About(data) };
+    }
+
+    private static (ReportSubjectKind Kind, Guid Id)? About(JsonElement data)
+    {
+        if (!data.TryGetProperty("subjectKind", out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        var kind = value.ValueKind == JsonValueKind.String ? AdminCodes.Parse<ReportSubjectKind>(value.GetString()) : null;
+        return kind is ReportSubjectKind.Listing or ReportSubjectKind.WantedRequest
+            ? (kind.Value, Id(data, "subjectId"))
+            : throw new InvalidAdminEventException("Unknown subject kind.");
     }
 
     private static Guid Id(JsonElement element, string name) =>

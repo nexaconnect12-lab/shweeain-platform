@@ -91,11 +91,9 @@ internal sealed class MessagingRepository(MessagingDbContext db) : IMessagingRep
         return await (
             from r in db.Reports.AsNoTracking()
             where ids.Contains(r.Id)
-            join c in db.Conversations.AsNoTracking() on r.ConversationId equals c.Id into cs
-            from c in cs.DefaultIfEmpty()
             orderby r.CreatedAt
             select new ReportRecord(r.Id, r.ConversationId, r.ReporterId, r.ReportedUserId, r.MessageId, r.Reason, r.Details, r.Evidence, r.CreatedAt,
-                c == null ? null : c.SubjectKind, c == null ? null : c.SubjectId, c == null ? null : c.TitleEn, c == null ? null : c.TitleMy))
+                r.SubjectKind, r.SubjectId, r.TitleEn, r.TitleMy))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -129,8 +127,28 @@ internal sealed class MessagingRepository(MessagingDbContext db) : IMessagingRep
         }
 
         await db.Reveals.Where(r => r.UserId == userId || r.AdvertiserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-        await db.Reports.Where(r => r.ReporterId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+
+        // The person's own reports stay as evidence of their cases, without the person (ADR-0019).
+        await db.Reports.Where(r => r.ReporterId == userId).ExecuteUpdateAsync(u => u.SetProperty(r => r.ReporterId, (Guid?)null), cancellationToken).ConfigureAwait(false);
     }
+}
+
+internal sealed class MessagingRetention(MessagingDbContext db) : IMessagingRetention
+{
+    // One statement: a message sent meanwhile moves last_message_at, and the row is checked again after its lock.
+    // Messages go with the conversation (ON DELETE CASCADE).
+    public Task<int> EraseConversationsIdleSinceAsync(DateTimeOffset before, int limit, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlAsync($"""
+            DELETE FROM messaging.conversation c
+            WHERE c.last_message_at < {before}
+              AND c.id = ANY (ARRAY(SELECT id FROM messaging.conversation WHERE last_message_at < {before} ORDER BY last_message_at LIMIT {limit}))
+            """, cancellationToken);
+
+    public Task<int> EraseRevealsBeforeAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
+        db.Reveals.Where(r => r.RevealedAt < before).ExecuteDeleteAsync(cancellationToken);
+
+    public Task<int> EraseReportsAsync(IReadOnlyCollection<Guid> reportIds, CancellationToken cancellationToken) =>
+        reportIds.Count == 0 ? Task.FromResult(0) : db.Reports.Where(r => reportIds.Contains(r.Id)).ExecuteDeleteAsync(cancellationToken);
 }
 
 internal sealed class MessagingUnitOfWork(MessagingDbContext db) : IMessagingUnitOfWork

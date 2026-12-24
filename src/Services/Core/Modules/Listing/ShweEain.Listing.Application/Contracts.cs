@@ -223,6 +223,23 @@ public interface IListingReferenceData
 /// <summary>A listing's version and whether search should show it (state Active), for search reconciliation.</summary>
 public sealed record ListingVersion(Guid ListingId, long Version, bool Visible);
 
+public sealed record ClosedListingPhotos(Guid ListingId, IReadOnlyList<Guid> PhotoIds);
+
+/// <summary>
+/// Which listings must be kept as evidence because a report case is about them (Admin context, adapter in Core.Api).
+/// Without that host every listing counts as held, so nothing is erased by mistake.
+/// </summary>
+public interface IListingRetentionHolds
+{
+    Task<IReadOnlySet<Guid>> HeldAsync(IReadOnlyCollection<Guid> listingIds, CancellationToken cancellationToken);
+}
+
+public sealed class HoldEveryListing : IListingRetentionHolds
+{
+    public Task<IReadOnlySet<Guid>> HeldAsync(IReadOnlyCollection<Guid> listingIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlySet<Guid>>(listingIds.ToHashSet());
+}
+
 /// <summary>What <c>ListingService.RepublishAsync</c> wrote: events written, and listings skipped (draft, missing, no property).</summary>
 public sealed record RepublishResult(int Written, int Skipped);
 
@@ -271,6 +288,28 @@ public interface IListingRepository
 
     /// <summary>Account deletion: erases the encrypted unit number of every property of the advertiser.</summary>
     Task<int> EraseUnitNumbersOfAsync(Guid advertiserId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ended listings to erase, in ID order after <paramref name="after"/>: deleted by the advertiser and unchanged since
+    /// <paramref name="deletedBefore"/>, or ended (rented, expired, archived, rejected, removed) and unchanged since
+    /// <paramref name="endedBefore"/>.
+    /// </summary>
+    /// <summary>Marks the listings left after an account deletion (held by a report case) for erasure with their case.</summary>
+    Task<int> MarkOwnerDeletedAsync(Guid advertiserId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Guid>> ListErasableAsync(DateTimeOffset deletedBefore, DateTimeOffset endedBefore, Guid? after, int limit, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Erases ended listings with their history, counts and otherwise unused properties. Skips listings that are not ended
+    /// or changed after <paramref name="unchangedSince"/>. Returns how many were erased.
+    /// </summary>
+    Task<int> EraseListingsAsync(IReadOnlyCollection<Guid> listingIds, DateTimeOffset unchangedSince, CancellationToken cancellationToken);
+
+    /// <summary>Account deletion: the advertiser's properties that no listing uses any more.</summary>
+    Task<int> DeleteUnusedPropertiesOfAsync(Guid advertiserId, CancellationToken cancellationToken);
+
+    /// <summary>Archived or removed listings that show any of the photos, with their photos.</summary>
+    Task<IReadOnlyList<ClosedListingPhotos>> ClosedListingsWithPhotosAsync(IReadOnlyCollection<Guid> photoIds, CancellationToken cancellationToken);
 
     void Add(ListingDraft draft);
 

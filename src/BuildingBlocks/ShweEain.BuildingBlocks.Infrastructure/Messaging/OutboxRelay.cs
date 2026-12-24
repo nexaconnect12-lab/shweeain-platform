@@ -38,6 +38,9 @@ public sealed class OutboxRelayOptions
     /// <summary>How often the number of parked rows is counted.</summary>
     [Range(5, 3600)] public int ParkedCheckSeconds { get; set; } = 60;
 
+    /// <summary>Published rows are deleted this many days after they went out (payloads carry personal data, K-127).</summary>
+    [Range(1, 365)] public int PublishedRetentionDays { get; set; } = 7;
+
     internal int AttemptLimit => MaxAttempts == 0 ? int.MaxValue : MaxAttempts;
 }
 
@@ -69,8 +72,10 @@ public static class OutboxMaintenance
 /// code (never input); <paramref name="SectionName"/> is the configuration section and the options name.
 /// <paramref name="NeverParkCondition"/> is an optional SQL condition from code for rows that are never parked however
 /// often the broker refuses them (listing visibility events: a hidden listing must never stay searchable, T-03).
+/// <paramref name="PurgePublished"/> is false where the runtime role may not delete rows (Location, no personal data) or
+/// the module deletes them itself.
 /// </summary>
-public sealed partial record OutboxDefinition(string SectionName, string Table, string Exchange, string? NeverParkCondition = null)
+public sealed partial record OutboxDefinition(string SectionName, string Table, string Exchange, string? NeverParkCondition = null, bool PurgePublished = true)
 {
     internal string ParkableSql => NeverParkCondition is null ? "TRUE" : $"NOT ({NeverParkCondition})";
 
@@ -131,6 +136,10 @@ internal sealed partial class OutboxRelay<TContext>(
         definition.CheckedTable + " WHERE published_at IS NULL AND (attempts < {1} OR NOT " + definition.ParkableSql + ") ORDER BY occurred_at, id LIMIT {0} FOR UPDATE SKIP LOCKED";
 
     private readonly string _parkedSql = "SELECT count(*)::int AS \"Value\" FROM " + definition.CheckedTable + " WHERE published_at IS NULL AND attempts >= {0} AND " + definition.ParkableSql;
+    private readonly string _purgeSql = "DELETE FROM " + definition.CheckedTable + " WHERE id = ANY (ARRAY(SELECT id FROM " + definition.CheckedTable + " WHERE published_at < {0} LIMIT {1}))";
+    private static readonly TimeSpan PurgeInterval = TimeSpan.FromHours(1);
+    private const int PurgeBatchSize = 5000;
+    private DateTimeOffset _nextPurge = DateTimeOffset.MinValue;
     private DateTimeOffset _nextParkedCheck = DateTimeOffset.MinValue;
 
     private readonly string _failedSql = "UPDATE " + definition.CheckedTable + " SET attempts = attempts + 1 WHERE id = {0}";
@@ -160,6 +169,7 @@ internal sealed partial class OutboxRelay<TContext>(
 
                 delay = poll;
                 await CheckParkedAsync(settings, stoppingToken).ConfigureAwait(false);
+                await PurgePublishedAsync(settings, stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -271,6 +281,37 @@ internal sealed partial class OutboxRelay<TContext>(
         }
     }
 
+    /// <summary>
+    /// Deletes published rows past their retention, once an hour. One batch per loop pass, and a failure waits for the next
+    /// hour, so neither a backlog nor a failing delete holds up publishing (hide events, T-03).
+    /// </summary>
+    private async Task PurgePublishedAsync(OutboxRelayOptions settings, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        if (!definition.PurgePublished || now < _nextPurge)
+        {
+            return;
+        }
+
+        _nextPurge = now + PurgeInterval;
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<TContext>();
+            var before = now.AddDays(-settings.PublishedRetentionDays);
+            if (await db.Database.ExecuteSqlRawAsync(_purgeSql, [before, PurgeBatchSize], cancellationToken).ConfigureAwait(false) == PurgeBatchSize)
+            {
+                _nextPurge = now; // more to delete: go on after the next publish
+            }
+        }
+#pragma warning disable CA1031 // Cleaning up must never stop publishing.
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+#pragma warning restore CA1031
+        {
+            LogPurgeFailed(logger, ex, _table);
+        }
+    }
+
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken).ConfigureAwait(false);
@@ -306,6 +347,9 @@ internal sealed partial class OutboxRelay<TContext>(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "{Count} outbox messages in {Table} are parked after repeated broker refusals; fix the cause, then run Core.Tools outbox-unpark.")]
     private static partial void LogParked(ILogger logger, int count, string table);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Old published rows of {Table} could not be deleted; publishing goes on and the deletion is tried again in an hour.")]
+    private static partial void LogPurgeFailed(ILogger logger, Exception exception, string table);
 
     internal sealed record PendingMessage(Guid Id, string EventType, DateTimeOffset OccurredAt, string Payload);
 }
