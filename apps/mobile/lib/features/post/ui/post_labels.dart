@@ -38,7 +38,9 @@ extension WizardStepLabels on WizardStep {
     if (f.startsWith('photo')) return WizardStep.photos;
     if (f.startsWith('text')) return WizardStep.text;
     if (f.startsWith('contact')) return WizardStep.contact;
-    if (f.startsWith('countryCode') || f.startsWith('postalCode') || f.startsWith('unitNumber')) return WizardStep.location;
+    if (f.startsWith('countryCode') || f.startsWith('postalCode') || f.startsWith('unitNumber')) {
+      return WizardStep.location;
+    }
     return WizardStep.preview;
   }
 }
@@ -61,7 +63,9 @@ abstract final class PostLabels {
     'listing.field_required' => l10n.problemFieldRequired(WizardStepLabels.forField(problem.field).title(l10n)),
     'listing.photo_not_found' => l10n.problemPhotoMissing,
     'listing.postal_code_not_found' => l10n.postalNotFound,
-    'listing.advertiser_required' || 'listing.declarations_required' || 'listing.advertiser_suspended' => l10n.problemAdvertiserNotReady,
+    'listing.advertiser_required' ||
+    'listing.declarations_required' ||
+    'listing.advertiser_suspended' => l10n.problemAdvertiserNotReady,
     'listing.hdb_owner_must_stay' => l10n.problemHdbOwnerMustStay,
     _ => problem.message,
   };

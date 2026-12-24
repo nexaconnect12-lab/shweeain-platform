@@ -64,7 +64,13 @@ class Question extends StatelessWidget {
 
 /// One answer from a few options. Tapping the chosen one again clears it: "not stated" is always possible.
 class SingleChoice extends StatelessWidget {
-  const SingleChoice({super.key, required this.options, required this.value, required this.labelOf, required this.onChanged});
+  const SingleChoice({
+    super.key,
+    required this.options,
+    required this.value,
+    required this.labelOf,
+    required this.onChanged,
+  });
 
   final List<String> options;
   final String? value;

@@ -33,17 +33,29 @@ abstract final class DescriptionTemplate {
 
     final lines = <String>[
       if (roomType != null) l10n.templateRoom(roomType),
-      if (_label(room?['bathroomType'] as String?, (v) => SearchLabels.bathroom(l10n, v)) case final b?) l10n.templateBathroom(b),
-      if (_label(room?['furnishing'] as String?, (v) => SearchLabels.furnishing(l10n, v)) case final f?) l10n.templateFurnishing(f),
+      if (_label(room?['bathroomType'] as String?, (v) => SearchLabels.bathroom(l10n, v)) case final b?)
+        l10n.templateBathroom(b),
+      if (_label(room?['furnishing'] as String?, (v) => SearchLabels.furnishing(l10n, v)) case final f?)
+        l10n.templateFurnishing(f),
       if (_rent(l10n, data) case final r?) l10n.templateRent(r),
       if (_deposit(l10n, data) case final d?) l10n.templateDeposit(d),
-      if (_label(data.text('offer.utilities.status'), (v) => SearchLabels.utilities(l10n, v, null)) case final u?) l10n.templateUtilities(u),
-      if (DateTime.tryParse(data.text('offer.availableFrom') ?? '') case final from?) l10n.templateAvailable(Formatters.date(from, l10n.localeName)),
-      if (SearchLabels.lease(l10n, data.number('offer.minLeaseMonths')?.toInt(), data.number('offer.maxLeaseMonths')?.toInt()) case final l?)
+      if (_label(data.text('offer.utilities.status'), (v) => SearchLabels.utilities(l10n, v, null)) case final u?)
+        l10n.templateUtilities(u),
+      if (DateTime.tryParse(data.text('offer.availableFrom') ?? '') case final from?)
+        l10n.templateAvailable(Formatters.date(from, l10n.localeName)),
+      if (SearchLabels.lease(
+            l10n,
+            data.number('offer.minLeaseMonths')?.toInt(),
+            data.number('offer.maxLeaseMonths')?.toInt(),
+          )
+          case final l?)
         l10n.templateLease(l),
-      if (_label(data.text('offer.cooking'), (v) => SearchLabels.cooking(l10n, v)) case final c?) l10n.templateCooking(c),
-      if (_label(data.text('offer.smoking'), (v) => SearchLabels.policy(l10n, v)) case final s?) l10n.templateSmoking(s),
-      if (_label(data.text('offer.visitors'), (v) => SearchLabels.policy(l10n, v)) case final v?) l10n.templateVisitors(v),
+      if (_label(data.text('offer.cooking'), (v) => SearchLabels.cooking(l10n, v)) case final c?)
+        l10n.templateCooking(c),
+      if (_label(data.text('offer.smoking'), (v) => SearchLabels.policy(l10n, v)) case final s?)
+        l10n.templateSmoking(s),
+      if (_label(data.text('offer.visitors'), (v) => SearchLabels.policy(l10n, v)) case final v?)
+        l10n.templateVisitors(v),
       if (_label(data.text('offer.pets'), (v) => SearchLabels.policy(l10n, v)) case final p?) l10n.templatePets(p),
       if (data.text('property.ownerStaying') == 'yes') l10n.templateOwnerStaying,
       if (nearestStation != null) l10n.templateStation(nearestStation),

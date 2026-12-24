@@ -15,8 +15,9 @@ class ShareLinks {
 
   final Uri? webBaseUrl;
 
-  static ShareLinks fromEnvironment() =>
-      ShareLinks(webBaseUrl: ApiConfig.parse(const String.fromEnvironment('SHWEEAIN_WEB_BASE_URL'), allowHttp: kDebugMode));
+  static ShareLinks fromEnvironment() => ShareLinks(
+    webBaseUrl: ApiConfig.parse(const String.fromEnvironment('SHWEEAIN_WEB_BASE_URL'), allowHttp: kDebugMode),
+  );
 
   /// The website page of a listing in [language] (`my` or `en`, the website's two languages); null when not set up.
   Uri? listing(String id, String language) =>

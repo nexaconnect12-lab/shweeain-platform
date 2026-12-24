@@ -118,7 +118,10 @@ class SavedSearchesNotifier extends AsyncNotifier<List<SavedSearch>> {
     await ref.read(savedRepositoryProvider).removeSearch(id);
     final list = state.value;
     if (ref.mounted && list != null) {
-      state = AsyncData([for (final s in list) if (s.id != id) s]);
+      state = AsyncData([
+        for (final s in list)
+          if (s.id != id) s,
+      ]);
     }
   }
 }
@@ -130,4 +133,5 @@ final savedSearchesProvider = AsyncNotifierProvider<SavedSearchesNotifier, List<
 
 /// The server's answer when a limit is reached (saved rooms or searches).
 bool isLimitReached(Object error) =>
-    error is ApiException && (error.code == 'search.saved_listings_limit' || error.code == 'search.saved_searches_limit');
+    error is ApiException &&
+    (error.code == 'search.saved_listings_limit' || error.code == 'search.saved_searches_limit');

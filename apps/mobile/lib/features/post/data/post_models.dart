@@ -79,8 +79,7 @@ class DraftData {
     }
   }
 
-  static Map<String, Object?> _copy(Map<String, Object?> json) =>
-      jsonDecode(jsonEncode(json)) as Map<String, Object?>;
+  static Map<String, Object?> _copy(Map<String, Object?> json) => jsonDecode(jsonEncode(json)) as Map<String, Object?>;
 
   @override
   bool operator ==(Object other) => other is DraftData && jsonEncode(other._json) == jsonEncode(_json);
@@ -106,7 +105,15 @@ class Draft {
 }
 
 class DraftSummary {
-  const DraftSummary({required this.id, required this.version, this.titleMy, this.titleEn, this.step, this.coverPhotoId, required this.updatedAt});
+  const DraftSummary({
+    required this.id,
+    required this.version,
+    this.titleMy,
+    this.titleEn,
+    this.step,
+    this.coverPhotoId,
+    required this.updatedAt,
+  });
 
   factory DraftSummary.fromJson(Map<String, Object?> json) => DraftSummary(
     id: json['id']! as String,
@@ -142,7 +149,12 @@ class DraftProblem {
 }
 
 class DraftCheck {
-  const DraftCheck({required this.canPublish, required this.willBeReviewed, required this.problems, required this.reviewReasons});
+  const DraftCheck({
+    required this.canPublish,
+    required this.willBeReviewed,
+    required this.problems,
+    required this.reviewReasons,
+  });
 
   factory DraftCheck.fromJson(Map<String, Object?> json) => DraftCheck(
     canPublish: json['canPublish']! as bool,
@@ -200,7 +212,13 @@ class NearbyStation {
 
 /// The address found for a postal code, with nearby MRT stations (FR-LST-03).
 class PostalAddress {
-  const PostalAddress({required this.postalCode, this.block, required this.street, this.building, required this.stations});
+  const PostalAddress({
+    required this.postalCode,
+    this.block,
+    required this.street,
+    this.building,
+    required this.stations,
+  });
 
   factory PostalAddress.fromJson(Map<String, Object?> json) => PostalAddress(
     postalCode: json['postalCode']! as String,

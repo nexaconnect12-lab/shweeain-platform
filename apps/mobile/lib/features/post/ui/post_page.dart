@@ -183,7 +183,9 @@ class _PostPageState extends ConsumerState<PostPage> {
         ),
         button: button,
       ),
-      AsyncError(:final error) => scaffold(ApiErrorView(error: error, onRetry: () => ref.invalidate(draftListProvider))),
+      AsyncError(:final error) => scaffold(
+        ApiErrorView(error: error, onRetry: () => ref.invalidate(draftListProvider)),
+      ),
       _ => scaffold(const Center(child: CircularProgressIndicator())),
     };
   }
@@ -200,7 +202,10 @@ class PublishedPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final result = this.result;
     if (result == null) {
-      return Scaffold(appBar: AppBar(), body: EmptyState(icon: Icons.check, title: l10n.postTitle, message: ''));
+      return Scaffold(
+        appBar: AppBar(),
+        body: EmptyState(icon: Icons.check, title: l10n.postTitle, message: ''),
+      );
     }
 
     final reasons = [for (final r in result.reviewReasons) ?PostLabels.reviewReason(l10n, r)];

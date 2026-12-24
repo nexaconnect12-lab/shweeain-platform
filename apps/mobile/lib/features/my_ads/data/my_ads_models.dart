@@ -124,7 +124,13 @@ class MyListingEdit {
 }
 
 class ListingHistoryItem {
-  const ListingHistoryItem({required this.at, required this.action, required this.stateAfter, required this.changes, this.priceAmount});
+  const ListingHistoryItem({
+    required this.at,
+    required this.action,
+    required this.stateAfter,
+    required this.changes,
+    this.priceAmount,
+  });
 
   factory ListingHistoryItem.fromJson(Map<String, Object?> json) => ListingHistoryItem(
     at: DateTime.parse(json['at']! as String),

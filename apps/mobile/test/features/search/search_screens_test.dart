@@ -409,7 +409,9 @@ void main() {
       expect(find.textContaining('103.8'), findsNothing);
     });
 
-    testWidgets('without the website set up, shares the title, price and basis only; contact opens the sheet', (tester) async {
+    testWidgets('without the website set up, shares the title, price and basis only; contact opens the sheet', (
+      tester,
+    ) async {
       final sharer = _FakeSharer();
       await openDetail(tester, sharer: sharer);
       await tester.tap(find.text('Share'));

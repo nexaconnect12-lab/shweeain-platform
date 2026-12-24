@@ -30,7 +30,10 @@ class MyAdsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final ads = ref.watch(myAdsProvider);
-    Widget scaffold(Widget body) => Scaffold(appBar: AppBar(title: Text(l10n.myAdsTitle)), body: body);
+    Widget scaffold(Widget body) => Scaffold(
+      appBar: AppBar(title: Text(l10n.myAdsTitle)),
+      body: body,
+    );
 
     return switch (ads) {
       AsyncData(:final value) when value.isEmpty => scaffold(
@@ -171,7 +174,10 @@ bool _repostOpen(MyListing ad) {
 Future<bool> repostAd(BuildContext context, WidgetRef ref, MyListing ad) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final input = await showDialog<_RepostInput>(context: context, builder: (_) => _RepostDialog(ad: ad));
+  final input = await showDialog<_RepostInput>(
+    context: context,
+    builder: (_) => _RepostDialog(ad: ad),
+  );
   if (input == null) {
     return false;
   }
@@ -179,7 +185,12 @@ Future<bool> repostAd(BuildContext context, WidgetRef ref, MyListing ad) async {
   try {
     final reposted = await ref
         .read(myAdsRepositoryProvider)
-        .repost(ad.id, priceAmount: input.priceAmount, priceBasis: input.priceBasis, availableFrom: input.availableFrom);
+        .repost(
+          ad.id,
+          priceAmount: input.priceAmount,
+          priceBasis: input.priceBasis,
+          availableFrom: input.availableFrom,
+        );
     // Changes made while the ad was hidden may need a moderator first.
     messenger.showSnackBar(SnackBar(content: Text(reposted.live ? l10n.repostDone : l10n.editHeldMessage)));
     return true;
@@ -396,7 +407,11 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
     try {
       await ref
           .read(sharerProvider)
-          .shareText(l10n.shareText(title, Formatters.money(ad.priceAmount, currency: ad.currency), basis), subject: title, origin: origin);
+          .shareText(
+            l10n.shareText(title, Formatters.money(ad.priceAmount, currency: ad.currency), basis),
+            subject: title,
+            origin: origin,
+          );
     } on Exception {
       // Nothing to tell: the person can simply try again.
     }
@@ -406,11 +421,16 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(myAdProvider(widget.id));
-    Widget scaffold(Widget body) => Scaffold(appBar: AppBar(title: Text(l10n.myAdsTitle)), body: body);
+    Widget scaffold(Widget body) => Scaffold(
+      appBar: AppBar(title: Text(l10n.myAdsTitle)),
+      body: body,
+    );
 
     return switch (detail) {
       AsyncData(:final value) => scaffold(_body(context, l10n, value.listing)),
-      AsyncError(:final error) => scaffold(ApiErrorView(error: error, onRetry: () => ref.invalidate(myAdProvider(widget.id)))),
+      AsyncError(:final error) => scaffold(
+        ApiErrorView(error: error, onRetry: () => ref.invalidate(myAdProvider(widget.id))),
+      ),
       _ => scaffold(const Center(child: CircularProgressIndicator())),
     };
   }
@@ -427,7 +447,8 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
       if (ad.state == 'pending_review') l10n.adPendingMessage,
       if (ad.state == 'rejected') l10n.adRejectedMessage,
       if (ad.state == 'paused') l10n.adPausedMessage,
-      if (ad.can('repost') && repostAt != null && repostAt.isAfter(DateTime.now())) l10n.adRepostAvailableOn(_date(l10n, repostAt)),
+      if (ad.can('repost') && repostAt != null && repostAt.isAfter(DateTime.now()))
+        l10n.adRepostAvailableOn(_date(l10n, repostAt)),
     ];
 
     final actions = <Widget>[
@@ -548,10 +569,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
           ],
           const SizedBox(height: Space.l),
           Wrap(spacing: Space.s, runSpacing: Space.s, children: actions),
-          if (ad.publishedAt != null) ...[
-            const SizedBox(height: Space.xl),
-            _StatsSection(id: ad.id),
-          ],
+          if (ad.publishedAt != null) ...[const SizedBox(height: Space.xl), _StatsSection(id: ad.id)],
           const SizedBox(height: Space.xl),
           _HistorySection(id: ad.id),
         ],
@@ -583,11 +601,16 @@ class _StatsSection extends ConsumerWidget {
             spacing: Space.s,
             children: [
               Text('${l10n.statsViews(value.totalViews)} · ${l10n.statsShares(value.totalShares)}'),
-              ExcludeSemantics(child: _Bars(days: value.days, color: theme.colorScheme.primary)),
+              ExcludeSemantics(
+                child: _Bars(days: value.days, color: theme.colorScheme.primary),
+              ),
               Text(l10n.statsNote, style: theme.textTheme.bodySmall),
             ],
           ),
-          AsyncError() => TextButton(onPressed: () => ref.invalidate(myAdStatsProvider(id)), child: Text(l10n.tryAgain)),
+          AsyncError() => TextButton(
+            onPressed: () => ref.invalidate(myAdStatsProvider(id)),
+            child: Text(l10n.tryAgain),
+          ),
           _ => const LinearProgressIndicator(),
         },
       ],
@@ -654,7 +677,10 @@ class _HistorySection extends ConsumerWidget {
                   ),
             ],
           ),
-          AsyncError() => TextButton(onPressed: () => ref.invalidate(myAdHistoryProvider(id)), child: Text(l10n.tryAgain)),
+          AsyncError() => TextButton(
+            onPressed: () => ref.invalidate(myAdHistoryProvider(id)),
+            child: Text(l10n.tryAgain),
+          ),
           _ => const LinearProgressIndicator(),
         },
       ],

@@ -172,7 +172,9 @@ class _SavedSearchTile extends ConsumerWidget {
       }
     }
 
-    final frequency = search.frequency == AlertFrequency.instant ? l10n.alertFrequencyInstant : l10n.alertFrequencyDaily;
+    final frequency = search.frequency == AlertFrequency.instant
+        ? l10n.alertFrequencyInstant
+        : l10n.alertFrequencyDaily;
     return ListTile(
       title: Text(search.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(search.alertsEnabled ? l10n.savedSearchAlertsOn(frequency) : l10n.savedSearchAlertsOff),
@@ -274,13 +276,19 @@ Future<void> showSaveSearchDialog(BuildContext context, WidgetRef ref, SearchFil
     messenger.showSnackBar(
       SnackBar(
         content: Text(l10n.savedSearchSignInMessage),
-        action: SnackBarAction(label: l10n.signInButton, onPressed: () => ref.read(authControllerProvider.notifier).signIn()),
+        action: SnackBarAction(
+          label: l10n.signInButton,
+          onPressed: () => ref.read(authControllerProvider.notifier).signIn(),
+        ),
       ),
     );
     return;
   }
 
-  final result = await showDialog<(String, AlertFrequency)>(context: context, builder: (_) => const _SaveSearchDialog());
+  final result = await showDialog<(String, AlertFrequency)>(
+    context: context,
+    builder: (_) => const _SaveSearchDialog(),
+  );
   if (result == null) {
     return;
   }

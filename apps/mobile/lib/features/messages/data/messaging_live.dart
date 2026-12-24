@@ -45,7 +45,10 @@ class IoLiveSocketFactory implements LiveSocketFactory {
 
   @override
   Future<LiveSocket> open(Uri url, String token) async {
-    final socket = await WebSocket.connect(url.toString(), headers: {'Authorization': 'Bearer $token'}).timeout(timeout);
+    final socket = await WebSocket.connect(
+      url.toString(),
+      headers: {'Authorization': 'Bearer $token'},
+    ).timeout(timeout);
     return _IoLiveSocket(socket);
   }
 }
@@ -91,9 +94,7 @@ class LiveSession {
 
   /// Connects to `<api>/messaging/v1/hub` (ws or wss to match the API address) and completes after the handshake.
   static Future<LiveSession> connect(LiveSocketFactory factory, Uri apiBase, String token) async {
-    final url = apiBase
-        .resolve('messaging/v1/hub')
-        .replace(scheme: apiBase.scheme == 'https' ? 'wss' : 'ws');
+    final url = apiBase.resolve('messaging/v1/hub').replace(scheme: apiBase.scheme == 'https' ? 'wss' : 'ws');
     final socket = await factory.open(url, token);
     final events = StreamController<LiveEvent>();
     final session = LiveSession._(socket, events);

@@ -60,7 +60,8 @@ class _ContactSheetState extends ConsumerState<ContactSheet> {
       if (mounted) {
         setState(
           () => _error = switch (e) {
-            ApiException(code: 'messaging.daily_limit') || ApiException(failure: ApiFailure.rateLimited) => l10n.contactRevealLimit,
+            ApiException(code: 'messaging.daily_limit') ||
+            ApiException(failure: ApiFailure.rateLimited) => l10n.contactRevealLimit,
             ApiException(code: 'messaging.blocked') => l10n.messagesErrorBlocked,
             ApiException(code: 'messaging.email_unverified') => l10n.messagesErrorUnverified,
             ApiException(code: 'messaging.subject_unavailable') => l10n.messagesErrorUnavailable,

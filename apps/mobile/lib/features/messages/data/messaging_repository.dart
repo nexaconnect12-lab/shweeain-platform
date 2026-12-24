@@ -79,7 +79,9 @@ class HttpMessagingRepository implements MessagingRepository {
 
   @override
   Future<SentMessage> send(String conversationId, String body) async {
-    final json = await _api.postJson('$_base/conversations/${_id(conversationId)}/messages', {'body': body}, authenticated: true);
+    final json = await _api.postJson('$_base/conversations/${_id(conversationId)}/messages', {
+      'body': body,
+    }, authenticated: true);
     return _sent(json);
   }
 

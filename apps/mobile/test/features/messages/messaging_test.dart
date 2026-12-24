@@ -16,7 +16,12 @@ import '../../helpers/test_app.dart';
 void main() {
   FakeApi api0() => FakeApi(listings: [syntheticItem(1)], details: {listingId(1): syntheticDetail(1)});
 
-  Future<FakeApi> open(WidgetTester tester, {bool signedIn = true, FakeApi? api, List<Object> overrides = const []}) async {
+  Future<FakeApi> open(
+    WidgetTester tester, {
+    bool signedIn = true,
+    FakeApi? api,
+    List<Object> overrides = const [],
+  }) async {
     final fake = api ?? api0();
     await pumpApp(
       tester,
@@ -40,14 +45,21 @@ void main() {
     testWidgets('signed out, the tab asks to sign in and calls nothing', (tester) async {
       final api = await open(tester, signedIn: false);
       await openMessages(tester);
-      expect(find.text('Sign in to message advertisers and people looking for rooms. Messaging is free.'), findsOneWidget);
+      expect(
+        find.text('Sign in to message advertisers and people looking for rooms. Messaging is free.'),
+        findsOneWidget,
+      );
       expect(api.requests.where((r) => r.url.path.startsWith('/messaging/')), isEmpty);
       expect(api.live.connections, isEmpty);
     });
 
     testWidgets('lists conversations with unread counts; opening one shows it and marks it read', (tester) async {
       final api = api0();
-      final c = api.messaging.addConversation(texts: ['Is the room free?', 'Yes, from January.'], mine: [true, false], unread: 1);
+      final c = api.messaging.addConversation(
+        texts: ['Is the room free?', 'Yes, from January.'],
+        mine: [true, false],
+        unread: 1,
+      );
       final convId = c['id']! as String;
       await open(tester, api: api);
       // The tab badge shows the unread total before the tab is opened.
@@ -159,7 +171,9 @@ void main() {
   });
 
   group('live', () {
-    testWidgets('connects to the hub with the token in a header and shows pushed messages and receipts', (tester) async {
+    testWidgets('connects to the hub with the token in a header and shows pushed messages and receipts', (
+      tester,
+    ) async {
       final api = api0();
       final c = api.messaging.addConversation(texts: ['Hello'], mine: [true]);
       final id = c['id']! as String;
@@ -248,7 +262,10 @@ void main() {
       await container.read(authControllerProvider.notifier).signOut();
       await tester.pumpAndSettle();
       expect(api.live.opened.single.closed, isTrue);
-      expect(find.text('Sign in to message advertisers and people looking for rooms. Messaging is free.'), findsOneWidget);
+      expect(
+        find.text('Sign in to message advertisers and people looking for rooms. Messaging is free.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('without a live connection the screens still work', (tester) async {
@@ -261,10 +278,16 @@ void main() {
   });
 
   group('contact', () {
-    Future<FakeApi> openDetail(WidgetTester tester, {bool signedIn = true, List<String> channels = const ['in_app_chat']}) async {
+    Future<FakeApi> openDetail(
+      WidgetTester tester, {
+      bool signedIn = true,
+      List<String> channels = const ['in_app_chat'],
+    }) async {
       final api = FakeApi(
         listings: [syntheticItem(1)],
-        details: {listingId(1): syntheticDetail(1, changes: {'contactChannels': channels})},
+        details: {
+          listingId(1): syntheticDetail(1, changes: {'contactChannels': channels}),
+        },
       );
       await open(tester, api: api, signedIn: signedIn);
       await tapAndSettle(tester, find.byType(Card).first);
@@ -350,7 +373,11 @@ void main() {
       await tapAndSettle(tester, find.text('Message'));
       await tester.enterText(find.byType(TextField), 'I have a room near you.');
       await tapAndSettle(tester, find.byTooltip('Send'));
-      expect(api.messaging.sent.first.$2, {'subjectKind': 'wanted_request', 'subjectId': other, 'body': 'I have a room near you.'});
+      expect(api.messaging.sent.first.$2, {
+        'subjectKind': 'wanted_request',
+        'subjectId': other,
+        'body': 'I have a room near you.',
+      });
       expect(mine, isNotEmpty);
     });
   });
@@ -401,7 +428,10 @@ void main() {
       expect(find.text('Share this room'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('QR code of the link to this room')), findsOneWidget);
       await tapAndSettle(tester, find.text('Share link'));
-      expect(sharer.shared.single, 'Synthetic room 1, S\$801 a month (whole room)\nhttps://www.example/en/listings/${listingId(1)}');
+      expect(
+        sharer.shared.single,
+        'Synthetic room 1, S\$801 a month (whole room)\nhttps://www.example/en/listings/${listingId(1)}',
+      );
     });
   });
 
@@ -411,7 +441,9 @@ void main() {
     expect(sockets.connections.single.$1.toString(), 'ws://localhost:5000/messaging/v1/hub');
     final events = <LiveEvent>[];
     final done = session.events.listen(events.add).asFuture<void>();
-    sockets.opened.single.serverSends('{"type":6}\u001e{"type":1,"target":"other","arguments":[1]}\u001enot json\u001e');
+    sockets.opened.single.serverSends(
+      '{"type":6}\u001e{"type":1,"target":"other","arguments":[1]}\u001enot json\u001e',
+    );
     sockets.push('read', {'conversationId': 'c', 'seq': 3});
     sockets.opened.single.serverSends('{"type":7}\u001e');
     await done;

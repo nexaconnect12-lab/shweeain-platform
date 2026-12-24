@@ -14,7 +14,9 @@ import '../../helpers/fake_auth.dart';
 import '../../helpers/test_app.dart';
 
 /// A 1x1 PNG: a real image, so thumbnails decode in tests.
-final _png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+);
 
 class _FakePicker implements PhotoPicker {
   int picks = 0;
@@ -94,7 +96,8 @@ void main() {
 
   List<Map<String, Object?>> saves(FakeApi api) => [
     for (final r in api.requests)
-      if (r.method == 'PUT' && r.url.path.startsWith('/listings/v1/drafts/')) jsonDecode(r.body) as Map<String, Object?>,
+      if (r.method == 'PUT' && r.url.path.startsWith('/listings/v1/drafts/'))
+        jsonDecode(r.body) as Map<String, Object?>,
   ];
 
   group('Post tab', () {
@@ -126,7 +129,9 @@ void main() {
   });
 
   group('wizard', () {
-    testWidgets('the postal code finds the address and nearby stations; answers autosave with the version', (tester) async {
+    testWidgets('the postal code finds the address and nearby stations; answers autosave with the version', (
+      tester,
+    ) async {
       final api = await openPost(tester);
       await tester.tap(find.text('New ad'));
       await tester.pumpAndSettle();
@@ -343,7 +348,14 @@ void main() {
       expect(data['offer.deposit.months'], 1.5);
       final cleared = data.set('offer.deposit.status', null).set('offer.deposit.months', '  ');
       expect(cleared.toJson(), isEmpty);
-      expect(DraftData({'rooms': [{'roomType': 'common'}]})['rooms.0.roomType'], 'common');
+      expect(
+        DraftData({
+          'rooms': [
+            {'roomType': 'common'},
+          ],
+        })['rooms.0.roomType'],
+        'common',
+      );
       expect(DraftData()['rooms.3.roomType'], isNull);
     });
 
@@ -353,7 +365,12 @@ void main() {
       expect(empty.title, isEmpty);
       expect(empty.description, isEmpty);
 
-      final some = DescriptionTemplate.write(en, DraftData({'offer': {'arrangement': 'bed_space', 'priceAmount': 400}}));
+      final some = DescriptionTemplate.write(
+        en,
+        DraftData({
+          'offer': {'arrangement': 'bed_space', 'priceAmount': 400},
+        }),
+      );
       expect(some.title, 'Bed space');
       expect(some.description, 'Rent: S\$400 / month');
     });

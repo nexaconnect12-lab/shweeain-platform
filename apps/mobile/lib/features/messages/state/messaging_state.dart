@@ -10,7 +10,9 @@ import '../data/messaging_models.dart';
 import '../data/messaging_repository.dart';
 
 /// Without a live connection, open conversation screens refresh this often (build setting, ADR-0017).
-const messagingPollInterval = Duration(seconds: int.fromEnvironment('SHWEEAIN_MESSAGING_POLL_SECONDS', defaultValue: 20));
+const messagingPollInterval = Duration(
+  seconds: int.fromEnvironment('SHWEEAIN_MESSAGING_POLL_SECONDS', defaultValue: 20),
+);
 
 final liveSocketFactoryProvider = Provider<LiveSocketFactory>((ref) => const IoLiveSocketFactory());
 
@@ -170,7 +172,10 @@ class ConversationsNotifier extends AsyncNotifier<ConversationPage> {
       if (ref.mounted && latest != null) {
         final seen = {for (final c in latest.items) c.id};
         state = AsyncData(
-          ConversationPage(items: [...latest.items, ...next.items.where((c) => seen.add(c.id))], nextCursor: next.nextCursor),
+          ConversationPage(
+            items: [...latest.items, ...next.items.where((c) => seen.add(c.id))],
+            nextCursor: next.nextCursor,
+          ),
         );
       }
     } finally {
@@ -182,7 +187,9 @@ class ConversationsNotifier extends AsyncNotifier<ConversationPage> {
     await _repository.hide(id);
     final latest = state.value;
     if (ref.mounted && latest != null) {
-      state = AsyncData(ConversationPage(items: [...latest.items.where((c) => c.id != id)], nextCursor: latest.nextCursor));
+      state = AsyncData(
+        ConversationPage(items: [...latest.items.where((c) => c.id != id)], nextCursor: latest.nextCursor),
+      );
       ref.invalidate(messagingUnreadProvider);
     }
   }
@@ -196,7 +203,9 @@ class ConversationsNotifier extends AsyncNotifier<ConversationPage> {
 
     final others = current.items.where((c) => c.id != conversation.id);
     final known = current.items.where((c) => c.id == conversation.id).firstOrNull;
-    final merged = conversation.canSend == null && known != null ? conversation.copyWith(canSend: known.canSend) : conversation;
+    final merged = conversation.canSend == null && known != null
+        ? conversation.copyWith(canSend: known.canSend)
+        : conversation;
     state = AsyncData(ConversationPage(items: [merged, ...others]..sort(_newestFirst), nextCursor: current.nextCursor));
   }
 
@@ -253,12 +262,16 @@ class ThreadState {
   final List<ChatMessage> messages;
   final int? nextBeforeSeq;
 
-  ThreadState copyWith({Conversation? conversation, List<ChatMessage>? messages, int? nextBeforeSeq, bool clearCursor = false}) =>
-      ThreadState(
-        conversation: conversation ?? this.conversation,
-        messages: messages ?? this.messages,
-        nextBeforeSeq: clearCursor ? null : (nextBeforeSeq ?? this.nextBeforeSeq),
-      );
+  ThreadState copyWith({
+    Conversation? conversation,
+    List<ChatMessage>? messages,
+    int? nextBeforeSeq,
+    bool clearCursor = false,
+  }) => ThreadState(
+    conversation: conversation ?? this.conversation,
+    messages: messages ?? this.messages,
+    nextBeforeSeq: clearCursor ? null : (nextBeforeSeq ?? this.nextBeforeSeq),
+  );
 }
 
 class ThreadNotifier extends AsyncNotifier<ThreadState> {
@@ -287,7 +300,12 @@ class ThreadNotifier extends AsyncNotifier<ThreadState> {
       final page = await _repository.messages(conversationId);
       final latest = state.value;
       if (ref.mounted && latest != null) {
-        state = AsyncData(latest.copyWith(conversation: _newer(latest.conversation, page.conversation), messages: _merge(latest.messages, page.items)));
+        state = AsyncData(
+          latest.copyWith(
+            conversation: _newer(latest.conversation, page.conversation),
+            messages: _merge(latest.messages, page.items),
+          ),
+        );
       }
     } on Exception {
       // Kept as it was; the next refresh may work.
@@ -306,7 +324,11 @@ class ThreadNotifier extends AsyncNotifier<ThreadState> {
       final latest = state.value;
       if (ref.mounted && latest != null) {
         state = AsyncData(
-          latest.copyWith(messages: _merge(latest.messages, page.items), nextBeforeSeq: page.nextBeforeSeq, clearCursor: page.nextBeforeSeq == null),
+          latest.copyWith(
+            messages: _merge(latest.messages, page.items),
+            nextBeforeSeq: page.nextBeforeSeq,
+            clearCursor: page.nextBeforeSeq == null,
+          ),
         );
       }
     } finally {
@@ -401,7 +423,9 @@ class ThreadNotifier extends AsyncNotifier<ThreadState> {
 
   /// The server's view of the conversation, unless it is older than what live events already showed.
   static Conversation _newer(Conversation shown, Conversation fetched) => fetched.lastSeq >= shown.lastSeq
-      ? fetched.copyWith(otherReadSeq: fetched.otherReadSeq > shown.otherReadSeq ? fetched.otherReadSeq : shown.otherReadSeq)
+      ? fetched.copyWith(
+          otherReadSeq: fetched.otherReadSeq > shown.otherReadSeq ? fetched.otherReadSeq : shown.otherReadSeq,
+        )
       : shown;
 
   static List<ChatMessage> _merge(List<ChatMessage> a, List<ChatMessage> b) {

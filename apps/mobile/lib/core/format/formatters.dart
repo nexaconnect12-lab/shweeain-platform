@@ -32,5 +32,6 @@ abstract final class Formatters {
       (DateFormat.yMMMd(localeName)..useNativeDigits = false).format(date);
 
   /// `14:05`, 24-hour, Latin digits in both languages.
-  static String time(DateTime date, String localeName) => (DateFormat.Hm(localeName)..useNativeDigits = false).format(date);
+  static String time(DateTime date, String localeName) =>
+      (DateFormat.Hm(localeName)..useNativeDigits = false).format(date);
 }

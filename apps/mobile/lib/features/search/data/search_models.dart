@@ -475,7 +475,8 @@ class ListingDetail {
       advertiser: ListingAdvertiser.fromJson(json['advertiser']),
       photoIds: [
         for (final photo in (json['photos'] as List? ?? const []))
-          if (photo is Map && photo['id'] is String && _photoId.hasMatch(photo['id']! as String)) photo['id']! as String,
+          if (photo is Map && photo['id'] is String && _photoId.hasMatch(photo['id']! as String))
+            photo['id']! as String,
       ],
       contactChannels: [
         for (final channel in (json['contactChannels'] as List? ?? const []))

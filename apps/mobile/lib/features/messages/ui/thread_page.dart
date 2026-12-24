@@ -113,13 +113,18 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
         AsyncData(:final value) => Column(
           children: [
             const SafetyNotice(),
-            Expanded(child: _Messages(id: widget.id, state: value)),
+            Expanded(
+              child: _Messages(id: widget.id, state: value),
+            ),
             value.conversation.canSend == false
                 ? _CannotSend(text: l10n.messagesCannotSend)
                 : Composer(onSend: (text) => ref.read(threadProvider(widget.id).notifier).send(text)),
           ],
         ),
-        AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(threadProvider(widget.id))),
+        AsyncError(:final error) => ApiErrorView(
+          error: error,
+          onRetry: () => ref.invalidate(threadProvider(widget.id)),
+        ),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );
@@ -191,7 +196,9 @@ class _Bubble extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
                   child: SelectableText(
                     message.body,
-                    style: theme.textTheme.bodyLarge?.copyWith(color: mine ? colors.onPrimaryContainer : colors.onSurface),
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: mine ? colors.onPrimaryContainer : colors.onSurface,
+                    ),
                   ),
                 ),
               ),
@@ -488,7 +495,9 @@ class NewConversationPage extends ConsumerWidget {
           if (signedIn)
             Composer(
               onSend: (text) async {
-                final sent = await ref.read(messagingRepositoryProvider).start(kind: kind, subjectId: subjectId, body: text);
+                final sent = await ref
+                    .read(messagingRepositoryProvider)
+                    .start(kind: kind, subjectId: subjectId, body: text);
                 ref.invalidate(messagingUnreadProvider);
                 if (ref.read(conversationsProvider.exists)) {
                   ref.read(conversationsProvider.notifier).upsert(sent.conversation);

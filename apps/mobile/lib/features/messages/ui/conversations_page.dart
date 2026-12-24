@@ -126,7 +126,9 @@ class _ConversationTile extends ConsumerWidget {
     final localeName = Localizations.localeOf(context).toLanguageTag();
     final c = conversation;
     final unread = c.unread > 0;
-    final preview = c.lastMessage == null ? '' : (c.lastMessageMine ? l10n.messagesYou(c.lastMessage!) : c.lastMessage!);
+    final preview = c.lastMessage == null
+        ? ''
+        : (c.lastMessageMine ? l10n.messagesYou(c.lastMessage!) : c.lastMessage!);
     final at = c.lastMessageAt.toLocal();
     final now = DateTime.now();
     final when = at.year == now.year && at.month == now.month && at.day == now.day
@@ -200,7 +202,9 @@ class MessagesTabIcon extends ConsumerStatefulWidget {
 }
 
 class _MessagesTabIconState extends ConsumerState<MessagesTabIcon> {
-  late final AppLifecycleListener _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(messagingUnreadProvider));
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onResume: () => ref.invalidate(messagingUnreadProvider),
+  );
 
   @override
   void initState() {

@@ -45,7 +45,9 @@ class HttpPostRepository implements PostRepository {
   @override
   Future<List<DraftSummary>> drafts() async {
     final json = await _api.getJson(_drafts, authenticated: true);
-    return _parse(() => [for (final item in json['items']! as List) DraftSummary.fromJson(item as Map<String, Object?>)]);
+    return _parse(
+      () => [for (final item in json['items']! as List) DraftSummary.fromJson(item as Map<String, Object?>)],
+    );
   }
 
   @override
@@ -62,7 +64,10 @@ class HttpPostRepository implements PostRepository {
 
   @override
   Future<Draft> save(String id, int version, DraftData data) async {
-    final json = await _api.putJson('$_drafts/${_id(id)}', {'version': version, 'data': data.toJson()}, authenticated: true);
+    final json = await _api.putJson('$_drafts/${_id(id)}', {
+      'version': version,
+      'data': data.toJson(),
+    }, authenticated: true);
     return _parse(() => Draft.fromJson(json));
   }
 

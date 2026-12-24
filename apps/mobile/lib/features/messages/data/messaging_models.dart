@@ -107,7 +107,13 @@ class Conversation {
     final lastSeq = json['lastSeq'];
     final otherReadSeq = json['otherReadSeq'];
     // Counts are never guessed: a conversation without them is not shown.
-    if (kind == null || id is! String || subjectId is! String || at == null || unread is! num || lastSeq is! num || otherReadSeq is! num) {
+    if (kind == null ||
+        id is! String ||
+        subjectId is! String ||
+        at == null ||
+        unread is! num ||
+        lastSeq is! num ||
+        otherReadSeq is! num) {
       return null;
     }
 
@@ -160,7 +166,14 @@ class ChatMessage {
       return null;
     }
 
-    return ChatMessage(id: id, conversationId: conversationId, seq: seq.toInt(), mine: json['mine'] == true, body: body, sentAt: at);
+    return ChatMessage(
+      id: id,
+      conversationId: conversationId,
+      seq: seq.toInt(),
+      mine: json['mine'] == true,
+      body: body,
+      sentAt: at,
+    );
   }
 }
 

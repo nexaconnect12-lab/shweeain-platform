@@ -32,7 +32,13 @@ enum SaveStatus {
 }
 
 class DraftEditorState {
-  const DraftEditorState({required this.id, required this.version, required this.data, this.status = SaveStatus.saved, this.address});
+  const DraftEditorState({
+    required this.id,
+    required this.version,
+    required this.data,
+    this.status = SaveStatus.saved,
+    this.address,
+  });
 
   final String id;
 
@@ -44,14 +50,19 @@ class DraftEditorState {
   /// The address found for the postal code (not part of the draft; looked up again when the wizard opens).
   final PostalAddress? address;
 
-  DraftEditorState copyWith({int? version, DraftData? data, SaveStatus? status, PostalAddress? address, bool clearAddress = false}) =>
-      DraftEditorState(
-        id: id,
-        version: version ?? this.version,
-        data: data ?? this.data,
-        status: status ?? this.status,
-        address: clearAddress ? null : address ?? this.address,
-      );
+  DraftEditorState copyWith({
+    int? version,
+    DraftData? data,
+    SaveStatus? status,
+    PostalAddress? address,
+    bool clearAddress = false,
+  }) => DraftEditorState(
+    id: id,
+    version: version ?? this.version,
+    data: data ?? this.data,
+    status: status ?? this.status,
+    address: clearAddress ? null : address ?? this.address,
+  );
 }
 
 /// How long typing must pause before the draft is saved (FR-LST-02).
@@ -158,7 +169,9 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
       // Answers typed while saving stay, and are saved next.
       final now = _current!;
       final changedMeanwhile = now.data != sent.data;
-      state = AsyncData(now.copyWith(version: saved.version, status: changedMeanwhile ? SaveStatus.pending : SaveStatus.saved));
+      state = AsyncData(
+        now.copyWith(version: saved.version, status: changedMeanwhile ? SaveStatus.pending : SaveStatus.saved),
+      );
       if (changedMeanwhile && autosave) {
         _timer?.cancel();
         _timer = Timer(ref.read(autosaveDelayProvider), () => unawaited(flush()));
@@ -287,9 +300,7 @@ class DevicePhotoPicker implements PhotoPicker {
     final files = max == 1
         ? [?await _picker.pickImage(source: ImageSource.gallery, maxWidth: 2048, maxHeight: 2048, imageQuality: 85)]
         : await _picker.pickMultiImage(maxWidth: 2048, maxHeight: 2048, imageQuality: 85, limit: max);
-    return [
-      for (final file in files.take(max)) PickedPhoto(await file.readAsBytes(), _type(file)),
-    ];
+    return [for (final file in files.take(max)) PickedPhoto(await file.readAsBytes(), _type(file))];
   }
 
   static String _type(XFile file) {

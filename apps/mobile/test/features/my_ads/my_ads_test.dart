@@ -109,7 +109,9 @@ void main() {
       expect(find.text('Waiting for review'), findsOneWidget);
     });
 
-    testWidgets('opening a live ad sends the sign-in token, so the advertiser\'s own view is not counted', (tester) async {
+    testWidgets('opening a live ad sends the sign-in token, so the advertiser\'s own view is not counted', (
+      tester,
+    ) async {
       final api = FakeApi();
       api.post.ads.add(_active, title: 'Live room');
       await openMyAds(tester, api);
@@ -267,7 +269,8 @@ void main() {
 
     List<Map<String, Object?>> edits(FakeApi api) => [
       for (final r in api.requests)
-        if (r.method == 'PUT' && r.url.path.startsWith('/listings/v1/my-listings/')) jsonDecode(r.body) as Map<String, Object?>,
+        if (r.method == 'PUT' && r.url.path.startsWith('/listings/v1/my-listings/'))
+          jsonDecode(r.body) as Map<String, Object?>,
     ];
 
     testWidgets('starts at the rent with the fixed parts explained, and saves only on Save', (tester) async {
@@ -342,7 +345,9 @@ void main() {
     });
   });
 
-  testWidgets('My ads and the manage screen at double text size in Myanmar do not overflow (NFR-ACC-01)', (tester) async {
+  testWidgets('My ads and the manage screen at double text size in Myanmar do not overflow (NFR-ACC-01)', (
+    tester,
+  ) async {
     const my = Locale('my');
     final api = FakeApi();
     api.profile
@@ -351,7 +356,14 @@ void main() {
     api.post.ads
       ..add(_active, title: 'Live room', expiresSoon: true, views: 3)
       ..add(_expired, state: 'expired', title: 'Old room');
-    await pumpApp(tester, api: api, locale: my, textScale: 2, size: const Size(400, 800), tokenStore: MemoryTokenStore(refreshToken: 'stored'));
+    await pumpApp(
+      tester,
+      api: api,
+      locale: my,
+      textScale: 2,
+      size: const Size(400, 800),
+      tokenStore: MemoryTokenStore(refreshToken: 'stored'),
+    );
     final strings = await stringsFor(my);
     await tester.tap(find.text(strings.tabPost).last);
     await tester.pumpAndSettle();

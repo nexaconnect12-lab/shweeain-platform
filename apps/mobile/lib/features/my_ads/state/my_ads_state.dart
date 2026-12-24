@@ -54,7 +54,12 @@ class ListingEditor extends DraftEditor {
   @override
   Future<Draft> loadDocument() async {
     final detail = await _ads.load(draftId);
-    return Draft(id: detail.listing.id, version: detail.listing.version, data: detail.data, updatedAt: detail.listing.updatedAt);
+    return Draft(
+      id: detail.listing.id,
+      version: detail.listing.version,
+      data: detail.data,
+      updatedAt: detail.listing.updatedAt,
+    );
   }
 
   @override
@@ -63,7 +68,12 @@ class ListingEditor extends DraftEditor {
       final edit = await _ads.edit(sent.id, sent.version, sent.data);
       lastEdit = edit;
       lastError = null;
-      return Draft(id: edit.detail.listing.id, version: edit.detail.listing.version, data: edit.detail.data, updatedAt: edit.detail.listing.updatedAt);
+      return Draft(
+        id: edit.detail.listing.id,
+        version: edit.detail.listing.version,
+        data: edit.detail.data,
+        updatedAt: edit.detail.listing.updatedAt,
+      );
     } on Exception catch (e) {
       lastError = e;
       rethrow;

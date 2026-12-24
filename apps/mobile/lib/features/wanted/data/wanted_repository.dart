@@ -89,7 +89,9 @@ class HttpWantedRepository implements WantedRepository {
         query: {'ids': ids.skip(i).take(_batchLimit).join(',')},
         authenticated: true,
       );
-      ads.addAll(_parse(() => [for (final item in json['items']! as List) WantedAd.fromJson(item! as Map<String, Object?>)]));
+      ads.addAll(
+        _parse(() => [for (final item in json['items']! as List) WantedAd.fromJson(item! as Map<String, Object?>)]),
+      );
     }
 
     return ads;

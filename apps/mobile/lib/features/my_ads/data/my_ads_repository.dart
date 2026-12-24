@@ -17,7 +17,12 @@ abstract interface class MyAdsRepository {
   Future<MyListing> command(String id, MyAdCommand command);
 
   /// Repost with the confirmed rent and move-in date (FR-LST-09).
-  Future<MyListing> repost(String id, {required num priceAmount, required String priceBasis, required DateTime availableFrom});
+  Future<MyListing> repost(
+    String id, {
+    required num priceAmount,
+    required String priceBasis,
+    required DateTime availableFrom,
+  });
 
   Future<void> delete(String id);
 
@@ -51,7 +56,10 @@ class HttpMyAdsRepository implements MyAdsRepository {
   @override
   Future<MyListingEdit> edit(String id, int version, DraftData data) async {
     // The address and unit number are fixed once published; the private unit number is not sent back needlessly.
-    final json = await _api.putJson('$_mine/${_id(id)}', {'version': version, 'data': data.set('unitNumber', null).toJson()}, authenticated: true);
+    final json = await _api.putJson('$_mine/${_id(id)}', {
+      'version': version,
+      'data': data.set('unitNumber', null).toJson(),
+    }, authenticated: true);
     return _parse(() => MyListingEdit.fromJson(json));
   }
 
@@ -62,13 +70,19 @@ class HttpMyAdsRepository implements MyAdsRepository {
   }
 
   @override
-  Future<MyListing> repost(String id, {required num priceAmount, required String priceBasis, required DateTime availableFrom}) async {
-    final date = '${availableFrom.year.toString().padLeft(4, '0')}-${availableFrom.month.toString().padLeft(2, '0')}-${availableFrom.day.toString().padLeft(2, '0')}';
-    final json = await _api.postJson(
-      '$_mine/${_id(id)}/repost',
-      {'priceAmount': priceAmount, 'priceBasis': priceBasis, 'availableFrom': date},
-      authenticated: true,
-    );
+  Future<MyListing> repost(
+    String id, {
+    required num priceAmount,
+    required String priceBasis,
+    required DateTime availableFrom,
+  }) async {
+    final date =
+        '${availableFrom.year.toString().padLeft(4, '0')}-${availableFrom.month.toString().padLeft(2, '0')}-${availableFrom.day.toString().padLeft(2, '0')}';
+    final json = await _api.postJson('$_mine/${_id(id)}/repost', {
+      'priceAmount': priceAmount,
+      'priceBasis': priceBasis,
+      'availableFrom': date,
+    }, authenticated: true);
     return _parse(() => MyListing.fromJson(json));
   }
 
@@ -78,7 +92,9 @@ class HttpMyAdsRepository implements MyAdsRepository {
   @override
   Future<List<ListingHistoryItem>> history(String id) async {
     final json = await _api.getJson('$_mine/${_id(id)}/history', authenticated: true);
-    return _parse(() => [for (final item in json['items']! as List) ListingHistoryItem.fromJson(item as Map<String, Object?>)]);
+    return _parse(
+      () => [for (final item in json['items']! as List) ListingHistoryItem.fromJson(item as Map<String, Object?>)],
+    );
   }
 
   @override

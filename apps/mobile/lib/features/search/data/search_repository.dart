@@ -22,8 +22,13 @@ abstract interface class SearchRepository {
 }
 
 class HttpSearchRepository implements SearchRepository {
-  HttpSearchRepository(this._api, {required this.country, required this.pageSize, this.language, bool Function()? signedIn})
-    : signedIn = signedIn ?? _never;
+  HttpSearchRepository(
+    this._api, {
+    required this.country,
+    required this.pageSize,
+    this.language,
+    bool Function()? signedIn,
+  }) : signedIn = signedIn ?? _never;
 
   static bool _never() => false;
 
