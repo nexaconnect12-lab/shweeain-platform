@@ -27,4 +27,4 @@ SR-L6 (forged e-mail requests): K-169 · older refresh tokens: K-167 · the late
 
 ## Results
 
-.NET 1010/1010 (build 0 warnings); Flutter 318/318, analyzer clean; website Vitest 51/51 and Playwright 45/45. Portal unchanged, not run again. CI not run (K-08). Two website tests of shared strings had been failing since the app's texts changed; fixed here, with an outdated "coming soon" text on the listing page. Not run on a device, against the local stack (K-100) or through the gateway.
+.NET 1010/1010 (build 0 warnings); Flutter 318/318, analyzer clean; website Vitest 51/51 and Playwright 45/45. Portal unchanged, not run again. CI not run (K-08). Two website tests of shared strings had been failing since the app's texts changed; fixed here, with an outdated "coming soon" text on the listing page. At review time not run on a device, against the local stack or through the gateway. Afterwards (2026-12-24) the owner ran the export and the deletion request on the Android emulator through the gateway and the upgraded local stack (K-100).

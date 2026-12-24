@@ -6,7 +6,11 @@
 
 **Tests:** .NET 1010/1010 (build 0 warnings); Flutter 318/318, analyzer clean; website Vitest 51/51 and Playwright 45/45. Portal unchanged, not run again. CI not run (K-08).
 
-**Owner actions:** those of session 24 for the local stack, then try "Your data" on the phone. Locally Core.Api expects Search.Api on port 5102 for the export.
+**Local stack:** Local stack upgraded to Phase 21 on 2026-12-24 (new realm, database role, broker users, all migrations; four services healthy; the app on the emulator shows search results). The realm reset removed the two old local accounts; both databases were backed up first (outside the repository). Android builds started from the desktop app needed `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<short folder>` ("Unable to establish loopback connection").
+
+**Signed-in run:** Signed-in run by the owner on the Android emulator, 2026-12-24: registration with a confirmed e-mail address, sign-in again, export to the share sheet, deletion request (planned 2027-01-07, latest 2027-01-23); the server recorded `account.data_exported` and `account.deletion_requested`. Exported files deleted at the next app start (K-170). Not run: cancelling, the final deletion, a real phone.
+
+**Local setup:** Locally Core.Api expects Search.Api on port 5102 for the export.
 
 **Owner decisions waiting:** the contact address and who answers it (K-169); the same 30-day period for everyone (K-168); a shorter hold for dismissed reports (K-166).
 
