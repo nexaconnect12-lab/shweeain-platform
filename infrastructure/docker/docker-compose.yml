@@ -106,6 +106,7 @@ services:
       - "127.0.0.1:${KEYCLOAK_PORT:-58080}:8080"
     volumes:
       - ../keycloak:/opt/keycloak/data/import:ro
+      - ../keycloak-themes/shweeain:/opt/keycloak/themes/shweeain:ro   # Myanmar sign-in pages and e-mails
     depends_on:
       postgres:
         condition: service_healthy

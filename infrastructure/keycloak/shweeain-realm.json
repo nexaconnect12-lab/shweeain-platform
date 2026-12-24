@@ -35,9 +35,12 @@
   "offlineSessionMaxLifespan": 7776000,
   "internationalizationEnabled": true,
   "supportedLocales": [
-    "en"
+    "en",
+    "my"
   ],
   "defaultLocale": "en",
+  "loginTheme": "shweeain",
+  "emailTheme": "shweeain",
   "defaultRole": {
     "name": "default-roles-shweeain",
     "description": "Roles every new account receives, including self-registered users",

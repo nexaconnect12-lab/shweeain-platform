@@ -49,7 +49,8 @@ class AuthException implements Exception {
 abstract interface class Authenticator {
   /// Opens the system browser for the Keycloak sign-in (authorisation code with PKCE). Null when the user closed it.
   /// [confirmIdentity] asks for the credentials again even while the browser still has a session.
-  Future<AuthTokens?> signIn({bool confirmIdentity = false});
+  /// [language] (`my` or `en`) is the app's language, for the sign-in pages and the e-mails they send.
+  Future<AuthTokens?> signIn({required String language, bool confirmIdentity = false});
 
   Future<AuthTokens> refresh(String refreshToken);
 
@@ -67,7 +68,7 @@ class AppAuthAuthenticator implements Authenticator {
   String get _issuer => _config.issuer?.toString() ?? (throw const AuthException(AuthFailure.notConfigured));
 
   @override
-  Future<AuthTokens?> signIn({bool confirmIdentity = false}) async {
+  Future<AuthTokens?> signIn({required String language, bool confirmIdentity = false}) async {
     try {
       final response = await _appAuth.authorizeAndExchangeCode(
         AuthorizationTokenRequest(
@@ -76,6 +77,7 @@ class AppAuthAuthenticator implements Authenticator {
           issuer: _issuer,
           scopes: AuthConfig.scopes,
           promptValues: confirmIdentity ? const ['login'] : null,
+          additionalParameters: {'ui_locales': language},
           allowInsecureConnections: _config.allowInsecureConnections,
         ),
       );

@@ -53,7 +53,7 @@ The rendered screens are also checked with Flutter's `textContrastGuideline` in 
 - **Line height:** Myanmar stacks medials and tone marks above and below the base letter, so in Myanmar the app uses
   taller lines: 1.75 × size up to 19 px, 1.6 × from 20 px, 1.45 × from 28 px, with even leading. English keeps
   Material's heights. The line heights follow the language actually shown (`AppTheme.forLocale`).
-- **Unicode only** (ADR-0009). Zawgyi input conversion (D-12) comes with the first text input that stores data.
+- **Unicode only** (ADR-0009). No Zawgyi detection or conversion (D-12, owner 2026-12-24). The sign-in pages use the same Noto Sans Myanmar font and taller lines (`infrastructure/keycloak-themes/shweeain`).
 - **Numbers:** Latin digits in both languages (`S$900`, `450 မီတာခန့်`); Myanmar month names in dates. To be
   confirmed by the native-speaker review (D-20).
 - **Glyph coverage:** strings may contain only ASCII and Myanmar script (test). Symbols such as `≈` are missing from

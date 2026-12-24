@@ -1,5 +1,19 @@
 # Session Handover
 
+## Session 2026-12-24 (27) — Phase 21 Myanmar sign-in pages and e-mails (Claude Code, Windows)
+
+**Waiting for owner approval.** Branch `feature/myanmar-sign-in`, started from `feature/record-stack-upgrade`. Scope and evidence: IMPLEMENTATION_STATUS. No migrations. The realm file changed (locales, login and e-mail theme).
+
+**Tests:** Core integration tests 289/289 (17 in `KeycloakTests`), Flutter 327/327 and analyzer clean, portal Vitest 100/100 and Playwright 39/39. Other .NET projects and the website unchanged, not run again. CI not run yet
+
+**Members' order at registration:** name and e-mail address, then the link in the e-mail, then the first password. The Myanmar password page therefore says "set", not "change". Keycloak 26.7.0 does the same with this realm.
+
+**Owner actions:** the steps "Myanmar sign-in pages" in infrastructure/docker/README.md for the local Keycloak; the review of the Myanmar texts (`artifacts/myanmar-review/`, not committed; make it again with `scripts/myanmar-review.mjs`).
+
+**Not done:** the theme on the local Keycloak and a run on the emulator or a phone; accessibility (K-146); lifestyle items in Myanmar (K-116).
+
+**Next:** by owner choice: bring in the reviewed texts, accessibility, quality, performance and DR (Phase 21), Phase 18, or the admin follow-ups (K-144).
+
 ## Session 2026-12-24 (26) — Phase 21 data export and account deletion in the app (Claude Code, Windows)
 
 **Approved by owner 2026-12-24.** Scope and evidence: IMPLEMENTATION_STATUS; design: ADR-0020; findings: docs/reviews/PHASE_21_DATA_EXPORT_REVIEW.md. No migrations and no realm change.
