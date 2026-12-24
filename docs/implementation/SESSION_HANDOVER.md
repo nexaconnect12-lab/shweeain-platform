@@ -8,9 +8,11 @@
 
 **Members' order at registration:** name and e-mail address, then the link in the e-mail, then the first password. The Myanmar password page therefore says "set", not "change". Keycloak 26.7.0 does the same with this realm.
 
-**Owner actions:** the steps "Myanmar sign-in pages" in infrastructure/docker/README.md for the local Keycloak; the review of the Myanmar texts (`artifacts/myanmar-review/`, not committed; make it again with `scripts/myanmar-review.mjs`).
+**Local stack:** Keycloak re-created with the theme folder, theme and languages set by the owner, new app build on the emulator. The owner signed in there in Myanmar on 2026-12-24.
 
-**Not done:** the theme on the local Keycloak and a run on the emulator or a phone; accessibility (K-146); lifestyle items in Myanmar (K-116).
+**Owner actions:** the review of the Myanmar texts (`artifacts/myanmar-review/`, not committed; make it again with `scripts/myanmar-review.mjs`).
+
+**Not done:** a password e-mail from the local stack; a run on a phone or iPhone; accessibility (K-146); lifestyle items in Myanmar (K-116).
 
 **Next:** by owner choice: bring in the reviewed texts, accessibility, quality, performance and DR (Phase 21), Phase 18, or the admin follow-ups (K-144).
 
