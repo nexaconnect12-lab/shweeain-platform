@@ -21,7 +21,7 @@ Optional object storage (needed from Phase 13): `docker compose --profile storag
 | PostgreSQL 17 + PostGIS 3.5 | 55432 | Database `shweeain`; schemas owned by `shweeain_owner` (no login); logins `shweeain_migrator` (migrations), `shweeain_core`, `shweeain_search` (Search.Indexer) and the read-only `shweeain_search_api` (Search.Api, `../database/init/02-search-api-role.sh`, K-35) (data access to their own schemas only, no DDL); one schema per bounded context; extensions postgis, pg_trgm, btree_gist, pgcrypto (`../database/init/01-init.sh`, runs only when the volume is first created) |
 | Redis 7 | 56379 | Password required |
 | RabbitMQ 4 | 55672 (AMQP), 55673 (management UI) | Virtual host `shweeain`. `../rabbitmq/setup-users.sh` creates `shweeain_core` and `shweeain_search_indexer` on every start; `RABBITMQ_USER` is the administrator, for the management UI only. When upgrading, it replaces the old retry queues once they are empty |
-| Keycloak 26.7 | 58080 | Realm `shweeain` imported from `../keycloak/shweeain-realm.json`: mobile client (PKCE, `shweeain-api` audience), `shweeain-account-admin` service account (Phase 11: deletes users, ends sessions), roles, brute-force protection, Google sign-in present but disabled. Web and admin clients come in Phase 20 |
+| Keycloak 26.8 | 58080 | Realm `shweeain` imported from `../keycloak/shweeain-realm.json`: mobile client (PKCE, `shweeain-api` audience), `shweeain-account-admin` service account (Phase 11: deletes users, ends sessions), roles, brute-force protection, Google sign-in present but disabled. Web and admin clients come in Phase 20 |
 | Mailpit 1.35 | 58025 (inbox) | Local mail catcher: Keycloak sends e-mail confirmation and password-reset messages here (SMTP `mailpit:1025` on the internal network only). Open the inbox to confirm a new account. Never delivers mail. Realm `smtpServer` uses `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (defaults: Mailpit) |
 | OpenTelemetry collector | 54317 (gRPC), 54318 (HTTP) | Prints received telemetry (`docker compose logs otel-collector`) |
 | SeaweedFS 4.59 (profile `storage`) | 59000 (S3) | Photos. Replaced MinIO, whose images can no longer be downloaded (K-13). Access key and secret are `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD` in `.env`. Only the S3 port is published |
@@ -95,6 +95,18 @@ These commands print their target database and log an audit line before changing
 ## Reset
 
 `docker compose down` stops the stack and keeps data. The init script and the Keycloak realm import run only on first start, so changes to them reach an existing stack only after a reset. Removing the volumes (`docker compose down -v`) **deletes all local data** and re-runs the init script on the next start.
+
+### Service versions of December 2026 on an existing stack (K-176)
+
+Keycloak 26.7 to 26.8.4 changes its database, and RabbitMQ 4.3 to 4.4 its data: neither goes back to the old version
+without a backup. Until step 3 is done, Core.Api cannot suspend, sign out or delete accounts (Keycloak answers 401).
+
+1. Stop the .NET services. Back up the databases (`pg_dumpall`) and the RabbitMQ volume outside the repository.
+2. `docker compose up -d`, then `docker compose ps` until all services are healthy.
+3. In the Keycloak admin console, realm `shweeain`: Clients > `shweeain-account-admin` > Client scopes > Add client
+   scope > `kc-admin-api` > Add as **Default**. Keycloak 26.8 creates this scope and requires it for its Admin API;
+   new stacks get it from the realm file.
+4. Start the services and check a moderator sign-in with a one-time code.
 
 ### Search.Api database role on an existing volume (Phase 21, K-35)
 

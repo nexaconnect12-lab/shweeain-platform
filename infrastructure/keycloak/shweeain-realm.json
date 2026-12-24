@@ -241,6 +241,7 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": false,
+      "defaultClientScopes": ["basic", "roles", "service_account", "kc-admin-api"],
       "redirectUris": [],
       "webOrigins": []
     }

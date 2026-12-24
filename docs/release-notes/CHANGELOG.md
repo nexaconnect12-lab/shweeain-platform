@@ -14,6 +14,8 @@
 - Core.Api needs `Export:SearchApiBaseUrl`.
 ### Local setup and CI
 - SeaweedFS replaces MinIO for local photo storage and tests (K-13); the `.env` names stay the same.
+- CI actions updated to their Node 24 versions; Dependabot no longer offers PostgreSQL 18 or `@types/node` 26 (K-176).
+- Local services: Keycloak 26.8.4, RabbitMQ 4.4.2, Redis 8.12.2, OpenTelemetry collector 0.167.0. Existing stacks need the steps in `infrastructure/docker/README.md`: Keycloak now requires the `kc-admin-api` scope for account administration.
 ### Fixed
 - Posting an ad: rooms no longer disappear when one of their details is chosen (K-171).
 - Posting works again at once after "Keep my account" (K-172).
