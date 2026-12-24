@@ -76,7 +76,7 @@ services:
     restart: unless-stopped
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.7.0
+    image: quay.io/keycloak/keycloak:26.8.4-2
     extra_hosts:
       - "host.docker.internal:host-gateway"   # the admin portal on the host, for back-channel logout
     command: ["start-dev", "--import-realm"]
