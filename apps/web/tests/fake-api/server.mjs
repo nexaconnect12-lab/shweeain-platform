@@ -29,6 +29,12 @@ const NO_BASIS_ID = listingId(903);
 const removed = new Set();
 const TOTAL = 25;
 
+/** A tiny synthetic JPEG (1x1). */
+const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8qqKKKAP/2Q==', 'base64');
+/** Listing 3 has three photos; the others have none. */
+export const photoId = (n) => `00000000-0000-7000-8000-0000000ff${String(n).padStart(3, '0')}`;
+const photosOf = (n) => (n === 3 ? [photoId(1), photoId(2), photoId(3)] : []);
+
 function item(n) {
   return {
     listingId: listingId(n),
@@ -52,7 +58,8 @@ function item(n) {
     amenityIds: [],
     advertiserType: n % 3 === 0 ? 'agent' : 'owner',
     contactVerified: n % 2 === 0,
-    photoCount: 0,
+    photoCount: photosOf(n).length,
+    coverPhotoId: photosOf(n)[0] ?? null,
     listedAt: '2026-12-01T00:00:00Z',
     updatedAt: '2026-12-01T00:00:00Z',
     availabilityConfirmedAt: null,
@@ -84,6 +91,7 @@ function detail(n) {
     amenityIds: [],
     address: { street: 'Synthetic Avenue 1', building: 'Synthetic Court' },
     contactChannels: ['in_app_chat'],
+    photos: photosOf(n).map((id) => ({ id })),
     advertiser: { type: 'agent', ceaNumber: 'R000000Z', ceaNumberStatus: 'declared', contactVerified: true },
     publishedAt: '2026-12-01T00:00:00Z',
     repostedAt: null,
@@ -142,6 +150,14 @@ const server = createServer((req, res) => {
       const from = cursor === 'c2' ? 20 : 0;
       const items = Array.from({ length: Math.min(20, TOTAL - from) }, (_, i) => item(from + i + 1));
       return send(res, 200, { items, nextCursor: cursor === 'c2' ? null : 'c2', sort: filter.sort, asOf: '2026-12-20T00:00:00Z', suggestions: [] });
+    }
+
+    const photo = /^\/media\/v1\/photos\/([0-9a-f-]{36})\/(thumb|medium|large)$/.exec(url.pathname);
+    if (req.method === 'GET' && photo) {
+      // As the API: public only while a live listing shows it.
+      if (!photosOf(3).includes(photo[1]) || removed.has(listingId(3))) return send(res, 404, problem(404, 'media.not_found'));
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300' });
+      return res.end(JPEG);
     }
 
     const m = /^\/listings\/v1\/listings\/([0-9a-f-]{36})$/.exec(url.pathname);

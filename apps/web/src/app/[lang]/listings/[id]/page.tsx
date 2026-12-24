@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Facts } from '@/components/Facts';
+import { Photos } from '@/components/Photos';
 import { ShareButton } from '@/components/ShareButton';
 import { dictionary, format } from '@/i18n/dictionary';
 import { getListing } from '@/lib/api';
@@ -76,6 +77,7 @@ export default async function ListingPage({ params }: Props) {
   return (
     <article className="container listing">
       <h1>{title}</h1>
+      <Photos photos={l.photos ?? []} d={d} />
       <p className="price large">
         <strong>{format(d.pricePerMonth, { price: money(l.price.amount, currency) })}</strong>
       </p>

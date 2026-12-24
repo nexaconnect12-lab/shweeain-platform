@@ -45,6 +45,8 @@ export interface SearchItem {
   lease: { availableFrom: string; minMonths: number | null; maxMonths: number | null; termsStated: boolean };
   advertiserType: string;
   contactVerified: boolean;
+  /** Null when the ad has no photos. */
+  coverPhotoId: string | null;
   nearestStation: {
     stationId: number;
     name: Text;
@@ -84,6 +86,8 @@ export interface Listing {
   advertiser: { type: string; ceaNumber: string | null; ceaNumberStatus: string | null; contactVerified: boolean } | null;
   publishedAt: string | null;
   availabilityConfirmedAt: string | null;
+  /** In the advertiser's order; the first is the cover. */
+  photos: { id: string }[];
 }
 
 export interface SitemapPage {

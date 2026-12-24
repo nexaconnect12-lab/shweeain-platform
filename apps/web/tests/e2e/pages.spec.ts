@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, GONE_ID, listingId, test } from './fixtures';
+import { expect, GONE_ID, listingId, photoId, test } from './fixtures';
 
 test.describe('language', () => {
   test('/ picks the language from the browser, Myanmar first', async ({ request }) => {
@@ -122,6 +122,49 @@ test.describe('listing page', () => {
   });
 });
 
+test.describe('photos', () => {
+  test('a result card shows the small cover photo, and no empty frame without one', async ({ watched: page }) => {
+    await page.goto('/en/search?station=101');
+    await expect(page.locator('.card img')).toHaveCount(1);
+    const card = page.getByRole('article').filter({ hasText: 'Synthetic room 3' });
+    const cover = card.locator('img');
+    await expect(cover).toHaveAttribute('src', `/photos/${photoId(1)}/thumb`);
+    await cover.scrollIntoViewIfNeeded();
+    await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+    // One link for keyboards and screen readers, the whole photo for the mouse.
+    await expect(card.getByRole('link')).toHaveCount(1);
+    await cover.click();
+    await expect(page).toHaveURL(new RegExp(`/en/listings/${listingId(3)}$`));
+  });
+
+  test('the ad page shows every photo in order, each opening larger', async ({ watched: page }) => {
+    await page.goto(`/my/listings/${listingId(3)}`);
+    const photos = page.getByRole('region', { name: 'ဓာတ်ပုံများ' }).getByRole('img');
+    await expect(photos).toHaveCount(3);
+    for (let i = 0; i < 3; i += 1) {
+      await expect(photos.nth(i)).toHaveAttribute('src', `/photos/${photoId(i + 1)}/medium`);
+      await expect(photos.nth(i)).toHaveAttribute('alt', `ဓာတ်ပုံ ${i + 1}`);
+      await photos.nth(i).scrollIntoViewIfNeeded();
+      await expect.poll(() => photos.nth(i).evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+    }
+
+    await expect(page.locator('.photos a').nth(1)).toHaveAttribute('href', `/photos/${photoId(2)}/large`);
+    await page.goto(`/my/listings/${listingId(4)}`);
+    await expect(page.locator('.photos')).toHaveCount(0);
+  });
+
+  test('the photo address serves only public JPEGs in known sizes', async ({ request }) => {
+    const ok = await request.get(`/photos/${photoId(1)}/large`);
+    expect(ok.status()).toBe(200);
+    expect(ok.headers()).toMatchObject({ 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' });
+    for (const path of [`/photos/${photoId(9)}/large`, `/photos/${photoId(1)}/original`, '/photos/not-a-uuid/thumb']) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(404);
+      expect(response.headers()['cache-control'], path).toContain('no-store');
+    }
+  });
+});
+
 test.describe('MRT pages', () => {
   test('index groups stations by line and links every station page', async ({ watched: page }) => {
     await page.goto('/en/mrt');
@@ -177,7 +220,7 @@ test('the account deletion page explains the steps, periods and contact, and is 
 });
 
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en/search?station=101', `/en/listings/${listingId(2)}`, '/my/mrt', '/en/account-deletion', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en/search?station=101', `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
