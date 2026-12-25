@@ -35,6 +35,12 @@ const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQ
 export const photoId = (n) => `00000000-0000-7000-8000-0000000ff${String(n).padStart(3, '0')}`;
 const photosOf = (n) => (n === 3 ? [photoId(1), photoId(2), photoId(3)] : []);
 
+/** Listing 1 states Wi-Fi and one that is no longer offered. */
+const amenityGroups = [
+  { key: 'room', name: { en: 'In the room', my: 'အခန်းတွင်း' }, amenities: [{ id: 1, name: { en: 'Air conditioning', my: 'အဲကွန်း' }, active: true }, { id: 2, name: { en: 'Fan', my: null }, active: true }] },
+  { key: 'home', name: { en: 'In the home', my: 'အိမ်တွင်း' }, amenities: [{ id: 6, name: { en: 'Wi-Fi', my: 'ဝိုင်ဖိုင် (Wi-Fi)' }, active: true }, { id: 9, name: { en: 'Old cooker', my: null }, active: false }] },
+];
+
 function item(n) {
   return {
     listingId: listingId(n),
@@ -88,7 +94,7 @@ function detail(n) {
     occupancy: { max: 3, current: 2, available: 1 },
     lease: { availableFrom: '2027-01-15', minMonths: 6, maxMonths: 12 },
     houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'not_allowed' },
-    amenityIds: [],
+    amenityIds: n === 1 ? [6, 9] : [],
     address: { street: 'Synthetic Avenue 1', building: 'Synthetic Court' },
     contactChannels: ['in_app_chat'],
     photos: photosOf(n).map((id) => ({ id })),
@@ -125,6 +131,7 @@ const server = createServer((req, res) => {
       return send(res, 200, { removed: remove[1] });
     }
     if (key === 'GET /search/v1/transit/directory') return url.searchParams.get('country') === 'SG' ? send(res, 200, { items: stations }) : send(res, 400, problem(400, 'search.invalid_query'));
+    if (key === 'GET /listings/v1/amenities') return send(res, 200, { groups: amenityGroups });
     if (key === 'GET /search/v1/transit/lines') return send(res, 200, { items: lines });
     if (key === 'GET /search/v1/sitemap/listings') {
       const page = Number(url.searchParams.get('page') ?? 0);

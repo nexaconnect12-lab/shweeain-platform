@@ -6,6 +6,13 @@ export interface Text {
   en: string | null;
 }
 
+/** Hidden amenities (`active: false`) are still named on ads that carry them, but not offered. */
+export interface AmenityGroup {
+  key: string;
+  name: Text;
+  amenities: { id: number; name: Text; active: boolean }[];
+}
+
 export interface StationLine {
   lineCode: string;
   stationCode: string;
@@ -82,6 +89,8 @@ export interface Listing {
   occupancy: { max: number | null; current: number | null; available: number | null };
   lease: { availableFrom: string; minMonths: number | null; maxMonths: number | null };
   houseRules: { cooking: string; smoking: string; visitors: string; pets: string };
+  /** Only what the advertiser ticked; anything else is not stated, never "no". */
+  amenityIds: number[];
   address: { street: string; building: string | null };
   advertiser: { type: string; ceaNumber: string | null; ceaNumberStatus: string | null; contactVerified: boolean } | null;
   publishedAt: string | null;

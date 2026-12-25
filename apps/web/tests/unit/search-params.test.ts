@@ -14,6 +14,7 @@ describe('parseSearch', () => {
       type: 'hdb',
       room: ['master', 'common'],
       cooking: 'light',
+      amenity: ['6', '1', '6', 'x', '0'],
       noAgentFee: '1',
       moveIn: '2027-02-01',
       sort: 'price_asc',
@@ -30,11 +31,19 @@ describe('parseSearch', () => {
       propertyTypes: ['hdb'],
       roomTypes: ['common', 'master'],
       cooking: ['light'],
+      amenities: [1, 6],
       noAgentFee: true,
       moveIn: '2027-02-01',
       sort: 'price_asc',
       cursor: 'abc_DEF-123',
     });
+  });
+
+  it('sends the chosen amenities and keeps them in the URL', () => {
+    const s = parseSearch({ amenity: ['6', '1'] });
+    expect(toFilter(s, 'SG')).toEqual({ filterVersion: 1, country: 'SG', requiredAmenities: [1, 6], sort: 'best_match' });
+    expect(toQuery(s)).toBe('?amenity=1&amenity=6');
+    expect(parseSearch({ amenity: Array.from({ length: 40 }, (_, i) => String(i + 1)) }).amenities).toHaveLength(20);
   });
 
   it('never guesses: no basis means no price range, no location means no distance', () => {

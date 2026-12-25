@@ -51,6 +51,28 @@ test.describe('search', () => {
     );
   });
 
+  test('rooms can be filtered by amenities, which stay chosen on the next pages', async ({ watched: page, request }) => {
+    await page.goto('/en/search?station=102');
+    await page.getByText('Filters', { exact: true }).click();
+    await page.getByText('Amenities', { exact: true }).click();
+    await expect(page.getByText('Only rooms that state everything you choose are shown.')).toBeVisible();
+    await expect(page.getByLabel('Old cooker')).toHaveCount(0);
+    await page.getByRole('group', { name: 'In the room' }).getByLabel('Air conditioning').check();
+    await page.getByLabel('Wi-Fi').check();
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page).toHaveURL(/amenity=1&amenity=6/);
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(expect.objectContaining({ filter: expect.objectContaining({ location: { stations: [102], maxDistanceM: 1000 }, requiredAmenities: [1, 6] }) }));
+    await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /amenity=1&amenity=6&cursor=c2/);
+    await page.getByText('Filters', { exact: true }).click();
+    await expect(page.getByLabel('Wi-Fi')).toBeChecked();
+    await expect(page.getByLabel('Fan')).not.toBeChecked();
+
+    // One that is no longer offered can still be removed.
+    await page.goto('/my/search?amenity=9');
+    await expect(page.getByLabel('Old cooker (ရွေး၍ မရတော့ပါ)')).toBeChecked();
+  });
+
   test('results page through with the cursor and are never indexed', async ({ watched: page }) => {
     await page.goto('/en/search?station=101');
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
@@ -99,6 +121,18 @@ test.describe('listing page', () => {
     // Description markup is text, never HTML.
     await expect(page.getByText('<script>window.__xss = 1</script>', { exact: false })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+  });
+
+  test('amenities are named by group, and an ad without any says "Not stated", never "no"', async ({ watched: page }) => {
+    const amenities = page.getByRole('region', { name: 'Amenities' });
+    await page.goto(`/en/listings/${listingId(1)}`);
+    await expect(amenities).toContainText('In the homeWi-Fi, Old cooker');
+    await expect(amenities).not.toContainText('In the room');
+    await expect(amenities).toContainText('Ask the advertiser about anything not listed here.');
+    await page.goto(`/en/listings/${listingId(2)}`);
+    await expect(amenities).toHaveText('AmenitiesNot stated');
+    await page.goto(`/my/listings/${listingId(1)}`);
+    await expect(page.getByRole('region', { name: 'ပါဝင်သည့် အရာများ' })).toContainText('ဝိုင်ဖိုင် (Wi-Fi)');
   });
 
   test('Myanmar page falls back to the English description', async ({ watched: page }) => {
@@ -221,7 +255,7 @@ test('the account deletion page explains the steps, periods and contact, and is 
 });
 
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();

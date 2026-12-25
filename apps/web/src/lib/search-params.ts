@@ -13,6 +13,7 @@ export const SORTS = ['best_match', 'price_asc', 'price_desc', 'lowest_move_in',
 export const DEFAULT_DISTANCE = 1000;
 const MAX_STATIONS = 30;
 const MAX_LINES = 10;
+export const MAX_AMENITIES = 20;
 const MAX_PRICE = 100_000;
 
 export interface WebSearch {
@@ -26,6 +27,8 @@ export interface WebSearch {
   propertyTypes: string[];
   roomTypes: string[];
   cooking: string[];
+  /** A room must state all of them. */
+  amenities: number[];
   noAgentFee: boolean;
   moveIn: string | null;
   sort: (typeof SORTS)[number];
@@ -69,11 +72,15 @@ function date(value: string | undefined): string | null {
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(value) ? value : null;
 }
 
-export function parseSearch(params: RawParams): WebSearch {
-  const stations = [...new Set(all(params, 'station').filter((s) => /^\d{1,9}$/.test(s)).map(Number))]
+function ids(params: RawParams, key: string, max: number): number[] {
+  return [...new Set(all(params, key).filter((s) => /^\d{1,9}$/.test(s)).map(Number))]
     .filter((s) => s > 0)
     .sort((a, b) => a - b)
-    .slice(0, MAX_STATIONS);
+    .slice(0, max);
+}
+
+export function parseSearch(params: RawParams): WebSearch {
+  const stations = ids(params, 'station', MAX_STATIONS);
   const lines = [...new Set(all(params, 'line').filter((l) => /^[A-Z]{2,4}$/.test(l)))].sort().slice(0, MAX_LINES);
   const hasLocation = stations.length > 0 || lines.length > 0;
   const distanceRaw = Number(first(params, 'distance'));
@@ -103,6 +110,7 @@ export function parseSearch(params: RawParams): WebSearch {
     propertyTypes: choices(PROPERTY_TYPES, params, 'type'),
     roomTypes: choices(ROOM_TYPES, params, 'room'),
     cooking: choices(COOKING, params, 'cooking'),
+    amenities: ids(params, 'amenity', MAX_AMENITIES),
     noAgentFee: first(params, 'noAgentFee') === '1',
     moveIn: date(first(params, 'moveIn')),
     sort,
@@ -131,6 +139,7 @@ export function toFilter(search: WebSearch, country: string): Record<string, unk
     ...(search.arrangements.length > 0 && { arrangements: search.arrangements }),
     ...(search.propertyTypes.length > 0 && { propertyTypes: search.propertyTypes }),
     ...(search.cooking.length > 0 && { cooking: search.cooking }),
+    ...(search.amenities.length > 0 && { requiredAmenities: search.amenities }),
     ...(search.moveIn && { availability: { moveIn: search.moveIn } }),
     sort: search.sort,
   };
@@ -149,6 +158,7 @@ export function toQuery(search: WebSearch, cursor: string | null = null): string
   search.propertyTypes.forEach((v) => q.append('type', v));
   search.roomTypes.forEach((v) => q.append('room', v));
   search.cooking.forEach((v) => q.append('cooking', v));
+  search.amenities.forEach((v) => q.append('amenity', String(v)));
   if (search.noAgentFee) q.set('noAgentFee', '1');
   if (search.moveIn) q.set('moveIn', search.moveIn);
   if (search.sort !== 'best_match') q.set('sort', search.sort);
