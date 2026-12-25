@@ -33,6 +33,15 @@ test.describe('narrow or zoomed screens (WCAG 1.4.10)', () => {
       await page.setViewportSize({ width: 320, height: 800 });
       await signIn(page, path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      // Fonts differ in width between systems: also with the wider letters and words of WCAG 1.4.12.
+      // Set per element, because the content security policy refuses an added style sheet.
+      await page.evaluate(() => {
+        for (const element of document.querySelectorAll<HTMLElement>('body *')) {
+          element.style.letterSpacing = '0.12em';
+          element.style.wordSpacing = '0.16em';
+        }
+      });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     });
   }
 });

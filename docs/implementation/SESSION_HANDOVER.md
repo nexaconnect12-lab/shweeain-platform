@@ -6,6 +6,8 @@
 
 **Before deploying:** run `Core.Tools migrate` (two migrations `PortalEditing`) before the new Core.Api starts; without them location and reference reads fail.
 
+**First CI run (pull requests 20 and 21):** `restore-drill` had failed at its script check since it was added, and `ci-admin` on two pages at 320 px. Both fixed on this branch; the script check cannot run locally (ShellCheck is not installed), so CI must confirm it.
+
 **Owner decisions for later parts (K-144):** settings page with ad rules only, changeable by admin and super admin; statistics with anonymous daily search counts.
 
 **Next:** by owner choice: settings or statistics in the portal, amenities in the app (K-67, K-94), Phase 18, or Phase 22.

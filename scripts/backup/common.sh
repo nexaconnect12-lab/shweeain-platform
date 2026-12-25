@@ -6,6 +6,7 @@ repo_root="$(cd "$backup_dir/../.." && pwd)"
 # Core.Tools reaches the photos and checks the search index. Its settings come from its own configuration
 # (user secrets locally, environment variables elsewhere).
 tools_dll="${SHWEEAIN_TOOLS_DLL:-$repo_root/src/Services/Core/ShweEain.Core.Tools/bin/Release/net10.0/ShweEain.Core.Tools.dll}"
+# shellcheck disable=SC2034 # used by backup.sh and check-backups.sh
 set_name_pattern='shweeain-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z'
 
 fail() { echo "ERROR: $*" >&2; exit 1; }

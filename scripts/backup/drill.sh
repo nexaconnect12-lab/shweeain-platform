@@ -48,9 +48,9 @@ export DRILL_PASSWORD="$password" AWS_ACCESS_KEY_ID="$s3_access" AWS_SECRET_ACCE
 port_of() { docker port "$1" "$2/tcp" | head -1 | sed 's/.*://'; }
 
 wait_for() {
-  local what=$1 try
+  local what=$1
   shift
-  for try in $(seq 1 90); do "$@" > /dev/null 2>&1 && return 0; sleep 1; done
+  for _ in $(seq 1 90); do "$@" > /dev/null 2>&1 && return 0; sleep 1; done
   fail "$what did not start."
 }
 

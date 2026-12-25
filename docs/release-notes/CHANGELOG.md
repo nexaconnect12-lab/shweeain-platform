@@ -7,6 +7,8 @@
 ### Changed
 - An import that would undo a change made in the portal is refused and names the records.
 - Names with control or direction characters are refused in datasets too.
+### Fixed
+- CI: warnings of the script check that stopped `restore-drill` before the drill; the portal's list pages were too wide at 320 px with Linux fonts. The 320 px test now also uses the wider text spacing of WCAG 1.4.12.
 ### Database
 - Migrations `PortalEditing` (location, reference): `edited_at` and narrow write rights for the Core role. Run `migrate` before starting Core.Api.
 
