@@ -140,6 +140,19 @@ Search.Api now connects as `shweeain_search_api`, which can only read the search
 3. `docker compose exec postgres bash /docker-entrypoint-initdb.d/02-search-api-role.sh` (idempotent: creates the role or resets its password, and applies the grants).
 4. Run the migrations (`Core.Tools migrate`; adds `PublicPointGrid` and `SearchApiRole`), then `pwsh ./scripts/check-user-secrets.ps1 -Fix` so Search.Api's `Postgres:Password` matches.
 
+### AI help with room ads (Phase 18, ADR-0027)
+
+An existing database needs the schema once; new volumes get it by themselves. Then run the migrations.
+
+1. `docker compose exec postgres bash /docker-entrypoint-initdb.d/03-ai-schema.sh` (idempotent).
+2. `Core.Tools migrate`.
+
+AI help is off until Core.Api has a key. To try it without a key, a call or a cost, start Core.Api with the environment variable `Ai__Provider=Sample`. To store a key without leaving it in the shell history (PowerShell 7, in `src/Services/Core/ShweEain.Core.Api`):
+
+```powershell
+@{ 'Ai:ApiKey' = (Read-Host 'Key' -MaskInput) } | ConvertTo-Json | dotnet user-secrets set
+```
+
 ### Key for blocked addresses (Phase 21, ADR-0019)
 
 Outside Development, Core.Api also needs `Export:SearchApiBaseUrl`, the https address of Search.Api for the data export (`Export:RequireHttps=false` only on a private network).

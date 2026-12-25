@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AI help use cases (write, translate, improve a room ad's text), the checks on the answer, and the ports: provider,
+       limits, screening, persistence. Depends on the domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShweEain.Ai.Domain\ShweEain.Ai.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Ai.Tests" />
+  </ItemGroup>
+</Project>

@@ -55,7 +55,7 @@ Solid double arrows are asynchronous integration events. Dotted arrows are synch
 | **Moderation & Trust** | Supporting | Reports, review queue, risk scores, suspensions, verification badges | `moderation` | Core.Api |
 | **Messaging** | Supporting | Ad-linked conversations, read state, blocking enforcement | `messaging` | Messaging.Api |
 | **Notification** | Generic | Push, email, in-app; templates; preferences; delivery log | `notification` | Messaging.Api, Workers |
-| **AI Assistant** | Generic | Description generation and translation behind a provider abstraction | `ai` (usage, quotas) | AI.Api (optional) |
+| **AI Assistant** | Generic | Description generation and translation behind a provider abstraction | `ai` (requests, cost) | Core.Api (module `ShweEain.Ai`, ADR-0027) |
 | **Administration** | Generic | Audit log, admin views, feature flags | `admin` | Core.Api |
 | **Identity** | Generic (bought) | Credentials, sessions, MFA, social login | Keycloak database | Keycloak |
 

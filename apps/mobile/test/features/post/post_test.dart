@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/features/post/data/description_template.dart';
+import 'package:shweeain_mobile/features/post/data/missing_answers.dart';
 import 'package:shweeain_mobile/features/post/data/post_models.dart';
 import 'package:shweeain_mobile/features/post/state/post_state.dart';
 import 'package:shweeain_mobile/features/post/ui/wizard_widgets.dart';
@@ -99,6 +101,147 @@ void main() {
       if (r.method == 'PUT' && r.url.path.startsWith('/listings/v1/drafts/'))
         jsonDecode(r.body) as Map<String, Object?>,
   ];
+
+  group('AI help (ADR-0027)', () {
+    /// A draft with [data] opened on the text step.
+    Future<FakeApi> openText(
+      WidgetTester tester,
+      Map<String, Object?> data, {
+      void Function(FakeApi api)? setUp,
+    }) async {
+      final api = FakeApi()..ai.available = true;
+      setUp?.call(api);
+      const id = '00000000-0000-7000-8000-0000000000e1';
+      api.post.drafts[id] = {
+        'id': id,
+        'version': 1,
+        'data': {...data, 'step': 7},
+        'unit': '05-123',
+      };
+      await openPost(tester, api: api);
+      await tester.tap(find.byType(ListTile).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Title and description'), findsOneWidget);
+      return api;
+    }
+
+    testWidgets('without it on the server only the template is offered', (tester) async {
+      await openText(tester, _complete, setUp: (api) => api.ai.available = false);
+      expect(find.text('Write it for me'), findsOneWidget);
+      expect(find.text('AI help'), findsNothing);
+    });
+
+    testWidgets('a proposal changes the ad only when it is taken over', (tester) async {
+      final api = await openText(tester, _complete);
+      expect(find.textContaining('sent to the AI company Anthropic in the USA'), findsOneWidget);
+      expect(find.text('5 AI requests left today'), findsOneWidget);
+      expect(api.ai.asked, isEmpty);
+
+      await tester.tap(find.text('Write with AI'));
+      await tester.pumpAndSettle();
+      expect(api.ai.asked.single['task'], 'write');
+      expect((api.ai.asked.single['data']! as Map).containsKey('unitNumber'), isFalse);
+      expect(find.text('AI title'), findsOneWidget);
+      await tester.tap(find.text('Keep mine'));
+      await autosave(tester);
+      expect(find.text('AI title'), findsNothing);
+      expect(saves(api), isEmpty);
+
+      expect(find.text('4 AI requests left today'), findsOneWidget);
+      await tester.tap(find.text('Write with AI'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use this text'));
+      await autosave(tester);
+      expect((saves(api).last['data']! as Map)['text'], {
+        'titleMy': 'AI ခေါင်းစဉ်',
+        'titleEn': 'AI title',
+        'descriptionMy': 'AI ဖော်ပြချက်',
+        'descriptionEn': 'AI description',
+      });
+      expect((saves(api).last['data']! as Map)['unitNumber'], '05-123');
+    });
+
+    testWidgets('a translation fills the other language and leaves the text itself', (tester) async {
+      final api = await openText(tester, _complete);
+      expect(find.text('Translate to English'), findsNothing);
+      await tester.tap(find.text('Translate to Myanmar'));
+      await tester.pumpAndSettle();
+      expect((api.ai.asked.single['task'], api.ai.asked.single['target']), ('translate', 'my'));
+      await tester.tap(find.text('Use this text'));
+      await autosave(tester);
+      expect((saves(api).last['data']! as Map)['text'], {
+        'titleEn': 'Common room near Test Central',
+        'titleMy': 'AI ခေါင်းစဉ်',
+        'descriptionMy': 'AI ဖော်ပြချက်',
+      });
+      expect(find.text('Translate to English'), findsOneWidget);
+    });
+
+    testWidgets('an answer that arrives on another step is not lost', (tester) async {
+      final api = await openText(tester, _complete, setUp: (api) => api.ai.hold = Completer());
+      await tester.tap(find.text('Write with AI'));
+      await tester.pump();
+      expect(find.text('AI is writing. This can take a minute.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+      await tester.pumpAndSettle();
+      api.ai.hold!.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('AI title'), findsOneWidget);
+      expect(api.ai.asked, hasLength(1));
+    });
+
+    for (final (status, code, message) in [
+      (429, 'ai.daily_limit', 'You have used all AI requests for today.'),
+      (503, 'ai.budget_used', 'AI help is not available right now.'),
+      (422, 'ai.contact_details', 'Your text seems to have a phone number'),
+      (422, 'ai.not_enough_answers', 'Answer a few more questions'),
+      (502, 'ai.answer_unusable', 'AI could not write a good text this time.'),
+    ]) {
+      testWidgets('$code is explained and the text stays', (tester) async {
+        final api = await openText(tester, _complete, setUp: (api) => api.ai.fail = (status, code));
+        await tester.tap(find.text('Make easier to read'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(message), findsOneWidget);
+        expect(find.text('Common room near Test Central'), findsOneWidget);
+        expect(saves(api), isEmpty);
+      });
+    }
+
+    testWidgets('no requests left: the buttons are off and say why', (tester) async {
+      final api = await openText(tester, _complete, setUp: (api) => api.ai.remaining = 0);
+      expect(find.text('No AI requests left today'), findsOneWidget);
+      await tester.tap(find.text('Write with AI'));
+      await tester.pumpAndSettle();
+      expect(api.ai.asked, isEmpty);
+    });
+
+    testWidgets('unanswered questions are listed without AI and lead to their step', (tester) async {
+      await openText(tester, _complete, setUp: (api) => api.ai.available = false);
+      expect(find.text('Not answered yet'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ListTile, 'Rooms'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Rooms'), findsOneWidget);
+    });
+
+    test('an answer of "unknown" or "none" is an answer', () {
+      expect(MissingAnswers.of(DraftData(_complete)), [
+        'rooms.0.bedType',
+        'offer.agentFee.status',
+        'offer.visitors',
+        'offer.amenityIds',
+        'photoIds',
+      ]);
+      final more = DraftData(_complete)
+          .set('rooms.0.bedType', 'none')
+          .set('offer.agentFee', {'status': 'unknown'})
+          .set('offer.visitors', 'not_allowed')
+          .set('offer.amenityIds', [1])
+          .set('photoIds', ['x']);
+      expect(MissingAnswers.of(more), isEmpty);
+    });
+  });
 
   group('Post tab', () {
     testWidgets('signed out it asks to sign in', (tester) async {

@@ -40,7 +40,9 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
     private readonly Dictionary<string, string?> _settings = [];
     private ApiFactory? _factory;
 
-    private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock, _identity, _saved, _storage, _settings);
+    private readonly FakeAiProvider _ai = new();
+
+    private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock, _identity, _saved, _storage, _settings, _ai);
 
     public void Dispose() => _factory?.Dispose();
 
@@ -468,7 +470,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         }
     }
 
-    private sealed class ApiFactory(DatabaseFixture db, TimeProvider clock, FakeIdentity identity, FakeSavedItems saved, FakeStorage storage, Dictionary<string, string?> settings) : WebApplicationFactory<Program>
+    private sealed class ApiFactory(DatabaseFixture db, TimeProvider clock, FakeIdentity identity, FakeSavedItems saved, FakeStorage storage, Dictionary<string, string?> settings, FakeAiProvider? ai = null) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -517,6 +519,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
                 services.Replace(ServiceDescriptor.Singleton<IIdentityProviderAdmin>(identity));
                 services.Replace(ServiceDescriptor.Singleton<ISavedItemsReader>(saved));
                 services.Replace(ServiceDescriptor.Singleton<IMediaStorage>(storage));
+                services.Replace(ServiceDescriptor.Singleton<ShweEain.Ai.Application.IAiTextProvider>(ai ?? new FakeAiProvider()));
                 TestTokens.UseTestKeys(services);
             });
         }

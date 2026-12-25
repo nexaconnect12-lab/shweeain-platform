@@ -1380,6 +1380,72 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templateReplaceButton => 'Replace';
 
   @override
+  String get aiTitle => 'AI help';
+
+  @override
+  String get aiNotice =>
+      'When you tap a button, your answers about the room and your own text are sent to the AI company Anthropic in the USA. Your name, phone number and address are not sent.';
+
+  @override
+  String get aiWrite => 'Write with AI';
+
+  @override
+  String get aiToMyanmar => 'Translate to Myanmar';
+
+  @override
+  String get aiToEnglish => 'Translate to English';
+
+  @override
+  String get aiImprove => 'Make easier to read';
+
+  @override
+  String get aiWorking => 'AI is writing. This can take a minute.';
+
+  @override
+  String get aiCheck => 'Check that everything is right. If you use this text, it replaces yours below.';
+
+  @override
+  String get aiUse => 'Use this text';
+
+  @override
+  String get aiKeep => 'Keep mine';
+
+  @override
+  String get aiErrorDailyLimit =>
+      'You have used all AI requests for today. You can use \"Write it for me\" at any time.';
+
+  @override
+  String get aiErrorUnavailable => 'AI help is not available right now. You can use \"Write it for me\" at any time.';
+
+  @override
+  String get aiErrorNotEnoughAnswers => 'Answer a few more questions about the room first.';
+
+  @override
+  String get aiErrorPersonalDetails =>
+      'Your text seems to have a phone number, link, name or address in it. Remove it first, so it is not sent.';
+
+  @override
+  String get aiErrorNoText => 'AI could not write a good text this time. Try again, or use \"Write it for me\".';
+
+  @override
+  String get missingTitle => 'Not answered yet';
+
+  @override
+  String get missingMessage => 'Tenants often ask about these. You can answer them or leave them out.';
+
+  @override
+  String aiRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count AI requests left today',
+      one: '1 AI request left today',
+      zero: 'No AI requests left today',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get titleMyLabel => 'Title in Myanmar';
 
   @override

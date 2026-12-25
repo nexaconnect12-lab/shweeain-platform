@@ -147,6 +147,11 @@ internal sealed class AdminRepository(AdminDbContext db) : IAdminRepository
         db.AdRules.AsNoTracking().OrderByDescending(r => r.Id).FirstOrDefaultAsync(cancellationToken);
 
     public void Add(AdRulesVersion rules) => db.AdRules.Add(rules);
+
+    public Task<AiSettingsVersion?> LatestAiSettingsAsync(CancellationToken cancellationToken) =>
+        db.AiSettings.AsNoTracking().OrderByDescending(r => r.Id).FirstOrDefaultAsync(cancellationToken);
+
+    public void Add(AiSettingsVersion settings) => db.AiSettings.Add(settings);
 }
 
 internal sealed class AppealRepository(AdminDbContext db) : IAppealRepository

@@ -1373,6 +1373,68 @@ class AppLocalizationsMy extends AppLocalizations {
   String get templateReplaceButton => 'အစားထိုးမည်';
 
   @override
+  String get aiTitle => 'AI အကူအညီ';
+
+  @override
+  String get aiNotice =>
+      'ခလုတ်ကို နှိပ်ပါက အခန်းအကြောင်း သင့်အဖြေများနှင့် သင်ရေးထားသော စာကို အမေရိကန်ရှိ AI ကုမ္ပဏီ Anthropic ထံ ပို့ပါမည်။ သင့်အမည်၊ ဖုန်းနံပါတ်နှင့် လိပ်စာကို မပို့ပါ။';
+
+  @override
+  String get aiWrite => 'AI ဖြင့် ရေးရန်';
+
+  @override
+  String get aiToMyanmar => 'မြန်မာသို့ ဘာသာပြန်ရန်';
+
+  @override
+  String get aiToEnglish => 'အင်္ဂလိပ်သို့ ဘာသာပြန်ရန်';
+
+  @override
+  String get aiImprove => 'ဖတ်ရလွယ်အောင် ပြင်ရန်';
+
+  @override
+  String get aiWorking => 'AI က ရေးနေပါသည်။ တစ်မိနစ်ခန့် ကြာနိုင်ပါသည်။';
+
+  @override
+  String get aiCheck => 'အားလုံး မှန်ကန်ကြောင်း စစ်ဆေးပါ။ ဤစာကို သုံးပါက အောက်ရှိ သင့်စာကို အစားထိုးပါမည်။';
+
+  @override
+  String get aiUse => 'ဤစာကို သုံးရန်';
+
+  @override
+  String get aiKeep => 'ကျွန်ုပ်၏စာကို ထားရန်';
+
+  @override
+  String get aiErrorDailyLimit =>
+      'ယနေ့အတွက် AI အကူအညီ အကြိမ်ရေ ပြည့်သွားပါပြီ။ \"ကျွန်ုပ်အတွက် ရေးပေးပါ\" ကို အချိန်မရွေး သုံးနိုင်ပါသည်။';
+
+  @override
+  String get aiErrorUnavailable =>
+      'AI အကူအညီကို ယခု သုံး၍ မရပါ။ \"ကျွန်ုပ်အတွက် ရေးပေးပါ\" ကို အချိန်မရွေး သုံးနိုင်ပါသည်။';
+
+  @override
+  String get aiErrorNotEnoughAnswers => 'အခန်းအကြောင်း မေးခွန်း အနည်းငယ် ထပ်ဖြေပါ။';
+
+  @override
+  String get aiErrorPersonalDetails =>
+      'သင့်စာတွင် ဖုန်းနံပါတ်၊ လင့်ခ်၊ အမည် သို့မဟုတ် လိပ်စာ ပါနေပုံရပါသည်။ ထိုအချက်ကို မပို့မိစေရန် အရင်ဖယ်ရှားပါ။';
+
+  @override
+  String get aiErrorNoText =>
+      'ယခုတစ်ကြိမ် AI က ကောင်းမွန်သောစာ မရေးနိုင်ပါ။ ထပ်ကြိုးစားပါ သို့မဟုတ် \"ကျွန်ုပ်အတွက် ရေးပေးပါ\" ကို သုံးပါ။';
+
+  @override
+  String get missingTitle => 'မဖြေရသေးသော မေးခွန်းများ';
+
+  @override
+  String get missingMessage => 'အခန်းငှားသူများ မေးလေ့ရှိပါသည်။ ဖြေနိုင်သည် သို့မဟုတ် ချန်ထားနိုင်ပါသည်။';
+
+  @override
+  String aiRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'ယနေ့ AI အကူအညီ $count ကြိမ် ကျန်ပါသည်');
+    return '$_temp0';
+  }
+
+  @override
   String get titleMyLabel => 'မြန်မာဘာသာ ခေါင်းစဉ်';
 
   @override

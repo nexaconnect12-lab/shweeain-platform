@@ -33,6 +33,11 @@
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
   </ItemGroup>
 
+  <ItemGroup Label="AI help (Phase 18)">
+    <!-- Official Claude SDK (MIT), ADR-0027. Prices and model are configuration (section Ai). -->
+    <PackageVersion Include="Anthropic" Version="13.25.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Persistence">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />

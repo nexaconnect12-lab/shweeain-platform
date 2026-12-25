@@ -427,6 +427,8 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 | `POST /master-data/{kind}/{id}` | `masterdata.manage` | The whole record with the `revision` read before → 200 `{ id, key, summary }`; `summary` is null when nothing changed (then nothing is recorded) | 404 `*.not_found`; 409 `*.changed`; 422 as above |
 | `GET /settings/ad-rules` | `settings.manage` | `{ revision, changedAt, changedBy, listing: { validityDays, repostHours, reminderDays, review, reviewFirstAd, maxDrafts, maxPhotos }, wanted: { validityDays, repostHours, review, maxOpenAds }, limits }`; revision 0: nothing saved, these are the configured rules (then `review` can be `off`) | |
 | `POST /settings/ad-rules` | `settings.manage` | `{ revision, listing, wanted }`, every rule; `review` is `flagged` or `all` → 200 `{ summary }`, null when nothing changed (then nothing is recorded) | 400; 409 `settings.changed`; 422 `settings.out_of_range`, `settings.reminder_too_long`, `settings.review_required` |
+| `GET /settings/ai` | `settings.manage` | `{ revision, changedAt, changedBy, enabled, monthlyBudgetUsd, requestsPerDay, limits, service: { configured, sample, model }, thisMonth: { requests, costUsd } }` | |
+| `POST /settings/ai` | `settings.manage` | `{ revision, enabled, monthlyBudgetUsd, requestsPerDay }` → 200 `{ summary }`, null when nothing changed | 400; 409 `settings.changed`; 422 `settings.out_of_range` |
 | `GET /statistics?period=` | `statistics.view` | `period`: `7d`, `30d` (default) or `yyyy-MM` → `{ period, from, to, months, searches: { hideBelow, total, noResult, places: [{ kind: station \| line \| area, place, nameEn, nameMy, searches }] }, days: [{ day, searches, newListings, newWanted, rented, reports }], reportReasons: [{ reason, count }] }`. A search number below `hideBelow` is null; `searches` itself is null when Search.Api does not answer. Periods end yesterday | 400 for a period that is not offered |
 | `GET /statistics/searches?from=&to=&country=` (Search.Api, for Core.Api) | `statistics.view` | `{ hideBelow, total, noResult, days, places }`, complete kept days only | 400 `statistics.invalid_period` |
 
@@ -467,3 +469,14 @@ Permission `profile.manage`; the account is always the token's subject.
 - **Not in the export:** ads and requests the person deleted, statistics, and records kept for safety or legal reasons.
 - A download that breaks off has no ZIP end record; treat it as failed.
 - Configuration `Export`: `SearchApiBaseUrl` (required), `RequireHttps`, `SearchApiTimeoutSeconds`, `MaxConcurrent`, `MaxMinutes`.
+
+## 19. AI help with a room ad's text as built (Phase 18, ADR-0027)
+
+Permission `listing.manage`; answers are `no-store`.
+
+| Route | Result | Errors |
+|---|---|---|
+| `GET /ai/v1/status` | 200 `{ available, remainingToday, requestsPerDay }` | |
+| `POST /ai/v1/listing-text` | `{ task: write \| translate \| improve, target?: my \| en, data }`; `target` for `translate` only, `data` as in a draft → 200 `{ titleMy, titleEn, descriptionMy, descriptionEn, remainingToday }`, null for a text not asked for. Nothing is saved | 400 `ai.validation_failed`; 422 `ai.not_enough_answers`, `ai.text_missing`, `ai.contact_details`; 429 `ai.daily_limit`; 502 `ai.no_answer`, `ai.answer_unusable`; 503 `ai.unavailable`, `ai.budget_used`, `ai.busy` |
+
+- It can take up to `Ai:TimeoutSeconds` (90); clients wait longer than that. A new question of the wizard is sent to the provider only after it is added to `ListingFacts`.

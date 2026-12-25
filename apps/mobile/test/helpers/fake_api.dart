@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'fake_ai_server.dart';
 import 'fake_alerts_server.dart';
 import 'fake_appeals_server.dart';
 import 'fake_messaging_server.dart';
@@ -11,6 +12,7 @@ import 'fake_post_server.dart';
 import 'fake_reports_server.dart';
 import 'fake_wanted_server.dart';
 
+export 'fake_ai_server.dart';
 export 'fake_alerts_server.dart';
 export 'fake_appeals_server.dart';
 export 'fake_messaging_server.dart';
@@ -87,6 +89,9 @@ class FakeApi {
 
   final FakeAppealsServer appeals = FakeAppealsServer();
 
+  /// AI help with an ad's text (Phase 18).
+  final FakeAiServer ai = FakeAiServer();
+
   /// The live messaging connection (Phase 17).
   final FakeLiveSockets live = FakeLiveSockets();
 
@@ -133,6 +138,12 @@ class FakeApi {
       final auth = request.headers['authorization'] ?? request.headers['Authorization'];
       final (status, body) = messaging.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
       return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);
+    }
+
+    if (path.startsWith('/ai/v1/')) {
+      final auth = request.headers['authorization'] ?? request.headers['Authorization'];
+      final (status, body) = await ai.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
+      return _json(body, status);
     }
 
     if (path.startsWith('/appeals/v1/')) {

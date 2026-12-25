@@ -1,11 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { adRulesBody } from '@/lib/ad-rules';
+import { adRulesBody, aiSettingsBody } from '@/lib/ad-rules';
 
 const form = {
   revision: '0', listingValidityDays: '30', listingRepostHours: '24', listingReminderDays: '0', listingMaxDrafts: '10', listingMaxPhotos: '12', listingReview: 'flagged', listingReviewFirstAd: 'yes',
   wantedValidityDays: '30', wantedRepostHours: '24', wantedMaxOpenAds: '3', wantedReview: 'all',
 };
 const read = (fields: Record<string, string>) => (name: string) => fields[name]?.trim() || null;
+
+describe('the AI help form', () => {
+  const ai = { revision: '2', aiEnabled: 'yes', aiMonthlyBudgetUsd: '8', aiRequestsPerDay: '3' };
+
+  it('sends every setting; an unticked box means off', () => {
+    expect(aiSettingsBody(read(ai))).toEqual({ revision: 2, enabled: true, monthlyBudgetUsd: 8, requestsPerDay: 3 });
+    expect(aiSettingsBody(read({ ...ai, aiEnabled: '' })).enabled).toBe(false);
+  });
+
+  it('never sends an empty or odd number', () => {
+    expect(() => aiSettingsBody(read({ ...ai, aiMonthlyBudgetUsd: '' }))).toThrow('Enter a value for “Budget per month in US$”.');
+    expect(() => aiSettingsBody(read({ ...ai, aiRequestsPerDay: '1.5' }))).toThrow('must be a number');
+  });
+});
 
 describe('the settings form', () => {
   it('sends every rule with the revision it was based on', () => {

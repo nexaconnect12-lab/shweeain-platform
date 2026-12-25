@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AI help domain (ADR-0027): one request to an AI provider with its reserved and real cost. No framework dependencies. -->
+</Project>

@@ -162,6 +162,10 @@ public interface IAdminRepository
     Task<AdRulesVersion?> LatestAdRulesAsync(CancellationToken cancellationToken);
 
     void Add(AdRulesVersion rules);
+
+    Task<AiSettingsVersion?> LatestAiSettingsAsync(CancellationToken cancellationToken);
+
+    void Add(AiSettingsVersion settings);
 }
 
 public interface IAdminUnitOfWork
@@ -245,4 +249,5 @@ public static class AuditActions
     public const string AmenityCreated = "amenity.created";
     public const string AmenityChanged = "amenity.changed";
     public const string AdRulesChanged = "settings.ad_rules_changed";
+    public const string AiSettingsChanged = "settings.ai_changed";
 }

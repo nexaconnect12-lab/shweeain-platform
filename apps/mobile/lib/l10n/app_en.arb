@@ -729,6 +729,31 @@
   "templateReplaceTitle": "Replace your text?",
   "templateReplaceMessage": "The titles and descriptions in both languages are written again from your answers.",
   "templateReplaceButton": "Replace",
+  "aiTitle": "AI help",
+  "aiNotice": "When you tap a button, your answers about the room and your own text are sent to the AI company Anthropic in the USA. Your name, phone number and address are not sent.",
+  "aiWrite": "Write with AI",
+  "aiToMyanmar": "Translate to Myanmar",
+  "aiToEnglish": "Translate to English",
+  "aiImprove": "Make easier to read",
+  "aiWorking": "AI is writing. This can take a minute.",
+  "aiCheck": "Check that everything is right. If you use this text, it replaces yours below.",
+  "aiUse": "Use this text",
+  "aiKeep": "Keep mine",
+  "aiErrorDailyLimit": "You have used all AI requests for today. You can use \"Write it for me\" at any time.",
+  "aiErrorUnavailable": "AI help is not available right now. You can use \"Write it for me\" at any time.",
+  "aiErrorNotEnoughAnswers": "Answer a few more questions about the room first.",
+  "aiErrorPersonalDetails": "Your text seems to have a phone number, link, name or address in it. Remove it first, so it is not sent.",
+  "aiErrorNoText": "AI could not write a good text this time. Try again, or use \"Write it for me\".",
+  "missingTitle": "Not answered yet",
+  "missingMessage": "Tenants often ask about these. You can answer them or leave them out.",
+  "aiRemaining": "{count, plural, =0{No AI requests left today} one{1 AI request left today} other{{count} AI requests left today}}",
+  "@aiRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "titleMyLabel": "Title in Myanmar",
   "titleEnLabel": "Title in English",
   "descriptionMyLabel": "Description in Myanmar",

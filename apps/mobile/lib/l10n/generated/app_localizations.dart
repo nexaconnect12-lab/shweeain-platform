@@ -2621,6 +2621,114 @@ abstract class AppLocalizations {
   /// **'Replace'**
   String get templateReplaceButton;
 
+  /// No description provided for @aiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI help'**
+  String get aiTitle;
+
+  /// No description provided for @aiNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'When you tap a button, your answers about the room and your own text are sent to the AI company Anthropic in the USA. Your name, phone number and address are not sent.'**
+  String get aiNotice;
+
+  /// No description provided for @aiWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write with AI'**
+  String get aiWrite;
+
+  /// No description provided for @aiToMyanmar.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate to Myanmar'**
+  String get aiToMyanmar;
+
+  /// No description provided for @aiToEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate to English'**
+  String get aiToEnglish;
+
+  /// No description provided for @aiImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Make easier to read'**
+  String get aiImprove;
+
+  /// No description provided for @aiWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is writing. This can take a minute.'**
+  String get aiWorking;
+
+  /// No description provided for @aiCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that everything is right. If you use this text, it replaces yours below.'**
+  String get aiCheck;
+
+  /// No description provided for @aiUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this text'**
+  String get aiUse;
+
+  /// No description provided for @aiKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep mine'**
+  String get aiKeep;
+
+  /// No description provided for @aiErrorDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have used all AI requests for today. You can use \"Write it for me\" at any time.'**
+  String get aiErrorDailyLimit;
+
+  /// No description provided for @aiErrorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'AI help is not available right now. You can use \"Write it for me\" at any time.'**
+  String get aiErrorUnavailable;
+
+  /// No description provided for @aiErrorNotEnoughAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer a few more questions about the room first.'**
+  String get aiErrorNotEnoughAnswers;
+
+  /// No description provided for @aiErrorPersonalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Your text seems to have a phone number, link, name or address in it. Remove it first, so it is not sent.'**
+  String get aiErrorPersonalDetails;
+
+  /// No description provided for @aiErrorNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'AI could not write a good text this time. Try again, or use \"Write it for me\".'**
+  String get aiErrorNoText;
+
+  /// No description provided for @missingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answered yet'**
+  String get missingTitle;
+
+  /// No description provided for @missingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenants often ask about these. You can answer them or leave them out.'**
+  String get missingMessage;
+
+  /// No description provided for @aiRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No AI requests left today} one{1 AI request left today} other{{count} AI requests left today}}'**
+  String aiRemaining(int count);
+
   /// No description provided for @titleMyLabel.
   ///
   /// In en, this message translates to:
