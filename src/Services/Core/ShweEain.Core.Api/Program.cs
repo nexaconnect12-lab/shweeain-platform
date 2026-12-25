@@ -45,6 +45,7 @@ builder.AddNotificationModule();
 builder.AddMessagingModule();
 builder.AddMessagingHub();
 builder.AddAdminModule();
+builder.AddAdRuleSettings();
 builder.AddProfileRateLimits();
 builder.AddDataExport();
 builder.AddListingRateLimits();
@@ -131,5 +132,6 @@ app.MapDataExportEndpoints();
 app.MapAdvertiserEndpoints();
 app.MapAdminEndpoints();
 app.MapMasterDataEndpoints();
+app.MapSettingsEndpoints();
 
 await app.RunAsync().ConfigureAwait(false);

@@ -77,6 +77,15 @@ public sealed class ListingOptions
     [Range(31, 3650)]
     public int StatsRetentionDays { get; set; } = 400;
 
+    /// <summary>A copy with some settings changed.</summary>
+    public ListingOptions With(Action<ListingOptions> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        var copy = (ListingOptions)MemberwiseClone();
+        change(copy);
+        return copy;
+    }
+
     public ListingLifecycleSettings ToSettings() => new(TimeSpan.FromDays(ValidityDays), TimeSpan.FromHours(RepostCooldownHours));
 
     public TimeSpan ExpiryReminderWindow => TimeSpan.FromDays(ExpiryReminderDays);

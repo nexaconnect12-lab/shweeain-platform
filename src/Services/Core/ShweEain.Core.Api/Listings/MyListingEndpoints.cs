@@ -61,7 +61,7 @@ internal static class MyListingEndpoints
             : NotFound());
 
     /// <summary><c>{ "version": n, "data": {…wizard document…} }</c>; only the editable parts of the document are used.</summary>
-    private static async Task<IResult> EditAsync(Guid id, HttpRequest request, ICurrentUser user, ListingService listings, ListingOptions options, CancellationToken cancellationToken)
+    private static async Task<IResult> EditAsync(Guid id, HttpRequest request, ICurrentUser user, ListingService listings, CancellationToken cancellationToken)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         using var body = await JsonBody.ReadObjectAsync(request, MaxBodyBytes, errors, cancellationToken).ConfigureAwait(false);
@@ -106,7 +106,7 @@ internal static class MyListingEndpoints
             return Invalid(errors);
         }
 
-        var document = DraftDocuments.Parse(data!, options.MaxPhotos, out var documentErrors);
+        var document = DraftDocuments.Parse(data!, DraftEndpoints.StoredPhotos, out var documentErrors);
         if (document is null)
         {
             return Invalid(documentErrors);

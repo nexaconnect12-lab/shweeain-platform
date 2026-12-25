@@ -18,6 +18,7 @@ export const nav = {
   reports: 'Reports',
   users: 'Users',
   masterData: 'MRT and amenities',
+  settings: 'Settings',
   audit: 'Audit log',
 } as const;
 
@@ -332,6 +333,41 @@ export const masterText = {
   numberInvalid: (field: string) => `“${field}” must be a number.`,
 } as const;
 
+export const settingsText = {
+  intro: 'Rules for ads. They apply to ads published or reposted from now on; ads that are already online keep their end date. Every change is kept in the audit log.',
+  neverChanged: 'Nobody has changed these rules yet.',
+  changed: (when: string, who: string) => `Last changed ${when} by ${who}.`,
+  listing: 'Room ads',
+  wanted: 'Room Wanted ads',
+  range: (min: number, max: number) => `${min} to ${max}.`,
+  fields: {
+    listingValidityDays: 'Days online',
+    listingRepostHours: 'Hours before a repost',
+    listingReminderDays: 'Reminder before the end',
+    listingMaxDrafts: 'Drafts per advertiser',
+    listingMaxPhotos: 'Photos per ad',
+    wantedValidityDays: 'Days online',
+    wantedRepostHours: 'Hours before a repost',
+    wantedMaxOpenAds: 'Open ads per person',
+  },
+  hints: {
+    listingValidityDays: 'An ad ends after this many days unless it is reposted.',
+    listingRepostHours: 'The wait before an ad can be reposted again. It also counts for ads already online.',
+    listingReminderDays: 'Days before the end when the advertiser is reminded; 0 sends no reminder.',
+    listingMaxDrafts: 'Unfinished ads one advertiser can keep. A lower number deletes nothing.',
+    listingMaxPhotos: 'Ads that already have more keep them.',
+    wantedValidityDays: 'An ad ends after this many days unless it is reposted.',
+    wantedRepostHours: 'The wait before an ad can be reposted again. It also counts for ads already online.',
+    wantedMaxOpenAds: 'Ads that are online, paused or waiting for review.',
+  },
+  review: 'Ads a moderator checks',
+  reviewHint: 'A checked ad appears only after a moderator approves it.',
+  reviewOff: 'Review is turned off in the server configuration. Saving this page turns it on.',
+  reviews: { flagged: 'Only ads that the automatic check flags', all: 'Every ad' } as Record<string, string>,
+  reviewFirstAd: 'Always check the first ad of an advertiser',
+  saved: 'Saved. The new rules apply within a minute.',
+} as const;
+
 export const errorText = {
   unexpected: 'Something went wrong. Try again.',
   unreachable: 'The admin API cannot be reached. Try again shortly.',
@@ -366,6 +402,10 @@ export const errorText = {
     'admin.account_not_found': 'No such account, or it was deleted.',
     'admin.conflict': 'Someone else changed this at the same time. Reload and check again.',
     'location.changed': 'Someone else changed this record in the meantime. Check the current values and enter your change again.',
+    'settings.changed': 'Someone else changed the rules in the meantime. Check the current values and enter your change again.',
+    'settings.reminder_too_long': 'Choose fewer reminder days than days online.',
+    'settings.out_of_range': 'A value is outside the allowed range shown next to it.',
+    'settings.review_required': 'Review cannot be turned off here.',
     'reference.changed': 'Someone else changed this record in the meantime. Check the current values and enter your change again.',
     'location.key_taken': 'This key or code already exists.',
     'reference.key_taken': 'This key already exists.',
@@ -436,6 +476,7 @@ export const labels: Record<string, Record<string, string>> = {
     'audit.view': 'View the audit log',
     'masterdata.view': 'View MRT and amenity data',
     'masterdata.manage': 'Change MRT and amenity data',
+    'settings.manage': 'Change the ad rules',
   },
 };
 

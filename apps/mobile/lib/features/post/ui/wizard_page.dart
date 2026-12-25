@@ -931,14 +931,15 @@ class _PhotosStepState extends ConsumerState<_PhotosStep> {
 
   Future<void> _add() async {
     final l10n = AppLocalizations.of(context);
-    final room = maxPhotosPerListing - widget.data.photoIds.length;
+    final max = ref.read(maxPhotosProvider).value ?? defaultMaxPhotos;
+    final room = max - widget.data.photoIds.length;
     final picked = await ref.read(photoPickerProvider).pick(max: room);
     if (picked.isEmpty || !mounted) {
       return;
     }
 
     setState(() => _uploading = true);
-    final failed = await widget.editor.addPhotos(picked, limit: maxPhotosPerListing);
+    final failed = await widget.editor.addPhotos(picked, limit: max);
     if (!mounted) {
       return;
     }
@@ -953,6 +954,7 @@ class _PhotosStepState extends ConsumerState<_PhotosStep> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final ids = widget.data.photoIds;
+    final max = ref.watch(maxPhotosProvider).value ?? defaultMaxPhotos;
     final theme = Theme.of(context);
 
     return Column(
@@ -967,11 +969,11 @@ class _PhotosStepState extends ConsumerState<_PhotosStep> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton.tonalIcon(
-              onPressed: _uploading || ids.length >= maxPhotosPerListing ? null : _add,
+              onPressed: _uploading || ids.length >= max ? null : _add,
               icon: const Icon(Icons.add_photo_alternate_outlined),
               label: Text(l10n.photosAdd),
             ),
-            Text(l10n.photosCount(ids.length, maxPhotosPerListing)),
+            Text(l10n.photosCount(ids.length, max)),
           ],
         ),
         if (_uploading) const LinearProgressIndicator(),
@@ -1257,7 +1259,10 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
                         if (price != null)
                           Text(l10n.pricePerMonth(Formatters.money(price)), style: theme.textTheme.titleSmall),
                         Text(
-                          l10n.photosCount(data.photoIds.length, maxPhotosPerListing),
+                          l10n.photosCount(
+                            data.photoIds.length,
+                            ref.watch(maxPhotosProvider).value ?? defaultMaxPhotos,
+                          ),
                           style: theme.textTheme.bodySmall,
                         ),
                       ],

@@ -410,7 +410,8 @@ public sealed partial class ListingService
     /// <summary>Only the advertiser's own photos; photos new to the listing are checked for copies of other advertisers' photos.</summary>
     private async Task ApplyPhotosAsync(ListingAggregate listing, IReadOnlyList<Guid> photoIds, List<string> changes, HashSet<ReviewReason> reasons, DateTimeOffset now, CancellationToken ct)
     {
-        if (photoIds.Count > options.MaxPhotos)
+        // The limit may have been lowered since: an ad keeps the photos it has, but gets no more.
+        if (photoIds.Count > Math.Max(options.MaxPhotos, listing.PhotoIds.Count))
         {
             throw new ListingDomainException("listing.photos_invalid", $"Up to {options.MaxPhotos} photos.");
         }

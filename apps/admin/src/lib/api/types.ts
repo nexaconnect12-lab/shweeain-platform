@@ -294,3 +294,18 @@ export interface MasterChange {
   key: string;
   summary: string | null;
 }
+
+export interface AdRuleLimit {
+  min: number;
+  max: number;
+}
+
+/** Revision 0: nobody saved rules yet, these are the server's configured ones (then `review` can also be `off`). */
+export interface AdRules {
+  revision: number;
+  changedAt: string | null;
+  changedBy: string | null;
+  listing: { validityDays: number; repostHours: number; reminderDays: number; review: string; reviewFirstAd: boolean; maxDrafts: number; maxPhotos: number } & Record<string, number | string | boolean>;
+  wanted: { validityDays: number; repostHours: number; review: string; maxOpenAds: number } & Record<string, number | string>;
+  limits: Record<'validityDays' | 'repostHours' | 'reminderDays' | 'maxDrafts' | 'maxPhotos' | 'maxOpenAds', AdRuleLimit>;
+}

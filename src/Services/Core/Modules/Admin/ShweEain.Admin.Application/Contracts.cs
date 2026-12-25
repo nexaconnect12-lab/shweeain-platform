@@ -138,6 +138,11 @@ public interface IAdminRepository
     void Add(Suspension suspension);
 
     void Add(AuditEntry entry);
+
+    /// <summary>The newest saved ad rules; null when none were ever saved.</summary>
+    Task<AdRulesVersion?> LatestAdRulesAsync(CancellationToken cancellationToken);
+
+    void Add(AdRulesVersion rules);
 }
 
 public interface IAdminUnitOfWork
@@ -216,4 +221,5 @@ public static class AuditActions
     public const string AreaChanged = "area.changed";
     public const string AmenityCreated = "amenity.created";
     public const string AmenityChanged = "amenity.changed";
+    public const string AdRulesChanged = "settings.ad_rules_changed";
 }

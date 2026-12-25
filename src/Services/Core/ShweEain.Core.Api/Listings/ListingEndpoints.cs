@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using ShweEain.Core.Api.Media;
 using ShweEain.BuildingBlocks.Hosting.Security;
+using Microsoft.Extensions.Options;
+using ShweEain.Core.Api.Admin;
 using ShweEain.Listing.Application;
 using ShweEain.Reference.Application;
 
@@ -23,6 +25,11 @@ internal static class ListingEndpoints
         group.MapPost("/listings/{id:guid}/shares", ShareAsync).WithName("CountListingShare").RequireRateLimiting(DraftEndpoints.SharePolicy);
         // Reference data: not personal, the same for everyone, answered from memory.
         group.MapGet("/amenities", AmenitiesAsync).WithName("ListAmenities");
+        group.MapGet("/limits", (ListingOptions options, IOptions<AdRuleOptions> rules, HttpContext http) =>
+        {
+            http.Response.Headers.CacheControl = $"public, max-age={rules.Value.RefreshSeconds}";
+            return TypedResults.Ok(new ListingLimitsResponse(options.MaxPhotos));
+        }).WithName("GetListingLimits");
         return app;
     }
 
@@ -206,5 +213,8 @@ internal sealed record PublicListingResponse(
 internal sealed record AmenityResponse(int Id, ReferenceNameDto Name, bool Active);
 
 internal sealed record AmenityGroupResponse(string Key, ReferenceNameDto Name, IReadOnlyList<AmenityResponse> Amenities);
+
+/// <summary>Limits the app shows before the server would refuse (an administrator can change them, ADR-0023).</summary>
+internal sealed record ListingLimitsResponse(int MaxPhotos);
 
 internal sealed record AmenityListResponse(IReadOnlyList<AmenityGroupResponse> Groups);

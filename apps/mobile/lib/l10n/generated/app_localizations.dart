@@ -2759,6 +2759,12 @@ abstract class AppLocalizations {
   /// **'Answer the missing question in: {step}'**
   String problemFieldRequired(String step);
 
+  /// No description provided for @problemTooManyPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'The ad has too many photos. Remove some under Photos.'**
+  String get problemTooManyPhotos;
+
   /// No description provided for @problemPhotoMissing.
   ///
   /// In en, this message translates to:

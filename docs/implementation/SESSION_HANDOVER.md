@@ -1,5 +1,11 @@
 # Session Handover
 
+## Session 2026-12-25 (34) — Phase 20 follow-up: settings page (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Trying it in the portal (A-47) is still open. Branch `feature/admin-settings`, from `main` after pull request 22. Design: ADR-0023; checklist: IMPLEMENTATION_STATUS; limits of this part: K-189.
+
+**Before deploying:** run `Core.Tools migrate` (migration `AdRules`) before the new Core.Api starts; without the table it never becomes ready.
+
 ## Session 2026-12-25 (33) — Amenities in the app (Claude Code, Windows)
 
 **Approved by owner 2026-12-25.** Branch `feature/app-amenities`, from `main` after pull request 21. Checklist: IMPLEMENTATION_STATUS; what is left out: K-188.

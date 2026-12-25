@@ -33,7 +33,7 @@ let verifications = [];
 
 /** May look at master data but not change it (a moderator). */
 export const VIEWER = '00000000-0000-4000-8000-0000000000b2';
-const PERMISSIONS = ['admin.access', 'audit.view', 'listing.moderate', 'masterdata.manage', 'masterdata.view', 'reports.handle', 'reports.view', 'users.suspend', 'users.view', 'wanted.moderate'];
+const PERMISSIONS = ['admin.access', 'audit.view', 'listing.moderate', 'masterdata.manage', 'masterdata.view', 'reports.handle', 'reports.view', 'settings.manage', 'users.suspend', 'users.view', 'wanted.moderate'];
 let state;
 let master;
 
@@ -92,6 +92,26 @@ function masterData(req, res, rest, body, who, corr) {
   Object.assign(record, { revision: record.revision + 1, editedAt: '2026-12-25T02:00:00Z' });
   audit(who.sub, `${{ stations: 'station', lines: 'transit_line', areas: 'area', amenities: 'amenity' }[kind]}.${created ? 'created' : 'changed'}`, 'station', record[id], null, 'Synthetic change', corr);
   return send(res, 200, { id: record.id, key: record[id], summary: 'Synthetic change' });
+}
+/** Ad rules (SettingsEndpoints.cs). */
+let adRules;
+const adRulesSeed = () => ({
+  revision: 0, changedAt: null, changedBy: null,
+  listing: { validityDays: 30, repostHours: 24, reminderDays: 3, review: 'flagged', reviewFirstAd: true, maxDrafts: 10, maxPhotos: 12 },
+  wanted: { validityDays: 30, repostHours: 24, review: 'flagged', maxOpenAds: 3 },
+  limits: { validityDays: { min: 7, max: 90 }, repostHours: { min: 1, max: 168 }, reminderDays: { min: 0, max: 14 }, maxDrafts: { min: 1, max: 50 }, maxPhotos: { min: 1, max: 30 }, maxOpenAds: { min: 1, max: 20 } },
+});
+function settings(req, res, body, who, corr) {
+  if (who.sub === VIEWER) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
+  if (req.method === 'GET') return send(res, 200, adRules);
+  const { revision, listing, wanted, ...rest } = body ?? {};
+  const same = (a, b) => JSON.stringify(Object.keys(a ?? {}).sort()) === JSON.stringify(Object.keys(b).sort());
+  if (Object.keys(rest).length > 0 || !Number.isInteger(revision) || !same(listing, adRules.listing) || !same(wanted, adRules.wanted)) return send(res, 400, { title: 'Invalid.', status: 400, errors: { rules: ['Every rule is required.'] } });
+  if (listing.reminderDays >= listing.validityDays) return problem(res, 422, 'settings.reminder_too_long', 'Too long.');
+  if (revision !== adRules.revision) return problem(res, 409, 'settings.changed', 'Someone else changed the rules.');
+  adRules = { ...adRules, revision: revision + 1, changedAt: '2026-12-25T02:00:00Z', changedBy: who.sub, listing, wanted };
+  audit(who.sub, 'settings.ad_rules_changed', 'settings', 'ad_rules', null, 'Synthetic change', corr);
+  return send(res, 200, { summary: 'Synthetic change' });
 }
 let requests;
 
@@ -162,6 +182,7 @@ function reportCase(caseId, kind, subjectId, extra = {}) {
 
 function reset() {
   master = masterSeed();
+  adRules = adRulesSeed();
   requests = [];
   verifications = [];
   state = {
@@ -328,6 +349,7 @@ createServer(async (req, res) => {
   if (!who) return problem(res, 401, 'auth.unauthenticated', 'Sign in.');
   if (who.sub === NO_ACCESS) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
   if (who.sub === SUSPENDED_ADMIN) return problem(res, 403, 'admin.actor_suspended', 'Your account is suspended.');
+  if (p === '/admin/v1/settings/ad-rules') return settings(req, res, body, who, req.headers['x-correlation-id'] ?? null);
   if (p.startsWith('/admin/v1/master-data/')) return masterData(req, res, p.slice('/admin/v1/master-data/'.length), body, who, req.headers['x-correlation-id'] ?? null);
   if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome'].includes(k))) {
     return send(res, 400, { title: 'Unknown fields.', status: 400, errors: { body: ['The request has unknown fields.'] } });
@@ -345,7 +367,7 @@ createServer(async (req, res) => {
     return res.end(JPEG);
   }
 
-  if (req.method === 'GET' && p === '/admin/v1/me') return send(res, 200, { userId: who.sub, roles: ['admin'], permissions: who.sub === VIEWER ? PERMISSIONS.filter((x) => x !== 'masterdata.manage') : PERMISSIONS });
+  if (req.method === 'GET' && p === '/admin/v1/me') return send(res, 200, { userId: who.sub, roles: ['admin'], permissions: who.sub === VIEWER ? PERMISSIONS.filter((x) => !['masterdata.manage', 'settings.manage'].includes(x)) : PERMISSIONS });
   if (req.method === 'GET' && p === '/admin/v1/dashboard') {
     const open = [...state.cases.values()].filter((c) => c.status === 'open');
     return send(res, 200, {

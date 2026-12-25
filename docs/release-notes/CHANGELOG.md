@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Settings page in the staff portal (approved by owner 2026-12-25)
+### Added
+- Portal page "Settings" for admins: days online, repost wait, reminder, review, and the limits on drafts, photos and open ads (ADR-0023); permission `settings.manage`; setting `AdRules:RefreshSeconds`.
+- `GET /listings/v1/limits`; the app shows the current photo limit.
+### Changed
+- The photo limit is checked when publishing and editing. Drafts can be saved with more photos, and an ad keeps the photos it has when the limit is lowered.
+
 ## [Unreleased] — 2026-12-25 · Amenities in the app (approved by owner 2026-12-25)
 ### Added
 - App: optional "Amenities" step when posting and editing an ad, an "Amenities" section on the ad page, and an amenity filter that saved searches keep.

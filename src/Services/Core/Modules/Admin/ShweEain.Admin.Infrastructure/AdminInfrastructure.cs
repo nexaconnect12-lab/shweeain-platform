@@ -127,6 +127,11 @@ internal sealed class AdminRepository(AdminDbContext db) : IAdminRepository
     public void Add(Suspension suspension) => db.Suspensions.Add(suspension);
 
     public void Add(AuditEntry entry) => db.Audit.Add(entry);
+
+    public Task<AdRulesVersion?> LatestAdRulesAsync(CancellationToken cancellationToken) =>
+        db.AdRules.AsNoTracking().OrderByDescending(r => r.Id).FirstOrDefaultAsync(cancellationToken);
+
+    public void Add(AdRulesVersion rules) => db.AdRules.Add(rules);
 }
 
 internal sealed class AdminUnitOfWork(AdminDbContext db) : IAdminUnitOfWork

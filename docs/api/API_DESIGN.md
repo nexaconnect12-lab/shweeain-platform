@@ -92,6 +92,8 @@ Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with 
 
 `GET /listings/v1/amenities` (anonymous, `Cache-Control: public, max-age=` `Reference:CacheSeconds`): 200 `{ groups: [{ key, name: { en, my }, amenities: [{ id, name: { en, my }, active }] }] }` in display order. Hidden amenities (`active: false`) are listed so ads that carry them stay readable; they are not offered. An ad's `amenityIds` holds only what the advertiser ticked: anything else is "not stated". The draft check names an amenity that is unknown or hidden as `listing.amenities_invalid` on `offer.amenityIds`.
 
+`GET /listings/v1/limits` (anonymous, `Cache-Control: public, max-age=` `AdRules:RefreshSeconds`): 200 `{ maxPhotos }`, the photos one ad may have now (ADR-0023). A draft may hold up to 30 photo IDs; more than `maxPhotos` is the check problem `listing.photos_invalid` on `photoIds`. An edit may keep the photos an ad has, but not go above the limit with new ones.
+
 Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. Block, postal code and the map point are no longer public (Phase 21, K-33/K-42: the public detail carries no coordinates at all, neither exact nor approximate; the advertiser's own My Ads and draft views keep the exact address) (the website indexes these pages); they will come with the contact step. The nearest MRT for a listing comes from search results.
 
 ## 8. Search API as built (Phases 07–08)
@@ -419,6 +421,8 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 | `GET /master-data/amenities` | `masterdata.view` | `{ categories, amenities }`, hidden ones too | |
 | `POST /master-data/{stations \| lines \| areas \| amenities}` | `masterdata.manage` | The record with its permanent `key` (lines: `code`) → 200 `{ id, key, summary }` | 409 `location.key_taken`, `reference.key_taken`; 422 `location.*`, `reference.*` with the broken rule |
 | `POST /master-data/{kind}/{id}` | `masterdata.manage` | The whole record with the `revision` read before → 200 `{ id, key, summary }`; `summary` is null when nothing changed (then nothing is recorded) | 404 `*.not_found`; 409 `*.changed`; 422 as above |
+| `GET /settings/ad-rules` | `settings.manage` | `{ revision, changedAt, changedBy, listing: { validityDays, repostHours, reminderDays, review, reviewFirstAd, maxDrafts, maxPhotos }, wanted: { validityDays, repostHours, review, maxOpenAds }, limits }`; revision 0: nothing saved, these are the configured rules (then `review` can be `off`) | |
+| `POST /settings/ad-rules` | `settings.manage` | `{ revision, listing, wanted }`, every rule; `review` is `flagged` or `all` → 200 `{ summary }`, null when nothing changed (then nothing is recorded) | 400; 409 `settings.changed`; 422 `settings.out_of_range`, `settings.reminder_too_long`, `settings.review_required` |
 
 `Case` = `{ id, subjectKind, subjectId, reportedUserId, status, urgent, overdue, openedAt, lastReportAt, reportCount, dueAt, closedAt, closedBy, outcome, note }`.
 

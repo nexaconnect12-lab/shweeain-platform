@@ -124,6 +124,7 @@ User accounts · contact details and messages · listing integrity (price, avail
 | T-104 | A forged e-mail asks staff to delete an account or send its data | Spoofing | Not mitigated yet: the address is not published until the procedure exists (K-169) | 21, 23 |
 | T-105 | Backups are stolen, or a restore brings deleted people back | Info disclosure / privacy | Encrypted to a public key while read, private key never on the server; kept at most as long as the deletion waiting time, so deletions run again; restore only into an empty database (ADR-0021). Open: K-181 | 21 |
 | T-106 | A stolen admin session or a compromised Core.Api changes station or amenity data (wrong places, misleading names) | Tampering | Second factor and `masterdata.manage` (admin, super_admin); old and new values in the audit log and in `import_run`; distance and character checks; keys, postal codes and rules not writable (ADR-0022) | Phase 20 follow-up |
+| T-107 | A stolen admin session changes the ad rules to let bad ads through or to disturb advertisers | Tampering | Second factor and `settings.manage` (admin, super_admin); review cannot be turned off (API and CHECK constraint); narrow ranges; append-only versions; old and new values in the audit log in the same transaction (ADR-0023) | Phase 20 follow-up |
 
 ## 4. Residual risks (accepted for MVP, owner to confirm)
 

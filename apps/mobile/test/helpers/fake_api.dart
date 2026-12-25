@@ -43,6 +43,9 @@ class FakeApi {
   /// Paths that fail as if there were no connection.
   final Set<String> offlinePaths = {};
 
+  /// Photos per ad (`GET /listings/v1/limits`).
+  int maxPhotos = 12;
+
   final List<http.Request> requests = [];
 
   /// When set, requests for later pages (with a cursor) wait for it: lets a test change the filter meanwhile.
@@ -194,6 +197,10 @@ class FakeApi {
               station,
         ],
       });
+    }
+
+    if (path == '/listings/v1/limits') {
+      return _json({'maxPhotos': maxPhotos});
     }
 
     if (path == '/listings/v1/amenities') {

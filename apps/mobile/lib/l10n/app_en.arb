@@ -876,6 +876,7 @@
       }
     }
   },
+  "problemTooManyPhotos": "The ad has too many photos. Remove some under Photos.",
   "problemPhotoMissing": "A photo is no longer available. Remove it and add it again.",
   "problemAdvertiserNotReady": "Finish your advertiser profile and accept the current declarations first.",
   "problemHdbOwnerMustStay": "Rooms in an HDB flat can be rented out only while the owner lives there.",
