@@ -1,6 +1,55 @@
 # Changelog
 
-## [Unreleased] — 2026-12-24 · Phase 21 Myanmar sign-in pages and e-mails (waiting for owner approval)
+## [Unreleased] — 2026-12-25 · Master data editing in the staff portal (approved by owner 2026-12-25)
+### Added
+- Portal pages to add and correct MRT stations, lines, areas and amenities; permissions `masterdata.view` and `masterdata.manage` (ADR-0022).
+- `--overwrite-edits` for `import-location` and `import-reference`.
+### Changed
+- An import that would undo a change made in the portal is refused and names the records.
+- Names with control or direction characters are refused in datasets too.
+### Fixed
+- CI: warnings of the script check that stopped `restore-drill` before the drill; the portal's list pages were too wide at 320 px with Linux fonts. The 320 px test now also uses the wider text spacing of WCAG 1.4.12.
+### Database
+- Migrations `PortalEditing` (location, reference): `edited_at` and narrow write rights for the Core role. Run `migrate` before starting Core.Api.
+
+## [Unreleased] — 2026-12-25 · Phase 21 Quality (approved by owner 2026-12-25)
+### Added
+- Tests of whole journeys across all services (`JourneyTests`), of error answers and of what logs contain.
+- Coverage check in CI: at least 80 % in Domain and Search projects (`scripts/coverage.mjs`).
+- Acceptance tests (`docs/testing/ACCEPTANCE_TESTS.md`).
+### Fixed
+- Changing `Notifications:RetryDelaySeconds` or `AdminEvents:RetryDelaySeconds` stopped alerts, message notifications or conversation reports on an existing broker (K-186).
+
+## [Unreleased] — 2026-12-25 · Phase 21 Performance (approved by owner 2026-12-25)
+### Changed
+- Station searches sorted by best match or distance are about four times faster (K-48).
+- Saved-search alerts are matched in seconds with 10,000 saved searches (K-121).
+- The gateway compresses JSON answers (Brotli, gzip).
+- Website and sign-in pages load a 169 KB Myanmar font instead of 785 KB.
+### Added
+- Benchmark options `-Reuse`, `-Gateway` and `-Sync`; `apps/web/scripts/measure-pages.mjs` and `pack-font.mjs`.
+### Fixed
+- First start of RabbitMQ on an empty volume (K-177).
+
+## [Unreleased] — 2026-12-24 · Phase 21 Disaster recovery (approved by owner 2026-12-24)
+### Added
+- `scripts/backup`: encrypted backup, restore into an empty stack, age and damage check, restore drill (ADR-0021).
+- Core.Tools commands `outbox-replay`, `photos-export`, `photos-import` and `photos-verify`.
+- CI workflow `restore-drill`; runbook `docs/operations/DISASTER_RECOVERY.md`.
+### Local setup
+- Core.Tools needs `Media:S3:SecretKey`: `pwsh ./scripts/check-user-secrets.ps1 -Fix`.
+
+## [Unreleased] — 2026-12-24 · Phase 21 Accessibility (approved by owner 2026-12-24)
+### Added
+- App: screen readers say who wrote each chat message.
+- Accessibility tests for every app screen, and for narrow or zoomed windows on the website and in the portal.
+### Changed
+- App: with large text, buttons, notices and filters scroll with the page instead of covering it (K-146). Titles and field labels are no longer cut off.
+- App: the budget and its price basis in a room request stand below each other.
+- Website: result lists have a heading for screen readers.
+- Admin portal: wide tables scroll in their own box.
+
+## [Unreleased] — 2026-12-24 · Phase 21 Myanmar sign-in pages and e-mails (approved by owner 2026-12-24)
 ### Added
 - Sign-in, registration, password, one-time-code and sign-out pages and the account e-mails in Myanmar (Keycloak theme `shweeain`, K-16). The texts are drafts (D-20).
 - The app opens these pages in the language chosen in the app; people can still switch on the page.

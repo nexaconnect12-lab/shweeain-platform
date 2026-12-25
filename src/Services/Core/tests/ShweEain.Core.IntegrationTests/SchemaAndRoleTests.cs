@@ -20,7 +20,7 @@ public sealed class SchemaAndRoleTests(DatabaseFixture db)
     [Fact]
     public async Task Core_role_can_read_location_data()
     {
-        Assert.Equal(20L, await db.ScalarAsync<long>("shweeain_core", "SELECT count(*) FROM location.transit_station"));
+        Assert.Equal(20L, await db.ScalarAsync<long>("shweeain_core", "SELECT count(*) FROM location.transit_station WHERE key LIKE 'SYN-%'"));
     }
 
     [Fact]
@@ -39,12 +39,12 @@ public sealed class SchemaAndRoleTests(DatabaseFixture db)
     [InlineData("DELETE FROM location.import_run")]
     [InlineData("DELETE FROM location.__ef_migrations_history")]
     [InlineData("UPDATE location.country SET is_active = is_active")]
-    [InlineData("UPDATE location.transit_station SET opened_on = opened_on")]
-    [InlineData("INSERT INTO location.transit_line (code) SELECT code FROM location.transit_line WHERE false")]
+    [InlineData("UPDATE location.transit_station SET country_code = country_code")]
+    [InlineData("INSERT INTO location.country (code) SELECT code FROM location.country WHERE false")]
     [InlineData("TRUNCATE location.postal_lookup")]
-    public async Task Core_role_has_read_only_access_to_location_data(string sql)
+    public async Task Core_role_cannot_change_other_location_data(string sql)
     {
-        // Lookups only read; imports and migrations run as the owner (security review M1).
+        // The portal edits single records (ADR-0022); imports and migrations run as the owner (security review M1).
         var ex = await Assert.ThrowsAsync<PostgresException>(() => db.ScalarAsync<object>("shweeain_core", sql));
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, ex.SqlState);
     }
@@ -54,7 +54,7 @@ public sealed class SchemaAndRoleTests(DatabaseFixture db)
     {
         // Search gets station data through its own read model (search.transit_station, Phase 07), never by joining here.
         var ex = await Assert.ThrowsAsync<PostgresException>(() =>
-            db.ScalarAsync<long>("shweeain_search", "SELECT count(*) FROM location.transit_station"));
+            db.ScalarAsync<long>("shweeain_search", "SELECT count(*) FROM location.transit_station WHERE key LIKE 'SYN-%'"));
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, ex.SqlState);
     }
 

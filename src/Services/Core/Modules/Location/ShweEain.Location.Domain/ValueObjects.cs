@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -35,6 +36,13 @@ public sealed record LocalizedName
             throw new LocationDomainException("location.name_too_long", $"Names are limited to {MaxLength} characters.");
         }
 
+        // The search service refuses such names, and they could disguise text (bidirectional overrides). Myanmar script
+        // needs the zero-width joiners.
+        if (!IsPlainText(english) || (myanmar is not null && !IsPlainText(myanmar)))
+        {
+            throw new LocationDomainException("location.name_characters_invalid", "The name contains characters that are not allowed.");
+        }
+
         // Unicode only (ADR-0009): a Myanmar name must contain characters from the Myanmar block.
         // Zawgyi detection and conversion is decided separately (D-12).
         if (myanmar is not null && !myanmar.Any(IsMyanmarLetter))
@@ -50,6 +58,9 @@ public sealed record LocalizedName
         string.Equals(language, "my", StringComparison.OrdinalIgnoreCase) && My is not null ? My : En;
 
     private static bool IsMyanmarLetter(char c) => c is >= 'က' and <= '႟';
+
+    private static bool IsPlainText(string text) =>
+        text.All(c => !char.IsControl(c) && (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format || c is '\u200C' or '\u200D'));
 
     private static string? Normalize(string? value)
     {

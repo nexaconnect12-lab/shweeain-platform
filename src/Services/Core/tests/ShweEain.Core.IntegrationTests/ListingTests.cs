@@ -257,7 +257,7 @@ public sealed class ListingTests(DatabaseFixture db)
     [InlineData("DELETE FROM listing.listing_history")]
     [InlineData("TRUNCATE listing.listing_daily_stat")]
     [InlineData("TRUNCATE listing.outbox")]
-    [InlineData("UPDATE reference.amenity SET is_active = false")]
+    [InlineData("UPDATE reference.amenity SET icon_key = icon_key")]
     [InlineData("UPDATE reference.lifestyle_option SET is_active = false")]
     [InlineData("UPDATE wanted.__ef_migrations_history SET \"ProductVersion\" = 'x'")]
     [InlineData("TRUNCATE wanted.wanted_ad")]
@@ -271,7 +271,7 @@ public sealed class ListingTests(DatabaseFixture db)
     [Fact]
     public async Task Reference_seed_is_imported_and_reimport_changes_nothing()
     {
-        Assert.Equal(15L, await db.ScalarAsync<long>("shweeain_core", "SELECT count(*) FROM reference.amenity"));
+        Assert.Equal(15L, await db.ScalarAsync<long>("shweeain_core", "SELECT count(*) FROM reference.amenity WHERE key NOT LIKE 'it%'"));
         Assert.Equal(10L, await db.ScalarAsync<long>("shweeain_core", "SELECT count(*) FROM reference.lifestyle_option WHERE is_active"));
         Assert.Equal(0L, await db.ScalarAsync<long>("shweeain_core", "SELECT count(*) FROM reference.regulatory_rule WHERE key LIKE 'SG-%' AND review_status <> 'pending'"));
 

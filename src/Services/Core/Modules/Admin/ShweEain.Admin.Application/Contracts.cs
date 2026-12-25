@@ -208,4 +208,12 @@ public static class AuditActions
     public const string SessionsRevoked = "account.sessions_revoked";
     public const string DataExported = "account.data_exported";
     public const string RecordsErased = "retention.records_erased";
+    public const string StationCreated = "station.created";
+    public const string StationChanged = "station.changed";
+    public const string LineCreated = "transit_line.created";
+    public const string LineChanged = "transit_line.changed";
+    public const string AreaCreated = "area.created";
+    public const string AreaChanged = "area.changed";
+    public const string AmenityCreated = "amenity.created";
+    public const string AmenityChanged = "amenity.changed";
 }

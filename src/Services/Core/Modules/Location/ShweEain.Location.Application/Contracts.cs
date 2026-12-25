@@ -19,6 +19,10 @@ public sealed class LocationOptions
     /// <summary>Maximum number of nearby stations returned.</summary>
     [Range(1, 20)]
     public int NearbyStationLimit { get; set; }
+
+    /// <summary>A station entered in the admin portal must be this close to some other station (catches mistyped coordinates).</summary>
+    [Range(1000, 1_000_000)]
+    public int MaxStationGapMeters { get; set; } = 10_000;
 }
 
 public sealed record NameDto(string En, string? My)

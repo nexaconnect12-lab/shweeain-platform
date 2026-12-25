@@ -1,0 +1,32 @@
+{
+  "rate": 5,
+  "seconds": 40,
+  "savedSearches": 10000,
+  "published": 200,
+  "pollMilliseconds": 20,
+  "shown": {
+    "count": 200,
+    "missing": 0,
+    "p50": 31,
+    "p95": 33,
+    "p99": 139,
+    "max": 469
+  },
+  "hidden": {
+    "count": 99,
+    "missing": 0,
+    "p50": 30,
+    "p95": 47,
+    "p99": 58,
+    "max": 58
+  },
+  "matched": {
+    "count": 200,
+    "missing": 0,
+    "p50": 12677,
+    "p95": 17578,
+    "p99": 18746,
+    "max": 19141
+  },
+  "alerts": 15619
+}

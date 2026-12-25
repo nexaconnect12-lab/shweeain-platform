@@ -1,16 +1,72 @@
 # Session Handover
 
+## Session 2026-12-25 (32) — Phase 20 follow-up: master data editing (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Branch `feature/admin-master-data`, started from `feature/quality`. Design: ADR-0022; checklist: IMPLEMENTATION_STATUS.
+
+**Before deploying:** run `Core.Tools migrate` (two migrations `PortalEditing`) before the new Core.Api starts; without them location and reference reads fail.
+
+**First CI run (pull requests 20 and 21):** `restore-drill` had failed at its script check since it was added, and `ci-admin` on two pages at 320 px. Both fixed on this branch; the script check cannot run locally (ShellCheck is not installed), so CI must confirm it.
+
+**Owner decisions for later parts (K-144):** settings page with ad rules only, changeable by admin and super admin; statistics with anonymous daily search counts.
+
+**Next:** by owner choice: settings or statistics in the portal, amenities in the app (K-67, K-94), Phase 18, or Phase 22.
+
+## Session 2026-12-25 (31) — Phase 21 quality (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Branch `feature/quality`, started from `feature/performance`. Checklist: IMPLEMENTATION_STATUS; what must work and how it is checked: `docs/testing/ACCEPTANCE_TESTS.md`. No migrations and no API change.
+
+**Changed in the product:** the retry queues of the notification and report consumers carry their delay in the name (K-186). After the update the empty queues `notification.dispatch.retry` and `admin.reports.retry` stay on an existing broker; they are unused and harmless.
+
+**Owner actions:** save the master instructions in the repository (D-01) so the 25 search scenarios can be checked one by one.
+
+**Next:** with this part, all parts of Phase 21 are approved. By owner choice: Phase 18 (AI assistant), Phase 22 (mobile beta), or the admin follow-ups (K-144).
+
+## Session 2026-12-25 (30) — Phase 21 performance (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Measured locally only (K-184). Branch `feature/performance`, started from `feature/disaster-recovery`. Results: `docs/testing/PERFORMANCE_REPORTS/PHASE_21_PERFORMANCE.md`; checklist: IMPLEMENTATION_STATUS. No migrations and no API change.
+
+**Changed:** station search SQL, alert matching (`MatchPrefilter`), gateway compression, Myanmar font (WOFF2), broker set-up script (K-177), benchmark script (`-Reuse`, `-Gateway`, `-Sync`).
+
+**Left on this computer:** container `shweeain-bench-postgres` (synthetic data only) for the next measurement.
+
+**Next:** by owner choice: quality (last part of Phase 21), Phase 18, or the admin follow-ups (K-144).
+
+## Session 2026-12-24 (29) — Phase 21 disaster recovery (Claude Code, Windows)
+
+**Approved by owner 2026-12-24.** Branch `feature/disaster-recovery`, started from `feature/accessibility`. Scope and evidence: IMPLEMENTATION_STATUS; design: ADR-0021; runbook: docs/operations/DISASTER_RECOVERY.md. No migrations and no API change.
+
+**Owner actions:** before launch, create the backup key and keep it in two places (runbook §2).
+
+**Not done:** everything that needs hosting (K-180).
+
+**Next:** by owner choice: quality, performance (Phase 21), Phase 18, or the admin follow-ups (K-144).
+
+## Session 2026-12-24 (28) — Phase 21 accessibility (Claude Code, Windows)
+
+**Approved by owner 2026-12-24.** Branch `feature/accessibility`, started from `feature/myanmar-sign-in` (contains its two documentation commits that are not in `main` yet). Scope, evidence and test results: IMPLEMENTATION_STATUS. No migrations, no realm or API change.
+
+**How it works:** `isLargeText` (150 % and more) switches layouts; `FitText` for one-line places; `ChoiceDropdown` for drop-down lists; `TableScroll` in the portal. New app screens go into `test/accessibility/screens.dart`, which runs every check on them.
+
+**Not done:** TalkBack and VoiceOver on a device (K-179); the script warnings on the website's 404 page (K-178).
+
+**Owner actions:** one more Myanmar text to review, `messagesOther` ("တစ်ဖက်လူ: …"). It is not in the review file made earlier.
+
+**Next:** by owner choice: bring in the reviewed texts, quality, performance and DR (Phase 21), Phase 18, or the admin follow-ups (K-144).
+
 ## Session 2026-12-24 (27) — Phase 21 Myanmar sign-in pages and e-mails (Claude Code, Windows)
 
-**Waiting for owner approval.** Branch `feature/myanmar-sign-in`, started from `feature/record-stack-upgrade`. Scope and evidence: IMPLEMENTATION_STATUS. No migrations. The realm file changed (locales, login and e-mail theme).
+**Approved by owner 2026-12-24**, with the text review (D-20) still open. Merged into `main` as pull request 19. Branch `feature/myanmar-sign-in`, started from `feature/record-stack-upgrade`. Scope and evidence: IMPLEMENTATION_STATUS. No migrations. The realm file changed (locales, login and e-mail theme).
 
-**Tests:** Core integration tests 289/289 (17 in `KeycloakTests`), Flutter 327/327 and analyzer clean, portal Vitest 100/100 and Playwright 39/39. Other .NET projects and the website unchanged, not run again. CI not run yet
+**Tests:** Core integration tests 289/289 (17 in `KeycloakTests`), Flutter 327/327 and analyzer clean, portal Vitest 100/100 and Playwright 39/39. Other .NET projects and the website unchanged, not run again locally. CI passed on `bc3ecb8`
 
 **Members' order at registration:** name and e-mail address, then the link in the e-mail, then the first password. The Myanmar password page therefore says "set", not "change". Keycloak 26.7.0 does the same with this realm.
 
-**Owner actions:** the steps "Myanmar sign-in pages" in infrastructure/docker/README.md for the local Keycloak; the review of the Myanmar texts (`artifacts/myanmar-review/`, not committed; make it again with `scripts/myanmar-review.mjs`).
+**Local stack:** Keycloak re-created with the theme folder, theme and languages set by the owner, new app build on the emulator. The owner signed in there in Myanmar on 2026-12-24.
 
-**Not done:** the theme on the local Keycloak and a run on the emulator or a phone; accessibility (K-146); lifestyle items in Myanmar (K-116).
+**Owner actions:** the review of the Myanmar texts (`artifacts/myanmar-review/`, not committed; make it again with `scripts/myanmar-review.mjs`).
+
+**Not done:** a password e-mail from the local stack; a run on a phone or iPhone; accessibility (K-146); lifestyle items in Myanmar (K-116).
 
 **Next:** by owner choice: bring in the reviewed texts, accessibility, quality, performance and DR (Phase 21), Phase 18, or the admin follow-ups (K-144).
 

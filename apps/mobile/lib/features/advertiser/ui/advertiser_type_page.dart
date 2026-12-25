@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/advertiser_models.dart';
 import '../state/advertiser_state.dart';
@@ -78,7 +79,7 @@ class _AdvertiserTypePageState extends ConsumerState<AdvertiserTypePage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.advertiserProfileTitle)),
+      appBar: AppBar(title: FitText(l10n.advertiserProfileTitle)),
       body: ListView(
         padding: const EdgeInsets.all(Space.l),
         children: [
@@ -115,7 +116,7 @@ class _AdvertiserTypePageState extends ConsumerState<AdvertiserTypePage> {
               autocorrect: false,
               maxLength: 12,
               decoration: InputDecoration(
-                labelText: l10n.ceaNumberLabel,
+                label: FitText(l10n.ceaNumberLabel),
                 helperText: l10n.ceaNumberHelp,
                 helperMaxLines: 4,
                 errorText: _ceaError,

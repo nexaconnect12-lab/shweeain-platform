@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/advertiser_models.dart';
 import '../data/advertiser_repository.dart';
@@ -66,7 +67,7 @@ class _AddContactPageState extends ConsumerState<AddContactPage> {
     final phone = _kind.isPhoneNumber;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.contactAdd)),
+      appBar: AppBar(title: FitText(l10n.contactAdd)),
       body: ListView(
         padding: const EdgeInsets.all(Space.l),
         children: [
@@ -94,9 +95,9 @@ class _AddContactPageState extends ConsumerState<AddContactPage> {
               FilteringTextInputFormatter.allow(phone ? RegExp(r'[0-9+ ()\-.]') : RegExp(r'[@A-Za-z0-9_]')),
             ],
             decoration: InputDecoration(
-              labelText: phone ? l10n.contactValuePhoneLabel : l10n.contactValueTelegramLabel,
+              label: FitText(phone ? l10n.contactValuePhoneLabel : l10n.contactValueTelegramLabel),
               helperText: phone ? l10n.contactValuePhoneHelp : null,
-              helperMaxLines: 3,
+              helperMaxLines: 6,
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -226,7 +227,7 @@ class _VerifyContactPageState extends ConsumerState<VerifyContactPage> {
         : MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(started.expiresAt.toLocal()));
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.verifyTitle)),
+      appBar: AppBar(title: FitText(l10n.verifyTitle)),
       body: ListView(
         padding: const EdgeInsets.all(Space.l),
         children: [
@@ -243,7 +244,7 @@ class _VerifyContactPageState extends ConsumerState<VerifyContactPage> {
               autofillHints: const [AutofillHints.oneTimeCode],
               maxLength: 6,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(labelText: l10n.verifyCodeLabel),
+              decoration: InputDecoration(label: FitText(l10n.verifyCodeLabel)),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: Space.s),

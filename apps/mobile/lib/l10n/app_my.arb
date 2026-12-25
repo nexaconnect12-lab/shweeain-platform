@@ -699,6 +699,7 @@
   "messagesLoadMore": "ယခင် စကားပြောမှုများ ပြရန်",
   "messagesRoomRequest": "အခန်းရှာဖွေမှု",
   "messagesYourRoomRequest": "သင့်အခန်းရှာဖွေမှု",
+  "messagesOther": "တစ်ဖက်လူ: {text}",
   "messagesYou": "သင်: {text}",
   "messagesUnread": "{count, plural, other{မဖတ်ရသေးသော မက်ဆေ့ချ် {count} ခု}}",
   "messagesHide": "စာရင်းမှ ဖယ်ရှားရန်",

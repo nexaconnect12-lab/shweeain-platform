@@ -1,6 +1,81 @@
 # Implementation Status
 
-Last updated: **2026-12-24** · Current phase: **none in progress** (next by owner choice) · Phase 21 (Myanmar sign-in and e-mails): **built, waiting for owner approval** (Myanmar texts are drafts, D-20; not yet on the local Keycloak or on a phone, K-16) · Phase 21 (data export and account deletion in the app): **Approved by owner 2026-12-24** (CI not run, K-08; local stack upgraded 2026-12-24, export and deletion request run signed in on the emulator 2026-12-24; rest K-100; contact address K-169) · Phase 21 (privacy and retention): **Approved by owner 2026-12-24** (CI not run, K-08; migrations not on the local database, K-100) · Phase 21 (security hardening): **Approved by owner 2026-12-24** (CI not run, K-08; local stack not upgraded, K-100) · Phase 20: **Approved by owner 2026-12-21** (CI not run, K-08; real-realm portal run and local migrations not done, K-100; staff onboarding procedure K-138) · Phase 17: **Approved by owner 2026-12-21** (CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; hub through the gateway and backplane, K-131; report moderation Phase 20, K-130) · Phase 16: **Approved by owner 2026-12-20** (push off until Firebase, K-122; CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; 60 s alert target not measured, K-121) · Phase 15: **Approved by owner 2026-12-20** (CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; legal review of roommate terms C-12, K-116) · Phase 14: **Approved by owner 2026-12-20** (CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; retention of deleted ads K-107) · Phase 13: **Approved by owner 2026-12-20** (CI not run, K-08; device run and signed-in local run not done, K-100; key ring protection K-101) · Phase 19: **Approved by owner 2026-12-20** (CI not yet run, K-08; site stays noindex until K-85, K-89 and a domain, D-02; Myanmar web strings K-92) · Phase 12: **Approved by owner 2026-12-20** (CI not yet run, K-08; device sign-in not yet done, K-82; SMS provider D-09 / K-78; declaration texts are drafts, K-77; badge meaning K-79) · Phase 10: **Approved by owner 2026-12-19** (CI not yet run, K-08; local-stack run done 2026-12-19, K-72; map deferred, K-66; more filters K-71) · Phase 04: **Approved by owner 2026-12-18** (CI not yet run, K-08; Myanmar copy review D-20, K-61; iOS not built, K-03) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+Last updated: **2026-12-25** · Current phase: **none in progress** (next by owner choice) · Phase 20 follow-up (master data editing): **Approved by owner 2026-12-25** (settings, statistics and appeals open, K-144) · Phase 21 (quality, last part): **Approved by owner 2026-12-25** (app against real services K-185, search scenarios D-01) · Phase 21 (performance): **Approved by owner 2026-12-25** (measured on a workstation only, K-184) · Phase 21 (disaster recovery): **Approved by owner 2026-12-24** (daily run, second copy and timed restore need hosting, K-180) · Phase 21 (accessibility): **Approved by owner 2026-12-24** (no screen-reader pass on a device, K-179) · Phase 21 (Myanmar sign-in and e-mails): **Approved by owner 2026-12-24** (Myanmar texts are drafts, D-20; sign-in in Myanmar run on the Android emulator 2026-12-24, not on a phone, K-16) · Phase 21 (data export and account deletion in the app): **Approved by owner 2026-12-24** (CI not run, K-08; local stack upgraded 2026-12-24, export and deletion request run signed in on the emulator 2026-12-24; rest K-100; contact address K-169) · Phase 21 (privacy and retention): **Approved by owner 2026-12-24** (CI not run, K-08; migrations not on the local database, K-100) · Phase 21 (security hardening): **Approved by owner 2026-12-24** (CI not run, K-08; local stack not upgraded, K-100) · Phase 20: **Approved by owner 2026-12-21** (CI not run, K-08; real-realm portal run and local migrations not done, K-100; staff onboarding procedure K-138) · Phase 17: **Approved by owner 2026-12-21** (CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; hub through the gateway and backplane, K-131; report moderation Phase 20, K-130) · Phase 16: **Approved by owner 2026-12-20** (push off until Firebase, K-122; CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; 60 s alert target not measured, K-121) · Phase 15: **Approved by owner 2026-12-20** (CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; legal review of roommate terms C-12, K-116) · Phase 14: **Approved by owner 2026-12-20** (CI not run, K-08; local-stack migration, signed-in and device run not done, K-100; retention of deleted ads K-107) · Phase 13: **Approved by owner 2026-12-20** (CI not run, K-08; device run and signed-in local run not done, K-100; key ring protection K-101) · Phase 19: **Approved by owner 2026-12-20** (CI not yet run, K-08; site stays noindex until K-85, K-89 and a domain, D-02; Myanmar web strings K-92) · Phase 12: **Approved by owner 2026-12-20** (CI not yet run, K-08; device sign-in not yet done, K-82; SMS provider D-09 / K-78; declaration texts are drafts, K-77; badge meaning K-79) · Phase 10: **Approved by owner 2026-12-19** (CI not yet run, K-08; local-stack run done 2026-12-19, K-72; map deferred, K-66; more filters K-71) · Phase 04: **Approved by owner 2026-12-18** (CI not yet run, K-08; Myanmar copy review D-20, K-61; iOS not built, K-03) · Phase 11: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; realm re-import K-50; Apple sign-in K-49) · Phase 09: **Approved by owner 2026-12-18** (CI not yet run, K-08; local-stack run not yet done; worst-case location searches K-48) · Phase 08: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-33 with K-42) · Phase 07: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack run not yet done; open decisions K-35, K-36) · Phase 06: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack seed not yet run; open decisions K-32, K-33) · Phase 05: **Approved by owner 2026-12-17** (CI not yet run, K-08; local-stack import not yet run) · Phase 03: **Approved by owner 2026-12-17** (CI not yet run, K-08) · Phase 02: **Approved by owner 2026-12-16** (CI not yet run, K-08) · Phase 01: **Approved by owner 2026-12-16** · Phase 00: **Approved by owner 2026-12-16**
+
+## Phase 20 follow-up checklist: master data editing (K-144)
+
+Owner scope decisions (2026-12-25): MRT, areas and amenities now; settings, statistics and appeals later. Admin and super admin change, the others look. Design: ADR-0022.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Admin API for stations, lines, areas and amenities, with conflicts, checks and audit log | Done | `MasterDataEndpoints`, `LocationEditor`, `AmenityEditor`; `AdminApiTests` (master data) |
+| 2 | Edits reach search in the right order; imports do not silently undo them | Done | Same tests, with the real search event processor |
+| 3 | Narrow database rights | Done | Migrations `PortalEditing`; `SchemaAndRoleTests`, `AdminApiTests` |
+| 4 | Portal pages, read-only for moderators and support | Done | `master-data.spec.ts`, `master-data.test.ts`, axe and 320 px checks |
+| 5 | Tests | Done | .NET 1046/1046 (311 integration); portal 108 unit and 66 browser. App and website unchanged, not rerun |
+| 6 | Try it in the real portal with a real sign-in | Done 2026-12-25 | Owner added a Myanmar station name (A-44); it is in the audit log and in the local search data |
+| 7 | Owner approval | Done | Approved in chat 2026-12-25 |
+
+## Phase 21 checklist: quality
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Whole journeys through gateway, Core.Api, Search.Api, Search.Indexer, database and broker | Done | `JourneyTests`: posting, review, search, alert, chat, report, removal; room request, suspension and return |
+| 2 | Coverage of Domain and Search projects at least 80 % (NFR-MNT-01), checked in CI | Done; CI not run yet | `scripts/coverage.mjs`; every required project between 88 and 98 % |
+| 3 | Errors and logs reveal nothing secret (K-20) | Done | `ErrorResponseTests`, `JourneyTests` |
+| 4 | Acceptance tests written down, with what stays to be done by hand | Done | `docs/testing/ACCEPTANCE_TESTS.md`; the 25 search scenarios wait for D-01 |
+| 5 | Problem found and fixed: a changed retry delay stopped all alert and report events | Done | K-186; `BrokerPermissionsTests` |
+| 6 | Tests | Done | .NET 1035/1035 (300 integration), app 649, portal 100 unit and 50 browser. Website unchanged since its run in the performance part (56 and 64) |
+| 7 | The app against the real services, automatically | **Open** | K-185 |
+| 8 | Owner approval | Done | Approved in chat 2026-12-25, with K-185 and D-01 still open |
+
+## Phase 21 checklist: performance
+
+Evidence: `docs/testing/PERFORMANCE_REPORTS/PHASE_21_PERFORMANCE.md` (local workstation, 100k synthetic listings).
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Search, count, autocomplete within target, through the gateway | Done locally | p95 48 / 39 / 1.5 ms, 10 min, 0 errors, 0 duplicates |
+| 2 | Heavy station searches within target | Done | K-48: 126 and 94 ms |
+| 3 | New and paused ads reach search within 5 s | Done locally | p95 33 and 45 ms |
+| 4 | Saved-search matching within 60 s | Done locally | p95 2.5 s with 10,000 saved searches; push not included |
+| 5 | Compressed API answers | Done | `GatewayRoutingTests` |
+| 6 | Smaller Myanmar font on website and sign-in pages | Done | 785 → 169 KB, same look in Chromium |
+| 7 | Tests | Done | .NET 1027/1027 (294 integration), website 56 unit and 64 browser tests. App and portal unchanged, not run |
+| 8 | Real server, phones and networks | **Open** | K-184 |
+| 9 | Owner approval | Done | Approved in chat 2026-12-25, with K-184 still open |
+
+## Phase 21 checklist: disaster recovery
+
+Owner decisions (2026-12-24): at most 24 hours lost, better if the hosting offers it; backups kept 14 days; a second, encrypted copy; practice with a copy of the local data.
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | Encrypted backup of both databases, photos and key ring; damage and age check | Done | `scripts/backup/backup.sh`, `check-backups.sh`; wrong inputs tried by hand |
+| 2 | Restore into an empty stack, refused otherwise | Done | `scripts/backup/restore.sh`, drill |
+| 3 | Core.Tools: `outbox-replay`, `photos-export`, `photos-import`, `photos-verify` | Done | `RecoveryTests` |
+| 4 | Drill with synthetic data, also in CI | Done locally; CI not run yet | `drill.sh --synthetic`: 78 tables, owners, permissions, row counts, key ring and photo equal |
+| 5 | Drill with a copy of the local stack | Done 2026-12-24 | `drill.sh`: 78 and 101 tables, 6 ads, 9 photo files equal; search index in step; Keycloak starts on the restored accounts. Nobody signed in to the restored copy |
+| 6 | Runbook | Done | `docs/operations/DISASTER_RECOVERY.md`, ADR-0021 |
+| 7 | Tests | Done | .NET 1019/1019 (293 integration), 0 warnings. App, website and portal unchanged, not run |
+| 8 | Daily run, alert, second place, timed restore | **Open, needs hosting** | K-180 |
+| 9 | Owner approval | Done | Approved in chat 2026-12-24, with the hosting-dependent parts (K-180) still open |
+
+## Phase 21 checklist: accessibility
+
+Scope: what a measurement of every screen of the app, the website and the admin portal found (2026-12-24). Target: WCAG 2.2 AA and text up to 200 % (NFR-ACC-01).
+
+| # | Deliverable | Status | Evidence |
+|---|---|---|---|
+| 1 | App: at 150 % text and more, fixed bars and notices scroll with the page (room, chat, room requests, edit ad; K-146) | Done | `accessibility_test` |
+| 2 | App: no cut-off app text and no overflow at 200 % text (titles, field labels, inbox, room request form) | Done | `accessibility_test` (320 × 640, English and Myanmar). Titles written by users may still be shortened in lists and app bars |
+| 3 | App: screen readers say who wrote a chat message | Done (one new Myanmar draft text, D-20) | `accessibility_test` |
+| 4 | Website: heading order on the result and station pages | Done | axe with WCAG 2.2 and best practices in `pages.spec` |
+| 5 | Portal: wide tables scroll in their own box, so pages do not scroll sideways at 320 px | Done | `a11y.spec` |
+| 6 | Sign-in pages (Keycloak theme) | Checked once, nothing to fix | axe WCAG 2.2 and 320 px on sign-in, registration and forgotten password, both languages |
+| 7 | Tests | Done | Flutter 649/649 (322 in `accessibility_test`) and analyzer clean; website Vitest 56/56, Playwright 64/64; portal Vitest 100/100, Playwright 50/50. .NET unchanged, not run. CI not run on this branch |
+| 8 | TalkBack and VoiceOver on a device | **Not done** | K-179 |
+| 9 | Owner approval | Done | Approved in chat 2026-12-24, with the screen-reader pass (K-179) still open |
 
 ## Phase 21 checklist: Myanmar sign-in pages and e-mails
 
@@ -9,11 +84,11 @@ Owner decisions (2026-12-24): only the sign-in pages and their e-mails now, acce
 | # | Deliverable | Status | Evidence |
 |---|---|---|---|
 | 1 | Keycloak theme `shweeain`: sign-in, registration, password, one-time-code, sign-out pages and account e-mails in Myanmar | Done (draft texts) | `KeycloakTests`; pages looked at in phone size in a temporary Keycloak 26.8.4 |
-| 2 | The app opens the sign-in page in its own language; the portal always in English | Done (not run on a phone) | `auth_test`, `oidc-client.test` |
+| 2 | The app opens the sign-in page in its own language; the portal always in English | Done (run on the Android emulator, not on a phone) | `auth_test`, `oidc-client.test` |
 | 3 | Review file with all 1,087 Myanmar texts | Done; review by the owner open (D-20) | `scripts/myanmar-review.mjs` |
-| 4 | Theme on the local Keycloak | Not done: owner steps in `infrastructure/docker/README.md` | |
-| 5 | Tests | Done | Core integration tests 289/289 (17 in `KeycloakTests`), Flutter 327/327 and analyzer clean, portal Vitest 100/100 and Playwright 39/39. Other .NET projects and the website unchanged, not run again. CI not run yet |
-| 6 | Owner approval | Open | |
+| 4 | Theme on the local Keycloak | Done 2026-12-24 (steps in `infrastructure/docker/README.md`) | Page checked in both languages; the owner signed in from the app in Myanmar on the emulator. No account e-mail sent from this stack yet; the e-mails are covered by `KeycloakTests` |
+| 5 | Tests | Done | Core integration tests 289/289 (17 in `KeycloakTests`), Flutter 327/327 and analyzer clean, portal Vitest 100/100 and Playwright 39/39. Other .NET projects and the website unchanged, not run again locally. CI passed on `bc3ecb8` (merged as pull request 19) |
+| 6 | Owner approval | Done | Approved in chat 2026-12-24, with the text review (D-20) still open |
 
 ## Phase 21 checklist: data export and account deletion in the app
 

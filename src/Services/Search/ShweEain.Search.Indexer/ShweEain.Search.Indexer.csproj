@@ -10,4 +10,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\ShweEain.BuildingBlocks.Infrastructure\ShweEain.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShweEain.Core.IntegrationTests" />
+  </ItemGroup>
 </Project>

@@ -9,6 +9,7 @@ import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
 import '../../search/data/search_repository.dart' show searchCountry;
@@ -80,7 +81,7 @@ class _PostPageState extends ConsumerState<PostPage> {
     final auth = ref.watch(authControllerProvider);
     Widget scaffold(Widget body, {Widget? button}) => Scaffold(
       appBar: AppBar(
-        title: Text(l10n.postTitle),
+        title: FitText(l10n.postTitle),
         actions: [
           if (auth.signedIn)
             IconButton(
@@ -210,7 +211,7 @@ class PublishedPage extends StatelessWidget {
 
     final reasons = [for (final r in result.reviewReasons) ?PostLabels.reviewReason(l10n, r)];
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.postTitle), automaticallyImplyLeading: false),
+      appBar: AppBar(title: FitText(l10n.postTitle), automaticallyImplyLeading: false),
       body: EmptyState(
         icon: result.live ? Icons.celebration_outlined : Icons.hourglass_top_outlined,
         title: result.live ? l10n.publishedLiveTitle : l10n.publishedReviewTitle,

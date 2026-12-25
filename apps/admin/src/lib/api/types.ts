@@ -240,3 +240,57 @@ export interface WantedModeration {
   ownerId: string;
   request: MyWanted;
 }
+
+/** Master data (Admin/MasterDataEndpoints.cs). `revision` goes back with an update so nobody overwrites a newer change. */
+interface MasterRecord {
+  id: number;
+  name: { en: string; my: string | null };
+  editedAt: string | null;
+  revision: number;
+}
+
+export interface MasterStation extends MasterRecord {
+  key: string;
+  latitude: number;
+  longitude: number;
+  openedOn: string;
+  closedOn: string | null;
+  lines: { lineCode: string; stationCode: string; sequence: number }[];
+}
+
+export interface MasterLine extends MasterRecord {
+  code: string;
+  transportType: string;
+  colour: string;
+  sortOrder: number;
+}
+
+export interface MasterArea extends MasterRecord {
+  key: string;
+  type: string;
+  parentKey: string | null;
+}
+
+export interface MasterAmenity extends MasterRecord {
+  key: string;
+  categoryKey: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface MasterLocation {
+  lines: MasterLine[];
+  stations: MasterStation[];
+  areas: MasterArea[];
+}
+
+export interface MasterAmenities {
+  categories: { key: string; name: { en: string; my: string | null } }[];
+  amenities: MasterAmenity[];
+}
+
+export interface MasterChange {
+  id: number;
+  key: string;
+  summary: string | null;
+}

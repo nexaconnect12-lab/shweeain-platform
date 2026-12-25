@@ -19,6 +19,9 @@ public sealed record AlertPassResult(int Listings, int SavedSearchAlerts, int Re
 /// </summary>
 internal sealed class AlertMatching(SearchDbContext db, SqlSearchReadModel readModel, SearchOptions searchOptions, AlertOptions options, TimeProvider clock)
 {
+    /// <summary>Saved searches read at a time; most are dropped in memory (<see cref="MatchPrefilter"/>).</summary>
+    private const int SavedSearchPageSize = 1000;
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task<AlertPassResult> RunOnceAsync(CancellationToken cancellationToken)
@@ -76,55 +79,31 @@ internal sealed class AlertMatching(SearchDbContext db, SqlSearchReadModel readM
             var bases = facts.Select(f => f.PriceBasis).Distinct().ToArray();
             var minPrice = facts.Min(f => f.PriceAmount);
             var live = facts.Select(f => f.ListingId).ToArray();
+            var prefilter = await MatchPrefilter.LoadAsync(db, live, searchOptions, cancellationToken).ConfigureAwait(false);
             var after = Guid.Empty;
             while (true)
             {
-                var chunk = await db.SavedSearches.FromSql($"""
+                var page = await db.SavedSearches.FromSql($"""
                     SELECT * FROM alert.saved_search
                     WHERE alerts_enabled AND country_code = ANY({countries}) AND (price_basis IS NULL OR price_basis = ANY({bases}))
                       AND (price_max IS NULL OR price_max >= {minPrice}) AND id > {after}
-                    ORDER BY id LIMIT {options.MatchChunkSize}
+                    ORDER BY id LIMIT {SavedSearchPageSize}
                     """).AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
-                if (chunk.Count == 0)
+                if (page.Count == 0)
                 {
                     break;
                 }
 
-                after = chunk[^1].Id;
-                var filters = chunk.Select(s => (
-                    JsonSerializer.Deserialize<SearchFilter>(s.Filter, SearchJson.Options)! with { ViewerId = s.UserId, Sort = null },
-                    new ResolvedLocation(today, s.PostalLatitude, s.PostalLongitude))).ToList();
-                foreach (var (index, listingId) in await readModel.MatchAsync(filters, live, now, cancellationToken).ConfigureAwait(false))
+                after = page[^1].Id;
+                var candidates = page
+                    .Select(s => (Search: s, Filter: JsonSerializer.Deserialize<SearchFilter>(s.Filter, SearchJson.Options)! with { ViewerId = s.UserId, Sort = null }))
+                    .Where(c => prefilter.CouldMatch(c.Filter));
+                foreach (var chunk in candidates.Chunk(options.MatchChunkSize))
                 {
-                    var search = chunk[index];
-                    var listing = byId[listingId];
-                    if (listing.AdvertiserId == search.UserId)
-                    {
-                        continue; // one's own listing never alerts
-                    }
-
-                    var inserted = await db.Database.ExecuteSqlAsync($"""
-                        INSERT INTO alert.alert_delivery (saved_search_id, listing_id, user_id, delivered_at)
-                        VALUES ({search.Id}, {listingId}, {search.UserId}, {now}) ON CONFLICT DO NOTHING
-                        """, cancellationToken).ConfigureAwait(false);
-                    if (inserted == 1)
-                    {
-                        Outbox(search.Id, listing.CountryCode, now, new
-                        {
-                            Kind = AlertValues.SavedSearchKind,
-                            search.UserId,
-                            SavedSearchId = search.Id,
-                            SavedSearchName = search.Name,
-                            ListingId = listingId,
-                            search.Frequency,
-                            listing.TitleEn,
-                            listing.TitleMy,
-                        });
-                        alerts++;
-                    }
+                    alerts += await MatchChunkAsync(chunk, byId, live, now, today, cancellationToken).ConfigureAwait(false);
                 }
 
-                if (chunk.Count < options.MatchChunkSize)
+                if (page.Count < SavedSearchPageSize)
                 {
                     break;
                 }
@@ -135,6 +114,50 @@ internal sealed class AlertMatching(SearchDbContext db, SqlSearchReadModel readM
         await db.ListingCandidates.Where(c => ids.Contains(c.ListingId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return (batch.Count, alerts);
+    }
+
+    /// <summary>Runs one chunk of saved searches against the listings and writes the new alerts; returns how many.</summary>
+    private async Task<int> MatchChunkAsync(
+        (SavedSearchRow Search, SearchFilter Filter)[] chunk, Dictionary<Guid, ListingFacts> byId, Guid[] live, DateTimeOffset now, DateOnly today, CancellationToken cancellationToken)
+    {
+        var filters = chunk.Select(c => (c.Filter, new ResolvedLocation(today, c.Search.PostalLatitude, c.Search.PostalLongitude))).ToList();
+
+        // One's own listing never alerts.
+        var matches = (await readModel.MatchAsync(filters, live, now, cancellationToken).ConfigureAwait(false))
+            .Where(m => byId[m.ListingId].AdvertiserId != chunk[m.Index].Search.UserId).ToList();
+        if (matches.Count == 0)
+        {
+            return 0;
+        }
+
+        // One statement per chunk, not a call per alert.
+        var searchIds = matches.Select(m => chunk[m.Index].Search.Id).ToArray();
+        var listingIds = matches.Select(m => m.ListingId).ToArray();
+        var userIds = matches.Select(m => chunk[m.Index].Search.UserId).ToArray();
+        var inserted = await db.Database.SqlQuery<NewDelivery>($"""
+            INSERT INTO alert.alert_delivery (saved_search_id, listing_id, user_id, delivered_at)
+            SELECT s, l, u, {now} FROM unnest({searchIds}, {listingIds}, {userIds}) AS m(s, l, u) ON CONFLICT DO NOTHING
+            RETURNING saved_search_id AS "SavedSearchId", listing_id AS "ListingId"
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var searches = chunk.ToDictionary(c => c.Search.Id, c => c.Search);
+        foreach (var (savedSearchId, listingId) in inserted)
+        {
+            var search = searches[savedSearchId];
+            var listing = byId[listingId];
+            Outbox(search.Id, listing.CountryCode, now, new
+            {
+                Kind = AlertValues.SavedSearchKind,
+                search.UserId,
+                SavedSearchId = search.Id,
+                SavedSearchName = search.Name,
+                ListingId = listingId,
+                search.Frequency,
+                listing.TitleEn,
+                listing.TitleMy,
+            });
+        }
+
+        return inserted.Count;
     }
 
     private async Task<(int Requests, int Alerts)> MatchRequestsAsync(CancellationToken cancellationToken)
@@ -220,6 +243,8 @@ internal sealed class AlertMatching(SearchDbContext db, SqlSearchReadModel readM
 
     private DateOnly Today(DateTimeOffset now) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(searchOptions.Location.TimeZoneId)).DateTime);
+
+    private sealed record NewDelivery(Guid SavedSearchId, Guid ListingId);
 
     private sealed record ListingFacts(Guid ListingId, Guid AdvertiserId, string CountryCode, string PriceBasis, decimal PriceAmount, string? TitleEn, string? TitleMy);
 }

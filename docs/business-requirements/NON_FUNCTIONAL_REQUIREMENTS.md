@@ -1,6 +1,6 @@
 # Non-Functional Requirements
 
-All targets are **proposed**. None has been achieved or measured yet. The method is in `docs/search/SEARCH_PERFORMANCE_PLAN.md` (Phase 09).
+Targets are **proposed** unless a date is given. NFR-PERF-01 to 06 were measured on a workstation only (05 without the push itself) (`docs/testing/PERFORMANCE_REPORTS/`), not in production. The method is in `docs/search/SEARCH_PERFORMANCE_PLAN.md` (Phase 09).
 
 | ID | Category | Requirement | Target | Verification |
 |---|---|---|---|---|
@@ -19,6 +19,6 @@ All targets are **proposed**. None has been achieved or measured yet. The method
 | NFR-I18N-01 | Localisation | Myanmar Unicode shaping without clipping | 0 rendering defects in golden tests | Golden screenshot tests |
 | NFR-MNT-01 | Maintainability | Test coverage of domain and search logic | ≥ 80% lines in Domain and Search projects | CI coverage report |
 | NFR-OBS-01 | Observability | Traces, metrics and structured logs with correlation IDs | All services | OpenTelemetry |
-| NFR-DR-01 | Recovery | Backups with tested restore | RPO ≤ 24 h, RTO ≤ 4 h (proposed) | Restore drill |
+| NFR-DR-01 | Recovery | Backups with tested restore | RPO ≤ 24 h, RTO ≤ 4 h (owner, 2026-12-24); backups kept 14 days | Restore drill |
 | NFR-MOB-01 | Efficiency | Image delivery | Responsive sizes, WebP/AVIF, CDN-ready | Media tests |
 | NFR-COST-01 | Cost | Start on a single small VM or managed DB footprint | Budget to be decided (D-17) | Monthly review |

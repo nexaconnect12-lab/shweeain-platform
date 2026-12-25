@@ -57,7 +57,7 @@ Concurrency target: to be agreed with the owner with the budget (D-17); the prop
 - Dataset generator: `src/Services/Search/ShweEain.Search.Bench` (writes through the real index writers into a marked benchmark database; reproducible by seed). Load test: `tests/performance/search/search-load.js` (the §3 mix plus a worst-case scenario and per-shape, per-page and per-status breakdowns; `MODE=explain` sends one fixed query per shape). Runner: `scripts/bench/run-search-bench.ps1` (own PostGIS container, k6 in Docker, both images pinned by digest).
 - Report: `docs/testing/PERFORMANCE_REPORTS/PHASE_09_SEARCH_BENCHMARK.md` with raw k6 summaries, `auto_explain` plans and the environment record. At 100k listings and 50 searches/s, 50 counts/s and 150 autocomplete/s for 10 min: search p95 60 ms, count 43 ms, autocomplete 2.5 ms (caches off), 0 errors, 0 duplicates.
 - Caches as built: counts and successful location resolutions for `Search:CountCacheSeconds` (30 s), station suggestions and lines for `Search:Location:StationSuggestionCacheSeconds` (300 s), one bounded in-process cache (`Search:CacheMaxEntries`), empty results never cached, filters that depend on the user never cached; expiry only, no event-driven refresh (K-46).
-- Not measured yet: index and hide sync under load, the gateway path, 1M listings; the CI benchmark of §6 is not built (K-44). Worst cases above budget: K-48.
+- Phase 21 (`PHASE_21_PERFORMANCE.md`): gateway path, index and hide sync and alert matching under load measured; the worst cases are within budget (K-48). Not measured: 1M listings, production (K-184); the CI benchmark of §6 is not built (K-44).
 
 ## 6. Continuous checks
 

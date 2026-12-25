@@ -7,6 +7,8 @@ import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/choice_dropdown.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -266,7 +268,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final title = Text(_editing ? l10n.wantedEditTitle : l10n.wantedNewTitle);
+    final title = FitText(_editing ? l10n.wantedEditTitle : l10n.wantedNewTitle);
     if (!_loaded) {
       return switch (ref.watch(myWantedAdProvider(widget.id!))) {
         AsyncError(:final error) => Scaffold(
@@ -361,13 +363,12 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
                 label: Text(l10n.wantedChooseStations),
               ),
               if (_stations.isNotEmpty || _lines.isNotEmpty)
-                DropdownButton<int?>(
+                ChoiceDropdown<int?>(
                   value: _distance,
                   onChanged: (d) => setState(() => _distance = d),
                   items: [
-                    DropdownMenuItem(value: null, child: Text(l10n.wantedDistanceDefault)),
-                    for (final d in WantedOptions.distances)
-                      DropdownMenuItem(value: d, child: Text(SearchLabels.distance(l10n, d))),
+                    (null, l10n.wantedDistanceDefault),
+                    for (final d in WantedOptions.distances) (d, SearchLabels.distance(l10n, d)),
                   ],
                 ),
             ],
@@ -376,28 +377,23 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
         ),
         section(
           l10n.wantedBudgetLabel,
-          Row(
+          Column(
+            spacing: Space.m,
             children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('wantedBudget'),
-                  controller: _budget,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-                  decoration: InputDecoration(
-                    prefixText: Formatters.currencySymbol('SGD'),
-                    labelText: l10n.wantedBudgetMax,
-                  ),
+              TextField(
+                key: const Key('wantedBudget'),
+                controller: _budget,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+                decoration: InputDecoration(
+                  prefixText: Formatters.currencySymbol('SGD'),
+                  label: FitText(l10n.wantedBudgetMax),
                 ),
               ),
-              const SizedBox(width: Space.m),
-              DropdownButton<PriceBasis>(
+              ChoiceDropdown<PriceBasis>(
                 value: _basis,
                 onChanged: (b) => setState(() => _basis = b ?? _basis),
-                items: [
-                  for (final b in PriceBasis.values)
-                    DropdownMenuItem(value: b, child: Text(WantedLabels.basis(l10n, b))),
-                ],
+                items: [for (final b in PriceBasis.values) (b, WantedLabels.basis(l10n, b))],
               ),
             ],
           ),
@@ -409,7 +405,11 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
             controller: _deposit,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-            decoration: InputDecoration(prefixText: Formatters.currencySymbol('SGD'), hintText: l10n.wantedAny),
+            decoration: InputDecoration(
+              prefixText: Formatters.currencySymbol('SGD'),
+              hintText: l10n.wantedAny,
+              hintMaxLines: 2,
+            ),
           ),
         ),
         section(
@@ -423,12 +423,11 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
                 icon: const Icon(Icons.event_outlined),
                 label: Text(Formatters.date(_moveIn, l10n.localeName)),
               ),
-              DropdownButton<int>(
+              ChoiceDropdown<int>(
                 value: _flexibleDays,
                 onChanged: (d) => setState(() => _flexibleDays = d ?? 0),
                 items: [
-                  for (final d in _flexibleChoices)
-                    DropdownMenuItem(value: d, child: Text(d == 0 ? l10n.wantedExactDate : l10n.wantedFlexibleDays(d))),
+                  for (final d in _flexibleChoices) (d, d == 0 ? l10n.wantedExactDate : l10n.wantedFlexibleDays(d)),
                 ],
               ),
             ],
@@ -487,25 +486,23 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
         ),
         section(
           l10n.wantedMaxSharingLabel,
-          DropdownButton<int?>(
+          ChoiceDropdown<int?>(
             value: _maxSharing,
             onChanged: (v) => setState(() => _maxSharing = v),
             items: [
-              DropdownMenuItem(value: null, child: Text(l10n.wantedAny)),
-              for (var n = 1; n <= WantedOptions.maxPeople; n++)
-                DropdownMenuItem(value: n, child: Text(WantedLabels.people(l10n, n))),
+              (null, l10n.wantedAny),
+              for (var n = 1; n <= WantedOptions.maxPeople; n++) (n, WantedLabels.people(l10n, n)),
             ],
           ),
         ),
         section(
           l10n.wantedLeaseLabel,
-          DropdownButton<int?>(
+          ChoiceDropdown<int?>(
             value: _leaseMonths,
             onChanged: (v) => setState(() => _leaseMonths = v),
             items: [
-              DropdownMenuItem(value: null, child: Text(l10n.wantedAny)),
-              for (final m in {..._leaseChoices, ?_leaseMonths})
-                DropdownMenuItem(value: m, child: Text(l10n.wantedLeaseMonths(m))),
+              (null, l10n.wantedAny),
+              for (final m in {..._leaseChoices, ?_leaseMonths}) (m, l10n.wantedLeaseMonths(m)),
             ],
           ),
         ),
@@ -553,14 +550,14 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
               controller: _descriptionMy,
               maxLines: 4,
               maxLength: WantedOptions.maxDescription,
-              decoration: InputDecoration(labelText: l10n.wantedDescriptionMy),
+              decoration: InputDecoration(label: FitText(l10n.wantedDescriptionMy)),
             ),
             TextField(
               key: const Key('wantedDescriptionEn'),
               controller: _descriptionEn,
               maxLines: 4,
               maxLength: WantedOptions.maxDescription,
-              decoration: InputDecoration(labelText: l10n.wantedDescriptionEn),
+              decoration: InputDecoration(label: FitText(l10n.wantedDescriptionEn)),
             ),
           ],
         ),

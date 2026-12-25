@@ -1,0 +1,44 @@
+name: restore-drill
+
+# Backs up synthetic data, restores it into new containers and compares everything (NFR-DR-01, scripts/backup).
+on:
+  push:
+    branches: [main, "feature/**", "fix/**"]
+    paths: ["scripts/backup/**", "infrastructure/database/**", "infrastructure/docker/docker-compose.yml", "src/Services/Core/ShweEain.Core.Tools/**", "src/**/Migrations/**", ".github/workflows/restore-drill.yml"]
+  pull_request:
+    paths: ["scripts/backup/**", "infrastructure/database/**", "infrastructure/docker/docker-compose.yml", "src/Services/Core/ShweEain.Core.Tools/**", "src/**/Migrations/**", ".github/workflows/restore-drill.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-drill-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  drill:
+    name: Restore drill (synthetic data)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Check the scripts
+        run: shellcheck --external-sources --severity=warning scripts/backup/*.sh
+
+      - name: Build Core.Tools
+        run: dotnet build src/Services/Core/ShweEain.Core.Tools --configuration Release
+
+      - name: Drill
+        run: bash scripts/backup/drill.sh --synthetic

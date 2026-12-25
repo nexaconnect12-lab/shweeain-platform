@@ -12,6 +12,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/share/sharer.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../post/ui/post_labels.dart';
@@ -31,7 +32,7 @@ class MyAdsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final ads = ref.watch(myAdsProvider);
     Widget scaffold(Widget body) => Scaffold(
-      appBar: AppBar(title: Text(l10n.myAdsTitle)),
+      appBar: AppBar(title: FitText(l10n.myAdsTitle)),
       body: body,
     );
 
@@ -286,7 +287,7 @@ class _RepostDialogState extends State<_RepostDialog> {
             TextField(
               controller: _price,
               decoration: InputDecoration(
-                labelText: l10n.rentLabel,
+                label: FitText(l10n.rentLabel),
                 prefixText: '${Formatters.currencySymbol(widget.ad.currency)} ',
                 errorText: _priceError,
               ),
@@ -295,7 +296,7 @@ class _RepostDialogState extends State<_RepostDialog> {
             ),
             DropdownButtonFormField<String>(
               initialValue: _basis,
-              decoration: InputDecoration(labelText: l10n.priceBasisLabel),
+              decoration: InputDecoration(label: FitText(l10n.priceBasisLabel)),
               items: [
                 for (final basis in PriceBasis.values)
                   DropdownMenuItem(value: basis.apiValue, child: Text(basis.label(l10n))),
@@ -422,7 +423,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(myAdProvider(widget.id));
     Widget scaffold(Widget body) => Scaffold(
-      appBar: AppBar(title: Text(l10n.myAdsTitle)),
+      appBar: AppBar(title: FitText(l10n.myAdsTitle)),
       body: body,
     );
 

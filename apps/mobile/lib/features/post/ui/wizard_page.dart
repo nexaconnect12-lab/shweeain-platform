@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error_view.dart';
+import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
@@ -154,11 +156,11 @@ class _WizardPageState extends ConsumerState<WizardPage> {
     return switch (editor) {
       AsyncData(:final value) => _buildWizard(context, l10n, value),
       AsyncError(:final error) => Scaffold(
-        appBar: AppBar(title: Text(l10n.postTitle)),
+        appBar: AppBar(title: FitText(l10n.postTitle)),
         body: ApiErrorView(error: error, onRetry: _retry),
       ),
       _ => Scaffold(
-        appBar: AppBar(title: Text(widget.editing ? l10n.editTitle : l10n.postTitle)),
+        appBar: AppBar(title: FitText(widget.editing ? l10n.editTitle : l10n.postTitle)),
         body: const Center(child: CircularProgressIndicator()),
       ),
     };
@@ -171,6 +173,14 @@ class _WizardPageState extends ConsumerState<WizardPage> {
         (widget.editing ? steps.first : WizardStep.values[state.data.step.clamp(0, WizardStep.preview.index - 1)]);
     final position = steps.indexOf(step);
     final last = step == WizardStep.preview;
+    // What an edit cannot change. With large text it scrolls with the first step.
+    final locked = widget.editing && position == 0
+        ? MaterialBanner(
+            leading: const Icon(Icons.lock_outline),
+            content: Text('${l10n.editLockedTitle}. ${l10n.editLockedMessage}'),
+            actions: const [SizedBox.shrink()],
+          )
+        : null;
     final finalEditStep = widget.editing && position == steps.length - 1;
     final body = switch (step) {
       WizardStep.location => _LocationStep(state: state, editor: _editor),
@@ -200,7 +210,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(step.title(l10n)),
+          title: FitText(step.title(l10n), wrap: true),
           actions: [if (!widget.editing) SaveIndicator(status: state.status)],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(4),
@@ -217,16 +227,16 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                 content: Text(widget.editing ? l10n.editConflict : l10n.draftConflict),
                 actions: [TextButton(onPressed: _editor.reload, child: Text(l10n.draftReload))],
               ),
-            if (widget.editing && position == 0)
-              MaterialBanner(
-                leading: const Icon(Icons.lock_outline),
-                content: Text('${l10n.editLockedTitle}. ${l10n.editLockedMessage}'),
-                actions: const [SizedBox.shrink()],
-              ),
+            if (locked != null && !isLargeText(context)) locked,
             Expanded(
               child: KeyedSubtree(
                 key: ValueKey(step),
-                child: last ? body : ListView(padding: const EdgeInsets.all(Space.l), children: [body]),
+                child: last
+                    ? body
+                    : ListView(
+                        padding: const EdgeInsets.all(Space.l),
+                        children: [if (locked != null && isLargeText(context)) locked, body],
+                      ),
               ),
             ),
           ],
@@ -237,14 +247,16 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                 child: Padding(
                   padding: const EdgeInsets.all(Space.l),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Expanded(
-                        child: Text(
-                          l10n.wizardProgress(position + 1, steps.length),
-                          style: Theme.of(context).textTheme.labelMedium,
-                          overflow: TextOverflow.ellipsis,
+                      // With large text there is no room for it; the title and the bar above show the step too.
+                      if (!isLargeText(context))
+                        Expanded(
+                          child: Text(
+                            l10n.wizardProgress(position + 1, steps.length),
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
                         ),
-                      ),
                       if (position > 0)
                         TextButton(onPressed: () => _go(steps[position - 1]), child: Text(l10n.wizardBack)),
                       const SizedBox(width: Space.s),

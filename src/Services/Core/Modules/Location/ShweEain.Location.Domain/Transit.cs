@@ -9,7 +9,7 @@ public enum TransportType
 }
 
 /// <summary>A transit line such as <c>NSL</c> (MRT_SEARCH_DESIGN.md §1).</summary>
-public sealed partial class TransitLine
+public sealed partial class TransitLine : IPortalEditable
 {
     private TransitLine()
     {
@@ -33,6 +33,13 @@ public sealed partial class TransitLine
     public LocalizedName Name { get; private set; }
 
     public int SortOrder { get; private set; }
+
+    /// <summary>When staff last changed this record in the admin portal; <c>null</c> while it is as imported (ADR-0022).</summary>
+    public DateTimeOffset? EditedAt { get; private set; }
+
+    public void MarkEdited(DateTimeOffset at) => EditedAt = at;
+
+    public void ClearEdited() => EditedAt = null;
 
     public static TransitLine Create(string countryCode, string code, TransportType transportType, string colour, LocalizedName name, int sortOrder)
     {
@@ -117,8 +124,11 @@ public sealed record StationLineSpec(TransitLine Line, string StationCode, int S
 /// (MRT_SEARCH_DESIGN.md §1). Future stations have a future <see cref="OpenedOn"/>; closed stations a
 /// <see cref="ClosedOn"/>. Neither is selectable nor used for distances on dates when it is not open.
 /// </summary>
-public sealed class TransitStation
+public sealed class TransitStation : IPortalEditable
 {
+    /// <summary>The search service accepts at most this many lines per station.</summary>
+    public const int MaxLines = 10;
+
     private readonly List<StationLine> _lines = [];
 
     private TransitStation()
@@ -143,6 +153,13 @@ public sealed class TransitStation
 
     /// <summary>First day the station is no longer in service; <c>null</c> while it is in service.</summary>
     public DateOnly? ClosedOn { get; private set; }
+
+    /// <summary>When staff last changed this record in the admin portal; <c>null</c> while it is as imported (ADR-0022).</summary>
+    public DateTimeOffset? EditedAt { get; private set; }
+
+    public void MarkEdited(DateTimeOffset at) => EditedAt = at;
+
+    public void ClearEdited() => EditedAt = null;
 
     public IReadOnlyCollection<StationLine> Lines => _lines;
 
@@ -179,6 +196,11 @@ public sealed class TransitStation
             throw new LocationDomainException("location.station_lines_required", "A station must be on at least one line.");
         }
 
+        if (requested.Count > MaxLines)
+        {
+            throw new LocationDomainException("location.station_lines_too_many", $"A station can be on at most {MaxLines} lines.");
+        }
+
         if (requested.Select(l => l.Line.Code).Distinct().Count() != requested.Count)
         {
             throw new LocationDomainException("location.station_line_duplicate", "A station can be on each line only once.");
@@ -213,6 +235,17 @@ public sealed class TransitStation
         }
 
         return changed;
+    }
+
+    /// <summary>Changes only the position on one line (another station was put in front of this one).</summary>
+    public void MoveOnLine(string lineCode, int sequence)
+    {
+        if (sequence < 1 || _lines.Find(l => l.Line.Code == lineCode) is not { } membership)
+        {
+            throw new LocationDomainException("location.station_sequence_invalid", "Station sequence numbers start at 1.");
+        }
+
+        membership.Change(membership.StationCode, sequence);
     }
 
     /// <summary>In service on <paramref name="date"/>: opened on or before it and not yet closed.</summary>

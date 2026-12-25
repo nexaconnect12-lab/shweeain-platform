@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { AppLink as Link } from '@/components/AppLink';
-import { ErrorNotice, NoPermission, PageHeader } from '@/components/ui';
+import { ErrorNotice, NoPermission, PageHeader, TableScroll } from '@/components/ui';
 import type { ListingQueue } from '@/lib/api/types';
 import { formatDateTime } from '@/lib/format';
 import { adminGet, can } from '@/lib/server/session';
@@ -33,32 +33,34 @@ export default async function ListingQueuePage() {
       {queue.items.length === 0 ? (
         <p>{common.emptyQueue}</p>
       ) : (
-        <table>
-          <caption className="visually-hidden">{moderationText.listingsTitle}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{moderationText.title}</th>
-              <th scope="col">{moderationText.reviewReasons}</th>
-              <th scope="col">{common.submitted}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {queue.items.map((item) => (
-              <tr key={item.listingId}>
-                <td>
-                  <Link href={`/listings/${item.listingId}`}>{item.title.en ?? <span lang="my">{item.title.my ?? item.listingId}</span>}</Link>
-                  {item.title.en && item.title.my ? (
-                    <span className="secondary" lang="my">
-                      {item.title.my}
-                    </span>
-                  ) : null}
-                </td>
-                <td>{item.reviewReasons.length > 0 ? item.reviewReasons.map((r) => label('reviewReason', r)).join(', ') : common.none}</td>
-                <td>{formatDateTime(item.submittedAt)}</td>
+        <TableScroll label={moderationText.listingsTitle}>
+          <table>
+            <caption className="visually-hidden">{moderationText.listingsTitle}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{moderationText.title}</th>
+                <th scope="col">{moderationText.reviewReasons}</th>
+                <th scope="col">{common.submitted}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {queue.items.map((item) => (
+                <tr key={item.listingId}>
+                  <td>
+                    <Link href={`/listings/${item.listingId}`}>{item.title.en ?? <span lang="my">{item.title.my ?? item.listingId}</span>}</Link>
+                    {item.title.en && item.title.my ? (
+                      <span className="secondary" lang="my">
+                        {item.title.my}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td>{item.reviewReasons.length > 0 ? item.reviewReasons.map((r) => label('reviewReason', r)).join(', ') : common.none}</td>
+                  <td>{formatDateTime(item.submittedAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
     </>
   );

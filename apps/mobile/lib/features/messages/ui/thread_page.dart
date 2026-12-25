@@ -8,9 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/messaging_models.dart';
 import '../data/messaging_repository.dart';
@@ -112,7 +114,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
       body: switch (thread) {
         AsyncData(:final value) => Column(
           children: [
-            const SafetyNotice(),
+            if (!isLargeText(context)) const SafetyNotice(),
             Expanded(
               child: _Messages(id: widget.id, state: value),
             ),
@@ -143,11 +145,18 @@ class _Messages extends ConsumerWidget {
     final messages = state.messages;
     // The newest message of mine the other person has read gets "Seen".
     final seen = messages.where((m) => m.mine && m.seq <= state.conversation.otherReadSeq).firstOrNull?.seq;
+    final older = state.nextBeforeSeq == null ? 0 : 1;
+    // With large text the safety notice would take most of the screen, so it scrolls above the first message.
+    final notice = isLargeText(context) ? 1 : 0;
     return ListView.builder(
       reverse: true,
       padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
-      itemCount: messages.length + (state.nextBeforeSeq == null ? 0 : 1),
+      itemCount: messages.length + older + notice,
       itemBuilder: (context, index) {
+        if (index == messages.length + older) {
+          return const SafetyNotice();
+        }
+
         if (index == messages.length) {
           return Center(
             child: TextButton(
@@ -178,6 +187,8 @@ class _Bubble extends StatelessWidget {
     final mine = message.mine;
     final at = message.sentAt.toLocal();
     final colors = theme.colorScheme;
+    final date = '${Formatters.date(at, localeName)} ${Formatters.time(at, localeName)}';
+    final when = seen ? '$date · ${l10n.messagesSeen}' : date;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
@@ -205,9 +216,9 @@ class _Bubble extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  seen
-                      ? '${Formatters.date(at, localeName)} ${Formatters.time(at, localeName)} · ${l10n.messagesSeen}'
-                      : '${Formatters.date(at, localeName)} ${Formatters.time(at, localeName)}',
+                  when,
+                  // Who wrote it shows only by side and colour, so screen readers are told.
+                  semanticsLabel: mine ? l10n.messagesYou(when) : l10n.messagesOther(when),
                   style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                 ),
               ),
@@ -322,7 +333,7 @@ class _ComposerState extends State<Composer> {
               child: TextField(
                 controller: _controller,
                 minLines: 1,
-                maxLines: 5,
+                maxLines: isLargeText(context) ? 3 : 5,
                 inputFormatters: const [_CodeUnitLimit()],
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(hintText: widget.hint ?? l10n.messagesComposerHint),
@@ -477,15 +488,17 @@ class NewConversationPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final signedIn = ref.watch(authControllerProvider.select((auth) => auth.signedIn));
+    final large = isLargeText(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.messagesNewTitle)),
+      appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
       body: Column(
         children: [
-          const SafetyNotice(),
+          if (!large) const SafetyNotice(),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(Space.l),
               children: [
+                if (large) ...[const SafetyNotice(), const SizedBox(height: Space.m)],
                 if (title != null) Text(title!, style: theme.textTheme.titleMedium),
                 const SizedBox(height: Space.s),
                 Text(kind == SubjectKind.listing ? l10n.messagesFirstHint : l10n.messagesFirstHintRequest),

@@ -22,6 +22,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Auth | `Authorization: Bearer <access token>` from Keycloak. Public endpoints (search, listing detail) accept anonymous calls |
 | Language | `Accept-Language: my, en`. Responses localise messages and labels; data fields carry both languages where stored |
 | Correlation | `X-Correlation-Id` accepted or generated at the gateway; returned on every response and propagated to events |
+| Compression | The gateway compresses JSON (Brotli or gzip) when the client accepts it; photos and exports are sent as they are |
 | Idempotency | `Idempotency-Key` header **required** on create, publish, repost and message-send commands; stored 24 h; a replay returns the original response |
 | Concurrency | Aggregate `version` returned as `ETag`; updates require `If-Match`; mismatch → `412` |
 | Time | ISO 8601 UTC with `Z`; dates as `YYYY-MM-DD` in the country's time zone |
@@ -412,6 +413,10 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 | `POST /users/{id}/unsuspend` | `users.suspend` | `{ note? }` → 200 Suspension | 409 `admin.not_suspended`; 403 `admin.self`, `admin.target_protected`; 502 (nothing recorded) |
 | `GET /audit?before=&actor=&target=` | `audit.view` | `{ items: [{ sequence, occurredAt, actorId, actorRoles, action, targetKind, targetId, reason, details, correlationId, hash }], nextBefore }`, newest first, `Admin:AuditPageSize` (100) | 400 |
 | `POST /audit/verify` | `audit.view` | `{ checked, lastSequence, valid, firstInvalidSequence }`; the check is itself audited; at most `Admin:AuditVerifiesPerMinute` (2) | 429 |
+| `GET /master-data/location` | `masterdata.view` | `{ lines, stations, areas }` of the default country, each with `editedAt` and `revision` | |
+| `GET /master-data/amenities` | `masterdata.view` | `{ categories, amenities }`, hidden ones too | |
+| `POST /master-data/{stations \| lines \| areas \| amenities}` | `masterdata.manage` | The record with its permanent `key` (lines: `code`) → 200 `{ id, key, summary }` | 409 `location.key_taken`, `reference.key_taken`; 422 `location.*`, `reference.*` with the broken rule |
+| `POST /master-data/{kind}/{id}` | `masterdata.manage` | The whole record with the `revision` read before → 200 `{ id, key, summary }`; `summary` is null when nothing changed (then nothing is recorded) | 404 `*.not_found`; 409 `*.changed`; 422 as above |
 
 `Case` = `{ id, subjectKind, subjectId, reportedUserId, status, urgent, overdue, openedAt, lastReportAt, reportCount, dueAt, closedAt, closedBy, outcome, note }`.
 

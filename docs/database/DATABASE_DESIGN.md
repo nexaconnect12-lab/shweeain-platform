@@ -210,6 +210,7 @@ As built, `search.room_listing_index` differs from the sketch above:
 ### Phase 08 implementation notes (migrations `SearchLocationReplica`, `ListingStationDistanceOrderedIndex`; Location `LocationOutboxAndPostalArea`)
 
 - **Location:** `postal_lookup.area_id` (FK to `area`, `ix_postal_lookup_area_id`), filled from the dataset's `areaKey` (dataset v2). `location.outbox` (same shape as `listing.outbox`; `aggregate_key` text instead of a UUID, `aggregate_version` = import run ID, filtered index on unpublished rows). `shweeain_core` stays read-only on `location` except a column grant `UPDATE (published_at, attempts)` on `location.outbox` for the relay.
+- **Portal edits (ADR-0022, migrations `PortalEditing`):** `edited_at` on `location.area`, `transit_line`, `transit_station` and `reference.amenity`; the runtime role may insert these records, their import run and outbox rows, and update only the edited columns. `xmin` is the revision for conflicts (no column).
 - **Search replica:** `area` (`area_id` PK, parent, type CHECK), `transit_line` (PK country + code), `transit_station` (GiST on `location`, opened/closed dates CHECK), `transit_station_line` (PK station + line code), `postal_point` (PK country + postal code; point and area only). Each keeps `last_version`; upserts apply only newer versions.
 - `listing_station_distance (station_id, distance_m, listing_id)` PK as sketched, plus `ix_listing_station_distance_listing (listing_id, distance_m, station_id)` for the per-listing nearest lookup. Rows for every station of the same country within `SearchIndexer:StationDistanceMeters` + 0.5 m, rounded to whole metres; removed with the listing.
 - `room_listing_index`: `area_id` now filled from `postal_point`; new `ix_rli_area_id`, `ix_rli_postal_code`.
@@ -378,6 +379,6 @@ The erase functions run with the owner's rights, have a fixed search path and ar
 ## 7. Operations
 
 - Extensions: `postgis`, `pg_trgm`, `btree_gist`, `pgcrypto`.
-- Backups: nightly base backup + WAL archiving (RPO ≤ 24 h target, NFR-DR-01). Restore drill each release in Phase 21.
+- Backups: a daily encrypted dump of both databases, kept 14 days (`scripts/backup`, ADR-0021), plus continuous backup where the hosting offers it. Restore drill at each release.
 - `search` is rebuildable from the source and need not be in point-in-time recovery scope.
 - Connection pooling: Npgsql pooling per service; PgBouncer when there are several hosts.

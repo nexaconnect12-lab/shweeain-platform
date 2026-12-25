@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ModerationForms } from '@/components/ModerationForms';
-import { ErrorNotice, Facts, IdLink, LocalTextView, NoPermission, PageHeader, StateLabel } from '@/components/ui';
+import { ErrorNotice, Facts, IdLink, LocalTextView, NoPermission, PageHeader, StateLabel, TableScroll } from '@/components/ui';
 import { isApiError } from '@/lib/api/client';
 import type { ListingModeration, PublicListing } from '@/lib/api/types';
 import { formatDate, formatDateTime, money, orUnknown } from '@/lib/format';
@@ -126,29 +126,31 @@ export default async function ListingDetailPage({ params }: Props) {
         <LocalTextView text={l.description} />
         <Facts items={listingFacts(l)} />
         {l.rooms.length > 0 ? (
-          <table>
-            <caption>{moderationText.rooms}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{moderationText.roomCol}</th>
-                <th scope="col">{moderationText.bathroomCol}</th>
-                <th scope="col">{moderationText.bedCol}</th>
-                <th scope="col">{moderationText.furnishingCol}</th>
-                <th scope="col">{moderationText.maxOccupancyCol}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {l.rooms.map((r, i) => (
-                <tr key={i}>
-                  <td>{label('roomType', r.roomType)}</td>
-                  <td>{label('bathroomType', r.bathroomType)}</td>
-                  <td>{label('bedType', r.bedType)}</td>
-                  <td>{label('furnishing', r.furnishing)}</td>
-                  <td>{orUnknown(r.maxOccupancy)}</td>
+          <TableScroll label={moderationText.rooms}>
+            <table>
+              <caption>{moderationText.rooms}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{moderationText.roomCol}</th>
+                  <th scope="col">{moderationText.bathroomCol}</th>
+                  <th scope="col">{moderationText.bedCol}</th>
+                  <th scope="col">{moderationText.furnishingCol}</th>
+                  <th scope="col">{moderationText.maxOccupancyCol}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {l.rooms.map((r, i) => (
+                  <tr key={i}>
+                    <td>{label('roomType', r.roomType)}</td>
+                    <td>{label('bathroomType', r.bathroomType)}</td>
+                    <td>{label('bedType', r.bedType)}</td>
+                    <td>{label('furnishing', r.furnishing)}</td>
+                    <td>{orUnknown(r.maxOccupancy)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         ) : null}
       </section>
     </>

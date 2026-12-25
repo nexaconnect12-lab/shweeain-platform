@@ -102,7 +102,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     {
         await using var db = CreateOwnerContext();
         var importer = new LocationDatasetImporter(db, new FixedClock(Now));
-        return await importer.ImportAsync(dataset, checksum, CancellationToken.None);
+        return await importer.ImportAsync(dataset, checksum, overwriteEdits: false, CancellationToken.None);
     }
 
     /// <summary>

@@ -36,6 +36,7 @@ public static class LocationModule
         builder.Services.AddScoped<LocationDatasetImporter>();
         builder.Services.AddScoped<ILocationDatasetImporter>(sp => sp.GetRequiredService<LocationDatasetImporter>());
         builder.Services.AddScoped<ILocationEventPublisher>(sp => sp.GetRequiredService<LocationDatasetImporter>());
+        builder.Services.AddScoped<ILocationEditor, LocationEditor>();
         builder.Services.AddScoped<LocationService>();
         return builder;
     }

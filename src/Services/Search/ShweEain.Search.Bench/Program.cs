@@ -13,15 +13,18 @@ using ShweEain.Search.Infrastructure.Persistence;
 
 // Usage (scripts/bench/run-search-bench.ps1 runs it with the connection in Postgres__* environment variables):
 //   ShweEain.Search.Bench seed [--listings 100000] [--seed 20261217] [--radius 2000] [--out <dir>]
+//   ShweEain.Search.Bench sync [--rate 5] [--seconds 40] [--saved-searches 10000] [--seed 20261217] [--out <dir>]
+//     times listing events through a running Search.Indexer (SyncBenchmark; needs RabbitMq__* as well); same --seed as seed
 // Runs only against a fresh, marked benchmark database on this machine (loopback host and shweeain.bench = 'on').
 // Migrates the search schema, writes the synthetic location replica and listings through the real index writers, and
 // writes <dir>/bench-data.json (station IDs, line codes, area IDs, postal codes) for the k6 script.
-// Exit codes: 0 success, 2 usage or refused database, 3 database error.
+// Exit codes: 0 success, 2 usage or refused database, 3 database error, 4 events that never arrived (sync).
 
 var options = ParseArgs(args);
 if (options is null)
 {
     Console.Error.WriteLine("Usage: ShweEain.Search.Bench seed [--listings <n>] [--seed <n>] [--radius <m>] [--out <dir>]");
+    Console.Error.WriteLine("       ShweEain.Search.Bench sync [--rate <events/s>] [--seconds <n>] [--saved-searches <n>] [--seed <n>] [--out <dir>]");
     return 2;
 }
 
@@ -32,6 +35,11 @@ builder.AddSearchMaintenance();
 builder.Services.AddSingleton(Options.Create(new SearchIndexerOptions { StationDistanceMeters = options.Radius }));
 builder.Services.AddScoped<IListingIndexWriter, ListingIndexWriter>();
 builder.Services.AddScoped<ILocationIndexWriter, LocationIndexWriter>();
+if (options.Sync)
+{
+    builder.AddRabbitMq();
+}
+
 using var host = builder.Build();
 
 try
@@ -52,6 +60,12 @@ try
         {
             Console.Error.WriteLine("Refused: this database is not marked as a benchmark database (shweeain.bench).");
             return 2;
+        }
+
+        if (options.Sync)
+        {
+            Directory.CreateDirectory(options.Out);
+            return await SyncBenchmark.RunAsync(host, BenchDataset.CreateLocation(options.Seed), options.Seed, options.Rate, options.Seconds, options.SavedSearches, options.Out).ConfigureAwait(false) ? 0 : 4;
         }
 
         await host.Services.MigrateSearchDatabaseAsync(CancellationToken.None).ConfigureAwait(false);
@@ -136,12 +150,12 @@ catch (Exception ex) when (ex is Npgsql.NpgsqlException or DbUpdateException or 
 
 static BenchArgs? ParseArgs(string[] args)
 {
-    if (args.Length == 0 || args[0] != "seed" || args.Length % 2 == 0)
+    if (args.Length == 0 || args[0] is not ("seed" or "sync") || args.Length % 2 == 0)
     {
         return null;
     }
 
-    var result = new BenchArgs(100_000, 20261217, Path.Combine(Path.GetTempPath(), "shweeain-bench"), 2000);
+    var result = new BenchArgs(100_000, 20261217, Path.Combine(Path.GetTempPath(), "shweeain-bench"), 2000, args[0] == "sync", 5, 40, 10_000);
     for (var i = 1; i < args.Length; i += 2)
     {
         var value = args[i + 1];
@@ -151,6 +165,9 @@ static BenchArgs? ParseArgs(string[] args)
             "--seed" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var s) => result with { Seed = s },
             "--out" => result with { Out = value },
             "--radius" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var m) && m is >= 100 and <= 5000 => result with { Radius = m },
+            "--rate" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var r) && r is > 0 and <= 200 => result with { Rate = r },
+            "--seconds" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var d) && d is > 0 and <= 3600 => result with { Seconds = d },
+            "--saved-searches" when int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var q) && q is >= 0 and <= 200_000 => result with { SavedSearches = q },
             _ => null!,
         };
         if (result is null)
@@ -162,4 +179,4 @@ static BenchArgs? ParseArgs(string[] args)
     return result;
 }
 
-internal sealed record BenchArgs(int Listings, int Seed, string Out, int Radius);
+internal sealed record BenchArgs(int Listings, int Seed, string Out, int Radius, bool Sync, int Rate, int Seconds, int SavedSearches);

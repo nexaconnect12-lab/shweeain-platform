@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -27,18 +28,21 @@ using ShweEain.Search.Infrastructure;
 
 // Usage:
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- migrate
-//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v1.json
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v1.json [--overwrite-edits]   (replace changes made in the admin portal)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-location   (writes all location records to the outbox once, for search)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-profile-blocks   (writes every user's block list to the outbox once, for a new or restored search database)
-//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v2.json
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v2.json [--overwrite-edits]
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- seed-listings   (synthetic, local development only)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- reconcile-search [--fix]   (compare listings with the search index; --fix repairs through events)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- rebuild-search-index --confirm <database>@<host>   (rewrites the whole read model in place through events)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- outbox-unpark listing|location|profile   (relay retries rows the broker refused)
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- outbox-replay --since <UTC time>   (send events published since then again, after a restore)
+//   photos-export > photos.tar | photos-import < photos.tar | photos-verify [--delete-orphans]   (used by scripts/backup, docs/operations/DISASTER_RECOVERY.md)
 // The search and outbox commands print their target database and write an audit log line before they change anything.
 // Environment defaults to Development (local stack); set DOTNET_ENVIRONMENT for others.
 // Exit codes: 0 success, 1 invalid dataset, 2 usage or configuration error, 3 database or file error,
-// 4 reconcile-search (without --fix) found the index ahead of a listing (a forged or replayed event, THREAT_MODEL T-26).
+// 4 reconcile-search (without --fix) found the index ahead of a listing (a forged or replayed event, THREAT_MODEL T-26),
+// 5 photos-verify found photos missing or damaged.
 
 var settings = new HostApplicationBuilderSettings
 {
@@ -52,6 +56,7 @@ builder.AddLocationModule();
 builder.AddReferenceModule();
 builder.AddListingModule();
 builder.AddMediaModule();
+builder.AddMediaBackup();
 builder.AddWantedDatabase();
 builder.AddNotificationDatabase();
 builder.AddMessagingDatabase();
@@ -61,6 +66,12 @@ builder.AddProfileMaintenance();
 // Ops tool: it also migrates the Search service's schema (one migrator role for all schemas, DATABASE_DESIGN.md §1).
 builder.AddSearchDatabase();
 builder.AddSearchMaintenance();
+if (args.FirstOrDefault() == "photos-export")
+{
+    // Standard output is the archive: every log line goes to standard error.
+    builder.Services.Configure<Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions>(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
+}
+
 using var host = builder.Build();
 
 var command = args.FirstOrDefault();
@@ -92,12 +103,12 @@ try
             Console.WriteLine("Location, reference, listing, profile, media, wanted, notification, messaging, admin and search schemas are up to date.");
             return 0;
 
-        case "import-location" when args.Length == 2:
+        case "import-location" when args.Length == 2 || (args.Length == 3 && args[2] == "--overwrite-edits"):
             var (dataset, checksum) = await LocationDatasetFile.ReadAsync(args[1], cancellation.Token).ConfigureAwait(false);
             await using (var scope = host.Services.CreateAsyncScope())
             {
                 var importer = scope.ServiceProvider.GetRequiredService<ILocationDatasetImporter>();
-                var result = await importer.ImportAsync(dataset, checksum, cancellation.Token).ConfigureAwait(false);
+                var result = await importer.ImportAsync(dataset, checksum, args.Length == 3, cancellation.Token).ConfigureAwait(false);
                 Console.WriteLine($"{result.Dataset} v{result.Version}: {result.Status} (sha256 {result.Checksum[..12]}…)");
                 Console.WriteLine($"  countries        {Format(result.Countries)}");
                 Console.WriteLine($"  areas            {Format(result.Areas)}");
@@ -127,12 +138,12 @@ try
 
             return 0;
 
-        case "import-reference" when args.Length == 2:
+        case "import-reference" when args.Length == 2 || (args.Length == 3 && args[2] == "--overwrite-edits"):
             var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(args[1], cancellation.Token).ConfigureAwait(false);
             await using (var scope = host.Services.CreateAsyncScope())
             {
                 var importer = scope.ServiceProvider.GetRequiredService<IReferenceDatasetImporter>();
-                var result = await importer.ImportAsync(reference, referenceChecksum, cancellation.Token).ConfigureAwait(false);
+                var result = await importer.ImportAsync(reference, referenceChecksum, args.Length == 3, cancellation.Token).ConfigureAwait(false);
                 Console.WriteLine($"{result.Dataset} v{result.Version}: {result.Status} (sha256 {result.Checksum[..12]}…)");
                 Console.WriteLine($"  amenity categories {Counts(result.AmenityCategories.Added, result.AmenityCategories.Updated, result.AmenityCategories.Unchanged)}");
                 Console.WriteLine($"  amenities          {Counts(result.Amenities.Added, result.Amenities.Updated, result.Amenities.Unchanged)}");
@@ -205,8 +216,73 @@ try
 
             return 0;
 
+        case "outbox-replay" when args.Length == 3 && args[1] == "--since":
+            if (!DateTimeOffset.TryParse(args[2], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var since) || since > DateTimeOffset.UtcNow)
+            {
+                Console.Error.WriteLine("--since needs a past time in UTC, for example 2026-12-24T01:30:00Z.");
+                return 2;
+            }
+
+            Audit($"outbox-replay --since {since:O}");
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                foreach (var (name, replayed) in await RecoveryOperations.ReplayAsync(scope.ServiceProvider, since, cancellation.Token).ConfigureAwait(false))
+                {
+                    Console.WriteLine($"  {name,-10} {replayed} events to send again");
+                }
+            }
+
+            return 0;
+
+        case "photos-export" when args.Length == 1:
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                var output = Console.OpenStandardOutput();
+                await using (output.ConfigureAwait(false))
+                {
+                    var exported = await scope.ServiceProvider.GetRequiredService<MediaBackup>().ExportAsync(output, cancellation.Token).ConfigureAwait(false);
+                    Console.Error.WriteLine($"Exported {exported.Copied} photo files; {exported.Missing} missing in storage.");
+                }
+            }
+
+            return 0;
+
+        case "photos-import" when args.Length == 1:
+            Audit("photos-import");
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                var input = Console.OpenStandardInput();
+                await using (input.ConfigureAwait(false))
+                {
+                    var imported = await scope.ServiceProvider.GetRequiredService<MediaBackup>().ImportAsync(input, cancellation.Token).ConfigureAwait(false);
+                    Console.WriteLine($"Stored {imported.Copied} photo files; {imported.Missing} not in the archive, {imported.Skipped} archive entries unknown to the database.");
+                }
+            }
+
+            return 0;
+
+        case "photos-verify" when args.Length == 1 || (args.Length == 2 && args[1] == "--delete-orphans"):
+            Audit(args.Length == 2 ? "photos-verify --delete-orphans" : "photos-verify");
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                var backup = scope.ServiceProvider.GetRequiredService<MediaBackup>();
+                var verified = await backup.VerifyAsync(DateTimeOffset.UtcNow, cancellation.Token).ConfigureAwait(false);
+                Console.WriteLine($"Photo files expected {verified.Expected}: {verified.Missing.Count} missing, {verified.WrongSize.Count} with the wrong size; {verified.Orphans.Count} stored without a database row.");
+                foreach (var key in verified.Missing.Concat(verified.WrongSize).Take(20))
+                {
+                    Console.WriteLine($"  {key}");
+                }
+
+                if (args.Length == 2)
+                {
+                    Console.WriteLine($"Deleted {await backup.DeleteOrphansAsync(verified.Orphans, cancellation.Token).ConfigureAwait(false)} files without a database row.");
+                }
+
+                return verified.Complete ? 0 : 5;
+            }
+
         default:
-            Console.Error.WriteLine("Usage: ShweEain.Core.Tools migrate | import-location <dataset.json> | publish-location | publish-profile-blocks | import-reference <dataset.json> | seed-listings | reconcile-search [--fix] | rebuild-search-index --confirm <database>@<host> | outbox-unpark listing|location|profile");
+            Console.Error.WriteLine("Usage: ShweEain.Core.Tools migrate | import-location <dataset.json> | publish-location | publish-profile-blocks | import-reference <dataset.json> | seed-listings | reconcile-search [--fix] | rebuild-search-index --confirm <database>@<host> | outbox-unpark listing|location|profile | outbox-replay --since <UTC time> | photos-export | photos-import | photos-verify [--delete-orphans]");
             return 2;
     }
 }
@@ -233,6 +309,16 @@ catch (ReferenceDatasetValidationException ex)
 catch (ListingDomainException ex)
 {
     Console.Error.WriteLine($"{command} failed ({ex.Code}): {Printable(ex.Message)}");
+    return 3;
+}
+catch (ShweEain.Media.Application.MediaStorageUnavailableException ex)
+{
+    Console.Error.WriteLine($"{command} failed: {Printable(ex.Message)}");
+    return 3;
+}
+catch (Exception ex) when (command is "photos-import" && ex is InvalidDataException or EndOfStreamException)
+{
+    Console.Error.WriteLine($"{command} failed: the archive is damaged or incomplete ({Printable(ex.Message)}).");
     return 3;
 }
 catch (Exception ex) when (ex is DbUpdateException or NpgsqlException or IOException or UnauthorizedAccessException)

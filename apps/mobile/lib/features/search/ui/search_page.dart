@@ -8,11 +8,12 @@ import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/listing_card.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../data/search_models.dart';
 import '../../notifications/ui/inbox_page.dart';
 import '../../saved/ui/saved_page.dart';
+import '../data/search_models.dart';
 import '../state/search_state.dart';
 import 'search_labels.dart';
 
@@ -48,7 +49,7 @@ class SearchPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.searchTitle),
+        title: FitText(l10n.searchTitle),
         actions: [
           IconButton(
             onPressed: () => showSaveSearchDialog(context, ref, ref.read(searchFilterProvider)),

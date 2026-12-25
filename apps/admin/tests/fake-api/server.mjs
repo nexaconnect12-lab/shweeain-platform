@@ -31,8 +31,68 @@ export const USER_IDP_FAILS = id('00000003', 4);
 export const SUSPENDED_ADMIN = '00000000-0000-4000-8000-0000000000a9';
 let verifications = [];
 
-const PERMISSIONS = ['admin.access', 'audit.view', 'listing.moderate', 'reports.handle', 'reports.view', 'users.suspend', 'users.view', 'wanted.moderate'];
+/** May look at master data but not change it (a moderator). */
+export const VIEWER = '00000000-0000-4000-8000-0000000000b2';
+const PERMISSIONS = ['admin.access', 'audit.view', 'listing.moderate', 'masterdata.manage', 'masterdata.view', 'reports.handle', 'reports.view', 'users.suspend', 'users.view', 'wanted.moderate'];
 let state;
+let master;
+
+const text = (en, my = null) => ({ en, my });
+function masterSeed() {
+  const base = { editedAt: null, revision: 700 };
+  return {
+    lines: [
+      { ...base, id: 1, code: 'RDL', transportType: 'mrt', colour: '#D42E12', name: text('Synthetic Red Line'), sortOrder: 1 },
+      { ...base, id: 2, code: 'GRL', transportType: 'mrt', colour: '#009645', name: text('Synthetic Green Line'), sortOrder: 2 },
+    ],
+    stations: [
+      { ...base, id: 1, key: 'SYN-STN-ALDER', name: text('Alder', 'အယ်ဒါ'), latitude: 1.3, longitude: 103.72, openedOn: '1990-03-01', closedOn: null, lines: [{ lineCode: 'RDL', stationCode: 'RD2', sequence: 2 }] },
+      { ...base, id: 2, key: 'SYN-STN-BIRCH', name: text('Birch'), latitude: 1.3, longitude: 103.74, openedOn: '2090-01-01', closedOn: null, lines: [{ lineCode: 'GRL', stationCode: 'GR1', sequence: 1 }] },
+      { ...base, id: 3, key: 'SYN-STN-CEDAR', name: text('Cedar'), latitude: 1.3, longitude: 103.76, openedOn: '1990-03-01', closedOn: '2020-01-01', lines: [{ lineCode: 'RDL', stationCode: 'RD3', sequence: 3 }] },
+    ],
+    areas: [
+      { ...base, id: 1, key: 'SYN-WEST', type: 'region', name: text('Synthetic West Region'), parentKey: null },
+      { ...base, id: 2, key: 'SYN-WESTGATE', type: 'planning_area', name: text('Synthetic Westgate'), parentKey: 'SYN-WEST' },
+    ],
+    amenities: [{ ...base, id: 1, key: 'aircon', categoryKey: 'room', name: text('Air conditioning'), isActive: true, sortOrder: 1 }],
+  };
+}
+
+/** Master data (MasterDataEndpoints.cs): unknown fields, missing rights, taken keys and stale revisions are refused. */
+function masterData(req, res, rest, body, who, corr) {
+  if (req.method === 'GET' && rest === 'location') return send(res, 200, { lines: master.lines, stations: master.stations, areas: master.areas });
+  if (req.method === 'GET' && rest === 'amenities') return send(res, 200, { categories: [{ key: 'room', name: text('In the room') }], amenities: master.amenities });
+  const m = /^(stations|lines|areas|amenities)(?:\/(\d+))?$/.exec(rest);
+  if (req.method !== 'POST' || !m) return problem(res, 404, 'not_found', 'Not found.');
+  if (who.sub === VIEWER) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
+  const kind = m[1];
+  const own = {
+    stations: ['key', 'latitude', 'longitude', 'openedOn', 'closedOn', 'lines'],
+    lines: ['code', 'transportType', 'colour', 'sortOrder'],
+    areas: ['key', 'type', 'parentKey'],
+    amenities: ['key', 'categoryKey', 'isActive', 'sortOrder'],
+  }[kind];
+  if (!body || Object.keys(body).some((k) => ![...own, 'revision', 'nameEn', 'nameMy'].includes(k))) return send(res, 400, { title: 'Unknown fields.', status: 400, errors: { body: ['The request has unknown fields.'] } });
+  if (kind === 'stations' && (typeof body.latitude !== 'number' || body.latitude < 1 || body.latitude > 2)) return problem(res, 422, 'location.station_too_far', 'This point is more than 10 km from every other station. Check latitude and longitude.');
+  const id = kind === 'lines' ? 'code' : 'key';
+  const { nameEn, nameMy, revision, ...values } = body;
+  let record = m[2] ? master[kind].find((r) => r.id === Number(m[2])) : null;
+  if (m[2] && !record) return problem(res, 404, 'location.not_found', 'The record was not found.');
+  if (record && record.revision !== revision) return problem(res, 409, 'location.changed', 'Someone else changed this record in the meantime.');
+  if (!record && master[kind].some((r) => r[id] === body[id])) return problem(res, 409, 'location.key_taken', 'It already exists.');
+  const created = !record;
+  if (created) {
+    record = { id: master[kind].length + 1, revision: 700 };
+    master[kind].push(record);
+  }
+
+  const before = JSON.stringify({ ...record });
+  Object.assign(record, values, { name: text(nameEn, nameMy ?? null) });
+  if (!created && JSON.stringify(record) === before) return send(res, 200, { id: record.id, key: record[id], summary: null });
+  Object.assign(record, { revision: record.revision + 1, editedAt: '2026-12-25T02:00:00Z' });
+  audit(who.sub, `${{ stations: 'station', lines: 'transit_line', areas: 'area', amenities: 'amenity' }[kind]}.${created ? 'created' : 'changed'}`, 'station', record[id], null, 'Synthetic change', corr);
+  return send(res, 200, { id: record.id, key: record[id], summary: 'Synthetic change' });
+}
 let requests;
 
 /** A tiny synthetic JPEG (1x1). */
@@ -101,6 +161,7 @@ function reportCase(caseId, kind, subjectId, extra = {}) {
 }
 
 function reset() {
+  master = masterSeed();
   requests = [];
   verifications = [];
   state = {
@@ -267,6 +328,7 @@ createServer(async (req, res) => {
   if (!who) return problem(res, 401, 'auth.unauthenticated', 'Sign in.');
   if (who.sub === NO_ACCESS) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
   if (who.sub === SUSPENDED_ADMIN) return problem(res, 403, 'admin.actor_suspended', 'Your account is suspended.');
+  if (p.startsWith('/admin/v1/master-data/')) return masterData(req, res, p.slice('/admin/v1/master-data/'.length), body, who, req.headers['x-correlation-id'] ?? null);
   if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome'].includes(k))) {
     return send(res, 400, { title: 'Unknown fields.', status: 400, errors: { body: ['The request has unknown fields.'] } });
   }
@@ -283,7 +345,7 @@ createServer(async (req, res) => {
     return res.end(JPEG);
   }
 
-  if (req.method === 'GET' && p === '/admin/v1/me') return send(res, 200, { userId: who.sub, roles: ['admin'], permissions: PERMISSIONS });
+  if (req.method === 'GET' && p === '/admin/v1/me') return send(res, 200, { userId: who.sub, roles: ['admin'], permissions: who.sub === VIEWER ? PERMISSIONS.filter((x) => x !== 'masterdata.manage') : PERMISSIONS });
   if (req.method === 'GET' && p === '/admin/v1/dashboard') {
     const open = [...state.cases.values()].filter((c) => c.status === 'open');
     return send(res, 200, {

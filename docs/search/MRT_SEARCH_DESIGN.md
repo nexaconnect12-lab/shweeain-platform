@@ -11,7 +11,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Implementation: Phase 05 (m
 | `transit_station_line` | (station, line, station code e.g. `NS24`, sequence). Interchanges have several rows |
 
 - Source: LTA DataMall / data.gov.sg, licence and attribution to confirm (D-08, C-13). Until confirmed, development uses a **synthetic** station set with realistic structure; real coordinates are not committed.
-- Import: versioned, idempotent import (`data/seed/location`, run with `ShweEain.Core.Tools import-location`), Phase 05. Admins edit in the portal (Phase 20).
+- Import: versioned, idempotent import (`data/seed/location`, run with `ShweEain.Core.Tools import-location`), Phase 05. Admins correct single records in the portal (ADR-0022); an import that would undo such a change is refused without `--overwrite-edits`.
 - Future stations are stored with a future `opened_on` and are not selectable or indexed until that date. Closed stations stop being indexed from `closed_on`, the first day out of service (open on a date means `opened_on <= date < closed_on`).
 - `my` names need native-speaker review (D-20).
 

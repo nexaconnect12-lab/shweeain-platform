@@ -4283,6 +4283,12 @@ abstract class AppLocalizations {
   /// **'Your room request'**
   String get messagesYourRoomRequest;
 
+  /// Read aloud by screen readers after a message, with its date
+  ///
+  /// In en, this message translates to:
+  /// **'The other person: {text}'**
+  String messagesOther(String text);
+
   /// No description provided for @messagesYou.
   ///
   /// In en, this message translates to:

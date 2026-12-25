@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { CASE_CONVERSATION, expect, LISTING, signIn, test, USER, WANTED } from './fixtures';
 
-const pages = ['/', '/listings', `/listings/${LISTING}`, '/wanted', `/wanted/${WANTED}`, '/reports', `/reports/${CASE_CONVERSATION}`, '/users', `/users/${USER}`, `/users/${USER}/suspend`, '/audit'];
+const pages = ['/', '/listings', `/listings/${LISTING}`, '/wanted', `/wanted/${WANTED}`, '/reports', `/reports/${CASE_CONVERSATION}`, '/users', `/users/${USER}`, `/users/${USER}/suspend`, '/audit', '/master-data/stations', '/master-data/stations/1', '/master-data/lines/new', '/master-data/areas/2', '/master-data/amenities', '/master-data/amenities/1'];
 
 test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
   for (const path of pages) {
@@ -25,4 +25,23 @@ test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   });
+});
+
+test.describe('narrow or zoomed screens (WCAG 1.4.10)', () => {
+  for (const path of pages) {
+    test(`${path} does not scroll sideways at 320 px`, async ({ watched: page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await signIn(page, path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      // Fonts differ in width between systems: also with the wider letters and words of WCAG 1.4.12.
+      // Set per element, because the content security policy refuses an added style sheet.
+      await page.evaluate(() => {
+        for (const element of document.querySelectorAll<HTMLElement>('body *')) {
+          element.style.letterSpacing = '0.12em';
+          element.style.wordSpacing = '0.16em';
+        }
+      });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    });
+  }
 });

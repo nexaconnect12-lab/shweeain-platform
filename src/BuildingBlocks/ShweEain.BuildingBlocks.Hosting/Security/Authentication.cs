@@ -91,6 +91,12 @@ public static class Permissions
     /// <summary>Read and verify the audit log (Phase 20).</summary>
     public const string AuditView = "audit.view";
 
+    /// <summary>See the MRT, area and amenity data in the admin portal.</summary>
+    public const string MasterDataView = "masterdata.view";
+
+    /// <summary>Change MRT, area and amenity data (ADR-0022).</summary>
+    public const string MasterDataManage = "masterdata.manage";
+
     /// <summary>Roles that only an admin-portal token after multi-factor sign-in may carry (<see cref="AdminAuthOptions"/>).</summary>
     public static readonly IReadOnlySet<string> AdministrativeRoles = new HashSet<string>(StringComparer.Ordinal) { "moderator", "support", "admin", "super_admin" };
 
@@ -98,10 +104,10 @@ public static class Permissions
     public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> ByRole = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
     {
         ["user"] = new HashSet<string>(StringComparer.Ordinal) { ProfileManage, ListingManage, WantedUse, AlertsUse, MessagingUse, ReportsFile },
-        ["moderator"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView },
-        ["support"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ReportsView, UsersView },
-        ["admin"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, UsersSuspend, AuditView },
-        ["super_admin"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, UsersSuspend, AuditView },
+        ["moderator"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, MasterDataView },
+        ["support"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ReportsView, UsersView, MasterDataView },
+        ["admin"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, UsersSuspend, AuditView, MasterDataView, MasterDataManage },
+        ["super_admin"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, UsersSuspend, AuditView, MasterDataView, MasterDataManage },
     };
 
     public static readonly IReadOnlySet<string> All = ByRole.Values.SelectMany(p => p).ToHashSet(StringComparer.Ordinal);

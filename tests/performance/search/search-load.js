@@ -150,7 +150,8 @@ function worstFilter(shape) {
   }
 }
 
-const headers = { 'Content-Type': 'application/json' };
+// As the app and browsers do; only the gateway compresses.
+const headers = { 'Content-Type': 'application/json', 'Accept-Encoding': 'gzip' };
 const phase = () => (exec.scenario.name.endsWith('_warmup') ? 'warmup' : 'measure');
 
 /** Runs a search over up to <pages> pages; returns false on a failure. */

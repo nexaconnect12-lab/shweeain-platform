@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../state/advertiser_state.dart';
 import 'advertiser_labels.dart';
@@ -56,7 +57,7 @@ class _DeclarationsPageState extends ConsumerState<DeclarationsPage> {
     final declarations = ref.watch(currentDeclarationsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.declarationsTitle)),
+      appBar: AppBar(title: FitText(l10n.declarationsTitle)),
       body: switch (declarations) {
         AsyncData(:final value) => ListView(
           padding: const EdgeInsets.all(Space.l),

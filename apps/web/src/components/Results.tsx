@@ -22,13 +22,17 @@ export function failureMessage(d: Dictionary, error: ApiFailure): string {
 
 export function ResultList({ items, lang, d }: { items: SearchItem[]; lang: Lang; d: Dictionary }) {
   return (
-    <ol className="results">
-      {items.map((item) => (
-        <li key={item.listingId}>
-          <ListingCard item={item} lang={lang} d={d} />
-        </li>
-      ))}
-    </ol>
+    <>
+      {/* The cards are headings of level 3; without this one, screen readers would meet a gap after the page title. */}
+      <h2 className="visually-hidden">{d.searchHeading}</h2>
+      <ol className="results">
+        {items.map((item) => (
+          <li key={item.listingId}>
+            <ListingCard item={item} lang={lang} d={d} />
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/station_code.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/search_filter.dart';
@@ -127,7 +128,7 @@ class _StationPickerPageState extends ConsumerState<StationPickerPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.stationPickerTitle),
+        title: FitText(l10n.stationPickerTitle),
         actions: [TextButton(onPressed: _done, child: Text(l10n.stationPickerDone))],
       ),
       body: ListView(
@@ -143,7 +144,7 @@ class _StationPickerPageState extends ConsumerState<StationPickerPage> {
               onChanged: _onChanged,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                labelText: l10n.stationSearchHint,
+                label: FitText(l10n.stationSearchHint),
                 counterText: '',
               ),
             ),

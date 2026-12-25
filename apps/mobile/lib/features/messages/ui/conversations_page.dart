@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_error_view.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/messaging_models.dart';
 import '../state/messaging_state.dart';
@@ -68,7 +70,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     final conversations = signedIn ? ref.watch(conversationsProvider) : null;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.messagesTitle)),
+      appBar: AppBar(title: FitText(l10n.messagesTitle)),
       body: switch (conversations) {
         null => EmptyState(
           icon: Icons.chat_bubble_outline,
@@ -135,6 +137,9 @@ class _ConversationTile extends ConsumerWidget {
         ? Formatters.time(at, localeName)
         : Formatters.date(at, localeName);
 
+    // With large text the time moves under the title: next to it, it would push the texts off the row.
+    final large = isLargeText(context);
+    final badge = unread ? Badge.count(count: c.unread, backgroundColor: theme.colorScheme.primary) : null;
     return Semantics(
       label: unread ? l10n.messagesUnread(c.unread) : null,
       child: ListTile(
@@ -143,22 +148,27 @@ class _ConversationTile extends ConsumerWidget {
         ),
         title: Text(
           conversationTitle(l10n, c, language),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          maxLines: large ? null : 1,
+          overflow: large ? null : TextOverflow.ellipsis,
           style: unread ? const TextStyle(fontWeight: FontWeight.w600) : null,
         ),
-        subtitle: Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(when, style: theme.textTheme.bodySmall),
-            if (unread) ...[
-              const SizedBox(height: Space.xs),
-              Badge.count(count: c.unread, backgroundColor: theme.colorScheme.primary),
-            ],
+            if (large) Text(when, style: theme.textTheme.bodySmall),
+            Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ),
+        trailing: large
+            ? badge
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(when, style: theme.textTheme.bodySmall),
+                  if (badge != null) ...[const SizedBox(height: Space.xs), badge],
+                ],
+              ),
         onTap: () => context.push(AppRoutes.conversation(c.id)),
         onLongPress: () => _hide(context, ref),
       ),

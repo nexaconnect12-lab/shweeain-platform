@@ -172,7 +172,7 @@ h3 {
 .columns {
   display: grid;
   gap: 1.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
 }
 
 .hint,
@@ -251,6 +251,8 @@ thead th {
 
 .table-scroll {
   overflow-x: auto;
+  /* Holds the hidden captions, which would otherwise widen the page. */
+  position: relative;
 }
 
 .tiles {
@@ -351,6 +353,17 @@ form.filters {
   margin: 0 0 1.5rem;
 }
 
+fieldset {
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  margin: 0 0 1rem;
+  min-width: 0;
+}
+
+legend {
+  font-weight: 600;
+}
+
 form.decision {
   margin: 0 0 1.25rem;
   max-width: 40rem;
@@ -358,6 +371,12 @@ form.decision {
 
 .field {
   margin: 0 0 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.columns > * {
+  min-width: 0;
 }
 
 .field label {
@@ -387,6 +406,7 @@ form.decision {
 }
 
 input[type='text'],
+input[type='date'],
 select,
 textarea {
   font: inherit;
@@ -441,7 +461,8 @@ button,
 
 .pager {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
   margin: 1rem 0;
 }
 
