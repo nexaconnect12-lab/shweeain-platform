@@ -101,6 +101,9 @@ public sealed class LocationServiceTests
         public Task<IReadOnlyList<string>> FindLineCodesAsync(string countryCode, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<string>>([]);
 
+        public Task<IReadOnlyList<AreaDto>> FindAreasAsync(string countryCode, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<AreaDto>>([]);
+
         public Task<IReadOnlyList<NearbyStationDto>> FindNearbyStationsAsync(
             string countryCode, GeoPoint point, int radiusMeters, DateOnly onDate, int limit, CancellationToken cancellationToken)
         {

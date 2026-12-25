@@ -5,7 +5,8 @@ namespace ShweEain.Search.Api.Listings;
 
 /// <summary>
 /// MRT picker support (MRT_SEARCH_DESIGN.md §5): <c>GET /search/v1/transit/stations?q=…&amp;country=SG</c> (autocomplete
-/// over open stations) and <c>GET /search/v1/transit/lines?country=SG</c> (whole-line selection). Public, rate-limited.
+/// over open stations) and <c>GET /search/v1/transit/lines?country=SG</c> (whole-line selection). <c>GET /search/v1/areas</c>
+/// lists regions and towns. Public, rate-limited.
 /// </summary>
 internal static class TransitEndpoints
 {
@@ -15,6 +16,7 @@ internal static class TransitEndpoints
         group.MapGet("/stations", SuggestAsync).RequireRateLimiting(SearchEndpoints.SearchPolicy);
         group.MapGet("/lines", LinesAsync).RequireRateLimiting(SearchEndpoints.SearchPolicy);
         group.MapGet("/directory", DirectoryAsync).RequireRateLimiting(SearchEndpoints.SearchPolicy);
+        app.MapGet("/search/v1/areas", AreasAsync).RequireRateLimiting(SearchEndpoints.SearchPolicy);
         app.MapGet("/search/v1/sitemap/listings", SitemapAsync).RequireRateLimiting(SearchEndpoints.SearchPolicy);
         return app;
     }
@@ -26,6 +28,15 @@ internal static class TransitEndpoints
         return stations is null
             ? SearchEndpoints.Problem(StatusCodes.Status400BadRequest, "search.invalid_query", "country must be an ISO 3166-1 alpha-2 code.")
             : TypedResults.Ok(new StationsResponse([.. stations.Select(Station)]));
+    }
+
+    /// <summary>Regions and towns for the area picker; a town names its region in <c>parentId</c>.</summary>
+    private static async Task<Results<Ok<AreasResponse>, ProblemHttpResult>> AreasAsync(TransitService transit, string? country, CancellationToken cancellationToken)
+    {
+        var areas = await transit.ListAreasAsync(country, cancellationToken).ConfigureAwait(false);
+        return areas is null
+            ? SearchEndpoints.Problem(StatusCodes.Status400BadRequest, "search.invalid_query", "country must be an ISO 3166-1 alpha-2 code.")
+            : TypedResults.Ok(new AreasResponse([.. areas.Select(a => new AreaResponse(a.AreaId, a.Type, a.ParentId, new TitleResponse(a.NameMy, a.NameEn)))]));
     }
 
     /// <summary>Public listing IDs for the website sitemap, a page at a time (<c>Search:SitemapPageSize</c>).</summary>
@@ -71,6 +82,10 @@ internal sealed record StationsResponse(IReadOnlyList<StationResponse> Items);
 internal sealed record LineResponse(string Code, string TransportType, string Colour, TitleResponse Name);
 
 internal sealed record LinesResponse(IReadOnlyList<LineResponse> Items);
+
+internal sealed record AreaResponse(int AreaId, string Type, int? ParentId, TitleResponse Name);
+
+internal sealed record AreasResponse(IReadOnlyList<AreaResponse> Items);
 
 internal sealed record SitemapItemResponse(Guid ListingId, DateTimeOffset UpdatedAt);
 

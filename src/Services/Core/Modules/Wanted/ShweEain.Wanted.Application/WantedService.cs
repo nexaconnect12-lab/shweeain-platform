@@ -19,7 +19,8 @@ public sealed record CriteriaInput(
     DateOnly MoveIn,
     int FlexibleDays,
     int? LeaseMonths,
-    IReadOnlyList<int>? PreferredAmenityIds);
+    IReadOnlyList<int>? PreferredAmenityIds,
+    IReadOnlyList<int>? AreaIds);
 
 /// <summary>A new or edited ad, as sent by the app.</summary>
 public sealed record WantedRequest(
@@ -170,9 +171,9 @@ public sealed class WantedService(
         unitOfWork.ExecuteAsync<IReadOnlyList<MyWantedView>>(async ct =>
         {
             var ads = await repository.ListByOwnerAsync(ownerId, MyAdsLimit, ct).ConfigureAwait(false);
-            var stations = await StationsAsync(ads, ct).ConfigureAwait(false);
+            var places = await PlacesAsync(ads, ct).ConfigureAwait(false);
             var now = clock.GetUtcNow();
-            return [.. ads.Select(a => MyView(a, stations, now))];
+            return [.. ads.Select(a => MyView(a, places, now))];
         }, cancellationToken);
 
     public Task<MyWantedView?> GetMineAsync(Guid ownerId, Guid id, CancellationToken cancellationToken) =>
@@ -193,9 +194,9 @@ public sealed class WantedService(
             var limit = Math.Clamp(query.Limit, 1, options.BrowsePageSize);
             var page = await repository.BrowseAsync(options.CountryCode, query with { Limit = limit }, now, ct).ConfigureAwait(false);
             var shown = await WithLiveListingsAsync(page, ct).ConfigureAwait(false);
-            var stations = await StationsAsync(shown, ct).ConfigureAwait(false);
+            var places = await PlacesAsync(shown, ct).ConfigureAwait(false);
             var last = page.Count == limit ? page[^1] : null;
-            return new WantedPage([.. shown.Select(a => View(a, stations, viewerId))], last?.FreshAt, last?.Id);
+            return new WantedPage([.. shown.Select(a => View(a, places, viewerId))], last?.FreshAt, last?.Id);
         }, cancellationToken);
     }
 
@@ -213,7 +214,7 @@ public sealed class WantedService(
                 return null;
             }
 
-            return View(ad, await StationsAsync([ad], ct).ConfigureAwait(false), viewerId);
+            return View(ad, await PlacesAsync([ad], ct).ConfigureAwait(false), viewerId);
         }, cancellationToken);
 
     /// <summary>
@@ -250,8 +251,8 @@ public sealed class WantedService(
             var visible = await WithLiveListingsAsync(found, ct).ConfigureAwait(false);
             var byId = visible.ToDictionary(a => a.Id);
             var ordered = ids.Distinct().Where(byId.ContainsKey).Select(id => byId[id]).ToList();
-            var stations = await StationsAsync(ordered, ct).ConfigureAwait(false);
-            return [.. ordered.Select(a => View(a, stations, viewerId))];
+            var places = await PlacesAsync(ordered, ct).ConfigureAwait(false);
+            return [.. ordered.Select(a => View(a, places, viewerId))];
         }, cancellationToken);
 
     public Task<IReadOnlyDictionary<DateOnly, int>> CountPublishedPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken) =>
@@ -261,15 +262,15 @@ public sealed class WantedService(
         unitOfWork.ExecuteAsync<IReadOnlyList<MyWantedView>>(async ct =>
         {
             var ads = await repository.ListPendingReviewAsync(Math.Clamp(limit, 1, 200), ct).ConfigureAwait(false);
-            var stations = await StationsAsync(ads, ct).ConfigureAwait(false);
+            var places = await PlacesAsync(ads, ct).ConfigureAwait(false);
             var now = clock.GetUtcNow();
-            return [.. ads.Select(a => MyView(a, stations, now, mine: false))];
+            return [.. ads.Select(a => MyView(a, places, now, mine: false))];
         }, cancellationToken);
 
     public Task<MyWantedView?> GetForModerationAsync(Guid id, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync<MyWantedView?>(async ct =>
             await repository.FindAsync(id, ct).ConfigureAwait(false) is { DeletedAt: null } ad
-                ? MyView(ad, await StationsAsync([ad], ct).ConfigureAwait(false), clock.GetUtcNow(), mine: false)
+                ? MyView(ad, await PlacesAsync([ad], ct).ConfigureAwait(false), clock.GetUtcNow(), mine: false)
                 : null,
             cancellationToken);
 
@@ -481,7 +482,23 @@ public sealed class WantedService(
             }
         }
 
-        // An app from before amenities does not send them: an edit then keeps what the ad has.
+        // An app from before areas (or amenities) does not send them: an edit then keeps what the ad has.
+        var areaIds = (c.AreaIds ?? current?.AreaIds ?? []).Distinct().ToList();
+        var newAreas = areaIds.Except(current?.AreaIds ?? []).ToList();
+        if (newAreas.Count > 0)
+        {
+            if (areaIds.Count > options.MaxAreas)
+            {
+                throw new WantedDomainException("wanted.too_many_areas", $"Choose at most {options.MaxAreas} areas.");
+            }
+
+            var offered = (await locations.GetAreasAsync(ct).ConfigureAwait(false)).Where(a => a.Offered).Select(a => a.AreaId).ToHashSet();
+            if (!offered.IsSupersetOf(newAreas))
+            {
+                throw new WantedDomainException("wanted.area_invalid", "One of the areas is unknown or not offered.");
+            }
+        }
+
         var amenityIds = (c.PreferredAmenityIds ?? current?.PreferredAmenityIds ?? []).Distinct().ToList();
         var newAmenities = amenityIds.Except(current?.PreferredAmenityIds ?? []).ToList();
         if (newAmenities.Count > 0 && (amenityIds.Count > options.MaxAmenities
@@ -499,7 +516,7 @@ public sealed class WantedService(
         return WantedCriteria.Create(
             stationIds, lineCodes, c.MaxDistanceM, Budget.Create(c.BudgetMax, options.Currency, c.BudgetBasis), c.MaxDeposit,
             c.RoomTypes, c.Arrangements, c.PropertyTypes, c.Cooking, c.GroupSize, c.MaxSharing, c.MoveIn, c.FlexibleDays, c.LeaseMonths,
-            amenityIds);
+            amenityIds, areaIds);
     }
 
     private void EnsureMoveInInRange(DateOnly moveIn)
@@ -590,20 +607,24 @@ public sealed class WantedService(
         return [.. ads.Where(a => a.LinkedListingId is not { } l || live.Contains(l))];
     }
 
-    private async Task<IReadOnlyDictionary<int, StationInfo>> StationsAsync(IEnumerable<WantedAd> ads, CancellationToken ct)
+    /// <summary>The names of the stations and areas the ads ask for.</summary>
+    private async Task<Places> PlacesAsync(IReadOnlyCollection<WantedAd> ads, CancellationToken ct)
     {
-        var ids = ads.SelectMany(a => a.Criteria?.StationIds ?? []).Distinct().ToList();
-        return ids.Count == 0
-            ? new Dictionary<int, StationInfo>()
-            : (await locations.GetOpenStationsAsync(ids, ct).ConfigureAwait(false)).ToDictionary(s => s.StationId);
+        var criteria = ads.Select(a => a.Criteria).OfType<WantedCriteria>().ToList();
+        var ids = criteria.SelectMany(c => c.StationIds).Distinct().ToList();
+        var stations = ids.Count == 0 ? [] : await locations.GetOpenStationsAsync(ids, ct).ConfigureAwait(false);
+        var areas = criteria.TrueForAll(c => c.AreaIds.Count == 0) ? [] : await locations.GetAreasAsync(ct).ConfigureAwait(false);
+        return new Places(stations.ToDictionary(s => s.StationId), areas.ToDictionary(a => a.AreaId));
     }
 
-    private async Task<MyWantedView> MyViewAsync(WantedAd ad, CancellationToken ct) =>
-        MyView(ad, await StationsAsync([ad], ct).ConfigureAwait(false), clock.GetUtcNow());
+    private sealed record Places(IReadOnlyDictionary<int, StationInfo> Stations, IReadOnlyDictionary<int, AreaInfo> Areas);
 
-    private MyWantedView MyView(WantedAd ad, IReadOnlyDictionary<int, StationInfo> stations, DateTimeOffset now, bool mine = true) =>
+    private async Task<MyWantedView> MyViewAsync(WantedAd ad, CancellationToken ct) =>
+        MyView(ad, await PlacesAsync([ad], ct).ConfigureAwait(false), clock.GetUtcNow());
+
+    private MyWantedView MyView(WantedAd ad, Places places, DateTimeOffset now, bool mine = true) =>
         new(
-            View(ad, stations, mine ? ad.OwnerId : Guid.Empty),
+            View(ad, places, mine ? ad.OwnerId : Guid.Empty),
             ad.State,
             ad.Version,
             ad.ReviewFlags,
@@ -616,7 +637,7 @@ public sealed class WantedService(
             ad.RepostCount,
             ad.RemovedAt);
 
-    private static WantedView View(WantedAd ad, IReadOnlyDictionary<int, StationInfo> stations, Guid viewerId)
+    private static WantedView View(WantedAd ad, Places places, Guid viewerId)
     {
         var criteria = ad.Criteria;
         return new WantedView(
@@ -624,7 +645,10 @@ public sealed class WantedService(
             ad.Kind,
             criteria is null
                 ? null
-                : new CriteriaView(criteria, [.. criteria.StationIds.Where(stations.ContainsKey).Select(id => stations[id]).Select(s => new StationView(s.StationId, s.NameEn, s.NameMy, s.LineCodes))]),
+                : new CriteriaView(
+                    criteria,
+                    [.. criteria.StationIds.Where(places.Stations.ContainsKey).Select(id => places.Stations[id]).Select(s => new StationView(s.StationId, s.NameEn, s.NameMy, s.LineCodes))],
+                    [.. criteria.AreaIds.Where(places.Areas.ContainsKey).Select(id => places.Areas[id])]),
             ad.LinkedListingId,
             ad.Lifestyle,
             ad.DescriptionMy,

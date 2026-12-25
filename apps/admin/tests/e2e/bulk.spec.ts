@@ -63,7 +63,8 @@ test('nothing ticked, too many, and forms without the confirmation or token chan
   expect((await apiCalls(page)).filter((c) => c.method === 'POST')).toEqual([]);
 });
 
-test('a Room Wanted ad shows the amenities the person would like', async ({ watched: page }) => {
+test('a Room Wanted ad shows the areas and the amenities the person would like', async ({ watched: page }) => {
   await signIn(page, `/wanted/${WANTED}`);
   await expect(page.locator('dl.facts div').filter({ hasText: 'Would like' }).locator('dd')).toHaveText('Air conditioning, #99');
+  await expect(page.locator('dl.facts div').filter({ hasText: 'Areas' }).locator('dd')).toHaveText('Synthetic Westgate');
 });

@@ -92,6 +92,23 @@ internal sealed class SqlTransitDirectory(SearchDataSource dataSource, SearchOpt
         return results;
     }
 
+    public async Task<IReadOnlyList<AreaSummary>> ListAreasAsync(string countryCode, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.Value.CreateCommand("""
+            SELECT area_id, type, parent_id, name_en, name_my FROM search.area
+            WHERE country_code = @c AND type IN ('region', 'planning_area') ORDER BY name_en, area_id
+            """);
+        command.Parameters.Add(new NpgsqlParameter("c", NpgsqlDbType.Char) { Value = countryCode });
+        var results = new List<AreaSummary>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            results.Add(new AreaSummary(reader.GetInt32(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetInt32(2), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4)));
+        }
+
+        return results;
+    }
+
     public async Task<IReadOnlyList<TransitLineSummary>> ListLinesAsync(string countryCode, CancellationToken cancellationToken)
     {
         await using var command = dataSource.Value.CreateCommand("""

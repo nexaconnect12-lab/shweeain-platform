@@ -83,16 +83,29 @@ class _SearchControls extends ConsumerWidget {
     final filter = ref.watch(searchFilterProvider);
     final notifier = ref.read(searchFilterProvider.notifier);
     final filterCount = filter.activeFilterCount;
+    // A saved search keeps area numbers only; the names come from the area list.
+    final areas = filter.areas.every((a) => a.hasName) ? null : ref.watch(areasProvider).value;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          OutlinedButton.icon(
-            onPressed: () => context.push(AppRoutes.stationPicker),
-            icon: const Icon(Icons.train_outlined),
-            label: Text(l10n.searchAddStations),
+          Wrap(
+            spacing: Space.s,
+            runSpacing: Space.s,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.stationPicker),
+                icon: const Icon(Icons.train_outlined),
+                label: Text(l10n.searchAddStations),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.areaPicker),
+                icon: const Icon(Icons.place_outlined),
+                label: Text(l10n.searchAddAreas),
+              ),
+            ],
           ),
           if (filter.hasLocation) ...[
             const SizedBox(height: Space.s),
@@ -110,8 +123,21 @@ class _SearchControls extends ConsumerWidget {
                     label: station.label(language),
                     onRemove: () => notifier.update((f) => f.copyWith(stations: {...f.stations}..remove(station))),
                   ),
+                for (final area in filter.areas)
+                  _RemovableChip(
+                    label: area.hasName
+                        ? area.label(language)
+                        : areas?.where((a) => a.id == area.id).firstOrNull?.label(language) ?? area.label(language),
+                    onRemove: () => notifier.update((f) => f.copyWith(areas: {...f.areas}..remove(area))),
+                  ),
               ],
             ),
+            if (filter.hasStations && filter.areas.isNotEmpty) ...[
+              const SizedBox(height: Space.s),
+              Text(l10n.areaOrStationNote, style: theme.textTheme.bodySmall),
+            ],
+          ],
+          if (filter.hasStations) ...[
             const SizedBox(height: Space.m),
             Text(l10n.searchDistanceNote, style: theme.textTheme.bodySmall),
             const SizedBox(height: Space.xs),
@@ -170,7 +196,7 @@ class _SearchControls extends ConsumerWidget {
                   // Nearest MRT needs stations or lines to measure from.
                   // The server needs stations for "nearest MRT" and a price basis for price order.
                   subtitle: switch (sort) {
-                    'nearest_mrt' when !filter.hasLocation => Text(l10n.sortNeedsStation),
+                    'nearest_mrt' when !filter.hasStations => Text(l10n.sortNeedsStation),
                     _ when SearchOptions.priceSorts.contains(sort) && filter.priceBasis == null => Text(
                       l10n.sortNeedsPriceBasis,
                     ),

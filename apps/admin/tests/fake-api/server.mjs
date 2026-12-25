@@ -257,6 +257,7 @@ function reset() {
                 flexibleDays: 7,
                 leaseMonths: 12,
                 preferredAmenityIds: [1, 99],
+                areas: [{ id: 2, name: { en: 'Synthetic Westgate', my: null } }],
               },
               linkedListingId: null,
               lifestyle: { aboutMe: ['non_smoker'], lookingFor: [] },

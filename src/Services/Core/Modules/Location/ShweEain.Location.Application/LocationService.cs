@@ -76,6 +76,13 @@ public sealed class LocationService(ILocationQueries queries, LocationOptions op
         return country is null ? [] : await queries.FindLineCodesAsync(country.Code, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>The country's areas (empty for an unknown or inactive country).</summary>
+    public async Task<IReadOnlyList<AreaDto>> GetAreasAsync(string? countryCode, CancellationToken cancellationToken)
+    {
+        var country = await FindActiveCountryAsync(string.IsNullOrWhiteSpace(countryCode) ? options.DefaultCountryCode : countryCode, cancellationToken).ConfigureAwait(false);
+        return country is null ? [] : await queries.FindAreasAsync(country.Code, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Open stations within <paramref name="radiusMeters"/> (straight line) of a point, nearest first.</summary>
     public async Task<IReadOnlyList<NearbyStationDto>> FindStationsNearAsync(
         string? countryCode, double latitude, double longitude, int radiusMeters, int limit, CancellationToken cancellationToken)

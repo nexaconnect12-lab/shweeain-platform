@@ -159,6 +159,7 @@ export const moderationText = {
   moveIn: 'Move-in',
   groupSize: 'Group size',
   roomTypes: 'Room types',
+  areas: 'Areas',
   preferredAmenities: 'Would like',
   aboutMe: 'About me',
   lookingFor: 'Looking for',

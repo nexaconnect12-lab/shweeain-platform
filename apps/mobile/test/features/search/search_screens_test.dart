@@ -264,6 +264,43 @@ void main() {
       expect(api.searchBodies.last.containsKey('location'), isFalse);
     });
 
+    testWidgets('areas are chosen by region or town and search with OR beside stations', (tester) async {
+      final api = FakeApi();
+      await pumpApp(tester, api: api, size: const Size(400, 1200));
+      await tester.tap(find.text('Add areas'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Harbour Town'));
+      await tester.tap(find.text('West Gate'));
+      await tester.pump();
+      // The whole region replaces its towns and shows them as included.
+      await tester.tap(find.text('Synthetic Central'));
+      await tester.pump();
+      expect(find.text('Included in the region'), findsNWidgets(2));
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(api.searchBodies.last['location'], {
+        'areas': [1, 5],
+      });
+      expect(find.text('Straight-line distance from the station'), findsNothing);
+
+      await _openPicker(tester);
+      await _type(tester, find.byType(TextField), 'harb');
+      await tester.tap(find.text('Synthetic Harbourside'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(api.searchBodies.last['location'], {
+        'stations': [101],
+        'maxDistanceM': 1000,
+        'areas': [1, 5],
+      });
+      expect(find.text('Shows rooms near a chosen station or in a chosen area.'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove Synthetic Central'));
+      await tester.pumpAndSettle();
+      expect((api.searchBodies.last['location']! as Map)['areas'], [5]);
+    });
+
     testWidgets('a station can be found by its code, and closing without Done keeps the old choice', (tester) async {
       final api = FakeApi();
       await pumpApp(tester, api: api);

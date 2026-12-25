@@ -248,6 +248,29 @@ class AppLocalizationsMy extends AppLocalizations {
   String get searchAddStations => 'MRT ဘူတာ သို့မဟုတ် လိုင်း ထည့်ရန်';
 
   @override
+  String get searchAddAreas => 'နေရာဒေသ ထည့်ရန်';
+
+  @override
+  String get areaPickerTitle => 'ဒေသနှင့် မြို့နယ်များ';
+
+  @override
+  String get areaPickerHint => 'ဒေသတစ်ခုကို ရွေးလျှင် ၎င်းအတွင်းရှိ မြို့နယ်အားလုံး ပါဝင်သည်။';
+
+  @override
+  String get areaPickerEmpty => 'နေရာဒေသ မတွေ့ပါ။';
+
+  @override
+  String get areaIncluded => 'ဒေသတွင် ပါဝင်ပြီး';
+
+  @override
+  String get areaOrStationNote => 'ရွေးထားသော ဘူတာအနီး သို့မဟုတ် ရွေးထားသော နေရာဒေသရှိ အခန်းများကို ပြပါသည်။';
+
+  @override
+  String areaLimit(int count) {
+    return 'နေရာဒေသ $count ခုအထိ ရွေးနိုင်ပါသည်။';
+  }
+
+  @override
   String searchRemoveLocation(String name) {
     return '$name ကို ဖယ်ရန်';
   }
@@ -1931,6 +1954,19 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get wantedStationsHint => 'မဖြစ်မနေ မဟုတ်ပါ။ နေရာမရွေးလျှင် ဗလာထားပါ။';
+
+  @override
+  String get wantedAreasLabel => 'နေရာဒေသများ';
+
+  @override
+  String get wantedAreasHint =>
+      'မဖြစ်မနေ မဟုတ်ပါ။ ရွေးထားသော ဘူတာအနီး သို့မဟုတ် ရွေးထားသော နေရာဒေသရှိ အခန်းများ ကိုက်ညီပါသည်။';
+
+  @override
+  String get wantedChooseAreas => 'နေရာဒေသ ရွေးရန်';
+
+  @override
+  String get wantedAreasInvalid => 'ရွေးထားသော နေရာဒေသများကို စစ်ပါ။';
 
   @override
   String get wantedChooseStations => 'ဘူတာ သို့မဟုတ် လိုင်း ရွေးရန်';

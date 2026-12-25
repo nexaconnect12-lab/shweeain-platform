@@ -125,6 +125,20 @@
   "emptySampleTitle": "No rooms match yet",
   "emptySampleMessage": "Try a longer distance or fewer filters.",
   "searchAddStations": "Add MRT stations or lines",
+  "searchAddAreas": "Add areas",
+  "areaPickerTitle": "Regions and towns",
+  "areaPickerHint": "A region includes all its towns.",
+  "areaPickerEmpty": "No areas found.",
+  "areaIncluded": "Included in the region",
+  "areaOrStationNote": "Shows rooms near a chosen station or in a chosen area.",
+  "areaLimit": "You can choose up to {count} areas.",
+  "@areaLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "searchRemoveLocation": "Remove {name}",
   "@searchRemoveLocation": {
     "placeholders": {
@@ -1066,6 +1080,10 @@
   "wantedNoLiveListing": "You have no live listing. Publish your room first, then post this request.",
   "wantedStationsLabel": "MRT stations",
   "wantedStationsHint": "Optional. Leave empty for anywhere.",
+  "wantedAreasLabel": "Areas",
+  "wantedAreasHint": "Optional. A room fits if it is near a chosen station or in a chosen area.",
+  "wantedChooseAreas": "Choose areas",
+  "wantedAreasInvalid": "Check the areas you chose.",
   "wantedChooseStations": "Choose stations or lines",
   "wantedDistanceLabel": "Distance to the station",
   "wantedDistanceDefault": "Usual distance (1 km)",

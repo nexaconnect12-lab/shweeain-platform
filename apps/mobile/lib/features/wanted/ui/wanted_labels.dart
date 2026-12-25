@@ -98,6 +98,7 @@ abstract final class WantedLabels {
     ) =>
       l10n.wantedStationsInvalid,
     ApiException(code: 'wanted.lifestyle_invalid') => l10n.wantedLifestyleInvalid,
+    ApiException(code: 'wanted.area_invalid' || 'wanted.too_many_areas') => l10n.wantedAreasInvalid,
     ApiException(code: 'wanted.amenities_invalid') => l10n.problemAmenityRetired,
     ApiException(code: 'wanted.group_size_invalid') => l10n.wantedGroupSizeInvalid,
     ApiException(code: 'wanted.kind_locked' || 'wanted.validation_failed') => l10n.wantedCheckFields,

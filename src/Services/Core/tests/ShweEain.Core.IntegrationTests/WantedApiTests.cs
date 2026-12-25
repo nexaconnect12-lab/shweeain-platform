@@ -146,6 +146,32 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Areas_are_regions_or_towns_named_in_the_answer_and_kept_by_older_apps()
+    {
+        var owner = User();
+        var (town, region, district) = (await AreaIdAsync("SYN-HARBOURSIDE"), await AreaIdAsync("SYN-WEST"), await AreaIdAsync("SYN-D01"));
+        static string[] Names(JsonElement ad) => [.. ad.GetProperty("criteria").GetProperty("areas").EnumerateArray().Select(a => a.GetProperty("name").GetProperty("en").GetString()!).Order()];
+
+        var posted = await PostAsync(owner, Request(areas: [town, region, town]));
+        Assert.True(posted.Status == HttpStatusCode.Created, posted.Raw);
+        Assert.Equal(["Synthetic Harbourside", "Synthetic West Region"], Names(posted.Body.GetProperty("ad")));
+        var id = posted.Body.GetProperty("ad").GetProperty("id").GetGuid();
+        Assert.Equal(2, Names((await SendAsync(HttpMethod.Get, $"{Others}/{id}", User().Token)).Body).Length);
+
+        Assert.Equal("wanted.area_invalid", (await PostAsync(owner, Request(areas: [district]))).Body.GetProperty("code").GetString());
+        Assert.Equal("wanted.area_invalid", (await PostAsync(owner, Request(areas: [999_999]))).Body.GetProperty("code").GetString());
+        Assert.Equal("wanted.too_many_areas", (await PostAsync(owner, Request(areas: [1, 2, 3, 4, 5, 6]))).Body.GetProperty("code").GetString());
+        Assert.Equal("wanted.distance_invalid", (await PostAsync(owner, Request(areas: [town], distance: 500))).Body.GetProperty("code").GetString());
+
+        // An app from before areas sends none at all: the ad keeps them. An empty list removes them.
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Put, $"{Mine}/{id}", owner.Token, Request(budget: 950, version: 1))).Status);
+        var mine = (await SendAsync(HttpMethod.Get, $"{Mine}/{id}", owner.Token)).Body;
+        Assert.Equal(2, Names(mine.GetProperty("ad")).Length);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Put, $"{Mine}/{id}", owner.Token, Request(areas: [], version: mine.GetProperty("version").GetInt64()))).Status);
+        Assert.Empty(Names((await SendAsync(HttpMethod.Get, $"{Mine}/{id}", owner.Token)).Body.GetProperty("ad")));
+    }
+
+    [Fact]
     public async Task Posting_checks_values_against_reference_data_configuration_and_the_open_ads_limit()
     {
         var owner = User();
@@ -235,13 +261,18 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
         var tooCheap = await IdOf(PostAsync(User(), Request(budget: price - 1, basis: "per_room")));
         var otherBasis = await IdOf(PostAsync(User(), Request(budget: price + 50, basis: "per_person")));
         var wrongRoom = await IdOf(PostAsync(User(), Request(budget: price + 50, basis: "per_room", rooms: ["master"])));
+        // The address is in the town Harbourside of the central region; the area counts even when the stations are too far (Q-6).
+        var (town, region, otherTown) = (await AreaIdAsync("SYN-HARBOURSIDE"), await AreaIdAsync("SYN-CENTRAL"), await AreaIdAsync("SYN-WESTGATE"));
+        var inTown = await IdOf(PostAsync(User(), Request(budget: price + 50, basis: "per_room", areas: [town])));
+        var inRegion = await IdOf(PostAsync(User(), Request(budget: price + 50, basis: "per_room", stations: [station], distance: 1000, areas: [region])));
+        var elsewhere = await IdOf(PostAsync(User(), Request(budget: price + 50, basis: "per_room", areas: [otherTown])));
         var bigGroup = await IdOf(PostAsync(User(), Request(kind: "group_seeking", budget: price + 50, basis: "per_room", groupSize: 2)));
 
         // The real event payloads reach Search (ADR-0016): the listing index and the request replica.
         using var search = db.CreateSearchHost(clock: _clock);
         await IndexLocationsAsync(search);
         await IndexAsync(search, "listing.outbox", [listingId]);
-        await IndexAsync(search, "wanted.outbox", [fits, tooFar, tooCheap, otherBasis, wrongRoom, bigGroup]);
+        await IndexAsync(search, "wanted.outbox", [fits, tooFar, tooCheap, otherBasis, wrongRoom, inTown, inRegion, elsewhere, bigGroup]);
 
         Assert.True(await db.ScalarAsync<bool>("admin", $"SELECT EXISTS (SELECT 1 FROM search.room_listing_index WHERE listing_id = '{listingId}')"), "listing indexed");
         IReadOnlyList<Guid>? ids;
@@ -251,6 +282,9 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
             ids = await query.MatchListingAsync(advertiser.Subject, listingId, CancellationToken.None);
             Assert.NotNull(ids);
             Assert.Contains(fits, ids);
+            Assert.Contains(inTown, ids);
+            Assert.Contains(inRegion, ids);
+            Assert.DoesNotContain(elsewhere, ids);
             Assert.DoesNotContain(tooFar, ids);
             Assert.DoesNotContain(tooCheap, ids);
             Assert.DoesNotContain(otherBasis, ids);
@@ -481,7 +515,7 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
     private static string Request(
         string kind = "room_wanted", decimal budget = 900, string basis = "per_room", int[]? stations = null, string[]? lines = null, int? distance = null, string[]? rooms = null,
         int groupSize = 1, string moveIn = "2027-02-01", string description = "Quiet nurse, non-smoker, looking for a common room.", string[]? lifestyle = null,
-        int[]? amenities = null, long? version = null) =>
+        int[]? amenities = null, long? version = null, int[]? areas = null) =>
         JsonSerializer.Serialize(new
         {
             version,
@@ -497,6 +531,7 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
                 moveIn,
                 flexibleDays = 7,
                 preferredAmenityIds = amenities,
+                areaIds = areas,
             },
             lifestyle = new { aboutMe = lifestyle ?? ["works_night_shifts"], lookingFor = QuietHome },
             description = new { en = description },
@@ -538,6 +573,8 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
 
         return seen;
     }
+
+    private Task<int> AreaIdAsync(string key) => db.ScalarAsync<int>("admin", $"SELECT id FROM location.area WHERE key = '{key}'");
 
     private async Task<int> StationIdAsync()
     {

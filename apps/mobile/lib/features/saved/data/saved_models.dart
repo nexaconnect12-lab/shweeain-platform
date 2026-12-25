@@ -109,6 +109,10 @@ SearchFilter? savedFilterFromJson(Object? json) {
           SelectedStation(id: (id as num).toInt(), nameEn: null, nameMy: null),
       },
       lines: strings(location?['lines']),
+      areas: {
+        for (final id in (location?['areas'] as List?) ?? const [])
+          SelectedArea(id: (id as num).toInt(), nameEn: null, nameMy: null),
+      },
       maxDistanceM: (location?['maxDistanceM'] as num?)?.toInt(),
       priceBasis: price == null ? null : PriceBasis.fromApi('${price['basis']}'),
       priceMin: whole(price?['min']),

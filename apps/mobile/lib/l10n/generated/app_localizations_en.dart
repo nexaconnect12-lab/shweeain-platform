@@ -248,6 +248,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchAddStations => 'Add MRT stations or lines';
 
   @override
+  String get searchAddAreas => 'Add areas';
+
+  @override
+  String get areaPickerTitle => 'Regions and towns';
+
+  @override
+  String get areaPickerHint => 'A region includes all its towns.';
+
+  @override
+  String get areaPickerEmpty => 'No areas found.';
+
+  @override
+  String get areaIncluded => 'Included in the region';
+
+  @override
+  String get areaOrStationNote => 'Shows rooms near a chosen station or in a chosen area.';
+
+  @override
+  String areaLimit(int count) {
+    return 'You can choose up to $count areas.';
+  }
+
+  @override
   String searchRemoveLocation(String name) {
     return 'Remove $name';
   }
@@ -1936,6 +1959,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wantedStationsHint => 'Optional. Leave empty for anywhere.';
+
+  @override
+  String get wantedAreasLabel => 'Areas';
+
+  @override
+  String get wantedAreasHint => 'Optional. A room fits if it is near a chosen station or in a chosen area.';
+
+  @override
+  String get wantedChooseAreas => 'Choose areas';
+
+  @override
+  String get wantedAreasInvalid => 'Check the areas you chose.';
 
   @override
   String get wantedChooseStations => 'Choose stations or lines';

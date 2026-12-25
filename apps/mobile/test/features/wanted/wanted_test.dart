@@ -255,6 +255,44 @@ void main() {
       expect(jsonEncode(api.searchBodies.last), isNot(contains('menit')));
     });
 
+    testWidgets('areas are chosen within the limit, shown by name and used by Find rooms', (tester) async {
+      final api = FakeApi();
+      final id = api.wanted.add(
+        mine: true,
+        description: 'With areas',
+        areas: [
+          {
+            'id': 4,
+            'name': {'en': 'Harbour Town', 'my': null},
+          },
+        ],
+      );
+      await signedIn(tester, api);
+      await openMyRequests(tester);
+      await tester.tap(find.text('With areas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Harbour Town'), findsWidgets);
+
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Choose areas'));
+      expect(tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Harbour Town')).value, isTrue);
+      await tester.tap(find.text('Synthetic West'));
+      await tester.pump();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('Harbour Town, Synthetic West'), findsOneWidget);
+      await tapVisible(tester, find.byKey(const Key('wantedSubmit')));
+      final body = jsonDecode(api.requests.lastWhere((r) => r.method == 'PUT').body) as Map<String, Object?>;
+      expect((body['criteria']! as Map)['areaIds'], [2, 4]);
+
+      // Found again from the answer of the server, which this fake leaves as it was.
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go(AppRoutes.wantedAd(id));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Find rooms like this'));
+      expect((api.searchBodies.last['location']! as Map)['areas'], isNotEmpty);
+    });
+
     testWidgets('a retired lifestyle item is not offered on a new request', (tester) async {
       await signedIn(tester, FakeApi());
       await openMyRequests(tester);

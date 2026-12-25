@@ -32,6 +32,9 @@ public sealed class WantedOptions
 
     [Range(0, 10)] public int MaxLines { get; set; } = 3;
 
+    /// <summary>Regions and towns in one request (the app's limit is the same).</summary>
+    [Range(1, WantedCriteria.MaxAreas)] public int MaxAreas { get; set; } = 5;
+
     /// <summary>Amenities a request may wish for (the app's limit is the same).</summary>
     [Range(1, WantedCriteria.MaxPreferredAmenities)] public int MaxAmenities { get; set; } = 10;
 
@@ -117,13 +120,18 @@ public interface IWantedListingDirectory
     Task<IReadOnlySet<Guid>> LiveListingIdsAsync(IReadOnlyCollection<Guid> listingIds, CancellationToken cancellationToken);
 }
 
-/// <summary>Stations and lines, owned by the Location context.</summary>
+/// <summary>An area; <paramref name="Offered"/> is false for postal districts, which people do not choose.</summary>
+public sealed record AreaInfo(int AreaId, string NameEn, string? NameMy, bool Offered);
+
+/// <summary>Stations, lines and areas, owned by the Location context.</summary>
 public interface IWantedLocationDirectory
 {
     /// <summary>The open stations among the IDs (unknown or closed ones are left out).</summary>
     Task<IReadOnlyList<StationInfo>> GetOpenStationsAsync(IReadOnlyCollection<int> stationIds, CancellationToken cancellationToken);
 
     Task<IReadOnlySet<string>> GetLineCodesAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AreaInfo>> GetAreasAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Account standing, owned by the Profile context.</summary>
@@ -215,8 +223,8 @@ public interface IWantedUnitOfWork
 /// <summary>A station as shown on an ad.</summary>
 public sealed record StationView(int StationId, string NameEn, string? NameMy, IReadOnlyList<string> LineCodes);
 
-/// <summary>The request's criteria with station names.</summary>
-public sealed record CriteriaView(WantedCriteria Criteria, IReadOnlyList<StationView> Stations);
+/// <summary>The request's criteria with station and area names.</summary>
+public sealed record CriteriaView(WantedCriteria Criteria, IReadOnlyList<StationView> Stations, IReadOnlyList<AreaInfo> Areas);
 
 /// <summary>Who to message about a request (Phase 17); server-side only.</summary>
 public sealed record WantedMessageTarget(Guid OwnerId, bool OffersChat);

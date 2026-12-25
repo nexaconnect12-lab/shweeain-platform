@@ -14,13 +14,14 @@ abstract final class SearchOptions {
   /// precomputes ([anyDistance], 2 km): the server has no unlimited distance, so "any" says "up to 2 km".
   ///
   /// These mirror the Search.Api settings `Search:Location:DistanceOptionsMeters`, `DefaultStationDistanceMeters`,
-  /// `MaxStationDistanceMeters`, `MaxStations` and `MaxLines`; a contract test compares them with
+  /// `MaxStationDistanceMeters`, `MaxStations`, `MaxLines` and `MaxAreas`; a contract test compares them with
   /// `appsettings.json` (a settings endpoint would replace the copy, K-65).
   static const distances = [250, 500, 800, 1000, 1500];
   static const anyDistance = 2000;
   static const defaultDistance = 1000;
   static const maxStations = 30;
   static const maxLines = 10;
+  static const maxAreas = 20;
 
   /// `Search:MaxRequiredAmenities`.
   static const maxAmenities = 20;
@@ -312,6 +313,26 @@ class StationSuggestion {
   final LocalizedText name;
   final List<StationLine> lines;
   final bool interchange;
+}
+
+/// A region, or a town with its region in [parentId].
+@immutable
+class AreaOption {
+  const AreaOption({required this.id, required this.parentId, required this.name});
+
+  static AreaOption? fromJson(Object? json) => json is Map && json['areaId'] is int
+      ? AreaOption(
+          id: json['areaId'] as int,
+          parentId: json['parentId'] as int?,
+          name: LocalizedText.fromJson(json['name']),
+        )
+      : null;
+
+  final int id;
+  final int? parentId;
+  final LocalizedText name;
+
+  String label(String language) => name.resolve(language) ?? '#$id';
 }
 
 @immutable

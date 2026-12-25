@@ -112,7 +112,7 @@ class _StationPickerPageState extends ConsumerState<StationPickerPage> {
             // person's choice stays, including "any".
             maxDistanceM: _stations.isEmpty && _lines.isEmpty
                 ? () => null
-                : f.hasLocation
+                : f.hasStations
                 ? null
                 : () => SearchOptions.defaultDistance,
           ),

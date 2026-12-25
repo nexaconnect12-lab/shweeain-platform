@@ -63,10 +63,14 @@ public sealed partial record WantedCriteria
     /// <summary>The most amenities stored; configuration sets the lower limit people see.</summary>
     public const int MaxPreferredAmenities = 20;
 
+    /// <summary>The most areas stored; configuration sets the lower limit people see.</summary>
+    public const int MaxAreas = 20;
+
     private WantedCriteria()
     {
         StationIds = [];
         LineCodes = [];
+        AreaIds = [];
         RoomTypes = [];
         Arrangements = [];
         PropertyTypes = [];
@@ -81,7 +85,13 @@ public sealed partial record WantedCriteria
     /// <summary>Whole lines (upper-case codes such as <c>EW</c>), sorted and without repeats.</summary>
     public IReadOnlyList<string> LineCodes { get; private init; }
 
-    /// <summary>Walking distance to one of the stations or lines; null without a location (anywhere).</summary>
+    /// <summary>
+    /// Regions and towns (Location) that also suit, sorted and without repeats; a region includes everything in it. With
+    /// stations or lines, a room fits when it is near one of those or in one of these areas (Q-6).
+    /// </summary>
+    public IReadOnlyList<int> AreaIds { get; private init; }
+
+    /// <summary>Walking distance to one of the stations or lines; null without them.</summary>
     public int? MaxDistanceM { get; private init; }
 
     public Budget Budget { get; private init; }
@@ -117,7 +127,9 @@ public sealed partial record WantedCriteria
     /// </summary>
     public IReadOnlyList<int> PreferredAmenityIds { get; private init; }
 
-    public bool HasLocation => StationIds.Count > 0 || LineCodes.Count > 0;
+    public bool HasStations => StationIds.Count > 0 || LineCodes.Count > 0;
+
+    public bool HasLocation => HasStations || AreaIds.Count > 0;
 
     public static WantedCriteria Create(
         IEnumerable<int>? stationIds,
@@ -134,7 +146,8 @@ public sealed partial record WantedCriteria
         DateOnly moveIn,
         int flexibleDays,
         int? leaseMonths,
-        IEnumerable<int>? preferredAmenityIds = null)
+        IEnumerable<int>? preferredAmenityIds = null,
+        IEnumerable<int>? areaIds = null)
     {
         ArgumentNullException.ThrowIfNull(budget);
         var stations = (stationIds ?? []).Distinct().Order().ToList();
@@ -149,8 +162,8 @@ public sealed partial record WantedCriteria
             throw new WantedDomainException("wanted.line_invalid", "Line codes are 2 to 6 letters or digits.");
         }
 
-        var hasLocation = stations.Count > 0 || lines.Count > 0;
-        if (maxDistanceM is not null && (!hasLocation || maxDistanceM < 100 || maxDistanceM > MaxDistanceMeters))
+        var hasStations = stations.Count > 0 || lines.Count > 0;
+        if (maxDistanceM is not null && (!hasStations || maxDistanceM < 100 || maxDistanceM > MaxDistanceMeters))
         {
             throw new WantedDomainException("wanted.distance_invalid", $"A walking distance needs stations or lines and is 100 to {MaxDistanceMeters} metres.");
         }
@@ -186,11 +199,18 @@ public sealed partial record WantedCriteria
             throw new WantedDomainException("wanted.amenities_invalid", $"Up to {MaxPreferredAmenities} amenity IDs, which are positive numbers.");
         }
 
+        var areas = (areaIds ?? []).Distinct().Order().ToList();
+        if (areas.Count > MaxAreas || areas.Any(id => id <= 0))
+        {
+            throw new WantedDomainException("wanted.area_invalid", $"Up to {MaxAreas} area IDs, which are positive numbers.");
+        }
+
         return new WantedCriteria
         {
             StationIds = stations,
             LineCodes = lines,
-            MaxDistanceM = hasLocation ? maxDistanceM : null,
+            AreaIds = areas,
+            MaxDistanceM = hasStations ? maxDistanceM : null,
             Budget = budget,
             MaxDeposit = maxDeposit,
             RoomTypes = Set(roomTypes),
@@ -209,7 +229,7 @@ public sealed partial record WantedCriteria
     /// <summary>Equal content (records compare lists by reference, so this compares them item by item).</summary>
     public bool SameAs(WantedCriteria? other) =>
         other is not null
-        && StationIds.SequenceEqual(other.StationIds) && LineCodes.SequenceEqual(other.LineCodes) && MaxDistanceM == other.MaxDistanceM
+        && StationIds.SequenceEqual(other.StationIds) && LineCodes.SequenceEqual(other.LineCodes) && AreaIds.SequenceEqual(other.AreaIds) && MaxDistanceM == other.MaxDistanceM
         && Budget == other.Budget && MaxDeposit == other.MaxDeposit
         && RoomTypes.SequenceEqual(other.RoomTypes) && Arrangements.SequenceEqual(other.Arrangements)
         && PropertyTypes.SequenceEqual(other.PropertyTypes) && Cooking.SequenceEqual(other.Cooking)

@@ -16,6 +16,7 @@ import '../../amenities/amenity_widgets.dart';
 import '../../my_ads/state/my_ads_state.dart';
 import '../../search/data/search_filter.dart';
 import '../../search/data/search_models.dart';
+import '../../search/ui/area_picker_page.dart';
 import '../../search/ui/search_labels.dart';
 import '../../search/ui/station_picker_page.dart';
 import '../data/wanted_models.dart';
@@ -52,6 +53,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
   WantedKind _kind = WantedKind.roomWanted;
   String? _listingId;
   Set<SelectedStation> _stations = {};
+  Set<SelectedArea> _areas = {};
   Set<String> _lines = {};
   int? _distance;
   PriceBasis _basis = PriceBasis.perPerson;
@@ -102,6 +104,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
     _kind = ad.kind;
     _listingId = ad.linkedListingId;
     if (c != null) {
+      _areas = {...c.areas};
       _stations = {for (final s in c.stations) SelectedStation(id: s.id, nameEn: s.nameEn, nameMy: s.nameMy)};
       _lines = {...c.lineCodes};
       _distance = c.maxDistanceM;
@@ -147,6 +150,18 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
           _distance = null;
         }
       });
+    }
+  }
+
+  Future<void> _pickAreas() async {
+    final result = await Navigator.of(context).push<Set<SelectedArea>>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => AreaPickerPage(selection: _areas, max: WantedOptions.maxAreas),
+      ),
+    );
+    if (result != null) {
+      setState(() => _areas = result);
     }
   }
 
@@ -198,6 +213,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
             ],
             lineCodes: [..._lines],
             maxDistanceM: _distance,
+            areas: [..._areas],
             budgetMax: num.parse(_budget.text.trim()),
             basis: _basis,
             maxDeposit: num.tryParse(_deposit.text.trim()),
@@ -378,6 +394,21 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
             ],
           ),
           hint: l10n.wantedStationsHint,
+        ),
+        section(
+          l10n.wantedAreasLabel,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_areas.isNotEmpty) Text(_areas.map((a) => a.label(language)).join(', ')),
+              OutlinedButton.icon(
+                onPressed: _pickAreas,
+                icon: const Icon(Icons.place_outlined),
+                label: Text(l10n.wantedChooseAreas),
+              ),
+            ],
+          ),
+          hint: l10n.wantedAreasHint,
         ),
         section(
           l10n.wantedBudgetLabel,

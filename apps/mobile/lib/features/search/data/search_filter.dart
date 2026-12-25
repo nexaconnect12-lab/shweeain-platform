@@ -21,6 +21,26 @@ class SelectedStation {
   int get hashCode => id.hashCode;
 }
 
+/// A selected region or town, kept with its names like [SelectedStation].
+@immutable
+class SelectedArea {
+  const SelectedArea({required this.id, required this.nameEn, required this.nameMy});
+
+  final int id;
+  final String? nameEn;
+  final String? nameMy;
+
+  bool get hasName => nameEn != null || nameMy != null;
+
+  String label(String language) => (language == 'my' ? (nameMy ?? nameEn) : (nameEn ?? nameMy)) ?? '#$id';
+
+  @override
+  bool operator ==(Object other) => other is SelectedArea && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
 /// The Phase 10 subset of `SearchFilter` v1 (SEARCH_FILTER_SPECIFICATION §2). Empty sets and nulls are not sent:
 /// an unspecified filter is ignored by the API, never treated as "none".
 @immutable
@@ -28,6 +48,7 @@ class SearchFilter {
   const SearchFilter({
     this.stations = const {},
     this.lines = const {},
+    this.areas = const {},
     this.maxDistanceM,
     this.priceBasis,
     this.priceMin,
@@ -45,6 +66,9 @@ class SearchFilter {
 
   final Set<SelectedStation> stations;
   final Set<String> lines;
+
+  /// Regions and towns; a room in one of them matches even when no chosen station is near (OR, Q-6).
+  final Set<SelectedArea> areas;
 
   /// Only with stations or lines; null there means the default distance. "Any" is
   /// [SearchOptions.anyDistance] (2 km), the largest distance the server knows.
@@ -68,7 +92,9 @@ class SearchFilter {
   final DateTime? moveIn;
   final String sort;
 
-  bool get hasLocation => stations.isNotEmpty || lines.isNotEmpty;
+  bool get hasStations => stations.isNotEmpty || lines.isNotEmpty;
+
+  bool get hasLocation => hasStations || areas.isNotEmpty;
 
   /// Filters set on the filter screen (location and sort are shown elsewhere).
   int get activeFilterCount =>
@@ -88,7 +114,7 @@ class SearchFilter {
   /// The server refuses `nearest_mrt` without stations or lines and price sorts without a basis; then the default
   /// order is used (and the sort sheet says why).
   String get effectiveSort => switch (sort) {
-    'nearest_mrt' when !hasLocation => 'best_match',
+    'nearest_mrt' when !hasStations => 'best_match',
     _ when SearchOptions.priceSorts.contains(sort) && priceBasis == null => 'best_match',
     _ => sort,
   };
@@ -103,7 +129,8 @@ class SearchFilter {
         'location': {
           if (stations.isNotEmpty) 'stations': sorted(stations.map((s) => s.id)),
           if (lines.isNotEmpty) 'lines': sorted(lines),
-          'maxDistanceM': distanceM,
+          if (hasStations) 'maxDistanceM': distanceM,
+          if (areas.isNotEmpty) 'areas': sorted(areas.map((a) => a.id)),
         },
       if (priceBasis != null) 'price': {'basis': priceBasis!.apiValue, 'min': ?priceMin, 'max': ?priceMax},
       'maxDeposit': ?maxDeposit,
@@ -124,6 +151,7 @@ class SearchFilter {
   SearchFilter copyWith({
     Set<SelectedStation>? stations,
     Set<String>? lines,
+    Set<SelectedArea>? areas,
     ValueGetter<int?>? maxDistanceM,
     ValueGetter<PriceBasis?>? priceBasis,
     ValueGetter<int?>? priceMin,
@@ -140,6 +168,7 @@ class SearchFilter {
   }) => SearchFilter(
     stations: stations ?? this.stations,
     lines: lines ?? this.lines,
+    areas: areas ?? this.areas,
     maxDistanceM: maxDistanceM != null ? maxDistanceM() : this.maxDistanceM,
     priceBasis: priceBasis != null ? priceBasis() : this.priceBasis,
     priceMin: priceMin != null ? priceMin() : this.priceMin,
@@ -157,13 +186,14 @@ class SearchFilter {
 
   /// Keeps location and sort; clears everything on the filter screen.
   SearchFilter clearedFilters() =>
-      SearchFilter(stations: stations, lines: lines, maxDistanceM: maxDistanceM, sort: sort);
+      SearchFilter(stations: stations, lines: lines, areas: areas, maxDistanceM: maxDistanceM, sort: sort);
 
   @override
   bool operator ==(Object other) =>
       other is SearchFilter &&
       setEquals(other.stations, stations) &&
       setEquals(other.lines, lines) &&
+      setEquals(other.areas, areas) &&
       other.maxDistanceM == maxDistanceM &&
       other.priceBasis == priceBasis &&
       other.priceMin == priceMin &&
@@ -182,6 +212,7 @@ class SearchFilter {
   int get hashCode => Object.hash(
     Object.hashAllUnordered(stations),
     Object.hashAllUnordered(lines),
+    Object.hashAllUnordered(areas),
     maxDistanceM,
     priceBasis,
     priceMin,
