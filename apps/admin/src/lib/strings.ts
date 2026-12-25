@@ -174,6 +174,25 @@ export const moderationText = {
   floorAreaText: (sqm: number) => `${sqm} m²`,
 } as const;
 
+export const bulkText = {
+  title: 'Reject several ads',
+  choose: (title: string) => `Choose ${title}`,
+  chooseColumn: 'Choose',
+  chooseHint: (limit: number) => `To reject several ads for the same reason, tick up to ${limit}. You confirm on the next page.`,
+  continue: 'Reject ticked ads…',
+  noneChosen: 'No ads were ticked.',
+  tooMany: (limit: number) => `Tick at most ${limit} ads at a time.`,
+  allGone: 'The ticked ads are no longer waiting for review.',
+  chosen: (count: number) => (count === 1 ? '1 ad will be rejected' : `${count} ads will be rejected`),
+  gone: (count: number) => (count === 1 ? '1 ticked ad is no longer waiting for review and is left out.' : `${count} ticked ads are no longer waiting for review and are left out.`),
+  checkHint: 'Open an ad to check it. It opens in a new tab.',
+  confirm: 'I have checked these ads, and the reason fits all of them.',
+  confirmRequired: 'Confirm that you have checked the ads.',
+  reject: (count: number) => (count === 1 ? 'Reject 1 ad' : `Reject ${count} ads`),
+  rejected: (count: number) => (count === 1 ? '1 ad rejected.' : `${count} ads rejected.`),
+  notRejected: (count: number, reason: string) => `${count} not rejected: ${reason}`,
+} as const;
+
 export const reportText = {
   title: 'Report cases',
   caseTitle: 'Report case',
@@ -474,6 +493,7 @@ export const errorText = {
     'wanted.not_found': 'The Room Wanted ad was not found.',
     'wanted.invalid_state': 'The ad is not in a state that allows this decision. Reload to see its current state.',
     'wanted.concurrent_change': 'The ad changed at the same time. Reload and try again.',
+    'admin.not_completed': 'It could not be completed. Open the ad and check its state before you try again.',
     'admin.case_closed': 'This case is already closed.',
     'admin.case_not_found': 'The case was not found.',
     'admin.own_case': 'You cannot handle this case: it is about your own account or content, or you filed one of its reports.',

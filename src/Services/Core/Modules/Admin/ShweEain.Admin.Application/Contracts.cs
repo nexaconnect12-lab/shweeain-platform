@@ -38,6 +38,9 @@ public sealed class AdminOptions
     /// <summary>Ads listed in a moderation review queue.</summary>
     [Range(10, 200)] public int ModerationQueueLimit { get; set; } = 100;
 
+    /// <summary>Ads that can be rejected together from a review queue (ADR-0026).</summary>
+    [Range(1, 50)] public int BulkLimit { get; set; } = 20;
+
     /// <summary>Latest cases about an account shown on its page.</summary>
     [Range(10, 200)] public int CasesAboutLimit { get; set; } = 50;
 

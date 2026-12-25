@@ -6,6 +6,7 @@ export const API = 'http://127.0.0.1:5197';
 export const NO_ACCESS = '00000000-0000-4000-8000-0000000000c3';
 const id = (prefix: string, n: number) => `${prefix}-0000-7000-8000-${String(n).padStart(12, '0')}`;
 export const LISTING = id('00000000', 1);
+export const LISTING_2 = id('00000000', 2);
 export const LISTING_OWN = id('00000000', 4);
 export const LISTING_PAUSED = id('00000000', 5);
 export const WANTED = id('00000001', 1);

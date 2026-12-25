@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Rejecting several ads together (approved by owner 2026-12-25)
+### Added
+- Portal: tick up to 20 ads in a review queue and reject them together with one reason, after a confirmation page (ADR-0026).
+- `POST /admin/v1/listings/reject` and `/admin/v1/wanted/reject`; `bulkLimit` in both queues; setting `Admin:BulkLimit`.
+
 ## [Unreleased] — 2026-12-25 · Appeals (approved by owner 2026-12-25)
 ### Added
 - App: the owner of a removed ad or room request sees why it was removed and can ask once, within 30 days, that somebody else looks again (ADR-0025).

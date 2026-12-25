@@ -1,5 +1,13 @@
 # Session Handover
 
+## Session 2026-12-25 (38) — Phase 20 follow-up: bulk actions (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Trying it (A-50) is still open. Branch `feature/bulk-actions`, from `main` after pull request 26. Design: ADR-0026; checklist: IMPLEMENTATION_STATUS. No migration.
+
+**Before deploying:** update Core.Api before the portal, because the portal reads `bulkLimit` from the queues.
+
+**Owner:** try it once in the portal (A-50).
+
 ## Session 2026-12-25 (37) — Phase 20 follow-up: appeals (Claude Code, Windows)
 
 **Approved by owner 2026-12-25.** Trying it (A-49) is still open. Branch `feature/appeals`, from `main` after pull request 25. Design: ADR-0025; checklist: IMPLEMENTATION_STATUS; limits of this part: K-191.

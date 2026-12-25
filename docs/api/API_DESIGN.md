@@ -402,12 +402,13 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 |---|---|---|---|
 | `GET /me` | `admin.access` | `{ userId, roles, permissions }` | |
 | `GET /dashboard` | `admin.access` | `{ pendingListings, pendingWanted, pendingLimit (200), openCases, urgentCases, overdueCases, activeSuspensions, openAppeals, overdueAppeals }` | |
-| `GET /listings/review` | `listing.moderate` | `{ items: [{ listingId, title, reviewReasons, submittedAt }] }`, oldest first, at most 100 | |
+| `GET /listings/review` | `listing.moderate` | `{ items: [{ listingId, title, reviewReasons, submittedAt }], bulkLimit }`, oldest first, at most 100 | |
 | `GET /listings/{id}` | `reports.view` | `{ state, reviewReasons, advertiserId, listing }` (any state) | 404 `listing.not_found` |
 | `POST /listings/{id}/approve` | `listing.moderate` | 204 | 403 `listing.own_listing`; 409 `listing.invalid_state` |
 | `POST /listings/{id}/reject`, `/remove` | `listing.moderate` | `{ reason, note? }` → 204; reject: waiting for review; remove: live or paused. The advertiser gets a `moderation_notice` | 400 reason; 403; 404; 409 |
-| `GET /wanted/review`, `GET /wanted/{id}` | `wanted.moderate`, `reports.view` | the queue; one request `{ ownerId, request }` | 404 `wanted.not_found` |
+| `GET /wanted/review`, `GET /wanted/{id}` | `wanted.moderate`, `reports.view` | the queue `{ items, bulkLimit }`; one request `{ ownerId, request }` | 404 `wanted.not_found` |
 | `POST /wanted/{id}/approve`, `/reject`, `/remove` | `wanted.moderate` | as for listings; remove closes an open request | 403 `wanted.own_ad`; 409 `wanted.invalid_state` |
+| `POST /listings/reject`, `POST /wanted/reject` | `listing.moderate`, `wanted.moderate` | Several waiting ads (ADR-0026): `{ ids (1 to bulkLimit), reason, note? }` → 200 `{ results: [{ id, code }] }`; `code` is null when rejected, otherwise the code of the single rejection, or `admin.not_completed` | 400 ids, reason, unknown fields; 422 `admin.note_too_long` |
 | `GET /reports?status=open\|resolved\|dismissed&kind=listing\|wanted_request\|conversation&cursor=` | `reports.view` | `{ items: [Case], nextCursor }`, urgent first then oldest, `Admin:QueuePageSize` (50) | 400 |
 | `GET /reports/{id}` | `reports.view` | `{ case, reports: [{ id, reporterId?, reason, details, createdAt, evidence? }] }`; `evidence` (conversation reports) comes from Messaging: `{ conversationId, messageId, details, evidence, subjectKind, subjectId, titleEn, titleMy }`. Audited (`case.viewed`) | 404 `admin.case_not_found` |
 | `POST /reports/{id}/resolve` | `reports.handle` | `{ outcome: content_removed \| account_suspended \| advertiser_contacted \| other_action, note? }` → 200 Case | 403 `admin.own_case` (about or reported by the caller); 409 `admin.case_closed` |

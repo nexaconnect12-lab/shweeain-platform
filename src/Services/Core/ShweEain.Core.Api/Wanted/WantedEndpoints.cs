@@ -97,6 +97,14 @@ internal static partial class WantedEndpoints
         moderation.MapPost("/{id:guid}/reject", (Guid id, ModerationDecisionRequest body, ICurrentUser user, HttpContext http, WantedService s, AdminService admin, ModerationNotices notices, CancellationToken ct) =>
             DecideWithReasonAsync(id, body, user, http, s, admin, notices, "rejected", AuditActions.WantedRejected, moderator => s.RejectAsync(id, moderator, ct), ct))
             .RequirePermission(Permissions.WantedModerate).WithName("RejectWantedAd").WithMetadata(new RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
+        moderation.MapPost("/reject", (BulkRejectRequest body, ICurrentUser user, HttpContext http, BulkRejection bulk, CancellationToken ct) =>
+            bulk.RunAsync(body, user, http, (services, id, actor, reason, note, itemCt) =>
+            {
+                var s = services.GetRequiredService<WantedService>();
+                return ApplyWithReasonAsync(id, actor, reason, note, s, services.GetRequiredService<AdminService>(), services.GetRequiredService<ModerationNotices>(),
+                    "rejected", AuditActions.WantedRejected, moderator => s.RejectAsync(id, moderator, itemCt), itemCt);
+            }, ct))
+            .RequirePermission(Permissions.WantedModerate).WithName("RejectWantedAds").WithMetadata(new RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
         moderation.MapPost("/{id:guid}/remove", (Guid id, ModerationDecisionRequest body, ICurrentUser user, HttpContext http, WantedService s, AdminService admin, ModerationNotices notices, CancellationToken ct) =>
             DecideWithReasonAsync(id, body, user, http, s, admin, notices, "removed", AuditActions.WantedRemoved, moderator => s.RemoveAsync(id, moderator, ct), ct))
             .RequirePermission(Permissions.WantedModerate).WithName("RemoveWantedAd").WithMetadata(new RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
@@ -353,8 +361,8 @@ internal static partial class WantedEndpoints
         HandleAsync(async () => TypedResults.Ok(MyWantedResponse.From(await command().ConfigureAwait(false))));
 
     private static Task<IResult> ModerationListAsync(WantedService wanted, AdminOptions options, CancellationToken cancellationToken) =>
-        HandleAsync(async () => TypedResults.Ok(new MyWantedListResponse(
-            [.. (await wanted.ListPendingReviewAsync(cancellationToken, options.ModerationQueueLimit).ConfigureAwait(false)).Select(MyWantedResponse.From)])));
+        HandleAsync(async () => TypedResults.Ok(new WantedModerationListResponse(
+            [.. (await wanted.ListPendingReviewAsync(cancellationToken, options.ModerationQueueLimit).ConfigureAwait(false)).Select(MyWantedResponse.From)], options.BulkLimit)));
 
     private static Task<IResult> ModerationGetAsync(Guid id, WantedService wanted, CancellationToken cancellationToken) =>
         HandleAsync(async () => await wanted.GetForModerationAsync(id, cancellationToken).ConfigureAwait(false) is { } view
@@ -373,13 +381,18 @@ internal static partial class WantedEndpoints
     private static Task<IResult> DecideWithReasonAsync(
         Guid id, ModerationDecisionRequest body, ICurrentUser user, HttpContext http, WantedService wanted, AdminService admin, ModerationNotices notices,
         string decision, string action, Func<Guid, Task> apply, CancellationToken cancellationToken) =>
-        ModerationEndpoints.WithReasonAsync(body, (reason, note) => DecideAsync(user, http, async actor =>
-        {
-            var owner = await wanted.OwnerOfAsync(id, cancellationToken).ConfigureAwait(false) ?? throw new WantedDomainException("wanted.not_found", "Not found.");
-            await apply(actor.Id).ConfigureAwait(false);
-            await admin.AuditAsync(new AuditRecord(actor.Id, actor.Roles, action, "wanted_request", id.ToString(), AdminCodes.Of(reason), note, actor.CorrelationId), cancellationToken).ConfigureAwait(false);
-            await notices.SendAsync(owner, ReportSubjectKind.WantedRequest, id, decision, reason, cancellationToken).ConfigureAwait(false);
-        }));
+        ModerationEndpoints.WithReasonAsync(body, (reason, note) => DecideAsync(user, http, actor =>
+            ApplyWithReasonAsync(id, actor, reason, note, wanted, admin, notices, decision, action, apply, cancellationToken)));
+
+    private static async Task ApplyWithReasonAsync(
+        Guid id, AdminActor actor, ModerationReason reason, string? note, WantedService wanted, AdminService admin, ModerationNotices notices,
+        string decision, string action, Func<Guid, Task> apply, CancellationToken cancellationToken)
+    {
+        var owner = await wanted.OwnerOfAsync(id, cancellationToken).ConfigureAwait(false) ?? throw new WantedDomainException("wanted.not_found", "Not found.");
+        await apply(actor.Id).ConfigureAwait(false);
+        await admin.AuditAsync(new AuditRecord(actor.Id, actor.Roles, action, "wanted_request", id.ToString(), AdminCodes.Of(reason), note, actor.CorrelationId), cancellationToken).ConfigureAwait(false);
+        await notices.SendAsync(owner, ReportSubjectKind.WantedRequest, id, decision, reason, cancellationToken).ConfigureAwait(false);
+    }
 
     private static async Task<IResult> HandleAsync(Func<Task<IResult>> action)
     {

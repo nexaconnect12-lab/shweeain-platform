@@ -58,6 +58,25 @@ function masterSeed() {
   };
 }
 
+/** Several ads of a review queue (BulkRejection.cs): each is decided on its own and reported with its own code. */
+const BULK_LIMIT = 20;
+function rejectSeveral(res, isListing, body, who, corr) {
+  const ids = [...new Set(Array.isArray(body?.ids) ? body.ids : [])];
+  if (ids.length === 0 || ids.length > BULK_LIMIT) return send(res, 400, { title: 'One or more validation errors occurred.', status: 400, errors: { ids: [`ids has 1 to ${BULK_LIMIT} ads.`] } });
+  if (!MODERATION_REASONS.includes(body.reason)) return send(res, 400, { title: 'One or more validation errors occurred.', status: 400, errors: { reason: ['reason is misleading, prohibited, …'] } });
+  const results = ids.map((id) => {
+    const item = (isListing ? state.listings : state.wanted).get(id);
+    if (!item) return { id, code: isListing ? 'listing.not_found' : 'wanted.not_found' };
+    if ((isListing ? item.advertiserId : item.ownerId) === who.sub) return { id, code: isListing ? 'listing.own_listing' : 'wanted.own_ad' };
+    if ((isListing ? item.state : item.request.state) !== 'pending_review') return { id, code: isListing ? 'listing.invalid_state' : 'wanted.invalid_state' };
+    if (isListing) item.state = item.listing.state = 'rejected';
+    else item.request.state = 'rejected';
+    audit(who.sub, isListing ? 'listing.rejected' : 'wanted.rejected', isListing ? 'listing' : 'wanted_request', id, body.reason, body.note ?? null, corr);
+    return { id, code: null };
+  });
+  return send(res, 200, { results });
+}
+
 /** Master data (MasterDataEndpoints.cs): unknown fields, missing rights, taken keys and stale revisions are refused. */
 function masterData(req, res, rest, body, who, corr) {
   if (req.method === 'GET' && rest === 'location') return send(res, 200, { lines: master.lines, stations: master.stations, areas: master.areas });
@@ -408,7 +427,7 @@ createServer(async (req, res) => {
   if (req.method === 'GET' && p === '/admin/v1/statistics') return statistics(res, url, who);
   if (p === '/admin/v1/settings/ad-rules') return settings(req, res, body, who, req.headers['x-correlation-id'] ?? null);
   if (p.startsWith('/admin/v1/master-data/')) return masterData(req, res, p.slice('/admin/v1/master-data/'.length), body, who, req.headers['x-correlation-id'] ?? null);
-  if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome', ...(p.endsWith('/appeals') ? ['explanation', 'receivedOn'] : [])].includes(k))) {
+  if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome', ...(p.endsWith('/appeals') ? ['explanation', 'receivedOn'] : []), ...(/\/(listings|wanted)\/reject$/.test(p) ? ['ids'] : [])].includes(k))) {
     return send(res, 400, { title: 'Unknown fields.', status: 400, errors: { body: ['The request has unknown fields.'] } });
   }
 
@@ -442,7 +461,7 @@ createServer(async (req, res) => {
 
   if (req.method === 'GET' && p === '/admin/v1/listings/review') {
     const items = [...state.listings.values()].filter((l) => l.state === 'pending_review').map((l) => ({ listingId: l.listing.id, title: l.listing.title, reviewReasons: l.reviewReasons, submittedAt: l.submittedAt }));
-    return send(res, 200, { items });
+    return send(res, 200, { items, bulkLimit: BULK_LIMIT });
   }
 
   if ((m = /^\/admin\/v1\/(listings|wanted)\/([0-9a-f-]{36})$/.exec(p)) && req.method === 'GET') {
@@ -458,8 +477,10 @@ createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && p === '/admin/v1/wanted/review') {
-    return send(res, 200, { items: [...state.wanted.values()].filter((w) => w.request.state === 'pending_review').map((w) => w.request) });
+    return send(res, 200, { items: [...state.wanted.values()].filter((w) => w.request.state === 'pending_review').map((w) => w.request), bulkLimit: BULK_LIMIT });
   }
+
+  if ((m = /^\/admin\/v1\/(listings|wanted)\/reject$/.exec(p)) && req.method === 'POST') return rejectSeveral(res, m[1] === 'listings', body, who, corr);
 
   if ((m = /^\/admin\/v1\/(listings|wanted)\/([0-9a-f-]{36})\/(approve|reject|remove)$/.exec(p)) && req.method === 'POST') {
     const isListing = m[1] === 'listings';

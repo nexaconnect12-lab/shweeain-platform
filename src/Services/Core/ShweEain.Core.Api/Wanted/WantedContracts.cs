@@ -224,4 +224,7 @@ internal sealed record WantedListResponse(IReadOnlyList<WantedResponse> Items);
 
 internal sealed record MyWantedListResponse(IReadOnlyList<MyWantedResponse> Items);
 
+/// <summary>The review queue; <c>BulkLimit</c>: how many of them can be rejected together (ADR-0026).</summary>
+internal sealed record WantedModerationListResponse(IReadOnlyList<MyWantedResponse> Items, int BulkLimit);
+
 internal sealed record WantedEditedResponse(MyWantedResponse Ad, bool HeldForReview);
