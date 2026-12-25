@@ -34,14 +34,17 @@ internal sealed class RetentionOptions
     /// <summary>Report cases after they close, with the message text copied as evidence. At least a year; the database checks that too.</summary>
     [Range(365, 3650)] public int ClosedCaseDays { get; set; } = 730;
 
+    /// <summary>Appeals after they were decided. At least a year; the database checks that too.</summary>
+    [Range(365, 3650)] public int ClosedAppealDays { get; set; } = 730;
+
     /// <summary>Suspensions after they were lifted or the account was deleted. At least a year; the database checks that too.</summary>
     [Range(365, 3650)] public int SuspensionDays { get; set; } = 730;
 }
 
 /// <summary>What one run erased.</summary>
-internal sealed record RetentionResult(int Listings, int Requests, int Conversations, int Reveals, int Cases, int Suspensions, int BlockedIdentities, IReadOnlyList<Exception> Failures)
+internal sealed record RetentionResult(int Listings, int Requests, int Conversations, int Reveals, int Cases, int Suspensions, int Appeals, int BlockedIdentities, IReadOnlyList<Exception> Failures)
 {
-    public int Total => Listings + Requests + Conversations + Reveals + Cases + Suspensions + BlockedIdentities;
+    public int Total => Listings + Requests + Conversations + Reveals + Cases + Suspensions + Appeals + BlockedIdentities;
 }
 
 /// <summary>
@@ -79,12 +82,13 @@ internal sealed class RetentionRun(
 
         var cases = await StepAsync(() => EraseCasesAsync(now.AddDays(-options.ClosedCaseDays), options.BatchSize, cancellationToken)).ConfigureAwait(false);
         var suspensions = await StepAsync(() => admin.EraseSuspensionsAsync(now.AddDays(-options.SuspensionDays), cancellationToken)).ConfigureAwait(false);
+        var appeals = await StepAsync(() => admin.EraseAppealsAsync(now.AddDays(-options.ClosedAppealDays), cancellationToken)).ConfigureAwait(false);
         var identities = await StepAsync(() => admin.EraseBlockedIdentitiesAsync(cancellationToken)).ConfigureAwait(false);
         var ads = await StepAsync(() => listings.EraseEndedAsync(deleted, ended, options.BatchSize, cancellationToken)).ConfigureAwait(false);
         var requests = await StepAsync(() => wanted.EraseEndedAsync(deleted, ended, options.BatchSize, cancellationToken)).ConfigureAwait(false);
         var conversations = await StepAsync(() => EraseConversationsAsync(now.AddDays(-options.ConversationDays), options.BatchSize, cancellationToken)).ConfigureAwait(false);
         var reveals = await StepAsync(() => messaging.EraseRevealsBeforeAsync(now.AddDays(-options.ContactRevealDays), cancellationToken)).ConfigureAwait(false);
-        return new RetentionResult(ads, requests, conversations, reveals, cases, suspensions, identities, failures);
+        return new RetentionResult(ads, requests, conversations, reveals, cases, suspensions, appeals, identities, failures);
     }
 
     /// <summary>The copied message text (Messaging) goes before the case that leads to it, so a failure never orphans it.</summary>
@@ -149,7 +153,7 @@ internal sealed partial class RetentionWorker(IServiceScopeFactory scopes, IOpti
         var result = await scope.ServiceProvider.GetRequiredService<RetentionRun>().RunOnceAsync(cancellationToken).ConfigureAwait(false);
         if (result.Total > 0)
         {
-            LogRun(result.Listings, result.Requests, result.Conversations, result.Reveals, result.Cases, result.Suspensions, result.BlockedIdentities);
+            LogRun(result.Listings, result.Requests, result.Conversations, result.Reveals, result.Cases, result.Suspensions, result.Appeals, result.BlockedIdentities);
         }
 
         foreach (var failure in result.Failures)
@@ -158,8 +162,8 @@ internal sealed partial class RetentionWorker(IServiceScopeFactory scopes, IOpti
         }
     }
 
-    [LoggerMessage(EventId = 2101, Level = LogLevel.Information, Message = "Retention erased {Listings} listings, {Requests} room requests, {Conversations} conversations, {Reveals} contact reveals, {Cases} report cases, {Suspensions} suspensions and {Identities} blocked identities.")]
-    private partial void LogRun(int listings, int requests, int conversations, int reveals, int cases, int suspensions, int identities);
+    [LoggerMessage(EventId = 2101, Level = LogLevel.Information, Message = "Retention erased {Listings} listings, {Requests} room requests, {Conversations} conversations, {Reveals} contact reveals, {Cases} report cases, {Suspensions} suspensions, {Appeals} appeals and {Identities} blocked identities.")]
+    private partial void LogRun(int listings, int requests, int conversations, int reveals, int cases, int suspensions, int appeals, int identities);
 
     [LoggerMessage(EventId = 2102, Level = LogLevel.Error, Message = "A retention step failed; it runs again at the next interval.")]
     private partial void LogFailed(Exception ex);

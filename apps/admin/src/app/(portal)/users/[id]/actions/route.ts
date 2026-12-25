@@ -1,11 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { path } from '@/lib/api/client';
+import type { AppealDetail } from '@/lib/api/types';
 import { ActionInputError, handleAction, refuse, UUID } from '@/lib/server/actions';
-import { authText, errorText, SUSPENSION_REASONS, userText } from '@/lib/strings';
+import { appealText, authText, errorText, SUSPENSION_REASONS, userText } from '@/lib/strings';
 
 export const dynamic = 'force-dynamic';
 
-/** Suspend (after the confirmation step) or lift a suspension. */
+/** Suspend (after the confirmation step), lift a suspension, or record an appeal the member sent by email. */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) {
@@ -37,6 +38,22 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (kind === 'unsuspend') {
       await ctx.post(path`/admin/v1/users/${id}/unsuspend`, { note });
       return { flash: { kind: 'success', message: userText.unsuspended }, redirectTo: userPage };
+    }
+
+    if (kind === 'appeal') {
+      const explanation = ctx.text('explanation');
+      // Browsers send line breaks as two characters.
+      if (!explanation || explanation.replace(/\r\n/g, '\n').length > 1000) {
+        throw new ActionInputError(appealText.explanationRequired);
+      }
+
+      const receivedOn = ctx.text('receivedOn');
+      if (!receivedOn || !/^\d{4}-\d{2}-\d{2}$/.test(receivedOn)) {
+        throw new ActionInputError(appealText.dateRequired);
+      }
+
+      const recorded = await ctx.post<AppealDetail>(path`/admin/v1/users/${id}/appeals`, { explanation: explanation.replace(/\r\n/g, '\n'), receivedOn });
+      return { flash: { kind: 'success', message: appealText.recorded }, redirectTo: recorded ? `/appeals/${recorded.appeal.id}` : userPage };
     }
 
     throw new ActionInputError(errorText.unexpected);

@@ -149,6 +149,56 @@ internal sealed class AdminRepository(AdminDbContext db) : IAdminRepository
     public void Add(AdRulesVersion rules) => db.AdRules.Add(rules);
 }
 
+internal sealed class AppealRepository(AdminDbContext db) : IAppealRepository
+{
+    public void Add(Appeal appeal) => db.Appeals.Add(appeal);
+
+    public Task<Appeal?> FindAsync(Guid id, bool lockForUpdate, CancellationToken cancellationToken) =>
+        lockForUpdate
+            ? db.Appeals.FromSql($"SELECT * FROM admin.appeal WHERE id = {id} FOR UPDATE").FirstOrDefaultAsync(cancellationToken)
+            : db.Appeals.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+
+    public Task<Appeal?> FindByDecisionAsync(AppealSubjectKind kind, Guid subjectId, DateTimeOffset decisionAt, CancellationToken cancellationToken) =>
+        db.Appeals.FirstOrDefaultAsync(a => a.SubjectId == subjectId && a.SubjectKind == kind && a.DecisionAt == decisionAt, cancellationToken);
+
+    public async Task<IReadOnlyList<Appeal>> ListAsync(AppealStatus status, AppealCursor? after, int limit, CancellationToken cancellationToken)
+    {
+        var query = db.Appeals.AsNoTracking().Where(a => a.Status == status);
+        if (status == AppealStatus.Open)
+        {
+            if (after is { } a)
+            {
+                query = query.Where(x => x.CreatedAt > a.CreatedAt || (x.CreatedAt == a.CreatedAt && x.Id.CompareTo(a.Id) > 0));
+            }
+
+            query = query.OrderBy(x => x.CreatedAt).ThenBy(x => x.Id);
+        }
+        else
+        {
+            if (after is { } b)
+            {
+                query = query.Where(x => x.CreatedAt < b.CreatedAt || (x.CreatedAt == b.CreatedAt && x.Id.CompareTo(b.Id) < 0));
+            }
+
+            query = query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id);
+        }
+
+        return await query.Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<Appeal>> OfUserAsync(Guid userId, int limit, CancellationToken cancellationToken) =>
+        await db.Appeals.AsNoTracking().Where(a => a.UserId == userId).OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.Id)
+            .Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<AppealCounts> CountOpenAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        await db.Appeals.Where(a => a.Status == AppealStatus.Open).GroupBy(_ => 1)
+            .Select(g => new AppealCounts(g.Count(), g.Count(a => a.DueAt <= now)))
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? new AppealCounts(0, 0);
+
+    public Task<AuditEntry?> LastAuditOfAsync(string action, string targetId, CancellationToken cancellationToken) =>
+        db.Audit.AsNoTracking().Where(a => a.TargetId == targetId && a.Action == action).OrderByDescending(a => a.Sequence).FirstOrDefaultAsync(cancellationToken);
+}
+
 internal sealed class AdminUnitOfWork(AdminDbContext db) : IAdminUnitOfWork
 {
     public async Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)

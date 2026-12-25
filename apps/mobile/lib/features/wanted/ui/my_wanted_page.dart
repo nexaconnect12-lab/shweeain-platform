@@ -11,6 +11,8 @@ import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../appeals/data/appeal_repository.dart';
+import '../../appeals/ui/appeal_section.dart';
 import '../data/wanted_models.dart';
 import '../data/wanted_repository.dart';
 import '../state/wanted_state.dart';
@@ -79,7 +81,7 @@ class MyWantedPage extends ConsumerWidget {
                 WantedCard(
                   ad: mine.ad,
                   onTap: () => context.push(AppRoutes.myWantedAd(mine.ad.id)),
-                  trailing: Chip(label: Text(WantedLabels.state(l10n, mine.state))),
+                  trailing: Chip(label: Text(WantedLabels.ownState(l10n, mine))),
                 ),
             ],
           ),
@@ -248,16 +250,23 @@ class _MyWantedAdPageState extends ConsumerState<MyWantedAdPage> {
     ];
 
     return RefreshIndicator(
-      onRefresh: () => ref.refresh(myWantedAdProvider(widget.id).future),
+      onRefresh: () {
+        ref.invalidate(appealProvider((AppealSubject.wantedRequest, widget.id)));
+        return ref.refresh(myWantedAdProvider(widget.id).future);
+      },
       child: ListView(
         padding: const EdgeInsets.all(Space.l),
         children: [
-          Row(children: [Chip(label: Text(WantedLabels.state(l10n, mine.state)))]),
+          Row(children: [Chip(label: Text(WantedLabels.ownState(l10n, mine)))]),
           for (final note in notes)
             Padding(
               padding: const EdgeInsets.only(top: Space.s),
               child: Text(note, style: theme.textTheme.bodyMedium),
             ),
+          if (mine.removedAt != null) ...[
+            const SizedBox(height: Space.s),
+            AppealSection(subject: AppealSubject.wantedRequest, id: mine.ad.id),
+          ],
           const SizedBox(height: Space.l),
           Wrap(spacing: Space.s, runSpacing: Space.s, children: actions),
           const Divider(height: Space.xxl),

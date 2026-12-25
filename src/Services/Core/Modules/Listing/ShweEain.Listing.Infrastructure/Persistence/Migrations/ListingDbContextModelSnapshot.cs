@@ -352,7 +352,7 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
 
                     b.ToTable("listing_history", "listing", t =>
                         {
-                            t.HasCheckConstraint("ck_listing_history_action", "action IN ('submitted', 'approved', 'rejected', 'edited', 'held_for_review', 'resubmitted', 'paused', 'resumed', 'marked_rented', 'expired', 'reposted', 'availability_confirmed', 'archived', 'removed', 'deleted')");
+                            t.HasCheckConstraint("ck_listing_history_action", "action IN ('submitted', 'approved', 'rejected', 'edited', 'held_for_review', 'resubmitted', 'paused', 'resumed', 'marked_rented', 'expired', 'reposted', 'availability_confirmed', 'archived', 'removed', 'deleted', 'restored')");
 
                             t.HasCheckConstraint("ck_listing_history_changes", "cardinality(changes) <= 10");
 

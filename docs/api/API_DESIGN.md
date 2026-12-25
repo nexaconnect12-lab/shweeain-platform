@@ -401,7 +401,7 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 | Route | Permission | Body / result | Errors |
 |---|---|---|---|
 | `GET /me` | `admin.access` | `{ userId, roles, permissions }` | |
-| `GET /dashboard` | `admin.access` | `{ pendingListings, pendingWanted, pendingLimit (200), openCases, urgentCases, overdueCases, activeSuspensions }` | |
+| `GET /dashboard` | `admin.access` | `{ pendingListings, pendingWanted, pendingLimit (200), openCases, urgentCases, overdueCases, activeSuspensions, openAppeals, overdueAppeals }` | |
 | `GET /listings/review` | `listing.moderate` | `{ items: [{ listingId, title, reviewReasons, submittedAt }] }`, oldest first, at most 100 | |
 | `GET /listings/{id}` | `reports.view` | `{ state, reviewReasons, advertiserId, listing }` (any state) | 404 `listing.not_found` |
 | `POST /listings/{id}/approve` | `listing.moderate` | 204 | 403 `listing.own_listing`; 409 `listing.invalid_state` |
@@ -412,7 +412,7 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 | `GET /reports/{id}` | `reports.view` | `{ case, reports: [{ id, reporterId?, reason, details, createdAt, evidence? }] }`; `evidence` (conversation reports) comes from Messaging: `{ conversationId, messageId, details, evidence, subjectKind, subjectId, titleEn, titleMy }`. Audited (`case.viewed`) | 404 `admin.case_not_found` |
 | `POST /reports/{id}/resolve` | `reports.handle` | `{ outcome: content_removed \| account_suspended \| advertiser_contacted \| other_action, note? }` → 200 Case | 403 `admin.own_case` (about or reported by the caller); 409 `admin.case_closed` |
 | `POST /reports/{id}/dismiss` | `reports.handle` | `{ note? }` → 200 Case | same |
-| `GET /users/{id}` | `users.view` | profile summary (display name, language, created, deletion date, suspended at, advertiser kind, has CEA number, block count), listing and request counts by state, suspensions, the latest 50 cases about the account. Audited (`account.viewed`) | 404 `admin.account_not_found` |
+| `GET /users/{id}` | `users.view` | profile summary (display name, language, created, deletion date, suspended at, advertiser kind, has CEA number, block count), listing and request counts by state, suspensions, the latest 50 cases about the account, its appeals. Audited (`account.viewed`) | 404 `admin.account_not_found` |
 | `POST /users/{id}/suspend` | `users.suspend` | `{ reason: scam \| spam \| harassment \| discrimination \| fake_listings \| other, note? }` → 201 Suspension, or 200 when already suspended (applied again) | 403 `admin.self`, `admin.target_protected` (staff need a super admin; super admins cannot be suspended here); 404 `admin.account_not_found` (unknown at Keycloak or deleted); 502 `admin.enforcement_failed` (recorded; repeat) |
 | `POST /users/{id}/unsuspend` | `users.suspend` | `{ note? }` → 200 Suspension | 409 `admin.not_suspended`; 403 `admin.self`, `admin.target_protected`; 502 (nothing recorded) |
 | `GET /audit?before=&actor=&target=` | `audit.view` | `{ items: [{ sequence, occurredAt, actorId, actorRoles, action, targetKind, targetId, reason, details, correlationId, hash }], nextBefore }`, newest first, `Admin:AuditPageSize` (100) | 400 |
@@ -426,13 +426,22 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 | `GET /statistics?period=` | `statistics.view` | `period`: `7d`, `30d` (default) or `yyyy-MM` → `{ period, from, to, months, searches: { hideBelow, total, noResult, places: [{ kind: station \| line \| area, place, nameEn, nameMy, searches }] }, days: [{ day, searches, newListings, newWanted, rented, reports }], reportReasons: [{ reason, count }] }`. A search number below `hideBelow` is null; `searches` itself is null when Search.Api does not answer. Periods end yesterday | 400 for a period that is not offered |
 | `GET /statistics/searches?from=&to=&country=` (Search.Api, for Core.Api) | `statistics.view` | `{ hideBelow, total, noResult, days, places }`, complete kept days only | 400 `statistics.invalid_period` |
 
+| `GET /appeals?status=open\|accepted\|declined\|closed&cursor=` | `reports.view` | `{ items: [Appeal], nextCursor }`, open ones oldest first, the others newest first | 400 |
+| `GET /appeals/{id}` | `reports.view` | `{ appeal, explanation, decisionBy, recordedBy, closedBy, note, blocked }`; `blocked` says why the caller cannot decide: `permission`, `same_decider`, `own`, or null | 404 `appeal.not_found` |
+| `POST /appeals/{id}/accept`, `/decline` | `reports.handle` and `listing.moderate`, `wanted.moderate` or `users.suspend` by kind | `{ note? }` → 200 as above. `status` is `closed` when the ad or suspension is no longer there | 403 `appeal.same_decider`, `appeal.not_permitted`, `admin.own_case`; 409 `appeal.closed`; 502 as for unsuspend |
+| `POST /users/{id}/appeals` | `reports.handle` | An appeal sent by e-mail: `{ explanation, receivedOn: yyyy-MM-dd (Singapore) }` → 201 as above | 403 `admin.self`; 409 `admin.not_suspended`, `appeal.already_made`, `appeal.window_closed`; 422 `appeal.received_invalid`, `appeal.explanation_*` |
+
+`Appeal` = `{ id, subjectKind: listing | wanted_request | suspension, subjectId, userId, decisionReason, decisionAt, channel: app | email, createdAt, dueAt, overdue, status, closedAt }`.
+
 `Case` = `{ id, subjectKind, subjectId, reportedUserId, status, urgent, overdue, openedAt, lastReportAt, reportCount, dueAt, closedAt, closedBy, outcome, note }`.
 
 **Member reports** (through the gateway, route `core-reports`): `POST /reports/v1/listings/{id}` and `POST /reports/v1/wanted/{id}`, permission `reports.file` (role `user`), verified e-mail, `{ reason: scam | wrong_information | already_rented | offensive | discriminatory | other, details? (≤ 500) }` → **202**, also when the person already reported it. Limits: `Admin:ReportsPerDay` (10) and `Admin:ReportWritesPerMinute` (5). Errors: 400 reason; 403 `report.email_unverified`, `report.own_content`, `report.account_restricted`; 404 `report.subject_not_found` (not visible); 429 `report.daily_limit`; 422 `report.details_*`.
 
+**Appeals by members** (ADR-0025; through the gateway, route `core-appeals`): `GET` and `POST /appeals/v1/listings/{id}` and `/appeals/v1/wanted/{id}`, permission `reports.file`, only for the owner of an ad a moderator removed. Body of `POST`: `{ explanation (≤ 1,000) }` → 201. Both answer `{ reason, removedAt, appealUntil, canAppeal, status, appealedAt, decidedAt }`; `status` is null without an appeal, and `removedAt` is null when the decision is not recorded. Errors: 403 `appeal.account_restricted`; 404 `appeal.subject_not_found`; 409 `appeal.already_made`, `appeal.window_closed`; 422 `appeal.explanation_*`. `MyWanted` has `removedAt` for a request a moderator removed (its state is `archived`).
+
 **Events:** `messaging.report_filed` v1 (`reportId, conversationId, reporterId, reportedUserId, reason, createdAt`; never the evidence) on `messaging.events`, consumed by Admin (`AdminEvents:Queue`, retry `RetryDelaySeconds`, dead-letter after `MaxDeliveryAttempts`).
 
-**Notices:** inbox kind `moderation_notice`, data `{ subjectKind: listing | wanted_request, listingId | requestId, decision: rejected | removed, reason }`; pushed regardless of alert preferences and outside the daily cap; quiet hours apply.
+**Notices:** inbox kind `moderation_notice`, data `{ subjectKind: listing | wanted_request, listingId | requestId, decision: rejected | removed | restored | appeal_declined, reason }`; pushed regardless of alert preferences and outside the daily cap; quiet hours apply.
 
 ## 17. Retention and returning suspended people as built (Phase 21)
 

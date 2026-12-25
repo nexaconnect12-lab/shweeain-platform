@@ -94,6 +94,7 @@ builder.Services.AddScoped<IMessagingContacts, MessagingContacts>();
 
 // Admin (Phase 20, ADR-0018) reaches Listing, Wanted, Profile and Keycloak only through its ports; notices go to Notification.
 builder.Services.AddScoped<IAdminSubjects, AdminSubjects>();
+builder.Services.AddScoped<IAppealSubjects, AppealSubjects>();
 builder.Services.AddScoped<IAdminMembers, AdminMembers>();
 builder.Services.AddScoped<IAdminAccountActions, AdminAccountActions>();
 builder.Services.AddScoped<ModerationNotices>();
@@ -132,6 +133,7 @@ app.MapProfileEndpoints();
 app.MapDataExportEndpoints();
 app.MapAdvertiserEndpoints();
 app.MapAdminEndpoints();
+app.MapAppealEndpoints();
 app.MapMasterDataEndpoints();
 app.MapSettingsEndpoints();
 app.MapStatisticsEndpoints();

@@ -2722,4 +2722,66 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get identityExpired => 'သင်ဖြစ်ကြောင်း အတည်ပြုရန် အကောင့်ပြန်ဝင်ပါ။';
+
+  @override
+  String get historyRestored => 'ထပ်မံစစ်ဆေးပြီးနောက် ပြန်ပေးခဲ့သည်';
+
+  @override
+  String get inboxModerationListingRestoredTitle => 'သင့်အခန်းကြော်ငြာကို ပြန်ပေးလိုက်ပါပြီ';
+
+  @override
+  String get inboxModerationListingDeclinedTitle => 'သင့်အခန်းကြော်ငြာကို ဆက်လက် ဖယ်ရှားထားပါမည်';
+
+  @override
+  String get inboxModerationRequestRestoredTitle => 'သင့်အခန်းရှာဖွေမှုကို ပြန်ပေးလိုက်ပါပြီ';
+
+  @override
+  String get inboxModerationRequestDeclinedTitle => 'သင့်အခန်းရှာဖွေမှုကို ဆက်လက် ဖယ်ရှားထားပါမည်';
+
+  @override
+  String get inboxModerationRestoredMessage => 'ထပ်မံစစ်ဆေးပြီး ပြန်ပေးလိုက်ပါသည်။ ယခု မပြသေးပါ။ ပြန်ပြရန် ဖွင့်ပါ။';
+
+  @override
+  String appealRemoved(String date, String reason) {
+    return 'စစ်ဆေးသူက ဤကြော်ငြာကို $date တွင် ဖယ်ရှားခဲ့သည်။ အကြောင်းရင်း - $reason။';
+  }
+
+  @override
+  String appealOffer(String date) {
+    return 'မမှန်ကန်ဟု ထင်ပါက $date အထိ ထပ်မံစစ်ဆေးရန် တောင်းဆိုနိုင်သည်။ အခြားသူတစ်ဦးက စစ်ဆေးပါမည်။ တစ်ကြိမ်သာ တောင်းဆိုနိုင်သည်။';
+  }
+
+  @override
+  String get appealAction => 'ထပ်မံစစ်ဆေးရန် တောင်းဆိုပါ';
+
+  @override
+  String get appealHint =>
+      'ကြော်ငြာကို ဘာကြောင့် ပြန်ပေးသင့်သည်ကို ပြောပြပါ။ ဖုန်းနံပါတ် သို့မဟုတ် အခြား ကိုယ်ရေးအချက်အလက်များ မထည့်ပါနှင့်။';
+
+  @override
+  String get appealLabel => 'သင့်ရှင်းလင်းချက်';
+
+  @override
+  String get appealSubmit => 'ပို့ပါ';
+
+  @override
+  String get appealSent => 'ပို့ပြီးပါပြီ။ ရလဒ်ကို အသိပေးချက်များတွင် ပြောပြပါမည်။';
+
+  @override
+  String appealOpen(String date) {
+    return '$date တွင် ထပ်မံစစ်ဆေးရန် တောင်းဆိုခဲ့သည်။ ရလဒ်ကို အသိပေးချက်များတွင် ပြောပြပါမည်။';
+  }
+
+  @override
+  String get appealDeclined =>
+      'အခြားသူတစ်ဦးက ထပ်မံစစ်ဆေးပြီးပါပြီ။ ကြော်ငြာကို ဆက်လက် ဖယ်ရှားထားပါမည်။ ဤဆုံးဖြတ်ချက်မှာ နောက်ဆုံးဖြစ်သည်။';
+
+  @override
+  String get appealClosed => 'သင့်တောင်းဆိုမှုကို ပိတ်လိုက်ပါပြီ။';
+
+  @override
+  String get appealTooLate => 'ထပ်မံစစ်ဆေးရန် တောင်းဆိုနိုင်သည့် အချိန် ကုန်သွားပါပြီ။';
+
+  @override
+  String get appealErrorAlreadyMade => 'ဤကြော်ငြာအတွက် ထပ်မံစစ်ဆေးရန် တောင်းဆိုပြီးပါပြီ။';
 }

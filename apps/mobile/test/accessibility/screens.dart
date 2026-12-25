@@ -4,6 +4,8 @@ import '../helpers/fake_api.dart';
 
 const _ad = '00000000-0000-7000-8000-0000000000a1';
 const _oldAd = '00000000-0000-7000-8000-0000000000a2';
+const _removedAd = '00000000-0000-7000-8000-0000000000a3';
+const _removedRequest = '00000000-0000-7000-8000-0000000000b3';
 const _request = '00000000-0000-7000-8000-0000000000b1';
 const _myRequest = '00000000-0000-7000-8000-0000000000b2';
 const _contact = '00000000-0000-7000-8000-0000000000c1';
@@ -38,10 +40,12 @@ Map<String, String> screens(FakeApi api) => {
   'published': AppRoutes.published,
   'my ads': AppRoutes.myAds,
   'my ad': AppRoutes.myAd(_ad),
+  'removed ad': AppRoutes.myAd(_removedAd),
   'edit ad': AppRoutes.editAd(_ad),
   'matching requests': AppRoutes.matchingRequests(_ad),
   'my requests': AppRoutes.myWanted,
   'my request': AppRoutes.myWantedAd(_myRequest),
+  'removed request': AppRoutes.myWantedAd(_removedRequest),
   'new request': AppRoutes.newWanted,
   'edit request': AppRoutes.editWanted(_myRequest),
   'messages': AppRoutes.messages,
@@ -77,7 +81,11 @@ FakeApi filledApi() {
     });
   api.post.ads
     ..add(_ad, title: 'Live room', expiresSoon: true, views: 7)
-    ..add(_oldAd, state: 'expired', title: 'Old room');
+    ..add(_oldAd, state: 'expired', title: 'Old room')
+    ..add(_removedAd, state: 'removed', title: 'Removed room');
+  api.appeals
+    ..removed(_removedAd)
+    ..removed(_removedRequest, canAppeal: false, status: 'open');
   for (final (i, _) in _wizardSteps.indexed) {
     api.post.drafts[_draft(i)] = {
       'id': _draft(i),
@@ -90,6 +98,8 @@ FakeApi filledApi() {
   api.wanted
     ..add(id: _request)
     ..add(id: _myRequest, mine: true)
+    ..add(id: _removedRequest, mine: true, state: 'archived')
+    ..ads[_removedRequest]!['removedAt'] = '2026-12-20T02:00:00Z'
     ..matches[_ad] = [_request];
   api.messaging.addConversation(texts: ['Hello', 'Hi'], mine: [true, false], unread: 1, otherReadSeq: 1);
   api.alerts

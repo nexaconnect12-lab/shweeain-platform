@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { CASE_CONVERSATION, expect, LISTING, signIn, test, USER, WANTED } from './fixtures';
+import { APPEAL, CASE_CONVERSATION, expect, LISTING, signIn, test, USER, WANTED } from './fixtures';
 
-const pages = ['/', '/listings', `/listings/${LISTING}`, '/wanted', `/wanted/${WANTED}`, '/reports', `/reports/${CASE_CONVERSATION}`, '/users', `/users/${USER}`, `/users/${USER}/suspend`, '/audit', '/master-data/stations', '/master-data/stations/1', '/master-data/lines/new', '/master-data/areas/2', '/master-data/amenities', '/master-data/amenities/1', '/settings', '/statistics'];
+const pages = ['/', '/listings', `/listings/${LISTING}`, '/wanted', `/wanted/${WANTED}`, '/reports', `/reports/${CASE_CONVERSATION}`, '/appeals', `/appeals/${APPEAL}`, '/users', `/users/${USER}`, `/users/${USER}/suspend`, '/audit', '/master-data/stations', '/master-data/stations/1', '/master-data/lines/new', '/master-data/areas/2', '/master-data/amenities', '/master-data/amenities/1', '/settings', '/statistics'];
 
 test.describe('accessibility (axe, WCAG 2.2 AA)', () => {
   for (const path of pages) {

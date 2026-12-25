@@ -26,5 +26,6 @@
 | 0022 | Master data editing in the admin portal: one record at a time, recorded like an import, never deleted, never silently undone by a file | Accepted | 2026-12-25 |
 | 0023 | Ad rules in the admin portal: versions in the database that replace the configured values | Accepted | 2026-12-25 |
 | 0024 | Statistics in the admin portal: anonymous daily search counts, small numbers hidden | Accepted | 2026-12-25 |
+| 0025 | Appeals against removed ads and suspensions, decided by somebody else | Accepted | 2026-12-25 |
 
 The full rationale for each is in `ADR-00NN-*.md`. 0001–0009 were **Accepted** on 2026-12-16 when the owner approved Phase 00.

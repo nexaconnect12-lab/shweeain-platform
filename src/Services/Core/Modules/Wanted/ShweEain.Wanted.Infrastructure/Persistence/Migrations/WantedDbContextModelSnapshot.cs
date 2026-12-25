@@ -148,6 +148,10 @@ namespace ShweEain.Wanted.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("published_at");
 
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
                     b.Property<int>("RepostCount")
                         .HasColumnType("integer")
                         .HasColumnName("repost_count");

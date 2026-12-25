@@ -105,6 +105,114 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Admin.Domain.Appeal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("channel");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid?>("ClosedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("DecisionAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decision_at");
+
+                    b.Property<Guid>("DecisionBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decision_by");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("decision_reason");
+
+                    b.Property<DateTimeOffset>("DueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_at");
+
+                    b.Property<string>("Explanation")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("explanation");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid?>("RecordedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectKind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("subject_kind");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_appeal");
+
+                    b.HasIndex("ClosedAt")
+                        .HasDatabaseName("ix_appeal_closed")
+                        .HasFilter("closed_at IS NOT NULL");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_appeal_user");
+
+                    b.HasIndex("Status", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_appeal_queue");
+
+                    b.HasIndex("SubjectId", "SubjectKind", "DecisionAt")
+                        .IsUnique()
+                        .HasDatabaseName("ux_appeal_decision");
+
+                    b.ToTable("appeal", "admin", t =>
+                        {
+                            t.HasCheckConstraint("ck_appeal_channel", "channel IN ('app', 'email')");
+
+                            t.HasCheckConstraint("ck_appeal_closed", "(status = 'open') = (closed_at IS NULL) AND (status = 'open') = (closed_by IS NULL)");
+
+                            t.HasCheckConstraint("ck_appeal_decider", "status NOT IN ('accepted', 'declined') OR (closed_by <> decision_by AND closed_by <> user_id)");
+
+                            t.HasCheckConstraint("ck_appeal_recorded", "(channel = 'email') = (recorded_by IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_appeal_status", "status IN ('open', 'accepted', 'declined', 'closed')");
+
+                            t.HasCheckConstraint("ck_appeal_subject_kind", "subject_kind IN ('listing', 'wanted_request', 'suspension')");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Admin.Domain.AuditEntry", b =>
                 {
                     b.Property<long>("Sequence")

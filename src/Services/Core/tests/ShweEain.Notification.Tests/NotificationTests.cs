@@ -202,6 +202,21 @@ public sealed class NotificationEventsTests
 
 public sealed class PushTemplateTests
 {
+    [Theory]
+    [InlineData("rejected", "Your ad was not approved")]
+    [InlineData("removed", "Your ad was removed")]
+    [InlineData("restored", "Your ad was given back")]
+    [InlineData("appeal_declined", "Your ad was reviewed again")]
+    public void A_moderation_push_says_what_happened_but_not_why(string decision, string title)
+    {
+        var data = $$"""{ "subjectKind": "listing", "listingId": "{{Guid.NewGuid()}}", "decision": "{{decision}}", "reason": "scam" }""";
+        var n = InboxNotification.Create(Guid.NewGuid(), Guid.NewGuid(), NotificationKind.ModerationNotice, Guid.NewGuid(), data, false, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
+        var (en, my) = (PushTemplates.For(n, NotificationLanguage.En), PushTemplates.For(n, NotificationLanguage.My));
+        Assert.Equal(title, en.Title);
+        Assert.DoesNotContain("scam", en.Title + en.Body, StringComparison.Ordinal);
+        Assert.Contains("ShweEain", my.Body, StringComparison.Ordinal);
+    }
+
     private static InboxNotification Saved(string data) =>
         InboxNotification.Create(Guid.NewGuid(), Guid.NewGuid(), NotificationKind.SavedSearchMatch, Guid.NewGuid(), data, false, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
 

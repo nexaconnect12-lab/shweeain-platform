@@ -7,6 +7,10 @@ import '../../search/ui/search_labels.dart';
 import '../data/wanted_models.dart';
 
 abstract final class WantedLabels {
+  /// The owner's view: an ad a moderator removed is not one the owner archived.
+  static String ownState(AppLocalizations l10n, MyWantedAd mine) =>
+      mine.removedAt == null ? state(l10n, mine.state) : l10n.adStateRemoved;
+
   static String kind(AppLocalizations l10n, WantedKind kind) => switch (kind) {
     WantedKind.roomWanted => l10n.wantedKindRoomWanted,
     WantedKind.roommateWanted => l10n.wantedKindRoommateWanted,

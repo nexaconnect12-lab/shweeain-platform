@@ -503,6 +503,39 @@ public sealed partial class ListingService(
     internal Task<(IReadOnlyDictionary<DateOnly, int> Published, IReadOnlyDictionary<DateOnly, int> Rented)> CountPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(ct => repository.CountPerDayAsync(start, until, timeZone, ct), cancellationToken);
 
+    /// <summary>Whose removed listing it is; null when it is not removed (any more) or the advertiser deleted it.</summary>
+    internal Task<Guid?> FindRemovedAdvertiserAsync(Guid listingId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<Guid?>(async ct =>
+            await repository.FindListingAsync(listingId, ct).ConfigureAwait(false) is { State: ListingState.Removed, DeletedAt: null } listing ? listing.AdvertiserId : null, cancellationToken);
+
+    /// <summary>
+    /// Takes a removal back after an appeal. True also when the listing is no longer removed (a repeated call); false when
+    /// there is nothing to bring back: it is gone, deleted by the advertiser, or one of its rooms no longer exists.
+    /// </summary>
+    internal Task<bool> RestoreAsync(Guid listingId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+        {
+            if (await repository.FindListingAsync(listingId, ct).ConfigureAwait(false) is not { DeletedAt: null } listing
+                || await repository.FindPropertyAsync(listing.PropertyId, true, ct).ConfigureAwait(false) is not { } property)
+            {
+                return false;
+            }
+
+            if (listing.State != ListingState.Removed)
+            {
+                return true;
+            }
+
+            if (listing.Offer.RoomIds.Except(property.Rooms.Select(r => r.Id)).Any())
+            {
+                return false;
+            }
+
+            var live = await repository.OtherLiveListingExistsAsync(listing.OfferKey, listing.Id, ct).ConfigureAwait(false);
+            listing.RestoreAfterAppeal(live, clock.GetUtcNow());
+            return true;
+        }, cancellationToken);
+
     /// <summary>Listings held for review, oldest first (moderation, Phase 13 minimal API).</summary>
     internal Task<IReadOnlyList<ModerationItem>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync<IReadOnlyList<ModerationItem>>(async ct =>
@@ -679,6 +712,12 @@ public sealed class ListingModerationService(ListingService listings, IAdvertise
         _ = await RequireOthersAsync(listingId, moderatorId, cancellationToken).ConfigureAwait(false);
         await listings.RemoveAsync(listingId, reasonCode, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Whose removed listing it is; null when it is not removed or the advertiser deleted it (ADR-0025).</summary>
+    public Task<Guid?> FindRemovedAdvertiserAsync(Guid listingId, CancellationToken cancellationToken) => listings.FindRemovedAdvertiserAsync(listingId, cancellationToken);
+
+    /// <summary>Takes a removal back after an accepted appeal; false when there is nothing to bring back (ADR-0025).</summary>
+    public Task<bool> RestoreAsync(Guid listingId, CancellationToken cancellationToken) => listings.RestoreAsync(listingId, cancellationToken);
 
     public Task<IReadOnlyDictionary<ListingState, int>> CountByStateAsync(Guid advertiserId, CancellationToken cancellationToken) => listings.CountByStateAsync(advertiserId, cancellationToken);
 }

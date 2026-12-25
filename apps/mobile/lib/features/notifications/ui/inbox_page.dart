@@ -101,7 +101,7 @@ class _InboxTile extends ConsumerWidget {
       NotificationKind.wantedMatch => (Icons.person_search_outlined, l10n.inboxWantedTitle, l10n.inboxWantedMessage),
       NotificationKind.expiryReminder => (Icons.schedule, l10n.inboxExpiryTitle, l10n.inboxExpiryMessage),
       NotificationKind.moderationNotice => (
-        Icons.gpp_maybe_outlined,
+        item.decision == 'restored' ? Icons.verified_user_outlined : Icons.gpp_maybe_outlined,
         _moderationTitle(l10n, item),
         _moderationMessage(l10n, item),
       ),
@@ -136,19 +136,26 @@ class _InboxTile extends ConsumerWidget {
 
 bool _isRequest(InboxItem item) => item.subjectKind == 'wanted_request';
 
-/// Anything but "rejected" reads as removed (the stronger outcome), so a newer decision is never understated.
-bool _isRejected(InboxItem item) => item.decision == 'rejected';
-
-String _moderationTitle(AppLocalizations l10n, InboxItem item) => switch ((_isRequest(item), _isRejected(item))) {
-  (false, true) => l10n.inboxModerationListingRejectedTitle,
-  (false, false) => l10n.inboxModerationListingRemovedTitle,
-  (true, true) => l10n.inboxModerationRequestRejectedTitle,
-  (true, false) => l10n.inboxModerationRequestRemovedTitle,
+/// Any decision this app does not know reads as removed (the strongest outcome), so a newer one is never understated.
+String _moderationTitle(AppLocalizations l10n, InboxItem item) => switch ((_isRequest(item), item.decision)) {
+  (false, 'rejected') => l10n.inboxModerationListingRejectedTitle,
+  (false, 'restored') => l10n.inboxModerationListingRestoredTitle,
+  (false, 'appeal_declined') => l10n.inboxModerationListingDeclinedTitle,
+  (false, _) => l10n.inboxModerationListingRemovedTitle,
+  (true, 'rejected') => l10n.inboxModerationRequestRejectedTitle,
+  (true, 'restored') => l10n.inboxModerationRequestRestoredTitle,
+  (true, 'appeal_declined') => l10n.inboxModerationRequestDeclinedTitle,
+  (true, _) => l10n.inboxModerationRequestRemovedTitle,
 };
 
 String _moderationMessage(AppLocalizations l10n, InboxItem item) {
   final reason = moderationReason(l10n, item.reason);
-  return _isRejected(item) ? l10n.inboxModerationRejectedMessage(reason) : l10n.inboxModerationRemovedMessage(reason);
+  return switch (item.decision) {
+    'rejected' => l10n.inboxModerationRejectedMessage(reason),
+    'restored' => l10n.inboxModerationRestoredMessage,
+    'appeal_declined' => l10n.appealDeclined,
+    _ => l10n.inboxModerationRemovedMessage(reason),
+  };
 }
 
 /// A moderation reason code in the reader's language; codes this app does not know read "other".

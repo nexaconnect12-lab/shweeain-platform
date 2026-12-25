@@ -200,7 +200,8 @@ internal sealed record MyWantedResponse(
     DateTimeOffset? PublishedAt,
     DateTimeOffset? ExpiresAt,
     DateTimeOffset? RepostAvailableAt,
-    int RepostCount)
+    int RepostCount,
+    DateTimeOffset? RemovedAt)
 {
     public static MyWantedResponse From(MyWantedView v) => new(
         WantedResponse.From(v.Ad),
@@ -213,7 +214,8 @@ internal sealed record MyWantedResponse(
         v.PublishedAt,
         v.ExpiresAt,
         v.RepostAvailableAt,
-        v.RepostCount);
+        v.RepostCount,
+        v.RemovedAt);
 }
 
 internal sealed record WantedPageResponse(IReadOnlyList<WantedResponse> Items, string? NextCursor);

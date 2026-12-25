@@ -239,6 +239,7 @@ class MyWantedAd {
     this.commands = const [],
     this.expiresAt,
     this.repostAvailableAt,
+    this.removedAt,
     this.repostCount = 0,
   });
 
@@ -256,6 +257,10 @@ class MyWantedAd {
       final String at => DateTime.parse(at),
       _ => null,
     },
+    removedAt: switch (json['removedAt']) {
+      final String at => DateTime.parse(at),
+      _ => null,
+    },
     repostCount: (json['repostCount'] as num?)?.toInt() ?? 0,
   );
 
@@ -266,6 +271,9 @@ class MyWantedAd {
   final List<String> commands;
   final DateTime? expiresAt;
   final DateTime? repostAvailableAt;
+
+  /// When a moderator removed it (ADR-0025); null when not removed.
+  final DateTime? removedAt;
   final int repostCount;
 
   bool allows(String command) => commands.contains(command);

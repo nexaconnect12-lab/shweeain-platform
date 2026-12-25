@@ -15,6 +15,8 @@ export interface Dashboard {
   urgentCases: number;
   overdueCases: number;
   activeSuspensions: number;
+  openAppeals: number;
+  overdueAppeals: number;
 }
 
 export interface LocalText {
@@ -99,6 +101,38 @@ export interface AdminUser {
   wantedRequests: Record<string, number>;
   suspensions: Suspension[];
   cases: ReportCase[];
+  appeals: Appeal[];
+}
+
+export interface Appeal {
+  id: string;
+  subjectKind: string;
+  subjectId: string;
+  userId: string;
+  decisionReason: string | null;
+  decisionAt: string;
+  channel: string;
+  createdAt: string;
+  dueAt: string;
+  overdue: boolean;
+  status: string;
+  closedAt: string | null;
+}
+
+export interface AppealPage {
+  items: Appeal[];
+  nextCursor: string | null;
+}
+
+/** `blocked` says why the reader may not decide an open appeal: permission, same_decider or own. */
+export interface AppealDetail {
+  appeal: Appeal;
+  explanation: string | null;
+  decisionBy: string;
+  recordedBy: string | null;
+  closedBy: string | null;
+  note: string | null;
+  blocked: string | null;
 }
 
 export interface AuditEntry {

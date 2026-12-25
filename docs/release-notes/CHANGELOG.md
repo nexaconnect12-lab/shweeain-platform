@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Appeals (approved by owner 2026-12-25)
+### Added
+- App: the owner of a removed ad or room request sees why it was removed and can ask once, within 30 days, that somebody else looks again (ADR-0025).
+- Portal: page "Appeals", a form on the user page for appeals sent by e-mail, and open and overdue appeals on the dashboard. The person who made the decision cannot answer the appeal.
+- Sign-in page: an address to write to for suspended accounts (`SUPPORT_EMAIL`, `APPEAL_DAYS`).
+- Settings `Admin:AppealDays`, `Admin:AppealResponseHours`, `Retention:ClosedAppealDays`; gateway route `core-appeals`.
+### Fixed
+- Search.Api no longer reports an error when it is stopped twice at once.
+
 ## [Unreleased] — 2026-12-25 · Amenities on the website (approved by owner 2026-12-25)
 ### Added
 - Website: "Amenities" on the ad page, and an amenity filter on the search page (`amenity` in the address).

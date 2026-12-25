@@ -101,13 +101,15 @@ internal static partial class AdminEndpoints
     private static Ok<AdminMeResponse> Me(ICurrentUser user) =>
         TypedResults.Ok(new AdminMeResponse(ProfileEndpoints.UserId(user), [.. user.Roles.Order(StringComparer.Ordinal)], [.. Permissions.All.Where(user.Has).Order(StringComparer.Ordinal)]));
 
-    private static async Task<IResult> DashboardAsync(AdminService admin, AdminOptions options, ListingModerationService listings, WantedService wanted, CancellationToken cancellationToken)
+    private static async Task<IResult> DashboardAsync(AdminService admin, AppealService appeals, AdminOptions options, ListingModerationService listings, WantedService wanted, CancellationToken cancellationToken)
     {
         var pendingListings = await listings.ListPendingReviewAsync(options.PendingCountLimit, cancellationToken).ConfigureAwait(false);
         var pendingWanted = await wanted.ListPendingReviewAsync(cancellationToken, options.PendingCountLimit).ConfigureAwait(false);
         var cases = await admin.CountOpenCasesAsync(cancellationToken).ConfigureAwait(false);
         var suspended = await admin.CountActiveSuspensionsAsync(cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(new AdminDashboardResponse(pendingListings.Count, pendingWanted.Count, options.PendingCountLimit, cases.Open, cases.Urgent, cases.Overdue, suspended));
+        var openAppeals = await appeals.CountOpenAsync(cancellationToken).ConfigureAwait(false);
+        return TypedResults.Ok(new AdminDashboardResponse(
+            pendingListings.Count, pendingWanted.Count, options.PendingCountLimit, cases.Open, cases.Urgent, cases.Overdue, suspended, openAppeals.Open, openAppeals.Overdue));
     }
 
     private static Task<IResult> ListCasesAsync(AdminService admin, TimeProvider clock, string? status, string? kind, string? cursor, CancellationToken cancellationToken) =>
@@ -161,7 +163,7 @@ internal static partial class AdminEndpoints
                 : NotFound("admin.case_not_found", "Case not found."));
 
     private static Task<IResult> GetUserAsync(
-        Guid id, ICurrentUser user, HttpContext http, AdminService admin, AccountStandingService standing, ListingModerationService listings, WantedService wanted, TimeProvider clock,
+        Guid id, ICurrentUser user, HttpContext http, AdminService admin, AppealService appeals, AccountStandingService standing, ListingModerationService listings, WantedService wanted, TimeProvider clock,
         CancellationToken cancellationToken) =>
         HandleAsync(async () =>
         {
@@ -174,6 +176,7 @@ internal static partial class AdminEndpoints
 
             var listingCounts = await listings.CountByStateAsync(id, cancellationToken).ConfigureAwait(false);
             var wantedCounts = await wanted.CountByStateAsync(id, cancellationToken).ConfigureAwait(false);
+            var userAppeals = await appeals.OfUserAsync(id, cancellationToken).ConfigureAwait(false);
             var now = clock.GetUtcNow();
             return TypedResults.Ok(new AdminUserResponse(
                 id,
@@ -190,7 +193,8 @@ internal static partial class AdminEndpoints
                 listingCounts.ToDictionary(p => EnumText.ToText(p.Key), p => p.Value, StringComparer.Ordinal),
                 wantedCounts.ToDictionary(p => EnumText.ToText(p.Key), p => p.Value, StringComparer.Ordinal),
                 [.. suspensions.Select(SuspensionResponse.From)],
-                [.. cases.Select(c => CaseResponse.From(c, now))]));
+                [.. cases.Select(c => CaseResponse.From(c, now))],
+                [.. userAppeals.Select(a => AppealSummaryResponse.From(a, now))]));
         });
 
     private static Task<IResult> SuspendAsync(Guid id, SuspendRequest body, ICurrentUser user, HttpContext http, AdminService admin, AccountStandingService standing, CancellationToken cancellationToken) =>
@@ -271,10 +275,12 @@ internal static partial class AdminEndpoints
         {
             var status = ex.Code switch
             {
-                "report.subject_not_found" or "admin.case_not_found" or "admin.account_not_found" => StatusCodes.Status404NotFound,
-                "report.own_content" or "report.account_restricted" or "admin.own_case" or "admin.self" or "admin.target_protected" => StatusCodes.Status403Forbidden,
+                "report.subject_not_found" or "admin.case_not_found" or "admin.account_not_found" or "appeal.subject_not_found" => StatusCodes.Status404NotFound,
+                "report.own_content" or "report.account_restricted" or "admin.own_case" or "admin.self" or "admin.target_protected"
+                    or "appeal.account_restricted" or "appeal.not_permitted" or "appeal.same_decider" => StatusCodes.Status403Forbidden,
                 "report.daily_limit" => StatusCodes.Status429TooManyRequests,
-                "admin.case_closed" or "admin.not_suspended" or "admin.conflict" or "settings.changed" => StatusCodes.Status409Conflict,
+                "admin.case_closed" or "admin.not_suspended" or "admin.conflict" or "settings.changed"
+                    or "appeal.already_made" or "appeal.window_closed" or "appeal.closed" => StatusCodes.Status409Conflict,
                 "admin.invalid_cursor" => StatusCodes.Status400BadRequest,
                 _ => StatusCodes.Status422UnprocessableEntity,
             };
@@ -315,7 +321,7 @@ internal sealed record ModerationDecisionRequest(string? Reason, string? Note);
 internal sealed record AdminMeResponse(Guid UserId, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
 
 /// <summary>Pending counts stop at <see cref="PendingLimit"/> (the portal shows "200+").</summary>
-internal sealed record AdminDashboardResponse(int PendingListings, int PendingWanted, int PendingLimit, int OpenCases, int UrgentCases, int OverdueCases, int ActiveSuspensions);
+internal sealed record AdminDashboardResponse(int PendingListings, int PendingWanted, int PendingLimit, int OpenCases, int UrgentCases, int OverdueCases, int ActiveSuspensions, int OpenAppeals, int OverdueAppeals);
 
 internal sealed record CaseResponse(
     Guid Id,
@@ -374,7 +380,8 @@ internal sealed record AdminUserResponse(
     IReadOnlyDictionary<string, int> Listings,
     IReadOnlyDictionary<string, int> WantedRequests,
     IReadOnlyList<SuspensionResponse> Suspensions,
-    IReadOnlyList<CaseResponse> Cases);
+    IReadOnlyList<CaseResponse> Cases,
+    IReadOnlyList<AppealSummaryResponse> Appeals);
 
 internal sealed record AuditEntryResponse(
     long Sequence, DateTimeOffset OccurredAt, Guid ActorId, IReadOnlyList<string> ActorRoles, string Action, string TargetKind, string TargetId, string? Reason, string? Details, string? CorrelationId, string Hash)

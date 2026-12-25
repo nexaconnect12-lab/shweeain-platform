@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { AppLink as Link } from '@/components/AppLink';
 import { notFound } from 'next/navigation';
-import { Badge, CsrfField, ErrorNotice, Facts, IdLink, NoPermission, NoteField, PageHeader, StateLabel, TableScroll } from '@/components/ui';
+import { Badge, CsrfField, ErrorNotice, Facts, Field, IdLink, NoPermission, NoteField, PageHeader, StateLabel, TableScroll } from '@/components/ui';
 import { isApiError } from '@/lib/api/client';
 import type { AdminUser } from '@/lib/api/types';
 import { formatDateTime, orUnknown } from '@/lib/format';
 import { UUID } from '@/lib/server/actions';
 import { adminGet, currentAdmin } from '@/lib/server/session';
-import { common, label, reportText, userText } from '@/lib/strings';
+import { appealText, common, label, reportText, userText } from '@/lib/strings';
 
 export const metadata: Metadata = { title: userText.title };
 
@@ -78,6 +78,11 @@ export default async function UserPage({ params }: Props) {
   // The suspension record decides: the profile flag is set first, so a partly applied suspension still shows "apply again".
   const active = user.suspensions.find((s) => s.active) ?? null;
   const suspended = active !== null || user.suspendedAt !== null;
+  const canRecord =
+    active !== null &&
+    me.permissions.includes('reports.handle') &&
+    user.userId !== me.userId &&
+    !user.appeals.some((a) => a.subjectKind === 'suspension' && Date.parse(a.decisionAt) === Date.parse(active.suspendedAt));
   return (
     <>
       <PageHeader title={`${userText.title}: ${user.displayName ?? user.userId}`}>
@@ -139,6 +144,24 @@ export default async function UserPage({ params }: Props) {
         </section>
       ) : null}
 
+      {canRecord ? (
+        <section className="panel" aria-labelledby="record-appeal-heading">
+          <h2 id="record-appeal-heading">{appealText.record}</h2>
+          <form method="post" action={`/users/${user.userId}/actions`} className="decision">
+            <p className="hint">{appealText.recordHint}</p>
+            <CsrfField token={session.csrfToken} />
+            <input type="hidden" name="action" value="appeal" />
+            <Field id="appeal-date" label={appealText.receivedOn} hint={appealText.receivedOnHint} required>
+              <input id="appeal-date" name="receivedOn" type="date" required aria-describedby="appeal-date-hint" />
+            </Field>
+            <Field id="appeal-text" label={appealText.recordText} hint={appealText.recordTextHint} required>
+              <textarea id="appeal-text" name="explanation" rows={5} maxLength={1000} required aria-describedby="appeal-text-hint" />
+            </Field>
+            <button type="submit">{appealText.recordButton}</button>
+          </form>
+        </section>
+      ) : null}
+
       <div className="columns">
         <Counts caption={userText.listings} counts={user.listings} />
         <Counts caption={userText.wanted} counts={user.wantedRequests} />
@@ -175,6 +198,39 @@ export default async function UserPage({ params }: Props) {
                     <td>{s.note ?? common.none}</td>
                     <td>{s.liftedAt ? formatDateTime(s.liftedAt) : common.no}</td>
                     <td>{s.liftNote ?? common.none}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        )}
+      </section>
+
+      <section className="panel" aria-labelledby="appeals-heading">
+        <h2 id="appeals-heading">{userText.appeals}</h2>
+        {user.appeals.length === 0 ? (
+          <p>{common.none}</p>
+        ) : (
+          <TableScroll label={userText.appeals}>
+            <table>
+              <caption className="visually-hidden">{userText.appeals}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{appealText.appeal}</th>
+                  <th scope="col">{appealText.about}</th>
+                  <th scope="col">{appealText.status}</th>
+                  <th scope="col">{appealText.received}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {user.appeals.map((a) => (
+                  <tr key={a.id}>
+                    <td>
+                      <IdLink href={`/appeals/${a.id}`} id={a.id} />
+                    </td>
+                    <td>{label('appealSubject', a.subjectKind)}</td>
+                    <td>{label('appealStatus', a.status)}</td>
+                    <td>{formatDateTime(a.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>
