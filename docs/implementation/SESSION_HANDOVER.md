@@ -16,7 +16,9 @@
 
 **Before deploying:** run `Core.Tools migrate` (`WantedAreas`) before the new Core.Api starts, and update Core.Api and Search.Api before the app. The area list comes from Search's copy of the location data (`publish-location`).
 
-**Owner:** try it once in the app (A-52); review the new Myanmar texts (D-20). Real area names wait for the location data licence (D-08).
+**Tried 2026-12-25 (A-52):** on the Android emulator against the local services, by Claude Code at the owner's request; works as designed. The synthetic request from A-51 now has the areas 2 and 4 in the local database.
+
+**Owner:** review the new Myanmar texts (D-20). Real area names wait for the location data licence (D-08).
 
 ## Session 2026-12-25 (39) — Amenities in Room Wanted ads (Claude Code, Windows)
 
