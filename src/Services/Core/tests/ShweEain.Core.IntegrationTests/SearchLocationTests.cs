@@ -187,7 +187,9 @@ public sealed class SearchLocationTests(DatabaseFixture db)
                 Assert.Equal(items.Count, items.Select(i => i.ListingId).Distinct().Count());
                 if (sort == SearchValues.NearestMrt)
                 {
-                    var distances = items.Select(i => i.NearestStation?.DistanceM ?? int.MaxValue).ToList();
+                    // Area-only listings follow; the station they show is not a selected one and does not order them.
+                    var byStation = (await service.CountAsync(filter with { Location = filter.Location! with { Areas = null } }, default)).Count;
+                    var distances = items.Take((int)byStation).Select(i => i.NearestStation!.DistanceM).ToList();
                     Assert.Equal(distances.Order(), distances);
                 }
             }
@@ -240,7 +242,21 @@ public sealed class SearchLocationTests(DatabaseFixture db)
         Assert.Equal(150, shown.DistanceM);
         Assert.Equal(["AA1"], shown.Codes);
         Assert.Equal([null], shown.LineColours);
-        Assert.Null(mixed.Page.Items[1].NearestStation);
+        Assert.Null(mixed.Page.Items[1].NearestStation); // no open station within 2 km
+
+        // With an open station nearby that was not chosen, the area-only listing shows it, and still comes last.
+        const int Other = 950_004;
+        await WriteAsync(host, w => w.UpsertStationAsync(C, Station(Other, "Other", (1.40, 103.9005), lines: [("AAL", "AA4")]), 1, default));
+        foreach (var sort in new[] { SearchValues.NearestMrt, SearchValues.BestMatch, SearchValues.Latest })
+        {
+            var both = await OkAsync(host, new SearchFilter { Country = C, Location = new LocationFilter { Stations = [OpensToday], Areas = [Area] }, Sort = sort });
+            Assert.Equal(OpensToday, both.Page!.Items.Single(i => i.ListingId == near.ListingId).NearestStation!.StationId);
+            Assert.Equal(Other, both.Page.Items.Single(i => i.ListingId == areaOnly.ListingId).NearestStation!.StationId);
+            if (sort == SearchValues.NearestMrt)
+            {
+                Assert.Equal(areaOnly.ListingId, both.Page.Items[1].ListingId);
+            }
+        }
 
         // A viewport narrows a station search.
         var viewport = new ViewportFilter { South = 1.35, West = 103.85, North = 1.45, East = 103.95 };

@@ -33,7 +33,7 @@ Distances are **straight-line** and always labelled "approx. straight-line dista
 
 1. Expand `lines` to station IDs using `search.transit_station_line`; union with `stations`; de-duplicate (interchanges).
 2. Find listing IDs with `MIN(distance_m) ≤ maxDistanceM` over the selected stations — grouped by listing, so one row per listing (dedup, G-8). Keep the nearest station and its distance.
-3. If areas, a postal code or a point are also given, union their matching listing IDs with step 2 (location inputs combine with OR, `SEARCH_FILTER_SPECIFICATION.md` §3.1); listings matched only by area have no nearest-station distance.
+3. If areas, a postal code or a point are also given, union their matching listing IDs with step 2 (location inputs combine with OR, `SEARCH_FILTER_SPECIFICATION.md` §3.1); listings matched only by area have no selected-station distance, so they sort last under `nearest_mrt`.
 4. Join with the other predicates on `room_listing_index`, sort, keyset-paginate.
 
 The SQL sketch is in `SEARCH_ENGINE_DESIGN.md` §5. Index `(station_id, distance_m, listing_id)` makes step 2 an index range scan per station.
@@ -42,7 +42,7 @@ Planner note: when the station set is large (a whole line, up to ~30 stations) *
 
 ## 4. Result presentation
 
-Each result carries `nearestStation { stationId, code(s), name, lineColours[], distanceM }`, chosen among the **selected** stations only. With no station filter, the nearest station overall is shown (from the same table, no distance limit beyond 2 km; beyond that, none is shown).
+Each result carries `nearestStation { stationId, code(s), name, lineColours[], distanceM }`, chosen among the **selected** stations. A listing that matched another way (area, postal code or point; owner decision 2026-12-25) and a search with no station filter show the nearest station overall (from the same table, up to 2 km; beyond that, none is shown).
 
 ## 5. Autocomplete (NFR-PERF-03: p95 < 200 ms)
 

@@ -175,7 +175,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 
     /// <summary>
     /// Looks up the nearest station of each page row (at most one page of LATERAL probes) with its names, codes and line
-    /// colours, and rounds the shown distance (T-31).
+    /// colours, and rounds the shown distance (T-31). With a station filter that is the nearest selected station; a listing
+    /// that matched another way (an area, a postal code or a point) shows its nearest station overall, as without a filter.
     /// </summary>
     private async Task<List<SearchItem>> WithStationsAsync(List<SearchItem> items, SearchFilter f, ResolvedLocation location, CancellationToken cancellationToken)
     {
@@ -211,6 +212,17 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
                 stations[reader.GetGuid(0)] = new NearestStation(
                     reader.GetInt32(1), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4),
                     reader.GetFieldValue<string[]>(5), reader.GetFieldValue<string?[]>(6), distance);
+            }
+        }
+
+        if (StationFiltered(f) && items.Where(i => !stations.ContainsKey(i.ListingId)).ToList() is { Count: > 0 } others)
+        {
+            foreach (var other in await WithStationsAsync(others, new SearchFilter(), location, cancellationToken).ConfigureAwait(false))
+            {
+                if (other.NearestStation is { } nearest)
+                {
+                    stations[other.ListingId] = nearest;
+                }
             }
         }
 
