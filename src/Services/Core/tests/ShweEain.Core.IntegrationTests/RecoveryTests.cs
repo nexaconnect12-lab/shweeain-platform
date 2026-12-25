@@ -98,7 +98,8 @@ public sealed class RecoveryTests(DatabaseFixture db, ObjectStorageFixture store
 
             await using (var copy = await Storage(target).OpenAsync(kept, CancellationToken.None))
             {
-                Assert.Equal("good", await new StreamReader(copy!).ReadToEndAsync());
+                using var reader = new StreamReader(copy!);
+                Assert.Equal("good", await reader.ReadToEndAsync());
             }
 
             var verified = await backup.VerifyAsync(DateTimeOffset.UtcNow, CancellationToken.None);

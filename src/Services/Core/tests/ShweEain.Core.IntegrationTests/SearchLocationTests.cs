@@ -149,7 +149,7 @@ public sealed class SearchLocationTests(DatabaseFixture db)
             var snapshot = SearchReadModelTests.Snapshot(C) with
             {
                 Location = new PointContract(1.29 + (random.NextDouble() * 0.05), 103.79 + (random.NextDouble() * 0.05)),
-                Price = new PriceContract(random.Next(4, 15) * 100, "SGD", random.Next(2) == 0 ? "per_room" : "per_person", "monthly"),
+                Price = new PriceContract(random.Next(4, 15) * 100m, "SGD", random.Next(2) == 0 ? "per_room" : "per_person", "monthly"),
             };
             await SearchReadModelTests.IndexAsync(host, ListingIndexProjection.Build(snapshot));
             listings.Add(snapshot.ListingId);
