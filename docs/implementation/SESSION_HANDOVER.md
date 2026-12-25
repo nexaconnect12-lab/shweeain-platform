@@ -6,7 +6,9 @@
 
 **Before deploying:** run `Core.Tools migrate` (`WantedPreferredAmenities`) before the new Core.Api starts, and update Core.Api before the app and the portal: the old API refuses the new field.
 
-**Owner:** try it once in the app (A-51); review the two new Myanmar texts (D-20).
+**Tried 2026-12-25 (A-51):** one synthetic request posted on the Android emulator against the local services, by Claude Code at the owner's request; saved, shown and searched as designed. It is still live in the local database.
+
+**Owner:** review the two new Myanmar texts (D-20). The link "Looking for a room? Post a request" is shown only to accounts without an advertiser profile; others use the person icon on the Post page.
 
 ## Session 2026-12-25 (38) — Phase 20 follow-up: bulk actions (Claude Code, Windows)
 
