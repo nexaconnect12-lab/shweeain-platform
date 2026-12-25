@@ -1,10 +1,12 @@
+import { AmenityFilter } from '@/components/Amenities';
 import type { Dictionary } from '@/i18n/dictionary';
+import type { ApiResult } from '@/lib/api';
 import { DISTANCES } from '@/lib/config';
 import { localized } from '@/lib/format';
 import * as L from '@/lib/labels';
 import type { Lang } from '@/lib/languages';
 import { ARRANGEMENTS, DEFAULT_DISTANCE, PRICE_BASES, PROPERTY_TYPES, SORTS, type WebSearch } from '@/lib/search-params';
-import type { Station } from '@/lib/types';
+import type { AmenityGroup, Station } from '@/lib/types';
 
 export function stationLabel(station: Station, lang: Lang): string {
   const name = localized(station.name, lang) ?? `#${station.stationId}`;
@@ -16,7 +18,7 @@ export function stationLabel(station: Station, lang: Lang): string {
  * The search form: a plain GET form to /{lang}/search, so it works without JavaScript and every search has a URL.
  * Extra stations and lines from the URL are kept as hidden fields.
  */
-export function SearchForm({ lang, d, stations, search }: { lang: Lang; d: Dictionary; stations: Station[]; search?: WebSearch }) {
+export function SearchForm({ lang, d, stations, search, amenities }: { lang: Lang; d: Dictionary; stations: Station[]; search?: WebSearch; amenities?: ApiResult<AmenityGroup[]> }) {
   const sorted = [...stations].sort((a, b) => stationLabel(a, lang).localeCompare(stationLabel(b, lang), lang));
   const [firstStation, ...otherStations] = search?.stations ?? [];
   return (
@@ -128,6 +130,7 @@ export function SearchForm({ lang, d, stations, search }: { lang: Lang; d: Dicti
           <label htmlFor="noAgentFee">{d.filterNoAgentFee}</label>
         </div>
       </div>
+      {amenities && <AmenityFilter lang={lang} d={d} groups={amenities} selected={search?.amenities ?? []} />}
       <button type="submit" className="button">
         {d.formSearch}
       </button>

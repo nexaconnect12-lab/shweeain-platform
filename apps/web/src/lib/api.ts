@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { TtlCache } from './cache';
 import { readConfig } from './config';
 import type { Lang } from './languages';
-import type { Listing, SearchPage, SitemapPage, Station, TransitLine } from './types';
+import type { AmenityGroup, Listing, SearchPage, SitemapPage, Station, TransitLine } from './types';
 
 // Server-side calls to the ShweEain API (through the gateway). Answers are cached in this server's memory (TtlCache:
 // hard expiry, bounded size) for SHWEEAIN_CACHE_SECONDS, so that crawlers and visitors do not each cost an API call:
@@ -120,6 +120,11 @@ export const getLines = cache(async (): Promise<ApiResult<TransitLine[]>> => {
   const config = readConfig();
   const result = await call<{ items: TransitLine[] }>(`/search/v1/transit/lines?country=${config.country}`, { revalidate: config.directoryCacheSeconds });
   return result.ok ? { ok: true, data: result.data.items } : result;
+});
+
+export const getAmenities = cache(async (): Promise<ApiResult<AmenityGroup[]>> => {
+  const result = await call<{ groups: AmenityGroup[] }>('/listings/v1/amenities', { revalidate: readConfig().directoryCacheSeconds });
+  return result.ok ? { ok: true, data: result.data.groups } : result;
 });
 
 export function getSitemapPage(page: number): Promise<ApiResult<SitemapPage>> {

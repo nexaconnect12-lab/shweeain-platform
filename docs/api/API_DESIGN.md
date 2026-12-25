@@ -127,7 +127,7 @@ Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. 
   memory with a hard expiry (`SHWEEAIN_CACHE_SECONDS`, station lists `SHWEEAIN_DIRECTORY_CACHE_SECONDS`). Every call comes from the web server's
   address, which the rate limits treat as one client (K-85).
 - Search pages carry the filter in the query string (`station`, `line`, `distance`, `basis`, `min`, `max`,
-  `arrangement`, `type`, `room`, `cooking`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
+  `arrangement`, `type`, `room`, `cooking`, `amenity`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
   v1; values the API would refuse are dropped, never guessed. 409 `search.stale_cursor` and 400 `search.invalid_cursor`
   offer a new search from page one; 429 shows a wait message.
 - Deviation from the 410 row of §4: website listing pages answer **404** with `noindex` for listings the API reports

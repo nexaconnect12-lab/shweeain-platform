@@ -49,7 +49,7 @@ Only Keycloak and the photo store are replaced there; both have their own tests 
 | A-43 | Speed targets are met | | `run-search-bench.ps1`; again on the real server (K-184) |
 | A-44 | An admin adds, corrects and closes a station; search follows; the audit log shows old and new values; others can only look | `AdminApiTests` (master data), portal `master-data.spec.ts` | Done by the owner 2026-12-25 with a station name (local system) |
 | A-45 | A dataset import does not silently undo a staff correction | `AdminApiTests` (master data) | |
-| A-46 | An advertiser ticks amenities or skips them; seekers see them on the ad in their language and find the ad with the filter; unticked is never shown as "no" | app `amenities_test`, `DraftApiTests`, `ListingApiTests` | Once on a device against the real services |
+| A-46 | An advertiser ticks amenities or skips them; seekers see them on the ad in their language and find the ad with the filter; unticked is never shown as "no" | app `amenities_test`, `DraftApiTests`, `ListingApiTests`; website `pages.spec.ts` | Once on a device against the real services |
 | A-47 | An admin changes the ad rules; new ads follow them, ads online keep their end date, review cannot be turned off, the audit log shows old and new values; other staff do not see the page | `AdminApiTests` (settings), portal `settings.spec.ts` | Once in the portal against the real services |
 | A-48 | Searches are counted per day and place without the person; an admin sees them with ads and reports, numbers below 10 stay hidden, and other staff do not see the page | `SearchStatisticsTests`, `AdminApiTests` (statistics), portal `statistics.spec.ts` | Once in the portal against the real services |
 

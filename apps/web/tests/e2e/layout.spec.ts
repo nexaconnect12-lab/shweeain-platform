@@ -1,7 +1,7 @@
 import { expect, listingId, test } from './fixtures';
 
 // Runs on desktop and on a phone-sized screen.
-for (const path of ['/my', '/my/search?station=101', `/my/listings/${listingId(4)}`, `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion', '/en/mrt/synthetic-harbourside']) {
+for (const path of ['/my', '/my/search?station=101', '/my/search?amenity=1', `/my/listings/${listingId(4)}`, `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion', '/en/mrt/synthetic-harbourside']) {
   test(`no sideways scrolling on ${path}`, async ({ watched: page }) => {
     await page.goto(path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -9,7 +9,7 @@ for (const path of ['/my', '/my/search?station=101', `/my/listings/${listingId(4
   });
 }
 
-for (const path of ['/my', '/my/search?station=101', `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion']) {
+for (const path of ['/my', '/my/search?station=101', '/my/search?amenity=1', `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion']) {
   test(`double text size on a 640 px window does not scroll sideways on ${path} (WCAG 1.4.4, 1.4.10)`, async ({ watched: page }) => {
     await page.setViewportSize({ width: 640, height: 800 });
     await page.goto(path);

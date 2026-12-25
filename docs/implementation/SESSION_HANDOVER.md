@@ -1,5 +1,11 @@
 # Session Handover
 
+## Session 2026-12-25 (36) — Amenities on the website (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Branch `feature/web-amenities`, from `main` after pull request 24. Checklist: IMPLEMENTATION_STATUS; what is left out: K-188.
+
+**Deploying:** website only. No migration and no API change; the server must already have `GET /listings/v1/amenities` (pull request 22).
+
 ## Session 2026-12-25 (35) — Phase 20 follow-up: statistics page (Claude Code, Windows)
 
 **Approved by owner 2026-12-25.** Trying it in the portal (A-48) is still open. Branch `feature/admin-statistics`, from `main` after pull request 23. Design: ADR-0024; checklist: IMPLEMENTATION_STATUS; limits of this part: K-190.

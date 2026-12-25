@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { failureMessage, Notice, ResultList } from '@/components/Results';
 import { SearchForm, stationLabel } from '@/components/SearchForm';
 import { dictionary, format } from '@/i18n/dictionary';
-import { getStations, searchListings } from '@/lib/api';
+import { getAmenities, getStations, searchListings } from '@/lib/api';
 import { readConfig } from '@/lib/config';
 import { showableItems } from '@/lib/price';
 import { isLang } from '@/lib/languages';
@@ -31,7 +31,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
   const d = dictionary(lang);
   const config = readConfig();
   const search = parseSearch(await searchParams);
-  const [stations, results] = await Promise.all([getStations(), searchListings(toFilter(search, config.country), lang, search.cursor)]);
+  const [stations, amenities, results] = await Promise.all([getStations(), getAmenities(), searchListings(toFilter(search, config.country), lang, search.cursor)]);
   const list = stations.ok ? stations.data : [];
   const items = results.ok ? showableItems(results.data.items) : [];
   const only = search.stations.length === 1 && search.lines.length === 0 ? list.find((s) => s.stationId === search.stations[0]) : undefined;
@@ -42,7 +42,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
       <h1>{heading}</h1>
       <details className="filters" open={!results.ok || items.length === 0 ? true : undefined}>
         <summary>{d.searchFilters}</summary>
-        <SearchForm lang={lang} d={d} stations={list} search={search} />
+        <SearchForm lang={lang} d={d} stations={list} search={search} amenities={amenities} />
       </details>
       {!results.ok ? (
         <Notice

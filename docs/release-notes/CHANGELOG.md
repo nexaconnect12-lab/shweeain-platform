@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Amenities on the website (approved by owner 2026-12-25)
+### Added
+- Website: "Amenities" on the ad page, and an amenity filter on the search page (`amenity` in the address).
+
 ## [Unreleased] — 2026-12-25 · Statistics page in the staff portal (approved by owner 2026-12-25)
 ### Added
 - Portal page "Statistics" for admins: searches per day and the most searched stations, lines and areas, new ads, rentals and reports (ADR-0024); permission `statistics.view`; settings `SearchStatistics` and `Statistics`.

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { AmenityFacts } from '@/components/Amenities';
 import { Facts } from '@/components/Facts';
 import { Photos } from '@/components/Photos';
 import { ShareButton } from '@/components/ShareButton';
 import { dictionary, format } from '@/i18n/dictionary';
-import { getListing } from '@/lib/api';
+import { getAmenities, getListing } from '@/lib/api';
 import { readConfig } from '@/lib/config';
 import { date, decimal, localized, money } from '@/lib/format';
 import * as L from '@/lib/labels';
@@ -69,6 +70,8 @@ export default async function ListingPage({ params }: Props) {
 
   const d = dictionary(lang);
   const l = result.data;
+  const amenityIds = l.amenityIds ?? [];
+  const amenities = amenityIds.length > 0 ? await getAmenities() : { ok: true as const, data: [] };
   const currency = l.price.currency;
   const title = localized(l.title, lang) ?? d.detailUntitled;
   const description = localized(l.description, lang);
@@ -137,6 +140,11 @@ export default async function ListingPage({ params }: Props) {
           ))}
         </section>
       )}
+
+      <section aria-labelledby="amenities">
+        <h2 id="amenities">{d.wizardStepAmenities}</h2>
+        <AmenityFacts lang={lang} d={d} groups={amenities} ids={amenityIds} />
+      </section>
 
       <section aria-labelledby="rules">
         <h2 id="rules">{d.detailRules}</h2>
