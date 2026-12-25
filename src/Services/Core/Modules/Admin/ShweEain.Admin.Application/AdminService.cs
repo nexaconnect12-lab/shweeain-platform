@@ -132,6 +132,9 @@ public sealed class AdminService(
     public Task<ReportCase?> DismissCaseAsync(AdminActor actor, Guid caseId, string? note, CancellationToken cancellationToken) =>
         CloseCaseAsync(actor, caseId, AuditActions.CaseDismissed, null, (c, now) => c.Dismiss(actor.Id, note, now), cancellationToken);
 
+    public Task<(IReadOnlyDictionary<DateOnly, int> PerDay, IReadOnlyList<ReasonReports> ByReason)> CountReportsAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(ct => repository.CountReportsAsync(start, until, timeZone, ct), cancellationToken);
+
     public Task<CaseCounts> CountOpenCasesAsync(CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(ct => repository.CountOpenCasesAsync(clock.GetUtcNow(), ct), cancellationToken);
 

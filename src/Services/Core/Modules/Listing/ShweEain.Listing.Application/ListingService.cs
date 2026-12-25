@@ -500,6 +500,9 @@ public sealed partial class ListingService(
         listing.Description?.En,
         listing.ContactChannels.Select(WireText.Of).ToList());
 
+    internal Task<(IReadOnlyDictionary<DateOnly, int> Published, IReadOnlyDictionary<DateOnly, int> Rented)> CountPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(ct => repository.CountPerDayAsync(start, until, timeZone, ct), cancellationToken);
+
     /// <summary>Listings held for review, oldest first (moderation, Phase 13 minimal API).</summary>
     internal Task<IReadOnlyList<ModerationItem>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync<IReadOnlyList<ModerationItem>>(async ct =>
@@ -641,6 +644,10 @@ public sealed class ListingModerationService(ListingService listings, IAdvertise
             ?? throw new ListingDomainException("listing.advertiser_required", "The advertiser no longer has an advertiser profile.");
         await listings.ApproveAsync(listingId, standing, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>First publications and rentals per day, for the statistics page (ADR-0024).</summary>
+    public Task<(IReadOnlyDictionary<DateOnly, int> Published, IReadOnlyDictionary<DateOnly, int> Rented)> CountPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken) =>
+        listings.CountPerDayAsync(start, until, timeZone, cancellationToken);
 
     public Task<IReadOnlyList<ModerationItem>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) => listings.ListPendingReviewAsync(limit, cancellationToken);
 

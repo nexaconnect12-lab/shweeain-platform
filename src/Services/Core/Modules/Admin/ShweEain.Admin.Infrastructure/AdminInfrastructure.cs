@@ -58,6 +58,21 @@ internal sealed class AdminRepository(AdminDbContext db) : IAdminRepository
         return await query.OrderBy(c => c.Priority).ThenBy(c => c.OpenedAt).ThenBy(c => c.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<(IReadOnlyDictionary<DateOnly, int> PerDay, IReadOnlyList<ReasonReports> ByReason)> CountReportsAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken)
+    {
+        var perDay = await db.Database.SqlQuery<DayCount>($"""
+            SELECT (created_at AT TIME ZONE {timeZone})::date AS "Day", count(*)::integer AS "Count"
+            FROM admin.user_report WHERE created_at >= {start} AND created_at < {until} GROUP BY 1
+            """).ToDictionaryAsync(d => d.Day, d => d.Count, cancellationToken).ConfigureAwait(false);
+        var byReason = await db.Database.SqlQuery<ReasonReports>($"""
+            SELECT reason AS "Reason", count(*)::integer AS "Count"
+            FROM admin.user_report WHERE created_at >= {start} AND created_at < {until} GROUP BY reason
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return (perDay, [.. byReason.OrderByDescending(r => r.Count).ThenBy(r => r.Reason, StringComparer.Ordinal)]);
+    }
+
+    private sealed record DayCount(DateOnly Day, int Count);
+
     public async Task<CaseCounts> CountOpenCasesAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         var open = db.Cases.Where(c => c.Status == CaseStatus.Open);

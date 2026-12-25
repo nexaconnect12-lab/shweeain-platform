@@ -150,6 +150,22 @@ internal sealed class ListingRepository(ListingDbContext db) : IListingRepositor
     public async Task<IReadOnlyList<ListingAggregate>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) =>
         await db.Listings.AsNoTracking().Where(l => l.State == ListingState.PendingReview).OrderBy(l => l.UpdatedAt).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<(IReadOnlyDictionary<DateOnly, int> Published, IReadOnlyDictionary<DateOnly, int> Rented)> CountPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken)
+    {
+        var published = await db.Database.SqlQuery<DayCount>($"""
+            SELECT (first AT TIME ZONE {timeZone})::date AS "Day", count(*)::integer AS "Count"
+            FROM (SELECT min(at) AS first FROM listing.listing_publication GROUP BY listing_id) p
+            WHERE first >= {start} AND first < {until} GROUP BY 1
+            """).ToDictionaryAsync(d => d.Day, d => d.Count, cancellationToken).ConfigureAwait(false);
+        var rented = await db.Database.SqlQuery<DayCount>($"""
+            SELECT (at AT TIME ZONE {timeZone})::date AS "Day", count(DISTINCT listing_id)::integer AS "Count"
+            FROM listing.listing_history WHERE action = 'marked_rented' AND at >= {start} AND at < {until} GROUP BY 1
+            """).ToDictionaryAsync(d => d.Day, d => d.Count, cancellationToken).ConfigureAwait(false);
+        return (published, rented);
+    }
+
+    private sealed record DayCount(DateOnly Day, int Count);
+
     public Task<bool> HasPublishedAsync(Guid advertiserId, CancellationToken cancellationToken) =>
         db.Listings.AnyAsync(l => l.AdvertiserId == advertiserId && l.PublishedAt != null, cancellationToken);
 

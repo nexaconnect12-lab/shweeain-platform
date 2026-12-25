@@ -87,10 +87,15 @@ async function send<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unk
   }
 }
 
-export function searchListings(filter: Record<string, unknown>, lang: Lang, cursor: string | null, pageSize = 20): Promise<ApiResult<SearchPage>> {
+/** `counted: false` for pages that search by themselves (also for crawlers): not someone's search in the statistics (ADR-0024). */
+export function searchListings(filter: Record<string, unknown>, lang: Lang, cursor: string | null, { pageSize = 20, counted = true } = {}): Promise<ApiResult<SearchPage>> {
   const query = new URLSearchParams({ pageSize: String(pageSize) });
   if (cursor) {
     query.set('cursor', cursor);
+  }
+
+  if (!counted) {
+    query.set('counted', 'false');
   }
 
   return call<SearchPage>(`/search/v1/listings?${query}`, { method: 'POST', body: filter, lang, revalidate: readConfig().cacheSeconds });

@@ -100,6 +100,9 @@ public static class Permissions
     /// <summary>See and change the ad rules (ADR-0023).</summary>
     public const string SettingsManage = "settings.manage";
 
+    /// <summary>See the anonymous search counts and the numbers of ads and reports (ADR-0024).</summary>
+    public const string StatisticsView = "statistics.view";
+
     /// <summary>Roles that only an admin-portal token after multi-factor sign-in may carry (<see cref="AdminAuthOptions"/>).</summary>
     public static readonly IReadOnlySet<string> AdministrativeRoles = new HashSet<string>(StringComparer.Ordinal) { "moderator", "support", "admin", "super_admin" };
 
@@ -109,8 +112,8 @@ public static class Permissions
         ["user"] = new HashSet<string>(StringComparer.Ordinal) { ProfileManage, ListingManage, WantedUse, AlertsUse, MessagingUse, ReportsFile },
         ["moderator"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, MasterDataView },
         ["support"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ReportsView, UsersView, MasterDataView },
-        ["admin"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, UsersSuspend, AuditView, MasterDataView, MasterDataManage, SettingsManage },
-        ["super_admin"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, UsersSuspend, AuditView, MasterDataView, MasterDataManage, SettingsManage },
+        ["admin"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, UsersSuspend, AuditView, MasterDataView, MasterDataManage, SettingsManage, StatisticsView },
+        ["super_admin"] = new HashSet<string>(StringComparer.Ordinal) { AdminAccess, ListingModerate, WantedModerate, ReportsView, ReportsHandle, UsersView, UsersSuspend, AuditView, MasterDataView, MasterDataManage, SettingsManage, StatisticsView },
     };
 
     public static readonly IReadOnlySet<string> All = ByRole.Values.SelectMany(p => p).ToHashSet(StringComparer.Ordinal);

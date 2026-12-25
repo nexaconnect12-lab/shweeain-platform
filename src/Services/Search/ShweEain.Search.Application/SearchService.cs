@@ -97,9 +97,10 @@ public sealed record SearchResult(SearchOutcome Outcome, SearchPage? Page, IRead
 
 public sealed record CountResult(SearchOutcome Outcome, long Count, IReadOnlyDictionary<string, string[]>? Errors);
 
-public sealed class SearchService(ISearchReadModel readModel, SearchOptions options, SearchCursorProtector cursors, TimeProvider clock)
+public sealed class SearchService(ISearchReadModel readModel, SearchOptions options, SearchCursorProtector cursors, TimeProvider clock, SearchStatisticsRecorder? statistics = null)
 {
-    public async Task<SearchResult> SearchAsync(SearchFilter filter, string? cursor, int? pageSize, CancellationToken cancellationToken)
+    /// <param name="counted">False for pages that search by themselves, so they do not count as someone's search (ADR-0024).</param>
+    public async Task<SearchResult> SearchAsync(SearchFilter filter, string? cursor, int? pageSize, CancellationToken cancellationToken, bool counted = true)
     {
         ArgumentNullException.ThrowIfNull(filter);
         var errors = SearchFilterValidator.Validate(filter, options);
@@ -145,6 +146,11 @@ public sealed class SearchService(ISearchReadModel readModel, SearchOptions opti
         catch (FormatException)
         {
             return new SearchResult(SearchOutcome.InvalidCursor, null, null);
+        }
+
+        if (counted && after is null)
+        {
+            statistics?.Record(normalized, page.Items.Count > 0);
         }
 
         var next = page.HasMore

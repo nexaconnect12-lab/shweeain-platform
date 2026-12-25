@@ -5,7 +5,7 @@ using ShweEain.Search.Api.Listings;
 using ShweEain.Search.Infrastructure;
 
 // Search.Api serves the search read model (SEARCH_ENGINE_DESIGN.md, SEARCH_FILTER_SPECIFICATION.md). It connects as
-// shweeain_search_api, which can only read the read model (K-35) and write saved rooms and searches; Search.Indexer
+// shweeain_search_api, which can only read the read model (K-35) and write saved rooms, saved searches and search counts; Search.Indexer
 // fills the read model as shweeain_search. Counts and station suggestions are cached in
 // process (SearchCaching.cs, Phase 09); Redis is wired for later shared state.
 var builder = WebApplication.CreateBuilder(args);
@@ -28,5 +28,6 @@ app.UseRateLimiter();
 app.MapSearchEndpoints();
 app.MapTransitEndpoints();
 app.MapSavedEndpoints();
+app.MapStatisticsEndpoints();
 
 await app.RunAsync().ConfigureAwait(false);

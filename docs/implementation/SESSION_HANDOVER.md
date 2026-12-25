@@ -1,5 +1,13 @@
 # Session Handover
 
+## Session 2026-12-25 (35) — Phase 20 follow-up: statistics page (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Trying it in the portal (A-48) is still open. Branch `feature/admin-statistics`, from `main` after pull request 23. Design: ADR-0024; checklist: IMPLEMENTATION_STATUS; limits of this part: K-190.
+
+**Before deploying:** run `Core.Tools migrate` (migration `SearchDailyStat`) before the new Search.Api starts; without the table searches work but nothing is counted. `Export:SearchApiBaseUrl` in Core.Api is now also used for the statistics.
+
+**Watch:** the accessibility check of the portal's `/listings` failed once and could not be repeated. If CI shows it again, read the rule name in the full log.
+
 ## Session 2026-12-25 (34) — Phase 20 follow-up: settings page (Claude Code, Windows)
 
 **Approved by owner 2026-12-25.** Trying it in the portal (A-47) is still open. Branch `feature/admin-settings`, from `main` after pull request 22. Design: ADR-0023; checklist: IMPLEMENTATION_STATUS; limits of this part: K-189.

@@ -155,6 +155,9 @@ public sealed record WantedBrowseQuery(
 /// <summary>Persistence of Wanted ads (schema <c>wanted</c>).</summary>
 public interface IWantedRepository
 {
+    /// <summary>Ads that went online for the first time, per day in <paramref name="timeZone"/>; erased ones no longer count.</summary>
+    Task<IReadOnlyDictionary<DateOnly, int>> CountPublishedPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken);
+
     void Add(WantedAd ad);
 
     void Remove(WantedAd ad);

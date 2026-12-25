@@ -74,6 +74,14 @@ internal sealed class WantedRepository(WantedDbContext db) : IWantedRepository
             .AsNoTracking()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyDictionary<DateOnly, int>> CountPublishedPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken) =>
+        await db.Database.SqlQuery<DayCount>($"""
+            SELECT (published_at AT TIME ZONE {timeZone})::date AS "Day", count(*)::integer AS "Count"
+            FROM wanted.wanted_ad WHERE published_at >= {start} AND published_at < {until} GROUP BY 1
+            """).ToDictionaryAsync(d => d.Day, d => d.Count, cancellationToken).ConfigureAwait(false);
+
+    private sealed record DayCount(DateOnly Day, int Count);
+
     public async Task<IReadOnlyList<WantedAd>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) =>
         await db.Ads.Where(a => a.State == WantedState.PendingReview && a.DeletedAt == null)
             .OrderBy(a => a.UpdatedAt).ThenBy(a => a.Id)

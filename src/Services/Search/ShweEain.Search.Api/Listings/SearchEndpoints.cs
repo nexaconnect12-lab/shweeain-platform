@@ -11,7 +11,8 @@ namespace ShweEain.Search.Api.Listings;
 
 /// <summary>
 /// <c>POST /search/v1/listings</c> and <c>POST /search/v1/listings/count</c> (API_DESIGN.md §7). The body is a
-/// SearchFilter v1; the cursor and page size are query parameters so a saved filter stays a pure filter.
+/// SearchFilter v1; the cursor and page size are query parameters so a saved filter stays a pure filter;
+/// <c>counted=false</c> keeps a page's own search out of the statistics (ADR-0024).
 /// </summary>
 internal static class SearchEndpoints
 {
@@ -47,7 +48,7 @@ internal static class SearchEndpoints
         });
 
     private static async Task<Results<Ok<SearchResponse>, ProblemHttpResult>> SearchAsync(
-        HttpRequest request, ICurrentUser user, SearchService search, string? cursor, int? pageSize, CancellationToken cancellationToken)
+        HttpRequest request, ICurrentUser user, SearchService search, string? cursor, int? pageSize, bool? counted, CancellationToken cancellationToken)
     {
         var (filter, problem) = await ReadFilterAsync(request, user, cancellationToken).ConfigureAwait(false);
         if (problem is not null)
@@ -58,7 +59,7 @@ internal static class SearchEndpoints
         SearchResult result;
         try
         {
-            result = await search.SearchAsync(filter!, cursor, pageSize, cancellationToken).ConfigureAwait(false);
+            result = await search.SearchAsync(filter!, cursor, pageSize, cancellationToken, counted ?? true).ConfigureAwait(false);
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.QueryCanceled)
         {

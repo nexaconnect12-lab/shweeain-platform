@@ -33,7 +33,7 @@ let verifications = [];
 
 /** May look at master data but not change it (a moderator). */
 export const VIEWER = '00000000-0000-4000-8000-0000000000b2';
-const PERMISSIONS = ['admin.access', 'audit.view', 'listing.moderate', 'masterdata.manage', 'masterdata.view', 'reports.handle', 'reports.view', 'settings.manage', 'users.suspend', 'users.view', 'wanted.moderate'];
+const PERMISSIONS = ['admin.access', 'audit.view', 'listing.moderate', 'masterdata.manage', 'masterdata.view', 'reports.handle', 'reports.view', 'settings.manage', 'statistics.view', 'users.suspend', 'users.view', 'wanted.moderate'];
 let state;
 let master;
 
@@ -112,6 +112,25 @@ function settings(req, res, body, who, corr) {
   adRules = { ...adRules, revision: revision + 1, changedAt: '2026-12-25T02:00:00Z', changedBy: who.sub, listing, wanted };
   audit(who.sub, 'settings.ad_rules_changed', 'settings', 'ad_rules', null, 'Synthetic change', corr);
   return send(res, 200, { summary: 'Synthetic change' });
+}
+/** Statistics (StatisticsEndpoints.cs): 2026-10 answers as when Search.Api is down. */
+function statistics(res, url, who) {
+  if (who.sub === VIEWER) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
+  const period = url.searchParams.get('period') ?? '30d';
+  const months = ['2026-12', '2026-11', '2026-10'];
+  if (!['7d', '30d', ...months].includes(period)) return send(res, 400, { title: 'Invalid.', status: 400, errors: { period: ['Unknown period.'] } });
+  const down = period === '2026-10';
+  const empty = { newListings: 0, newWanted: 0, rented: 0, reports: 0 };
+  return send(res, 200, {
+    period, from: '2026-12-22', to: '2026-12-24', months,
+    searches: down ? null : { hideBelow: 10, total: 1204, noResult: null, places: [{ kind: 'station', place: '1', nameEn: 'Alder', nameMy: null, searches: 820 }, { kind: 'station', place: '2', nameEn: 'Birch', nameMy: null, searches: 41 }] },
+    days: [
+      { day: '2026-12-22', searches: null, ...empty },
+      { day: '2026-12-23', searches: null, ...empty },
+      { day: '2026-12-24', searches: down ? null : 1204, newListings: 4, newWanted: 1, rented: 1, reports: 2 },
+    ],
+    reportReasons: [{ reason: 'scam', count: 2 }],
+  });
 }
 let requests;
 
@@ -349,6 +368,7 @@ createServer(async (req, res) => {
   if (!who) return problem(res, 401, 'auth.unauthenticated', 'Sign in.');
   if (who.sub === NO_ACCESS) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
   if (who.sub === SUSPENDED_ADMIN) return problem(res, 403, 'admin.actor_suspended', 'Your account is suspended.');
+  if (req.method === 'GET' && p === '/admin/v1/statistics') return statistics(res, url, who);
   if (p === '/admin/v1/settings/ad-rules') return settings(req, res, body, who, req.headers['x-correlation-id'] ?? null);
   if (p.startsWith('/admin/v1/master-data/')) return masterData(req, res, p.slice('/admin/v1/master-data/'.length), body, who, req.headers['x-correlation-id'] ?? null);
   if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome'].includes(k))) {
@@ -367,7 +387,7 @@ createServer(async (req, res) => {
     return res.end(JPEG);
   }
 
-  if (req.method === 'GET' && p === '/admin/v1/me') return send(res, 200, { userId: who.sub, roles: ['admin'], permissions: who.sub === VIEWER ? PERMISSIONS.filter((x) => !['masterdata.manage', 'settings.manage'].includes(x)) : PERMISSIONS });
+  if (req.method === 'GET' && p === '/admin/v1/me') return send(res, 200, { userId: who.sub, roles: ['admin'], permissions: who.sub === VIEWER ? PERMISSIONS.filter((x) => !['masterdata.manage', 'settings.manage', 'statistics.view'].includes(x)) : PERMISSIONS });
   if (req.method === 'GET' && p === '/admin/v1/dashboard') {
     const open = [...state.cases.values()].filter((c) => c.status === 'open');
     return send(res, 200, {

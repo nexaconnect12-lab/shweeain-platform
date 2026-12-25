@@ -61,7 +61,7 @@ export default async function StationPage({ params }: Props) {
   const d = dictionary(lang);
   const config = readConfig();
   const search = parseSearch({ station: String(station.stationId), distance: String(config.stationPageDistanceM), sort: 'nearest_mrt' });
-  const results = await searchListings(toFilter(search, config.country), lang, null);
+  const results = await searchListings(toFilter(search, config.country), lang, null, { counted: false });
   if (!results.ok) {
     // A 5xx, never an indexable landing page that shows an error (rate limits included, K-85).
     throw new Error(`Search unavailable: ${results.error}`);
