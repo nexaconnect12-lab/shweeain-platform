@@ -2,7 +2,8 @@
 
 @font-face {
   font-family: 'Noto Sans Myanmar';
-  src: url('/fonts/NotoSansMyanmar.ttf') format('truetype');
+  /* Regular only, made by scripts/pack-font.mjs. In src, so that its address has a hash and browsers keep it for good. */
+  src: url('./fonts/NotoSansMyanmar.woff2') format('woff2');
   font-display: swap;
   unicode-range: U+1000-109F, U+A9E0-A9FF, U+AA60-AA7F, U+200C-200D, U+25CC;
 }

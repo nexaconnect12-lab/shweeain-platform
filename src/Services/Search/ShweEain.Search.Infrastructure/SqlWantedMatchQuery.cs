@@ -25,6 +25,7 @@ internal sealed class SqlWantedMatchQuery(SearchDbContext db, SqlSearchReadModel
         }
 
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(searchOptions.Location.TimeZoneId)).DateTime);
+        var prefilter = await MatchPrefilter.LoadAsync(db, [listingId], searchOptions, cancellationToken).ConfigureAwait(false);
         var matches = new List<Guid>();
         var (afterPublished, afterId) = (DateTimeOffset.MaxValue, Guid.Empty);
         var scanned = 0;
@@ -48,9 +49,11 @@ internal sealed class SqlWantedMatchQuery(SearchDbContext db, SqlSearchReadModel
 
             scanned += chunk.Count;
             (afterPublished, afterId) = (chunk[^1].PublishedAt, chunk[^1].RequestId);
-            var filters = chunk.Select(c => (JsonSerializer.Deserialize<SearchFilter>(c.Filter, SearchJson.Options)! with { Sort = null }, new ResolvedLocation(today))).ToList();
+            var candidates = chunk.Select(c => (c.RequestId, Filter: JsonSerializer.Deserialize<SearchFilter>(c.Filter, SearchJson.Options)! with { Sort = null }))
+                .Where(c => prefilter.CouldMatch(c.Filter)).ToList();
+            var filters = candidates.Select(c => (c.Filter, new ResolvedLocation(today))).ToList();
             var fit = (await readModel.MatchAsync(filters, [listingId], now, cancellationToken).ConfigureAwait(false)).Select(m => m.Index).ToHashSet();
-            matches.AddRange(chunk.Where((_, i) => fit.Contains(i)).Select(c => c.RequestId));
+            matches.AddRange(candidates.Where((_, i) => fit.Contains(i)).Select(c => c.RequestId));
             if (chunk.Count < options.MatchChunkSize)
             {
                 break;

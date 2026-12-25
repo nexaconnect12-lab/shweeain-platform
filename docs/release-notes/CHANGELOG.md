@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Phase 21 Performance (approved by owner 2026-12-25)
+### Changed
+- Station searches sorted by best match or distance are about four times faster (K-48).
+- Saved-search alerts are matched in seconds with 10,000 saved searches (K-121).
+- The gateway compresses JSON answers (Brotli, gzip).
+- Website and sign-in pages load a 169 KB Myanmar font instead of 785 KB.
+### Added
+- Benchmark options `-Reuse`, `-Gateway` and `-Sync`; `apps/web/scripts/measure-pages.mjs` and `pack-font.mjs`.
+### Fixed
+- First start of RabbitMQ on an empty volume (K-177).
+
 ## [Unreleased] — 2026-12-24 · Phase 21 Disaster recovery (approved by owner 2026-12-24)
 ### Added
 - `scripts/backup`: encrypted backup, restore into an empty stack, age and damage check, restore drill (ADR-0021).

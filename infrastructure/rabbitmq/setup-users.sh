@@ -24,6 +24,9 @@ indexer_queues="${SHWEEAIN_INDEXER_QUEUES:-search\.indexer}"
 ready="${SHWEEAIN_USERS_READY_FILE:-/tmp/shweeain-users-ready}"
 
 rm -f "$ready"
+# This script runs as root: a command-line tool started before the broker would write the cookie file as root, and the
+# broker could then not read it (K-177).
+until [ -s "${RABBITMQ_COOKIE_FILE:-/var/lib/rabbitmq/.erlang.cookie}" ]; do sleep 1; done
 until rabbitmq-diagnostics -q check_running >/dev/null 2>&1; do sleep 2; done
 until rabbitmqctl -q list_vhosts | grep -qx "$vhost"; do sleep 1; done
 

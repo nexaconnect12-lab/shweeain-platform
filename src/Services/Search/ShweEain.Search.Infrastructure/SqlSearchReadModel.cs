@@ -31,15 +31,18 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
     {
         ArgumentNullException.ThrowIfNull(query);
         var parameters = new Parameters();
-        var where = Where(query.Filter, query.AsOf, query.Location, parameters);
-        var keys = SortKeys(query.Sort, parameters, query.AsOf, query.Filter, query.Location);
-
         // The nearest-station join is part of the page query only when a sort key reads it (nearest_mrt, or best match
         // with a station filter). Otherwise the page is chosen first and its nearest stations looked up afterwards, so a
         // broad query does not probe the distance table for every matching row.
-        var join = query.Sort == SearchValues.NearestMrt || (query.Sort == SearchValues.BestMatch && StationFiltered(query.Filter))
-            ? NearestLateral(query.Filter, query.Location, "r.listing_id", parameters)
-            : string.Empty;
+        var needsDistance = query.Sort == SearchValues.NearestMrt || (query.Sort == SearchValues.BestMatch && StationFiltered(query.Filter));
+        // With stations as the only location input, the join on the selected stations' listings is the filter itself.
+        var joinFilters = needsDistance && StationsOnly(query.Filter, query.Location);
+        var where = Where(query.Filter, query.AsOf, query.Location, parameters, skipStations: joinFilters);
+        var keys = SortKeys(query.Sort, parameters, query.AsOf, query.Filter, query.Location);
+
+        var join = !needsDistance ? string.Empty
+            : StationFiltered(query.Filter) ? (joinFilters ? "JOIN " : "LEFT JOIN ") + SelectedStationDistances(query.Filter, query.Location, parameters)
+            : NearestLateral(query.Filter, query.Location, "r.listing_id", parameters);
         var sql = new StringBuilder();
         sql.Append("SELECT * FROM (SELECT ").Append(Columns);
         for (var i = 0; i < keys.Count; i++)
@@ -262,6 +265,24 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
               ORDER BY d.distance_m, d.station_id LIMIT 1) ns ON TRUE
             """;
     }
+
+    /// <summary>
+    /// Derived table <c>ns</c> with the join condition: every listing within <c>maxDistanceM</c> of a selected open
+    /// station and its shortest such distance. One range scan per station of the distance table's primary key, instead of
+    /// one index probe per matching listing (K-48).
+    /// </summary>
+    private string SelectedStationDistances(SearchFilter f, ResolvedLocation location, Parameters p) => $"""
+        (SELECT d.listing_id, min(d.distance_m) AS distance_m FROM search.listing_station_distance d
+         JOIN search.transit_station s ON s.station_id = d.station_id
+         WHERE d.station_id IN ({SelectedStations(f, p)}) AND d.distance_m <= {p.Add(MaxDistance(f), NpgsqlDbType.Integer)}
+           AND {OpenOn("s", location.Today, p)}
+         GROUP BY d.listing_id) ns ON ns.listing_id = r.listing_id
+        """;
+
+    /// <summary>Stations or lines are the only input of the location union (§3.1), so no other arm can add listings.</summary>
+    private bool StationsOnly(SearchFilter f, ResolvedLocation location) =>
+        StationFiltered(f) && f.Location!.Areas is not { Count: > 0 } && !Circles(f, location).Any();
+
     private static string PointSql(double latitude, double longitude, Parameters p) =>
         $"ST_SetSRID(ST_MakePoint({p.Add(longitude, NpgsqlDbType.Double)}, {p.Add(latitude, NpgsqlDbType.Double)}), 4326)::geography";
 
@@ -279,7 +300,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         }
     }
 
-    private string Where(SearchFilter f, DateTimeOffset asOf, ResolvedLocation location, Parameters p)
+    private string Where(SearchFilter f, DateTimeOffset asOf, ResolvedLocation location, Parameters p, bool skipStations = false)
     {
         var clauses = new List<string>
         {
@@ -291,7 +312,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         // a union of candidate listing IDs so each input uses its own index: the distance table's primary key per station
         // (MRT_SEARCH_DESIGN.md §3), ix_rli_area_id, and the GiST index for circles.
         var arms = new List<string>();
-        if (StationFiltered(f))
+        if (StationFiltered(f) && !skipStations)
         {
             arms.Add($"""
                 SELECT d.listing_id FROM search.listing_station_distance d
@@ -464,7 +485,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         return sort switch
         {
             SearchValues.BestMatch => [new(Score(p, asOf, Proximity(f, location, p)), KeyType.Decimal, Descending: true)],
-            SearchValues.NearestMrt => [new("CASE WHEN ns.station_id IS NULL THEN 1 ELSE 0 END", KeyType.Int, false), new("COALESCE(ns.distance_m, 0)", KeyType.Int, false)],
+            SearchValues.NearestMrt => [new("CASE WHEN ns.distance_m IS NULL THEN 1 ELSE 0 END", KeyType.Int, false), new("COALESCE(ns.distance_m, 0)", KeyType.Int, false)],
             SearchValues.PriceAsc => [new("r.price_amount", KeyType.Decimal, false)],
             SearchValues.PriceDesc => [new("r.price_amount", KeyType.Decimal, true)],
             SearchValues.LowestMoveIn => [new("CASE WHEN r.cost_estimate_complete THEN 0 ELSE 1 END", KeyType.Int, false), new("COALESCE(r.est_move_in_total, 0)", KeyType.Decimal, false)],

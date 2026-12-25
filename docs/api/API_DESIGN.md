@@ -22,6 +22,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Auth | `Authorization: Bearer <access token>` from Keycloak. Public endpoints (search, listing detail) accept anonymous calls |
 | Language | `Accept-Language: my, en`. Responses localise messages and labels; data fields carry both languages where stored |
 | Correlation | `X-Correlation-Id` accepted or generated at the gateway; returned on every response and propagated to events |
+| Compression | The gateway compresses JSON (Brotli or gzip) when the client accepts it; photos and exports are sent as they are |
 | Idempotency | `Idempotency-Key` header **required** on create, publish, repost and message-send commands; stored 24 h; a replay returns the original response |
 | Concurrency | Aggregate `version` returned as `ETag`; updates require `If-Match`; mismatch → `412` |
 | Time | ISO 8601 UTC with `Z`; dates as `YYYY-MM-DD` in the country's time zone |

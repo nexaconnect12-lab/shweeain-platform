@@ -2,6 +2,8 @@ using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ShweEain.Search.Application;
+using ShweEain.Search.Infrastructure;
+using ShweEain.Search.Infrastructure.Persistence;
 
 namespace ShweEain.Core.IntegrationTests;
 
@@ -114,6 +116,94 @@ public sealed class SearchLocationTests(DatabaseFixture db)
         var moved = await OkAsync(host, new SearchFilter { Country = C, Location = new LocationFilter { Lines = ["RDL"], MaxDistanceM = 2000 } });
         Assert.Equal((X, 800), (moved.Page!.Items.Single(i => i.ListingId == a.ListingId).NearestStation!.StationId, moved.Page.Items.Single(i => i.ListingId == a.ListingId).NearestStation!.DistanceM));
         Assert.Equal(1500, await db.ScalarAsync<int>("admin", $"SELECT distance_m FROM search.listing_station_distance WHERE station_id = {Y} AND listing_id = '{a.ListingId}'"));
+    }
+
+    /// <summary>
+    /// Phase 21: the page query joins the stations' listings once (K-48) and alert matching drops filters in memory first
+    /// (K-121). Both must agree with the plain WHERE clause, which the count and the matching SQL use.
+    /// </summary>
+    [Fact]
+    public async Task Random_station_filters_agree_between_page_count_and_alert_matching()
+    {
+        using var host = db.CreateSearchHost();
+        const string C = "XA";
+        const int Base = 915_000, Area = 9_150;
+        var random = new Random(20261225);
+        await WriteAsync(host, w => w.UpsertAreaAsync(C, new AreaContract(Area, "SYN-AREA-XA", "planning_area", null, new NameContract("Synthetic area", null)), 1, default));
+        string[] lines = ["GNL", "PPL"];
+        foreach (var (code, i) in lines.Select((l, i) => (l, i)))
+        {
+            await WriteAsync(host, w => w.UpsertLineAsync(C, new TransitLineContract(10 + i, code, "mrt", "#009645", new NameContract(code, null), i + 1), 1, default));
+        }
+
+        for (var i = 0; i < 6; i++)
+        {
+            (double, double) at = (1.30 + (random.NextDouble() * 0.03), 103.80 + (random.NextDouble() * 0.03));
+            var opened = i == 5 ? new DateOnly(2090, 1, 1) : (DateOnly?)null;
+            await WriteAsync(host, w => w.UpsertStationAsync(C, Station(Base + i, $"Station {i}", at, opened, null, (lines[i % 2], $"{lines[i % 2][..2]}{i + 1}")), 1, default));
+        }
+
+        var listings = new List<Guid>();
+        for (var i = 0; i < 40; i++)
+        {
+            var snapshot = SearchReadModelTests.Snapshot(C) with
+            {
+                Location = new PointContract(1.29 + (random.NextDouble() * 0.05), 103.79 + (random.NextDouble() * 0.05)),
+                Price = new PriceContract(random.Next(4, 15) * 100, "SGD", random.Next(2) == 0 ? "per_room" : "per_person", "monthly"),
+            };
+            await SearchReadModelTests.IndexAsync(host, ListingIndexProjection.Build(snapshot));
+            listings.Add(snapshot.ListingId);
+        }
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var service = scope.ServiceProvider.GetRequiredService<SearchService>();
+        var readModel = scope.ServiceProvider.GetRequiredService<SqlSearchReadModel>();
+        var options = scope.ServiceProvider.GetRequiredService<SearchOptions>();
+        var context = scope.ServiceProvider.GetRequiredService<SearchDbContext>();
+        var now = DateTimeOffset.UtcNow;
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var (dropped, matched) = (0, 0);
+        for (var n = 0; n < 60; n++)
+        {
+            var useLine = random.Next(3) == 0;
+            var filter = new SearchFilter
+            {
+                Country = C,
+                Location = new LocationFilter
+                {
+                    Stations = useLine ? null : [.. Enumerable.Range(0, 5).OrderBy(_ => random.Next()).Take(random.Next(1, 4)).Select(i => Base + i)],
+                    Lines = useLine ? [lines[random.Next(2)]] : null,
+                    MaxDistanceM = new int?[] { null, 250, 500, 1000, 2000 }[random.Next(5)],
+                    Areas = random.Next(4) == 0 ? [Area] : null,
+                },
+                Price = random.Next(2) == 0 ? new PriceFilter { Basis = "per_room", Max = random.Next(4, 15) * 100 } : null,
+            };
+
+            var count = (await service.CountAsync(filter, default)).Count;
+            foreach (var sort in new[] { SearchValues.NearestMrt, SearchValues.BestMatch })
+            {
+                var items = (await OkAsync(host, filter with { Sort = sort })).Page!.Items;
+                Assert.Equal(count, items.Count);
+                Assert.Equal(items.Count, items.Select(i => i.ListingId).Distinct().Count());
+                if (sort == SearchValues.NearestMrt)
+                {
+                    var distances = items.Select(i => i.NearestStation?.DistanceM ?? int.MaxValue).ToList();
+                    Assert.Equal(distances.Order(), distances);
+                }
+            }
+
+            foreach (var listing in listings.Take(10))
+            {
+                var hits = await readModel.MatchAsync([(filter, new ResolvedLocation(today))], [listing], now, default);
+                var could = (await MatchPrefilter.LoadAsync(context, [listing], options, default)).CouldMatch(filter);
+                Assert.True(could || hits.Count == 0, "The prefilter dropped a filter that matches.");
+                dropped += could ? 0 : 1;
+                matched += hits.Count;
+            }
+        }
+
+        // The data must exercise both sides.
+        Assert.True(dropped > 50 && matched > 20, $"dropped {dropped}, matched {matched}");
     }
 
     [Fact]

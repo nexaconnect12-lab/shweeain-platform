@@ -1,5 +1,15 @@
 # Session Handover
 
+## Session 2026-12-25 (30) — Phase 21 performance (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Measured locally only (K-184). Branch `feature/performance`, started from `feature/disaster-recovery`. Results: `docs/testing/PERFORMANCE_REPORTS/PHASE_21_PERFORMANCE.md`; checklist: IMPLEMENTATION_STATUS. No migrations and no API change.
+
+**Changed:** station search SQL, alert matching (`MatchPrefilter`), gateway compression, Myanmar font (WOFF2), broker set-up script (K-177), benchmark script (`-Reuse`, `-Gateway`, `-Sync`).
+
+**Left on this computer:** container `shweeain-bench-postgres` (synthetic data only) for the next measurement.
+
+**Next:** by owner choice: quality (last part of Phase 21), Phase 18, or the admin follow-ups (K-144).
+
 ## Session 2026-12-24 (29) — Phase 21 disaster recovery (Claude Code, Windows)
 
 **Approved by owner 2026-12-24.** Branch `feature/disaster-recovery`, started from `feature/accessibility`. Scope and evidence: IMPLEMENTATION_STATUS; design: ADR-0021; runbook: docs/operations/DISASTER_RECOVERY.md. No migrations and no API change.

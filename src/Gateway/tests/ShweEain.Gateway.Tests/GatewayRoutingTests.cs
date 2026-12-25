@@ -25,6 +25,8 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         _downstream = builder.Build();
+        _downstream.MapGet("/search/v1/json", () => Results.Json(new { text = new string('a', 5000) }));
+        _downstream.MapGet("/media/v1/photo", () => Results.Bytes(new byte[5000], "image/jpeg"));
         _downstream.MapGet("/{**path}", (HttpContext ctx) =>
             Results.Text($"{ctx.Request.Path}|{ctx.Request.Headers[CorrelationHeader]}"));
         await _downstream.StartAsync();
@@ -90,6 +92,38 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Theory]
+    [InlineData("br")]
+    [InlineData("gzip")]
+    public async Task Json_answers_are_compressed_when_the_client_accepts_it(string encoding)
+    {
+        using var client = _gateway!.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/search/v1/json");
+        request.Headers.Add("Accept-Encoding", encoding);
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(encoding, Assert.Single(response.Content.Headers.ContentEncoding));
+        Assert.Contains("Accept-Encoding", response.Headers.Vary);
+        Assert.InRange((await response.Content.ReadAsByteArrayAsync()).Length, 1, 500);
+    }
+
+    [Theory]
+    [InlineData("/search/v1/json", null)]       // the client does not ask for it
+    [InlineData("/media/v1/photo", "gzip")]     // a photo is compressed already
+    public async Task Other_answers_stay_as_they_are(string path, string? encoding)
+    {
+        using var client = _gateway!.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        if (encoding is not null)
+        {
+            request.Headers.Add("Accept-Encoding", encoding);
+        }
+
+        using var response = await client.SendAsync(request);
+        Assert.Empty(response.Content.Headers.ContentEncoding);
+        Assert.InRange((await response.Content.ReadAsByteArrayAsync()).Length, 5000, 5100);
     }
 
     [Fact]

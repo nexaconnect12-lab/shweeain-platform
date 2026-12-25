@@ -1,6 +1,6 @@
 # Non-Functional Requirements
 
-All targets are **proposed**. None has been achieved or measured yet. The method is in `docs/search/SEARCH_PERFORMANCE_PLAN.md` (Phase 09).
+Targets are **proposed** unless a date is given. NFR-PERF-01 to 06 were measured on a workstation only (05 without the push itself) (`docs/testing/PERFORMANCE_REPORTS/`), not in production. The method is in `docs/search/SEARCH_PERFORMANCE_PLAN.md` (Phase 09).
 
 | ID | Category | Requirement | Target | Verification |
 |---|---|---|---|---|
