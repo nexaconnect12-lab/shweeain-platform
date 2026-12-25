@@ -31,6 +31,7 @@ enum WantedKind {
 abstract final class WantedOptions {
   static const maxStations = 10;
   static const maxLines = 3;
+  static const maxAreas = 5;
   static const maxPeople = 8;
   static const maxLifestyle = 10;
   static const maxAmenities = 10;
@@ -74,6 +75,7 @@ class WantedCriteria {
   const WantedCriteria({
     this.stations = const [],
     this.lineCodes = const [],
+    this.areas = const [],
     this.maxDistanceM,
     required this.budgetMax,
     this.currency = 'SGD',
@@ -97,6 +99,11 @@ class WantedCriteria {
     return WantedCriteria(
       stations: [for (final s in json['stations']! as List) WantedStation.fromJson(s! as Map<String, Object?>)],
       lineCodes: strings('lineCodes'),
+      areas: [
+        for (final a in (json['areas'] as List?) ?? const [])
+          if (a case {'id': final int id, 'name': {'en': final String en, 'my': final String? my}})
+            SelectedArea(id: id, nameEn: en, nameMy: my),
+      ],
       maxDistanceM: (json['maxDistanceM'] as num?)?.toInt(),
       budgetMax: budget['max']! as num,
       currency: budget['currency']! as String,
@@ -117,6 +124,9 @@ class WantedCriteria {
 
   final List<WantedStation> stations;
   final List<String> lineCodes;
+
+  /// Regions and towns; a room near a station or in an area fits.
+  final List<SelectedArea> areas;
   final int? maxDistanceM;
   final num budgetMax;
   final String currency;
@@ -135,12 +145,13 @@ class WantedCriteria {
   /// Amenities the person would like. A wish: shown to owners, never a reason to leave a room out.
   final Set<int> preferredAmenities;
 
-  bool get hasLocation => stations.isNotEmpty || lineCodes.isNotEmpty;
+  bool get hasStations => stations.isNotEmpty || lineCodes.isNotEmpty;
 
   Map<String, Object?> toJson() => {
     'stationIds': [for (final s in stations) s.id],
     'lineCodes': lineCodes,
-    if (hasLocation && maxDistanceM != null) 'maxDistanceM': maxDistanceM,
+    if (hasStations && maxDistanceM != null) 'maxDistanceM': maxDistanceM,
+    'areaIds': [for (final a in areas) a.id]..sort(),
     'budget': {'max': budgetMax, 'basis': basis.apiValue},
     if (maxDeposit != null) 'maxDeposit': maxDeposit,
     'roomTypes': roomTypes,
@@ -155,13 +166,14 @@ class WantedCriteria {
     'preferredAmenityIds': [...preferredAmenities]..sort(),
   };
 
-  /// The request as a search (Find rooms): stations, budget, deposit, room facts and move-in. The search filter has
+  /// The request as a search (Find rooms): stations, areas, budget, deposit, room facts and move-in. The search filter has
   /// no group size, sharing or lease, and takes whole currency units, so the results can be slightly wider. Preferred
   /// amenities are left out: as a filter they would hide rooms that do not state them.
   SearchFilter toSearchFilter() => SearchFilter(
     stations: {for (final s in stations) SelectedStation(id: s.id, nameEn: s.nameEn, nameMy: s.nameMy)},
     lines: {...lineCodes},
-    maxDistanceM: hasLocation ? maxDistanceM : null,
+    maxDistanceM: hasStations ? maxDistanceM : null,
+    areas: {...areas},
     priceBasis: basis,
     priceMax: budgetMax.floor(),
     maxDeposit: maxDeposit?.floor(),

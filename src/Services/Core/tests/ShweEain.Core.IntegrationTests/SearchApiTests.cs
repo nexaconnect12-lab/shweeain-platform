@@ -71,6 +71,9 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
                 [new StationLineContract("TLL", "TL2", 1)]), 1, default);
             await writer.UpsertStationAsync(C, new TransitStationContract(940_003, "SYN-STN-NEW", new NameContract("New Teal", null), new GeoContract(1.303, 103.80), new DateOnly(2999, 1, 1), null,
                 [new StationLineContract("TLL", "TL3", 1)]), 1, default);
+            await writer.UpsertAreaAsync(C, new AreaContract(940_101, "SYN-TEAL", "region", null, new NameContract("Teal Region", "တီးလ်")), 1, default);
+            await writer.UpsertAreaAsync(C, new AreaContract(940_102, "SYN-BAY", "planning_area", 940_101, new NameContract("Bay Town", null)), 1, default);
+            await writer.UpsertAreaAsync(C, new AreaContract(940_103, "SYN-D99", "district", 940_102, new NameContract("District 99", null)), 1, default);
         }
 
         await IndexAsync(host, ListingIndexProjection.Build(Snapshot(C)));
@@ -109,6 +112,16 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
         var teal = stations.EnumerateArray().Single(s => s.GetProperty("stationId").GetInt32() == 940_001);
         Assert.Equal("TL1", teal.GetProperty("lines")[0].GetProperty("stationCode").GetString());
         Assert.Equal("#112233", teal.GetProperty("lines")[0].GetProperty("colour").GetString());
+        // Regions and towns for the area picker; postal districts are left out.
+        using var areaList = await client.GetAsync(new Uri("/search/v1/areas?country=QP", UriKind.Relative));
+        var areas = JsonDocument.Parse(await areaList.Content.ReadAsStringAsync()).RootElement.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal([940_102, 940_101], areas.Select(a => a.GetProperty("areaId").GetInt32()));
+        Assert.Equal(940_101, areas[0].GetProperty("parentId").GetInt32());
+        Assert.Equal("planning_area", areas[0].GetProperty("type").GetString());
+        Assert.Equal("တီးလ်", areas[1].GetProperty("name").GetProperty("my").GetString());
+        using var badAreas = await client.GetAsync(new Uri("/search/v1/areas?country=sg", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.BadRequest, badAreas.StatusCode);
+
         using var badCountry = await client.GetAsync(new Uri("/search/v1/transit/directory?country=sg", UriKind.Relative));
         Assert.Equal(HttpStatusCode.BadRequest, badCountry.StatusCode);
     }

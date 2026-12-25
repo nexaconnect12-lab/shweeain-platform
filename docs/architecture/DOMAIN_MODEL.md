@@ -161,7 +161,7 @@ Built in Phase 15 as the Wanted module (ADR-0015). The planned `RoomWantedReques
 | Aggregate | Key fields and rules |
 |---|---|
 | `WantedAd` | owner, market, kind (`room_wanted`, `roommate_wanted`, `existing_tenant_seeking`, `group_seeking`; fixed once posted), `WantedCriteria`, linked listing (existing tenant only, the owner's own live listing), `Lifestyle` (about me, I prefer), `WantedText` (my, en), contact channels (names only), review flags, version, publication, freshness, repost count, expiry |
-| `WantedCriteria` (value object) | stations and lines, maximum distance, `Budget` (max, currency, basis), max deposit, room types, arrangements, property types, cooking, group size (≥ 2 for a group), max sharing, move-in date with flexible days, lease months. preferred amenities (a wish, never a condition). Unknown stays null. Areas are not in requests yet (K-114) |
+| `WantedCriteria` (value object) | stations and lines, maximum distance, `Budget` (max, currency, basis), max deposit, room types, arrangements, property types, cooking, group size (≥ 2 for a group), max sharing, move-in date with flexible days, lease months. preferred amenities (a wish, never a condition). Unknown stays null. Regions and towns (areas) are an alternative to stations: near a station or in an area fits |
 | `Lifestyle` (value object) | keys from `reference.lifestyle_option`: everyday habits only, never protected attributes (C-12) |
 
 **Lifecycle:** `PendingReview → Active ⇄ Paused → Found | Expired → Archived`, plus Rejected.

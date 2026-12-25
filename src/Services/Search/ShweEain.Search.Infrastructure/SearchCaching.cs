@@ -98,6 +98,9 @@ internal sealed class CachingTransitDirectory(ITransitDirectory inner, SearchCac
     public Task<IReadOnlyList<TransitLineSummary>> ListLinesAsync(string countryCode, CancellationToken cancellationToken) =>
         cache.GetOrAddAsync("lines", countryCode, options.Location.StationSuggestionCacheSeconds, () => inner.ListLinesAsync(countryCode, cancellationToken), r => r.Count > 0);
 
+    public Task<IReadOnlyList<AreaSummary>> ListAreasAsync(string countryCode, CancellationToken cancellationToken) =>
+        cache.GetOrAddAsync("areas", countryCode, options.Location.StationSuggestionCacheSeconds, () => inner.ListAreasAsync(countryCode, cancellationToken), r => r.Count > 0);
+
     public Task<IReadOnlyList<StationSuggestion>> ListStationsAsync(string countryCode, DateOnly today, CancellationToken cancellationToken) =>
         cache.GetOrAddAsync("station-directory", string.Join('|', countryCode, today.DayNumber), options.Location.StationSuggestionCacheSeconds,
             () => inner.ListStationsAsync(countryCode, today, cancellationToken), r => r.Count > 0);

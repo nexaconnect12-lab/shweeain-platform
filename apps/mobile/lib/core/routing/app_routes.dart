@@ -51,6 +51,7 @@ abstract final class AppRoutes {
 
   /// Full-screen pickers above the tabs.
   static const stationPicker = '/stations';
+  static const areaPicker = '/areas';
   static const searchFilters = '/filters';
 
   /// A listing opened from the results, inside the Search tab.

@@ -31,6 +31,7 @@ Map<String, String> screens(FakeApi api) => {
   'listing not found': AppRoutes.listing(listingId(9)),
   'filters': AppRoutes.searchFilters,
   'stations': AppRoutes.stationPicker,
+  'areas': AppRoutes.areaPicker,
   'inbox': AppRoutes.inbox,
   'requests': AppRoutes.wanted,
   'request': AppRoutes.wantedAd(_request),
@@ -97,7 +98,17 @@ FakeApi filledApi() {
 
   api.wanted
     ..add(id: _request, amenities: [3, 7])
-    ..add(id: _myRequest, mine: true, amenities: [3, 9])
+    ..add(
+      id: _myRequest,
+      mine: true,
+      amenities: [3, 9],
+      areas: [
+        {
+          'id': 4,
+          'name': {'en': 'Harbour Town', 'my': null},
+        },
+      ],
+    )
     ..add(id: _removedRequest, mine: true, state: 'archived')
     ..ads[_removedRequest]!['removedAt'] = '2026-12-20T02:00:00Z'
     ..matches[_ad] = [_request];

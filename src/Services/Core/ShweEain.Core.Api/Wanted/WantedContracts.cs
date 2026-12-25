@@ -23,7 +23,8 @@ internal sealed record CriteriaBody(
     string? MoveIn,
     int? FlexibleDays,
     int? LeaseMonths,
-    IReadOnlyList<int>? PreferredAmenityIds);
+    IReadOnlyList<int>? PreferredAmenityIds,
+    IReadOnlyList<int>? AreaIds);
 
 internal sealed record LifestyleBody(IReadOnlyList<string>? AboutMe, IReadOnlyList<string>? LookingFor);
 
@@ -58,7 +59,7 @@ internal sealed record WantedBody(
         foreach (var (field, count) in new[]
         {
             ("criteria.stationIds", Criteria?.StationIds?.Count ?? 0), ("criteria.lineCodes", Criteria?.LineCodes?.Count ?? 0),
-            ("criteria.preferredAmenityIds", Criteria?.PreferredAmenityIds?.Count ?? 0), ("lifestyle.aboutMe", Lifestyle?.AboutMe?.Count ?? 0), ("lifestyle.lookingFor", Lifestyle?.LookingFor?.Count ?? 0),
+            ("criteria.areaIds", Criteria?.AreaIds?.Count ?? 0), ("criteria.preferredAmenityIds", Criteria?.PreferredAmenityIds?.Count ?? 0), ("lifestyle.aboutMe", Lifestyle?.AboutMe?.Count ?? 0), ("lifestyle.lookingFor", Lifestyle?.LookingFor?.Count ?? 0),
             ("contactChannels", ContactChannels?.Count ?? 0),
         })
         {
@@ -106,7 +107,7 @@ internal sealed record WantedBody(
 
         return new CriteriaInput(
             c.StationIds, c.LineCodes, c.MaxDistanceM, c.Budget!.Max!.Value, basis, c.MaxDeposit, roomTypes, arrangements, propertyTypes, cooking,
-            c.GroupSize ?? 1, c.MaxSharing, moveIn, c.FlexibleDays ?? 0, c.LeaseMonths, c.PreferredAmenityIds);
+            c.GroupSize ?? 1, c.MaxSharing, moveIn, c.FlexibleDays ?? 0, c.LeaseMonths, c.PreferredAmenityIds, c.AreaIds);
     }
 }
 
@@ -120,6 +121,8 @@ internal sealed record LifestyleOptionResponse(string Key, NameResponse Name, bo
 internal sealed record LifestyleListResponse(IReadOnlyList<LifestyleOptionResponse> Items);
 
 internal sealed record StationResponse(int Id, NameResponse Name, IReadOnlyList<string> Lines);
+
+internal sealed record AreaResponse(int Id, NameResponse Name);
 
 internal sealed record BudgetResponse(decimal Max, string Currency, string Basis);
 
@@ -138,7 +141,8 @@ internal sealed record CriteriaResponse(
     string MoveIn,
     int FlexibleDays,
     int? LeaseMonths,
-    IReadOnlyList<int> PreferredAmenityIds)
+    IReadOnlyList<int> PreferredAmenityIds,
+    IReadOnlyList<AreaResponse> Areas)
 {
     public static CriteriaResponse From(CriteriaView view)
     {
@@ -158,7 +162,8 @@ internal sealed record CriteriaResponse(
             c.MoveIn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             c.FlexibleDays,
             c.LeaseMonths,
-            c.PreferredAmenityIds);
+            c.PreferredAmenityIds,
+            [.. view.Areas.Select(a => new AreaResponse(a.AreaId, new NameResponse(a.NameEn, a.NameMy)))]);
     }
 }
 

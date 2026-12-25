@@ -53,7 +53,7 @@ public static class WantedEvents
 
     /// <summary>
     /// SEARCH_FILTER_SPECIFICATION.md v1. The rules Phase 15 matched with: stations or lines within the distance (unset:
-    /// the search default), price on the budget's basis up to its maximum, deposit within the limit, room types,
+    /// the search default) or an area, price on the budget's basis up to its maximum, deposit within the limit, room types,
     /// arrangements, property types and cooking, places for a group of 2 or more, sharing, availability by the move-in
     /// date plus flexible days, and the lease length. Preferred amenities are left out: they never exclude a room.
     /// </summary>
@@ -67,6 +67,7 @@ public static class WantedEvents
                 Stations = c.StationIds.Count > 0 ? c.StationIds : null,
                 Lines = c.LineCodes.Count > 0 ? c.LineCodes : null,
                 c.MaxDistanceM,
+                Areas = c.AreaIds.Count > 0 ? c.AreaIds : null,
             }
             : null,
         Price = new { Basis = Wire.Of(c.Budget.Basis), Max = c.Budget.Max },

@@ -217,6 +217,10 @@ class FakeApi {
       return _json({'groups': syntheticAmenities});
     }
 
+    if (path == '/search/v1/areas') {
+      return _json({'items': syntheticAreas});
+    }
+
     if (path == '/search/v1/transit/lines') {
       return _json({'items': syntheticLines});
     }
@@ -416,6 +420,40 @@ Map<String, Object?> syntheticItem(int n, {Map<String, Object?> changes = const 
   },
   ...changes,
 };
+
+/// Two regions; the second town has no Myanmar name yet.
+final syntheticAreas = <Map<String, Object?>>[
+  {
+    'areaId': 1,
+    'type': 'region',
+    'parentId': null,
+    'name': {'en': 'Synthetic Central', 'my': 'အလယ်ပိုင်း'},
+  },
+  {
+    'areaId': 3,
+    'type': 'planning_area',
+    'parentId': 1,
+    'name': {'en': 'Central Town', 'my': 'အလယ်မြို့'},
+  },
+  {
+    'areaId': 4,
+    'type': 'planning_area',
+    'parentId': 1,
+    'name': {'en': 'Harbour Town', 'my': null},
+  },
+  {
+    'areaId': 2,
+    'type': 'region',
+    'parentId': null,
+    'name': {'en': 'Synthetic West', 'my': 'အနောက်ပိုင်း'},
+  },
+  {
+    'areaId': 5,
+    'type': 'planning_area',
+    'parentId': 2,
+    'name': {'en': 'West Gate', 'my': null},
+  },
+];
 
 /// The amenity list: number 9 is hidden, number 7 has no Myanmar name yet.
 final syntheticAmenities = <Map<String, Object?>>[

@@ -52,7 +52,7 @@ The owner answered the scope questions on 2026-12-20:
 **Consequences:**
 - Advertisers see who is looking for a room like theirs without seeing who those people are; contact waits for Phase 17.
 - Matching is a scan, not an index: it is correct but bounded by `MatchScanLimit` (K-114). When Phase 16 adds saved-search alerts, matching moves to Search with an indexed path.
-- Requests have no areas yet, only stations and lines (K-114). **Amenities added 2026-12-25** (owner decision): up to 10, as a wish that owners see. They never leave a room out of matching, alerts or "Find rooms like this", because many owners do not state every amenity.
+- **Areas added 2026-12-25** (owner decision): up to 5 regions or towns. A room fits near a chosen station or in a chosen area, the rule search already has (Q-6). Postal districts are not offered. **Amenities added 2026-12-25** (owner decision): up to 10, as a wish that owners see. They never leave a room out of matching, alerts or "Find rooms like this", because many owners do not state every amenity.
 - A roommate request can only state lawful habits, which also limits what people can ask for. The legal review (C-12) may change the list.
 
 **Alternatives rejected:**

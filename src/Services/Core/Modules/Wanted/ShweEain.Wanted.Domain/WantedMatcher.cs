@@ -5,7 +5,7 @@ public sealed record StationDistance(int StationId, IReadOnlyList<string> LineCo
 
 /// <summary>
 /// What matching needs to know about a live listing, as the search indexer sees it (Listing snapshot). Null means
-/// unknown, never 0 or false.
+/// unknown, never 0 or false. <paramref name="AreaIds"/> is the listing's area and every broader area it is in.
 /// </summary>
 public sealed record ListingFacts(
     Guid ListingId,
@@ -25,7 +25,8 @@ public sealed record ListingFacts(
     DateOnly AvailableFrom,
     int? MinLeaseMonths,
     int? MaxLeaseMonths,
-    IReadOnlyList<StationDistance> Stations);
+    IReadOnlyList<StationDistance> Stations,
+    IReadOnlyList<int> AreaIds);
 
 /// <summary>
 /// Matches a request's criteria against one listing with the search filter's semantics, in reverse
@@ -52,10 +53,15 @@ public static class WantedMatcher
             && Lease(criteria, listing);
     }
 
-    /// <summary>§3.1: any station of the request, or any station on one of its lines, within the distance.</summary>
+    /// <summary>§3.1: any station of the request, or any station on one of its lines, within the distance; or any of its areas (Q-6).</summary>
     private static bool Location(WantedCriteria criteria, ListingFacts listing, int defaultDistanceM)
     {
         if (!criteria.HasLocation)
+        {
+            return true;
+        }
+
+        if (listing.AreaIds.Any(criteria.AreaIds.Contains))
         {
             return true;
         }

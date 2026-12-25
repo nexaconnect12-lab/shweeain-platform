@@ -1,5 +1,6 @@
 using ShweEain.Listing.Application;
 using ShweEain.Location.Application;
+using ShweEain.Location.Domain;
 using ShweEain.Profile.Application;
 using ShweEain.Reference.Application;
 using ShweEain.Wanted.Application;
@@ -44,6 +45,10 @@ internal sealed class WantedLocationDirectory(LocationService locations, WantedO
 
     public async Task<IReadOnlySet<string>> GetLineCodesAsync(CancellationToken cancellationToken) =>
         (await locations.GetLineCodesAsync(options.CountryCode, cancellationToken).ConfigureAwait(false)).ToHashSet(StringComparer.Ordinal);
+
+    public async Task<IReadOnlyList<AreaInfo>> GetAreasAsync(CancellationToken cancellationToken) =>
+        [.. (await locations.GetAreasAsync(options.CountryCode, cancellationToken).ConfigureAwait(false))
+            .Select(a => new AreaInfo(a.AreaId, a.Name.En, a.Name.My, a.Type is AreaType.Region or AreaType.PlanningArea))];
 }
 
 internal sealed class WantedLifestyleCatalog(IReferenceData reference) : IWantedLifestyleCatalog

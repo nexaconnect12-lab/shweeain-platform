@@ -1,5 +1,13 @@
 # Session Handover
 
+## Session 2026-12-25 (40) — Areas in Room Wanted ads and the app's search (Claude Code, Windows)
+
+**Built.** Branch `feature/wanted-areas`, from `main` after pull request 29. The owner asked to open the pull request and merge it once all checks pass. Checklist: IMPLEMENTATION_STATUS; decision: ADR-0015 (consequences).
+
+**Before deploying:** run `Core.Tools migrate` (`WantedAreas`) before the new Core.Api starts, and update Core.Api and Search.Api before the app. The area list comes from Search's copy of the location data (`publish-location`).
+
+**Owner:** try it once in the app (A-52); review the new Myanmar texts (D-20). Real area names wait for the location data licence (D-08).
+
 ## Session 2026-12-25 (39) — Amenities in Room Wanted ads (Claude Code, Windows)
 
 **Built and approved by owner 2026-12-25.** Branch `feature/wanted-amenities`, from `main` after pull request 27. Decision: ADR-0015 (consequences); checklist: IMPLEMENTATION_STATUS.

@@ -42,6 +42,7 @@ public sealed class WantedAd
     private int? _flexibleDays;
     private int? _leaseMonths;
     private int[] _preferredAmenityIds = [];
+    private int[] _areaIds = [];
     private string[] _aboutMe = [];
     private string[] _lookingFor = [];
     private string[] _contactChannels = [];
@@ -102,7 +103,7 @@ public sealed class WantedAd
             _stationIds, _lineCodes, _maxDistanceM, Budget.Create(max, _budgetCurrency!, Wire.Parse<PriceBasis>(_budgetBasis!)), _maxDeposit,
             _roomTypes.Select(Wire.Parse<RoomType>), _arrangements.Select(Wire.Parse<Arrangement>),
             _propertyTypes.Select(Wire.Parse<PropertyType>), _cooking.Select(Wire.Parse<Cooking>),
-            _groupSize ?? 1, _maxSharing, _moveIn!.Value, _flexibleDays ?? 0, _leaseMonths, _preferredAmenityIds);
+            _groupSize ?? 1, _maxSharing, _moveIn!.Value, _flexibleDays ?? 0, _leaseMonths, _preferredAmenityIds, _areaIds);
 
     public Lifestyle Lifestyle => Lifestyle.Create(_aboutMe, _lookingFor);
 
@@ -550,6 +551,7 @@ public sealed class WantedAd
         _flexibleDays = c.FlexibleDays;
         _leaseMonths = c.LeaseMonths;
         _preferredAmenityIds = [.. c.PreferredAmenityIds];
+        _areaIds = [.. c.AreaIds];
     }
 
     private bool SameContent(WantedContent content) =>

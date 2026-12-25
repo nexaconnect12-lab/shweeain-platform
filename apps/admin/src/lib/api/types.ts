@@ -240,6 +240,7 @@ export interface WantedCriteria {
   flexibleDays: number;
   leaseMonths: number | null;
   preferredAmenityIds: number[];
+  areas: { id: number; name: { en: string; my: string | null } }[];
 }
 
 export interface WantedAd {

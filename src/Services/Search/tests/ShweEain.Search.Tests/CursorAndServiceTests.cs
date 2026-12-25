@@ -138,6 +138,9 @@ public sealed class CursorAndServiceTests
         public Task<IReadOnlyList<TransitLineSummary>> ListLinesAsync(string countryCode, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<TransitLineSummary>>([]);
 
+        public Task<IReadOnlyList<AreaSummary>> ListAreasAsync(string countryCode, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<AreaSummary>>([]);
+
         public Task<IReadOnlyList<StationSuggestion>> ListStationsAsync(string countryCode, DateOnly today, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<StationSuggestion>>([]);
     }

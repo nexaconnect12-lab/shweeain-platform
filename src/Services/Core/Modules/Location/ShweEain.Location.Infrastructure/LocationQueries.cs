@@ -77,6 +77,10 @@ internal sealed class LocationQueries(LocationDbContext db) : ILocationQueries
             .Select(l => l.Code)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<AreaDto>> FindAreasAsync(string countryCode, CancellationToken cancellationToken) =>
+        [.. (await db.Set<Area>().AsNoTracking().Where(a => a.CountryCode == countryCode).OrderBy(a => a.Id).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Select(a => new AreaDto(a.Id, a.Type, NameDto.From(a.Name), a.ParentId))];
+
     private sealed record NearbyRow
     {
         [System.ComponentModel.DataAnnotations.Schema.Column("station_id")]

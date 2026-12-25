@@ -545,6 +545,48 @@ abstract class AppLocalizations {
   /// **'Add MRT stations or lines'**
   String get searchAddStations;
 
+  /// No description provided for @searchAddAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'Add areas'**
+  String get searchAddAreas;
+
+  /// No description provided for @areaPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Regions and towns'**
+  String get areaPickerTitle;
+
+  /// No description provided for @areaPickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A region includes all its towns.'**
+  String get areaPickerHint;
+
+  /// No description provided for @areaPickerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No areas found.'**
+  String get areaPickerEmpty;
+
+  /// No description provided for @areaIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included in the region'**
+  String get areaIncluded;
+
+  /// No description provided for @areaOrStationNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows rooms near a chosen station or in a chosen area.'**
+  String get areaOrStationNote;
+
+  /// No description provided for @areaLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can choose up to {count} areas.'**
+  String areaLimit(int count);
+
   /// No description provided for @searchRemoveLocation.
   ///
   /// In en, this message translates to:
@@ -3604,6 +3646,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Optional. Leave empty for anywhere.'**
   String get wantedStationsHint;
+
+  /// No description provided for @wantedAreasLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas'**
+  String get wantedAreasLabel;
+
+  /// No description provided for @wantedAreasHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. A room fits if it is near a chosen station or in a chosen area.'**
+  String get wantedAreasHint;
+
+  /// No description provided for @wantedChooseAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose areas'**
+  String get wantedChooseAreas;
+
+  /// No description provided for @wantedAreasInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the areas you chose.'**
+  String get wantedAreasInvalid;
 
   /// No description provided for @wantedChooseStations.
   ///

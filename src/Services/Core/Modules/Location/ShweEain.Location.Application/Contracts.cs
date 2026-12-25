@@ -65,6 +65,9 @@ public sealed record NearbyStationDto(int StationId, NameDto Name, IReadOnlyList
 /// <summary>A station with its lines (Phase 15: stations named in Room Wanted requests).</summary>
 public sealed record StationDto(int StationId, NameDto Name, IReadOnlyList<StationLineDto> Lines);
 
+/// <summary>An area people know a place by; <paramref name="ParentId"/> is the broader area it is in (regions have none).</summary>
+public sealed record AreaDto(int AreaId, AreaType Type, NameDto Name, int? ParentId);
+
 public sealed record PostalAddressDto(
     string CountryCode,
     string PostalCode,
@@ -93,4 +96,7 @@ public interface ILocationQueries
 
     /// <summary>The codes of every transit line of <paramref name="countryCode"/>.</summary>
     Task<IReadOnlyList<string>> FindLineCodesAsync(string countryCode, CancellationToken cancellationToken);
+
+    /// <summary>Every area of <paramref name="countryCode"/>, whatever its type.</summary>
+    Task<IReadOnlyList<AreaDto>> FindAreasAsync(string countryCode, CancellationToken cancellationToken);
 }

@@ -20,6 +20,7 @@ import '../features/saved/ui/saved_page.dart';
 import '../features/post/ui/post_page.dart';
 import '../features/post/ui/wizard_page.dart';
 import '../features/search/data/search_models.dart';
+import '../features/search/ui/area_picker_page.dart';
 import '../features/search/ui/filters_page.dart';
 import '../features/search/ui/listing_detail_page.dart';
 import '../features/search/ui/search_page.dart';
@@ -43,6 +44,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.stationPicker,
         pageBuilder: (_, state) =>
             MaterialPage(key: state.pageKey, fullscreenDialog: true, child: const StationPickerPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.areaPicker,
+        pageBuilder: (_, state) =>
+            MaterialPage(key: state.pageKey, fullscreenDialog: true, child: const AreaPickerPage()),
       ),
       GoRoute(
         path: AppRoutes.searchFilters,

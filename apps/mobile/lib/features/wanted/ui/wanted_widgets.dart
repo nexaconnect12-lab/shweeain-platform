@@ -28,6 +28,7 @@ class WantedCard extends StatelessWidget {
     final lines = <String>[
       if (c != null) WantedLabels.budget(l10n, c),
       if (c != null && c.stations.isNotEmpty) c.stations.map((s) => s.label(language)).join(', '),
+      if (c != null && c.areas.isNotEmpty) c.areas.map((a) => a.label(language)).join(', '),
       if (c != null) l10n.wantedMoveInFrom(Formatters.date(c.moveIn, l10n.localeName)),
       if (c == null) l10n.wantedExistingTenantLine,
     ];
@@ -100,13 +101,17 @@ class WantedSummary extends ConsumerWidget {
         const SizedBox(height: Space.l),
         if (c != null) ...[
           FactRow(label: l10n.wantedBudgetLabel, value: WantedLabels.budget(l10n, c)),
-          FactRow(
-            label: l10n.wantedStationsLabel,
-            value: c.hasLocation
-                ? [...c.stations.map((s) => s.label(language)), ...c.lineCodes.map(l10n.stationLineLabel)].join(', ')
-                : l10n.wantedAny,
-          ),
-          if (c.hasLocation)
+          // With areas only, "stations: any" would say the opposite of what the person asked for.
+          if (c.hasStations || c.areas.isEmpty)
+            FactRow(
+              label: l10n.wantedStationsLabel,
+              value: c.hasStations
+                  ? [...c.stations.map((s) => s.label(language)), ...c.lineCodes.map(l10n.stationLineLabel)].join(', ')
+                  : l10n.wantedAny,
+            ),
+          if (c.areas.isNotEmpty)
+            FactRow(label: l10n.wantedAreasLabel, value: c.areas.map((a) => a.label(language)).join(', ')),
+          if (c.hasStations)
             FactRow(label: l10n.wantedDistanceLabel, value: WantedLabels.distance(l10n, c.maxDistanceM)),
           FactRow(label: l10n.wantedMoveInLabel, value: _moveIn(l10n, c)),
           FactRow(label: l10n.factRoomType, value: list(c.roomTypes, (v) => SearchLabels.roomType(l10n, v))),

@@ -10,18 +10,31 @@ public sealed class WantedMatcherTests
     private static WantedCriteria Request(
         int[]? stations = null, string[]? lines = null, int? distance = null, decimal budget = 900, PriceBasis basis = PriceBasis.PerPerson,
         decimal? maxDeposit = null, RoomType[]? rooms = null, Arrangement[]? arrangements = null, PropertyType[]? types = null, Cooking[]? cooking = null,
-        int groupSize = 1, int? maxSharing = null, int flexibleDays = 0, int? lease = null) =>
+        int groupSize = 1, int? maxSharing = null, int flexibleDays = 0, int? lease = null, int[]? areas = null) =>
         WantedCriteria.Create(stations ?? [], lines ?? [], distance, Budget.Create(budget, "SGD", basis), maxDeposit, rooms, arrangements, types, cooking,
-            groupSize, maxSharing, new DateOnly(2027, 2, 1), flexibleDays, lease);
+            groupSize, maxSharing, new DateOnly(2027, 2, 1), flexibleDays, lease, areaIds: areas);
 
     private static ListingFacts Listing(
         decimal price = 850, PriceBasis basis = PriceBasis.PerPerson, string currency = "SGD", Cooking? cooking = Cooking.Light,
         DepositTerms deposit = DepositTerms.Required, decimal? depositAmount = 850, decimal? depositMonths = null, int? spaces = 1, int? occupancy = 2,
-        DateOnly? from = null, int? minLease = 6, int? maxLease = 12, StationDistance[]? stations = null) =>
+        DateOnly? from = null, int? minLease = 6, int? maxLease = 12, StationDistance[]? stations = null, int[]? areas = null) =>
         new(Guid.NewGuid(), "SG", price, currency, basis, Arrangement.WholeRoom, [RoomType.Common], PropertyType.Hdb, cooking, deposit, depositAmount, depositMonths,
-            spaces, occupancy, from ?? new DateOnly(2027, 1, 20), minLease, maxLease, stations ?? [new StationDistance(101, ["EW"], 600), new StationDistance(202, ["NS", "CC"], 1400)]);
+            spaces, occupancy, from ?? new DateOnly(2027, 1, 20), minLease, maxLease, stations ?? [new StationDistance(101, ["EW"], 600), new StationDistance(202, ["NS", "CC"], 1400)], areas ?? []);
 
     private static bool Matches(WantedCriteria c, ListingFacts l) => WantedMatcher.Matches(c, l, DefaultDistance);
+
+    [Fact]
+    public void An_area_or_a_station_is_enough()
+    {
+        // 12 is the listing's town and 1 the region it is in.
+        Assert.True(Matches(Request(areas: [12]), Listing(areas: [12, 1])));
+        Assert.True(Matches(Request(areas: [1]), Listing(areas: [12, 1])));
+        Assert.False(Matches(Request(areas: [13]), Listing(areas: [12, 1])));
+        Assert.False(Matches(Request(areas: [12]), Listing())); // the listing's area is unknown
+        Assert.True(Matches(Request(stations: [999], areas: [12]), Listing(areas: [12])));
+        Assert.True(Matches(Request(stations: [101], areas: [13]), Listing(areas: [12])));
+        Assert.False(Matches(Request(stations: [999], areas: [13]), Listing(areas: [12])));
+    }
 
     [Fact]
     public void An_open_request_matches_on_price_and_date()

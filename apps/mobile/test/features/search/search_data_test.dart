@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/api/api_config.dart';
 import 'package:shweeain_mobile/core/widgets/price_label.dart';
+import 'package:shweeain_mobile/features/saved/data/saved_models.dart';
 import 'package:shweeain_mobile/features/search/data/search_filter.dart';
 import 'package:shweeain_mobile/features/search/data/search_models.dart';
 import 'package:shweeain_mobile/features/search/data/search_repository.dart';
@@ -290,7 +291,20 @@ void main() {
       expect(location['DefaultStationDistanceMeters'], SearchOptions.defaultDistance);
       expect(location['MaxStations'], SearchOptions.maxStations);
       expect(location['MaxLines'], SearchOptions.maxLines);
+      expect(location['MaxAreas'], SearchOptions.maxAreas);
       expect((settings['Search'] as Map)['MaxRequiredAmenities'], SearchOptions.maxAmenities);
+    });
+
+    test('areas alone are a location without a distance or a nearest-station order', () {
+      const area = SelectedArea(id: 4, nameEn: 'Harbour Town', nameMy: null);
+      final filter = SearchFilter(areas: {area}, sort: 'nearest_mrt');
+      final json = filter.toJson(country: 'SG');
+      expect(json['location'], {
+        'areas': [4],
+      });
+      expect(json['sort'], 'best_match');
+      expect(filter.copyWith(noAgentFee: true).clearedFilters().areas, {area});
+      expect(savedFilterFromJson(json), filter.copyWith(sort: 'best_match'));
     });
 
     test('clearing filters keeps the location and the order', () {

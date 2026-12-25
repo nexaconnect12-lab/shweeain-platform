@@ -52,6 +52,29 @@ public sealed class WantedEventsTests
     }
 
     [Fact]
+    public void Areas_are_sent_as_a_location_with_or_without_stations()
+    {
+        static JsonElement Location(int[] stations, int? distance)
+        {
+            var criteria = WantedCriteria.Create(stations, [], distance, Budget.Create(900, "SGD", PriceBasis.PerRoom), null, [], [], [], [], 1, null, new DateOnly(2027, 2, 1), 0, null, null, [12, 5, 12]);
+            Assert.Equal([5, 12], criteria.AreaIds);
+            var ad = WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.RoomWanted, Content(criteria), Clean, Now, Flagged);
+            return JsonDocument.Parse(WantedEvents.For(ad, removed: false).Payload).RootElement.GetProperty("data").GetProperty("filter").GetProperty("location");
+        }
+
+        var only = Location([], null);
+        Assert.Equal([5, 12], only.GetProperty("areas").EnumerateArray().Select(e => e.GetInt32()));
+        Assert.Equal(JsonValueKind.Null, only.GetProperty("stations").ValueKind);
+        Assert.Equal(JsonValueKind.Null, only.GetProperty("maxDistanceM").ValueKind);
+        var both = Location([101], 800);
+        Assert.Equal([101], both.GetProperty("stations").EnumerateArray().Select(e => e.GetInt32()));
+        Assert.Equal(2, both.GetProperty("areas").GetArrayLength());
+
+        // A walking distance is from a station, so areas alone cannot have one.
+        Assert.Equal("wanted.distance_invalid", Assert.Throws<WantedDomainException>(() => Location([], 800)).Code);
+    }
+
+    [Fact]
     public void A_single_seeker_sends_no_group_size()
     {
         var filter = JsonDocument.Parse(WantedEvents.For(Post(), removed: false).Payload).RootElement.GetProperty("data").GetProperty("filter");

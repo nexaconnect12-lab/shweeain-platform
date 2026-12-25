@@ -128,6 +128,12 @@ final transitLinesProvider = FutureProvider<List<TransitLine>>(
   retry: noRetry,
 );
 
+/// Regions and towns change rarely too.
+final areasProvider = FutureProvider<List<AreaOption>>(
+  (ref) => ref.watch(searchRepositoryProvider).areas(),
+  retry: noRetry,
+);
+
 final listingDetailProvider = FutureProvider.autoDispose.family<ListingDetail, String>(
   (ref, id) => ref.watch(searchRepositoryProvider).listing(id),
   retry: noRetry,

@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Areas in Room Wanted ads and the app's search
+### Added
+- App: choose regions and towns in the room search and in a Room Wanted ad (up to 5). A room matches near a chosen station or in a chosen area.
+- `GET /search/v1/areas`; `areaIds` and `areas` in the criteria of `/wanted/v1`; setting `Wanted:MaxAreas`; the staff portal shows the areas.
+
 ## [Unreleased] — 2026-12-25 · Amenities in Room Wanted ads (approved by owner 2026-12-25)
 ### Added
 - App: tick up to 10 amenities you would like in a Room Wanted ad; owners see them on the ad. Rooms that do not state them still match.

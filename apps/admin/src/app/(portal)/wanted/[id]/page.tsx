@@ -39,6 +39,7 @@ function criteriaFacts(c: WantedCriteria, amenities: string): [string, string][]
   return [
     [moderationText.budget, `${money(c.budget.max, c.budget.currency)} · ${label('basis', c.budget.basis)}`],
     [moderationText.stations, c.stations.length > 0 ? c.stations.map((s) => s.name.en ?? String(s.id)).join(', ') : common.none],
+    [moderationText.areas, c.areas.length > 0 ? c.areas.map((a) => a.name.en).join(', ') : common.none],
     [moderationText.moveIn, formatDate(c.moveIn)],
     [moderationText.groupSize, String(c.groupSize)],
     [moderationText.roomTypes, list('roomType', c.roomTypes)],
