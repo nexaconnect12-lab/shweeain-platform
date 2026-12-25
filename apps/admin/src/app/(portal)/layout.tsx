@@ -11,6 +11,7 @@ const links: { href: string; text: string; permission: string }[] = [
   { href: '/wanted', text: nav.wanted, permission: 'wanted.moderate' },
   { href: '/reports', text: nav.reports, permission: 'reports.view' },
   { href: '/users', text: nav.users, permission: 'users.view' },
+  { href: '/master-data', text: nav.masterData, permission: 'masterdata.view' },
   { href: '/audit', text: nav.audit, permission: 'audit.view' },
 ];
 

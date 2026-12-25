@@ -1,5 +1,15 @@
 # Session Handover
 
+## Session 2026-12-25 (32) — Phase 20 follow-up: master data editing (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Branch `feature/admin-master-data`, started from `feature/quality`. Design: ADR-0022; checklist: IMPLEMENTATION_STATUS.
+
+**Before deploying:** run `Core.Tools migrate` (two migrations `PortalEditing`) before the new Core.Api starts; without them location and reference reads fail.
+
+**Owner decisions for later parts (K-144):** settings page with ad rules only, changeable by admin and super admin; statistics with anonymous daily search counts.
+
+**Next:** by owner choice: settings or statistics in the portal, amenities in the app (K-67, K-94), Phase 18, or Phase 22.
+
 ## Session 2026-12-25 (31) — Phase 21 quality (Claude Code, Windows)
 
 **Approved by owner 2026-12-25.** Branch `feature/quality`, started from `feature/performance`. Checklist: IMPLEMENTATION_STATUS; what must work and how it is checked: `docs/testing/ACCEPTANCE_TESTS.md`. No migrations and no API change.

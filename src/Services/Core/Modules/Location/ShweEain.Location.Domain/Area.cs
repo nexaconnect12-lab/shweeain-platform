@@ -8,8 +8,18 @@ public enum AreaType
     District = 2,
 }
 
+/// <summary>Master data that staff can change in the admin portal. An import must not silently undo such a change (ADR-0022).</summary>
+public interface IPortalEditable
+{
+    DateTimeOffset? EditedAt { get; }
+
+    void MarkEdited(DateTimeOffset at);
+
+    void ClearEdited();
+}
+
 /// <summary>A named area in a hierarchy (region → planning area → district). Boundary polygons come later (optional).</summary>
-public sealed class Area
+public sealed class Area : IPortalEditable
 {
     private Area()
     {
@@ -30,6 +40,13 @@ public sealed class Area
     public AreaType Type { get; private set; }
 
     public LocalizedName Name { get; private set; }
+
+    /// <summary>When staff last changed this record in the admin portal; <c>null</c> while it is as imported (ADR-0022).</summary>
+    public DateTimeOffset? EditedAt { get; private set; }
+
+    public void MarkEdited(DateTimeOffset at) => EditedAt = at;
+
+    public void ClearEdited() => EditedAt = null;
 
     public static Area Create(string key, string countryCode, AreaType type, LocalizedName name, Area? parent)
     {

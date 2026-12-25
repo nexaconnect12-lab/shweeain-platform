@@ -106,7 +106,14 @@ public sealed class DatasetValidationException : Exception
 /// <summary>Imports a dataset in one transaction. <paramref name="checksum"/> identifies the exact file content.</summary>
 public interface ILocationDatasetImporter
 {
-    Task<ImportResult> ImportAsync(LocationDataset dataset, string checksum, CancellationToken cancellationToken);
+    Task<ImportResult> ImportAsync(LocationDataset dataset, string checksum, CancellationToken cancellationToken) =>
+        ImportAsync(dataset, checksum, overwriteEdits: false, cancellationToken);
+
+    /// <summary>
+    /// Without <paramref name="overwriteEdits"/>, a dataset that would undo a change made in the admin portal is rejected
+    /// and every such record is named (ADR-0022).
+    /// </summary>
+    Task<ImportResult> ImportAsync(LocationDataset dataset, string checksum, bool overwriteEdits, CancellationToken cancellationToken);
 }
 
 /// <summary>Writes every current master-data record to the outbox, for a search read model that missed earlier imports.</summary>

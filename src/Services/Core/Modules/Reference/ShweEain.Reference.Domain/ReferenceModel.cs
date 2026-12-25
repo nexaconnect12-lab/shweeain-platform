@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -36,6 +37,13 @@ public sealed record ReferenceName
             throw new ReferenceDomainException("reference.name_too_long", $"Names are limited to {MaxLength} characters.");
         }
 
+        // The search service refuses such names, and they could disguise text (bidirectional overrides). Myanmar script
+        // needs the zero-width joiners.
+        if (!IsPlainText(english) || (myanmar is not null && !IsPlainText(myanmar)))
+        {
+            throw new ReferenceDomainException("reference.name_characters_invalid", "The name contains characters that are not allowed.");
+        }
+
         if (myanmar is not null && !myanmar.Any(c => c is >= 'က' and <= '႟'))
         {
             throw new ReferenceDomainException("reference.name_my_invalid", "The Myanmar name contains no Myanmar characters.");
@@ -43,6 +51,9 @@ public sealed record ReferenceName
 
         return new ReferenceName(english, myanmar);
     }
+
+    private static bool IsPlainText(string text) =>
+        text.All(c => !char.IsControl(c) && (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format || c is '\u200C' or '\u200D'));
 
     private static string? Normalize(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim().Normalize(NormalizationForm.FormC);
@@ -145,6 +156,13 @@ public sealed class Amenity
     public bool IsActive { get; private set; }
 
     public int SortOrder { get; private set; }
+
+    /// <summary>When staff last changed this record in the admin portal; <c>null</c> while it is as imported (ADR-0022).</summary>
+    public DateTimeOffset? EditedAt { get; private set; }
+
+    public void MarkEdited(DateTimeOffset at) => EditedAt = at;
+
+    public void ClearEdited() => EditedAt = null;
 
     public static Amenity Create(string key, AmenityCategory category, ReferenceName name, string iconKey, bool isActive, int sortOrder)
     {

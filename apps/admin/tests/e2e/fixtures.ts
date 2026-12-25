@@ -17,6 +17,7 @@ export const PHOTO_HIDDEN = id('00000005', 9);
 export const USER = id('00000003', 1);
 export const STAFF = id('00000003', 3);
 export const USER_IDP_FAILS = id('00000003', 4);
+export const VIEWER = '00000000-0000-4000-8000-0000000000b2';
 export const SUSPENDED_ADMIN = '00000000-0000-4000-8000-0000000000a9';
 
 export interface ApiCall {

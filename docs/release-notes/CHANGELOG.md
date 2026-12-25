@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Master data editing in the staff portal (approved by owner 2026-12-25)
+### Added
+- Portal pages to add and correct MRT stations, lines, areas and amenities; permissions `masterdata.view` and `masterdata.manage` (ADR-0022).
+- `--overwrite-edits` for `import-location` and `import-reference`.
+### Changed
+- An import that would undo a change made in the portal is refused and names the records.
+- Names with control or direction characters are refused in datasets too.
+### Database
+- Migrations `PortalEditing` (location, reference): `edited_at` and narrow write rights for the Core role. Run `migrate` before starting Core.Api.
+
 ## [Unreleased] — 2026-12-25 · Phase 21 Quality (approved by owner 2026-12-25)
 ### Added
 - Tests of whole journeys across all services (`JourneyTests`), of error answers and of what logs contain.

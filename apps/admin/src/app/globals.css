@@ -353,6 +353,17 @@ form.filters {
   margin: 0 0 1.5rem;
 }
 
+fieldset {
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  margin: 0 0 1rem;
+  min-width: 0;
+}
+
+legend {
+  font-weight: 600;
+}
+
 form.decision {
   margin: 0 0 1.25rem;
   max-width: 40rem;
@@ -395,6 +406,7 @@ form.decision {
 }
 
 input[type='text'],
+input[type='date'],
 select,
 textarea {
   font: inherit;

@@ -130,5 +130,6 @@ app.MapProfileEndpoints();
 app.MapDataExportEndpoints();
 app.MapAdvertiserEndpoints();
 app.MapAdminEndpoints();
+app.MapMasterDataEndpoints();
 
 await app.RunAsync().ConfigureAwait(false);

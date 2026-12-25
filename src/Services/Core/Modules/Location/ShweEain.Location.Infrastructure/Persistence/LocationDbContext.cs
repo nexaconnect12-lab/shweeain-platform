@@ -16,6 +16,9 @@ public sealed class LocationDbContext(DbContextOptions<LocationDbContext> option
     public const string Schema = "location";
     public const string MigrationsHistoryTable = "__ef_migrations_history";
 
+    /// <summary>Changes with every write of the row; the portal sends it back so nobody overwrites a newer change.</summary>
+    internal const string RevisionProperty = "Revision";
+
     public DbSet<Country> Countries => Set<Country>();
 
     public DbSet<Area> Areas => Set<Area>();
@@ -93,6 +96,8 @@ public sealed class LocationDbContext(DbContextOptions<LocationDbContext> option
         e.Property(x => x.ParentId).HasColumnName("parent_id");
         e.Property(x => x.Type).HasColumnName("type").HasMaxLength(20).HasConversion(EnumText.Converter<AreaType>());
         Name(e.ComplexProperty(x => x.Name));
+        e.Property(x => x.EditedAt).HasColumnName("edited_at");
+        e.Property<uint>(RevisionProperty).IsRowVersion(); // PostgreSQL's xmin: no column of its own
         e.HasIndex(x => new { x.CountryCode, x.Key }).IsUnique().HasDatabaseName("ux_area_country_key");
         e.HasIndex(x => x.ParentId).HasDatabaseName("ix_area_parent");
         e.HasOne(x => x.Parent).WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_area_parent");
@@ -114,6 +119,8 @@ public sealed class LocationDbContext(DbContextOptions<LocationDbContext> option
         e.Property(x => x.Colour).HasColumnName("colour").HasColumnType("char(7)");
         Name(e.ComplexProperty(x => x.Name));
         e.Property(x => x.SortOrder).HasColumnName("sort_order");
+        e.Property(x => x.EditedAt).HasColumnName("edited_at");
+        e.Property<uint>(RevisionProperty).IsRowVersion(); // PostgreSQL's xmin: no column of its own
         e.HasIndex(x => new { x.CountryCode, x.Code }).IsUnique().HasDatabaseName("ux_transit_line_country_code");
         e.HasOne<Country>().WithMany().HasForeignKey(x => x.CountryCode).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_transit_line_country");
     }
@@ -129,6 +136,8 @@ public sealed class LocationDbContext(DbContextOptions<LocationDbContext> option
         Point(e.Property(x => x.Location)).HasColumnName("location");
         e.Property(x => x.OpenedOn).HasColumnName("opened_on");
         e.Property(x => x.ClosedOn).HasColumnName("closed_on");
+        e.Property(x => x.EditedAt).HasColumnName("edited_at");
+        e.Property<uint>(RevisionProperty).IsRowVersion(); // PostgreSQL's xmin: no column of its own
         e.Ignore(x => x.IsInterchange);
         e.HasMany(x => x.Lines).WithOne().HasForeignKey(x => x.StationId).OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_transit_station_line_station");
         e.Navigation(x => x.Lines).HasField("_lines").UsePropertyAccessMode(PropertyAccessMode.Field);

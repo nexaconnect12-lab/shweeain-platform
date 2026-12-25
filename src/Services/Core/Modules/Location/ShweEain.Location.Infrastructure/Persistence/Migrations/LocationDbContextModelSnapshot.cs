@@ -40,6 +40,10 @@ namespace ShweEain.Location.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(2)")
                         .HasColumnName("country_code");
 
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -49,6 +53,12 @@ namespace ShweEain.Location.Infrastructure.Persistence.Migrations
                     b.Property<int?>("ParentId")
                         .HasColumnType("integer")
                         .HasColumnName("parent_id");
+
+                    b.Property<uint>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -259,6 +269,16 @@ namespace ShweEain.Location.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(2)")
                         .HasColumnName("country_code");
 
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
+                    b.Property<uint>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")
                         .HasColumnName("sort_order");
@@ -318,6 +338,10 @@ namespace ShweEain.Location.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(2)")
                         .HasColumnName("country_code");
 
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -332,6 +356,12 @@ namespace ShweEain.Location.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("OpenedOn")
                         .HasColumnType("date")
                         .HasColumnName("opened_on");
+
+                    b.Property<uint>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "ShweEain.Location.Domain.TransitStation.Name#LocalizedName", b1 =>
                         {

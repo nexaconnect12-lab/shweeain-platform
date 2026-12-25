@@ -28,10 +28,10 @@ using ShweEain.Search.Infrastructure;
 
 // Usage:
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- migrate
-//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v1.json
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-location data/seed/location/synthetic-location-v1.json [--overwrite-edits]   (replace changes made in the admin portal)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-location   (writes all location records to the outbox once, for search)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- publish-profile-blocks   (writes every user's block list to the outbox once, for a new or restored search database)
-//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v2.json
+//   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v2.json [--overwrite-edits]
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- seed-listings   (synthetic, local development only)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- reconcile-search [--fix]   (compare listings with the search index; --fix repairs through events)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- rebuild-search-index --confirm <database>@<host>   (rewrites the whole read model in place through events)
@@ -103,12 +103,12 @@ try
             Console.WriteLine("Location, reference, listing, profile, media, wanted, notification, messaging, admin and search schemas are up to date.");
             return 0;
 
-        case "import-location" when args.Length == 2:
+        case "import-location" when args.Length == 2 || (args.Length == 3 && args[2] == "--overwrite-edits"):
             var (dataset, checksum) = await LocationDatasetFile.ReadAsync(args[1], cancellation.Token).ConfigureAwait(false);
             await using (var scope = host.Services.CreateAsyncScope())
             {
                 var importer = scope.ServiceProvider.GetRequiredService<ILocationDatasetImporter>();
-                var result = await importer.ImportAsync(dataset, checksum, cancellation.Token).ConfigureAwait(false);
+                var result = await importer.ImportAsync(dataset, checksum, args.Length == 3, cancellation.Token).ConfigureAwait(false);
                 Console.WriteLine($"{result.Dataset} v{result.Version}: {result.Status} (sha256 {result.Checksum[..12]}…)");
                 Console.WriteLine($"  countries        {Format(result.Countries)}");
                 Console.WriteLine($"  areas            {Format(result.Areas)}");
@@ -138,12 +138,12 @@ try
 
             return 0;
 
-        case "import-reference" when args.Length == 2:
+        case "import-reference" when args.Length == 2 || (args.Length == 3 && args[2] == "--overwrite-edits"):
             var (reference, referenceChecksum) = await ReferenceDatasetFile.ReadAsync(args[1], cancellation.Token).ConfigureAwait(false);
             await using (var scope = host.Services.CreateAsyncScope())
             {
                 var importer = scope.ServiceProvider.GetRequiredService<IReferenceDatasetImporter>();
-                var result = await importer.ImportAsync(reference, referenceChecksum, cancellation.Token).ConfigureAwait(false);
+                var result = await importer.ImportAsync(reference, referenceChecksum, args.Length == 3, cancellation.Token).ConfigureAwait(false);
                 Console.WriteLine($"{result.Dataset} v{result.Version}: {result.Status} (sha256 {result.Checksum[..12]}…)");
                 Console.WriteLine($"  amenity categories {Counts(result.AmenityCategories.Added, result.AmenityCategories.Updated, result.AmenityCategories.Unchanged)}");
                 Console.WriteLine($"  amenities          {Counts(result.Amenities.Added, result.Amenities.Updated, result.Amenities.Unchanged)}");

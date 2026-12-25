@@ -17,9 +17,12 @@ namespace ShweEain.Reference.Infrastructure;
 /// </summary>
 internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceCache cache, TimeProvider clock) : IReferenceDatasetImporter
 {
-    private const long AdvisoryLockKey = 0x5348_5745_5245_4631; // "SHWEREF1"
+    internal const long AdvisoryLockKey = 0x5348_5745_5245_4631; // "SHWEREF1"
 
-    public async Task<ReferenceImportResult> ImportAsync(ReferenceDataset dataset, string checksum, CancellationToken cancellationToken)
+    /// <summary>Import-run name of single changes made in the admin portal; no file may use it.</summary>
+    internal const string PortalDataset = "admin-portal";
+
+    public async Task<ReferenceImportResult> ImportAsync(ReferenceDataset dataset, string checksum, bool overwriteEdits, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dataset);
         ValidateHeader(dataset, checksum);
@@ -49,7 +52,7 @@ internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceC
                 throw new ReferenceDatasetValidationException([$"Version {previous[0].Version} of '{dataset.Dataset}' is already applied; version {dataset.Version} is older."]);
             }
 
-            var run = new Run(db);
+            var run = new Run(db, overwriteEdits);
             await run.LoadAsync(ct).ConfigureAwait(false);
             var applied = run.Apply(dataset, checksum);
 
@@ -81,6 +84,11 @@ internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceC
             errors.Add("dataset: a name of up to 80 characters is required.");
         }
 
+        if (dataset.Dataset == PortalDataset)
+        {
+            errors.Add($"dataset: '{PortalDataset}' is reserved.");
+        }
+
         if (dataset.Version < 1)
         {
             errors.Add("version: must be 1 or more.");
@@ -102,7 +110,7 @@ internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceC
         }
     }
 
-    private sealed class Run(ReferenceDbContext db)
+    private sealed class Run(ReferenceDbContext db, bool overwriteEdits)
     {
         private readonly List<string> _errors = [];
         private Dictionary<string, AmenityCategory> _categories = [];
@@ -193,13 +201,32 @@ internal sealed class ReferenceDatasetImporter(ReferenceDbContext db, ReferenceC
             var name = ReferenceName.Create(r.Name?.En, r.Name?.My);
             if (_amenities.TryGetValue(key, out var existing))
             {
-                return existing.Update(category, name, r.IconKey, r.IsActive, r.SortOrder) ? Change.Updated : Change.Unchanged;
+                var change = existing.Update(category, name, r.IconKey, r.IsActive, r.SortOrder) ? Change.Updated : Change.Unchanged;
+                CheckEdited(existing, change);
+                return change;
             }
 
             var amenity = Amenity.Create(key, category, name, r.IconKey, r.IsActive, r.SortOrder);
             _amenities[key] = amenity;
             db.Amenities.Add(amenity);
             return Change.Added;
+        }
+
+        /// <summary>A record changed in the portal is only overwritten on request; when the file now says the same, it counts as imported again.</summary>
+        private void CheckEdited(Amenity record, Change change)
+        {
+            if (record.EditedAt is not { } at)
+            {
+                return;
+            }
+
+            if (change == Change.Updated && !overwriteEdits)
+            {
+                _errors.Add($"amenities: '{record.Key}' was changed in the admin portal on {at:yyyy-MM-dd} and this file would undo that. Update the file, or import with --overwrite-edits.");
+                return;
+            }
+
+            record.ClearEdited();
         }
 
         private Change ApplyLifestyle(LifestyleOptionRecord r)

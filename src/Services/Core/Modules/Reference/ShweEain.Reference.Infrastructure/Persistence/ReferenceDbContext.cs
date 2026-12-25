@@ -17,6 +17,9 @@ public sealed class ReferenceDbContext(DbContextOptions<ReferenceDbContext> opti
 
     public DbSet<LifestyleOption> LifestyleOptions => Set<LifestyleOption>();
 
+    /// <summary>Changes with every write of the row; the portal sends it back so nobody overwrites a newer change.</summary>
+    internal const string RevisionProperty = "Revision";
+
     public DbSet<RegulatoryRule> RegulatoryRules => Set<RegulatoryRule>();
 
     internal DbSet<ReferenceImportRun> ImportRuns => Set<ReferenceImportRun>();
@@ -54,6 +57,8 @@ public sealed class ReferenceDbContext(DbContextOptions<ReferenceDbContext> opti
         e.Property(x => x.IconKey).HasColumnName("icon_key").HasMaxLength(40);
         e.Property(x => x.IsActive).HasColumnName("is_active");
         e.Property(x => x.SortOrder).HasColumnName("sort_order");
+        e.Property(x => x.EditedAt).HasColumnName("edited_at");
+        e.Property<uint>(RevisionProperty).IsRowVersion(); // PostgreSQL's xmin: no column of its own
         e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_amenity_category");
         e.HasIndex(x => x.Key).IsUnique().HasDatabaseName("ux_amenity_key");
         e.HasIndex(x => x.CategoryId).HasDatabaseName("ix_amenity_category_id");

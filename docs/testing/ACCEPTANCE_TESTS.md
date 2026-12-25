@@ -47,6 +47,8 @@ Only Keycloak and the photo store are replaced there; both have their own tests 
 | A-41 | At least 80 % of the lines in Domain and Search projects are tested (NFR-MNT-01) | `scripts/coverage.mjs` in `ci-dotnet` | |
 | A-42 | A backup restores to the same data | CI `restore-drill` | On the real server (K-180) |
 | A-43 | Speed targets are met | | `run-search-bench.ps1`; again on the real server (K-184) |
+| A-44 | An admin adds, corrects and closes a station; search follows; the audit log shows old and new values; others can only look | `AdminApiTests` (master data), portal `master-data.spec.ts` | Done by the owner 2026-12-25 with a station name (local system) |
+| A-45 | A dataset import does not silently undo a staff correction | `AdminApiTests` (master data) | |
 
 ## The 25 mandatory search scenarios
 

@@ -35,6 +35,7 @@ public static class ReferenceModule
         builder.Services.AddScoped<IReferenceStore, ReferenceStore>();
         builder.Services.AddScoped<IReferenceData, ReferenceDataService>();
         builder.Services.AddScoped<IReferenceDatasetImporter, ReferenceDatasetImporter>();
+        builder.Services.AddScoped<IAmenityEditor, AmenityEditor>();
         return builder;
     }
 

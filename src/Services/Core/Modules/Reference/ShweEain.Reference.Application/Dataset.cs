@@ -82,5 +82,9 @@ public sealed class ReferenceDatasetValidationException(IReadOnlyList<string> er
 
 public interface IReferenceDatasetImporter
 {
-    Task<ReferenceImportResult> ImportAsync(ReferenceDataset dataset, string checksum, CancellationToken cancellationToken);
+    Task<ReferenceImportResult> ImportAsync(ReferenceDataset dataset, string checksum, CancellationToken cancellationToken) =>
+        ImportAsync(dataset, checksum, overwriteEdits: false, cancellationToken);
+
+    /// <summary>Without <paramref name="overwriteEdits"/>, a dataset that would undo a change made in the admin portal is rejected (ADR-0022).</summary>
+    Task<ReferenceImportResult> ImportAsync(ReferenceDataset dataset, string checksum, bool overwriteEdits, CancellationToken cancellationToken);
 }
