@@ -132,6 +132,32 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task An_ad_keeps_its_photos_after_the_limit_was_lowered_but_gets_no_more()
+    {
+        var factory = Create(new() { ["Listing:ReviewFirstListing"] = "false" });
+        var token = await AdvertiserAsync(factory);
+        Guid[] photos = [await UploadAsync(token, Jpeg(1107, 803), factory), await UploadAsync(token, Jpeg(803, 1107), factory)];
+        var third = await UploadAsync(token, Jpeg(1011, 1007), factory);
+        var draft = await CreateDraftAsync(token, Complete(photos: photos), factory);
+        var id = (await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{draft}/publish", token, """{ "version": 1 }""", factory)).Body.GetProperty("listingId").GetGuid();
+
+        var lowered = Create(new() { ["Listing:ReviewFirstListing"] = "false", ["Listing:MaxPhotos"] = "1" });
+        var mine = (await SendAsync(HttpMethod.Get, $"/listings/v1/my-listings/{id}", token, factory: lowered)).Body;
+        async Task<(HttpStatusCode Status, JsonElement Body, string Raw)> EditAsync(params Guid[] ids)
+        {
+            var data = System.Text.Json.Nodes.JsonNode.Parse(mine.GetProperty("data").GetRawText())!;
+            data["photoIds"] = JsonSerializer.SerializeToNode(ids);
+            data["text"]!["titleEn"] = "Common room, new title";
+            return await SendAsync(HttpMethod.Put, $"/listings/v1/my-listings/{id}", token, $$"""{ "version": {{mine.GetProperty("listing").GetProperty("version").GetInt32()}}, "data": {{data.ToJsonString()}} }""", lowered);
+        }
+
+        var more = await EditAsync([.. photos, third]);
+        Assert.True(more.Raw.Contains("listing.photos_invalid", StringComparison.Ordinal), more.Raw);
+        var kept = await EditAsync(photos);
+        Assert.True(kept.Status == HttpStatusCode.OK, kept.Raw);
+    }
+
+    [Fact]
     public async Task Chosen_amenities_are_published_and_an_unknown_one_names_its_question()
     {
         var factory = Create(new() { ["Listing:ReviewFirstListing"] = "false" });

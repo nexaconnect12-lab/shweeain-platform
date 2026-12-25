@@ -335,5 +335,11 @@ final photoThumbnailProvider = FutureProvider.autoDispose.family<Uint8List, Stri
   return cached ?? ref.watch(postRepositoryProvider).thumbnail(id);
 });
 
-/// The most photos one listing may have (Core.Api `Listing:MaxPhotos`, default 12).
-const maxPhotosPerListing = 12;
+/// The most photos one listing may have (`GET /listings/v1/limits`; staff can change it). Asked each time the wizard
+/// opens. Until it is known, or when it cannot be loaded, the usual 12 is shown; the server decides when publishing.
+final maxPhotosProvider = FutureProvider.autoDispose<int>((ref) async {
+  final json = await ref.watch(apiClientProvider).getJson('/listings/v1/limits');
+  return json['maxPhotos'] is int ? json['maxPhotos']! as int : defaultMaxPhotos;
+}, retry: (_, _) => null);
+
+const defaultMaxPhotos = 12;

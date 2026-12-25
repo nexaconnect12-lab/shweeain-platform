@@ -380,6 +380,41 @@ public sealed class AdminService(
         }, cancellationToken);
     }
 
+    /// <summary>The newest saved ad rules (ADR-0023); null when none were ever saved.</summary>
+    public Task<AdRulesVersion?> CurrentAdRulesAsync(CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(repository.LatestAdRulesAsync, cancellationToken);
+
+    /// <summary>
+    /// Saves new ad rules and their audit entry in one transaction. <paramref name="revision"/> is the version the change
+    /// was based on (0: none saved, then <paramref name="defaults"/> applied). Without a change nothing is stored.
+    /// </summary>
+    /// <exception cref="AdminDomainException"><c>settings.changed</c>, and those of <see cref="AdRules.Validate"/>.</exception>
+    public Task<(AdRulesVersion? Saved, string? Summary)> SaveAdRulesAsync(AdminActor actor, AdRules defaults, long revision, AdRules rules, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(rules);
+        rules.Validate();
+        return unitOfWork.ExecuteAsync<(AdRulesVersion?, string?)>(async ct =>
+        {
+            await repository.LockAuditAsync(ct).ConfigureAwait(false); // the entry below needs it; it also keeps two saves apart
+            var current = await repository.LatestAdRulesAsync(ct).ConfigureAwait(false);
+            if ((current?.Id ?? 0) != revision)
+            {
+                throw new AdminDomainException("settings.changed", "Someone else changed the rules; reload them.");
+            }
+
+            if (rules.ChangesFrom(current?.Rules ?? defaults) is not { } summary)
+            {
+                return (current, null);
+            }
+
+            var saved = AdRulesVersion.Create(rules, actor.Id, clock.GetUtcNow());
+            repository.Add(saved);
+            await AppendAsync(new AuditRecord(actor.Id, actor.Roles, AuditActions.AdRulesChanged, "settings", "ad_rules", Details: summary, CorrelationId: actor.CorrelationId), ct).ConfigureAwait(false);
+            return (saved, summary);
+        }, cancellationToken);
+    }
+
     private Task<AuditEntry> AppendAsync(AuditRecord record, CancellationToken ct) => AuditLog.AppendAsync(repository, record, clock.GetUtcNow(), ct);
 
     private static async Task ApplyAsync(Func<Task> apply, string message, CancellationToken cancellationToken)

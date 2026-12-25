@@ -72,6 +72,16 @@ public sealed class WantedOptions
     /// <summary>The compiled <see cref="ReviewTerms"/>; null when the list is empty.</summary>
     public Regex? ReviewTermPattern => reviewTermPattern ??= BuildPattern(ReviewTerms);
 
+    /// <summary>A copy with some settings changed; it shares the compiled <see cref="ReviewTermPattern"/>.</summary>
+    public WantedOptions With(Action<WantedOptions> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        _ = ReviewTermPattern;
+        var copy = (WantedOptions)MemberwiseClone();
+        change(copy);
+        return copy;
+    }
+
     public WantedSettings Settings => new(TimeSpan.FromDays(ValidityDays), TimeSpan.FromHours(RepostCooldownHours), ReviewMode);
 
     private static Regex? BuildPattern(IEnumerable<string> terms)

@@ -12,6 +12,7 @@ const links: { href: string; text: string; permission: string }[] = [
   { href: '/reports', text: nav.reports, permission: 'reports.view' },
   { href: '/users', text: nav.users, permission: 'users.view' },
   { href: '/master-data', text: nav.masterData, permission: 'masterdata.view' },
+  { href: '/settings', text: nav.settings, permission: 'settings.manage' },
   { href: '/audit', text: nav.audit, permission: 'audit.view' },
 ];
 

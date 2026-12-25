@@ -274,7 +274,7 @@ internal static partial class AdminEndpoints
                 "report.subject_not_found" or "admin.case_not_found" or "admin.account_not_found" => StatusCodes.Status404NotFound,
                 "report.own_content" or "report.account_restricted" or "admin.own_case" or "admin.self" or "admin.target_protected" => StatusCodes.Status403Forbidden,
                 "report.daily_limit" => StatusCodes.Status429TooManyRequests,
-                "admin.case_closed" or "admin.not_suspended" or "admin.conflict" => StatusCodes.Status409Conflict,
+                "admin.case_closed" or "admin.not_suspended" or "admin.conflict" or "settings.changed" => StatusCodes.Status409Conflict,
                 "admin.invalid_cursor" => StatusCodes.Status400BadRequest,
                 _ => StatusCodes.Status422UnprocessableEntity,
             };

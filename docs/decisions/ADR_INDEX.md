@@ -24,5 +24,6 @@
 | 0020 | Data export and account deletion in the app: recent sign-in, one streamed ZIP, urgent reports delay the deletion without telling the person | Accepted | 2026-12-24 |
 | 0021 | Backup and recovery: daily sets encrypted to a public key, kept 14 days, restored only into an empty stack, recent events sent again | Accepted | 2026-12-24 |
 | 0022 | Master data editing in the admin portal: one record at a time, recorded like an import, never deleted, never silently undone by a file | Accepted | 2026-12-25 |
+| 0023 | Ad rules in the admin portal: versions in the database that replace the configured values | Accepted | 2026-12-25 |
 
 The full rationale for each is in `ADR-00NN-*.md`. 0001–0009 were **Accepted** on 2026-12-16 when the owner approved Phase 00.

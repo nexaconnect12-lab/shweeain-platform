@@ -94,6 +94,12 @@ internal static class DraftEndpoints
         return builder;
     }
 
+    /// <summary>
+    /// What a document may hold. <c>Listing:MaxPhotos</c> is checked on publishing and editing: after an administrator lowers
+    /// it, a draft with more photos can still be saved while its owner removes some.
+    /// </summary>
+    internal const int StoredPhotos = ShweEain.Listing.Domain.Listing.MaxPhotos;
+
     private static ListingRateLimitOptions Limits(HttpContext context) => context.RequestServices.GetRequiredService<IOptions<ListingRateLimitOptions>>().Value;
 
     /// <summary>A per-minute and a per-day window for the same member: both must have room.</summary>
@@ -121,9 +127,9 @@ internal static class DraftEndpoints
             return Json(new DraftListResponse([.. drafts.Select(d => new DraftSummaryResponse(d.Id, d.Version, d.TitleMy, d.TitleEn, d.Step, d.CoverPhotoId, d.UpdatedAt))]));
         });
 
-    private static async Task<IResult> CreateAsync(HttpRequest request, ICurrentUser user, ListingService listings, ListingOptions options, CancellationToken cancellationToken)
+    private static async Task<IResult> CreateAsync(HttpRequest request, ICurrentUser user, ListingService listings, CancellationToken cancellationToken)
     {
-        var (body, errors) = await ReadAsync(request, requireVersion: false, options.MaxPhotos, cancellationToken).ConfigureAwait(false);
+        var (body, errors) = await ReadAsync(request, requireVersion: false, StoredPhotos, cancellationToken).ConfigureAwait(false);
         if (body is null)
         {
             return Invalid(errors);
@@ -141,9 +147,9 @@ internal static class DraftEndpoints
             ? Json(DraftResponse.From(view))
             : DraftNotFound());
 
-    private static async Task<IResult> SaveAsync(Guid id, HttpRequest request, ICurrentUser user, ListingService listings, ListingOptions options, CancellationToken cancellationToken)
+    private static async Task<IResult> SaveAsync(Guid id, HttpRequest request, ICurrentUser user, ListingService listings, CancellationToken cancellationToken)
     {
-        var (body, errors) = await ReadAsync(request, requireVersion: true, options.MaxPhotos, cancellationToken).ConfigureAwait(false);
+        var (body, errors) = await ReadAsync(request, requireVersion: true, StoredPhotos, cancellationToken).ConfigureAwait(false);
         if (body is null)
         {
             return Invalid(errors);

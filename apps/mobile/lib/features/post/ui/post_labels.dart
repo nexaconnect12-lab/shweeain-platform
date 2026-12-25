@@ -64,6 +64,7 @@ abstract final class PostLabels {
   static String problem(AppLocalizations l10n, DraftProblem problem) => switch (problem.code) {
     'listing.field_required' => l10n.problemFieldRequired(WizardStepLabels.forField(problem.field).title(l10n)),
     'listing.photo_not_found' => l10n.problemPhotoMissing,
+    'listing.photos_invalid' => l10n.problemTooManyPhotos,
     'listing.postal_code_not_found' => l10n.postalNotFound,
     'listing.advertiser_required' ||
     'listing.declarations_required' ||

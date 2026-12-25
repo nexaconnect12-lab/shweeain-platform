@@ -326,7 +326,11 @@ public sealed partial class ListingService
         var reasons = new HashSet<ReviewReason>(ListingContentScreen.Scan(doc.Text?.TitleMy, doc.Text?.TitleEn, doc.Text?.DescriptionMy, doc.Text?.DescriptionEn));
 
         var photoIds = doc.PhotoIds ?? [];
-        if (photoIds.Count > 0)
+        if (photoIds.Count > options.MaxPhotos)
+        {
+            problems.Add(new DraftProblem("listing.photos_invalid", $"Up to {options.MaxPhotos} photos.", "photoIds"));
+        }
+        else if (photoIds.Count > 0)
         {
             var found = await media.FindOwnPhotosAsync(draft.AdvertiserId, photoIds, ct).ConfigureAwait(false);
             var known = found.Select(f => f.Id).ToHashSet();

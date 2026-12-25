@@ -1482,6 +1482,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get problemTooManyPhotos => 'The ad has too many photos. Remove some under Photos.';
+
+  @override
   String get problemPhotoMissing => 'A photo is no longer available. Remove it and add it again.';
 
   @override

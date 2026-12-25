@@ -529,6 +529,10 @@ public sealed class AdminServiceTests
         public Task<IReadOnlyList<AuditEntry>> AuditFromAsync(long afterSequence, int limit, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<AuditEntry>>([.. Audit.Where(a => a.Sequence > afterSequence).OrderBy(a => a.Sequence).Take(limit)]);
 
+        public Task<AdRulesVersion?> LatestAdRulesAsync(CancellationToken cancellationToken) => throw new NotSupportedException(); // AdminApiTests
+
+        public void Add(AdRulesVersion rules) => throw new NotSupportedException();
+
         public Task<int> ForgetReporterAsync(Guid userId, CancellationToken cancellationToken)
         {
             var mine = Reports.Where(r => r.ReporterId == userId).ToList();

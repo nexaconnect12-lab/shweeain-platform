@@ -349,8 +349,18 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
 
     private async Task<Guid> PublishAsAsync(Caller advertiser)
     {
+        var created = await SendAsync(HttpMethod.Post, "/listings/v1/drafts", advertiser.Token, $$"""{ "data": {{DraftJson()}} }""");
+        Assert.True(created.Status == HttpStatusCode.Created, created.Raw);
+        var published = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{created.Body.GetProperty("id").GetGuid()}/publish", advertiser.Token, """{ "version": 1 }""");
+        Assert.True(published.Status == HttpStatusCode.Created, published.Raw);
+        return published.Body.GetProperty("listingId").GetGuid();
+    }
+
+    /// <summary>A complete draft for a home of its own; <paramref name="photos"/> are quoted IDs.</summary>
+    private static string DraftJson(string photos = "")
+    {
         var price = Interlocked.Increment(ref _price);
-        var data = JsonSerializer.Serialize(new
+        return JsonSerializer.Serialize(new
         {
             countryCode = "SG",
             postalCode = "990002",
@@ -372,12 +382,8 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
             },
             text = new { titleEn = "Common room near the MRT", descriptionEn = "Bright common room, shared bathroom, near the station." },
             contactChannels = ChatOnly,
+            photoIds = JsonSerializer.Deserialize<Guid[]>($"[{photos}]"),
         });
-        var created = await SendAsync(HttpMethod.Post, "/listings/v1/drafts", advertiser.Token, $$"""{ "data": {{data}} }""");
-        Assert.True(created.Status == HttpStatusCode.Created, created.Raw);
-        var published = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{created.Body.GetProperty("id").GetGuid()}/publish", advertiser.Token, """{ "version": 1 }""");
-        Assert.True(published.Status == HttpStatusCode.Created, published.Raw);
-        return published.Body.GetProperty("listingId").GetGuid();
     }
 
     private async Task<Response> SendAsync(HttpMethod method, string path, string? token, string? json = null)

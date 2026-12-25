@@ -1476,6 +1476,9 @@ class AppLocalizationsMy extends AppLocalizations {
   }
 
   @override
+  String get problemTooManyPhotos => 'ကြော်ငြာတွင် ဓာတ်ပုံ များလွန်းနေသည်။ ဓာတ်ပုံများ တွင် အချို့ကို ဖယ်ရှားပါ။';
+
+  @override
   String get problemPhotoMissing => 'ဓာတ်ပုံတစ်ပုံ မရနိုင်တော့ပါ။ ဖယ်ပြီး ပြန်ထည့်ပါ။';
 
   @override

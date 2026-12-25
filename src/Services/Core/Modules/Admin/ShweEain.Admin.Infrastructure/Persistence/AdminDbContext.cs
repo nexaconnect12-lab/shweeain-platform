@@ -25,6 +25,8 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
 
     public DbSet<ScreenedAccount> ScreenedAccounts => Set<ScreenedAccount>();
 
+    public DbSet<AdRulesVersion> AdRules => Set<AdRulesVersion>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -150,5 +152,39 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
         a.HasIndex(x => x.Hash).IsUnique().HasDatabaseName("ux_audit_log_hash");
         a.HasIndex(x => new { x.ActorId, x.Sequence }).HasDatabaseName("ix_audit_log_actor");
         a.HasIndex(x => new { x.TargetId, x.Sequence }).HasDatabaseName("ix_audit_log_target");
+
+        // Ad rules (ADR-0023): only ever added to; the newest row applies. The bounds repeat AdRules.Validate.
+        var v = modelBuilder.Entity<AdRulesVersion>();
+        v.ToTable("ad_rules", t =>
+        {
+            t.HasCheckConstraint("ck_ad_rules_review", "listing_review IN ('flagged', 'all') AND wanted_review IN ('flagged', 'all')");
+            t.HasCheckConstraint("ck_ad_rules_range", $"""
+                {Between("listing_validity_days", Domain.AdRules.ValidityDays)} AND {Between("listing_repost_hours", Domain.AdRules.RepostHours)}
+                AND {Between("listing_reminder_days", Domain.AdRules.ReminderDays)} AND listing_reminder_days < listing_validity_days
+                AND {Between("listing_max_drafts", Domain.AdRules.MaxDrafts)} AND {Between("listing_max_photos", Domain.AdRules.MaxPhotos)}
+                AND {Between("wanted_validity_days", Domain.AdRules.ValidityDays)} AND {Between("wanted_repost_hours", Domain.AdRules.RepostHours)}
+                AND {Between("wanted_max_open_ads", Domain.AdRules.MaxOpenAds)}
+                """.ReplaceLineEndings(" "));
+        });
+        v.HasKey(x => x.Id).HasName("pk_ad_rules");
+        v.Property(x => x.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+        v.Property(x => x.ChangedBy).HasColumnName("changed_by");
+        v.Property(x => x.ChangedAt).HasColumnName("changed_at");
+        v.ComplexProperty(x => x.Rules, r =>
+        {
+            r.Property(x => x.ListingValidityDays).HasColumnName("listing_validity_days");
+            r.Property(x => x.ListingRepostHours).HasColumnName("listing_repost_hours");
+            r.Property(x => x.ListingReminderDays).HasColumnName("listing_reminder_days");
+            r.Property(x => x.ListingReview).HasColumnName("listing_review").HasMaxLength(20).HasConversion(EnumText.Converter<AdReviewMode>());
+            r.Property(x => x.ListingReviewFirst).HasColumnName("listing_review_first");
+            r.Property(x => x.ListingMaxDrafts).HasColumnName("listing_max_drafts");
+            r.Property(x => x.ListingMaxPhotos).HasColumnName("listing_max_photos");
+            r.Property(x => x.WantedValidityDays).HasColumnName("wanted_validity_days");
+            r.Property(x => x.WantedRepostHours).HasColumnName("wanted_repost_hours");
+            r.Property(x => x.WantedReview).HasColumnName("wanted_review").HasMaxLength(20).HasConversion(EnumText.Converter<AdReviewMode>());
+            r.Property(x => x.WantedMaxOpenAds).HasColumnName("wanted_max_open_ads");
+        });
+
+        static string Between(string column, AdRuleLimit limit) => $"{column} >= {limit.Min} AND {column} <= {limit.Max}"; // not BETWEEN: PostgreSQL writes that back differently after a restore
     }
 }

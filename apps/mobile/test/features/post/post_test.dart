@@ -250,6 +250,32 @@ void main() {
       expect(api.post.photos.keys, [ids[0]]);
     });
 
+    testWidgets('the photo limit comes from the server; without it the usual one is shown', (tester) async {
+      Future<void> openPhotos(FakeApi api) async {
+        api.post.drafts['00000000-0000-7000-8000-00000000aaaa'] = {
+          'id': '00000000-0000-7000-8000-00000000aaaa',
+          'version': 1,
+          'data': {'step': 6},
+          'unit': null,
+        };
+        await openPost(tester, api: api, picker: _FakePicker());
+        await tester.tap(find.text('Untitled ad'));
+        await tester.pumpAndSettle();
+      }
+
+      await openPhotos(FakeApi()..offlinePaths.add('/listings/v1/limits'));
+      expect(find.text('0 of 12 photos'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+
+      await openPhotos(FakeApi()..maxPhotos = 1);
+      expect(find.text('0 of 1 photos'), findsOneWidget);
+      await tester.tap(find.text('Add photos'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 of 1 photos'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add photos')).onPressed, isNull);
+      await autosave(tester);
+    });
+
     testWidgets('the photo rows do not overlap', (tester) async {
       await openPost(tester, picker: _FakePicker()..count = 3);
       await tester.tap(find.text('New ad'));

@@ -34,7 +34,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Engine: PostgreSQL (current
 | `moderation` | Moderation & Trust | `report`, `moderation_case`, `moderation_decision`, `verification_record`, `outbox` |
 | `messaging` | Messaging | `conversation`, `conversation_participant`, `message`, `outbox` |
 | `notification` | Notification | `device_token`, `notification`, `notification_preference`, `template` |
-| `admin` | Administration | `audit_log` (append-only) |
+| `admin` | Administration | `audit_log`, `ad_rules` (append-only) |
 
 ## 3. Listing schema (write side, abridged)
 
@@ -372,6 +372,7 @@ Migrations:
 - `WantedOwnerDeleted`: `wanted.wanted_ad.owner_deleted_at`.
 - `MessagingRetention` (two indexes) and `MessagingReportSubject`: `messaging.report` gets `subject_kind`, `subject_id`, `title_en`, `title_my`; `reporter_id` may be null, and the runtime role may update only that column.
 - `AdminRetention`: `suspension.account_deleted_at`; tables `blocked_identity (email_hash PK, reason, created_at, expires_at)` and `screened_account (user_id PK, screened_at)`; functions `admin.erase_closed_cases` and `admin.erase_ended_suspensions`.
+- `AdRules` (ADR-0023): `ad_rules (id identity PK, changed_by, changed_at, listing_validity_days, listing_repost_hours, listing_reminder_days, listing_review, listing_review_first, listing_max_drafts, listing_max_photos, wanted_validity_days, wanted_repost_hours, wanted_review, wanted_max_open_ads)`; the newest row applies. CHECK constraints for the ranges and for review (`flagged` or `all`). The runtime role has SELECT and INSERT only.
 - `AdminCaseAbout`: `report_case.about_kind` and `about_id`, the ad a reported chat was about.
 
 The erase functions run with the owner's rights, have a fixed search path and are executable by `shweeain_core` only (limits: K-161).

@@ -17,4 +17,4 @@ The owner decided on 2026-12-25: build master data first; settings, statistics a
 
 **Consequences:** a compromised Core.Api could now change station data (T-106), but not keys, postal codes, rules or import history. Other Core.Api instances see amenity changes after `Reference:CacheSeconds` (5 minutes). The app shows amenities since 2026-12-25 (K-67, K-94).
 
-**Later, already decided by the owner:** the settings page changes ad rules only (validity, repost wait, reminder, review, numbers of drafts and photos); statistics may include anonymous daily search counts, with very small numbers hidden and no person, device, address or typed text stored.
+**Later, already decided by the owner:** the settings page changes ad rules only (built, ADR-0023); statistics may include anonymous daily search counts, with very small numbers hidden and no person, device, address or typed text stored.
