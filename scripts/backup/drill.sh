@@ -129,10 +129,10 @@ restore_seconds=$((SECONDS - started))
 say "Comparing tables, owners and permissions"
 for database in shweeain keycloak; do
   for side in "$source_container" "$id-target"; do
-    # Not compared: random \restrict lines, the server version, and how PostgreSQL writes "varchar IN (list)" (after a
+    # Not compared: random \restrict lines and empty lines (older pg_dump has neither), the server version, and how PostgreSQL writes "varchar IN (list)" (after a
     # reload the same rule carries its type casts and brackets elsewhere). Everything else must be equal.
     dk exec "$side" bash -c 'exec pg_dump --username "$POSTGRES_USER" --dbname "$0" --schema-only' "$database" \
-      | grep -vE '^\\(un)?restrict|^-- Dumped' | sed -E '/ARRAY\[/ s/::character varying|::text(\[\])?|[()]//g' > "$work/schema-$side"
+      | grep -vE '^\\(un)?restrict|^-- Dumped|^$' | sed -E '/ARRAY\[/ s/::character varying|::text(\[\])?|[()]//g' > "$work/schema-$side"
   done
   diff "$work/schema-$source_container" "$work/schema-$id-target" >&2 || fail "The structure of $database differs."
 done

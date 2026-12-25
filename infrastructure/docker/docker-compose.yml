@@ -7,7 +7,7 @@ name: shweeain
 
 services:
   postgres:
-    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6   # PostgreSQL 17.5, PostGIS 3.5.2
+    image: postgis/postgis:17-3.6@sha256:1ac10b2551ba84ae05db8e7da477afcd0a3fede99bcb7705da2ee157390cb095   # PostgreSQL 17.11, PostGIS 3.6.4
     environment:
       POSTGRES_DB: shweeain
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:?set in .env}
@@ -127,7 +127,7 @@ services:
   # Local mail catcher: Keycloak's e-mails (confirmation, password reset) land here and are never delivered.
   # Inbox: http://localhost:58025. SMTP only on the internal network, without authentication. Local development only.
   mailpit:
-    image: axllent/mailpit:v1.35.0
+    image: axllent/mailpit:v1.35.1
     environment:
       MP_MAX_MESSAGES: "500"
       MP_SMTP_AUTH_ALLOW_INSECURE: "false"

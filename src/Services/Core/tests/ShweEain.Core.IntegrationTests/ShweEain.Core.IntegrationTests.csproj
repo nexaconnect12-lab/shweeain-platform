@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Integration tests against a real PostgreSQL + PostGIS container (Testcontainers), created with the same
-       init script as the local stack. Needs Docker; the images postgis/postgis:17-3.5 and rabbitmq:4.4.2-management are pulled if missing. Also covers the Search service (read model, indexer, API) and the listing → search pipeline. -->
+       init script as the local stack. Needs Docker; the images postgis/postgis:17-3.6 and rabbitmq:4.4.2-management are pulled if missing. Also covers the Search service (read model, indexer, API) and the listing → search pipeline. -->
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />

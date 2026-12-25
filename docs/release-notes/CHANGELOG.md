@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · PostgreSQL 17.11, PostGIS 3.6 and Mailpit 1.35.1
+### Changed
+- Local services and tests use `postgis/postgis:17-3.6` and `axllent/mailpit:v1.35.1`. Existing databases need `infrastructure/database/upgrades/postgis-17-3.6.sql` once (docker README).
+
 ## [Unreleased] — 2026-12-25 · Areas in Room Wanted ads and the app's search
 ### Added
 - App: choose regions and towns in the room search and in a Room Wanted ad (up to 5). A room matches near a chosen station or in a chosen area.

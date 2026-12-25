@@ -18,7 +18,7 @@ Optional object storage (needed from Phase 13): `docker compose --profile storag
 
 | Service | Port (default) | Notes |
 |---|---|---|
-| PostgreSQL 17 + PostGIS 3.5 | 55432 | Database `shweeain`; schemas owned by `shweeain_owner` (no login); logins `shweeain_migrator` (migrations), `shweeain_core`, `shweeain_search` (Search.Indexer) and the read-only `shweeain_search_api` (Search.Api, `../database/init/02-search-api-role.sh`, K-35) (data access to their own schemas only, no DDL); one schema per bounded context; extensions postgis, pg_trgm, btree_gist, pgcrypto (`../database/init/01-init.sh`, runs only when the volume is first created) |
+| PostgreSQL 17 + PostGIS 3.6 | 55432 | Database `shweeain`; schemas owned by `shweeain_owner` (no login); logins `shweeain_migrator` (migrations), `shweeain_core`, `shweeain_search` (Search.Indexer) and the read-only `shweeain_search_api` (Search.Api, `../database/init/02-search-api-role.sh`, K-35) (data access to their own schemas only, no DDL); one schema per bounded context; extensions postgis, pg_trgm, btree_gist, pgcrypto (`../database/init/01-init.sh`, runs only when the volume is first created) |
 | Redis 7 | 56379 | Password required |
 | RabbitMQ 4 | 55672 (AMQP), 55673 (management UI) | Virtual host `shweeain`. `../rabbitmq/setup-users.sh` creates `shweeain_core` and `shweeain_search_indexer` on every start; `RABBITMQ_USER` is the administrator, for the management UI only. When upgrading, it replaces the old retry queues once they are empty |
 | Keycloak 26.8 | 58080 | Realm `shweeain` imported from `../keycloak/shweeain-realm.json`: mobile client (PKCE, `shweeain-api` audience), `shweeain-account-admin` service account (Phase 11: deletes users, ends sessions), roles, brute-force protection, Google sign-in present but disabled. Web and admin clients come in Phase 20 |
@@ -119,6 +119,17 @@ without a backup. Until step 3 is done, Core.Api cannot suspend, sign out or del
    scope > `kc-admin-api` > Add as **Default**. Keycloak 26.8 creates this scope and requires it for its Admin API;
    new stacks get it from the realm file.
 4. Start the services and check a moderator sign-in with a one-time code.
+
+### PostgreSQL 17.11 and PostGIS 3.6 on an existing volume (K-176)
+
+The new image sorts text differently (Debian 11 to 13), so an existing database needs one script. Until it has run, text
+lookups can miss rows and no new database can be created. Going back to the old image needs the backup.
+
+1. Stop the .NET services and Keycloak (`docker compose stop keycloak`). Back up the databases (`scripts/backup/backup.sh`).
+2. `docker compose up -d postgres`, and wait until it is healthy.
+3. From the repository root in Git Bash: `docker exec -i shweeain-postgres-1 sh -c 'psql -U "$POSTGRES_USER" -d postgres' < infrastructure/database/upgrades/postgis-17-3.6.sql`.
+   The last table must show `t` for every database. Collation warnings before that are expected.
+4. `docker compose up -d`, then start the .NET services.
 
 ### Search.Api database role on an existing volume (Phase 21, K-35)
 
