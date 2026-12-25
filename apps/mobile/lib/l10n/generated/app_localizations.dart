@@ -3755,6 +3755,18 @@ abstract class AppLocalizations {
   /// **'I prefer'**
   String get wantedLookingForLabel;
 
+  /// No description provided for @wantedAmenitiesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amenities I would like'**
+  String get wantedAmenitiesLabel;
+
+  /// No description provided for @wantedAmenitiesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Owners see these. Rooms that do not state them are still found for you.'**
+  String get wantedAmenitiesHint;
+
   /// No description provided for @wantedLifestyleHint.
   ///
   /// In en, this message translates to:

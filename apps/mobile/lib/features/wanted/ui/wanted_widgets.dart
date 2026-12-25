@@ -5,6 +5,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/widgets/fact_row.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../amenities/amenity_widgets.dart';
 import '../../search/ui/search_labels.dart';
 import '../data/wanted_models.dart';
 import '../state/wanted_state.dart';
@@ -124,6 +125,12 @@ class WantedSummary extends ConsumerWidget {
             FactRow(label: l10n.wantedMaxSharingLabel, value: WantedLabels.people(l10n, c.maxSharing!)),
           if (c.leaseMonths != null)
             FactRow(label: l10n.wantedLeaseLabel, value: l10n.wantedLeaseMonths(c.leaseMonths!)),
+        ],
+        if (c != null && c.preferredAmenities.isNotEmpty) ...[
+          const SizedBox(height: Space.s),
+          Text(l10n.wantedAmenitiesLabel, style: theme.textTheme.titleMedium),
+          AmenityFacts(ids: c.preferredAmenities, note: false),
+          const SizedBox(height: Space.s),
         ],
         if (ad.aboutMe.isNotEmpty) FactRow(label: l10n.wantedAboutMeLabel, value: ad.aboutMe.map(lifestyle).join(', ')),
         if (ad.lookingFor.isNotEmpty)

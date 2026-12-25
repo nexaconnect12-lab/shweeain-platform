@@ -2028,6 +2028,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wantedLookingForLabel => 'I prefer';
 
   @override
+  String get wantedAmenitiesLabel => 'Amenities I would like';
+
+  @override
+  String get wantedAmenitiesHint => 'Owners see these. Rooms that do not state them are still found for you.';
+
+  @override
   String get wantedLifestyleHint =>
       'Only everyday habits. Do not ask for or describe race, religion, nationality, gender or age.';
 

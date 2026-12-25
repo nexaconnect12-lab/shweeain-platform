@@ -2023,6 +2023,13 @@ class AppLocalizationsMy extends AppLocalizations {
   String get wantedLookingForLabel => 'ကျွန်ုပ် နှစ်သက်သည်';
 
   @override
+  String get wantedAmenitiesLabel => 'ပါဝင်စေလိုသည့် အရာများ';
+
+  @override
+  String get wantedAmenitiesHint =>
+      'အိမ်ရှင်များ မြင်ရပါမည်။ ဤအရာများကို ဖော်ပြမထားသော အခန်းများကိုလည်း သင့်အတွက် ရှာပေးပါမည်။';
+
+  @override
   String get wantedLifestyleHint =>
       'နေ့စဉ် အလေ့အထများသာ။ လူမျိုး၊ ဘာသာ၊ နိုင်ငံသား၊ ကျား/မ သို့မဟုတ် အသက်ကို မမေးပါနှင့်၊ မဖော်ပြပါနှင့်။';
 

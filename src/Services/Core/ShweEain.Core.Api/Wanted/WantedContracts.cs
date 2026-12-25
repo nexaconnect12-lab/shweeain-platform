@@ -22,7 +22,8 @@ internal sealed record CriteriaBody(
     int? MaxSharing,
     string? MoveIn,
     int? FlexibleDays,
-    int? LeaseMonths);
+    int? LeaseMonths,
+    IReadOnlyList<int>? PreferredAmenityIds);
 
 internal sealed record LifestyleBody(IReadOnlyList<string>? AboutMe, IReadOnlyList<string>? LookingFor);
 
@@ -57,7 +58,7 @@ internal sealed record WantedBody(
         foreach (var (field, count) in new[]
         {
             ("criteria.stationIds", Criteria?.StationIds?.Count ?? 0), ("criteria.lineCodes", Criteria?.LineCodes?.Count ?? 0),
-            ("lifestyle.aboutMe", Lifestyle?.AboutMe?.Count ?? 0), ("lifestyle.lookingFor", Lifestyle?.LookingFor?.Count ?? 0),
+            ("criteria.preferredAmenityIds", Criteria?.PreferredAmenityIds?.Count ?? 0), ("lifestyle.aboutMe", Lifestyle?.AboutMe?.Count ?? 0), ("lifestyle.lookingFor", Lifestyle?.LookingFor?.Count ?? 0),
             ("contactChannels", ContactChannels?.Count ?? 0),
         })
         {
@@ -105,7 +106,7 @@ internal sealed record WantedBody(
 
         return new CriteriaInput(
             c.StationIds, c.LineCodes, c.MaxDistanceM, c.Budget!.Max!.Value, basis, c.MaxDeposit, roomTypes, arrangements, propertyTypes, cooking,
-            c.GroupSize ?? 1, c.MaxSharing, moveIn, c.FlexibleDays ?? 0, c.LeaseMonths);
+            c.GroupSize ?? 1, c.MaxSharing, moveIn, c.FlexibleDays ?? 0, c.LeaseMonths, c.PreferredAmenityIds);
     }
 }
 
@@ -136,7 +137,8 @@ internal sealed record CriteriaResponse(
     int? MaxSharing,
     string MoveIn,
     int FlexibleDays,
-    int? LeaseMonths)
+    int? LeaseMonths,
+    IReadOnlyList<int> PreferredAmenityIds)
 {
     public static CriteriaResponse From(CriteriaView view)
     {
@@ -155,7 +157,8 @@ internal sealed record CriteriaResponse(
             c.MaxSharing,
             c.MoveIn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             c.FlexibleDays,
-            c.LeaseMonths);
+            c.LeaseMonths,
+            c.PreferredAmenityIds);
     }
 }
 

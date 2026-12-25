@@ -96,8 +96,8 @@ FakeApi filledApi() {
   }
 
   api.wanted
-    ..add(id: _request)
-    ..add(id: _myRequest, mine: true)
+    ..add(id: _request, amenities: [3, 7])
+    ..add(id: _myRequest, mine: true, amenities: [3, 9])
     ..add(id: _removedRequest, mine: true, state: 'archived')
     ..ads[_removedRequest]!['removedAt'] = '2026-12-20T02:00:00Z'
     ..matches[_ad] = [_request];

@@ -1139,6 +1139,8 @@
   "wantedAny": "Any",
   "wantedAboutMeLabel": "About me",
   "wantedLookingForLabel": "I prefer",
+  "wantedAmenitiesLabel": "Amenities I would like",
+  "wantedAmenitiesHint": "Owners see these. Rooms that do not state them are still found for you.",
   "wantedLifestyleHint": "Only everyday habits. Do not ask for or describe race, religion, nationality, gender or age.",
   "wantedDescriptionLabel": "A few words",
   "wantedDescriptionHint": "Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.",

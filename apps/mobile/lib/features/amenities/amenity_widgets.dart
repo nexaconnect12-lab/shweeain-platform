@@ -89,11 +89,13 @@ class AmenityPicker extends StatelessWidget {
   }
 }
 
-/// The amenities of an ad, by group. What is not listed was not stated, which is never shown as "no".
+/// The amenities of an ad, by group. What is not listed was not stated, which is never shown as "no"; on a room ad
+/// [note] says to ask.
 class AmenityFacts extends StatelessWidget {
-  const AmenityFacts({super.key, required this.ids});
+  const AmenityFacts({super.key, required this.ids, this.note = true});
 
   final Set<int> ids;
+  final bool note;
 
   @override
   Widget build(BuildContext context) {
@@ -116,8 +118,10 @@ class AmenityFacts extends StatelessWidget {
                 ]
                 case final names when names.isNotEmpty)
               FactRow(label: group.name.resolve(language) ?? '', value: names.join(', ')),
-          const SizedBox(height: Space.xs),
-          Text(l10n.amenitiesDetailNote, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          if (note) ...[
+            const SizedBox(height: Space.xs),
+            Text(l10n.amenitiesDetailNote, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          ],
         ],
       ),
     );

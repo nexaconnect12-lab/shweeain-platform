@@ -65,7 +65,7 @@ public sealed class WantedDbContext(DbContextOptions<WantedDbContext> options) :
             t.HasCheckConstraint("ck_wanted_ad_kind_content", "(kind = 'existing_tenant_seeking') = (linked_listing_id IS NOT NULL) AND (kind = 'existing_tenant_seeking') = (budget_max IS NULL)");
             t.HasCheckConstraint("ck_wanted_ad_group_size", "group_size IS NULL OR group_size BETWEEN 1 AND 8");
             t.HasCheckConstraint("ck_wanted_ad_description", "description_my IS NOT NULL OR description_en IS NOT NULL");
-            t.HasCheckConstraint("ck_wanted_ad_sets", "cardinality(station_ids) <= 20 AND cardinality(line_codes) <= 10 AND cardinality(about_me) <= 10 AND cardinality(looking_for) <= 10");
+            t.HasCheckConstraint("ck_wanted_ad_sets", "cardinality(station_ids) <= 20 AND cardinality(line_codes) <= 10 AND cardinality(about_me) <= 10 AND cardinality(looking_for) <= 10 AND cardinality(preferred_amenity_ids) <= 20");
             t.HasCheckConstraint("ck_wanted_ad_version", "version >= 1");
         });
         e.HasKey(x => x.Id).HasName("pk_wanted_ad");
@@ -106,6 +106,7 @@ public sealed class WantedDbContext(DbContextOptions<WantedDbContext> options) :
         e.Property<DateOnly?>("_moveIn").HasColumnName("move_in");
         e.Property<int?>("_flexibleDays").HasColumnName("flexible_days");
         e.Property<int?>("_leaseMonths").HasColumnName("lease_months");
+        e.Property<int[]>("_preferredAmenityIds").HasColumnName("preferred_amenity_ids");
         e.Property<string[]>("_aboutMe").HasColumnName("about_me");
         e.Property<string[]>("_lookingFor").HasColumnName("looking_for");
         e.Property<string[]>("_contactChannels").HasColumnName("contact_channels");

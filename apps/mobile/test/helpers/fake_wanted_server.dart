@@ -48,6 +48,7 @@ class FakeWantedServer {
     String state = 'active',
     bool mine = false,
     num budget = 900,
+    List<int> amenities = const [],
     String description = 'Quiet nurse looking for a common room.',
     String? id,
   }) {
@@ -82,6 +83,7 @@ class FakeWantedServer {
                 'moveIn': '2027-02-01',
                 'flexibleDays': 7,
                 'leaseMonths': null,
+                'preferredAmenityIds': amenities,
               },
         'linkedListingId': kind == 'existing_tenant_seeking' ? '00000000-0000-7000-8000-0000000000a1' : null,
         'lifestyle': {

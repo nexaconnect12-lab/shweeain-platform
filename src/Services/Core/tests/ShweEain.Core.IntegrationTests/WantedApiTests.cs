@@ -106,6 +106,46 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Preferred_amenities_are_shown_and_must_be_offered_unless_the_ad_already_has_them()
+    {
+        var owner = User();
+        var catalog = (await SendAsync(HttpMethod.Get, "/listings/v1/amenities", null)).Body.GetProperty("groups").EnumerateArray()
+            .SelectMany(g => g.GetProperty("amenities").EnumerateArray()).Where(a => a.GetProperty("active").GetBoolean()).Select(a => a.GetProperty("id").GetInt32()).Order().ToList();
+        var (first, second) = (catalog[0], catalog[1]);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, "/listings/v1/amenities", TestTokens.Admin(Guid.CreateVersion7()))).Status); // the portal reads the names here
+        static int[] Amenities(JsonElement ad) => [.. ad.GetProperty("criteria").GetProperty("preferredAmenityIds").EnumerateArray().Select(a => a.GetInt32())];
+
+        var posted = await PostAsync(owner, Request(amenities: [second, first, second]));
+        Assert.True(posted.Status == HttpStatusCode.Created, posted.Raw);
+        Assert.Equal([first, second], Amenities(posted.Body.GetProperty("ad")));
+        var id = posted.Body.GetProperty("ad").GetProperty("id").GetGuid();
+        Assert.Equal([first, second], Amenities((await SendAsync(HttpMethod.Get, $"{Others}/{id}", User().Token)).Body));
+        Assert.Empty(Amenities((await PostAsync(owner, Request())).Body.GetProperty("ad")));
+
+        Assert.Equal("wanted.amenities_invalid", (await PostAsync(owner, Request(amenities: [999_999]))).Body.GetProperty("code").GetString());
+        Assert.Equal("wanted.amenities_invalid", (await PostAsync(owner, Request(amenities: [.. catalog.Take(11)]))).Body.GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(owner, Request(amenities: [.. Enumerable.Range(1, 21)]))).Status);
+        Assert.True(catalog.Count >= 11);
+
+        // 999999 stands for one staff no longer offer: it stays on the ad until its owner removes it, a new one is refused.
+        await db.ExecuteAsync("admin", $"UPDATE wanted.wanted_ad SET preferred_amenity_ids = '{{{first},999999}}' WHERE id = '{id}'");
+        async Task<(HttpStatusCode Status, JsonElement Body, string Raw, string CacheControl)> EditAsync(int[]? amenities)
+        {
+            var version = (await SendAsync(HttpMethod.Get, $"{Mine}/{id}", owner.Token)).Body.GetProperty("version").GetInt64();
+            return await SendAsync(HttpMethod.Put, $"{Mine}/{id}", owner.Token, Request(amenities: amenities, version: version));
+        }
+
+        Assert.Equal("wanted.amenities_invalid", (await EditAsync([first, 999_998])).Body.GetProperty("code").GetString());
+        foreach (var (sent, kept) in new (int[]?, int[])[] { ([second, 999_999], [second, 999_999]), (null, [second, 999_999]), ([], []) })
+        {
+            // An app from before amenities sends none at all (null): the ad keeps what it has.
+            var edited = await EditAsync(sent);
+            Assert.True(edited.Status == HttpStatusCode.OK, edited.Raw);
+            Assert.Equal(kept, Amenities((await SendAsync(HttpMethod.Get, $"{Mine}/{id}", owner.Token)).Body.GetProperty("ad")));
+        }
+    }
+
+    [Fact]
     public async Task Posting_checks_values_against_reference_data_configuration_and_the_open_ads_limit()
     {
         var owner = User();
@@ -440,9 +480,11 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
 
     private static string Request(
         string kind = "room_wanted", decimal budget = 900, string basis = "per_room", int[]? stations = null, string[]? lines = null, int? distance = null, string[]? rooms = null,
-        int groupSize = 1, string moveIn = "2027-02-01", string description = "Quiet nurse, non-smoker, looking for a common room.", string[]? lifestyle = null) =>
+        int groupSize = 1, string moveIn = "2027-02-01", string description = "Quiet nurse, non-smoker, looking for a common room.", string[]? lifestyle = null,
+        int[]? amenities = null, long? version = null) =>
         JsonSerializer.Serialize(new
         {
+            version,
             kind,
             criteria = new
             {
@@ -454,6 +496,7 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
                 groupSize,
                 moveIn,
                 flexibleDays = 7,
+                preferredAmenityIds = amenities,
             },
             lifestyle = new { aboutMe = lifestyle ?? ["works_night_shifts"], lookingFor = QuietHome },
             description = new { en = description },

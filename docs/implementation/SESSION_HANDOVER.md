@@ -1,5 +1,13 @@
 # Session Handover
 
+## Session 2026-12-25 (39) — Amenities in Room Wanted ads (Claude Code, Windows)
+
+**Built and approved by owner 2026-12-25.** Branch `feature/wanted-amenities`, from `main` after pull request 27. Decision: ADR-0015 (consequences); checklist: IMPLEMENTATION_STATUS.
+
+**Before deploying:** run `Core.Tools migrate` (`WantedPreferredAmenities`) before the new Core.Api starts, and update Core.Api before the app and the portal: the old API refuses the new field.
+
+**Owner:** try it once in the app (A-51); review the two new Myanmar texts (D-20).
+
 ## Session 2026-12-25 (38) — Phase 20 follow-up: bulk actions (Claude Code, Windows)
 
 **Approved by owner 2026-12-25.** Trying it (A-50) is still open. Branch `feature/bulk-actions`, from `main` after pull request 26. Design: ADR-0026; checklist: IMPLEMENTATION_STATUS. No migration.

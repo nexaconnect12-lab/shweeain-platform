@@ -256,6 +256,7 @@ function reset() {
                 moveIn: '2027-02-01',
                 flexibleDays: 7,
                 leaseMonths: 12,
+                preferredAmenityIds: [1, 99],
               },
               linkedListingId: null,
               lifestyle: { aboutMe: ['non_smoker'], lookingFor: [] },
@@ -459,6 +460,7 @@ createServer(async (req, res) => {
     });
   }
 
+  if (req.method === 'GET' && p === '/listings/v1/amenities') return send(res, 200, { groups: [{ key: 'room', name: { en: 'In the room', my: null }, amenities: master.amenities.map((a) => ({ id: a.id, key: a.key, name: { en: a.name.en, my: a.name.my ?? null }, active: a.isActive })) }] });
   if (req.method === 'GET' && p === '/admin/v1/listings/review') {
     const items = [...state.listings.values()].filter((l) => l.state === 'pending_review').map((l) => ({ listingId: l.listing.id, title: l.listing.title, reviewReasons: l.reviewReasons, submittedAt: l.submittedAt }));
     return send(res, 200, { items, bulkLimit: BULK_LIMIT });

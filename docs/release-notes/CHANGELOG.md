@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Amenities in Room Wanted ads (approved by owner 2026-12-25)
+### Added
+- App: tick up to 10 amenities you would like in a Room Wanted ad; owners see them on the ad. Rooms that do not state them still match.
+- `preferredAmenityIds` in the criteria of `/wanted/v1`; setting `Wanted:MaxAmenities`; the staff portal shows them.
+
 ## [Unreleased] — 2026-12-25 · Rejecting several ads together (approved by owner 2026-12-25)
 ### Added
 - Portal: tick up to 20 ads in a review queue and reject them together with one reason, after a confirmation page (ADR-0026).

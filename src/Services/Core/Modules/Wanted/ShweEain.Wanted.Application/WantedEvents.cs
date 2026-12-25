@@ -55,7 +55,7 @@ public static class WantedEvents
     /// SEARCH_FILTER_SPECIFICATION.md v1. The rules Phase 15 matched with: stations or lines within the distance (unset:
     /// the search default), price on the budget's basis up to its maximum, deposit within the limit, room types,
     /// arrangements, property types and cooking, places for a group of 2 or more, sharing, availability by the move-in
-    /// date plus flexible days, and the lease length.
+    /// date plus flexible days, and the lease length. Preferred amenities are left out: they never exclude a room.
     /// </summary>
     internal static object Filter(WantedCriteria c, string countryCode) => new
     {

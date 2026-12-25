@@ -52,6 +52,12 @@ internal sealed class WantedLifestyleCatalog(IReferenceData reference) : IWanted
         [.. (await reference.GetLifestyleOptionsAsync(cancellationToken).ConfigureAwait(false)).Select(o => new LifestyleItem(o.Key, o.Name.En, o.Name.My, o.IsActive))];
 }
 
+internal sealed class WantedAmenityCatalog(IReferenceData reference) : IWantedAmenityCatalog
+{
+    public async Task<IReadOnlySet<int>> ActiveIdsAsync(CancellationToken cancellationToken) =>
+        (await reference.GetAmenitiesAsync(cancellationToken).ConfigureAwait(false)).Values.Where(a => a.IsActive).Select(a => a.Id).ToHashSet();
+}
+
 /// <summary>Account deletion (FR-ACC-05): requested → the person's ads disappear; deleted → removed for good.</summary>
 internal sealed class WantedAccountClosure(WantedService wanted) : IAccountClosureParticipant
 {

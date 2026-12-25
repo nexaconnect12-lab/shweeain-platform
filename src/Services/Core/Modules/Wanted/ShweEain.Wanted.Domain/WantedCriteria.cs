@@ -60,6 +60,9 @@ public sealed partial record WantedCriteria
 
     public const int MaxLeaseMonths = 60;
 
+    /// <summary>The most amenities stored; configuration sets the lower limit people see.</summary>
+    public const int MaxPreferredAmenities = 20;
+
     private WantedCriteria()
     {
         StationIds = [];
@@ -68,6 +71,7 @@ public sealed partial record WantedCriteria
         Arrangements = [];
         PropertyTypes = [];
         Cooking = [];
+        PreferredAmenityIds = [];
         Budget = null!;
     }
 
@@ -107,6 +111,12 @@ public sealed partial record WantedCriteria
     /// <summary>How long the person wants to rent; null = not stated.</summary>
     public int? LeaseMonths { get; private init; }
 
+    /// <summary>
+    /// Amenities the person would like (Reference), sorted and without repeats. A wish, not a condition: it is shown to
+    /// owners and never leaves a room out of matching or alerts, because many owners do not state every amenity (K-114).
+    /// </summary>
+    public IReadOnlyList<int> PreferredAmenityIds { get; private init; }
+
     public bool HasLocation => StationIds.Count > 0 || LineCodes.Count > 0;
 
     public static WantedCriteria Create(
@@ -123,7 +133,8 @@ public sealed partial record WantedCriteria
         int? maxSharing,
         DateOnly moveIn,
         int flexibleDays,
-        int? leaseMonths)
+        int? leaseMonths,
+        IEnumerable<int>? preferredAmenityIds = null)
     {
         ArgumentNullException.ThrowIfNull(budget);
         var stations = (stationIds ?? []).Distinct().Order().ToList();
@@ -169,6 +180,12 @@ public sealed partial record WantedCriteria
             throw new WantedDomainException("wanted.lease_invalid", $"The lease is 1 to {MaxLeaseMonths} months.");
         }
 
+        var amenities = (preferredAmenityIds ?? []).Distinct().Order().ToList();
+        if (amenities.Count > MaxPreferredAmenities || amenities.Any(id => id <= 0))
+        {
+            throw new WantedDomainException("wanted.amenities_invalid", $"Up to {MaxPreferredAmenities} amenity IDs, which are positive numbers.");
+        }
+
         return new WantedCriteria
         {
             StationIds = stations,
@@ -185,6 +202,7 @@ public sealed partial record WantedCriteria
             MoveIn = moveIn,
             FlexibleDays = flexibleDays,
             LeaseMonths = leaseMonths,
+            PreferredAmenityIds = amenities,
         };
     }
 
@@ -196,7 +214,8 @@ public sealed partial record WantedCriteria
         && RoomTypes.SequenceEqual(other.RoomTypes) && Arrangements.SequenceEqual(other.Arrangements)
         && PropertyTypes.SequenceEqual(other.PropertyTypes) && Cooking.SequenceEqual(other.Cooking)
         && GroupSize == other.GroupSize && MaxSharing == other.MaxSharing
-        && MoveIn == other.MoveIn && FlexibleDays == other.FlexibleDays && LeaseMonths == other.LeaseMonths;
+        && MoveIn == other.MoveIn && FlexibleDays == other.FlexibleDays && LeaseMonths == other.LeaseMonths
+        && PreferredAmenityIds.SequenceEqual(other.PreferredAmenityIds);
 
     /// <summary>The same request with a new move-in date (a repost confirms the date).</summary>
     public WantedCriteria WithMoveIn(DateOnly moveIn) => this with { MoveIn = moveIn };

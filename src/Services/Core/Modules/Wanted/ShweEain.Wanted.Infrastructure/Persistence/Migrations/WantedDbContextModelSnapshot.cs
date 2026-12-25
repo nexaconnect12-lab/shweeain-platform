@@ -248,6 +248,11 @@ namespace ShweEain.Wanted.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("move_in");
 
+                    b.PrimitiveCollection<int[]>("_preferredAmenityIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("preferred_amenity_ids");
+
                     b.PrimitiveCollection<string[]>("_propertyTypes")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -306,7 +311,7 @@ namespace ShweEain.Wanted.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_wanted_ad_kind_content", "(kind = 'existing_tenant_seeking') = (linked_listing_id IS NOT NULL) AND (kind = 'existing_tenant_seeking') = (budget_max IS NULL)");
 
-                            t.HasCheckConstraint("ck_wanted_ad_sets", "cardinality(station_ids) <= 20 AND cardinality(line_codes) <= 10 AND cardinality(about_me) <= 10 AND cardinality(looking_for) <= 10");
+                            t.HasCheckConstraint("ck_wanted_ad_sets", "cardinality(station_ids) <= 20 AND cardinality(line_codes) <= 10 AND cardinality(about_me) <= 10 AND cardinality(looking_for) <= 10 AND cardinality(preferred_amenity_ids) <= 20");
 
                             t.HasCheckConstraint("ck_wanted_ad_state", "state IN ('pending_review', 'active', 'paused', 'found', 'expired', 'archived', 'rejected')");
 

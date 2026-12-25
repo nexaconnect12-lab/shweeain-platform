@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { ModerationForms } from '@/components/ModerationForms';
 import { ErrorNotice, Facts, IdLink, LocalTextView, NoPermission, PageHeader, StateLabel } from '@/components/ui';
 import { isApiError } from '@/lib/api/client';
-import type { WantedCriteria, WantedModeration } from '@/lib/api/types';
+import type { AmenityList, WantedCriteria, WantedModeration } from '@/lib/api/types';
 import { formatDate, formatDateTime, money, orUnknown } from '@/lib/format';
 import { UUID } from '@/lib/server/actions';
 import { adminGet, currentAdmin } from '@/lib/server/session';
@@ -16,7 +16,26 @@ type Props = { params: Promise<{ id: string }> };
 
 const list = (group: string, codes: string[]) => (codes.length > 0 ? codes.map((c) => label(group, c)).join(', ') : common.none);
 
-function criteriaFacts(c: WantedCriteria): [string, string][] {
+/** The names of the amenities on the ad; their numbers when the list cannot be read. */
+async function amenityNames(ids: number[]): Promise<string> {
+  if (ids.length === 0) {
+    return common.none;
+  }
+
+  let names = new Map<number, string>();
+  try {
+    const { groups } = await adminGet<AmenityList>('/listings/v1/amenities');
+    names = new Map(groups.flatMap((g) => g.amenities.map((a) => [a.id, a.name.en] as const)));
+  } catch (error) {
+    if (!isApiError(error)) {
+      throw error;
+    }
+  }
+
+  return ids.map((id) => names.get(id) ?? `#${id}`).join(', ');
+}
+
+function criteriaFacts(c: WantedCriteria, amenities: string): [string, string][] {
   return [
     [moderationText.budget, `${money(c.budget.max, c.budget.currency)} · ${label('basis', c.budget.basis)}`],
     [moderationText.stations, c.stations.length > 0 ? c.stations.map((s) => s.name.en ?? String(s.id)).join(', ') : common.none],
@@ -26,6 +45,7 @@ function criteriaFacts(c: WantedCriteria): [string, string][] {
     [moderationText.arrangement, list('arrangement', c.arrangements)],
     [moderationText.propertyType, list('propertyType', c.propertyTypes)],
     [moderationText.lease, orUnknown(c.leaseMonths)],
+    [moderationText.preferredAmenities, amenities],
   ];
 }
 
@@ -57,6 +77,7 @@ export default async function WantedDetailPage({ params }: Props) {
   }
 
   const r = view.request;
+  const amenities = await amenityNames(r.ad.criteria?.preferredAmenityIds ?? []);
   return (
     <>
       <PageHeader title={moderationText.wantedAdTitle}>
@@ -77,7 +98,7 @@ export default async function WantedDetailPage({ params }: Props) {
         <h2 id="public-heading">{moderationText.publicView}</h2>
         <h3>{moderationText.description}</h3>
         <LocalTextView text={r.ad.description} />
-        {r.ad.criteria ? <Facts items={criteriaFacts(r.ad.criteria)} /> : null}
+        {r.ad.criteria ? <Facts items={criteriaFacts(r.ad.criteria, amenities)} /> : null}
         <Facts
           items={[
             [moderationText.aboutMe, list('lifestyle', r.ad.lifestyle.aboutMe)],

@@ -18,7 +18,8 @@ public sealed record CriteriaInput(
     int? MaxSharing,
     DateOnly MoveIn,
     int FlexibleDays,
-    int? LeaseMonths);
+    int? LeaseMonths,
+    IReadOnlyList<int>? PreferredAmenityIds);
 
 /// <summary>A new or edited ad, as sent by the app.</summary>
 public sealed record WantedRequest(
@@ -42,6 +43,7 @@ public sealed class WantedService(
     IWantedListingDirectory listings,
     IWantedLocationDirectory locations,
     IWantedLifestyleCatalog lifestyle,
+    IWantedAmenityCatalog amenities,
     IWantedMemberDirectory members,
     IWantedRetentionHolds holds,
     WantedOptions options,
@@ -479,6 +481,15 @@ public sealed class WantedService(
             }
         }
 
+        // An app from before amenities does not send them: an edit then keeps what the ad has.
+        var amenityIds = (c.PreferredAmenityIds ?? current?.PreferredAmenityIds ?? []).Distinct().ToList();
+        var newAmenities = amenityIds.Except(current?.PreferredAmenityIds ?? []).ToList();
+        if (newAmenities.Count > 0 && (amenityIds.Count > options.MaxAmenities
+            || !(await amenities.ActiveIdsAsync(ct).ConfigureAwait(false)).IsSupersetOf(newAmenities)))
+        {
+            throw new WantedDomainException("wanted.amenities_invalid", $"Choose at most {options.MaxAmenities} amenities that are offered now.");
+        }
+
         // A move-in date already on the ad may have passed; a new one must be from today.
         if (current?.MoveIn != c.MoveIn)
         {
@@ -487,7 +498,8 @@ public sealed class WantedService(
 
         return WantedCriteria.Create(
             stationIds, lineCodes, c.MaxDistanceM, Budget.Create(c.BudgetMax, options.Currency, c.BudgetBasis), c.MaxDeposit,
-            c.RoomTypes, c.Arrangements, c.PropertyTypes, c.Cooking, c.GroupSize, c.MaxSharing, c.MoveIn, c.FlexibleDays, c.LeaseMonths);
+            c.RoomTypes, c.Arrangements, c.PropertyTypes, c.Cooking, c.GroupSize, c.MaxSharing, c.MoveIn, c.FlexibleDays, c.LeaseMonths,
+            amenityIds);
     }
 
     private void EnsureMoveInInRange(DateOnly moveIn)
