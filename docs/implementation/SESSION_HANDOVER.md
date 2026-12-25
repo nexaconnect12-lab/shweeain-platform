@@ -2,11 +2,11 @@
 
 ## Session 2026-12-25 (43) — Portal trials (Claude Code, Windows)
 
-**Documents only.** Branch `docs/portal-trials`, from `main` after pull request 34 (merged). At the owner's request, signed in by the owner, with synthetic requests from the Android emulator against the local services: settings page (A-47) and bulk rejection (A-50) work as designed; appeals (A-49) work up to the decision.
+**Documents only.** Branch `docs/portal-trials` (pull request 35, merged) and `docs/appeals-trial`. At the owner's request, signed in by the owner, with synthetic requests from the Android emulator against the local services: settings page (A-47) and bulk rejection (A-50) work as designed; appeals (A-49) work, accepted and declined by a different moderator each time; found on the way: K-192.
 
-**Open:** appeal `01a2ad94-bd5c-73a4-9a16-9fe8bce04d92` waits in the local database for a second staff account (answer by 2027-01-01). Statistics (A-48) from 2026-12-26.
+**Open:** an appeal by e-mail after a suspension (part of A-49). Statistics (A-48) from 2026-12-26.
 
-**Left in the local database:** three rejected requests, one deleted, one removed with the open appeal, and their audit entries. The ad rules have their original values, now as a saved version instead of the configuration: later changes to those settings in the configuration have no effect here.
+**Left in the local database:** three rejected requests, one deleted, one removed twice with an accepted and a declined appeal, a second staff account (admin, moderator), and their audit entries. The ad rules have their original values, now as a saved version instead of the configuration: later changes to those settings in the configuration have no effect here.
 
 ## Session 2026-12-25 (42) — Nearest MRT for rooms found by area (Claude Code, Windows)
 
@@ -52,13 +52,13 @@
 
 ## Session 2026-12-25 (37) — Phase 20 follow-up: appeals (Claude Code, Windows)
 
-**Approved by owner 2026-12-25.** Tried up to the decision (A-49, session 43). Branch `feature/appeals`, from `main` after pull request 25. Design: ADR-0025; checklist: IMPLEMENTATION_STATUS; limits of this part: K-191.
+**Approved by owner 2026-12-25.** Tried with removed ads (A-49, session 43); by e-mail still open. Branch `feature/appeals`, from `main` after pull request 25. Design: ADR-0025; checklist: IMPLEMENTATION_STATUS; limits of this part: K-191.
 
 **Before deploying:** run `Core.Tools migrate` (`AdminAppeals`, `WantedRemovedAt`, `ListingRestored`) before the new Core.Api starts. Update the server and gateway before the app. Set `SUPPORT_EMAIL` and recreate the Keycloak container so that suspended people see where to write. The local database is migrated.
 
 **Also fixed:** Search.Api could report an error when it was stopped twice at once (seen in a test); the last search counts are now dropped quietly in that case.
 
-**Owner:** choose the address; try it with two staff accounts (A-49). Staff answer within 7 days before an appeal shows as overdue: chosen while building, can be changed (`Admin:AppealResponseHours`).
+**Owner:** choose the address, then try an appeal by e-mail (rest of A-49). Staff answer within 7 days before an appeal shows as overdue: chosen while building, can be changed (`Admin:AppealResponseHours`).
 
 ## Session 2026-12-25 (36) — Amenities on the website (Claude Code, Windows)
 
