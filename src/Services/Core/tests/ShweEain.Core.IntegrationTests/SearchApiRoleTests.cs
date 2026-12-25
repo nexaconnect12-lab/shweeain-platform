@@ -7,7 +7,8 @@ namespace ShweEain.Core.IntegrationTests;
 /// <summary>
 /// K-35 / THREAT_MODEL T-29: Search.Api's role <c>shweeain_search_api</c> (created by
 /// <c>infrastructure/database/init/02-search-api-role.sh</c>, granted by the <c>SearchApiRole</c> migration) reads the
-/// read model but cannot change it; its only writes are the saved rooms and saved searches it owns (ADR-0016).
+/// read model but cannot change it; its only writes are the saved rooms and saved searches it owns (ADR-0016) and the
+/// anonymous search counts (ADR-0024).
 /// The full HTTP flows as this role: <c>SearchApiTests</c>, <c>SavedApiTests</c>, <c>ProfileSearchTests</c>.
 /// </summary>
 [Collection(DatabaseTestGroup.Name)]
@@ -48,7 +49,7 @@ public sealed class SearchApiRoleTests(DatabaseFixture db)
     [Fact]
     public async Task Search_api_role_reads_every_read_model_table()
     {
-        foreach (var table in new[] { "room_listing_index", "listing_station_distance", "transit_station", "transit_station_line", "transit_line", "area", "postal_point", "index_setting", "user_block", "user_block_state", "advertiser", "wanted_request" })
+        foreach (var table in new[] { "room_listing_index", "listing_station_distance", "transit_station", "transit_station_line", "transit_line", "area", "postal_point", "index_setting", "user_block", "user_block_state", "advertiser", "wanted_request", "search_daily_stat" })
         {
             Assert.True(await db.ScalarAsync<long>(Role, $"SELECT count(*) FROM search.{table}") >= 0);
         }

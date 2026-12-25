@@ -754,6 +754,43 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.SearchDailyStatRow", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<string>("CountryCode")
+                        .HasColumnType("char(2)")
+                        .HasColumnName("country_code");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Place")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("place");
+
+                    b.Property<int>("Searches")
+                        .HasColumnType("integer")
+                        .HasColumnName("searches");
+
+                    b.HasKey("Day", "CountryCode", "Kind", "Place")
+                        .HasName("pk_search_daily_stat");
+
+                    b.ToTable("search_daily_stat", "search", t =>
+                        {
+                            t.HasCheckConstraint("ck_search_daily_stat_kind", "kind IN ('total', 'no_result', 'station', 'line', 'area')");
+
+                            t.HasCheckConstraint("ck_search_daily_stat_place", "(place = '') = (kind IN ('total', 'no_result'))");
+
+                            t.HasCheckConstraint("ck_search_daily_stat_searches", "searches > 0");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Search.Infrastructure.Persistence.SearchPostalPoint", b =>
                 {
                     b.Property<string>("CountryCode")

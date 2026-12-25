@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Statistics page in the staff portal (approved by owner 2026-12-25)
+### Added
+- Portal page "Statistics" for admins: searches per day and the most searched stations, lines and areas, new ads, rentals and reports (ADR-0024); permission `statistics.view`; settings `SearchStatistics` and `Statistics`.
+- `counted=false` on `POST /search/v1/listings`; the website's MRT pages use it.
+### Security
+- Only daily numbers are stored, never who searched or what they typed; search numbers below 10 are not shown.
+
 ## [Unreleased] — 2026-12-25 · Settings page in the staff portal (approved by owner 2026-12-25)
 ### Added
 - Portal page "Settings" for admins: days online, repost wait, reminder, review, and the limits on drafts, photos and open ads (ADR-0023); permission `settings.manage`; setting `AdRules:RefreshSeconds`.

@@ -309,3 +309,14 @@ export interface AdRules {
   wanted: { validityDays: number; repostHours: number; review: string; maxOpenAds: number } & Record<string, number | string>;
   limits: Record<'validityDays' | 'repostHours' | 'reminderDays' | 'maxDrafts' | 'maxPhotos' | 'maxOpenAds', AdRuleLimit>;
 }
+
+/** `searches: null` at the top: Search.Api did not answer. Elsewhere null means fewer than `hideBelow`. */
+export interface Statistics {
+  period: string;
+  from: string;
+  to: string;
+  months: string[];
+  searches: { hideBelow: number; total: number | null; noResult: number | null; places: { kind: string; place: string; nameEn: string; nameMy: string | null; searches: number }[] } | null;
+  days: { day: string; searches: number | null; newListings: number; newWanted: number; rented: number; reports: number }[];
+  reportReasons: { reason: string; count: number }[];
+}

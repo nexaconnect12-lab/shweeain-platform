@@ -19,6 +19,7 @@ export const nav = {
   users: 'Users',
   masterData: 'MRT and amenities',
   settings: 'Settings',
+  statistics: 'Statistics',
   audit: 'Audit log',
 } as const;
 
@@ -333,6 +334,33 @@ export const masterText = {
   numberInvalid: (field: string) => `“${field}” must be a number.`,
 } as const;
 
+export const statisticsText = {
+  intro: 'Numbers of searches, ads and reports, up to yesterday. We count searches, not people: nothing about who searched, their device or what they typed is stored.',
+  period: 'Period',
+  last: (days: number) => `Last ${days} days`,
+  show: 'Show',
+  range: (from: string, to: string) => `${from} to ${to}`,
+  unavailable: 'The search counts are not available right now. The other numbers are complete.',
+  fewer: (limit: number) => `fewer than ${limit}`,
+  searches: 'Searches',
+  noResult: 'Searches that found nothing',
+  newListings: 'New room ads',
+  newWanted: 'New Room Wanted ads',
+  rented: 'Marked as rented',
+  reports: 'Reports',
+  places: 'Most searched places',
+  placesHint: (limit: number) => `Places with fewer than ${limit} searches are not listed. A search for two stations counts for both.`,
+  placeKinds: { station: 'MRT stations', line: 'MRT lines', area: 'Areas' },
+  noPlaces: (limit: number) => `No place had ${limit} or more searches.`,
+  place: 'Place',
+  reasons: 'Reports by reason',
+  reason: 'Reason',
+  noReports: 'No reports in this period.',
+  perDay: 'Per day',
+  perDayHint: 'Ads that were erased since then are no longer counted, so older months can show fewer ads than there were.',
+  day: 'Day',
+} as const;
+
 export const settingsText = {
   intro: 'Rules for ads. They apply to ads published or reposted from now on; ads that are already online keep their end date. Every change is kept in the audit log.',
   neverChanged: 'Nobody has changed these rules yet.',
@@ -477,6 +505,7 @@ export const labels: Record<string, Record<string, string>> = {
     'masterdata.view': 'View MRT and amenity data',
     'masterdata.manage': 'Change MRT and amenity data',
     'settings.manage': 'Change the ad rules',
+    'statistics.view': 'See the statistics',
   },
 };
 

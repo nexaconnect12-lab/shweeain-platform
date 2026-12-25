@@ -252,6 +252,9 @@ public sealed class WantedService(
             return [.. ordered.Select(a => View(a, stations, viewerId))];
         }, cancellationToken);
 
+    public Task<IReadOnlyDictionary<DateOnly, int>> CountPublishedPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(ct => repository.CountPublishedPerDayAsync(start, until, timeZone, ct), cancellationToken);
+
     public Task<IReadOnlyList<MyWantedView>> ListPendingReviewAsync(CancellationToken cancellationToken, int limit = ModerationLimit) =>
         unitOfWork.ExecuteAsync<IReadOnlyList<MyWantedView>>(async ct =>
         {

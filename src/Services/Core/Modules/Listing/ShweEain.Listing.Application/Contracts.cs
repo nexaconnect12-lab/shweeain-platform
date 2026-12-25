@@ -256,6 +256,12 @@ public sealed record RepublishResult(int Written, int Skipped);
 public interface IListingRepository
 {
     /// <summary>
+    /// Listings that went online for the first time, and listings marked as rented, per day in <paramref name="timeZone"/>
+    /// (days without any are missing). Erased listings no longer count.
+    /// </summary>
+    Task<(IReadOnlyDictionary<DateOnly, int> Published, IReadOnlyDictionary<DateOnly, int> Rented)> CountPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Listings other than drafts with an ID after <paramref name="after"/> and, when given, at most
     /// <paramref name="through"/>, in ID order (PostgreSQL uuid order).
     /// </summary>

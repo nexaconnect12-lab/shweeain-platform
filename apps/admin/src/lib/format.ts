@@ -39,3 +39,8 @@ export function money(amount: number | null | undefined, currency: string): stri
 export function orUnknown(value: string | number | null | undefined): string {
   return value === null || value === undefined || value === '' ? common.unknown : String(value);
 }
+
+/** `2026-11` → "November 2026". */
+export function formatMonth(month: string): string {
+  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-SG', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+}

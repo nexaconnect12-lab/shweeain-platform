@@ -46,6 +46,9 @@ BEGIN
     EXECUTE (SELECT format('GRANT SELECT (%s) ON search.room_listing_index TO shweeain_search_api', string_agg(quote_ident(attname), ', '))
              FROM pg_attribute WHERE attrelid = 'search.room_listing_index'::regclass AND attnum > 0 AND NOT attisdropped AND attname <> 'postal_code');
   END IF;
+  IF to_regclass('search.search_daily_stat') IS NOT NULL THEN
+    GRANT INSERT, UPDATE, DELETE ON search.search_daily_stat TO shweeain_search_api; -- anonymous counts (ADR-0024)
+  END IF;
   IF to_regclass('alert.saved_listing') IS NOT NULL THEN
     GRANT SELECT, INSERT, DELETE ON alert.saved_listing TO shweeain_search_api;
     GRANT SELECT, INSERT, UPDATE, DELETE ON alert.saved_search TO shweeain_search_api;

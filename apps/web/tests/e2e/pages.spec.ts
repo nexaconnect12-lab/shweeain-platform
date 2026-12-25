@@ -45,6 +45,7 @@ test.describe('search', () => {
     expect(searches).toContainEqual(
       expect.objectContaining({
         filter: { filterVersion: 1, country: 'SG', location: { stations: [101], maxDistanceM: 800 }, price: { basis: 'per_room', max: 1200 }, sort: 'best_match' },
+        query: { pageSize: '20' },
         language: 'en',
       }),
     );
@@ -183,7 +184,7 @@ test.describe('MRT pages', () => {
     await expect(page.getByRole('article')).toHaveCount(20);
     const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
     expect(searches).toContainEqual(
-      expect.objectContaining({ filter: { filterVersion: 1, country: 'SG', location: { stations: [101], maxDistanceM: 1000 }, sort: 'nearest_mrt' } }),
+      expect.objectContaining({ filter: { filterVersion: 1, country: 'SG', location: { stations: [101], maxDistanceM: 1000 }, sort: 'nearest_mrt' }, query: { pageSize: '20', counted: 'false' } }),
     );
     await page.getByRole('link', { name: 'Search all rooms near Synthetic Harbourside' }).click();
     await expect(page).toHaveURL(/\/en\/search\?station=101&distance=1000&sort=nearest_mrt$/);

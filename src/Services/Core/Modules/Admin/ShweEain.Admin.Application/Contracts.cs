@@ -83,6 +83,9 @@ public interface IAdminAccountActions
     Task LiftAsync(Guid userId, CancellationToken cancellationToken);
 }
 
+/// <summary>Reports with one reason code.</summary>
+public sealed record ReasonReports(string Reason, int Count);
+
 public interface IAdminRepository
 {
     /// <summary>The open case about a subject and person, locked for the rest of the transaction.</summary>
@@ -102,6 +105,9 @@ public interface IAdminRepository
 
     /// <summary>Cases in one status, ordered by priority, then the oldest first (keyset after <paramref name="after"/>).</summary>
     Task<IReadOnlyList<ReportCase>> ListCasesAsync(CaseStatus status, ReportSubjectKind? kind, CaseCursor? after, int limit, CancellationToken cancellationToken);
+
+    /// <summary>Reports filed per day in <paramref name="timeZone"/>, and by reason, the most frequent first.</summary>
+    Task<(IReadOnlyDictionary<DateOnly, int> PerDay, IReadOnlyList<ReasonReports> ByReason)> CountReportsAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken);
 
     Task<CaseCounts> CountOpenCasesAsync(DateTimeOffset now, CancellationToken cancellationToken);
 

@@ -78,6 +78,19 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
             e.Property(x => x.Value).HasMaxLength(500);
         });
         ConfigureLocation(modelBuilder);
+        modelBuilder.Entity<SearchDailyStatRow>(e =>
+        {
+            e.ToTable("search_daily_stat", t =>
+            {
+                t.HasCheckConstraint("ck_search_daily_stat_kind", "kind IN ('total', 'no_result', 'station', 'line', 'area')");
+                t.HasCheckConstraint("ck_search_daily_stat_searches", "searches > 0");
+                t.HasCheckConstraint("ck_search_daily_stat_place", "(place = '') = (kind IN ('total', 'no_result'))");
+            });
+            e.HasKey(x => new { x.Day, x.CountryCode, x.Kind, x.Place }).HasName("pk_search_daily_stat");
+            e.Property(x => x.CountryCode).HasColumnType("char(2)");
+            e.Property(x => x.Kind).HasMaxLength(20);
+            e.Property(x => x.Place).HasMaxLength(20);
+        });
         modelBuilder.Entity<UserBlockRow>(e =>
         {
             e.ToTable("user_block");
@@ -413,6 +426,19 @@ public sealed class SearchArea
     public string? NameMy { get; set; }
 
     public long LastVersion { get; set; }
+}
+
+public sealed class SearchDailyStatRow
+{
+    public DateOnly Day { get; set; }
+
+    public string CountryCode { get; set; } = string.Empty;
+
+    public string Kind { get; set; } = string.Empty;
+
+    public string Place { get; set; } = string.Empty;
+
+    public int Searches { get; set; }
 }
 
 public sealed class SearchTransitLine
