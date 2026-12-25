@@ -98,6 +98,7 @@ builder.Services.AddScoped<IAppealSubjects, AppealSubjects>();
 builder.Services.AddScoped<IAdminMembers, AdminMembers>();
 builder.Services.AddScoped<IAdminAccountActions, AdminAccountActions>();
 builder.Services.AddScoped<ModerationNotices>();
+builder.Services.AddSingleton<BulkRejection>();
 
 // Retention (ADR-0019): report cases hold the ads they are about; one job erases what is past its period.
 builder.Services.AddMemoryCache();

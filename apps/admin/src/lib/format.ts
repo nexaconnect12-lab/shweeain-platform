@@ -44,3 +44,9 @@ export function orUnknown(value: string | number | null | undefined): string {
 export function formatMonth(month: string): string {
   return new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-SG', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
+
+/** The start of a Room Wanted ad's text, which has no title; its ID when it has no text. */
+export function wantedSummary(ad: { id: string; description: { en: string | null; my: string | null } }): { title: string; lang: 'en' | 'my' } {
+  const text = ad.description.en ?? ad.description.my;
+  return { title: text ? (text.length > 80 ? `${text.slice(0, 80)}…` : text) : ad.id, lang: ad.description.en || !text ? 'en' : 'my' };
+}

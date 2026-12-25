@@ -23,6 +23,8 @@ internal static partial class ModerationEndpoints
         group.MapPost("/{id:guid}/approve", ApproveAsync).RequirePermission(Permissions.ListingModerate).WithName("ApproveListing");
         group.MapPost("/{id:guid}/reject", RejectAsync).RequirePermission(Permissions.ListingModerate).WithName("RejectListing")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
+        group.MapPost("/reject", RejectSeveralAsync).RequirePermission(Permissions.ListingModerate).WithName("RejectListings")
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
         group.MapPost("/{id:guid}/remove", RemoveAsync).RequirePermission(Permissions.ListingModerate).WithName("RemoveListing")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
         return app;
@@ -31,7 +33,7 @@ internal static partial class ModerationEndpoints
     private static async Task<IResult> ListAsync(ListingModerationService moderation, AdminOptions options, CancellationToken cancellationToken)
     {
         var items = await moderation.ListPendingReviewAsync(options.ModerationQueueLimit, cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(new ModerationListResponse([.. items.Select(i => new ModerationItemResponse(i.ListingId, new TextResponse(i.TitleMy, i.TitleEn), [.. i.ReviewReasons.Select(WireText.Of)], i.SubmittedAt))]));
+        return TypedResults.Ok(new ModerationListResponse([.. items.Select(i => new ModerationItemResponse(i.ListingId, new TextResponse(i.TitleMy, i.TitleEn), [.. i.ReviewReasons.Select(WireText.Of)], i.SubmittedAt))], options.BulkLimit));
     }
 
     private static async Task<IResult> GetAsync(Guid id, ListingModerationService moderation, CancellationToken cancellationToken) =>
@@ -48,13 +50,20 @@ internal static partial class ModerationEndpoints
 
     private static Task<IResult> RejectAsync(
         Guid id, ModerationDecisionRequest body, ICurrentUser user, HttpContext http, ListingModerationService moderation, AdminService admin, ModerationNotices notices, CancellationToken cancellationToken) =>
-        WithReasonAsync(body, (reason, note) => DecideAsync(async actor =>
-        {
-            var advertiser = await AdvertiserAsync(moderation, id, cancellationToken).ConfigureAwait(false);
-            await moderation.RejectAsync(id, actor.Id, cancellationToken).ConfigureAwait(false);
-            await admin.AuditAsync(new AuditRecord(actor.Id, actor.Roles, AuditActions.ListingRejected, "listing", id.ToString(), AdminCodes.Of(reason), note, actor.CorrelationId), cancellationToken).ConfigureAwait(false);
-            await notices.SendAsync(advertiser, ReportSubjectKind.Listing, id, "rejected", reason, cancellationToken).ConfigureAwait(false);
-        }, user, http));
+        WithReasonAsync(body, (reason, note) => DecideAsync(actor => RejectOneAsync(id, actor, reason, note, moderation, admin, notices, cancellationToken), user, http));
+
+    private static Task<IResult> RejectSeveralAsync(BulkRejectRequest body, ICurrentUser user, HttpContext http, BulkRejection bulk, CancellationToken cancellationToken) =>
+        bulk.RunAsync(body, user, http, (services, id, actor, reason, note, ct) => RejectOneAsync(
+            id, actor, reason, note, services.GetRequiredService<ListingModerationService>(), services.GetRequiredService<AdminService>(), services.GetRequiredService<ModerationNotices>(), ct), cancellationToken);
+
+    private static async Task RejectOneAsync(
+        Guid id, AdminActor actor, ModerationReason reason, string? note, ListingModerationService moderation, AdminService admin, ModerationNotices notices, CancellationToken cancellationToken)
+    {
+        var advertiser = await AdvertiserAsync(moderation, id, cancellationToken).ConfigureAwait(false);
+        await moderation.RejectAsync(id, actor.Id, cancellationToken).ConfigureAwait(false);
+        await admin.AuditAsync(new AuditRecord(actor.Id, actor.Roles, AuditActions.ListingRejected, "listing", id.ToString(), AdminCodes.Of(reason), note, actor.CorrelationId), cancellationToken).ConfigureAwait(false);
+        await notices.SendAsync(advertiser, ReportSubjectKind.Listing, id, "rejected", reason, cancellationToken).ConfigureAwait(false);
+    }
 
     private static Task<IResult> RemoveAsync(
         Guid id, ModerationDecisionRequest body, ICurrentUser user, HttpContext http, ListingModerationService moderation, AdminService admin, ModerationNotices notices, CancellationToken cancellationToken) =>
@@ -112,6 +121,7 @@ internal static partial class ModerationEndpoints
 
 internal sealed record ModerationItemResponse(Guid ListingId, TextResponse Title, IReadOnlyList<string> ReviewReasons, DateTimeOffset SubmittedAt);
 
-internal sealed record ModerationListResponse(IReadOnlyList<ModerationItemResponse> Items);
+/// <summary><c>BulkLimit</c>: how many of them can be rejected together.</summary>
+internal sealed record ModerationListResponse(IReadOnlyList<ModerationItemResponse> Items, int BulkLimit);
 
 internal sealed record ModerationResponse(string State, IReadOnlyList<string> ReviewReasons, Guid AdvertiserId, PublicListingResponse Listing);

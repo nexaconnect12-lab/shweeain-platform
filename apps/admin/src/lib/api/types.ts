@@ -170,6 +170,7 @@ export interface ListingQueueItem {
 
 export interface ListingQueue {
   items: ListingQueueItem[];
+  bulkLimit: number;
 }
 
 export interface Room {
@@ -268,6 +269,13 @@ export interface MyWanted {
 
 export interface WantedQueue {
   items: MyWanted[];
+  bulkLimit: number;
+}
+
+/** One ad of a bulk rejection; `code` is null when it was rejected. */
+export interface BulkRejectResult {
+  id: string;
+  code: string | null;
 }
 
 export interface WantedModeration {

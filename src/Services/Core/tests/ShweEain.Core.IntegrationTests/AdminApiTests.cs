@@ -347,9 +347,9 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         return (advertiser, await PublishAsAsync(advertiser));
     }
 
-    private async Task<Guid> PublishAsAsync(Caller advertiser)
+    private async Task<Guid> PublishAsAsync(Caller advertiser, string description = "Bright common room, shared bathroom, near the station.")
     {
-        var created = await SendAsync(HttpMethod.Post, "/listings/v1/drafts", advertiser.Token, $$"""{ "data": {{DraftJson()}} }""");
+        var created = await SendAsync(HttpMethod.Post, "/listings/v1/drafts", advertiser.Token, $$"""{ "data": {{DraftJson(description: description)}} }""");
         Assert.True(created.Status == HttpStatusCode.Created, created.Raw);
         var published = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{created.Body.GetProperty("id").GetGuid()}/publish", advertiser.Token, """{ "version": 1 }""");
         Assert.True(published.Status == HttpStatusCode.Created, published.Raw);
@@ -357,7 +357,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
     }
 
     /// <summary>A complete draft for a home of its own; <paramref name="photos"/> are quoted IDs.</summary>
-    private static string DraftJson(string photos = "")
+    private static string DraftJson(string photos = "", string description = "Bright common room, shared bathroom, near the station.")
     {
         var price = Interlocked.Increment(ref _price);
         return JsonSerializer.Serialize(new
@@ -380,7 +380,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
                 availableFrom = "2027-01-15",
                 minLeaseMonths = 6,
             },
-            text = new { titleEn = "Common room near the MRT", descriptionEn = "Bright common room, shared bathroom, near the station." },
+            text = new { titleEn = "Common room near the MRT", descriptionEn = description },
             contactChannels = ChatOnly,
             photoIds = JsonSerializer.Deserialize<Guid[]>($"[{photos}]"),
         });
