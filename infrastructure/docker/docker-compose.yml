@@ -7,7 +7,7 @@ name: shweeain
 
 services:
   postgres:
-    image: postgis/postgis:17-3.6@sha256:1ac10b2551ba84ae05db8e7da477afcd0a3fede99bcb7705da2ee157390cb095   # PostgreSQL 17.11, PostGIS 3.6.4
+    image: postgis/postgis:17-3.7@sha256:c4c424f996dad4a871e94ec161c8cebe9721e7654d5cef36a3d2b0b94be5d30a   # PostgreSQL 17.11, PostGIS 3.6.4
     environment:
       POSTGRES_DB: shweeain
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:?set in .env}
