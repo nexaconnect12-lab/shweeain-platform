@@ -11,8 +11,8 @@ Owner decisions (2026-12-25): a ticked amenity is nice to have and never leaves 
 | 1 | Server: stored, checked against the amenity list, shown, exported; not in the search filter | Done | `WantedAdTests`, `WantedEventsTests`, `WantedApiTests` |
 | 2 | App: tick them in the form, see them on the request, both languages | Done | `wanted_test.dart`, accessibility tests |
 | 3 | Portal: shown to moderators | Done | `bulk.spec.ts` |
-| 4 | Tests | Done | .NET 1,122 (341 integration), coverage ≥ 80 % per required project; portal 115 unit and 92 browser; app 690; website 57 unit and 72 browser; backup drill with synthetic data passed. Not tried signed in against the real services |
-| 5 | Try it in the app (A-51) | **Open** | Owner |
+| 4 | Tests | Done | .NET 1,122 (341 integration), coverage ≥ 80 % per required project; portal 115 unit and 92 browser; app 690; website 57 unit and 72 browser; backup drill with synthetic data passed. |
+| 5 | Try it in the app (A-51) | Done | 2026-12-25, Android emulator, real local services, done by Claude Code at the owner's request: a request with 3 amenities was saved with them and shows their names; the search copy has no amenity filter; "Find rooms like this" ran with price and date only |
 | 6 | Owner approval | Done | Approved 2026-12-25 |
 
 ## Phase 20 follow-up checklist: bulk actions (K-144, ADR-0026)
