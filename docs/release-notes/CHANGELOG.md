@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Up-to-date bell and own pages in the app
+### Fixed
+- App: the notification bell shows new notices without a restart, and the owner's room requests and ads show their current state when opened or shown again.
+
 ## [Unreleased] — 2026-12-25 · Nearest MRT for rooms found by area
 ### Changed
 - Search: in a search with stations and areas, a room found only by its area shows its nearest MRT station within 2 km. The rooms found and their order stay the same.

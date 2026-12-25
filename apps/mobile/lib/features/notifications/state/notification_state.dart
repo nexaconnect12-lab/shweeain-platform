@@ -84,7 +84,11 @@ class InboxNotifier extends AsyncNotifier<InboxPage> {
 
 final inboxProvider = AsyncNotifierProvider.autoDispose<InboxNotifier, InboxPage>(InboxNotifier.new, retry: noRetry);
 
-/// The number on the bell; 0 when signed out. Loaded when the app shows the bell, not polled.
+/// How often the bell asks for its number while it is visible (build setting): the server does not tell an open app
+/// about new inbox items.
+const inboxPollInterval = Duration(seconds: int.fromEnvironment('SHWEEAIN_INBOX_POLL_SECONDS', defaultValue: 60));
+
+/// The number on the bell; 0 when signed out. [InboxBell] keeps it up to date.
 final unreadCountProvider = FutureProvider<int>((ref) async {
   final signedIn = ref.watch(authControllerProvider.select((auth) => auth.signedIn));
   return signedIn ? ref.watch(notificationRepositoryProvider).unreadCount() : 0;

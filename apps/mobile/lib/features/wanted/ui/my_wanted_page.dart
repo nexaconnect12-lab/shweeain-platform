@@ -10,6 +10,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../appeals/data/appeal_repository.dart';
 import '../../appeals/ui/appeal_section.dart';
@@ -62,7 +63,7 @@ class MyWantedPage extends ConsumerWidget {
       );
     }
 
-    return switch (ref.watch(myWantedProvider)) {
+    return switch (ref.watch(myWantedProvider).keepingData) {
       AsyncData(:final value) when value.isEmpty => scaffold(
         EmptyState(
           icon: Icons.person_search_outlined,
@@ -73,7 +74,7 @@ class MyWantedPage extends ConsumerWidget {
       ),
       AsyncData(:final value) => scaffold(
         RefreshIndicator(
-          onRefresh: () => ref.refresh(myWantedProvider.future),
+          onRefresh: () => tellWhenReloadFails(context, ref.refresh(myWantedProvider.future)),
           child: ListView(
             padding: const EdgeInsets.only(top: Space.s, bottom: Space.xxxl * 2),
             children: [
@@ -185,7 +186,7 @@ class _MyWantedAdPageState extends ConsumerState<MyWantedAdPage> {
       body: body,
     );
 
-    return switch (ref.watch(myWantedAdProvider(widget.id))) {
+    return switch (ref.watch(myWantedAdProvider(widget.id)).keepingData) {
       AsyncData(:final value) => scaffold(_body(l10n, value)),
       AsyncError(:final error) => scaffold(
         ApiErrorView(error: error, onRetry: () => ref.invalidate(myWantedAdProvider(widget.id))),
@@ -252,7 +253,7 @@ class _MyWantedAdPageState extends ConsumerState<MyWantedAdPage> {
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(appealProvider((AppealSubject.wantedRequest, widget.id)));
-        return ref.refresh(myWantedAdProvider(widget.id).future);
+        return tellWhenReloadFails(context, ref.refresh(myWantedAdProvider(widget.id).future));
       },
       child: ListView(
         padding: const EdgeInsets.all(Space.l),

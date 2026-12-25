@@ -1,5 +1,11 @@
 # Session Handover
 
+## Session 2026-12-25 (44) — Up-to-date bell and own pages in the app (Claude Code, Windows)
+
+**Built and approved by owner 2026-12-25.** Branch `feature/app-fresh-data`, from `main` after pull request 36. App only (K-192). `ReloadWhenShown` (`lib/core/widgets`) reloads the data of a page when it opens on older data, is shown again, or the app comes back; used by the bell, the owner's room requests and the owner's ads (lists and single pages). An automatic reload that fails for lack of connection or a busy server keeps the page; pulling down to refresh says when it failed. The bell also asks every 60 seconds while visible (build setting `SHWEEAIN_INBOX_POLL_SECONDS`), because the server does not tell an open app about new inbox items.
+
+**Tests:** app 710 passed (9 new in `reload_when_shown_test`), analysis clean. Seen on the Android emulator against the local services: the number went up by itself, and a request removed in the portal showed as removed in the tab where it was still open. Server, portal and website unchanged, not rerun.
+
 ## Session 2026-12-25 (43) — Portal trials (Claude Code, Windows)
 
 **Documents only.** Branch `docs/portal-trials` (pull request 35, merged) and `docs/appeals-trial`. At the owner's request, signed in by the owner, with synthetic requests from the Android emulator against the local services: settings page (A-47) and bulk rejection (A-50) work as designed; appeals (A-49) work, accepted and declined by a different moderator each time; found on the way: K-192.

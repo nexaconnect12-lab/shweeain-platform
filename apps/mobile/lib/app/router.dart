@@ -3,16 +3,19 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/routing/app_routes.dart';
+import '../core/widgets/reload_when_shown.dart';
 import '../features/account/account_data_page.dart';
 import '../features/account/account_page.dart';
 import '../features/advertiser/ui/advertiser_page.dart';
 import '../features/advertiser/ui/advertiser_type_page.dart';
 import '../features/advertiser/ui/contact_pages.dart';
 import '../features/advertiser/ui/declarations_page.dart';
+import '../features/appeals/data/appeal_repository.dart';
 import '../features/gallery/gallery_page.dart';
 import '../features/messages/data/messaging_models.dart';
 import '../features/messages/ui/conversations_page.dart';
 import '../features/messages/ui/thread_page.dart';
+import '../features/my_ads/state/my_ads_state.dart';
 import '../features/my_ads/ui/my_ads_page.dart';
 import '../features/notifications/ui/inbox_page.dart';
 import '../features/post/data/post_models.dart';
@@ -27,6 +30,7 @@ import '../features/search/ui/search_page.dart';
 import '../features/search/ui/station_picker_page.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/not_found_page.dart';
+import '../features/wanted/state/wanted_state.dart';
 import '../features/wanted/ui/my_wanted_page.dart';
 import '../features/wanted/ui/wanted_browse_page.dart';
 import '../features/wanted/ui/wanted_form_page.dart';
@@ -125,14 +129,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'requests',
-                    builder: (_, _) => const MyWantedPage(),
+                    builder: (_, _) => ReloadWhenShown(providers: [myWantedProvider], child: const MyWantedPage()),
                     routes: [
                       GoRoute(path: 'new', builder: (_, _) => const WantedFormPage()),
                       GoRoute(
                         path: ':id',
                         builder: (_, state) {
                           final id = state.pathParameters['id'] ?? '';
-                          return _uuid.hasMatch(id) ? MyWantedAdPage(id: id) : const NotFoundPage();
+                          return _uuid.hasMatch(id)
+                              ? ReloadWhenShown(
+                                  providers: [
+                                    myWantedAdProvider(id),
+                                    appealProvider((AppealSubject.wantedRequest, id)),
+                                  ],
+                                  child: MyWantedAdPage(id: id),
+                                )
+                              : const NotFoundPage();
                         },
                         routes: [
                           GoRoute(
@@ -148,13 +160,23 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'ads',
-                    builder: (_, _) => const MyAdsPage(),
+                    builder: (_, _) => ReloadWhenShown(providers: [myAdsProvider], child: const MyAdsPage()),
                     routes: [
                       GoRoute(
                         path: ':id',
                         builder: (_, state) {
                           final id = state.pathParameters['id'] ?? '';
-                          return _uuid.hasMatch(id) ? MyAdPage(id: id) : const NotFoundPage();
+                          return _uuid.hasMatch(id)
+                              ? ReloadWhenShown(
+                                  providers: [
+                                    myAdProvider(id),
+                                    myAdStatsProvider(id),
+                                    myAdHistoryProvider(id),
+                                    appealProvider((AppealSubject.listing, id)),
+                                  ],
+                                  child: MyAdPage(id: id),
+                                )
+                              : const NotFoundPage();
                         },
                         routes: [
                           GoRoute(
