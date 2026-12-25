@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Nearest MRT for rooms found by area
+### Changed
+- Search: in a search with stations and areas, a room found only by its area shows its nearest MRT station within 2 km. The rooms found and their order stay the same.
+
 ## [Unreleased] — 2026-12-25 · PostgreSQL 17.11, PostGIS 3.6 and Mailpit 1.35.1
 ### Changed
 - Local services and tests use `postgis/postgis:17-3.6` and `axllent/mailpit:v1.35.1`. Existing databases need `infrastructure/database/upgrades/postgis-17-3.6.sql` once (docker README).

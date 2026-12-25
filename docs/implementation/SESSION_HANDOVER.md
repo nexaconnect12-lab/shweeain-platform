@@ -1,5 +1,11 @@
 # Session Handover
 
+## Session 2026-12-25 (42) — Nearest MRT for rooms found by area (Claude Code, Windows)
+
+**Built and approved by owner 2026-12-25.** Branch `feature/nearest-station-for-areas`, from `main` after pull request 33. In a search with stations and areas, a room found only by its area now shows its nearest open station within 2 km (before: none). The rooms found and their order do not change; rooms near a chosen station still show that station. Only Search.Api changes (`SqlSearchReadModel.WithStationsAsync`): one extra lookup for the page, and only when such rooms are on it. Its speed was not measured. No migration, no app or website release needed.
+
+**Tests:** .NET 1,125 passed (342 integration), coverage ≥ 80 % per required project; `SearchLocationTests` covers it for three sort orders. Seen on the Android emulator against the local services.
+
 ## Session 2026-12-25 (41) — PostGIS 17-3.6 and Mailpit 1.35.1 (Claude Code, Windows)
 
 **Tested and approved by owner 2026-12-25.** Branch `feature/database-image-update`, from `main` after pull request 30 (areas, merged). It replaces Dependabot's pull requests 16 and 17, which change only Compose.

@@ -191,7 +191,7 @@ Every sort ends with `listing_id` as tie-breaker (G-10).
 - §3.1 implemented. `maxDistanceM` defaults to `Search:Location:DefaultStationDistanceMeters` (1 000) when stations or lines are given; the "absent = any" reading above is not used. Allowed values `DistanceOptionsMeters`, none above `MaxStationDistanceMeters` (validated at startup).
 - Limits (`Search:Location`): stations, lines and areas are counted **before** duplicates are removed; line codes are 2–4 letters (upper-cased); point radius `MinPointRadiusMeters`–`MaxPointRadiusMeters`; viewport between `MinViewportSpanDegrees` and `MaxViewportSpanDegrees` on each axis; an empty `location` object is an error.
 - Unknown or not-open stations, unknown lines, unknown areas and unknown postal codes → 400 with the field (`location.stations` …). Station distances compare whole metres (inclusive); circles compare the exact distance; the viewport is `&&` on geography.
-- `nearest_mrt` requires stations or lines; with an OR of areas or circles, listings matched without a station sort last and have `nearestStation = null`. Ties break by `listing_id`.
+- `nearest_mrt` requires stations or lines; with an OR of areas or circles, listings matched without a selected station sort last; their `nearestStation` is the nearest open station within 2 km, or `null` (2026-12-25). Ties break by `listing_id`.
 - Normalisation (before the filter hash): stations and areas de-duplicated and sorted, lines upper-cased, postal code without spaces and upper-cased, default `maxDistanceM` filled in.
 
 ## 7. Empty results (FR-SRCH-15)
