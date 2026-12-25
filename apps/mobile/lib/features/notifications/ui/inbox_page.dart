@@ -9,6 +9,7 @@ import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/notification_models.dart';
 import '../state/notification_state.dart';
@@ -171,8 +172,16 @@ String moderationReason(AppLocalizations l10n, String? code) => switch (code) {
 };
 
 /// The bell with the number of unread items; opens the inbox.
-class InboxBell extends ConsumerWidget {
+class InboxBell extends StatelessWidget {
   const InboxBell({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      ReloadWhenShown(providers: [unreadCountProvider], every: inboxPollInterval, child: const _BellButton());
+}
+
+class _BellButton extends ConsumerWidget {
+  const _BellButton();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

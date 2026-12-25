@@ -13,6 +13,7 @@ import '../../../core/share/sharer.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/reload_when_shown.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../appeals/data/appeal_repository.dart';
@@ -32,7 +33,7 @@ class MyAdsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final ads = ref.watch(myAdsProvider);
+    final ads = ref.watch(myAdsProvider).keepingData;
     Widget scaffold(Widget body) => Scaffold(
       appBar: AppBar(title: FitText(l10n.myAdsTitle)),
       body: body,
@@ -44,7 +45,7 @@ class MyAdsPage extends ConsumerWidget {
       ),
       AsyncData(:final value) => scaffold(
         RefreshIndicator(
-          onRefresh: () => ref.refresh(myAdsProvider.future),
+          onRefresh: () => tellWhenReloadFails(context, ref.refresh(myAdsProvider.future)),
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(vertical: Space.s),
             itemCount: value.length,
@@ -423,7 +424,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final detail = ref.watch(myAdProvider(widget.id));
+    final detail = ref.watch(myAdProvider(widget.id)).keepingData;
     Widget scaffold(Widget body) => Scaffold(
       appBar: AppBar(title: FitText(l10n.myAdsTitle)),
       body: body,
@@ -538,7 +539,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
         ref
           ..invalidate(myAdStatsProvider(ad.id))
           ..invalidate(appealProvider((AppealSubject.listing, ad.id)));
-        await ref.read(myAdProvider(ad.id).future);
+        await tellWhenReloadFails(context, ref.read(myAdProvider(ad.id).future));
       },
       child: ListView(
         padding: const EdgeInsets.all(Space.l),
@@ -594,7 +595,7 @@ class _StatsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final stats = ref.watch(myAdStatsProvider(id));
+    final stats = ref.watch(myAdStatsProvider(id)).keepingData;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -664,7 +665,7 @@ class _HistorySection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final history = ref.watch(myAdHistoryProvider(id));
+    final history = ref.watch(myAdHistoryProvider(id)).keepingData;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

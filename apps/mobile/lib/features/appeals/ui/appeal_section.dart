@@ -5,6 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../notifications/ui/inbox_page.dart' show moderationReason;
 import '../../reports/ui/report_sheet.dart' show Utf16LengthLimit;
@@ -32,7 +33,7 @@ class AppealSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final provider = appealProvider((subject, id));
-    return switch (ref.watch(provider)) {
+    return switch (ref.watch(provider).keepingData) {
       AsyncData(value: null) => const SizedBox.shrink(),
       AsyncData(:final value?) => _content(context, l10n, value),
       AsyncError() => TextButton(onPressed: () => ref.invalidate(provider), child: Text(l10n.tryAgain)),
