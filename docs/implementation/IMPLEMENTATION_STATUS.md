@@ -52,7 +52,7 @@ Owner decisions (2026-12-25): removed ads in the app, suspensions by e-mail; a d
 | 3 | App: reason, request and result, in both languages | Done | `appeals_test.dart`, accessibility tests of both screens |
 | 4 | Address for suspended people on the sign-in page | Done, no address set | `KeycloakTests`; the owner has to choose the address |
 | 5 | Tests | Done | .NET 1,115 (336 integration), coverage ≥ 80 % per required project; portal 113 unit and 83 browser; app 689; website 57 unit and 72 browser; backup drill with synthetic data passed. Not tried signed in against the real services |
-| 6 | Try it with two staff accounts (A-49) | **Partly done** | 2026-12-25, real local services, done by Claude Code at the owner's request with synthetic requests: appeal sent in the app, listed in the portal, and refused to the moderator who had removed the ad. Open: a second staff account accepts or declines; appeal by e-mail |
+| 6 | Try it with two staff accounts (A-49) | Done for ads | 2026-12-25, real local services, done by Claude Code at the owner's request with synthetic requests: appeal sent in the app, listed in the portal, and refused to the moderator who had removed the ad. a second moderator accepted it: the ad came back hidden with its old end date, the member was told and showed it again. A second appeal was declined by the first moderator: the ad stays removed and the member was told. Not tried: appeal by e-mail after a suspension |
 | 7 | Owner approval | Done | 2026-12-25 |
 
 ## Amenities on the website checklist (K-188)
