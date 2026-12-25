@@ -286,7 +286,8 @@ ADR-0015. Requests are visible to signed-in users only. The website neither show
 
 `WantedAd` = `{ id, kind, criteria | null, linkedListingId | null, lifestyle: { aboutMe, lookingFor }, description: { my, en }, contactChannels, postedAt, mine }`
 - `kind` is one of: `room_wanted`, `roommate_wanted`, `existing_tenant_seeking`, `group_seeking`.
-- `criteria` = `{ stations: [{ id, name: { en, my }, lines }], lineCodes, maxDistanceM, budget: { max, currency, basis }, maxDeposit, roomTypes, arrangements, propertyTypes, cooking, groupSize, maxSharing, moveIn, flexibleDays, leaseMonths }`. It is null for `existing_tenant_seeking`, which links the poster's live listing instead.
+- `criteria` = `{ stations: [{ id, name: { en, my }, lines }], lineCodes, maxDistanceM, budget: { max, currency, basis }, maxDeposit, roomTypes, arrangements, propertyTypes, cooking, groupSize, maxSharing, moveIn, flexibleDays, leaseMonths, preferredAmenityIds }`. It is null for `existing_tenant_seeking`, which links the poster's live listing instead.
+- `preferredAmenityIds`: amenities the person would like (names from `GET /listings/v1/amenities`), sorted, at most `Wanted:MaxAmenities` (10). A wish: it is shown and never used for matching or alerts. In a `PUT` without the field the ad keeps what it has. A hidden amenity stays valid on an ad that already has it; otherwise 422 `wanted.amenities_invalid`.
 - `contactChannels` names only the channels (`in_app_chat`, `phone`, `whatsapp`, `telegram`, `viber`). Contact itself comes with messaging (Phase 17).
 - `mine` is true for the caller's own ad.
 

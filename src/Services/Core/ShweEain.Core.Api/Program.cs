@@ -81,6 +81,7 @@ builder.Services.AddSingleton<IWantedContentScreen, WantedContentScreen>();
 builder.Services.AddScoped<IWantedListingDirectory, WantedListingDirectory>();
 builder.Services.AddScoped<IWantedLocationDirectory, WantedLocationDirectory>();
 builder.Services.AddScoped<IWantedLifestyleCatalog, WantedLifestyleCatalog>();
+builder.Services.AddScoped<IWantedAmenityCatalog, WantedAmenityCatalog>();
 builder.Services.AddScoped<IWantedMemberDirectory, WantedMemberDirectory>();
 
 // Notification (Phase 16, ADR-0016) checks account state through its port.

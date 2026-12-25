@@ -12,6 +12,7 @@ import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../amenities/amenity_widgets.dart';
 import '../../my_ads/state/my_ads_state.dart';
 import '../../search/data/search_filter.dart';
 import '../../search/data/search_models.dart';
@@ -58,6 +59,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
   Set<String> _arrangements = {};
   Set<String> _propertyTypes = {};
   Set<String> _cooking = {};
+  Set<int> _amenities = {};
   int _groupSize = 1;
   int? _maxSharing;
   DateTime _moveIn = DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 14));
@@ -110,6 +112,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
       _arrangements = {...c.arrangements};
       _propertyTypes = {...c.propertyTypes};
       _cooking = {...c.cooking};
+      _amenities = {...c.preferredAmenities};
       _groupSize = c.groupSize;
       _maxSharing = c.maxSharing;
       _moveIn = c.moveIn;
@@ -207,6 +210,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
             moveIn: _moveIn,
             flexibleDays: _flexibleDays,
             leaseMonths: _leaseMonths,
+            preferredAmenities: _amenities,
           )
         : null,
     linkedListingId: _kind.isDemand ? null : _listingId,
@@ -458,6 +462,15 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
         section(
           l10n.factCooking,
           chips(SearchOptions.cooking, _cooking, (v) => SearchLabels.cooking(l10n, v), (s) => _cooking = s),
+        ),
+        section(
+          l10n.wantedAmenitiesLabel,
+          AmenityPicker(
+            selected: _amenities,
+            max: WantedOptions.maxAmenities,
+            onChanged: (ids) => setState(() => _amenities = ids),
+          ),
+          hint: l10n.wantedAmenitiesHint,
         ),
         section(
           l10n.wantedPeopleLabel,

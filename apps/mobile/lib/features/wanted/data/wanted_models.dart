@@ -33,6 +33,7 @@ abstract final class WantedOptions {
   static const maxLines = 3;
   static const maxPeople = 8;
   static const maxLifestyle = 10;
+  static const maxAmenities = 10;
   static const maxDescription = 1500;
   static const maxFlexibleDays = 60;
   static const distances = [250, 500, 800, 1000, 1500, 2000];
@@ -87,6 +88,7 @@ class WantedCriteria {
     required this.moveIn,
     this.flexibleDays = 0,
     this.leaseMonths,
+    this.preferredAmenities = const {},
   });
 
   factory WantedCriteria.fromJson(Map<String, Object?> json) {
@@ -109,6 +111,7 @@ class WantedCriteria {
       moveIn: DateTime.parse(json['moveIn']! as String),
       flexibleDays: (json['flexibleDays']! as num).toInt(),
       leaseMonths: (json['leaseMonths'] as num?)?.toInt(),
+      preferredAmenities: {for (final id in (json['preferredAmenityIds'] as List?) ?? const []) (id! as num).toInt()},
     );
   }
 
@@ -129,6 +132,9 @@ class WantedCriteria {
   final int flexibleDays;
   final int? leaseMonths;
 
+  /// Amenities the person would like. A wish: shown to owners, never a reason to leave a room out.
+  final Set<int> preferredAmenities;
+
   bool get hasLocation => stations.isNotEmpty || lineCodes.isNotEmpty;
 
   Map<String, Object?> toJson() => {
@@ -146,10 +152,12 @@ class WantedCriteria {
     'moveIn': apiDate(moveIn),
     'flexibleDays': flexibleDays,
     if (leaseMonths != null) 'leaseMonths': leaseMonths,
+    'preferredAmenityIds': [...preferredAmenities]..sort(),
   };
 
   /// The request as a search (Find rooms): stations, budget, deposit, room facts and move-in. The search filter has
-  /// no group size, sharing or lease, and takes whole currency units, so the results can be slightly wider.
+  /// no group size, sharing or lease, and takes whole currency units, so the results can be slightly wider. Preferred
+  /// amenities are left out: as a filter they would hide rooms that do not state them.
   SearchFilter toSearchFilter() => SearchFilter(
     stations: {for (final s in stations) SelectedStation(id: s.id, nameEn: s.nameEn, nameMy: s.nameMy)},
     lines: {...lineCodes},

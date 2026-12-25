@@ -42,6 +42,16 @@ public sealed class WantedEventsTests
     }
 
     [Fact]
+    public void Preferred_amenities_are_a_wish_and_never_reach_the_filter()
+    {
+        var criteria = WantedCriteria.Create([], [], null, Budget.Create(900, "SGD", PriceBasis.PerRoom), null, [], [], [], [], 1, null, new DateOnly(2027, 2, 1), 0, null, [3, 7]);
+        var ad = WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.RoomWanted, Content(criteria), Clean, Now, Flagged);
+        var message = WantedEvents.For(ad, removed: false);
+        Assert.Equal(WantedEvents.Published, message.EventType);
+        Assert.DoesNotContain("amenit", message.Payload, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void A_single_seeker_sends_no_group_size()
     {
         var filter = JsonDocument.Parse(WantedEvents.For(Post(), removed: false).Payload).RootElement.GetProperty("data").GetProperty("filter");

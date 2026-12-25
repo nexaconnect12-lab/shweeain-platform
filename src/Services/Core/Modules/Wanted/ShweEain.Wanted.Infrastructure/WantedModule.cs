@@ -15,7 +15,7 @@ namespace ShweEain.Wanted.Infrastructure;
 /// <summary>
 /// Registers the Wanted module (Phase 15, ADR-0015). Requires <c>AddPostgres()</c>. The ports to other contexts
 /// (<see cref="IWantedContentScreen"/>, <see cref="IWantedListingDirectory"/>, <see cref="IWantedLocationDirectory"/>,
-/// <see cref="IWantedLifestyleCatalog"/>) are registered by the host (Core.Api adapters).
+/// <see cref="IWantedLifestyleCatalog"/>, <see cref="IWantedAmenityCatalog"/>) are registered by the host (Core.Api adapters).
 /// </summary>
 public static class WantedModule
 {

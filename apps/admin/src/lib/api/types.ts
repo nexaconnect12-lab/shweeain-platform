@@ -239,6 +239,7 @@ export interface WantedCriteria {
   moveIn: string;
   flexibleDays: number;
   leaseMonths: number | null;
+  preferredAmenityIds: number[];
 }
 
 export interface WantedAd {
@@ -270,6 +271,11 @@ export interface MyWanted {
 export interface WantedQueue {
   items: MyWanted[];
   bulkLimit: number;
+}
+
+/** The public amenity list (GET /listings/v1/amenities). */
+export interface AmenityList {
+  groups: { amenities: { id: number; name: { en: string; my: string | null } }[] }[];
 }
 
 /** One ad of a bulk rejection; `code` is null when it was rejected. */

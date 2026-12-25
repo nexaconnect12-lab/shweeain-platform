@@ -62,3 +62,8 @@ test('nothing ticked, too many, and forms without the confirmation or token chan
   await expect(page.locator('main').getByRole('alert')).toHaveText('Confirm that you have checked the ads.');
   expect((await apiCalls(page)).filter((c) => c.method === 'POST')).toEqual([]);
 });
+
+test('a Room Wanted ad shows the amenities the person would like', async ({ watched: page }) => {
+  await signIn(page, `/wanted/${WANTED}`);
+  await expect(page.locator('dl.facts div').filter({ hasText: 'Would like' }).locator('dd')).toHaveText('Air conditioning, #99');
+});

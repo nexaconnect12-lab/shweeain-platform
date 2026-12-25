@@ -32,6 +32,9 @@ public sealed class WantedOptions
 
     [Range(0, 10)] public int MaxLines { get; set; } = 3;
 
+    /// <summary>Amenities a request may wish for (the app's limit is the same).</summary>
+    [Range(1, WantedCriteria.MaxPreferredAmenities)] public int MaxAmenities { get; set; } = 10;
+
     /// <summary>The farthest move-in date a request may name, in days from today.</summary>
     [Range(30, 730)] public int MoveInMaxDaysAhead { get; set; } = 365;
 
@@ -140,6 +143,13 @@ public interface IWantedRetentionHolds
 public interface IWantedLifestyleCatalog
 {
     Task<IReadOnlyList<LifestyleItem>> GetAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Amenities, owned by the Reference context.</summary>
+public interface IWantedAmenityCatalog
+{
+    /// <summary>The amenities that are offered now (hidden ones are left out).</summary>
+    Task<IReadOnlySet<int>> ActiveIdsAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Browse filters. Empty means any.</summary>

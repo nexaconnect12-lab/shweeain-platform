@@ -68,6 +68,21 @@ public sealed class WantedAdTests
     }
 
     [Fact]
+    public void Preferred_amenities_are_kept_once_and_changing_them_is_a_change()
+    {
+        static WantedCriteria With(params int[] amenities) => WantedCriteria.Create(
+            [], [], null, Budget.Create(900, "SGD", PriceBasis.PerRoom), null, [], [], [], [], 1, null, new DateOnly(2027, 2, 1), 0, null, amenities);
+
+        var ad = WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.RoomWanted, Content(With(7, 3, 7)), Clean, Now, Flagged);
+        Assert.Equal([3, 7], ad.Criteria!.PreferredAmenityIds);
+        Assert.True(With(3, 7).SameAs(ad.Criteria));
+        Assert.False(With(3).SameAs(ad.Criteria));
+        Assert.Equal([3, 7], ad.Criteria.WithMoveIn(new DateOnly(2027, 3, 1)).PreferredAmenityIds);
+        Assert.Equal("wanted.amenities_invalid", Assert.Throws<WantedDomainException>(() => With(0)).Code);
+        Assert.Equal("wanted.amenities_invalid", Assert.Throws<WantedDomainException>(() => With([.. Enumerable.Range(1, 21)])).Code);
+    }
+
+    [Fact]
     public void Criteria_round_trip_through_the_stored_fields()
     {
         var ad = Post();

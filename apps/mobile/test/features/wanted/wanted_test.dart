@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shweeain_mobile/core/routing/app_routes.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/fake_auth.dart';
@@ -225,6 +226,33 @@ void main() {
       expect((body['lifestyle']! as Map)['aboutMe'], ['student']);
       expect(find.text('Your request is live.'), findsOneWidget);
       expect(find.text('After the change'), findsOneWidget);
+    });
+
+    testWidgets('amenities a person would like are sent, shown by name and never narrow the search', (tester) async {
+      final api = FakeApi();
+      final id = api.wanted.add(mine: true, description: 'With wishes', amenities: [9]);
+      await signedIn(tester, api);
+      await openMyRequests(tester);
+      await tester.tap(find.text('With wishes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Amenities I would like'), findsOneWidget);
+      expect(find.text('Old heater'), findsOneWidget);
+      expect(find.textContaining('Ask the advertiser'), findsNothing);
+
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Owners see these. Rooms that do not state them are still found for you.'), findsOneWidget);
+      await tapVisible(tester, find.widgetWithText(FilterChip, 'Old heater (no longer offered)'));
+      await tapVisible(tester, find.widgetWithText(FilterChip, 'Wi-Fi'));
+      await tapVisible(tester, find.widgetWithText(FilterChip, 'Air conditioning'));
+      await tapVisible(tester, find.byKey(const Key('wantedSubmit')));
+      final body = jsonDecode(api.requests.lastWhere((r) => r.method == 'PUT').body) as Map<String, Object?>;
+      expect((body['criteria']! as Map)['preferredAmenityIds'], [3, 6]);
+
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go(AppRoutes.wantedAd(id));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Find rooms like this'));
+      expect(jsonEncode(api.searchBodies.last), isNot(contains('menit')));
     });
 
     testWidgets('a retired lifestyle item is not offered on a new request', (tester) async {
