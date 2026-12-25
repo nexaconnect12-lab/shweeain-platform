@@ -20,6 +20,12 @@ public sealed class BrokerPermissionsTests : IAsyncLifetime
 {
     private const string VirtualHost = "shweeain";
 
+    private static readonly string[] CoreRetryQueues =
+    [
+        NotificationTopology.RetryQueue(new NotificationOptions().Queue, new NotificationOptions().RetryDelaySeconds),
+        AdminTopology.RetryQueue(new AdminEventOptions().Queue, new AdminEventOptions().RetryDelaySeconds),
+    ];
+
     private readonly string _corePassword = "core-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
     private readonly string _indexerPassword = "indexer-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
     private readonly string _adminPassword = "admin-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
@@ -60,8 +66,8 @@ public sealed class BrokerPermissionsTests : IAsyncLifetime
         var indexer = new SearchIndexerOptions();
         var old = IndexerTopology.Queues(indexer.Queue)
             .SelectMany(q => indexer.RetryDelays.Select(delay => (Retry: IndexerTopology.RetryQueue(q.Queue, delay), Main: q.Queue)))
-            .Append((Retry: NotificationTopology.RetryQueue(notification), Main: notification))
-            .Append((Retry: AdminTopology.RetryQueue(reports), Main: reports))
+            .Append((Retry: notification + ".retry", Main: notification))
+            .Append((Retry: reports + ".retry", Main: reports))
             .ToList();
         await using var admin = await ConnectAsync("admin", _adminPassword);
         await using var channel = await admin.CreateChannelAsync();
@@ -73,7 +79,7 @@ public sealed class BrokerPermissionsTests : IAsyncLifetime
         }
 
         // One still waits for its delay: it must come back to the main queue, not be lost with the old retry queue.
-        await PublishAsync(admin, string.Empty, AdminTopology.RetryQueue(reports));
+        await PublishAsync(admin, string.Empty, reports + ".retry");
 
         await RunSetupAsync();
 
@@ -83,7 +89,7 @@ public sealed class BrokerPermissionsTests : IAsyncLifetime
             await NotificationTopology.DeclareAsync(declare, new NotificationOptions(), CancellationToken.None);
             await AdminTopology.DeclareAsync(declare, new AdminEventOptions(), CancellationToken.None);
             Assert.Equal(1u, (await channel.QueueDeclarePassiveAsync(reports)).MessageCount);
-            await PublishAsync(core, NotificationTopology.RequeueExchange(notification), NotificationTopology.RetryQueue(notification));
+            await PublishAsync(core, NotificationTopology.RequeueExchange(notification), CoreRetryQueues[0]);
         }
 
         await using (var search = await ConnectAsync("shweeain_search_indexer", _indexerPassword))
@@ -94,10 +100,24 @@ public sealed class BrokerPermissionsTests : IAsyncLifetime
 
         // Current retry queues survive the next broker start, empty or not.
         await RunSetupAsync();
-        foreach (var (retry, _) in old)
+        foreach (var retry in old.Select(q => q.Retry).Where(q => q.StartsWith(indexer.Queue, StringComparison.Ordinal)).Concat(CoreRetryQueues))
         {
             await channel.QueueDeclarePassiveAsync(retry);
         }
+    }
+
+    [Fact]
+    public async Task A_changed_retry_delay_does_not_stop_the_consumers()
+    {
+        await using var core = await ConnectAsync("shweeain_core", _corePassword);
+        await using var channel = await core.CreateChannelAsync();
+        foreach (var seconds in new[] { 10, 20 })
+        {
+            await NotificationTopology.DeclareAsync(channel, new NotificationOptions { RetryDelaySeconds = seconds }, CancellationToken.None);
+            await AdminTopology.DeclareAsync(channel, new AdminEventOptions { RetryDelaySeconds = seconds }, CancellationToken.None);
+        }
+
+        Assert.True(channel.IsOpen);
     }
 
     [Fact]
@@ -119,9 +139,9 @@ public sealed class BrokerPermissionsTests : IAsyncLifetime
             await PublishAsync(connection, exchange, "test.event");
         }
 
-        await PublishAsync(connection, NotificationTopology.RequeueExchange(new NotificationOptions().Queue), NotificationTopology.RetryQueue(new NotificationOptions().Queue));
+        await PublishAsync(connection, NotificationTopology.RequeueExchange(new NotificationOptions().Queue), CoreRetryQueues[0]);
         await using var consume = await connection.CreateChannelAsync();
-        Assert.NotNull(await consume.BasicGetAsync(NotificationTopology.RetryQueue(new NotificationOptions().Queue), autoAck: true));
+        Assert.NotNull(await consume.BasicGetAsync(CoreRetryQueues[0], autoAck: true));
     }
 
     [Fact]

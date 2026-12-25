@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Phase 21 Quality (approved by owner 2026-12-25)
+### Added
+- Tests of whole journeys across all services (`JourneyTests`), of error answers and of what logs contain.
+- Coverage check in CI: at least 80 % in Domain and Search projects (`scripts/coverage.mjs`).
+- Acceptance tests (`docs/testing/ACCEPTANCE_TESTS.md`).
+### Fixed
+- Changing `Notifications:RetryDelaySeconds` or `AdminEvents:RetryDelaySeconds` stopped alerts, message notifications or conversation reports on an existing broker (K-186).
+
 ## [Unreleased] — 2026-12-25 · Phase 21 Performance (approved by owner 2026-12-25)
 ### Changed
 - Station searches sorted by best match or distance are about four times faster (K-48).

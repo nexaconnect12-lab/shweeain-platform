@@ -23,6 +23,8 @@
     <ProjectReference Include="..\..\Modules\Admin\ShweEain.Admin.Infrastructure\ShweEain.Admin.Infrastructure.csproj" />
     <!-- Aliased: Core.Api and Search.Api both have a public Program type. -->
     <ProjectReference Include="..\..\..\Search\ShweEain.Search.Api\ShweEain.Search.Api.csproj" Aliases="SearchApi" />
+    <ProjectReference Include="..\..\..\..\Gateway\ShweEain.Gateway\ShweEain.Gateway.csproj" Aliases="GatewayApi" />
+    <ProjectReference Include="..\..\..\Search\ShweEain.Search.Indexer\ShweEain.Search.Indexer.csproj" Aliases="IndexerApi" />
     <ProjectReference Include="..\..\..\Search\ShweEain.Search.Infrastructure\ShweEain.Search.Infrastructure.csproj" />
     <ProjectReference Include="..\..\ShweEain.Core.Tools\ShweEain.Core.Tools.csproj" Aliases="CoreTools" />
   </ItemGroup>

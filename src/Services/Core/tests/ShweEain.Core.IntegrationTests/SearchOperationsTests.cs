@@ -1,4 +1,5 @@
 extern alias CoreTools;
+extern alias IndexerApi;
 
 using System.Text;
 using CoreTools::ShweEain.Core.Tools;
@@ -71,6 +72,17 @@ public sealed class SearchOperationsTests(DatabaseFixture db, RabbitMqFixture ra
 
     private Task<long> UnpublishedAsync() =>
         db.ScalarAsync<long>("admin", "SELECT (SELECT count(*) FROM listing.outbox WHERE published_at IS NULL) + (SELECT count(*) FROM location.outbox WHERE published_at IS NULL)");
+
+    /// <summary>The operator command as typed: a mistake ends with exit code 2 and never starts the consumer.</summary>
+    [Theory]
+    [InlineData("redrive")]
+    [InlineData("redrive", "search.indexer", "many")]
+    [InlineData("redrive", "someone.elses.queue", "5")]
+    public void Redrive_refuses_wrong_arguments(params string[] args)
+    {
+        var program = typeof(IndexerApi::Program).Assembly.EntryPoint!;
+        Assert.Equal(2, program.Invoke(null, [args]));
+    }
 
     [Fact]
     public async Task Reconciliation_finds_lost_and_stale_entries_and_republishing_repairs_them()

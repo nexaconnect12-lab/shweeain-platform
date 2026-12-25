@@ -58,4 +58,5 @@ Status key: `Proposed` (documented only) · `Designed` (Phase 01 design draft ex
 | NFR-AVL-01 | Availability | 21 | DEPLOYMENT_ARCHITECTURE §5 | Uptime monitoring | Designed |
 | NFR-ACC-01 | Accessibility | 04, 21 | DESIGN_SYSTEM §1–2 | `design_tokens_test`, `app_shell_test`, `accessibility_test` (every app screen, my/en × light/dark, 200 % text at 320 × 640); website `pages.spec`, `layout.spec`; portal `a11y.spec` (axe WCAG 2.2, 320 px) | Implemented and tested automatically (Phase 21, approved 2026-12-24); screen-reader pass on devices open (K-179) |
 | NFR-I18N-01 | Myanmar rendering without clipping | 04 | DESIGN_SYSTEM §3 | Golden images (my/en, light/dark, 200 %), iOS dialog style test | Implemented (Phase 04); goldens made on Windows only, iOS not built (K-03) |
+| NFR-MNT-01 | Maintainability | 21 | TEST_STRATEGY | `scripts/coverage.mjs` in `ci-dotnet` | At least 80 % in every Domain and Search project, measured 2026-12-25; checked in CI |
 | Other NFR-* | See NON_FUNCTIONAL_REQUIREMENTS | 21 | — | — | Proposed |

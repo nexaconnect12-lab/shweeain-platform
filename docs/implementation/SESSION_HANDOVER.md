@@ -1,5 +1,15 @@
 # Session Handover
 
+## Session 2026-12-25 (31) — Phase 21 quality (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Branch `feature/quality`, started from `feature/performance`. Checklist: IMPLEMENTATION_STATUS; what must work and how it is checked: `docs/testing/ACCEPTANCE_TESTS.md`. No migrations and no API change.
+
+**Changed in the product:** the retry queues of the notification and report consumers carry their delay in the name (K-186). After the update the empty queues `notification.dispatch.retry` and `admin.reports.retry` stay on an existing broker; they are unused and harmless.
+
+**Owner actions:** save the master instructions in the repository (D-01) so the 25 search scenarios can be checked one by one.
+
+**Next:** with this part, all parts of Phase 21 are approved. By owner choice: Phase 18 (AI assistant), Phase 22 (mobile beta), or the admin follow-ups (K-144).
+
 ## Session 2026-12-25 (30) — Phase 21 performance (Claude Code, Windows)
 
 **Approved by owner 2026-12-25.** Measured locally only (K-184). Branch `feature/performance`, started from `feature/disaster-recovery`. Results: `docs/testing/PERFORMANCE_REPORTS/PHASE_21_PERFORMANCE.md`; checklist: IMPLEMENTATION_STATUS. No migrations and no API change.

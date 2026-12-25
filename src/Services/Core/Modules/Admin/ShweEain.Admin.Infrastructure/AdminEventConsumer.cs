@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -14,7 +15,11 @@ internal static class AdminTopology
     public const string AttemptHeader = "x-shweeain-attempt";
     public const string ErrorHeader = "x-shweeain-error";
 
-    public static string RetryQueue(string queue) => queue + ".retry";
+    /// <summary>
+    /// The delay is part of the name: the broker refuses to redeclare a queue with another delay, and the consumer would
+    /// then never start again after a settings change. Messages in the queue of the old delay still return on time.
+    /// </summary>
+    public static string RetryQueue(string queue, int delaySeconds) => string.Create(CultureInfo.InvariantCulture, $"{queue}.retry.{delaySeconds * 1000}ms");
 
     /// <summary>
     /// Direct exchange for retries and dead-lettering by queue name. Not the default exchange: write on that one would let
@@ -40,8 +45,8 @@ internal static class AdminTopology
             ["x-dead-letter-exchange"] = requeue,
             ["x-dead-letter-routing-key"] = options.Queue,
         };
-        await channel.QueueDeclareAsync(RetryQueue(options.Queue), durable: true, exclusive: false, autoDelete: false, retry, cancellationToken: cancellationToken).ConfigureAwait(false);
-        foreach (var target in new[] { options.Queue, RetryQueue(options.Queue), DeadLetterQueue(options.Queue) })
+        await channel.QueueDeclareAsync(RetryQueue(options.Queue, options.RetryDelaySeconds), durable: true, exclusive: false, autoDelete: false, retry, cancellationToken: cancellationToken).ConfigureAwait(false);
+        foreach (var target in new[] { options.Queue, RetryQueue(options.Queue, options.RetryDelaySeconds), DeadLetterQueue(options.Queue) })
         {
             await channel.QueueBindAsync(target, requeue, target, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
@@ -152,7 +157,7 @@ internal sealed partial class AdminEventConsumer(
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
-            target = attempt < options.MaxDeliveryAttempts ? AdminTopology.RetryQueue(options.Queue) : AdminTopology.DeadLetterQueue(options.Queue);
+            target = attempt < options.MaxDeliveryAttempts ? AdminTopology.RetryQueue(options.Queue, options.RetryDelaySeconds) : AdminTopology.DeadLetterQueue(options.Queue);
             error = ex.GetType().Name;
             LogFailed(logger, ex, delivery.BasicProperties.MessageId, attempt, target);
         }

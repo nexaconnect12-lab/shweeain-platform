@@ -3,9 +3,9 @@ name: ci-dotnet
 on:
   push:
     branches: [main, "feature/**", "fix/**"]
-    paths: ["src/**", "tests/**", "data/seed/**", "infrastructure/database/**", "Directory.*.props", "global.json", "dotnet-tools.json", ".github/workflows/ci-dotnet.yml"]
+    paths: ["src/**", "tests/**", "data/seed/**", "infrastructure/database/**", "Directory.*.props", "global.json", "dotnet-tools.json", "scripts/coverage.mjs", ".github/workflows/ci-dotnet.yml"]
   pull_request:
-    paths: ["src/**", "tests/**", "data/seed/**", "infrastructure/database/**", "Directory.*.props", "global.json", "dotnet-tools.json", ".github/workflows/ci-dotnet.yml"]
+    paths: ["src/**", "tests/**", "data/seed/**", "infrastructure/database/**", "Directory.*.props", "global.json", "dotnet-tools.json", "scripts/coverage.mjs", ".github/workflows/ci-dotnet.yml"]
   workflow_dispatch:
 
 permissions:
@@ -46,6 +46,10 @@ jobs:
           --logger "trx;LogFilePrefix=results"
           --collect "XPlat Code Coverage"
           --results-directory ./TestResults
+
+      # NFR-MNT-01: at least 80 % of the lines in every Domain and Search project. The table is in the run summary.
+      - name: Check coverage
+        run: node scripts/coverage.mjs ./TestResults --min 80
 
       - name: Upload test results
         if: always()
