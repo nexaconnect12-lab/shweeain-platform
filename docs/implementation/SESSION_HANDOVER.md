@@ -8,7 +8,7 @@
 
 **Tested** on an exact copy of the local databases: same row counts (82 and 101 tables), 865 indexes checked with `amcheck`, same answers from the location queries. On the new images: .NET 1,125 passed, coverage ≥ 80 %, backup drill with synthetic data passed, and a backup of the local 17.5 stack restored onto 17.11 with Keycloak started on it (`drill.sh`, which now also ignores empty lines: the newer `pg_dump` adds some).
 
-**Careful:** with this branch, `docker compose up -d` replaces the local database container. Follow the docker README; the local stack still runs 17.5.
+**Merged** with pull request 31. **Local stack upgraded 2026-12-25** with the steps in the docker README: a backup of both databases restored in a test container first; afterwards the same row counts, 865 indexes checked, the same answers from the location queries, and Core.Api, Search.Api, the indexer, Keycloak and Mailpit healthy. Any other stack from before pull request 31 needs the same steps before `docker compose up -d`.
 
 ## Session 2026-12-25 (40) — Areas in Room Wanted ads and the app's search (Claude Code, Windows)
 
