@@ -321,7 +321,6 @@ export const masterText = {
   shown: 'Shown',
   isActive: 'Can be chosen in new ads',
   isActiveHint: 'Hidden amenities stay on ads that already have them.',
-  notInApp: 'The app does not show or ask for amenities yet. Changes here prepare the list.',
   edited: 'Changed by staff',
   editLink: (name: string) => `Edit ${name}`,
   save: 'Save',

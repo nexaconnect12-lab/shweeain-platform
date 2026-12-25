@@ -90,6 +90,8 @@ The public listing response never contains: unit number (unless opted in), exact
 
 Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs). The projection has no advertiser ID, review flags or removal reason; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
 
+`GET /listings/v1/amenities` (anonymous, `Cache-Control: public, max-age=` `Reference:CacheSeconds`): 200 `{ groups: [{ key, name: { en, my }, amenities: [{ id, name: { en, my }, active }] }] }` in display order. Hidden amenities (`active: false`) are listed so ads that carry them stay readable; they are not offered. An ad's `amenityIds` holds only what the advertiser ticked: anything else is "not stated". The draft check names an amenity that is unknown or hidden as `listing.amenities_invalid` on `offer.amenityIds`.
+
 Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. Block, postal code and the map point are no longer public (Phase 21, K-33/K-42: the public detail carries no coordinates at all, neither exact nor approximate; the advertiser's own My Ads and draft views keep the exact address) (the website indexes these pages); they will come with the contact step. The nearest MRT for a listing comes from search results.
 
 ## 8. Search API as built (Phases 07–08)

@@ -196,6 +196,10 @@ class FakeApi {
       });
     }
 
+    if (path == '/listings/v1/amenities') {
+      return _json({'groups': syntheticAmenities});
+    }
+
     if (path == '/search/v1/transit/lines') {
       return _json({'items': syntheticLines});
     }
@@ -396,6 +400,42 @@ Map<String, Object?> syntheticItem(int n, {Map<String, Object?> changes = const 
   ...changes,
 };
 
+/// The amenity list: number 9 is hidden, number 7 has no Myanmar name yet.
+final syntheticAmenities = <Map<String, Object?>>[
+  {
+    'key': 'room',
+    'name': {'en': 'In the room', 'my': 'အခန်းတွင်း'},
+    'amenities': [
+      {
+        'id': 3,
+        'name': {'en': 'Air conditioning', 'my': 'အဲကွန်း'},
+        'active': true,
+      },
+      {
+        'id': 9,
+        'name': {'en': 'Old heater', 'my': null},
+        'active': false,
+      },
+    ],
+  },
+  {
+    'key': 'home',
+    'name': {'en': 'In the home', 'my': 'အိမ်တွင်း'},
+    'amenities': [
+      {
+        'id': 6,
+        'name': {'en': 'Wi-Fi', 'my': 'ဝိုင်ဖိုင် (Wi-Fi)'},
+        'active': true,
+      },
+      {
+        'id': 7,
+        'name': {'en': 'Washing machine', 'my': null},
+        'active': true,
+      },
+    ],
+  },
+];
+
 /// A public listing as the detail API sends it (API_DESIGN §7). Money as JSON numbers, like the API today.
 Map<String, Object?> syntheticDetail(int n, {Map<String, Object?> changes = const {}}) => {
   'id': listingId(n),
@@ -418,7 +458,7 @@ Map<String, Object?> syntheticDetail(int n, {Map<String, Object?> changes = cons
   'occupancy': {'max': 3, 'current': 2, 'available': 1},
   'lease': {'availableFrom': '2027-01-15', 'minMonths': 6, 'maxMonths': 12},
   'houseRules': {'cooking': 'light', 'smoking': 'not_allowed', 'visitors': 'unknown', 'pets': 'not_allowed'},
-  'amenityIds': <int>[],
+  'amenityIds': <int>[3, 7],
   'address': {'street': 'Synthetic Avenue 1', 'building': null},
   'contactChannels': ['in_app_chat'],
   'publishedAt': '2026-12-01T00:00:00Z',

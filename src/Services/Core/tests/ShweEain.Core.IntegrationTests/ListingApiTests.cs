@@ -66,6 +66,24 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Amenities_are_public_grouped_named_in_both_languages_and_cacheable()
+    {
+        using var client = _factory.CreateClient();
+        using var response = await client.GetAsync(new Uri("/listings/v1/amenities", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.StartsWith("public, max-age=", response.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var groups = json.RootElement.GetProperty("groups").EnumerateArray().ToList();
+        Assert.Equal(["room", "home", "building"], groups.Select(g => g.GetProperty("key").GetString()));
+        Assert.All(groups, g => Assert.False(string.IsNullOrEmpty(g.GetProperty("name").GetProperty("my").GetString())));
+        var aircon = groups[0].GetProperty("amenities")[0];
+        Assert.Equal("Air conditioning", aircon.GetProperty("name").GetProperty("en").GetString());
+        Assert.Equal("အဲကွန်း", aircon.GetProperty("name").GetProperty("my").GetString());
+        Assert.True(aircon.GetProperty("id").GetInt32() > 0);
+        Assert.True(aircon.GetProperty("active").GetBoolean());
+    }
+
+    [Fact]
     public async Task Drafts_and_paused_listings_are_404_and_rented_ones_are_410()
     {
         using var host = db.CreateModuleHost("shweeain_core");

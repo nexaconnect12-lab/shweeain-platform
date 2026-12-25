@@ -96,7 +96,7 @@ if [ -n "$synthetic" ]; then
   say "Making synthetic data"
   with_drill source source-photos tools migrate > /dev/null 2>&1 || fail "The migrations failed."
   with_drill source source-photos tools import-location "$(host_path "$repo_root")/data/seed/location/synthetic-location-v2.json" > /dev/null
-  with_drill source source-photos tools import-reference "$(host_path "$repo_root")/data/seed/reference/reference-v2.json" > /dev/null
+  with_drill source source-photos tools import-reference "$(host_path "$repo_root")/data/seed/reference/reference-v3.json" > /dev/null
   with_drill source source-photos tools seed-listings >&2
   photo=$(random)
   mkdir -p "$work/photo/photos/$photo" "$work/ring"

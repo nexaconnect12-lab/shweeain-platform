@@ -114,6 +114,10 @@ public sealed partial class AdminApiTests
             $$"""{ "revision": {{await RevisionAsync("amenities", amenity, "/amenities")}}, "categoryKey": "home", "nameEn": "Smart lock", "nameMy": "စမတ်သော့", "isActive": false, "sortOrder": 9 }""");
         Assert.Equal("Myanmar name: none → စမတ်သော့; shown: yes → no", hidden.Body.GetProperty("summary").GetString());
         Assert.False((await reference.GetAmenitiesAsync(CancellationToken.None))[amenity].IsActive); // at once in this instance
+        // Hidden, it is still named for ads that carry it.
+        var listed = (await SendAsync(HttpMethod.Get, "/listings/v1/amenities", null)).Body.GetProperty("groups").EnumerateArray()
+            .SelectMany(g => g.GetProperty("amenities").EnumerateArray()).Single(a => a.GetProperty("id").GetInt32() == amenity);
+        Assert.False(listed.GetProperty("active").GetBoolean());
     }
 
     [Fact]

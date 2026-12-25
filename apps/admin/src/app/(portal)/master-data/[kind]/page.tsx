@@ -94,7 +94,6 @@ export default async function MasterDataListPage({ params, searchParams }: Props
           </Link>
         ))}
       </nav>
-      {kind === 'amenities' ? <p>{masterText.notInApp}</p> : null}
       {canEdit ? (
         <p>
           <Link href={`/master-data/${kind}/new`} className="button-link">

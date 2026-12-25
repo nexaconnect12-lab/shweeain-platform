@@ -3,7 +3,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../data/post_models.dart';
 
 /// The wizard's steps, in order. Problems found by the check lead back to the step of their field.
-enum WizardStep { location, property, rooms, offer, moveIn, photos, text, contact, preview }
+enum WizardStep { location, property, rooms, offer, moveIn, amenities, photos, text, contact, preview }
 
 extension WizardStepLabels on WizardStep {
   String title(AppLocalizations l10n) => switch (this) {
@@ -12,6 +12,7 @@ extension WizardStepLabels on WizardStep {
     WizardStep.rooms => l10n.wizardStepRooms,
     WizardStep.offer => l10n.wizardStepOffer,
     WizardStep.moveIn => l10n.wizardStepMoveIn,
+    WizardStep.amenities => l10n.wizardStepAmenities,
     WizardStep.photos => l10n.wizardStepPhotos,
     WizardStep.text => l10n.wizardStepText,
     WizardStep.contact => l10n.wizardStepContact,
@@ -34,6 +35,7 @@ extension WizardStepLabels on WizardStep {
         f.startsWith('offer.pets')) {
       return WizardStep.moveIn;
     }
+    if (f.startsWith('offer.amenityIds')) return WizardStep.amenities;
     if (f.startsWith('offer')) return WizardStep.offer;
     if (f.startsWith('photo')) return WizardStep.photos;
     if (f.startsWith('text')) return WizardStep.text;
@@ -66,6 +68,7 @@ abstract final class PostLabels {
     'listing.advertiser_required' ||
     'listing.declarations_required' ||
     'listing.advertiser_suspended' => l10n.problemAdvertiserNotReady,
+    'listing.amenities_invalid' => l10n.problemAmenityRetired,
     'listing.hdb_owner_must_stay' => l10n.problemHdbOwnerMustStay,
     _ => problem.message,
   };

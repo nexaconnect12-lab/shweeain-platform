@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · Amenities in the app (approved by owner 2026-12-25)
+### Added
+- App: optional "Amenities" step when posting and editing an ad, an "Amenities" section on the ad page, and an amenity filter that saved searches keep.
+- `GET /listings/v1/amenities`; `reference-v3.json` with Myanmar names (drafts).
+### Changed
+- The draft check says which question an unknown or hidden amenity belongs to.
+
 ## [Unreleased] — 2026-12-25 · Master data editing in the staff portal (approved by owner 2026-12-25)
 ### Added
 - Portal pages to add and correct MRT stations, lines, areas and amenities; permissions `masterdata.view` and `masterdata.manage` (ADR-0022).

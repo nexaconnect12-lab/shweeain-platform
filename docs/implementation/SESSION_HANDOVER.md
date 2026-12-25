@@ -1,5 +1,11 @@
 # Session Handover
 
+## Session 2026-12-25 (33) — Amenities in the app (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Branch `feature/app-amenities`, from `main` after pull request 21. Checklist: IMPLEMENTATION_STATUS; what is left out: K-188.
+
+**Deploying:** import `data/seed/reference/reference-v3.json` for the Myanmar names. No migration. The server must be updated before the app: an older server has no amenity list.
+
 ## Session 2026-12-25 (32) — Phase 20 follow-up: master data editing (Claude Code, Windows)
 
 **Approved by owner 2026-12-25.** Branch `feature/admin-master-data`, started from `feature/quality`. Design: ADR-0022; checklist: IMPLEMENTATION_STATUS.

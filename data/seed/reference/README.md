@@ -8,6 +8,7 @@ changed content needs a higher `version`, any error rejects the whole file, reco
 |---|---|
 | `reference-v1.json` | 3 amenity categories and 15 amenities (product taxonomy). 4 regulatory rules from the compliance checklist (C-01 HDB minimum lease of 6 months; C-02 default private-home cap of 6 people), all `pending` |
 | `reference-v2.json` | Version 1 plus 10 lifestyle options for roommate and room wanted ads (Phase 15). Lifestyle items only: never sex, race, religion, nationality, age or other protected or proxy attributes (C-12, T-15) |
+| `reference-v3.json` | Version 2 plus Myanmar names for the amenities and their groups (drafts, waiting for the owner's review) |
 
 ## Regulatory rules
 
@@ -38,5 +39,5 @@ care as C-12: only lawful lifestyle items, reviewed before launch. Myanmar names
 
 ```powershell
 dotnet run --project src/Services/Core/ShweEain.Core.Tools -- migrate
-dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v2.json
+dotnet run --project src/Services/Core/ShweEain.Core.Tools -- import-reference data/seed/reference/reference-v3.json
 ```

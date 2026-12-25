@@ -257,7 +257,7 @@ void main() {
     }
 
     Future<void> changeTitle(WidgetTester tester, String title) async {
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 4; i++) {
         await next(tester);
       }
 

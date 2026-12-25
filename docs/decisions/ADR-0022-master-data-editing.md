@@ -15,6 +15,6 @@ The owner decided on 2026-12-25: build master data first; settings, statistics a
 - **Mistakes:** a station must be within `Location:MaxStationGapMeters` (10 km) of another one, its code must be free on the line, and names may not contain control or direction characters. If its position on a line is taken, the stations from there move on by one up to the next gap.
 - **Database rights:** the runtime role gets INSERT and column-level UPDATE on exactly these fields, and DELETE only on line memberships.
 
-**Consequences:** a compromised Core.Api could now change station data (T-106), but not keys, postal codes, rules or import history. Other Core.Api instances see amenity changes after `Reference:CacheSeconds` (5 minutes). The app does not show amenities yet (K-67, K-94).
+**Consequences:** a compromised Core.Api could now change station data (T-106), but not keys, postal codes, rules or import history. Other Core.Api instances see amenity changes after `Reference:CacheSeconds` (5 minutes). The app shows amenities since 2026-12-25 (K-67, K-94).
 
 **Later, already decided by the owner:** the settings page changes ad rules only (validity, repost wait, reminder, review, numbers of drafts and photos); statistics may include anonymous daily search counts, with very small numbers hidden and no person, device, address or typed text stored.

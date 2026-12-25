@@ -22,6 +22,9 @@ abstract final class SearchOptions {
   static const maxStations = 30;
   static const maxLines = 10;
 
+  /// `Search:MaxRequiredAmenities`.
+  static const maxAmenities = 20;
+
   /// Station suggestions per request (the API allows 1 to 20).
   static const suggestionLimit = 10;
 
@@ -408,6 +411,7 @@ class ListingDetail {
     this.advertiser,
     this.photoIds = const [],
     this.contactChannels = const [],
+    this.amenityIds = const {},
   });
 
   /// Null when the listing cannot be shown honestly (no ID, unreadable price or unknown price basis).
@@ -467,6 +471,7 @@ class ListingDetail {
       maxOccupancy: occupancy['max'] as int?,
       currentOccupants: occupancy['current'] as int?,
       availableSpaces: occupancy['available'] as int?,
+      amenityIds: {...(json['amenityIds'] as List? ?? const []).whereType<int>()},
       availableFrom: availableFrom,
       minLeaseMonths: lease['minMonths'] as int?,
       maxLeaseMonths: lease['maxMonths'] as int?,
@@ -497,6 +502,8 @@ class ListingDetail {
 
   /// How the advertiser accepts contact: `in_app_chat`, `phone`, `whatsapp`, `telegram` or `viber` (Phase 13). The
   /// numbers and names themselves are fetched only on request (FR-MSG-03).
+  /// Only what the advertiser ticked: empty means "not stated".
+  final Set<int> amenityIds;
   final List<String> contactChannels;
 
   /// Who posted it (Phase 12); null when the advertiser has no profile or the data cannot be read.

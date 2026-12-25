@@ -38,6 +38,7 @@ class SearchFilter {
     this.arrangements = const {},
     this.propertyTypes = const {},
     this.cooking = const {},
+    this.amenities = const {},
     this.moveIn,
     this.sort = 'best_match',
   });
@@ -61,6 +62,9 @@ class SearchFilter {
   final Set<String> arrangements;
   final Set<String> propertyTypes;
   final Set<String> cooking;
+
+  /// Amenity IDs; a listing must state all of them.
+  final Set<int> amenities;
   final DateTime? moveIn;
   final String sort;
 
@@ -75,6 +79,7 @@ class SearchFilter {
       (arrangements.isNotEmpty ? 1 : 0) +
       (propertyTypes.isNotEmpty ? 1 : 0) +
       (cooking.isNotEmpty ? 1 : 0) +
+      (amenities.isNotEmpty ? 1 : 0) +
       (moveIn != null ? 1 : 0);
 
   /// The distance sent with stations or lines (never left to the server's default unseen).
@@ -107,6 +112,7 @@ class SearchFilter {
       if (arrangements.isNotEmpty) 'arrangements': sorted(arrangements),
       if (propertyTypes.isNotEmpty) 'propertyTypes': sorted(propertyTypes),
       if (cooking.isNotEmpty) 'cooking': sorted(cooking),
+      if (amenities.isNotEmpty) 'requiredAmenities': sorted(amenities),
       if (moveIn != null) 'availability': {'moveIn': _date(moveIn!)},
       'sort': effectiveSort,
     };
@@ -128,6 +134,7 @@ class SearchFilter {
     Set<String>? arrangements,
     Set<String>? propertyTypes,
     Set<String>? cooking,
+    Set<int>? amenities,
     ValueGetter<DateTime?>? moveIn,
     String? sort,
   }) => SearchFilter(
@@ -143,6 +150,7 @@ class SearchFilter {
     arrangements: arrangements ?? this.arrangements,
     propertyTypes: propertyTypes ?? this.propertyTypes,
     cooking: cooking ?? this.cooking,
+    amenities: amenities ?? this.amenities,
     moveIn: moveIn != null ? moveIn() : this.moveIn,
     sort: sort ?? this.sort,
   );
@@ -166,6 +174,7 @@ class SearchFilter {
       setEquals(other.arrangements, arrangements) &&
       setEquals(other.propertyTypes, propertyTypes) &&
       setEquals(other.cooking, cooking) &&
+      setEquals(other.amenities, amenities) &&
       other.moveIn == moveIn &&
       other.sort == sort;
 
@@ -183,6 +192,7 @@ class SearchFilter {
     Object.hashAllUnordered(arrangements),
     Object.hashAllUnordered(propertyTypes),
     Object.hashAllUnordered(cooking),
+    Object.hashAllUnordered(amenities),
     moveIn,
     sort,
   );

@@ -13,6 +13,7 @@ import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
+import '../../amenities/amenity_widgets.dart';
 import '../../my_ads/state/my_ads_state.dart';
 import '../../my_ads/ui/my_ads_labels.dart';
 import '../../search/ui/search_labels.dart';
@@ -22,7 +23,7 @@ import '../state/post_state.dart';
 import 'post_labels.dart';
 import 'wizard_widgets.dart';
 
-/// The ad wizard (FR-LST-01): the 23 question groups of the agreement on eight screens, then a preview with the
+/// The ad wizard (FR-LST-01): the 23 question groups of the agreement on nine screens, then a preview with the
 /// server's check, the declarations reminder and publishing (FR-LST-06). Every answer is saved as a draft while the
 /// user types (FR-LST-02); questions that do not apply stay hidden (progressive disclosure).
 ///
@@ -49,6 +50,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
   static const _editSteps = [
     WizardStep.offer,
     WizardStep.moveIn,
+    WizardStep.amenities,
     WizardStep.photos,
     WizardStep.text,
     WizardStep.contact,
@@ -188,6 +190,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       WizardStep.rooms => _RoomsStep(data: state.data, editor: _editor),
       WizardStep.offer => _OfferStep(data: state.data, editor: _editor, locked: widget.editing),
       WizardStep.moveIn => _MoveInStep(data: state.data, editor: _editor),
+      WizardStep.amenities => _AmenitiesStep(data: state.data, editor: _editor),
       WizardStep.photos => _PhotosStep(data: state.data, editor: _editor),
       WizardStep.text => _TextStep(state: state, editor: _editor),
       WizardStep.contact => _ContactStep(data: state.data, editor: _editor),
@@ -881,7 +884,37 @@ class _MoveInStep extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// 6. Photos (FR-LST-04): pick, upload, reorder; the first is the cover.
+// 6. Amenities: optional; what is not ticked is "not stated" (owner decision 2026-12-25).
+
+class _AmenitiesStep extends StatelessWidget {
+  const _AmenitiesStep({required this.data, required this.editor});
+
+  final DraftData data;
+  final DraftEditor editor;
+
+  /// `OfferTerms.MaxAmenities` on the server.
+  static const _max = 50;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(AppLocalizations.of(context).amenitiesIntro, style: Theme.of(context).textTheme.bodyMedium),
+      const SizedBox(height: Space.s),
+      AmenityPicker(
+        selected: {
+          for (final id in data.list('offer.amenityIds'))
+            if (id is num) id.toInt(),
+        },
+        max: _max,
+        onChanged: (ids) => editor.set('offer.amenityIds', ids.toList()..sort()),
+      ),
+    ],
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 7. Photos (FR-LST-04): pick, upload, reorder; the first is the cover.
 
 class _PhotosStep extends ConsumerStatefulWidget {
   const _PhotosStep({required this.data, required this.editor});
@@ -983,7 +1016,7 @@ class _PhotosStepState extends ConsumerState<_PhotosStep> {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// 7. Title and description in Myanmar and English, written from a template on request (FR-LST-05).
+// 8. Title and description in Myanmar and English, written from a template on request (FR-LST-05).
 
 class _TextStep extends StatelessWidget {
   const _TextStep({required this.state, required this.editor});
@@ -1094,7 +1127,7 @@ class _TextStep extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// 8. How tenants contact the advertiser. The numbers themselves come from the advertiser profile.
+// 9. How tenants contact the advertiser. The numbers themselves come from the advertiser profile.
 
 class _ContactStep extends StatelessWidget {
   const _ContactStep({required this.data, required this.editor});
@@ -1132,7 +1165,7 @@ class _ContactStep extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// 9. Preview: the server's check, the review notice, the declarations reminder and publishing (FR-LST-06).
+// 10. Preview: the server's check, the review notice, the declarations reminder and publishing (FR-LST-06).
 
 class _PreviewStep extends ConsumerStatefulWidget {
   const _PreviewStep({required this.draftId, required this.onFix});

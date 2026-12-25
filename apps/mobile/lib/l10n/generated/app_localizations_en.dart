@@ -1018,6 +1018,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardStepMoveIn => 'Move-in and rules';
 
   @override
+  String get wizardStepAmenities => 'Amenities';
+
+  @override
+  String get amenitiesIntro =>
+      'Tick what the home has, or skip this. What you do not tick is shown as not stated, never as missing.';
+
+  @override
+  String get amenitiesFilterHelp => 'Only rooms that state everything you choose are shown.';
+
+  @override
+  String get amenitiesDetailNote => 'Ask the advertiser about anything not listed here.';
+
+  @override
+  String get amenitiesLoadFailed => 'The amenities could not be loaded.';
+
+  @override
+  String amenitiesMax(int count) {
+    return 'You can choose at most $count.';
+  }
+
+  @override
+  String amenityRetired(String name) {
+    return '$name (no longer offered)';
+  }
+
+  @override
+  String get problemAmenityRetired => 'An amenity is no longer offered. Remove it under Amenities.';
+
+  @override
   String get wizardStepPhotos => 'Photos';
 
   @override

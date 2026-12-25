@@ -7,7 +7,18 @@ const _oldAd = '00000000-0000-7000-8000-0000000000a2';
 const _request = '00000000-0000-7000-8000-0000000000b1';
 const _myRequest = '00000000-0000-7000-8000-0000000000b2';
 const _contact = '00000000-0000-7000-8000-0000000000c1';
-const _wizardSteps = ['location', 'property', 'rooms', 'offer', 'move-in', 'photos', 'text', 'contact', 'preview'];
+const _wizardSteps = [
+  'location',
+  'property',
+  'rooms',
+  'offer',
+  'move-in',
+  'amenities',
+  'photos',
+  'text',
+  'contact',
+  'preview',
+];
 
 String _draft(int step) => '00000000-0000-7000-8000-0000000000d$step';
 

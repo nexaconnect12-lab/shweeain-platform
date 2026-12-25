@@ -424,7 +424,7 @@ public sealed partial class ListingService
     }
 
     private static IEnumerable<DraftProblem> Problems(ListingDomainException ex) =>
-        ex.Violations.Count > 0 ? ex.Violations.Select(v => new DraftProblem(v.Code, v.Message)) : [new DraftProblem(ex.Code, ex.Message)];
+        ex.Violations.Count > 0 ? ex.Violations.Select(v => new DraftProblem(v.Code, v.Message)) : [new DraftProblem(ex.Code, ex.Message, ex.Code == "listing.amenities_invalid" ? "offer.amenityIds" : null)];
 
     /// <summary>INV-01 and the wizard's own requirements, reported per field.</summary>
     private static void Missing(DraftDocument d, List<DraftProblem> problems)

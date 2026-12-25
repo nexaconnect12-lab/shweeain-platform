@@ -1943,6 +1943,54 @@ abstract class AppLocalizations {
   /// **'Move-in and rules'**
   String get wizardStepMoveIn;
 
+  /// No description provided for @wizardStepAmenities.
+  ///
+  /// In en, this message translates to:
+  /// **'Amenities'**
+  String get wizardStepAmenities;
+
+  /// No description provided for @amenitiesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick what the home has, or skip this. What you do not tick is shown as not stated, never as missing.'**
+  String get amenitiesIntro;
+
+  /// No description provided for @amenitiesFilterHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only rooms that state everything you choose are shown.'**
+  String get amenitiesFilterHelp;
+
+  /// No description provided for @amenitiesDetailNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the advertiser about anything not listed here.'**
+  String get amenitiesDetailNote;
+
+  /// No description provided for @amenitiesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The amenities could not be loaded.'**
+  String get amenitiesLoadFailed;
+
+  /// No description provided for @amenitiesMax.
+  ///
+  /// In en, this message translates to:
+  /// **'You can choose at most {count}.'**
+  String amenitiesMax(int count);
+
+  /// No description provided for @amenityRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (no longer offered)'**
+  String amenityRetired(String name);
+
+  /// No description provided for @problemAmenityRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'An amenity is no longer offered. Remove it under Amenities.'**
+  String get problemAmenityRetired;
+
   /// No description provided for @wizardStepPhotos.
   ///
   /// In en, this message translates to:

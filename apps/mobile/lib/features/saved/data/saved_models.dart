@@ -119,6 +119,7 @@ SearchFilter? savedFilterFromJson(Object? json) {
       arrangements: strings(json['arrangements']),
       propertyTypes: strings(json['propertyTypes']),
       cooking: strings(json['cooking']),
+      amenities: {for (final id in (json['requiredAmenities'] as List?) ?? const []) (id as num).toInt()},
       moveIn: availability?['moveIn'] is String ? DateTime.tryParse(availability!['moveIn'] as String) : null,
     );
   } on TypeError {
