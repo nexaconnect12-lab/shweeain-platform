@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/api/api_client.dart';
@@ -79,6 +80,9 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
 
   Timer? _timer;
   Future<void>? _inFlight;
+
+  /// Held while changes wait to be saved: leaving the wizard must not throw away what was just typed (K-194).
+  KeepAliveLink? _unsaved;
   PostRepository get _repository => ref.read(postRepositoryProvider);
 
   /// Whether changes are saved by themselves after [autosaveDelayProvider]; otherwise only [flush] saves.
@@ -93,7 +97,10 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
 
   @override
   Future<DraftEditorState> build() async {
-    ref.onDispose(() => _timer?.cancel());
+    ref.onDispose(() {
+      _timer?.cancel();
+      _unsaved = null;
+    });
     final draft = await loadDocument();
     final postal = draft.data.text('postalCode');
     PostalAddress? address;
@@ -125,11 +132,20 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
     state = AsyncData(current.copyWith(data: data, status: SaveStatus.pending));
     _timer?.cancel();
     if (autosave) {
+      _unsaved ??= ref.keepAlive();
       _timer = Timer(ref.read(autosaveDelayProvider), () => unawaited(flush()));
     }
   }
 
   void set(String path, Object? value) => edit((data) => data.set(path, value));
+
+  /// For leaving the wizard: saves what is unsaved right after the page change (nothing may change during it).
+  void saveOnLeaving() {
+    if (_unsaved != null) {
+      _timer?.cancel();
+      _timer = Timer(Duration.zero, () => unawaited(flush()));
+    }
+  }
 
   /// Saves now if anything is unsaved, and waits for it. Returns whether everything is saved.
   Future<bool> flush() async {
@@ -155,7 +171,13 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
       _inFlight = null;
     }
 
-    return _current?.status == SaveStatus.saved;
+    final status = _current?.status;
+    if (status != SaveStatus.pending) {
+      _unsaved?.close();
+      _unsaved = null;
+    }
+
+    return status == SaveStatus.saved;
   }
 
   Future<void> _save(DraftEditorState sent) async {
@@ -175,6 +197,11 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
       if (changedMeanwhile && autosave) {
         _timer?.cancel();
         _timer = Timer(ref.read(autosaveDelayProvider), () => unawaited(flush()));
+      }
+
+      if (autosave) {
+        // The list shows the title, cover photo and date.
+        ref.invalidate(draftListProvider);
       }
     } on ApiException catch (e) {
       if (!ref.mounted) {

@@ -10,6 +10,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
 import '../../search/data/search_repository.dart' show searchCountry;
@@ -142,7 +143,7 @@ class _PostPageState extends ConsumerState<PostPage> {
       return scaffold(const Center(child: CircularProgressIndicator()));
     }
 
-    final drafts = ref.watch(draftListProvider);
+    final drafts = ref.watch(draftListProvider).keepingData;
     final button = FloatingActionButton.extended(
       onPressed: _creating ? null : _create,
       icon: const Icon(Icons.add),
@@ -156,7 +157,7 @@ class _PostPageState extends ConsumerState<PostPage> {
       ),
       AsyncData(:final value) => scaffold(
         RefreshIndicator(
-          onRefresh: () => ref.refresh(draftListProvider.future),
+          onRefresh: () => tellWhenReloadFails(context, ref.refresh(draftListProvider.future)),
           child: ListView(
             padding: const EdgeInsets.only(bottom: Space.xxxl * 2),
             children: [

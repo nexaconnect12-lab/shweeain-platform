@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased] — 2026-12-26 · Draft list and last typed text in the app
+### Fixed
+- App: text typed right before leaving the ad wizard is saved, and the draft list shows the current title.
+
 ## [Unreleased] — 2026-12-25 · AI help with room ads (Phase 18)
 ### Added
 - App: AI can write title and description, translate between Myanmar and English, and make a text easier to read. The advertiser checks it before it is used. Off until an AI key is set on the server; the free template keeps working.
