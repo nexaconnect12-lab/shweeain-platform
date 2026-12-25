@@ -1,5 +1,15 @@
 # Session Handover
 
+## Session 2026-12-25 (41) — PostGIS 17-3.6 and Mailpit 1.35.1 (Claude Code, Windows)
+
+**Tested and approved by owner 2026-12-25.** Branch `feature/database-image-update`, from `main` after pull request 30 (areas, merged). It replaces Dependabot's pull requests 16 and 17, which change only Compose.
+
+**Found:** the image moves from Debian 11 to 13, so text sorts differently and existing indexes must be rebuilt; PostGIS functions stay at 3.5 until the extension is updated. `infrastructure/database/upgrades/postgis-17-3.6.sql` does both.
+
+**Tested** on an exact copy of the local databases: same row counts (82 and 101 tables), 865 indexes checked with `amcheck`, same answers from the location queries. On the new images: .NET 1,125 passed, coverage ≥ 80 %, backup drill with synthetic data passed, and a backup of the local 17.5 stack restored onto 17.11 with Keycloak started on it (`drill.sh`, which now also ignores empty lines: the newer `pg_dump` adds some).
+
+**Careful:** with this branch, `docker compose up -d` replaces the local database container. Follow the docker README; the local stack still runs 17.5.
+
 ## Session 2026-12-25 (40) — Areas in Room Wanted ads and the app's search (Claude Code, Windows)
 
 **Built.** Branch `feature/wanted-areas`, from `main` after pull request 29. The owner asked to open the pull request and merge it once all checks pass. Checklist: IMPLEMENTATION_STATUS; decision: ADR-0015 (consequences).

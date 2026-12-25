@@ -780,7 +780,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
     {
         _network = new NetworkBuilder().Build();
         await _network.CreateAsync();
-        _mailpit = new ContainerBuilder("axllent/mailpit:v1.35.0")
+        _mailpit = new ContainerBuilder("axllent/mailpit:v1.35.1")
             .WithNetwork(_network)
             .WithNetworkAliases("mailpit")
             .WithPortBinding(MailpitPort, true)
