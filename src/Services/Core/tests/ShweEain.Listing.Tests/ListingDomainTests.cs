@@ -403,6 +403,34 @@ public sealed class LifecycleTests
         Assert.Equal("listing.invalid_state", Assert.Throws<ListingDomainException>(() => listing.Archive(Build.Now)).Code);
     }
 
+    [Fact]
+    public void An_accepted_appeal_brings_a_removed_listing_back_hidden_with_its_expiry_date()
+    {
+        var listing = Build.Active();
+        Assert.Equal("listing.invalid_state", Assert.Throws<ListingDomainException>(() => listing.RestoreAfterAppeal(false, Build.Now)).Code);
+        listing.Remove("scam", Build.Now);
+        var (expiresAt, events) = (listing.ExpiresAt, listing.DomainEvents.Count);
+        listing.RestoreAfterAppeal(false, Build.Now.AddDays(3));
+        Assert.Equal((ListingState.Paused, expiresAt, (string?)null), (listing.State, listing.ExpiresAt, listing.RemovalReason));
+        Assert.Equal(events, listing.DomainEvents.Count); // hidden before and after
+        Assert.Equal(ListingAction.Restored, listing.History[^1].Action);
+
+        var ended = Build.Active();
+        ended.Remove("scam", Build.Now);
+        ended.RestoreAfterAppeal(false, Build.Now.AddDays(30));
+        Assert.Equal(ListingState.Expired, ended.State);
+
+        var twin = Build.Active();
+        twin.Remove("scam", Build.Now);
+        twin.RestoreAfterAppeal(offerIsLive: true, Build.Now);
+        Assert.Equal(ListingState.Expired, twin.State);
+
+        var deleted = Build.Active();
+        deleted.Remove("scam", Build.Now);
+        deleted.DeleteByAdvertiser(Build.Now);
+        Assert.Equal("listing.invalid_state", Assert.Throws<ListingDomainException>(() => deleted.RestoreAfterAppeal(false, Build.Now)).Code);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("Called the owner at 9123 4567")]

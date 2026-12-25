@@ -52,6 +52,7 @@ Only Keycloak and the photo store are replaced there; both have their own tests 
 | A-46 | An advertiser ticks amenities or skips them; seekers see them on the ad in their language and find the ad with the filter; unticked is never shown as "no" | app `amenities_test`, `DraftApiTests`, `ListingApiTests`; website `pages.spec.ts` | Once on a device against the real services |
 | A-47 | An admin changes the ad rules; new ads follow them, ads online keep their end date, review cannot be turned off, the audit log shows old and new values; other staff do not see the page | `AdminApiTests` (settings), portal `settings.spec.ts` | Once in the portal against the real services |
 | A-48 | Searches are counted per day and place without the person; an admin sees them with ads and reports, numbers below 10 stay hidden, and other staff do not see the page | `SearchStatisticsTests`, `AdminApiTests` (statistics), portal `statistics.spec.ts` | Once in the portal against the real services |
+| A-49 | The owner of a removed ad asks once within 30 days; a different moderator accepts (the ad comes back hidden) or declines, and the owner is told; an appeal by e-mail is recorded and lifts the suspension when another administrator accepts it | `AppealTests`, `AdminApiTests` (appeals), `KeycloakTests` (address on the sign-in page), portal `appeals.spec.ts`, app `appeals_test.dart` | Once with two staff accounts and one member against the real services |
 
 ## The 25 mandatory search scenarios
 

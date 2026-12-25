@@ -205,6 +205,7 @@ function reset() {
   requests = [];
   verifications = [];
   state = {
+    appeals: appealSeed(),
     listings: new Map([
       [LISTING, listing(1, 'pending_review', USER, ['first_listing', 'contact_details_in_text'], PHOTOS)],
       [LISTING_2, listing(2, 'pending_review', USER, ['duplicate_suspected'])],
@@ -325,6 +326,41 @@ async function readJson(req) {
 
 const MODERATION_REASONS = ['misleading', 'prohibited', 'duplicate', 'discriminatory', 'scam', 'poor_quality', 'already_rented', 'other'];
 
+/** Appeals (AppealEndpoints.cs): a page of one, and nobody decides about their own decision. */
+function appealSeed() {
+  const base = { userId: USER, decisionReason: 'scam', decisionAt: '2026-12-20T01:00:00Z', channel: 'app', createdAt: '2026-12-21T01:00:00Z', dueAt: '2026-12-28T01:00:00Z', overdue: false, status: 'open', closedAt: null };
+  const detail = { explanation: 'Synthetic appeal: this is my own flat.', decisionBy: STAFF, recordedBy: null, closedBy: null, note: null };
+  return [
+    { appeal: { ...base, id: id('00000008', 1), subjectKind: 'listing', subjectId: LISTING_ACTIVE, overdue: true }, ...detail },
+    { appeal: { ...base, id: id('00000008', 2), subjectKind: 'wanted_request', subjectId: id('00000001', 1) }, ...detail, decisionBy: ADMIN },
+  ];
+}
+function appeals(req, res, url, rest, body, who, corr) {
+  const view = (a) => ({ ...a, blocked: a.appeal.status === 'open' && a.decisionBy === who.sub ? 'same_decider' : null });
+  if (req.method === 'GET' && rest === '') {
+    const status = url.searchParams.get('status') ?? 'open';
+    if (!['open', 'accepted', 'declined', 'closed'].includes(status)) return send(res, 400, { title: 'Invalid', status: 400, errors: { status: ['status is …'] } });
+    const cursor = url.searchParams.get('cursor');
+    if (cursor !== null && !/^page-\d{1,4}$/.test(cursor)) return problem(res, 400, 'admin.invalid_cursor', 'The cursor is invalid.');
+    const all = state.appeals.filter((a) => a.appeal.status === status);
+    const start = cursor ? Number(cursor.replace('page-', '')) : 0;
+    return send(res, 200, { items: all.slice(start, start + 1).map((a) => a.appeal), nextCursor: start + 1 < all.length ? `page-${start + 1}` : null });
+  }
+
+  const m = /^\/([0-9a-f-]{36})(?:\/(accept|decline))?$/.exec(rest);
+  const found = m && state.appeals.find((a) => a.appeal.id === m[1]);
+  if (!found) return problem(res, 404, 'appeal.not_found', 'Appeal not found.');
+  if (req.method === 'GET' && !m[2]) return send(res, 200, view(found));
+  if (req.method !== 'POST' || !m[2]) return problem(res, 404, 'not_found', 'Not found.');
+  if (!body || Object.keys(body).some((k) => k !== 'note')) return send(res, 400, { title: 'Unknown fields.', status: 400, errors: { body: ['The request has unknown fields.'] } });
+  if (found.appeal.status !== 'open') return problem(res, 409, 'appeal.closed', 'This appeal is already decided.');
+  if (found.decisionBy === who.sub) return problem(res, 403, 'appeal.same_decider', 'Somebody else decides.');
+  Object.assign(found.appeal, { status: m[2] === 'accept' ? 'accepted' : 'declined', closedAt: new Date().toISOString(), overdue: false });
+  Object.assign(found, { closedBy: who.sub, note: body.note ?? null });
+  audit(who.sub, `appeal.${found.appeal.status}`, found.appeal.subjectKind, found.appeal.subjectId, null, `appeal=${m[1]}`, corr);
+  return send(res, 200, view(found));
+}
+
 function user(userId) {
   const suspensions = state.suspensions.filter((s) => s.userId === userId);
   const active = suspensions.find((s) => s.active);
@@ -344,6 +380,7 @@ function user(userId) {
     wantedRequests: userId === USER ? { pending_review: 1 } : {},
     suspensions,
     cases: [...state.cases.values()].filter((c) => c.reportedUserId === userId),
+    appeals: state.appeals.filter((a) => a.appeal.userId === userId).map((a) => a.appeal),
   };
 }
 
@@ -371,7 +408,7 @@ createServer(async (req, res) => {
   if (req.method === 'GET' && p === '/admin/v1/statistics') return statistics(res, url, who);
   if (p === '/admin/v1/settings/ad-rules') return settings(req, res, body, who, req.headers['x-correlation-id'] ?? null);
   if (p.startsWith('/admin/v1/master-data/')) return masterData(req, res, p.slice('/admin/v1/master-data/'.length), body, who, req.headers['x-correlation-id'] ?? null);
-  if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome'].includes(k))) {
+  if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome', ...(p.endsWith('/appeals') ? ['explanation', 'receivedOn'] : [])].includes(k))) {
     return send(res, 400, { title: 'Unknown fields.', status: 400, errors: { body: ['The request has unknown fields.'] } });
   }
 
@@ -397,6 +434,8 @@ createServer(async (req, res) => {
       openCases: open.length,
       urgentCases: open.filter((c) => c.urgent).length,
       overdueCases: open.filter((c) => c.overdue).length,
+      openAppeals: state.appeals.filter((a) => a.appeal.status === 'open').length,
+      overdueAppeals: state.appeals.filter((a) => a.appeal.overdue).length,
       activeSuspensions: state.suspensions.filter((s) => s.active).length,
     });
   }
@@ -444,6 +483,22 @@ createServer(async (req, res) => {
 
     audit(who.sub, `${isListing ? 'listing' : 'wanted'}.${m[3] === 'approve' ? 'approved' : m[3] === 'reject' ? 'rejected' : 'removed'}`, isListing ? 'listing' : 'wanted_request', m[2], body?.reason ?? null, body?.note ?? null, corr);
     return send(res, 204);
+  }
+
+  if (p === '/admin/v1/appeals' || p.startsWith('/admin/v1/appeals/')) return appeals(req, res, url, p.slice('/admin/v1/appeals'.length), body, who, corr);
+  if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})\/appeals$/.exec(p)) && req.method === 'POST') {
+    const active = state.suspensions.find((s) => s.userId === m[1] && s.active);
+    if (!body || Object.keys(body).sort().join() !== 'explanation,receivedOn') return send(res, 400, { title: 'Invalid.', status: 400, errors: { body: ['Unknown or missing fields.'] } });
+    if (!active) return problem(res, 409, 'admin.not_suspended', 'The account is not suspended.');
+    if (body.receivedOn < '2026-01-01') return problem(res, 422, 'appeal.received_invalid', 'Too early.');
+    const now = new Date().toISOString();
+    const recorded = {
+      appeal: { id: id('00000008', state.appeals.length + 1), subjectKind: 'suspension', subjectId: m[1], userId: m[1], decisionReason: active.reason, decisionAt: active.suspendedAt, channel: 'email', createdAt: now, dueAt: '2099-01-01T00:00:00Z', overdue: false, status: 'open', closedAt: null },
+      explanation: body.explanation, decisionBy: active.suspendedBy, recordedBy: who.sub, closedBy: null, note: null,
+    };
+    state.appeals.push(recorded);
+    audit(who.sub, 'appeal.recorded', 'account', m[1], null, null, corr);
+    return send(res, 201, { ...recorded, blocked: active.suspendedBy === who.sub ? 'same_decider' : null });
   }
 
   if (req.method === 'GET' && p === '/admin/v1/reports') {

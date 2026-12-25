@@ -337,7 +337,7 @@ ADR-0017. Messaging migration `MessagingConversations`; `shweeain_core` gets DML
 
 ADR-0018. Admin migration `AdminInitial`; Profile `ProfileSuspension` adds `profile.user_profile.suspended_at`; Notification `NotificationModerationNotice` adds the `moderation_notice` kind.
 
-**Schema `admin`** (Core). `shweeain_core` gets USAGE, SELECT and INSERT on every table and UPDATE on `report_case`, `user_report` and `suspension` (granted in the migration); no DELETE or TRUNCATE anywhere, and no access to `__ef_migrations_history`.
+**Schema `admin`** (Core). `shweeain_core` gets USAGE, SELECT and INSERT on every table and UPDATE on `report_case`, `user_report`, `suspension` and `appeal` (granted in the migration); no DELETE or TRUNCATE anywhere, and no access to `__ef_migrations_history`.
 - `report_case (id PK, subject_kind, subject_id, reported_user_id, status, priority, opened_at, last_report_at, report_count, due_at, closed_at NULL, closed_by NULL, outcome NULL, note NULL)`: one open case per `(subject_kind, subject_id, reported_user_id)` (partial unique index); checks for the kinds, `priority IN (0, 1)` and that closed fields match the status. Index `(status, priority, opened_at, id)` for the queue keyset, and `(reported_user_id, opened_at)`.
 - `user_report (id PK, case_id, subject_kind, subject_id, reporter_id NULL, reported_user_id, reason, details NULL, source_report_id NULL, created_at)`: `source_report_id` (Messaging's report) is set exactly for conversation reports and unique; indexes for the reporter's daily count and per-subject duplicates. `reporter_id` is cleared when the reporter's account is deleted.
 - `suspension (id PK, user_id, reason, note NULL, suspended_by, suspended_at, lifted_by NULL, lifted_at NULL, lift_note NULL)`: one active (`lifted_at IS NULL`) per user.
@@ -361,6 +361,7 @@ One job in Core.Api (`Retention` section, hourly) erases what is past its period
 | Conversations with their messages | 1 year after the last message; at once when either person deletes the account | `ConversationDays` |
 | Contact reveals | 1 year | `ContactRevealDays` |
 | Report cases, their reports and the copied message text | 2 years after closing (minimum 1 year) | `ClosedCaseDays` |
+| Appeals | 2 years after closing (minimum 1 year); the explanation is erased with the account | `ClosedAppealDays` |
 | Suspensions | 2 years after lifting or account deletion (minimum 1 year) | `SuspensionDays` |
 | Code of a suspended person's e-mail address | 2 years | `BlockedIdentity:RetentionDays` |
 | Published outbox rows | 7 days | `PublishedRetentionDays` |
@@ -374,6 +375,8 @@ Migrations:
 - `AdminRetention`: `suspension.account_deleted_at`; tables `blocked_identity (email_hash PK, reason, created_at, expires_at)` and `screened_account (user_id PK, screened_at)`; functions `admin.erase_closed_cases` and `admin.erase_ended_suspensions`.
 - `AdRules` (ADR-0023): `ad_rules (id identity PK, changed_by, changed_at, listing_validity_days, listing_repost_hours, listing_reminder_days, listing_review, listing_review_first, listing_max_drafts, listing_max_photos, wanted_validity_days, wanted_repost_hours, wanted_review, wanted_max_open_ads)`; the newest row applies. CHECK constraints for the ranges and for review (`flagged` or `all`). The runtime role has SELECT and INSERT only.
 - `SearchDailyStat` (ADR-0024, schema `search`): `search_daily_stat (day, country_code, kind, place, searches)`, PK on the first four; kinds `total`, `no_result` (empty place), `station`, `line`, `area`. No person, text or time of day. Written, read and deleted by Search.Api's role; Search.Indexer's role has no rights on it. Rows older than the current and the 12 previous months are deleted.
+- `AdminAppeals` (ADR-0025): `appeal (id PK, subject_kind, subject_id, user_id, decision_reason, decision_by, decision_at, channel, recorded_by, explanation, created_at, due_at, status, closed_at, closed_by, note)`; one per decision (`ux_appeal_decision`), and `ck_appeal_decider` refuses a decision by the person who made the first one. Function `admin.erase_closed_appeals` never erases an appeal closed less than 365 days ago.
+- `WantedRemovedAt`: `wanted.wanted_ad.removed_at`, set when a moderator removes a request. `ListingRestored`: the history action `restored`.
 - `AdminCaseAbout`: `report_case.about_kind` and `about_id`, the ad a reported chat was about.
 
 The erase functions run with the owner's rights, have a fixed search path and are executable by `shweeain_core` only (limits: K-161).

@@ -139,6 +139,10 @@ internal sealed partial class SearchStatisticsWriter(ISearchStatisticsStore stor
             recorder.Restore(deltas);
             LogFailed(ex);
         }
+        catch (ObjectDisposedException)
+        {
+            // The host is already gone (it can be stopped twice at once in tests), logging included: the last counts are lost, and stopping does not fail.
+        }
     }
 
     internal async Task CleanAsync(CancellationToken cancellationToken)

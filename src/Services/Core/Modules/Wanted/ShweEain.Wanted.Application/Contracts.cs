@@ -236,7 +236,8 @@ public sealed record MyWantedView(
     DateTimeOffset? PublishedAt,
     DateTimeOffset? ExpiresAt,
     DateTimeOffset? RepostAvailableAt,
-    int RepostCount);
+    int RepostCount,
+    DateTimeOffset? RemovedAt = null);
 
 public sealed record WantedEdited(MyWantedView Ad, bool HeldForReview);
 

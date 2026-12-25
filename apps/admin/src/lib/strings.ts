@@ -16,6 +16,7 @@ export const nav = {
   listings: 'Listing review',
   wanted: 'Room Wanted review',
   reports: 'Reports',
+  appeals: 'Appeals',
   users: 'Users',
   masterData: 'MRT and amenities',
   settings: 'Settings',
@@ -97,6 +98,8 @@ export const dashboardText = {
   openCases: 'Open report cases',
   urgentCases: 'Urgent cases',
   overdueCases: 'Overdue cases',
+  openAppeals: 'Open appeals',
+  overdueAppeals: 'Overdue appeals',
   activeSuspensions: 'Active suspensions',
   openQueue: 'Open queue',
 } as const;
@@ -205,6 +208,57 @@ export const reportText = {
   noPage: 'No page for conversations',
 } as const;
 
+export const appealText = {
+  title: 'Appeals',
+  intro: 'Members who think a removal or a suspension was wrong. Somebody other than the person who made the decision answers.',
+  appeal: 'Appeal',
+  status: 'Status',
+  about: 'About',
+  subject: 'Ad or account',
+  member: 'Member account',
+  decisionReason: 'Reason given then',
+  decisionAt: 'Removed or suspended',
+  decisionBy: 'Decided then by',
+  received: 'Received',
+  channel: 'Came in',
+  recordedBy: 'Recorded by',
+  due: 'Answer by',
+  overdue: 'Overdue',
+  decided: 'Decided',
+  decidedBy: 'Decided by',
+  explanation: 'What the member wrote',
+  explanationDeleted: 'Deleted with the account.',
+  decision: 'Decision',
+  accept: 'Accept the appeal',
+  decline: 'Decline the appeal',
+  acceptAdHint: 'The ad comes back hidden; the member can show it again. If its time is over, the member has to repost it. The member is told.',
+  declineAdHint: 'The ad stays removed. The member is told; there is no second appeal.',
+  acceptSuspensionHint: 'Lifts the suspension; the member can sign in again.',
+  declineSuspensionHint: 'The account stays suspended; there is no second appeal.',
+  answerByEmail: 'A suspended member cannot sign in to read the answer. Reply to their email after you decide.',
+  blocked: {
+    permission: 'Your role cannot decide this appeal.',
+    same_decider: 'You made the decision this appeal is about. Somebody else has to answer it.',
+    own: 'This appeal is your own. Somebody else has to answer it.',
+  } as Record<string, string>,
+  done: {
+    accepted: 'Appeal accepted.',
+    declined: 'Appeal declined.',
+    closed: 'Appeal closed without a decision: the ad or the suspension is no longer there.',
+  } as Record<string, string>,
+  empty: 'No appeals here.',
+  record: 'Record an appeal sent by email',
+  recordHint: 'For a suspended member who wrote to the support address. Check first that the email comes from the address of this account. Somebody other than the person who suspended the account decides.',
+  recordText: 'What the member wrote',
+  recordTextHint: 'Up to 1000 characters. Leave out phone numbers and anything not about the suspension.',
+  receivedOn: 'Email received on',
+  receivedOnHint: 'The date in Singapore.',
+  recordButton: 'Record the appeal',
+  recorded: 'Appeal recorded.',
+  explanationRequired: 'Enter what the member wrote, in at most 1000 characters.',
+  dateRequired: 'Enter the date the email arrived.',
+} as const;
+
 export const userText = {
   lookupTitle: 'Find a user',
   lookupLabel: 'Account ID',
@@ -226,6 +280,7 @@ export const userText = {
   wanted: 'Room Wanted ads by state',
   suspensions: 'Suspensions',
   cases: 'Report cases about this account',
+  appeals: 'Appeals by this account',
   suspend: 'Suspend account',
   suspendTitle: 'Suspend this account',
   suspendBody: 'A suspended member is signed out everywhere and cannot sign in, post or message. Their ads are hidden.',
@@ -428,6 +483,13 @@ export const errorText = {
     'admin.enforcement_failed': 'The identity provider did not respond. Check the account page and repeat the action.',
     'admin.not_suspended': 'The account is not suspended.',
     'admin.account_not_found': 'No such account, or it was deleted.',
+    'appeal.closed': 'This appeal is already decided.',
+    'appeal.same_decider': 'You made the decision this appeal is about. Somebody else has to answer it.',
+    'appeal.not_permitted': 'Your role cannot decide this appeal.',
+    'appeal.already_made': 'This suspension was already appealed. It can be done once.',
+    'appeal.window_closed': 'The email arrived too long after the suspension.',
+    'appeal.received_invalid': 'The date must be on or after the day of the suspension, and not in the future.',
+    'appeal.explanation_invalid_characters': 'The text contains unsupported characters.',
     'admin.conflict': 'Someone else changed this at the same time. Reload and check again.',
     'location.changed': 'Someone else changed this record in the meantime. Check the current values and enter your change again.',
     'settings.changed': 'Someone else changed the rules in the meantime. Check the current values and enter your change again.',
@@ -469,6 +531,9 @@ export const labels: Record<string, Record<string, string>> = {
     fake_listings: 'Fake listings',
     other: 'Other',
   },
+  appealStatus: { open: 'Open', accepted: 'Accepted', declined: 'Declined', closed: 'Closed without a decision' },
+  appealSubject: { listing: 'Removed listing', wanted_request: 'Removed Room Wanted ad', suspension: 'Suspended account' },
+  appealChannel: { app: 'In the app', email: 'By email' },
   caseStatus: { open: 'Open', resolved: 'Resolved', dismissed: 'Dismissed' },
   subjectKind: { listing: 'Listing', wanted_request: 'Room Wanted ad', conversation: 'Conversation' },
   reportReason: {
@@ -528,4 +593,5 @@ export const MODERATION_REASONS = ['misleading', 'prohibited', 'duplicate', 'dis
 export const OUTCOMES = ['content_removed', 'account_suspended', 'advertiser_contacted', 'other_action'] as const;
 export const SUSPENSION_REASONS = ['scam', 'spam', 'harassment', 'discrimination', 'fake_listings', 'other'] as const;
 export const CASE_STATUSES = ['open', 'resolved', 'dismissed'] as const;
+export const APPEAL_STATUSES = ['open', 'accepted', 'declined', 'closed'] as const;
 export const SUBJECT_KINDS = ['listing', 'wanted_request', 'conversation'] as const;

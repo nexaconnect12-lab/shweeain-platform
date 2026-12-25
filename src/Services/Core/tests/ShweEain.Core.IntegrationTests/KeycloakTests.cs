@@ -470,6 +470,27 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         }
     }
 
+    /// <summary>ADR-0025: a suspended person reads where to write, but only after the right password; nobody else sees the address.</summary>
+    [Theory]
+    [InlineData("my", "30 ရက်အတွင်း")]
+    [InlineData("en", "write to us within 30 days")]
+    public async Task A_suspended_person_reads_where_to_appeal(string language, string text)
+    {
+        var (userId, username, password) = await keycloak.CreateUserAsync();
+        await keycloak.IdentityAdmin(keycloak.AccountAdminSecret).SetEnabledAsync(userId, false, CancellationToken.None);
+        async Task<string> TryAsync(string typed)
+        {
+            using var browser = Browser();
+            using var response = await SubmitPasswordAsync(browser, MobileAuthorize("&ui_locales=" + language), username, typed);
+            return PageText(await FollowToPageAsync(browser, response));
+        }
+
+        var refused = await TryAsync(password);
+        Assert.Contains(text, refused, StringComparison.Ordinal);
+        Assert.Contains(KeycloakFixture.SupportEmail, refused, StringComparison.Ordinal);
+        Assert.DoesNotContain(KeycloakFixture.SupportEmail, await TryAsync("wrong-" + password), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Registering_in_Myanmar_shows_errors_and_sends_the_email_in_Myanmar()
     {
@@ -504,6 +525,11 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
     public async Task Myanmar_texts_match_the_standard_texts_of_this_Keycloak(string kind)
     {
         var standard = Messages(await keycloak.StandardMessagesAsync(kind));
+        foreach (var (key, text) in Messages(await File.ReadAllTextAsync(Path.Combine(KeycloakFixture.ThemeDirectory, kind, "messages", "messages_en.properties"))))
+        {
+            standard[key] = text; // our own English texts
+        }
+
         var myanmar = Messages(await File.ReadAllTextAsync(Path.Combine(KeycloakFixture.ThemeDirectory, kind, "messages", "messages_my.properties")));
         Assert.True(myanmar.Count > 20);
         foreach (var (key, text) in myanmar.Where(m => !m.Key.StartsWith("locale_", StringComparison.Ordinal) && m.Key != "languages"))
@@ -728,6 +754,8 @@ public sealed class KeycloakFixture : IAsyncLifetime
     public HttpClient Http { get; } = new();
 
     /// <summary>The Myanmar sign-in pages and e-mails, mounted as in Docker Compose.</summary>
+    public const string SupportEmail = "appeals@example.test";
+
     public static string ThemeDirectory => Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak-themes", "shweeain");
 
     /// <summary>Keycloak's own English texts (<c>login</c> or <c>email</c>), from the themes archive in the image.</summary>
@@ -766,6 +794,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
             .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
             .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", _adminPassword)
             .WithEnvironment("SHWEEAIN_ACCOUNT_ADMIN_CLIENT_SECRET", AccountAdminSecret)
+            .WithEnvironment("SHWEEAIN_SUPPORT_EMAIL", SupportEmail)
             .WithEnvironment("SHWEEAIN_ADMIN_CLIENT_SECRET", AdminPortalSecret)
             .WithResourceMapping(
                 File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak", "shweeain-realm.json")),

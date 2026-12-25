@@ -86,6 +86,9 @@ public sealed class WantedAd
     /// <summary>Removed by the owner: gone from My requests and never shown again.</summary>
     public DateTimeOffset? DeletedAt { get; private set; }
 
+    /// <summary>When a moderator removed the ad (ADR-0025); it is Archived meanwhile. Null again after an accepted appeal.</summary>
+    public DateTimeOffset? RemovedAt { get; private set; }
+
     /// <summary>Set when the owner's account was deleted while a report case held the ad: it is erased with the case, without waiting (ADR-0019).</summary>
     public DateTimeOffset? OwnerDeletedAt { get; private set; }
 
@@ -361,6 +364,36 @@ public sealed class WantedAd
         State = WantedState.Archived;
         Touch(now);
         return true;
+    }
+
+    /// <summary>A moderator removes the ad: closed at once in any open state, and marked as removed so the owner can appeal.</summary>
+    public void Remove(DateTimeOffset now)
+    {
+        if (!Withdraw(now))
+        {
+            throw new WantedDomainException("wanted.invalid_state", "This request is already closed.");
+        }
+
+        RemovedAt = now;
+    }
+
+    /// <summary>
+    /// A removal taken back after an appeal (ADR-0025): Paused, so the owner shows it again themself; Expired when its
+    /// validity ended or the owner has no place for another open ad (<paramref name="hasPlace"/>); an ad that was never
+    /// shown goes back to the moderators.
+    /// </summary>
+    public void RestoreAfterAppeal(bool hasPlace, DateTimeOffset now)
+    {
+        if (RemovedAt is null || DeletedAt is not null)
+        {
+            throw new WantedDomainException("wanted.invalid_state", "This request was not removed.");
+        }
+
+        RemovedAt = null;
+        State = PublishedAt is null ? WantedState.PendingReview
+            : !hasPlace || ExpiresAt <= now ? WantedState.Expired
+            : WantedState.Paused;
+        Touch(now);
     }
 
     /// <summary>The account is deleted but a report case still needs the ad: closed and deleted in any state. Repeating is a no-op.</summary>

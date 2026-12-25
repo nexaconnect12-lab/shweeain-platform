@@ -16,6 +16,7 @@ public sealed class AdminService(
     IAdminSubjects subjects,
     IAdminMembers members,
     IAdminAccountActions accounts,
+    IAppealRepository appeals,
     AdminOptions options,
     TimeProvider clock)
 {
@@ -225,11 +226,23 @@ public sealed class AdminService(
     /// leaves the suspension recorded and the command can simply be repeated. Null when it is not suspended.
     /// </summary>
     /// <exception cref="AdminEnforcementException">The account could not be turned back on; nothing was recorded.</exception>
-    public async Task<Suspension?> LiftAsync(AdminActor actor, Guid userId, string? note, CancellationToken cancellationToken)
+    public async Task<Suspension?> LiftAsync(AdminActor actor, Guid userId, string? note, CancellationToken cancellationToken) =>
+        (await LiftAsync(actor, userId, note, null, cancellationToken).ConfigureAwait(false))?.Lifted;
+
+    /// <summary>
+    /// Lifts the suspension an appeal is against and accepts the appeal in the same transaction. Null when that suspension
+    /// is no longer active.
+    /// </summary>
+    internal async Task<Appeal?> LiftForAppealAsync(AdminActor actor, Appeal appeal, string? note, CancellationToken cancellationToken) =>
+        (await LiftAsync(actor, appeal.UserId, note, appeal, cancellationToken).ConfigureAwait(false))?.Appeal;
+
+    /// <summary>An open appeal against the suspension ends with it: accepted when it is the reason, otherwise closed.</summary>
+    private async Task<(Suspension Lifted, Appeal? Appeal)?> LiftAsync(AdminActor actor, Guid userId, string? note, Appeal? toAccept, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
         _ = FreeText.Clean(note, Suspension.MaxNoteLength, "admin.note"); // refuse a bad note before anything changes
-        if (await unitOfWork.ExecuteAsync(ct => repository.FindActiveSuspensionAsync(userId, ct), cancellationToken).ConfigureAwait(false) is not { } current)
+        if (await unitOfWork.ExecuteAsync(ct => repository.FindActiveSuspensionAsync(userId, ct), cancellationToken).ConfigureAwait(false) is not { } current
+            || (toAccept is not null && toAccept.SubjectId != current.Id)) // suspended again since: another decision
         {
             return null;
         }
@@ -241,7 +254,7 @@ public sealed class AdminService(
 
         await RequireRankAsync(actor, userId, cancellationToken).ConfigureAwait(false);
         await ApplyAsync(() => accounts.LiftAsync(userId, cancellationToken), "The account could not be turned back on; try again.", cancellationToken).ConfigureAwait(false);
-        var lifted = await unitOfWork.ExecuteAsync(async ct =>
+        var lifted = await unitOfWork.ExecuteAsync<(Suspension Lifted, Appeal? Appeal)?>(async ct =>
         {
             await repository.LockAsync(userId, ct).ConfigureAwait(false);
             if (await repository.FindActiveSuspensionAsync(userId, ct).ConfigureAwait(false) is not { } active)
@@ -249,9 +262,26 @@ public sealed class AdminService(
                 return null;
             }
 
-            active.Lift(actor.Id, note, clock.GetUtcNow());
-            await AppendAsync(new AuditRecord(actor.Id, actor.Roles, AuditActions.AccountUnsuspended, "account", userId.ToString(), null, active.LiftNote, actor.CorrelationId), ct).ConfigureAwait(false);
-            return active;
+            var now = clock.GetUtcNow();
+            var appeal = await appeals.FindByDecisionAsync(AppealSubjectKind.Suspension, active.Id, active.SuspendedAt, ct).ConfigureAwait(false);
+            if (toAccept is not null)
+            {
+                if (appeal?.Id != toAccept.Id)
+                {
+                    throw new AdminDomainException("admin.conflict", "The suspension was changed at the same time; look at the account again.");
+                }
+
+                appeal.Accept(actor.Id, note, now);
+            }
+            else if (appeal?.Status == AppealStatus.Open)
+            {
+                appeal.Close(actor.Id, null, now);
+            }
+
+            active.Lift(actor.Id, note, now);
+            var record = new AuditRecord(actor.Id, actor.Roles, AuditActions.AccountUnsuspended, "account", userId.ToString(), null, active.LiftNote, actor.CorrelationId);
+            await AppendAsync(toAccept is null ? record : AppealService.AuditOf(actor, AuditActions.AccountUnsuspended, appeal!, active.LiftNote) with { Reason = AuditActions.AppealAccepted }, ct).ConfigureAwait(false);
+            return ((Suspension, Appeal?)?)(active, appeal);
         }, cancellationToken).ConfigureAwait(false);
 
         // A suspension re-applied by another administrator between the first lift and the record would leave the

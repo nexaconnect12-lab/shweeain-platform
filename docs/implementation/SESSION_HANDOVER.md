@@ -1,5 +1,15 @@
 # Session Handover
 
+## Session 2026-12-25 (37) — Phase 20 follow-up: appeals (Claude Code, Windows)
+
+**Approved by owner 2026-12-25.** Trying it (A-49) is still open. Branch `feature/appeals`, from `main` after pull request 25. Design: ADR-0025; checklist: IMPLEMENTATION_STATUS; limits of this part: K-191.
+
+**Before deploying:** run `Core.Tools migrate` (`AdminAppeals`, `WantedRemovedAt`, `ListingRestored`) before the new Core.Api starts. Update the server and gateway before the app. Set `SUPPORT_EMAIL` and recreate the Keycloak container so that suspended people see where to write. The local database is migrated.
+
+**Also fixed:** Search.Api could report an error when it was stopped twice at once (seen in a test); the last search counts are now dropped quietly in that case.
+
+**Owner:** choose the address; try it with two staff accounts (A-49). Staff answer within 7 days before an appeal shows as overdue: chosen while building, can be changed (`Admin:AppealResponseHours`).
+
 ## Session 2026-12-25 (36) — Amenities on the website (Claude Code, Windows)
 
 **Approved by owner 2026-12-25.** Branch `feature/web-amenities`, from `main` after pull request 24. Checklist: IMPLEMENTATION_STATUS; what is left out: K-188.

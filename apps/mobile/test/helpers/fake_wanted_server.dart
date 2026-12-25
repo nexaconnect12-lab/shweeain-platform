@@ -122,6 +122,7 @@ class FakeWantedServer {
     'publishedAt': '2026-12-18T00:00:00Z',
     'expiresAt': '2027-01-17T00:00:00Z',
     'repostAvailableAt': null,
+    'removedAt': a['removedAt'],
     'repostCount': 0,
   };
 

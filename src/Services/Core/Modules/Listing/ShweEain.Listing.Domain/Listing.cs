@@ -51,6 +51,9 @@ public enum ListingAction
     Archived = 12,
     Removed = 13,
     Deleted = 14,
+
+    /// <summary>A removal was taken back after an appeal (ADR-0025).</summary>
+    Restored = 15,
 }
 
 /// <summary>What an advertiser may do with a listing now (My Ads, Phase 14), as the app offers it.</summary>
@@ -926,6 +929,25 @@ public sealed class Listing : AggregateRoot
         Changed(now);
         Raise(new ListingRemoved(Id, RemovalReason, now));
         Record(ListingAction.Removed, now);
+    }
+
+    /// <summary>
+    /// Removed → Paused after an accepted appeal (ADR-0025): the advertiser shows it again themself, with the normal checks
+    /// and the same expiry date. It becomes Expired when that date has passed or <paramref name="offerIsLive"/> (another
+    /// live listing advertises the same offer by now, INV-02). It was hidden and stays hidden, so there is no event.
+    /// </summary>
+    public void RestoreAfterAppeal(bool offerIsLive, DateTimeOffset now)
+    {
+        if (DeletedAt is not null)
+        {
+            throw InvalidTransition("restore");
+        }
+
+        Require(ListingState.Removed, "restore");
+        State = offerIsLive || ExpiresAt is not { } expiresAt || expiresAt <= now ? ListingState.Expired : ListingState.Paused;
+        RemovalReason = null;
+        Changed(now);
+        Record(ListingAction.Restored, now);
     }
 
     /// <summary>Only drafts can be deleted (others are archived).</summary>

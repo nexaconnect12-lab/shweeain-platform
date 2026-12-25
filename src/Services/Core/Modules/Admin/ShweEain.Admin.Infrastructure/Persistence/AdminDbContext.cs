@@ -27,6 +27,8 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
 
     public DbSet<AdRulesVersion> AdRules => Set<AdRulesVersion>();
 
+    public DbSet<Appeal> Appeals => Set<Appeal>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -111,6 +113,39 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
         s.Ignore(x => x.IsActive);
         s.HasIndex(x => x.UserId).IsUnique().HasFilter("lifted_at IS NULL").HasDatabaseName("ux_suspension_active");
         s.HasIndex(x => new { x.UserId, x.SuspendedAt }).HasDatabaseName("ix_suspension_user");
+
+        // Appeals (ADR-0025): one per decision; the subject of a suspension appeal is the suspension.
+        var p = modelBuilder.Entity<Appeal>();
+        p.ToTable("appeal", t =>
+        {
+            t.HasCheckConstraint("ck_appeal_subject_kind", EnumText.CheckSql<AppealSubjectKind>("subject_kind"));
+            t.HasCheckConstraint("ck_appeal_channel", EnumText.CheckSql<AppealChannel>("channel"));
+            t.HasCheckConstraint("ck_appeal_status", EnumText.CheckSql<AppealStatus>("status"));
+            t.HasCheckConstraint("ck_appeal_closed", "(status = 'open') = (closed_at IS NULL) AND (status = 'open') = (closed_by IS NULL)");
+            t.HasCheckConstraint("ck_appeal_recorded", "(channel = 'email') = (recorded_by IS NOT NULL)");
+            t.HasCheckConstraint("ck_appeal_decider", "status NOT IN ('accepted', 'declined') OR (closed_by <> decision_by AND closed_by <> user_id)");
+        });
+        p.HasKey(x => x.Id).HasName("pk_appeal");
+        p.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        p.Property(x => x.SubjectKind).HasColumnName("subject_kind").HasMaxLength(40).HasConversion(EnumText.Converter<AppealSubjectKind>());
+        p.Property(x => x.SubjectId).HasColumnName("subject_id");
+        p.Property(x => x.UserId).HasColumnName("user_id");
+        p.Property(x => x.DecisionBy).HasColumnName("decision_by");
+        p.Property(x => x.DecisionAt).HasColumnName("decision_at");
+        p.Property(x => x.DecisionReason).HasColumnName("decision_reason").HasMaxLength(80);
+        p.Property(x => x.Channel).HasColumnName("channel").HasMaxLength(20).HasConversion(EnumText.Converter<AppealChannel>());
+        p.Property(x => x.Explanation).HasColumnName("explanation").HasMaxLength(Appeal.MaxExplanationLength);
+        p.Property(x => x.RecordedBy).HasColumnName("recorded_by");
+        p.Property(x => x.CreatedAt).HasColumnName("created_at");
+        p.Property(x => x.DueAt).HasColumnName("due_at");
+        p.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).HasConversion(EnumText.Converter<AppealStatus>());
+        p.Property(x => x.ClosedBy).HasColumnName("closed_by");
+        p.Property(x => x.ClosedAt).HasColumnName("closed_at");
+        p.Property(x => x.Note).HasColumnName("note").HasMaxLength(Appeal.MaxNoteLength);
+        p.HasIndex(x => new { x.SubjectId, x.SubjectKind, x.DecisionAt }).IsUnique().HasDatabaseName("ux_appeal_decision");
+        p.HasIndex(x => new { x.Status, x.CreatedAt, x.Id }).HasDatabaseName("ix_appeal_queue");
+        p.HasIndex(x => new { x.UserId, x.CreatedAt }).HasDatabaseName("ix_appeal_user");
+        p.HasIndex(x => x.ClosedAt).HasFilter("closed_at IS NOT NULL").HasDatabaseName("ix_appeal_closed");
 
         var b = modelBuilder.Entity<BlockedIdentity>();
         b.ToTable("blocked_identity", t =>

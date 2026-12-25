@@ -1458,5 +1458,47 @@
   "deleteAccountCancelled": "Your account stays. Show your hidden ads again under My ads. Closed room requests must be posted again.",
   "deleteAccountInProgress": "The deletion has already started and cannot be stopped.",
   "identityOtherAccount": "You signed in to a different account. Nothing was changed.",
-  "identityExpired": "Please sign in again to confirm it is you."
+  "identityExpired": "Please sign in again to confirm it is you.",
+  "historyRestored": "Given back after another review",
+  "inboxModerationListingRestoredTitle": "Your listing was given back",
+  "inboxModerationListingDeclinedTitle": "Your listing stays removed",
+  "inboxModerationRequestRestoredTitle": "Your room request was given back",
+  "inboxModerationRequestDeclinedTitle": "Your room request stays removed",
+  "inboxModerationRestoredMessage": "We looked again and gave it back. It is still hidden; open it to show it again.",
+  "appealRemoved": "A moderator removed this ad on {date}. Reason: {reason}.",
+  "@appealRemoved": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "appealOffer": "If you think this is wrong, ask for another review until {date}. Someone else will look at it. You can ask once.",
+  "@appealOffer": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "appealAction": "Ask for another review",
+  "appealHint": "Say why the ad should come back. Do not include phone numbers or other personal details.",
+  "appealLabel": "Your explanation",
+  "appealSubmit": "Send",
+  "appealSent": "Sent. We will tell you the result in your notifications.",
+  "appealOpen": "You asked for another review on {date}. We will tell you the result in your notifications.",
+  "@appealOpen": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "appealDeclined": "Someone else looked again. The ad stays removed. This decision is final.",
+  "appealClosed": "Your request is closed.",
+  "appealTooLate": "The time to ask for another review is over.",
+  "appealErrorAlreadyMade": "You already asked for another review of this ad."
 }

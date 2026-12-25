@@ -49,6 +49,9 @@ internal sealed class AdminRetentionStore(AdminDbContext db) : IAdminRetention
     public async Task<int> EraseSuspensionsAsync(DateTimeOffset endedBefore, CancellationToken cancellationToken) =>
         (await db.Database.SqlQuery<int>($"SELECT admin.erase_ended_suspensions({endedBefore}) AS \"Value\"").ToListAsync(cancellationToken).ConfigureAwait(false))[0];
 
+    public async Task<int> EraseAppealsAsync(DateTimeOffset closedBefore, CancellationToken cancellationToken) =>
+        (await db.Database.SqlQuery<int>($"SELECT admin.erase_closed_appeals({closedBefore}) AS \"Value\"").ToListAsync(cancellationToken).ConfigureAwait(false))[0];
+
     public Task<int> EraseBlockedIdentitiesAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
         db.BlockedIdentities.Where(b => b.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
 
@@ -75,6 +78,10 @@ internal sealed class AdminRetentionStore(AdminDbContext db) : IAdminRetention
     {
         await db.Suspensions.Where(s => s.UserId == userId && s.LiftedAt == null && s.AccountDeletedAt == null)
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.AccountDeletedAt, now), cancellationToken).ConfigureAwait(false);
+        await db.Appeals.Where(a => a.UserId == userId && a.Status == AppealStatus.Open)
+            .ExecuteUpdateAsync(u => u.SetProperty(a => a.Status, AppealStatus.Closed).SetProperty(a => a.ClosedAt, now).SetProperty(a => a.ClosedBy, SystemActor.Id), cancellationToken).ConfigureAwait(false);
+        await db.Appeals.Where(a => a.UserId == userId)
+            .ExecuteUpdateAsync(u => u.SetProperty(a => a.Explanation, (string?)null), cancellationToken).ConfigureAwait(false);
         await db.ScreenedAccounts.Where(s => s.UserId == userId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
     }
 }

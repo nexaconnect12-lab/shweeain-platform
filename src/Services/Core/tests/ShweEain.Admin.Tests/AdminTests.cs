@@ -190,7 +190,7 @@ public sealed class AdminDomainTests
 }
 
 /// <summary>The service against in-memory ports.</summary>
-public sealed class AdminServiceTests
+public sealed partial class AdminServiceTests
 {
     private static readonly AdminActor Admin = new(Guid.CreateVersion7(), ["admin"], "corr-1");
     private readonly FakeRepository _repository = new();
@@ -200,7 +200,11 @@ public sealed class AdminServiceTests
     private readonly TestClock _clock = new(new DateTimeOffset(2026, 12, 21, 9, 0, 0, TimeSpan.Zero));
     private readonly AdminOptions _options = new() { ReportsPerDay = 3, QueuePageSize = 10 };
 
-    private AdminService Service => new(_repository, new FakeUnitOfWork(), _subjects, _members, _accounts, _options, _clock);
+    private readonly FakeAppealRepository _appeals;
+
+    public AdminServiceTests() => _appeals = new FakeAppealRepository(_repository);
+
+    private AdminService Service => new(_repository, new FakeUnitOfWork(), _subjects, _members, _accounts, _appeals, _options, _clock);
 
     [Fact]
     public async Task Reports_join_one_open_case_per_subject_and_repeating_changes_nothing()

@@ -2737,4 +2737,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get identityExpired => 'Please sign in again to confirm it is you.';
+
+  @override
+  String get historyRestored => 'Given back after another review';
+
+  @override
+  String get inboxModerationListingRestoredTitle => 'Your listing was given back';
+
+  @override
+  String get inboxModerationListingDeclinedTitle => 'Your listing stays removed';
+
+  @override
+  String get inboxModerationRequestRestoredTitle => 'Your room request was given back';
+
+  @override
+  String get inboxModerationRequestDeclinedTitle => 'Your room request stays removed';
+
+  @override
+  String get inboxModerationRestoredMessage =>
+      'We looked again and gave it back. It is still hidden; open it to show it again.';
+
+  @override
+  String appealRemoved(String date, String reason) {
+    return 'A moderator removed this ad on $date. Reason: $reason.';
+  }
+
+  @override
+  String appealOffer(String date) {
+    return 'If you think this is wrong, ask for another review until $date. Someone else will look at it. You can ask once.';
+  }
+
+  @override
+  String get appealAction => 'Ask for another review';
+
+  @override
+  String get appealHint => 'Say why the ad should come back. Do not include phone numbers or other personal details.';
+
+  @override
+  String get appealLabel => 'Your explanation';
+
+  @override
+  String get appealSubmit => 'Send';
+
+  @override
+  String get appealSent => 'Sent. We will tell you the result in your notifications.';
+
+  @override
+  String appealOpen(String date) {
+    return 'You asked for another review on $date. We will tell you the result in your notifications.';
+  }
+
+  @override
+  String get appealDeclined => 'Someone else looked again. The ad stays removed. This decision is final.';
+
+  @override
+  String get appealClosed => 'Your request is closed.';
+
+  @override
+  String get appealTooLate => 'The time to ask for another review is over.';
+
+  @override
+  String get appealErrorAlreadyMade => 'You already asked for another review of this ad.';
 }

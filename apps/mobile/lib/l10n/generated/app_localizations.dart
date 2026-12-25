@@ -5020,6 +5020,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please sign in again to confirm it is you.'**
   String get identityExpired;
+
+  /// No description provided for @historyRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Given back after another review'**
+  String get historyRestored;
+
+  /// No description provided for @inboxModerationListingRestoredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listing was given back'**
+  String get inboxModerationListingRestoredTitle;
+
+  /// No description provided for @inboxModerationListingDeclinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listing stays removed'**
+  String get inboxModerationListingDeclinedTitle;
+
+  /// No description provided for @inboxModerationRequestRestoredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your room request was given back'**
+  String get inboxModerationRequestRestoredTitle;
+
+  /// No description provided for @inboxModerationRequestDeclinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your room request stays removed'**
+  String get inboxModerationRequestDeclinedTitle;
+
+  /// No description provided for @inboxModerationRestoredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We looked again and gave it back. It is still hidden; open it to show it again.'**
+  String get inboxModerationRestoredMessage;
+
+  /// No description provided for @appealRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'A moderator removed this ad on {date}. Reason: {reason}.'**
+  String appealRemoved(String date, String reason);
+
+  /// No description provided for @appealOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'If you think this is wrong, ask for another review until {date}. Someone else will look at it. You can ask once.'**
+  String appealOffer(String date);
+
+  /// No description provided for @appealAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for another review'**
+  String get appealAction;
+
+  /// No description provided for @appealHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say why the ad should come back. Do not include phone numbers or other personal details.'**
+  String get appealHint;
+
+  /// No description provided for @appealLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your explanation'**
+  String get appealLabel;
+
+  /// No description provided for @appealSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get appealSubmit;
+
+  /// No description provided for @appealSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. We will tell you the result in your notifications.'**
+  String get appealSent;
+
+  /// No description provided for @appealOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked for another review on {date}. We will tell you the result in your notifications.'**
+  String appealOpen(String date);
+
+  /// No description provided for @appealDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else looked again. The ad stays removed. This decision is final.'**
+  String get appealDeclined;
+
+  /// No description provided for @appealClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request is closed.'**
+  String get appealClosed;
+
+  /// No description provided for @appealTooLate.
+  ///
+  /// In en, this message translates to:
+  /// **'The time to ask for another review is over.'**
+  String get appealTooLate;
+
+  /// No description provided for @appealErrorAlreadyMade.
+  ///
+  /// In en, this message translates to:
+  /// **'You already asked for another review of this ad.'**
+  String get appealErrorAlreadyMade;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

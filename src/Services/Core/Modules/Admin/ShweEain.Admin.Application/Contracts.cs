@@ -17,6 +17,12 @@ public sealed class AdminOptions
     /// <summary>Response time of every other case.</summary>
     [Range(1, 720)] public int NormalResponseHours { get; set; } = 72;
 
+    /// <summary>How long after a removal or suspension the person can appeal (ADR-0025).</summary>
+    [Range(1, 365)] public int AppealDays { get; set; } = 30;
+
+    /// <summary>Response time of an appeal.</summary>
+    [Range(1, 2160)] public int AppealResponseHours { get; set; } = 168;
+
     /// <summary>Admin API requests per administrator per minute.</summary>
     [Range(10, 1000)] public int RequestsPerMinute { get; set; } = 120;
 
@@ -45,6 +51,10 @@ public sealed class AdminOptions
     public TimeSpan UrgentResponse => TimeSpan.FromHours(UrgentResponseHours);
 
     public TimeSpan NormalResponse => TimeSpan.FromHours(NormalResponseHours);
+
+    public TimeSpan AppealWindow => TimeSpan.FromDays(AppealDays);
+
+    public TimeSpan AppealResponse => TimeSpan.FromHours(AppealResponseHours);
 }
 
 /// <summary>Who acted: the signed-in administrator (or member, for their own account actions) and the request's correlation ID.</summary>
@@ -213,6 +223,10 @@ public static class AuditActions
     public const string AccountViewed = "account.viewed";
     public const string AccountSuspended = "account.suspended";
     public const string AccountUnsuspended = "account.unsuspended";
+    public const string AppealRecorded = "appeal.recorded";
+    public const string AppealAccepted = "appeal.accepted";
+    public const string AppealDeclined = "appeal.declined";
+    public const string AppealClosed = "appeal.closed";
     public const string AuditVerified = "audit.verified";
     public const string DeletionRequested = "account.deletion_requested";
     public const string DeletionCancelled = "account.deletion_cancelled";

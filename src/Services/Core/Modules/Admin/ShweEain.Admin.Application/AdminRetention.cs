@@ -110,6 +110,9 @@ public interface IAdminRetention
     /// <summary>Erases suspensions lifted, or whose account was deleted, before the time (at least a year ago).</summary>
     Task<int> EraseSuspensionsAsync(DateTimeOffset endedBefore, CancellationToken cancellationToken);
 
+    /// <summary>Erases appeals decided before the time. The database refuses those decided less than a year ago.</summary>
+    Task<int> EraseAppealsAsync(DateTimeOffset closedBefore, CancellationToken cancellationToken);
+
     Task<int> EraseBlockedIdentitiesAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
     Task BlockIdentityAsync(BlockedIdentity identity, CancellationToken cancellationToken);
@@ -122,7 +125,10 @@ public interface IAdminRetention
 
     Task MarkScreenedAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>Account deletion: dates the person's active suspension and forgets that they were screened.</summary>
+    /// <summary>
+    /// Account deletion: dates the person's active suspension, forgets that they were screened, closes their open appeals
+    /// and clears what they wrote in them.
+    /// </summary>
     Task CloseAccountAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
@@ -229,6 +235,9 @@ public sealed class AdminRetentionService(IAdminRepository repository, IAdminRet
 
     public Task<int> EraseSuspensionsAsync(DateTimeOffset endedBefore, CancellationToken cancellationToken) =>
         AuditedAsync("suspensions", ct => retention.EraseSuspensionsAsync(endedBefore, ct), cancellationToken);
+
+    public Task<int> EraseAppealsAsync(DateTimeOffset closedBefore, CancellationToken cancellationToken) =>
+        AuditedAsync("appeals", ct => retention.EraseAppealsAsync(closedBefore, ct), cancellationToken);
 
     public Task<int> EraseBlockedIdentitiesAsync(CancellationToken cancellationToken) =>
         AuditedAsync("blocked_identities", ct => retention.EraseBlockedIdentitiesAsync(clock.GetUtcNow(), ct), cancellationToken);

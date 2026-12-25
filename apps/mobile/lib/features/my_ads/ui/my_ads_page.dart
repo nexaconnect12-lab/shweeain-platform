@@ -15,6 +15,8 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../appeals/data/appeal_repository.dart';
+import '../../appeals/ui/appeal_section.dart';
 import '../../post/ui/post_labels.dart';
 import '../../post/ui/wizard_widgets.dart';
 import '../data/my_ads_models.dart';
@@ -533,7 +535,9 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
     return RefreshIndicator(
       onRefresh: () async {
         refreshMyAd(ref, ad.id);
-        ref.invalidate(myAdStatsProvider(ad.id));
+        ref
+          ..invalidate(myAdStatsProvider(ad.id))
+          ..invalidate(appealProvider((AppealSubject.listing, ad.id)));
         await ref.read(myAdProvider(ad.id).future);
       },
       child: ListView(
@@ -563,6 +567,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
               padding: const EdgeInsets.only(bottom: Space.xs),
               child: Text(note, style: theme.textTheme.bodyMedium),
             ),
+          if (ad.state == 'removed') AppealSection(subject: AppealSubject.listing, id: ad.id),
           if (reasons.isNotEmpty) ...[
             const SizedBox(height: Space.s),
             Text(l10n.adReviewReasonsTitle, style: theme.textTheme.titleSmall),

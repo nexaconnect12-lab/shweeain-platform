@@ -55,7 +55,9 @@ public static class AdminModule
         builder.Services.AddScoped<IAdminRepository, AdminRepository>();
         builder.Services.AddScoped<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataSource, AdminPersonalData>();
         builder.Services.AddScoped<IAdminUnitOfWork, AdminUnitOfWork>();
+        builder.Services.AddScoped<IAppealRepository, AppealRepository>();
         builder.Services.AddScoped<AdminService>();
+        builder.Services.AddScoped<AppealService>();
 
         // Retention and returning suspended people (ADR-0019). Development and tests may run without the key.
         var keyOptional = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");

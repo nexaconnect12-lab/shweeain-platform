@@ -181,6 +181,37 @@ public sealed class WantedAdTests
     }
 
     [Fact]
+    public void An_accepted_appeal_brings_a_removed_ad_back_hidden()
+    {
+        var ad = Post();
+        Assert.Throws<WantedDomainException>(() => ad.RestoreAfterAppeal(true, Now));
+        ad.Remove(Now);
+        Assert.Equal((WantedState.Archived, Now), (ad.State, ad.RemovedAt!.Value));
+        Assert.Equal("wanted.invalid_state", Assert.Throws<WantedDomainException>(() => ad.Remove(Now)).Code);
+        ad.RestoreAfterAppeal(true, Now.AddDays(2));
+        Assert.Equal((WantedState.Paused, (DateTimeOffset?)null, Now.AddDays(30)), (ad.State, ad.RemovedAt, ad.ExpiresAt));
+
+        ad.Remove(Now.AddDays(3));
+        ad.RestoreAfterAppeal(false, Now.AddDays(3)); // no place for another open ad
+        Assert.Equal(WantedState.Expired, ad.State);
+
+        var late = Post();
+        late.Remove(Now);
+        late.RestoreAfterAppeal(true, Now.AddDays(30));
+        Assert.Equal(WantedState.Expired, late.State);
+
+        var neverShown = Post(Phone);
+        neverShown.Remove(Now);
+        neverShown.RestoreAfterAppeal(true, Now);
+        Assert.Equal(WantedState.PendingReview, neverShown.State);
+
+        var deleted = Post();
+        deleted.Remove(Now);
+        deleted.Delete(Now);
+        Assert.Throws<WantedDomainException>(() => deleted.RestoreAfterAppeal(true, Now));
+    }
+
+    [Fact]
     public void Allowed_commands_follow_the_state()
     {
         var ad = Post();

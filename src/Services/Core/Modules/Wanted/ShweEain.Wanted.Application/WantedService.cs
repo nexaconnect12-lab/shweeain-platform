@@ -286,12 +286,33 @@ public sealed class WantedService(
     /// is already closed gets <c>wanted.invalid_state</c>.
     /// </summary>
     public Task RemoveAsync(Guid id, Guid moderatorId, CancellationToken cancellationToken) =>
-        ModerateAsync(id, moderatorId, (ad, now) =>
+        ModerateAsync(id, moderatorId, (ad, now) => ad.Remove(now), cancellationToken);
+
+    /// <summary>Whose removed ad it is; null when no moderator removed it or the owner deleted it (ADR-0025).</summary>
+    public Task<Guid?> FindRemovedOwnerAsync(Guid id, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<Guid?>(async ct =>
+            await repository.FindAsync(id, ct).ConfigureAwait(false) is { RemovedAt: not null, DeletedAt: null } ad ? ad.OwnerId : null, cancellationToken);
+
+    /// <summary>
+    /// Takes a removal back after an accepted appeal. True also when the ad is no longer removed (a repeated call); false
+    /// when it is gone or the owner deleted it.
+    /// </summary>
+    public Task<bool> RestoreAsync(Guid id, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
         {
-            if (!ad.Withdraw(now))
+            if (await repository.FindAsync(id, ct).ConfigureAwait(false) is not { DeletedAt: null } ad)
             {
-                throw new WantedDomainException("wanted.invalid_state", "This request is already closed.");
+                return false;
             }
+
+            if (ad.RemovedAt is not null)
+            {
+                await repository.LockOwnerAsync(ad.OwnerId, ct).ConfigureAwait(false);
+                var open = await repository.CountOpenAsync(ad.OwnerId, ct).ConfigureAwait(false);
+                ad.RestoreAfterAppeal(open < options.MaxOpenAds, clock.GetUtcNow());
+            }
+
+            return true;
         }, cancellationToken);
 
     /// <summary>How many of a person's ads (not deleted) are in each state (admin portal, Phase 20).</summary>
@@ -580,7 +601,8 @@ public sealed class WantedService(
             ad.PublishedAt,
             ad.ExpiresAt,
             mine ? ad.RepostAvailableAt(now, Settings) : null,
-            ad.RepostCount);
+            ad.RepostCount,
+            ad.RemovedAt);
 
     private static WantedView View(WantedAd ad, IReadOnlyDictionary<int, StationInfo> stations, Guid viewerId)
     {

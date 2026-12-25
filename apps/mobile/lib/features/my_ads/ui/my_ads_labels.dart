@@ -31,6 +31,7 @@ abstract final class MyAdsLabels {
     'availability_confirmed' => l10n.historyAvailabilityConfirmed,
     'archived' => l10n.historyArchived,
     'removed' => l10n.historyRemoved,
+    'restored' => l10n.historyRestored,
     'deleted' => l10n.historyDeleted,
     _ => null,
   };

@@ -5,12 +5,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'fake_alerts_server.dart';
+import 'fake_appeals_server.dart';
 import 'fake_messaging_server.dart';
 import 'fake_post_server.dart';
 import 'fake_reports_server.dart';
 import 'fake_wanted_server.dart';
 
 export 'fake_alerts_server.dart';
+export 'fake_appeals_server.dart';
 export 'fake_messaging_server.dart';
 export 'fake_post_server.dart';
 export 'fake_reports_server.dart';
@@ -83,6 +85,8 @@ class FakeApi {
   /// Reports about listings and room requests (Phase 20).
   final FakeReportsServer reports = FakeReportsServer();
 
+  final FakeAppealsServer appeals = FakeAppealsServer();
+
   /// The live messaging connection (Phase 17).
   final FakeLiveSockets live = FakeLiveSockets();
 
@@ -129,6 +133,12 @@ class FakeApi {
       final auth = request.headers['authorization'] ?? request.headers['Authorization'];
       final (status, body) = messaging.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
       return status == 204 ? http.Response('', 204) : _json(body ?? const {}, status);
+    }
+
+    if (path.startsWith('/appeals/v1/')) {
+      final auth = request.headers['authorization'] ?? request.headers['Authorization'];
+      final (status, body) = appeals.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
+      return _json(body, status);
     }
 
     if (path.startsWith('/reports/v1/')) {
