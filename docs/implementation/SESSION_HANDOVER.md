@@ -1,5 +1,13 @@
 # Session Handover
 
+## Session 2026-12-25 (43) — Portal trials (Claude Code, Windows)
+
+**Documents only.** Branch `docs/portal-trials`, from `main` after pull request 34 (merged). At the owner's request, signed in by the owner, with synthetic requests from the Android emulator against the local services: settings page (A-47) and bulk rejection (A-50) work as designed; appeals (A-49) work up to the decision.
+
+**Open:** appeal `01a2ad94-bd5c-73a4-9a16-9fe8bce04d92` waits in the local database for a second staff account (answer by 2027-01-01). Statistics (A-48) from 2026-12-26.
+
+**Left in the local database:** three rejected requests, one deleted, one removed with the open appeal, and their audit entries. The ad rules have their original values, now as a saved version instead of the configuration: later changes to those settings in the configuration have no effect here.
+
 ## Session 2026-12-25 (42) — Nearest MRT for rooms found by area (Claude Code, Windows)
 
 **Built and approved by owner 2026-12-25.** Branch `feature/nearest-station-for-areas`, from `main` after pull request 33. In a search with stations and areas, a room found only by its area now shows its nearest open station within 2 km (before: none). The rooms found and their order do not change; rooms near a chosen station still show that station. Only Search.Api changes (`SqlSearchReadModel.WithStationsAsync`): one extra lookup for the page, and only when such rooms are on it. Its speed was not measured. No migration, no app or website release needed.
@@ -38,15 +46,13 @@
 
 ## Session 2026-12-25 (38) — Phase 20 follow-up: bulk actions (Claude Code, Windows)
 
-**Approved by owner 2026-12-25.** Trying it (A-50) is still open. Branch `feature/bulk-actions`, from `main` after pull request 26. Design: ADR-0026; checklist: IMPLEMENTATION_STATUS. No migration.
+**Approved by owner 2026-12-25.** Tried 2026-12-25 (A-50, session 43). Branch `feature/bulk-actions`, from `main` after pull request 26. Design: ADR-0026; checklist: IMPLEMENTATION_STATUS. No migration.
 
 **Before deploying:** update Core.Api before the portal, because the portal reads `bulkLimit` from the queues.
 
-**Owner:** try it once in the portal (A-50).
-
 ## Session 2026-12-25 (37) — Phase 20 follow-up: appeals (Claude Code, Windows)
 
-**Approved by owner 2026-12-25.** Trying it (A-49) is still open. Branch `feature/appeals`, from `main` after pull request 25. Design: ADR-0025; checklist: IMPLEMENTATION_STATUS; limits of this part: K-191.
+**Approved by owner 2026-12-25.** Tried up to the decision (A-49, session 43). Branch `feature/appeals`, from `main` after pull request 25. Design: ADR-0025; checklist: IMPLEMENTATION_STATUS; limits of this part: K-191.
 
 **Before deploying:** run `Core.Tools migrate` (`AdminAppeals`, `WantedRemovedAt`, `ListingRestored`) before the new Core.Api starts. Update the server and gateway before the app. Set `SUPPORT_EMAIL` and recreate the Keycloak container so that suspended people see where to write. The local database is migrated.
 
@@ -70,7 +76,7 @@
 
 ## Session 2026-12-25 (34) — Phase 20 follow-up: settings page (Claude Code, Windows)
 
-**Approved by owner 2026-12-25.** Trying it in the portal (A-47) is still open. Branch `feature/admin-settings`, from `main` after pull request 22. Design: ADR-0023; checklist: IMPLEMENTATION_STATUS; limits of this part: K-189.
+**Approved by owner 2026-12-25.** Tried 2026-12-25 (A-47, session 43). Branch `feature/admin-settings`, from `main` after pull request 22. Design: ADR-0023; checklist: IMPLEMENTATION_STATUS; limits of this part: K-189.
 
 **Before deploying:** run `Core.Tools migrate` (migration `AdRules`) before the new Core.Api starts; without the table it never becomes ready.
 
