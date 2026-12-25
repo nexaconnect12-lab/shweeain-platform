@@ -1,5 +1,5 @@
 import { ActionInputError } from '@/lib/server/actions';
-import { masterText, settingsText } from '@/lib/strings';
+import { aiText, masterText, settingsText } from '@/lib/strings';
 
 /** The number fields of the settings form: form name, part and property in the API, and which limit applies. */
 export const NUMBER_RULES = [
@@ -17,24 +17,10 @@ type Read = (name: string) => string | null;
 
 /** The API body from the form. An empty or odd value is refused here, never sent as 0. */
 export function adRulesBody(read: Read) {
-  const revision = read('revision');
-  if (revision === null || !/^\d{1,15}$/.test(revision)) {
-    throw new ActionInputError(masterText.reload);
-  }
-
+  const revision = revisionOf(read);
   const parts: Record<'listing' | 'wanted', Record<string, unknown>> = { listing: { reviewFirstAd: read('listingReviewFirstAd') === 'yes' }, wanted: {} };
   for (const { name, part, key } of NUMBER_RULES) {
-    const label = settingsText.fields[name];
-    const value = read(name);
-    if (value === null) {
-      throw new ActionInputError(masterText.fieldRequired(label));
-    }
-
-    if (!/^\d{1,4}$/.test(value)) {
-      throw new ActionInputError(masterText.numberInvalid(label));
-    }
-
-    parts[part][key] = Number(value);
+    parts[part][key] = numberOf(read, name, settingsText.fields[name]);
   }
 
   for (const part of ['listing', 'wanted'] as const) {
@@ -46,5 +32,37 @@ export function adRulesBody(read: Read) {
     parts[part].review = review;
   }
 
-  return { revision: Number(revision), ...parts };
+  return { revision, ...parts };
+}
+
+/** The AI help form (ADR-0027), read as strictly. */
+export function aiSettingsBody(read: Read) {
+  return {
+    revision: revisionOf(read),
+    enabled: read('aiEnabled') === 'yes',
+    monthlyBudgetUsd: numberOf(read, 'aiMonthlyBudgetUsd', aiText.budget),
+    requestsPerDay: numberOf(read, 'aiRequestsPerDay', aiText.perDay),
+  };
+}
+
+function revisionOf(read: Read): number {
+  const revision = read('revision');
+  if (revision === null || !/^\d{1,15}$/.test(revision)) {
+    throw new ActionInputError(masterText.reload);
+  }
+
+  return Number(revision);
+}
+
+function numberOf(read: Read, name: string, label: string): number {
+  const value = read(name);
+  if (value === null) {
+    throw new ActionInputError(masterText.fieldRequired(label));
+  }
+
+  if (!/^\d{1,4}$/.test(value)) {
+    throw new ActionInputError(masterText.numberInvalid(label));
+  }
+
+  return Number(value);
 }

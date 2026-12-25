@@ -27,6 +27,8 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
 
     public DbSet<AdRulesVersion> AdRules => Set<AdRulesVersion>();
 
+    public DbSet<AiSettingsVersion> AiSettings => Set<AiSettingsVersion>();
+
     public DbSet<Appeal> Appeals => Set<Appeal>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -187,6 +189,21 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
         a.HasIndex(x => x.Hash).IsUnique().HasDatabaseName("ux_audit_log_hash");
         a.HasIndex(x => new { x.ActorId, x.Sequence }).HasDatabaseName("ix_audit_log_actor");
         a.HasIndex(x => new { x.TargetId, x.Sequence }).HasDatabaseName("ix_audit_log_target");
+
+        // AI help (ADR-0027): the same pattern as the ad rules below.
+        var h = modelBuilder.Entity<AiSettingsVersion>();
+        h.ToTable("ai_settings", t => t.HasCheckConstraint("ck_ai_settings_range",
+            $"{Between("monthly_budget_usd", Domain.AiSettings.MonthlyBudget)} AND {Between("requests_per_day", Domain.AiSettings.DailyRequests)}"));
+        h.HasKey(x => x.Id).HasName("pk_ai_settings");
+        h.Property(x => x.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+        h.Property(x => x.ChangedBy).HasColumnName("changed_by");
+        h.Property(x => x.ChangedAt).HasColumnName("changed_at");
+        h.ComplexProperty(x => x.Settings, s =>
+        {
+            s.Property(x => x.Enabled).HasColumnName("enabled");
+            s.Property(x => x.MonthlyBudgetUsd).HasColumnName("monthly_budget_usd");
+            s.Property(x => x.RequestsPerDay).HasColumnName("requests_per_day");
+        });
 
         // Ad rules (ADR-0023): only ever added to; the newest row applies. The bounds repeat AdRules.Validate.
         var v = modelBuilder.Entity<AdRulesVersion>();

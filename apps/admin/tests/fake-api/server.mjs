@@ -112,6 +112,24 @@ function masterData(req, res, rest, body, who, corr) {
   audit(who.sub, `${{ stations: 'station', lines: 'transit_line', areas: 'area', amenities: 'amenity' }[kind]}.${created ? 'created' : 'changed'}`, 'station', record[id], null, 'Synthetic change', corr);
   return send(res, 200, { id: record.id, key: record[id], summary: 'Synthetic change' });
 }
+/** AI help (SettingsEndpoints.cs). */
+let aiSettings;
+const aiSettingsSeed = () => ({
+  revision: 0, changedAt: null, changedBy: null, enabled: true, monthlyBudgetUsd: 5, requestsPerDay: 5,
+  limits: { monthlyBudgetUsd: { min: 1, max: 100 }, requestsPerDay: { min: 1, max: 50 } },
+  service: { configured: true, sample: false, model: 'claude-opus-5-6' }, thisMonth: { requests: 12, costUsd: 0.86 },
+});
+function aiHelp(req, res, body, who, corr) {
+  if (who.sub === VIEWER) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
+  if (req.method === 'GET') return send(res, 200, aiSettings);
+  const { revision, enabled, monthlyBudgetUsd, requestsPerDay, ...rest } = body ?? {};
+  if (Object.keys(rest).length > 0 || typeof enabled !== 'boolean' || ![revision, monthlyBudgetUsd, requestsPerDay].every(Number.isInteger)) return send(res, 400, { title: 'Invalid.', status: 400, errors: { settings: ['Every setting is required.'] } });
+  if (monthlyBudgetUsd > 100 || requestsPerDay > 50) return problem(res, 422, 'settings.out_of_range', 'Out of range.');
+  if (revision !== aiSettings.revision) return problem(res, 409, 'settings.changed', 'Someone else changed the settings.');
+  aiSettings = { ...aiSettings, revision: revision + 1, changedAt: '2026-12-25T02:00:00Z', changedBy: who.sub, enabled, monthlyBudgetUsd, requestsPerDay };
+  audit(who.sub, 'settings.ai_changed', 'settings', 'ai', null, 'Synthetic change', corr);
+  return send(res, 200, { summary: 'Synthetic change' });
+}
 /** Ad rules (SettingsEndpoints.cs). */
 let adRules;
 const adRulesSeed = () => ({
@@ -221,6 +239,7 @@ function reportCase(caseId, kind, subjectId, extra = {}) {
 function reset() {
   master = masterSeed();
   adRules = adRulesSeed();
+  aiSettings = aiSettingsSeed();
   requests = [];
   verifications = [];
   state = {
@@ -427,6 +446,7 @@ createServer(async (req, res) => {
   if (who.sub === NO_ACCESS) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
   if (who.sub === SUSPENDED_ADMIN) return problem(res, 403, 'admin.actor_suspended', 'Your account is suspended.');
   if (req.method === 'GET' && p === '/admin/v1/statistics') return statistics(res, url, who);
+  if (p === '/admin/v1/settings/ai') return aiHelp(req, res, body, who, req.headers['x-correlation-id'] ?? null);
   if (p === '/admin/v1/settings/ad-rules') return settings(req, res, body, who, req.headers['x-correlation-id'] ?? null);
   if (p.startsWith('/admin/v1/master-data/')) return masterData(req, res, p.slice('/admin/v1/master-data/'.length), body, who, req.headers['x-correlation-id'] ?? null);
   if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome', ...(p.endsWith('/appeals') ? ['explanation', 'receivedOn'] : []), ...(/\/(listings|wanted)\/reject$/.test(p) ? ['ids'] : [])].includes(k))) {

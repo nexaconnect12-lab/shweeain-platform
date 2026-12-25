@@ -19,7 +19,9 @@ import '../../my_ads/ui/my_ads_labels.dart';
 import '../../search/ui/search_labels.dart';
 import '../data/description_template.dart';
 import '../data/post_models.dart';
+import '../state/ai_help_state.dart';
 import '../state/post_state.dart';
+import 'ai_help_card.dart';
 import 'post_labels.dart';
 import 'wizard_widgets.dart';
 
@@ -151,6 +153,8 @@ class _WizardPageState extends ConsumerState<WizardPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Keeps an AI answer while the advertiser looks at another step.
+    ref.listen(aiHelpProvider(widget.draftId), (_, _) {});
     final editor = widget.editing
         ? ref.watch(listingEditorProvider(widget.draftId))
         : ref.watch(draftEditorProvider(widget.draftId));
@@ -192,7 +196,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       WizardStep.moveIn => _MoveInStep(data: state.data, editor: _editor),
       WizardStep.amenities => _AmenitiesStep(data: state.data, editor: _editor),
       WizardStep.photos => _PhotosStep(data: state.data, editor: _editor),
-      WizardStep.text => _TextStep(state: state, editor: _editor),
+      WizardStep.text => _TextStep(state: state, editor: _editor, steps: steps, onGo: _go),
       WizardStep.contact => _ContactStep(data: state.data, editor: _editor),
       WizardStep.preview => _PreviewStep(draftId: widget.draftId, onFix: _go),
     };
@@ -1021,10 +1025,12 @@ class _PhotosStepState extends ConsumerState<_PhotosStep> {
 // 8. Title and description in Myanmar and English, written from a template on request (FR-LST-05).
 
 class _TextStep extends StatelessWidget {
-  const _TextStep({required this.state, required this.editor});
+  const _TextStep({required this.state, required this.editor, required this.steps, required this.onGo});
 
   final DraftEditorState state;
   final DraftEditor editor;
+  final List<WizardStep> steps;
+  final void Function(WizardStep step) onGo;
 
   Future<void> _write(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
@@ -1087,6 +1093,8 @@ class _TextStep extends StatelessWidget {
           label: Text(l10n.templateWrite),
         ),
         const SizedBox(height: Space.xl),
+        AiHelpCard(adId: state.id, data: data, editor: editor),
+        MissingAnswersCard(data: data, steps: steps, onGo: onGo),
         Question(
           label: l10n.titleMyLabel,
           child: AnswerField(

@@ -11,7 +11,7 @@ test('an administrator changes the ad rules', async ({ watched: page }) => {
   await room.getByLabel('Days online').fill('45');
   await room.getByLabel('Ads a moderator checks').selectOption('all');
   await page.getByRole('group', { name: 'Room Wanted ads' }).getByLabel('Open ads per person').fill('2');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('main').getByRole('status')).toHaveText('Saved. The new rules apply within a minute.');
   await expect(room.getByLabel('Days online')).toHaveValue('45');
   await expect(page.getByText(/^Last changed/)).toBeVisible();
@@ -27,13 +27,13 @@ test('values outside the limits, refusals and conflicts are explained', async ({
   await signIn(page, '/settings');
   const days = page.getByRole('group', { name: 'Room ads' }).getByLabel('Days online');
   await days.fill('91');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   expect(await days.evaluate((e: HTMLInputElement) => e.validity.rangeOverflow)).toBe(true);
   expect((await apiCalls(page)).filter((c) => c.method === 'POST')).toEqual([]);
 
   await days.fill('10');
   await page.getByLabel('Reminder before the end').fill('10');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText('Choose fewer reminder days than days online.');
 
   // Someone else saves while this page is open.
@@ -44,9 +44,25 @@ test('values outside the limits, refusals and conflicts are explained', async ({
       wantedValidityDays: '30', wantedRepostHours: '24', wantedMaxOpenAds: '3', wantedReview: 'flagged',
     },
   });
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.locator('main').getByRole('alert')).toContainText('Someone else changed the rules in the meantime.');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('main').getByRole('alert')).toContainText('Someone else changed the settings in the meantime.');
   await expect(days).toHaveValue('60');
+});
+
+test('an administrator changes the AI help settings', async ({ watched: page }) => {
+  await signIn(page, '/settings');
+  const ai = page.getByRole('group', { name: 'AI help with room ads' });
+  await expect(ai.getByText('This month: 12 requests, US$0.86 of US$5.')).toBeVisible();
+  await expect(ai.getByText('Model: claude-opus-5-6.')).toBeVisible();
+  await ai.getByLabel('Budget per month in US$').fill('8');
+  await ai.getByLabel('Offer AI help in the app').uncheck();
+  await page.getByRole('button', { name: 'Save AI settings' }).click();
+  await expect(page.locator('main').getByRole('status')).toHaveText('Saved. The new settings apply now.');
+  await expect(ai.getByLabel('Budget per month in US$')).toHaveValue('8');
+  await expect(ai.getByLabel('Offer AI help in the app')).not.toBeChecked();
+  const sent = (await apiCalls(page)).find((c) => c.method === 'POST');
+  expect(sent?.path).toBe('/admin/v1/settings/ai');
+  expect(sent?.body).toEqual({ revision: 0, enabled: false, monthlyBudgetUsd: 8, requestsPerDay: 5 });
 });
 
 test('staff without the right do not see the settings', async ({ watched: page }) => {

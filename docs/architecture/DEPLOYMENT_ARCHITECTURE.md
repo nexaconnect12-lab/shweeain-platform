@@ -40,7 +40,7 @@ flowchart LR
   U[Users] --> CDN[CDN + WAF]
   CDN --> LB[TLS load balancer]
   LB --> GW[Gateway]
-  GW --> CORE[Core.Api] & SRCH[Search.Api] & MSG[Messaging.Api] & AI[AI.Api]
+  GW --> CORE[Core.Api] & SRCH[Search.Api] & MSG[Messaging.Api]
   GW --> KC[Keycloak]
   CORE --> PG[(Managed PostgreSQL)]
   SRCH --> PG

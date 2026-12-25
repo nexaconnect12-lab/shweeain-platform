@@ -86,7 +86,7 @@ class ApiClient {
   final Uri? _base;
   final http.Client _client;
 
-  /// For the whole exchange, reading the body included.
+  /// For the whole exchange, reading the body included. A call known to take longer passes its own.
   final Duration timeout;
 
   /// Larger responses are refused while reading (a 20-item search page is a few tens of KiB).
@@ -107,7 +107,9 @@ class ApiClient {
     Map<String, String>? query,
     String? language,
     bool authenticated = false,
-  }) => _call('POST', path, body: body, query: query, language: language, authenticated: authenticated);
+    Duration? timeout,
+  }) =>
+      _call('POST', path, body: body, query: query, language: language, authenticated: authenticated, timeout: timeout);
 
   Future<Map<String, Object?>> putJson(String path, Object body, {bool authenticated = false}) =>
       _call('PUT', path, body: body, authenticated: authenticated);
@@ -197,6 +199,7 @@ class ApiClient {
     Map<String, String>? query,
     String? language,
     required bool authenticated,
+    Duration? timeout,
   }) async {
     final uri = _uri(path, query);
     http.Request build(String? token) {
@@ -218,7 +221,7 @@ class ApiClient {
       return request;
     }
 
-    return _authorised(uri, authenticated, (token) => _send(() => build(token)));
+    return _authorised(uri, authenticated, (token) => _send(() => build(token), timeout ?? this.timeout));
   }
 
   /// Runs [send] without a token, or with the access token and one refresh after a 401.
@@ -322,7 +325,7 @@ class ApiClient {
     }
   }
 
-  Future<Map<String, Object?>> _send(http.Request Function() build) async {
+  Future<Map<String, Object?>> _send(http.Request Function() build, Duration timeout) async {
     final (int, List<int>) result;
     try {
       result = await _exchange(build()).timeout(timeout);

@@ -19,6 +19,7 @@ using ShweEain.Wanted.Infrastructure;
 using ShweEain.Notification.Infrastructure;
 using ShweEain.Messaging.Infrastructure;
 using ShweEain.Admin.Infrastructure;
+using ShweEain.Ai.Infrastructure;
 using ShweEain.Profile.Application;
 using ShweEain.Profile.Infrastructure;
 using ShweEain.Profile.Infrastructure.Persistence;
@@ -60,6 +61,7 @@ builder.AddMediaBackup();
 builder.AddWantedDatabase();
 builder.AddNotificationDatabase();
 builder.AddMessagingDatabase();
+builder.AddAiDatabase();
 builder.AddAdminDatabase();
 builder.AddProfileDatabase();
 builder.AddProfileMaintenance();
@@ -99,8 +101,9 @@ try
             await host.Services.MigrateNotificationDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateMessagingDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateAdminDatabaseAsync(cancellation.Token).ConfigureAwait(false);
+            await host.Services.MigrateAiDatabaseAsync(cancellation.Token).ConfigureAwait(false);
             await host.Services.MigrateSearchDatabaseAsync(cancellation.Token).ConfigureAwait(false);
-            Console.WriteLine("Location, reference, listing, profile, media, wanted, notification, messaging, admin and search schemas are up to date.");
+            Console.WriteLine("Location, reference, listing, profile, media, wanted, notification, messaging, admin, AI and search schemas are up to date.");
             return 0;
 
         case "import-location" when args.Length == 2 || (args.Length == 3 && args[2] == "--overwrite-edits"):

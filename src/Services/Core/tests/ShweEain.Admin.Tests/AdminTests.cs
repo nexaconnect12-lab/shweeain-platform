@@ -539,6 +539,10 @@ public sealed partial class AdminServiceTests
 
         public void Add(AdRulesVersion rules) => throw new NotSupportedException();
 
+        public Task<AiSettingsVersion?> LatestAiSettingsAsync(CancellationToken cancellationToken) => throw new NotSupportedException(); // AiApiTests
+
+        public void Add(AiSettingsVersion settings) => throw new NotSupportedException();
+
         public Task<int> ForgetReporterAsync(Guid userId, CancellationToken cancellationToken)
         {
             var mine = Reports.Where(r => r.ReporterId == userId).ToList();

@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased] — 2026-12-25 · AI help with room ads (Phase 18)
+### Added
+- App: AI can write title and description, translate between Myanmar and English, and make a text easier to read. The advertiser checks it before it is used. Off until an AI key is set on the server; the free template keeps working.
+- App: the text step lists useful questions that are not answered yet (without AI).
+- Portal: AI help on or off, monthly budget and requests per day, with this month's cost.
+- `/ai/v1/status`, `/ai/v1/listing-text`, `/admin/v1/settings/ai`; settings `Ai` and `Retention:AiRequestDays`; schema `ai` (`03-ai-schema.sh` once on an existing database).
+
 ## [Unreleased] — 2026-12-25 · Up-to-date bell and own pages in the app
 ### Fixed
 - App: the notification bell shows new notices without a restart, and the owner's room requests and ads show their current state when opened or shown again.

@@ -1,5 +1,17 @@
 # Session Handover
 
+## Session 2026-12-25 (45) — Phase 18: AI Advertisement Assistant (Claude Code, Windows)
+
+**Built and approved by owner 2026-12-25.** Branch `feature/phase-18-ai-assistant`, from `main` after pull request 37. Design: ADR-0027; checklist: IMPLEMENTATION_STATUS; limits: K-193. From now on there is one commit and pull request per phase (owner, 2026-12-25).
+
+**Before deploying:** a database administrator runs `infrastructure/database/init/03-ai-schema.sh` once on an existing database, then `Core.Tools migrate` (`AiRequests`, `AiSettings`), then Core.Api and gateway, then portal and app. The portal's settings page needs the new Core.Api. The local database is upgraded.
+
+**To switch AI on (owner):** update the privacy notice (C-06, C-08); create a key in a separate Claude Console workspace with its own US$5 monthly limit; store it as `Ai:ApiKey` (user-secrets of Core.Api locally, the secret store elsewhere) and restart Core.Api. `infrastructure/docker/README.md` has the steps. Then try real texts in both languages.
+
+**Local services:** Core.Api was started with `Ai__Provider=Sample`, which returns marked sample texts without any call.
+
+**Found on the way, not changed:** K-194.
+
 ## Session 2026-12-25 (44) — Up-to-date bell and own pages in the app (Claude Code, Windows)
 
 **Built and approved by owner 2026-12-25.** Branch `feature/app-fresh-data`, from `main` after pull request 36. App only (K-192). `ReloadWhenShown` (`lib/core/widgets`) reloads the data of a page when it opens on older data, is shown again, or the app comes back; used by the bell, the owner's room requests and the owner's ads (lists and single pages). An automatic reload that fails for lack of connection or a busy server keeps the page; pulling down to refresh says when it failed. The bell also asks every 60 seconds while visible (build setting `SHWEEAIN_INBOX_POLL_SECONDS`), because the server does not tell an open app about new inbox items.

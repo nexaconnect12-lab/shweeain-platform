@@ -96,6 +96,7 @@ FakeApi filledApi() {
     };
   }
 
+  api.ai.available = true;
   api.wanted
     ..add(id: _request, amenities: [3, 7])
     ..add(

@@ -34,7 +34,8 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Engine: PostgreSQL (current
 | `moderation` | Moderation & Trust | `report`, `moderation_case`, `moderation_decision`, `verification_record`, `outbox` |
 | `messaging` | Messaging | `conversation`, `conversation_participant`, `message`, `outbox` |
 | `notification` | Notification | `device_token`, `notification`, `notification_preference`, `template` |
-| `admin` | Administration | `audit_log`, `ad_rules` (append-only) |
+| `admin` | Administration | `audit_log`, `ad_rules`, `ai_settings` (append-only) |
+| `ai` | AI help (Phase 18) | `request`: member, task, model, status, tokens, cost, times; never the text |
 
 ## 3. Listing schema (write side, abridged)
 
@@ -365,6 +366,7 @@ One job in Core.Api (`Retention` section, hourly) erases what is past its period
 | Suspensions | 2 years after lifting or account deletion (minimum 1 year) | `SuspensionDays` |
 | Code of a suspended person's e-mail address | 2 years | `BlockedIdentity:RetentionDays` |
 | Published outbox rows | 7 days | `PublishedRetentionDays` |
+| AI help records | 90 days; the member is removed when the account is deleted | `AiRequestDays` |
 | Photos of erased or archived listings | 72 hours (Media clean-up), unless a case holds the listing | `Media` options |
 | Audit log | 7 years (proposed), append-only; nothing erases it yet (K-163) | none |
 
@@ -374,6 +376,7 @@ Migrations:
 - `MessagingRetention` (two indexes) and `MessagingReportSubject`: `messaging.report` gets `subject_kind`, `subject_id`, `title_en`, `title_my`; `reporter_id` may be null, and the runtime role may update only that column.
 - `AdminRetention`: `suspension.account_deleted_at`; tables `blocked_identity (email_hash PK, reason, created_at, expires_at)` and `screened_account (user_id PK, screened_at)`; functions `admin.erase_closed_cases` and `admin.erase_ended_suspensions`.
 - `AdRules` (ADR-0023): `ad_rules (id identity PK, changed_by, changed_at, listing_validity_days, listing_repost_hours, listing_reminder_days, listing_review, listing_review_first, listing_max_drafts, listing_max_photos, wanted_validity_days, wanted_repost_hours, wanted_review, wanted_max_open_ads)`; the newest row applies. CHECK constraints for the ranges and for review (`flagged` or `all`). The runtime role has SELECT and INSERT only.
+- `AiSettings` (ADR-0027): `ai_settings`, versions as in `ad_rules`; SELECT and INSERT only. `AiRequests` (schema `ai`): `request`. The migrator may not create schemas, so `init/03-ai-schema.sh` creates `ai` once.
 - `SearchDailyStat` (ADR-0024, schema `search`): `search_daily_stat (day, country_code, kind, place, searches)`, PK on the first four; kinds `total`, `no_result` (empty place), `station`, `line`, `area`. No person, text or time of day. Written, read and deleted by Search.Api's role; Search.Indexer's role has no rights on it. Rows older than the current and the 12 previous months are deleted.
 - `AdminAppeals` (ADR-0025): `appeal (id PK, subject_kind, subject_id, user_id, decision_reason, decision_by, decision_at, channel, recorded_by, explanation, created_at, due_at, status, closed_at, closed_by, note)`; one per decision (`ux_appeal_decision`), and `ck_appeal_decider` refuses a decision by the person who made the first one. Function `admin.erase_closed_appeals` never erases an appeal closed less than 365 days ago.
 - `WantedAreas`: `wanted.wanted_ad.area_ids`, empty for existing requests, at most 20 (`ck_wanted_ad_sets`).

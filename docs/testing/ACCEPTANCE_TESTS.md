@@ -56,6 +56,7 @@ Only Keycloak and the photo store are replaced there; both have their own tests 
 | A-50 | A moderator ticks several waiting ads, confirms one reason, and all are rejected; every advertiser is told; an ad that cannot be rejected is reported and does not stop the others | `AdminApiTests` (bulk), portal `bulk.spec.ts`, `bulk.test.ts` | Once in the portal with a few test ads |
 | A-51 | Somebody looking for a room ticks up to 10 amenities they would like; owners see them on the request in their language; rooms that do not state them still match | `WantedAdTests`, `WantedEventsTests`, `WantedApiTests`, app `wanted_test`, portal `bulk.spec.ts` | Done once 2026-12-25 on the Android emulator against the local services, in English |
 | A-52 | People choose regions and towns in the room search and in a Room Wanted ad (at most 5); a room matches near a chosen station or in a chosen area | `WantedMatcherTests`, `WantedEventsTests`, `WantedApiTests`, `SearchApiTests`, app `search_screens_test`, `search_data_test`, `wanted_test`, portal `bulk.spec.ts` | Once in the app against the real services |
+| A-53 | An advertiser lets AI write, translate or improve the text of a room ad, checks it and takes it over or not; phone, name and address are never sent; daily limit and monthly budget hold; without AI the template works | `ShweEain.Ai.Tests`, `AdminApiTests.Ai`, `settings.spec.ts`, `post_test.dart` | Automated: passed. Tried 2026-12-25 on the emulator with sample texts; the real service is not tried |
 
 ## The 25 mandatory search scenarios
 

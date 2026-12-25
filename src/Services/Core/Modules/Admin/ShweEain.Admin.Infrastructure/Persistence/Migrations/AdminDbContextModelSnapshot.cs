@@ -105,6 +105,49 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Admin.Domain.AiSettingsVersion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<Guid>("ChangedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("changed_by");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Settings", "ShweEain.Admin.Domain.AiSettingsVersion.Settings#AiSettings", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<bool>("Enabled")
+                                .HasColumnType("boolean")
+                                .HasColumnName("enabled");
+
+                            b1.Property<int>("MonthlyBudgetUsd")
+                                .HasColumnType("integer")
+                                .HasColumnName("monthly_budget_usd");
+
+                            b1.Property<int>("RequestsPerDay")
+                                .HasColumnType("integer")
+                                .HasColumnName("requests_per_day");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_settings");
+
+                    b.ToTable("ai_settings", "admin", t =>
+                        {
+                            t.HasCheckConstraint("ck_ai_settings_range", "monthly_budget_usd >= 1 AND monthly_budget_usd <= 100 AND requests_per_day >= 1 AND requests_per_day <= 50");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Admin.Domain.Appeal", b =>
                 {
                     b.Property<Guid>("Id")

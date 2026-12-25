@@ -359,6 +359,19 @@ export interface AdRules {
   limits: Record<'validityDays' | 'repostHours' | 'reminderDays' | 'maxDrafts' | 'maxPhotos' | 'maxOpenAds', AdRuleLimit>;
 }
 
+/** AI help with room ads (ADR-0027). */
+export interface AiSettings {
+  revision: number;
+  changedAt: string | null;
+  changedBy: string | null;
+  enabled: boolean;
+  monthlyBudgetUsd: number;
+  requestsPerDay: number;
+  limits: Record<'monthlyBudgetUsd' | 'requestsPerDay', AdRuleLimit>;
+  service: { configured: boolean; sample: boolean; model: string };
+  thisMonth: { requests: number; costUsd: number };
+}
+
 /** `searches: null` at the top: Search.Api did not answer. Elsewhere null means fewer than `hideBelow`. */
 export interface Statistics {
   period: string;

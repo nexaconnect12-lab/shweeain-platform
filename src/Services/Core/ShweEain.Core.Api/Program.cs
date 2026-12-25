@@ -25,6 +25,7 @@ using ShweEain.Messaging.Infrastructure;
 using ShweEain.Admin.Application;
 using ShweEain.Admin.Infrastructure;
 using ShweEain.Core.Api.Admin;
+using ShweEain.Core.Api.Ai;
 using ShweEain.Core.Api.Export;
 using ShweEain.Core.Api.Retention;
 
@@ -46,6 +47,7 @@ builder.AddMessagingModule();
 builder.AddMessagingHub();
 builder.AddAdminModule();
 builder.AddAdRuleSettings();
+builder.AddAiHelp();
 builder.AddProfileRateLimits();
 builder.AddDataExport();
 builder.AddStatistics();
@@ -138,6 +140,7 @@ app.MapAdminEndpoints();
 app.MapAppealEndpoints();
 app.MapMasterDataEndpoints();
 app.MapSettingsEndpoints();
+app.MapAiEndpoints();
 app.MapStatisticsEndpoints();
 
 await app.RunAsync().ConfigureAwait(false);

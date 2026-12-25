@@ -257,7 +257,7 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
         ShweEain - your data
 
         data.json holds your account, profile, contacts, ads, drafts, room requests, saved rooms and searches,
-        settings, notifications, conversations and the reports you sent.
+        settings, notifications, conversations, the reports you sent and when you used AI help.
         messages.json holds the chat messages you wrote.
         photos/ holds the photos of your ads and drafts in the largest size we keep. The original files are not kept.
 
@@ -270,7 +270,7 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
         ShweEain - သင့်အချက်အလက်များ
 
         data.json တွင် ShweEain က သင့်အကြောင်း သိမ်းထားသည့် အကောင့်၊ ပရိုဖိုင်၊ ဆက်သွယ်ရန်၊ ကြော်ငြာများ၊ မူကြမ်းများ၊
-        အခန်းရှာကြော်ငြာများ၊ သိမ်းထားသော အခန်းနှင့် ရှာဖွေမှုများ၊ ဆက်တင်များ၊ အသိပေးချက်များနှင့် စကားပြောများနှင့် သင်ပို့ခဲ့သော တိုင်ကြားချက်များ ပါဝင်သည်။
+        အခန်းရှာကြော်ငြာများ၊ သိမ်းထားသော အခန်းနှင့် ရှာဖွေမှုများ၊ ဆက်တင်များ၊ အသိပေးချက်များနှင့် စကားပြောများနှင့် သင်ပို့ခဲ့သော တိုင်ကြားချက်များ၊ AI အကူအညီ သုံးခဲ့သည့် အချိန်များ ပါဝင်သည်။
         messages.json တွင် သင်ရေးခဲ့သော မက်ဆေ့ချ်များ ပါဝင်သည်။
         photos/ တွင် သင့်ကြော်ငြာနှင့် မူကြမ်းများ၏ ဓာတ်ပုံများ ပါဝင်သည်။
 

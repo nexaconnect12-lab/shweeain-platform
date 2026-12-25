@@ -448,6 +448,37 @@ public sealed class AdminService(
         }, cancellationToken);
     }
 
+    /// <summary>The newest saved AI settings (ADR-0027); null when none were ever saved.</summary>
+    public Task<AiSettingsVersion?> CurrentAiSettingsAsync(CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(repository.LatestAiSettingsAsync, cancellationToken);
+
+    /// <summary>Saves new AI settings and their audit entry in one transaction, as <see cref="SaveAdRulesAsync"/> does.</summary>
+    /// <exception cref="AdminDomainException"><c>settings.changed</c>, <c>settings.out_of_range</c>.</exception>
+    public Task<string?> SaveAiSettingsAsync(AdminActor actor, AiSettings defaults, long revision, AiSettings settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(settings);
+        settings.Validate();
+        return unitOfWork.ExecuteAsync(async ct =>
+        {
+            await repository.LockAuditAsync(ct).ConfigureAwait(false);
+            var current = await repository.LatestAiSettingsAsync(ct).ConfigureAwait(false);
+            if ((current?.Id ?? 0) != revision)
+            {
+                throw new AdminDomainException("settings.changed", "Someone else changed the settings; reload them.");
+            }
+
+            if (settings.ChangesFrom(current?.Settings ?? defaults) is not { } summary)
+            {
+                return null;
+            }
+
+            repository.Add(AiSettingsVersion.Create(settings, actor.Id, clock.GetUtcNow()));
+            await AppendAsync(new AuditRecord(actor.Id, actor.Roles, AuditActions.AiSettingsChanged, "settings", "ai", Details: summary, CorrelationId: actor.CorrelationId), ct).ConfigureAwait(false);
+            return (string?)summary;
+        }, cancellationToken);
+    }
+
     private Task<AuditEntry> AppendAsync(AuditRecord record, CancellationToken ct) => AuditLog.AppendAsync(repository, record, clock.GetUtcNow(), ct);
 
     private static async Task ApplyAsync(Func<Task> apply, string message, CancellationToken cancellationToken)

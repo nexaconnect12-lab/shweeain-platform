@@ -472,6 +472,24 @@ export const settingsText = {
   saved: 'Saved. The new rules apply within a minute.',
 } as const;
 
+/** AI help with room ads (ADR-0027). */
+export const aiText = {
+  title: 'AI help with room ads',
+  intro: 'Advertisers can let AI write, translate or improve their text. They check it before they use it. Without AI, the free template keeps working.',
+  neverChanged: 'Nobody has changed these settings yet.',
+  serviceOff: 'No AI key is set up on the server, so advertisers do not see AI help. You can already choose the settings.',
+  sample: 'The server uses sample texts for testing. No AI service is called and nothing is charged.',
+  model: (model: string) => `Model: ${model}.`,
+  usage: (requests: number, cost: string, budget: number) => `This month: ${requests} ${requests === 1 ? 'request' : 'requests'}, US$${cost} of US$${budget}.`,
+  enabled: 'Offer AI help in the app',
+  budget: 'Budget per month in US$',
+  budgetHint: 'For all advertisers together. AI help stops when the next request could go over it, and starts again next month.',
+  perDay: 'Requests per advertiser and day',
+  perDayHint: 'Each text written, translated or improved is one request.',
+  save: 'Save AI settings',
+  saved: 'Saved. The new settings apply now.',
+} as const;
+
 export const errorText = {
   unexpected: 'Something went wrong. Try again.',
   unreachable: 'The admin API cannot be reached. Try again shortly.',
@@ -514,7 +532,7 @@ export const errorText = {
     'appeal.explanation_invalid_characters': 'The text contains unsupported characters.',
     'admin.conflict': 'Someone else changed this at the same time. Reload and check again.',
     'location.changed': 'Someone else changed this record in the meantime. Check the current values and enter your change again.',
-    'settings.changed': 'Someone else changed the rules in the meantime. Check the current values and enter your change again.',
+    'settings.changed': 'Someone else changed the settings in the meantime. Check the current values and enter your change again.',
     'settings.reminder_too_long': 'Choose fewer reminder days than days online.',
     'settings.out_of_range': 'A value is outside the allowed range shown next to it.',
     'settings.review_required': 'Review cannot be turned off here.',
@@ -591,7 +609,7 @@ export const labels: Record<string, Record<string, string>> = {
     'audit.view': 'View the audit log',
     'masterdata.view': 'View MRT and amenity data',
     'masterdata.manage': 'Change MRT and amenity data',
-    'settings.manage': 'Change the ad rules',
+    'settings.manage': 'Change the ad rules and AI help',
     'statistics.view': 'See the statistics',
   },
 };

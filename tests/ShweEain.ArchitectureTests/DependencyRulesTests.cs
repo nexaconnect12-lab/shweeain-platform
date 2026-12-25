@@ -50,6 +50,10 @@ public sealed class DependencyRulesTests
     private static readonly Assembly AdminApplication = typeof(ShweEain.Admin.Application.AdminService).Assembly;
     private static readonly Assembly AdminInfrastructure = typeof(ShweEain.Admin.Infrastructure.AdminModule).Assembly;
 
+    private static readonly Assembly AiDomain = typeof(ShweEain.Ai.Domain.AiRequest).Assembly;
+    private static readonly Assembly AiApplication = typeof(ShweEain.Ai.Application.AiTextService).Assembly;
+    private static readonly Assembly AiInfrastructure = typeof(ShweEain.Ai.Infrastructure.AiModule).Assembly;
+
     private static readonly string[] HostNamespaces = ["ShweEain.Gateway", "ShweEain.Core", "ShweEain.Search"];
     private static readonly string[] DataClients = ["Npgsql", "RabbitMQ.Client", "StackExchange.Redis"];
     private static readonly string[] Frameworks = ["Microsoft.EntityFrameworkCore", "NetTopologySuite", "Microsoft.AspNetCore", "Microsoft.Extensions"];
@@ -169,6 +173,24 @@ public sealed class DependencyRulesTests
     }
 
     [Fact]
+    public void Ai_knows_no_other_module_and_only_its_infrastructure_knows_the_provider()
+    {
+        // What an ad says reaches Ai as plain facts through Core.Api (ADR-0027); the provider's SDK stays behind IAiTextProvider.
+        string[] others = ["ShweEain.Listing", "ShweEain.Profile", "ShweEain.Location", "ShweEain.Reference", "ShweEain.Media", "ShweEain.Search", "ShweEain.Wanted", "ShweEain.Notification", "ShweEain.Messaging", "ShweEain.Admin"];
+        AssertNoDependency(Types.InAssembly(AiDomain), [.. DataClients, .. Frameworks, .. others, "Anthropic", "ShweEain.Ai.Application", "ShweEain.Ai.Infrastructure", "ShweEain.BuildingBlocks"]);
+        AssertNoDependency(Types.InAssembly(AiApplication), [.. DataClients, .. Frameworks, .. others, "Anthropic", "ShweEain.Ai.Infrastructure", "ShweEain.BuildingBlocks"]);
+        AssertNoDependency(Types.InAssembly(AiInfrastructure), others);
+        AssertNoDependency(Types.InAssembly(CoreApi), ["Anthropic"]);
+        AssertNoDependency(
+            Types.InAssemblies([ListingDomain, ListingApplication, ListingInfrastructure, ProfileDomain, ProfileApplication, ProfileInfrastructure,
+                LocationDomain, LocationApplication, LocationInfrastructure, ReferenceDomain, ReferenceApplication, ReferenceInfrastructure,
+                MediaDomain, MediaApplication, MediaInfrastructure, WantedDomain, WantedApplication, WantedInfrastructure,
+                NotificationDomain, NotificationApplication, NotificationInfrastructure, MessagingDomain, MessagingApplication, MessagingInfrastructure,
+                AdminDomain, AdminApplication, AdminInfrastructure, SearchApi, SearchIndexer, SearchApplication, SearchInfrastructure]),
+            ["ShweEain.Ai", "Anthropic"]);
+    }
+
+    [Fact]
     public void Wanted_knows_no_other_module_and_no_module_knows_wanted()
     {
         // Wanted reaches Listing, Location, Reference and Profile only through its own ports, with adapters in Core.Api
@@ -249,7 +271,7 @@ public sealed class DependencyRulesTests
                 ReferenceDomain, ReferenceApplication, ReferenceInfrastructure, ListingDomain, ListingApplication, ListingInfrastructure,
                 ProfileDomain, ProfileApplication, ProfileInfrastructure, MediaDomain, MediaApplication, MediaInfrastructure,
                 WantedDomain, WantedApplication, WantedInfrastructure, NotificationDomain, NotificationApplication, NotificationInfrastructure,
-                MessagingDomain, MessagingApplication, MessagingInfrastructure, AdminDomain, AdminApplication, AdminInfrastructure,
+                MessagingDomain, MessagingApplication, MessagingInfrastructure, AdminDomain, AdminApplication, AdminInfrastructure, AiDomain, AiApplication, AiInfrastructure,
                 SearchIndexer, SearchApplication, SearchInfrastructure }
             .SelectMany(a => a.GetTypes())
             .Where(t => t.Namespace is not null && !t.Namespace.StartsWith("ShweEain", StringComparison.Ordinal))

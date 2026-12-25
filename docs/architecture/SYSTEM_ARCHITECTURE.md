@@ -20,7 +20,7 @@ flowchart TB
   GW --> CORE[Core API host<br/>UserProfile · Listing · Location · Media · Moderation · RoomWanted/Roommate]
   GW --> SRCH[Search API<br/>read model]
   GW --> MSG[Messaging + Notification<br/>SignalR hub]
-  GW --> AI[AI Assistant API]
+  CORE --> AI[AI module in Core.Api]
   CORE -- outbox --> MQ[(RabbitMQ)]
   MQ --> IDX[Search Indexer worker]
   MQ --> NTFW[Notification + Alert worker]
@@ -43,7 +43,7 @@ flowchart TB
 | `Search.Api` + `Search.Indexer` | Search & Discovery | Highest priority. Different read and scale profile. Its own optimised read model |
 | `Messaging.Api` | Messaging, Notification | Real-time (SignalR) connection profile |
 | `Workers` | Lifecycle jobs, alert matching | Background throughput |
-| `AI.Api` | AI Assistant | External cost and latency isolation. Optional to run |
+| `AI.Api` | AI Assistant | Not built: a module in Core.Api (ADR-0027). Can be split off when load asks for it |
 | Analytics | Events into the analytics schema first. A separate service later | Deferred |
 | Monetization | Feature flags only | Future |
 
