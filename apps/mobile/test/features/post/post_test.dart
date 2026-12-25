@@ -124,7 +124,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.post.drafts, hasLength(1));
       expect(find.text('Where is it?'), findsOneWidget);
-      expect(find.text('Step 1 of 9'), findsWidgets);
+      expect(find.text('Step 1 of 10'), findsWidgets);
     });
   });
 
@@ -223,7 +223,7 @@ void main() {
       api.post.drafts['00000000-0000-7000-8000-00000000aaaa'] = {
         'id': '00000000-0000-7000-8000-00000000aaaa',
         'version': 1,
-        'data': {'step': 5},
+        'data': {'step': 6},
         'unit': null,
       };
       await openPost(tester, api: api, picker: picker);
@@ -254,7 +254,7 @@ void main() {
       await openPost(tester, picker: _FakePicker()..count = 3);
       await tester.tap(find.text('New ad'));
       await tester.pumpAndSettle();
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 6; i++) {
         await next(tester);
       }
 
@@ -271,7 +271,7 @@ void main() {
       api.post.drafts['00000000-0000-7000-8000-00000000bbbb'] = {
         'id': '00000000-0000-7000-8000-00000000bbbb',
         'version': 1,
-        'data': {'postalCode': '990002', 'step': 7},
+        'data': {'postalCode': '990002', 'step': 8},
         'unit': null,
       };
       await openPost(tester, api: api);
@@ -295,7 +295,7 @@ void main() {
       api.post.drafts['00000000-0000-7000-8000-00000000cccc'] = {
         'id': '00000000-0000-7000-8000-00000000cccc',
         'version': 1,
-        'data': {..._complete, 'step': 7},
+        'data': {..._complete, 'step': 8},
         'unit': '#05-123',
       };
       await openPost(tester, api: api);
@@ -329,7 +329,7 @@ void main() {
       api.post.drafts['00000000-0000-7000-8000-00000000dddd'] = {
         'id': '00000000-0000-7000-8000-00000000dddd',
         'version': 1,
-        'data': {..._complete, 'step': 7},
+        'data': {..._complete, 'step': 8},
         'unit': null,
       };
       api.post.draftGoneOnPublish = true;
@@ -351,7 +351,7 @@ void main() {
       api.post.drafts['00000000-0000-7000-8000-00000000dddd'] = {
         'id': '00000000-0000-7000-8000-00000000dddd',
         'version': 1,
-        'data': {..._complete, 'text': <String, Object?>{}, 'step': 6},
+        'data': {..._complete, 'text': <String, Object?>{}, 'step': 7},
         'unit': '#05-123',
       };
       await openPost(tester, api: api);

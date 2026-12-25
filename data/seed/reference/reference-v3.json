@@ -1,0 +1,46 @@
+{
+  "dataset": "reference",
+  "version": 3,
+  "synthetic": false,
+  "source": "Amenities: ShweEain product taxonomy. Rules: docs/compliance/COMPLIANCE_CHECKLIST.md C-01, C-02 (facts collected 2026-12-16), pending legal review. Lifestyle options (v2, Phase 15): ShweEain product list of lifestyle items only (C-12); Myanmar names wait for review (D-20)",
+  "amenityCategories": [
+    { "key": "room", "name": { "en": "In the room", "my": "အခန်းတွင်း" }, "sortOrder": 1 },
+    { "key": "home", "name": { "en": "In the home", "my": "အိမ်တွင်း" }, "sortOrder": 2 },
+    { "key": "building", "name": { "en": "Building and facilities", "my": "အဆောက်အအုံနှင့် အများသုံး" }, "sortOrder": 3 }
+  ],
+  "amenities": [
+    { "key": "aircon", "categoryKey": "room", "name": { "en": "Air conditioning", "my": "အဲကွန်း" }, "iconKey": "aircon", "isActive": true, "sortOrder": 1 },
+    { "key": "ceiling_fan", "categoryKey": "room", "name": { "en": "Ceiling fan", "my": "မျက်နှာကြက်ပန်ကာ" }, "iconKey": "fan", "isActive": true, "sortOrder": 2 },
+    { "key": "wardrobe", "categoryKey": "room", "name": { "en": "Wardrobe", "my": "အဝတ်ဗီရို" }, "iconKey": "wardrobe", "isActive": true, "sortOrder": 3 },
+    { "key": "study_desk", "categoryKey": "room", "name": { "en": "Study desk", "my": "စာကြည့်စားပွဲ" }, "iconKey": "desk", "isActive": true, "sortOrder": 4 },
+    { "key": "window", "categoryKey": "room", "name": { "en": "Window", "my": "ပြတင်းပေါက်" }, "iconKey": "window", "isActive": true, "sortOrder": 5 },
+    { "key": "wifi", "categoryKey": "home", "name": { "en": "Wi-Fi", "my": "ဝိုင်ဖိုင် (Wi-Fi)" }, "iconKey": "wifi", "isActive": true, "sortOrder": 1 },
+    { "key": "washing_machine", "categoryKey": "home", "name": { "en": "Washing machine", "my": "အဝတ်လျှော်စက်" }, "iconKey": "washing_machine", "isActive": true, "sortOrder": 2 },
+    { "key": "dryer", "categoryKey": "home", "name": { "en": "Dryer", "my": "အဝတ်အခြောက်ခံစက်" }, "iconKey": "dryer", "isActive": true, "sortOrder": 3 },
+    { "key": "fridge", "categoryKey": "home", "name": { "en": "Fridge", "my": "ရေခဲသေတ္တာ" }, "iconKey": "fridge", "isActive": true, "sortOrder": 4 },
+    { "key": "water_heater", "categoryKey": "home", "name": { "en": "Water heater", "my": "ရေပူပေးစက်" }, "iconKey": "water_heater", "isActive": true, "sortOrder": 5 },
+    { "key": "lift", "categoryKey": "building", "name": { "en": "Lift", "my": "ဓာတ်လှေကား" }, "iconKey": "lift", "isActive": true, "sortOrder": 1 },
+    { "key": "swimming_pool", "categoryKey": "building", "name": { "en": "Swimming pool", "my": "ရေကူးကန်" }, "iconKey": "pool", "isActive": true, "sortOrder": 2 },
+    { "key": "gym", "categoryKey": "building", "name": { "en": "Gym", "my": "အားကစားခန်း (Gym)" }, "iconKey": "gym", "isActive": true, "sortOrder": 3 },
+    { "key": "security", "categoryKey": "building", "name": { "en": "24-hour security", "my": "24 နာရီ လုံခြုံရေး" }, "iconKey": "security", "isActive": true, "sortOrder": 4 },
+    { "key": "parking", "categoryKey": "building", "name": { "en": "Parking", "my": "ကားပါကင်" }, "iconKey": "parking", "isActive": true, "sortOrder": 5 }
+  ],
+  "regulatoryRules": [
+    { "key": "SG-HDB-MIN-LEASE", "countryCode": "SG", "kind": "min_lease_months", "propertyType": "hdb", "value": 6, "effectiveFrom": "2026-12-16", "sourceUrl": "https://www.hdb.gov.sg/", "reviewStatus": "pending" },
+    { "key": "SG-CONDO-MAX-OCC", "countryCode": "SG", "kind": "max_occupancy", "propertyType": "condo", "value": 6, "effectiveFrom": "2026-12-16", "sourceUrl": "https://www.ura.gov.sg/", "reviewStatus": "pending" },
+    { "key": "SG-APARTMENT-MAX-OCC", "countryCode": "SG", "kind": "max_occupancy", "propertyType": "apartment", "value": 6, "effectiveFrom": "2026-12-16", "sourceUrl": "https://www.ura.gov.sg/", "reviewStatus": "pending" },
+    { "key": "SG-LANDED-MAX-OCC", "countryCode": "SG", "kind": "max_occupancy", "propertyType": "landed", "value": 6, "effectiveFrom": "2026-12-16", "sourceUrl": "https://www.ura.gov.sg/", "reviewStatus": "pending" }
+  ],
+  "lifestyleOptions": [
+    { "key": "non_smoking", "name": { "en": "Non-smoking" }, "isActive": true, "sortOrder": 1 },
+    { "key": "pet_friendly", "name": { "en": "Pet friendly" }, "isActive": true, "sortOrder": 2 },
+    { "key": "cooks_often", "name": { "en": "Cooks often" }, "isActive": true, "sortOrder": 3 },
+    { "key": "quiet_home", "name": { "en": "Quiet home" }, "isActive": true, "sortOrder": 4 },
+    { "key": "tidy", "name": { "en": "Tidy and clean" }, "isActive": true, "sortOrder": 5 },
+    { "key": "early_riser", "name": { "en": "Early riser" }, "isActive": true, "sortOrder": 6 },
+    { "key": "works_night_shifts", "name": { "en": "Works night shifts" }, "isActive": true, "sortOrder": 7 },
+    { "key": "works_from_home", "name": { "en": "Works from home" }, "isActive": true, "sortOrder": 8 },
+    { "key": "occasional_guests", "name": { "en": "Occasional guests" }, "isActive": true, "sortOrder": 9 },
+    { "key": "student", "name": { "en": "Student" }, "isActive": true, "sortOrder": 10 }
+  ]
+}

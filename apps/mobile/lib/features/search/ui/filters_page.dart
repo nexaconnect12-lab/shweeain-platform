@@ -10,6 +10,7 @@ import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../amenities/amenity_widgets.dart';
 import '../data/search_filter.dart';
 import '../data/search_models.dart';
 import '../data/search_repository.dart' show searchCurrency;
@@ -216,6 +217,13 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
             selected: _draft.cooking,
             labelOf: (value) => SearchLabels.cooking(l10n, value)!,
             onChanged: (values) => _change((d) => d.copyWith(cooking: values)),
+          ),
+          _Section(l10n.wizardStepAmenities),
+          Text(l10n.amenitiesFilterHelp, style: theme.textTheme.bodySmall),
+          AmenityPicker(
+            selected: _draft.amenities,
+            max: SearchOptions.maxAmenities,
+            onChanged: (values) => _change((d) => d.copyWith(amenities: values)),
           ),
           _Section(l10n.filterMoveIn),
           Wrap(

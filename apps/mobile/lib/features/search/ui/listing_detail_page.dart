@@ -19,6 +19,7 @@ import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/station_code.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../amenities/amenity_widgets.dart';
 import '../../messages/ui/contact_sheet.dart';
 import '../../my_ads/data/my_ads_repository.dart';
 import '../../reports/data/report_repository.dart';
@@ -213,6 +214,8 @@ class _Detail extends ConsumerWidget {
               value: room.maxOccupancy == null ? null : l10n.peopleCount(room.maxOccupancy!),
             ),
           ],
+          _Section(l10n.wizardStepAmenities),
+          AmenityFacts(ids: listing.amenityIds),
           _Section(l10n.detailRules),
           FactRow(label: l10n.factCooking, value: SearchLabels.cooking(l10n, listing.cooking)),
           FactRow(label: l10n.factSmoking, value: SearchLabels.policy(l10n, listing.smoking)),

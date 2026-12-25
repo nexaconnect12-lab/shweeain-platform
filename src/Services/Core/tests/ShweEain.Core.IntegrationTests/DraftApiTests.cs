@@ -132,6 +132,27 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Chosen_amenities_are_published_and_an_unknown_one_names_its_question()
+    {
+        var factory = Create(new() { ["Listing:ReviewFirstListing"] = "false" });
+        var token = await AdvertiserAsync(factory);
+        var wifi = await db.ScalarAsync<int>("admin", "SELECT id FROM reference.amenity WHERE key = 'wifi'");
+        string With(int amenity) => Complete().Replace("\"arrangement\":", $"\"amenityIds\":[{amenity}],\"arrangement\":", StringComparison.Ordinal);
+
+        var unknown = await CreateDraftAsync(token, With(999_999), factory);
+        var check = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{unknown}/check", token, factory: factory);
+        var problem = check.Body.GetProperty("problems").EnumerateArray().Single();
+        Assert.Equal("listing.amenities_invalid", problem.GetProperty("code").GetString());
+        Assert.Equal("offer.amenityIds", problem.GetProperty("field").GetString());
+
+        var id = await CreateDraftAsync(token, With(wifi), factory);
+        var published = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{id}/publish", token, """{ "version": 1 }""", factory);
+        Assert.True(published.Status == HttpStatusCode.Created, published.Raw);
+        var page = await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{published.Body.GetProperty("listingId").GetGuid()}", null, factory: factory);
+        Assert.Equal([wifi], page.Body.GetProperty("amenityIds").EnumerateArray().Select(a => a.GetInt32()));
+    }
+
+    [Fact]
     public async Task A_complete_draft_with_photos_goes_live_and_the_public_page_shows_the_photos_but_never_the_unit_number()
     {
         var factory = Create(new() { ["Listing:ReviewFirstListing"] = "false" });

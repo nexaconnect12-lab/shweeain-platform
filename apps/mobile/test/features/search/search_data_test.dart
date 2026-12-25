@@ -202,6 +202,7 @@ void main() {
         arrangements: {'shared_room'},
         propertyTypes: {'hdb'},
         cooking: {'light'},
+        amenities: {7, 3},
         moveIn: DateTime(2027, 2, 3),
         sort: 'price_asc',
       );
@@ -220,10 +221,11 @@ void main() {
         'arrangements': ['shared_room'],
         'propertyTypes': ['hdb'],
         'cooking': ['light'],
+        'requiredAmenities': [3, 7],
         'availability': {'moveIn': '2027-02-03'},
         'sort': 'price_asc',
       });
-      expect(filter.activeFilterCount, 8);
+      expect(filter.activeFilterCount, 9);
     });
 
     test('a location always sends its distance (1 km unless chosen); a basis without amounts sends the basis', () {
@@ -288,6 +290,7 @@ void main() {
       expect(location['DefaultStationDistanceMeters'], SearchOptions.defaultDistance);
       expect(location['MaxStations'], SearchOptions.maxStations);
       expect(location['MaxLines'], SearchOptions.maxLines);
+      expect((settings['Search'] as Map)['MaxRequiredAmenities'], SearchOptions.maxAmenities);
     });
 
     test('clearing filters keeps the location and the order', () {

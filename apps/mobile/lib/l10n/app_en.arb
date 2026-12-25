@@ -547,6 +547,28 @@
   "wizardStepRooms": "Rooms",
   "wizardStepOffer": "Rent and costs",
   "wizardStepMoveIn": "Move-in and rules",
+  "wizardStepAmenities": "Amenities",
+  "amenitiesIntro": "Tick what the home has, or skip this. What you do not tick is shown as not stated, never as missing.",
+  "amenitiesFilterHelp": "Only rooms that state everything you choose are shown.",
+  "amenitiesDetailNote": "Ask the advertiser about anything not listed here.",
+  "amenitiesLoadFailed": "The amenities could not be loaded.",
+  "amenitiesMax": "You can choose at most {count}.",
+  "@amenitiesMax": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "amenityRetired": "{name} (no longer offered)",
+  "@amenityRetired": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "problemAmenityRetired": "An amenity is no longer offered. Remove it under Amenities.",
   "wizardStepPhotos": "Photos",
   "wizardStepText": "Title and description",
   "wizardStepContact": "Contact",

@@ -59,7 +59,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public ReferenceImportResult InitialReferenceImport { get; private set; } = null!;
 
-    public static string ReferenceDatasetPath => Path.Combine(RepositoryRoot, "data", "seed", "reference", "reference-v2.json");
+    public static string ReferenceDatasetPath => Path.Combine(RepositoryRoot, "data", "seed", "reference", "reference-v3.json");
 
     public static string RepositoryRoot { get; } = FindRepositoryRoot();
 

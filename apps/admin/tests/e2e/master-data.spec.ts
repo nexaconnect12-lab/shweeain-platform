@@ -47,7 +47,6 @@ test('a line, an area and an amenity are added; the amenity is hidden', async ({
   await expect(page.getByRole('row', { name: /Synthetic New Town/ })).toContainText('Synthetic West Region');
 
   await page.goto('/master-data/amenities');
-  await expect(page.getByText('The app does not show or ask for amenities yet.')).toBeVisible();
   await page.getByRole('link', { name: 'Edit Air conditioning' }).click();
   await page.getByLabel('Can be chosen in new ads').uncheck();
   await page.getByRole('button', { name: 'Save' }).click();

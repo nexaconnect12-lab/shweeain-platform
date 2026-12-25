@@ -1010,6 +1010,35 @@ class AppLocalizationsMy extends AppLocalizations {
   String get wizardStepMoveIn => 'ပြောင်းဝင်ရက်နှင့် စည်းကမ်းများ';
 
   @override
+  String get wizardStepAmenities => 'ပါဝင်သည့် အရာများ';
+
+  @override
+  String get amenitiesIntro =>
+      'အိမ်တွင် ပါသည်များကို ရွေးပါ၊ သို့မဟုတ် ကျော်သွားပါ။ မရွေးထားသည်များကို မရှိဟု မပြပါ၊ ဖော်ပြမထားပါဟုသာ ပြပါသည်။';
+
+  @override
+  String get amenitiesFilterHelp => 'သင်ရွေးသမျှ အားလုံးပါသည်ဟု ဖော်ပြထားသော အခန်းများကိုသာ ပြပါသည်။';
+
+  @override
+  String get amenitiesDetailNote => 'ဤနေရာတွင် မဖော်ပြထားသည်များကို ကြော်ငြာရှင်အား မေးမြန်းပါ။';
+
+  @override
+  String get amenitiesLoadFailed => 'ပါဝင်သည့် အရာများကို ဖွင့်၍ မရပါ။';
+
+  @override
+  String amenitiesMax(int count) {
+    return 'အများဆုံး $count ခု ရွေးနိုင်သည်။';
+  }
+
+  @override
+  String amenityRetired(String name) {
+    return '$name (ရွေး၍ မရတော့ပါ)';
+  }
+
+  @override
+  String get problemAmenityRetired => 'ပါဝင်သည့် အရာတစ်ခုကို ရွေး၍ မရတော့ပါ။ ပါဝင်သည့် အရာများ တွင် ဖယ်ရှားပါ။';
+
+  @override
   String get wizardStepPhotos => 'ဓာတ်ပုံများ';
 
   @override

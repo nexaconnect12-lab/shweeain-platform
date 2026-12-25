@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using ShweEain.Core.Api.Media;
 using ShweEain.BuildingBlocks.Hosting.Security;
 using ShweEain.Listing.Application;
+using ShweEain.Reference.Application;
 
 namespace ShweEain.Core.Api.Listings;
 
@@ -20,7 +21,18 @@ internal static class ListingEndpoints
         var group = app.MapGroup("/listings/v1").WithTags("Listings");
         group.MapGet("/listings/{id:guid}", GetListingAsync).WithName("GetListing");
         group.MapPost("/listings/{id:guid}/shares", ShareAsync).WithName("CountListingShare").RequireRateLimiting(DraftEndpoints.SharePolicy);
+        // Reference data: not personal, the same for everyone, answered from memory.
+        group.MapGet("/amenities", AmenitiesAsync).WithName("ListAmenities");
         return app;
+    }
+
+    /// <summary>The amenities ads can name, by group. Hidden ones (<c>active: false</c>) are for ads that still carry them.</summary>
+    private static async Task<Ok<AmenityListResponse>> AmenitiesAsync(IReferenceData reference, ReferenceOptions options, HttpContext http, CancellationToken cancellationToken)
+    {
+        var catalog = await reference.GetAmenityCatalogAsync(cancellationToken).ConfigureAwait(false);
+        http.Response.Headers.CacheControl = $"public, max-age={options.CacheSeconds}";
+        return TypedResults.Ok(new AmenityListResponse([.. catalog.Select(c => new AmenityGroupResponse(
+            c.Key, c.Name, [.. c.Amenities.Select(a => new AmenityResponse(a.Id, a.Name, a.IsActive))]))]));
     }
 
     private static async Task<Results<Ok<PublicListingResponse>, ProblemHttpResult>> GetListingAsync(
@@ -190,3 +202,9 @@ internal sealed record PublicListingResponse(
             s.AvailabilityConfirmedAt);
     }
 }
+
+internal sealed record AmenityResponse(int Id, ReferenceNameDto Name, bool Active);
+
+internal sealed record AmenityGroupResponse(string Key, ReferenceNameDto Name, IReadOnlyList<AmenityResponse> Amenities);
+
+internal sealed record AmenityListResponse(IReadOnlyList<AmenityGroupResponse> Groups);

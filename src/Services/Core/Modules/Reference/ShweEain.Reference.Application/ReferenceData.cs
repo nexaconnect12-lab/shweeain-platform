@@ -51,7 +51,7 @@ public interface IReferenceData
     /// <summary>Every amenity, active or not, by ID (existing listings may keep inactive ones).</summary>
     Task<IReadOnlyDictionary<int, AmenityDto>> GetAmenitiesAsync(CancellationToken cancellationToken);
 
-    /// <summary>Active amenities grouped by category, in display order.</summary>
+    /// <summary>Amenities grouped by category, in display order; hidden ones are included, for ads that still name them.</summary>
     Task<IReadOnlyList<AmenityCategoryDto>> GetAmenityCatalogAsync(CancellationToken cancellationToken);
 
     Task<RegulatoryRuleDto?> FindRuleAsync(RuleQuery query, CancellationToken cancellationToken);
@@ -129,7 +129,7 @@ public sealed class ReferenceDataService(IReferenceStore store, ReferenceCache c
                 c.Key,
                 ReferenceNameDto.From(c.Name),
                 c.SortOrder,
-                snapshot.Amenities.Where(a => a.IsActive && a.CategoryId == c.Id)
+                snapshot.Amenities.Where(a => a.CategoryId == c.Id)
                     .OrderBy(a => a.SortOrder).ThenBy(a => a.Key, StringComparer.Ordinal)
                     .Select(ToDto).ToList()))
             .Where(c => c.Amenities.Count > 0)
