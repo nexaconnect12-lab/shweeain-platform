@@ -1,5 +1,11 @@
 # Session Handover
 
+## Session 2026-12-26 (46) — Draft list and last typed text (Claude Code, Windows)
+
+**Built and approved by owner 2026-12-26.** Branch `feature/fresh-draft-list`, from `main` after pull request 38 (Phase 18, merged). App only (K-194). A draft with unsaved changes stays in memory until it is saved, also after the wizard closes; each save refreshes the draft list.
+
+**Tests:** app 726 passed (4 new in `draft_list_test`), analysis clean. Seen on the Android emulator against the local services: a title typed right before tapping the Post tab was in the list at once. Server, portal and website unchanged, not rerun.
+
 ## Session 2026-12-25 (45) — Phase 18: AI Advertisement Assistant (Claude Code, Windows)
 
 **Built and approved by owner 2026-12-25.** Branch `feature/phase-18-ai-assistant`, from `main` after pull request 37. Design: ADR-0027; checklist: IMPLEMENTATION_STATUS; limits: K-193. From now on there is one commit and pull request per phase (owner, 2026-12-25).

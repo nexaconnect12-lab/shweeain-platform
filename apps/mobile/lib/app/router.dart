@@ -20,6 +20,7 @@ import '../features/my_ads/ui/my_ads_page.dart';
 import '../features/notifications/ui/inbox_page.dart';
 import '../features/post/data/post_models.dart';
 import '../features/saved/ui/saved_page.dart';
+import '../features/post/state/post_state.dart';
 import '../features/post/ui/post_page.dart';
 import '../features/post/ui/wizard_page.dart';
 import '../features/search/data/search_models.dart';
@@ -113,7 +114,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.post,
-                builder: (_, _) => const PostPage(),
+                builder: (_, _) => ReloadWhenShown(providers: [draftListProvider], child: const PostPage()),
                 routes: [
                   GoRoute(
                     path: 'drafts/:id',

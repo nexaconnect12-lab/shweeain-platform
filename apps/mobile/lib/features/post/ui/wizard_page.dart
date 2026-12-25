@@ -207,7 +207,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
         if (popped) {
           // A saved edit is already on the server; an unsaved one was discarded on purpose.
           if (!widget.editing) {
-            _editor.flush();
+            _editor.saveOnLeaving();
           }
         } else if (position > 0) {
           _go(steps[position - 1]);
