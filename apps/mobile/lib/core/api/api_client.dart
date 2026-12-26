@@ -51,13 +51,16 @@ enum ApiFailure {
 }
 
 class ApiException implements Exception {
-  const ApiException(this.failure, {this.status, this.code});
+  const ApiException(this.failure, {this.status, this.code, this.fields = const []});
 
   final ApiFailure failure;
   final int? status;
 
   /// The stable `code` of the RFC 9457 problem, for example `search.invalid_filter`.
   final String? code;
+
+  /// The names of the refused fields in a validation problem (`errors`), for example `data.offer.priceAmount`.
+  final List<String> fields;
 
   @override
   String toString() => 'ApiException($failure, status: $status, code: $code)';
@@ -357,7 +360,13 @@ class ApiClient {
     }
 
     final code = json?['code'] is String ? json!['code']! as String : null;
-    throw ApiException(_failureFor(status, code), status: status, code: code);
+    final errors = json?['errors'];
+    throw ApiException(
+      _failureFor(status, code),
+      status: status,
+      code: code,
+      fields: errors is Map<String, Object?> ? errors.keys.toList() : const [],
+    );
   }
 
   /// Sends the request and reads the body, stopping as soon as it is larger than [maxResponseBytes].

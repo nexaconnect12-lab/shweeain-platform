@@ -37,8 +37,30 @@ public static class LocationModule
         builder.Services.AddScoped<ILocationDatasetImporter>(sp => sp.GetRequiredService<LocationDatasetImporter>());
         builder.Services.AddScoped<ILocationEventPublisher>(sp => sp.GetRequiredService<LocationDatasetImporter>());
         builder.Services.AddScoped<ILocationEditor, LocationEditor>();
+        AddAddressSearch(builder);
         builder.Services.AddScoped<LocationService>();
         return builder;
+    }
+
+    /// <summary>The OneMap address search. Without an account it knows no addresses.</summary>
+    private static void AddAddressSearch(IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<OneMapOptions>()
+            .Bind(builder.Configuration.GetSection(OneMapOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<OneMapOptions>>().Value);
+        builder.Services.AddSingleton<OneMapToken>();
+        builder.Services.AddHttpClient<OneMapClient>((sp, http) =>
+            {
+                var options = sp.GetRequiredService<OneMapOptions>();
+                http.BaseAddress = options.BaseUrl;
+                http.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+                http.MaxResponseContentBufferSize = 1024 * 1024;
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+            .RemoveAllLoggers(); // the address of a request holds the postal code
+        builder.Services.AddScoped<IAddressSource, OneMapAddressSource>();
     }
 
     public static readonly OutboxDefinition Outbox = new("LocationOutbox", "location.outbox", EventExchanges.Location, PurgePublished: false);

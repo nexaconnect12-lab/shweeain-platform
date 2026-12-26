@@ -164,7 +164,21 @@ public sealed class LocationApiTests(DatabaseFixture db) : IDisposable
 
     private static string? Name(JsonElement station) => station.GetProperty("name").GetProperty("en").GetString();
 
-    private sealed class CoreApiFactory(DatabaseFixture db) : WebApplicationFactory<Program>
+    [Fact]
+    public async Task An_unknown_code_is_503_while_the_address_service_does_not_answer()
+    {
+        using var factory = new CoreApiFactory(db, oneMap: true);
+        using var client = factory.CreateClient();
+        var member = ShweEain.Testing.TestTokens.Create(Guid.CreateVersion7());
+
+        using var unknown = await GetAsync(client, "/location/v1/postal-codes/880100", member);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, unknown.StatusCode);
+        Assert.Contains("location.address_service_unavailable", await unknown.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        using var stored = await GetAsync(client, "/location/v1/postal-codes/990001", member);
+        Assert.Equal(HttpStatusCode.OK, stored.StatusCode);
+    }
+
+    private sealed class CoreApiFactory(DatabaseFixture db, bool oneMap = false) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -192,6 +206,10 @@ public sealed class LocationApiTests(DatabaseFixture db) : IDisposable
                 ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,
                 ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
                 ["ListingRateLimits:PostalLookupsPerMinute"] = "3",
+                // Nothing listens there: the tests never call the real service.
+                ["Location:OneMap:BaseUrl"] = "https://127.0.0.1:1",
+                ["Location:OneMap:Email"] = oneMap ? "owner@example.invalid" : null,
+                ["Location:OneMap:Password"] = oneMap ? "not-a-real-one" : null,
             }));
             builder.ConfigureTestServices(services =>
             {

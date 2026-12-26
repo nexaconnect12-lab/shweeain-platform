@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "ShweEain",
+  "appTitle": "TohEain",
   "tabSearch": "Search",
   "tabSaved": "Saved",
   "tabPost": "Post",
@@ -441,7 +441,7 @@
     }
   },
   "depositOneMonth": "1 month of rent",
-  "accountSignInTitle": "Sign in to ShweEain",
+  "accountSignInTitle": "Sign in to TohEain",
   "accountSignInMessage": "Sign in to post rooms and set up your advertiser profile.",
   "signInButton": "Sign in",
   "signOutButton": "Sign out",
@@ -464,7 +464,7 @@
   "advertiserTypeAgent": "Property agent",
   "advertiserTypeAgentHint": "You are registered with the Council for Estate Agencies (CEA).",
   "ceaNumberLabel": "CEA registration number",
-  "ceaNumberHelp": "For example R123456A. Your ads show it as declared by you: ShweEain does not check it against the CEA register yet.",
+  "ceaNumberHelp": "For example R123456A. Your ads show it as declared by you: TohEain does not check it against the CEA register yet.",
   "ceaNumberInvalid": "Enter a number like R123456A or L1234567A.",
   "ceaNumberDeclared": "CEA {number} (declared by the agent)",
   "@ceaNumberDeclared": {
@@ -480,7 +480,7 @@
   "declarationsAccepted": "Accepted",
   "declarationsNeeded": "Read and accept them before you post.",
   "declarationsUpdated": "The declarations have changed. Read and accept the new version.",
-  "declarationsIntro": "These are your own statements. ShweEain does not check ownership.",
+  "declarationsIntro": "These are your own statements. TohEain does not check ownership.",
   "declarationsAgree": "I have read these statements and they are true.",
   "declarationsAccept": "Accept",
   "declarationsOpen": "Read and accept",
@@ -630,8 +630,11 @@
   "postalCodeLabel": "Postal code",
   "postalCodeHint": "We use it to find the address and nearby MRT stations. It is never shown on the ad.",
   "postalLookUp": "Find",
+  "dataSourcesTitle": "Station and address data",
+  "dataSourcesNotice": "Contains information from Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary accessed on 26 December 2026 from LTA DataMall and data.gov.sg, and addresses from OneMap (Singapore Land Authority), which is made available under the terms of the Singapore Open Data Licence version 1.0.",
+  "postalUnavailable": "The address search is not available right now. Try again in a few minutes.",
   "postalNotFound": "This postal code was not found. Check it and try again.",
-  "postalAddressPrivate": "Only you see the address. The ad shows the area and nearest station.",
+  "postalAddressPrivate": "The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.",
   "nearbyStationsTitle": "Nearby MRT stations",
   "unitNumberLabel": "Unit number (private)",
   "unitNumberHint": "Stored encrypted and never shown to anyone. Optional.",
@@ -907,6 +910,44 @@
   "previewWillBeReviewed": "A moderator checks this ad before it is shown.",
   "previewDeclarationsTitle": "Your declarations",
   "previewDeclarationsAccepted": "By publishing, you confirm the declarations you accepted are true for this ad.",
+  "requiredMark": "Required",
+  "requiredIntro": "Questions marked Required must be answered before publishing. The others are optional.",
+  "requiredOpen": "Please answer this.",
+  "requiredBasis": "What the rent covers",
+  "requiredRoom": "At least one room is required",
+  "requiredTitle": "A title in one language is required",
+  "answerNotAccepted": "Please check this answer.",
+  "wizardBackToCheck": "Check again",
+  "previewProblemsHint": "Tap a line to go to the question.",
+  "problemAnswerRefused": "This answer could not be saved. Please change it.",
+  "problemPriceBasis": "A rent per bed is only for a bed space, and a rent for the whole unit only for the whole home.",
+  "problemDeposit": "Say how many months of rent the deposit is, from 0.5 to 24.",
+  "problemAgentFee": "Write the amount of the agent fee.",
+  "problemMinLease": "An HDB flat needs a minimum lease, and this one is missing or too short.",
+  "leaseHdbHint": "An HDB flat needs a minimum lease. \"At most\" may stay empty.",
+  "numberAboveZero": "Write an amount above 0.",
+  "numberRange": "Write a number from {min} to {max}.",
+  "@numberRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "numberHalfSteps": "Write a number from {min} to {max}, in steps of 0.5. This is months of rent, not dollars.",
+  "@numberHalfSteps": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "problemFieldRequired": "Answer the missing question in: {step}",
   "@problemFieldRequired": {
     "placeholders": {
@@ -1305,6 +1346,8 @@
   "notificationSettingsTitle": "Notifications",
   "notificationSettingsSubtitle": "Alerts on this phone",
   "notificationSettingsIntro": "Choose which alerts come to your phone. Your inbox keeps all of them.",
+  "notificationBlocked": "Your phone does not show notifications from TohEain. Allow them in the phone's settings.",
+  "notificationBlockedButton": "Open phone settings",
   "notificationPushEnabled": "Phone notifications",
   "notificationQuietHours": "None between 22:00 and 08:00 Singapore time.",
   "notificationSavedSearches": "New rooms for saved searches",
@@ -1346,6 +1389,7 @@
   "messagesErrorBlocked": "You cannot message this person.",
   "messagesErrorLimit": "You have started the most conversations allowed today. Try again tomorrow.",
   "messagesErrorUnverified": "Verify your email address before contacting someone new.",
+  "messagesErrorOwnAd": "This is your own ad, so you cannot contact yourself about it.",
   "messagesErrorNotOffered": "This advertiser does not take messages in the app.",
   "messagesErrorUnavailable": "This ad is no longer available.",
   "messagesErrorClosing": "Your account is being deleted, so you cannot send messages.",
@@ -1451,6 +1495,8 @@
       }
     }
   },
+  "privacyNoticeTitle": "Privacy notice",
+  "privacyNoticeSubtitle": "Opens our website in the browser",
   "accountDataTitle": "Your data",
   "accountDataSubtitle": "Download a copy or delete your account",
   "exportTitle": "Download your data",

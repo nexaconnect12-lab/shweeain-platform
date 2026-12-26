@@ -109,7 +109,7 @@ test.describe('listing page', () => {
   test('shows the listing with unknowns as "Not stated" and only street and building', async ({ watched: page }) => {
     const response = await page.goto(`/en/listings/${listingId(3)}`);
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle('Synthetic room 3 · ShweEain');
+    await expect(page).toHaveTitle('Synthetic room 3 · TohEain');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'S$803 a month (whole room). Whole room, HDB flat. Available from Jan 15, 2027.');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://localhost:3100/en/listings/${listingId(3)}`);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Synthetic room 3');
@@ -242,11 +242,20 @@ test.describe('MRT pages', () => {
   });
 });
 
+test('the footer names the data sources and links to the licence', async ({ watched: page }) => {
+  for (const lang of ['en', 'my']) {
+    await page.goto(`/${lang}`);
+    const footer = page.getByRole('contentinfo');
+    await expect(footer).toContainText('LTA DataMall');
+    await expect(footer.getByRole('link', { name: 'Open Data Licence' })).toHaveAttribute('href', 'https://data.gov.sg/open-data-licence');
+  }
+});
+
 test('the account deletion page explains the steps, periods and contact, and is linked from the footer', async ({ watched: page }) => {
   await page.goto('/en');
   await page.getByRole('contentinfo').getByRole('link', { name: 'Delete your account' }).click();
   await expect(page).toHaveURL(/\/en\/account-deletion$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delete your ShweEain account');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delete your TohEain account');
   await expect(page.getByText('erased 14 days after your request')).toBeVisible();
   await expect(page.getByText('at most 30 days')).toBeVisible();
   await expect(page.getByText('A contact address will be published here')).toBeVisible();
@@ -254,8 +263,24 @@ test('the account deletion page explains the steps, periods and contact, and is 
   await expect(page.getByRole('link', { name: 'privacy@shweeain.example' })).toHaveAttribute('href', 'mailto:privacy@shweeain.example');
 });
 
+test('the privacy notice names the operator and is linked, and does not exist without a name', async ({ watched: page, request }) => {
+  await page.goto('http://localhost:3101/en');
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', '/en/privacy');
+  await page.goto('http://localhost:3101/en/privacy');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy notice');
+  await expect(page.getByText('TohEain is run by Synthetic Operator, Singapore.')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'privacy@shweeain.example' })).toHaveAttribute('href', 'mailto:privacy@shweeain.example');
+  await expect(page.getByText('It is erased 14 days after your request, at the latest after 30.')).toBeVisible();
+  await page.goto('http://localhost:3101/my/privacy');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ကိုယ်ရေးအချက်အလက် မူဝါဒ');
+  await expect(page.getByText('Synthetic Operator')).toBeVisible();
+
+  expect((await request.get('/en/privacy')).status()).toBe(404);
+  expect(await (await request.get('/en')).text()).not.toContain('/en/privacy');
+});
+
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();

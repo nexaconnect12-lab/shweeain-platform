@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
@@ -320,6 +321,9 @@ void main() {
       final api = FakeApi();
       await pumpApp(tester, api: api);
       await _openPicker(tester);
+      // The whole code is visible, not squeezed into a square.
+      final code = tester.renderObject<RenderParagraph>(find.text('SHL'));
+      expect(code.size.width, greaterThanOrEqualTo(code.getMaxIntrinsicWidth(double.infinity)));
       await tester.tap(find.text('Synthetic Harbour Line'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));

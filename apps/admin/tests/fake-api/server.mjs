@@ -150,17 +150,20 @@ function settings(req, res, body, who, corr) {
   audit(who.sub, 'settings.ad_rules_changed', 'settings', 'ad_rules', null, 'Synthetic change', corr);
   return send(res, 200, { summary: 'Synthetic change' });
 }
-/** Statistics (StatisticsEndpoints.cs): 2026-10 answers as when Search.Api is down. */
+/** Statistics (StatisticsEndpoints.cs): 2026-10 answers as when Search.Api is down, 2026-11 is from before counting began. */
 function statistics(res, url, who) {
   if (who.sub === VIEWER) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
   const period = url.searchParams.get('period') ?? '30d';
   const months = ['2026-12', '2026-11', '2026-10'];
   if (!['7d', '30d', ...months].includes(period)) return send(res, 400, { title: 'Invalid.', status: 400, errors: { period: ['Unknown period.'] } });
   const down = period === '2026-10';
+  if (period === '2026-11') {
+    return send(res, 200, { period, from: '2026-11-01', to: '2026-11-01', months, searches: { hideBelow: 10, countedFrom: '2026-12-23', total: null, noResult: null, places: [] }, days: [{ day: '2026-11-01', searches: null, newListings: 0, newWanted: 0, rented: 0, reports: 0 }], reportReasons: [] });
+  }
   const empty = { newListings: 0, newWanted: 0, rented: 0, reports: 0 };
   return send(res, 200, {
     period, from: '2026-12-22', to: '2026-12-24', months,
-    searches: down ? null : { hideBelow: 10, total: 1204, noResult: null, places: [{ kind: 'station', place: '1', nameEn: 'Alder', nameMy: null, searches: 820 }, { kind: 'station', place: '2', nameEn: 'Birch', nameMy: null, searches: 41 }] },
+    searches: down ? null : { hideBelow: 10, countedFrom: '2026-12-23', total: 1204, noResult: null, places: [{ kind: 'station', place: '1', nameEn: 'Alder', nameMy: null, searches: 820 }, { kind: 'station', place: '2', nameEn: 'Birch', nameMy: null, searches: 41 }] },
     days: [
       { day: '2026-12-22', searches: null, ...empty },
       { day: '2026-12-23', searches: null, ...empty },

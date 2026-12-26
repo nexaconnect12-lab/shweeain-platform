@@ -8,12 +8,15 @@ public enum PostalLookupOutcome
     InvalidFormat,
     NotFound,
     CountryNotFound,
+
+    /// <summary>The code is not stored and the address service did not answer; it may exist.</summary>
+    Unavailable,
 }
 
 public sealed record PostalLookupResult(PostalLookupOutcome Outcome, PostalAddressDto? Address = null);
 
 /// <summary>Location use cases: country configuration and postal-code lookup with nearby stations (FR-LST-03).</summary>
-public sealed class LocationService(ILocationQueries queries, LocationOptions options, TimeProvider clock)
+public sealed class LocationService(ILocationQueries queries, LocationOptions options, TimeProvider clock, IAddressSource? addresses = null)
 {
     /// <summary>An active country, or <c>null</c> when it does not exist or is inactive.</summary>
     public async Task<CountryDto?> GetCountryAsync(string? countryCode, CancellationToken cancellationToken)
@@ -42,6 +45,17 @@ public sealed class LocationService(ILocationQueries queries, LocationOptions op
         }
 
         var address = await queries.FindPostalAddressAsync(country.Code, code, cancellationToken).ConfigureAwait(false);
+        if (address is null && addresses is not null)
+        {
+            var asked = await addresses.FindAsync(country, code, cancellationToken).ConfigureAwait(false);
+            if (asked.Status == AddressSourceStatus.Unavailable)
+            {
+                return new PostalLookupResult(PostalLookupOutcome.Unavailable);
+            }
+
+            address = asked.Address;
+        }
+
         if (address is null)
         {
             return new PostalLookupResult(PostalLookupOutcome.NotFound);

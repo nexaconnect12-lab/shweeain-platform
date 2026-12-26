@@ -53,7 +53,7 @@ void main() {
       await tester.tap(find.byTooltip('Room requests'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Sign in to ShweEain'), findsOneWidget);
+      expect(find.text('Sign in to TohEain'), findsOneWidget);
       expect(calls(api).where((c) => c.startsWith('GET requests')), isEmpty);
     });
 

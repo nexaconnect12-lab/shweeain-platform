@@ -111,6 +111,7 @@ public sealed partial class AdminApiTests
         var root = answer.RootElement;
         var searches = root.GetProperty("searches");
         Assert.Equal((21, 21, 10), (searches.GetProperty("total").GetInt32(), searches.GetProperty("noResult").GetInt32(), searches.GetProperty("hideBelow").GetInt32()));
+        Assert.Equal(await db.ScalarAsync<string>("admin", "SELECT min(day)::text FROM search.search_daily_stat WHERE country_code = 'SG' AND kind = 'total'"), searches.GetProperty("countedFrom").GetString());
         var place = searches.GetProperty("places").EnumerateArray().Single(); // the quiet station is below 10
         Assert.Equal(("station", "Zinnia Statistics", 12), (place.GetProperty("kind").GetString(), place.GetProperty("nameEn").GetString(), place.GetProperty("searches").GetInt32()));
 

@@ -42,6 +42,8 @@ The owner answered the scope questions on 2026-12-20:
   - `Push:Enabled` is false by default. While it is off, nothing is sent and pushes are marked `off`.
   - The FCM adapter uses the HTTP v1 API with a service-account key file whose path comes from configuration. The key is a secret, never committed. FCM delivers to iOS through APNs once the owner adds an APNs key in Firebase. The app has a registration point; the Firebase SDK and its config files are added when the project exists (K-122).
 
+- **Amendment 2026-12-26 (Phase 22):** the app has the Firebase SDK and registers by **Firebase installation ID**, sent as `fid`; FCM's registration tokens are deprecated. `notification.device.token` holds that ID. Automatic registration is off: Google is contacted only after sign-in and permission. The ID survives a sign-out, so the app ends the registration at sign-out, and at the next start when that failed.
+
 **Consequences:**
 - Alerts reach the inbox now. Push needs the owner's Firebase project and a device test.
 - The 60 s alert target depends on the matcher's poll interval (`Alerts:PollIntervalMilliseconds`, 2000) and the number of saved searches. Matching cost grows with saved searches × new listings; no benchmark has been run yet (K-121).

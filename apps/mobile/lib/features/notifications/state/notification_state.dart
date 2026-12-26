@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
@@ -129,22 +130,87 @@ final notificationPreferencesProvider = AsyncNotifierProvider.autoDispose<Prefer
   retry: noRetry,
 );
 
-/// Registers this install for pushes while signed in, in the app's language. A no-op until push is set up (K-122).
-final deviceRegistrationProvider = FutureProvider<void>((ref) async {
-  final signedIn = ref.watch(authControllerProvider.select((auth) => auth.signedIn));
-  if (!signedIn) {
-    return;
+/// Registers this install for pushes while someone is signed in, in the app's language; the state is whether the phone
+/// allows them. After a sign-out the registration ends, so the next person on a shared phone never gets the previous
+/// one's alerts (K-122).
+class DeviceRegistration extends AsyncNotifier<PushAccess> {
+  /// Telling the server at sign-out may not hold the person up.
+  static const unregisterTimeout = Duration(seconds: 5);
+
+  String? _token;
+  bool _uploaded = false;
+  bool _asked = false;
+
+  @override
+  Future<PushAccess> build() async {
+    final status = ref.watch(authControllerProvider.select((auth) => auth.status));
+    final source = ref.watch(pushSourceProvider);
+    // Pushes follow the app's language; with the system setting, the phone's.
+    final language = ref.watch(appSettingsProvider.select((settings) => settings.language));
+    if (status == AuthStatus.restoring) {
+      return PushAccess.unavailable;
+    }
+
+    if (status == AuthStatus.signedOut) {
+      _token = null;
+      _uploaded = false;
+      _asked = false;
+      await source.forget();
+      return PushAccess.unavailable;
+    }
+
+    // Back from the phone's settings, or online again.
+    final lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (!state.isLoading && (state.value != PushAccess.allowed || !_uploaded)) {
+          ref.invalidateSelf();
+        }
+      },
+    );
+    ref.onDispose(lifecycle.dispose);
+
+    // One question per start of the app at most.
+    final ask = !_asked;
+    _asked = true;
+    final access = await source.access(ask: ask);
+    if (access != PushAccess.allowed || !ref.mounted) {
+      return access;
+    }
+
+    final registrations = source.registrations.listen((token) async {
+      _token = token;
+      _uploaded = false;
+      try {
+        await ref
+            .read(notificationRepositoryProvider)
+            .registerDevice(token: token, platform: source.platform, language: language);
+        _uploaded = true;
+      } on Exception {
+        // Tried again when the app comes back to the front.
+      }
+    });
+    ref.onDispose(registrations.cancel);
+    await source.register();
+    return PushAccess.allowed;
   }
 
-  final source = ref.watch(pushTokenSourceProvider);
-  final token = await source.token();
-  if (token == null) {
-    return;
-  }
+  /// Call before signing out, while the session still works. Best effort: the registration ends right after.
+  Future<void> unregister() async {
+    final token = _token;
+    _token = null;
+    if (token == null) {
+      return;
+    }
 
-  // Pushes follow the app's language; with the system setting, the phone's.
-  final language = ref.watch(appSettingsProvider.select((settings) => settings.language));
-  await ref
-      .read(notificationRepositoryProvider)
-      .registerDevice(token: token, platform: source.platform, language: language);
-}, retry: noRetry);
+    try {
+      await ref.read(notificationRepositoryProvider).unregisterDevice(token).timeout(unregisterTimeout);
+    } on Exception {
+      // Offline or the session ended.
+    }
+  }
+}
+
+final deviceRegistrationProvider = AsyncNotifierProvider<DeviceRegistration, PushAccess>(
+  DeviceRegistration.new,
+  retry: noRetry,
+);

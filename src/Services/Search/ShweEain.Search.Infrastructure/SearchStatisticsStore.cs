@@ -81,7 +81,12 @@ internal sealed class SqlSearchStatisticsStore(SearchDataSource dataSource) : IS
             }
         }
 
-        return new SearchCounts(days, total, noResult, places);
+        // Earlier days were not counted, which is not the same as few searches.
+        await using var first = dataSource.Value.CreateCommand("SELECT min(day) FROM search.search_daily_stat WHERE country_code = $1 AND kind = 'total'");
+        first.Parameters.Add(new NpgsqlParameter { Value = country });
+        await using var firstDay = await first.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        var countedFrom = await firstDay.ReadAsync(cancellationToken).ConfigureAwait(false) && !firstDay.IsDBNull(0) ? firstDay.GetFieldValue<DateOnly>(0) : (DateOnly?)null;
+        return new SearchCounts(days, total, noResult, places, countedFrom);
 
         NpgsqlCommand Command(string sql)
         {

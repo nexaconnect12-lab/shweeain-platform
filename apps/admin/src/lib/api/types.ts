@@ -372,13 +372,13 @@ export interface AiSettings {
   thisMonth: { requests: number; costUsd: number };
 }
 
-/** `searches: null` at the top: Search.Api did not answer. Elsewhere null means fewer than `hideBelow`. */
+/** `searches: null` at the top: Search.Api did not answer. Elsewhere null means fewer than `hideBelow`, or not counted for days before `countedFrom` (null: no day was). */
 export interface Statistics {
   period: string;
   from: string;
   to: string;
   months: string[];
-  searches: { hideBelow: number; total: number | null; noResult: number | null; places: { kind: string; place: string; nameEn: string; nameMy: string | null; searches: number }[] } | null;
+  searches: { hideBelow: number; countedFrom: string | null; total: number | null; noResult: number | null; places: { kind: string; place: string; nameEn: string; nameMy: string | null; searches: number }[] } | null;
   days: { day: string; searches: number | null; newListings: number; newWanted: number; rented: number; reports: number }[];
   reportReasons: { reason: string; count: number }[];
 }

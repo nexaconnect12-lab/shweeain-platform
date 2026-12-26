@@ -26,9 +26,8 @@ areas.push({
 
 // 2. Website: only its own texts, the others come from the app.
 const web = {};
-const dictionary = read('apps/web/src/i18n/dictionary.ts');
-for (const name of ['webEn', 'webMy']) {
-  const block = dictionary.match(new RegExp(`const ${name}[^=]*= (\\{[\\s\\S]*?\\n\\});`))[1];
+for (const [file, name] of [['dictionary', 'webEn'], ['dictionary', 'webMy'], ['privacy', 'privacyEn'], ['privacy', 'privacyMy']]) {
+  const block = read(`apps/web/src/i18n/${file}.ts`).match(new RegExp(`const ${name}[^=]*= (\\{[\\s\\S]*?\\n\\});`))[1];
   web[name] = (await import(`data:text/javascript,${encodeURIComponent(`export default ${block}`)}`)).default;
 }
 areas.push({
@@ -36,6 +35,11 @@ areas.push({
   rows: Object.keys(web.webEn)
     .filter((k) => k !== 'navLanguageOther')
     .map((k) => ({ key: k, en: web.webEn[k], my: web.webMy[k], note: '' })),
+});
+
+areas.push({
+  name: 'Privacy notice',
+  rows: Object.keys(web.privacyEn).map((k) => ({ key: k, en: web.privacyEn[k], my: web.privacyMy[k], note: 'Legal text: the meaning must stay the same' })),
 });
 
 // 3. Sign-in pages and account e-mails. The English text is Keycloak's own; the translation file names the keys.
@@ -119,7 +123,7 @@ const sheet = (area) => {
 
 const total = areas.reduce((n, a) => n + a.rows.length, 0);
 const guide = [
-  ['title', 'ShweEain: review of the Myanmar texts'],
+  ['title', 'TohEain: review of the Myanmar texts'],
   ['text', `All ${total} texts are drafts. Each tab is one part of the product: ${areas.map((a) => `${a.name} (${a.rows.length})`).join(', ')}.`],
   ['head', 'What to do'],
   ['text', '1. Read the Myanmar text next to the English one.'],
@@ -133,7 +137,7 @@ const guide = [
   ['example', 'English: Show {count} rooms   |   OK?: Change   |   Your correction: အခန်း {count} ခန်း ပြရန်'],
   ['head', 'Questions that apply to many texts (write your answer in column B)'],
   ['ask', '1. Digits: the app writes 10. The sign-in page writes ၁၀ in a few messages. Is 10 right for prices, distances and dates?'],
-  ['ask', '2. Name: the website and the title of the app say ရွှေအိမ်; other app texts, sign-in pages and e-mails say ShweEain. Which one should Myanmar texts use?'],
+  ['ask', '2. Name: the website and the title of the app say တို့အိမ်; other app texts, sign-in pages and e-mails say TohEain. Which one should Myanmar texts use?'],
   ['ask', '3. Sign in: most texts say အကောင့်ဝင်, a few in the app say ဝင်ရောက်. Should all say အကောင့်ဝင်?'],
   ['ask', '4. Names: the registration form asks for a first and a last name. Many Myanmar names have neither. Are အမည်၏ ပထမပိုင်း and အမည်၏ နောက်ဆုံးပိုင်း clear?'],
 ];

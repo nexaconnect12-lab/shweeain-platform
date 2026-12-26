@@ -43,8 +43,8 @@ public sealed record DaySearches(DateOnly Day, long Searches);
 
 public sealed record PlaceSearches(string Kind, string Place, string NameEn, string? NameMy, long Searches);
 
-/// <summary>Raw counts of a period; <see cref="Places"/> holds only places at or above the asked minimum.</summary>
-public sealed record SearchCounts(IReadOnlyList<DaySearches> Days, long Total, long NoResult, IReadOnlyList<PlaceSearches> Places);
+/// <summary>Raw counts of a period; <see cref="Places"/> holds only places at or above the asked minimum, <paramref name="CountedFrom"/> is the first day with a count, of any period.</summary>
+public sealed record SearchCounts(IReadOnlyList<DaySearches> Days, long Total, long NoResult, IReadOnlyList<PlaceSearches> Places, DateOnly? CountedFrom);
 
 public interface ISearchStatisticsStore
 {
@@ -59,7 +59,7 @@ public interface ISearchStatisticsStore
 public sealed record ShownDay(DateOnly Day, long? Searches);
 
 /// <summary>What the portal may see: every number below <paramref name="HideBelow"/> is null, and such places are left out.</summary>
-public sealed record SearchStatistics(int HideBelow, long? Total, long? NoResult, IReadOnlyList<ShownDay> Days, IReadOnlyList<PlaceSearches> Places);
+public sealed record SearchStatistics(int HideBelow, long? Total, long? NoResult, IReadOnlyList<ShownDay> Days, IReadOnlyList<PlaceSearches> Places, DateOnly? CountedFrom);
 
 /// <summary>
 /// Counts searches in memory (ADR-0024); a background job adds them to the daily rows. It takes from a search only the
@@ -189,7 +189,8 @@ public sealed class SearchStatisticsService(ISearchStatisticsStore store, Search
             Shown(counts.Total),
             Shown(counts.NoResult),
             [.. Enumerable.Range(0, to.DayNumber - from.DayNumber + 1).Select(from.AddDays).Select(d => new ShownDay(d, Shown(days.GetValueOrDefault(d))))],
-            [.. counts.Places.Where(p => p.Searches >= options.HideBelow)]);
+            [.. counts.Places.Where(p => p.Searches >= options.HideBelow)],
+            counts.CountedFrom);
     }
 
     private long? Shown(long searches) => searches >= options.HideBelow ? searches : null;

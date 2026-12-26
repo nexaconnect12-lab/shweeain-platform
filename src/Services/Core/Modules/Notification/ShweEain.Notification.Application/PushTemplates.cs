@@ -39,20 +39,20 @@ public static class PushTemplates
             case NotificationKind.MessageReceived:
                 // Never the sender or the text: a push shows on the lock screen (ADR-0017).
                 return my
-                    ? ("မက်ဆေ့ချ် အသစ်", "ဖတ်ရန် ShweEain ကို ဖွင့်ပါ။")
-                    : ("New message", "Open ShweEain to read it.");
+                    ? ("မက်ဆေ့ချ် အသစ်", "ဖတ်ရန် တို့အိမ်ကို ဖွင့်ပါ။")
+                    : ("New message", "Open TohEain to read it.");
             case NotificationKind.ModerationNotice:
                 // The reason is shown in the app, in the person's language; the push only says what happened.
                 return (my, Text(root, "decision")) switch
                 {
-                    (true, "restored") => ("သင့်ကြော်ငြာကို ပြန်ဖွင့်ပေးထားပါသည်", "ပြန်လည်ပြသရန် ShweEain ကို ဖွင့်ပါ။"),
-                    (false, "restored") => ("Your ad was given back", "Open ShweEain to show it again."),
-                    (true, "appeal_declined") => ("သင့်ကြော်ငြာကို ပြန်စစ်ဆေးပြီးပါပြီ", "ရလဒ်ကို ShweEain တွင် ကြည့်ပါ။"),
-                    (false, "appeal_declined") => ("Your ad was reviewed again", "Open ShweEain to see the result."),
-                    (true, "removed") => ("သင့်ကြော်ငြာကို ဖယ်ရှားလိုက်ပါသည်", "အကြောင်းရင်းကို ShweEain တွင် ကြည့်ပါ။"),
-                    (true, _) => ("သင့်ကြော်ငြာကို အတည်မပြုပါ", "အကြောင်းရင်းနှင့် ပြင်ဆင်နည်းကို ShweEain တွင် ကြည့်ပါ။"),
-                    (false, "removed") => ("Your ad was removed", "Open ShweEain to see why."),
-                    _ => ("Your ad was not approved", "Open ShweEain to see why and how to fix it."),
+                    (true, "restored") => ("သင့်ကြော်ငြာကို ပြန်ဖွင့်ပေးထားပါသည်", "ပြန်လည်ပြသရန် တို့အိမ်ကို ဖွင့်ပါ။"),
+                    (false, "restored") => ("Your ad was given back", "Open TohEain to show it again."),
+                    (true, "appeal_declined") => ("သင့်ကြော်ငြာကို ပြန်စစ်ဆေးပြီးပါပြီ", "ရလဒ်ကို တို့အိမ်တွင် ကြည့်ပါ။"),
+                    (false, "appeal_declined") => ("Your ad was reviewed again", "Open TohEain to see the result."),
+                    (true, "removed") => ("သင့်ကြော်ငြာကို ဖယ်ရှားလိုက်ပါသည်", "အကြောင်းရင်းကို တို့အိမ်တွင် ကြည့်ပါ။"),
+                    (true, _) => ("သင့်ကြော်ငြာကို အတည်မပြုပါ", "အကြောင်းရင်းနှင့် ပြင်ဆင်နည်းကို တို့အိမ်တွင် ကြည့်ပါ။"),
+                    (false, "removed") => ("Your ad was removed", "Open TohEain to see why."),
+                    _ => ("Your ad was not approved", "Open TohEain to see why and how to fix it."),
                 };
             default:
                 throw new ArgumentOutOfRangeException(nameof(notification));

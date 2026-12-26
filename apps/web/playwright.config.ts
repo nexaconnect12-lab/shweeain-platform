@@ -30,7 +30,7 @@ export default defineConfig({
       url: 'http://localhost:3101/robots.txt',
       reuseExistingServer: false,
       // Caching on (2 s), as in production, to check that removed listings do not outlive the cache.
-      env: { SHWEEAIN_API_URL: API, SHWEEAIN_SITE_URL: 'https://shweeain.example', SHWEEAIN_SITE_INDEXING: 'allow', SHWEEAIN_PRIVACY_CONTACT: 'privacy@shweeain.example', SHWEEAIN_CACHE_SECONDS: '2' },
+      env: { SHWEEAIN_API_URL: API, SHWEEAIN_SITE_URL: 'https://shweeain.example', SHWEEAIN_SITE_INDEXING: 'allow', SHWEEAIN_PRIVACY_CONTACT: 'privacy@shweeain.example', SHWEEAIN_OPERATOR_NAME: 'Synthetic Operator', SHWEEAIN_CACHE_SECONDS: '2' },
     },
   ],
 });

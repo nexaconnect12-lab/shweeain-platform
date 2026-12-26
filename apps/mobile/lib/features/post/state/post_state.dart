@@ -83,6 +83,10 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
 
   /// Held while changes wait to be saved: leaving the wizard must not throw away what was just typed (K-194).
   KeepAliveLink? _unsaved;
+
+  /// Why the last save failed; null after a successful one.
+  Object? _saveError;
+
   PostRepository get _repository => ref.read(postRepositoryProvider);
 
   /// Whether changes are saved by themselves after [autosaveDelayProvider]; otherwise only [flush] saves.
@@ -184,6 +188,7 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
     state = AsyncData(sent.copyWith(status: SaveStatus.saving));
     try {
       final saved = await saveDocument(sent);
+      _saveError = null;
       if (!ref.mounted) {
         return;
       }
@@ -204,13 +209,15 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
         ref.invalidate(draftListProvider);
       }
     } on ApiException catch (e) {
+      _saveError = e;
       if (!ref.mounted) {
         return;
       }
 
       final conflict = conflictCodes.contains(e.code);
       state = AsyncData(_current!.copyWith(status: conflict ? SaveStatus.conflict : SaveStatus.failed));
-    } on Exception {
+    } on Exception catch (e) {
+      _saveError = e;
       // Anything else (no connection, a malformed answer) must not leave the indicator on "saving".
       if (ref.mounted) {
         state = AsyncData(_current!.copyWith(status: SaveStatus.failed));
@@ -279,8 +286,20 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
     }
   }
 
+  /// The server checks its own copy, so an answer it refused to save is reported instead: the check would otherwise
+  /// call everything after that answer missing.
   Future<DraftCheck> check() async {
-    await flush();
+    // The last page asks while it is being built, when nothing may change yet.
+    await Future<void>.value();
+    if (!await flush()) {
+      final error = _saveError;
+      if (error is ApiException && error.failure == ApiFailure.invalid) {
+        return DraftCheck.refused(error.fields);
+      }
+
+      throw error ?? const ApiException(ApiFailure.conflict, code: 'listing.draft_not_saved');
+    }
+
     return _repository.check(draftId);
   }
 

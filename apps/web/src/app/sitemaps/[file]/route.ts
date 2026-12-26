@@ -1,5 +1,5 @@
 import { getSitemapPage, getStations } from '@/lib/api';
-import { readConfig } from '@/lib/config';
+import { hasPrivacyNotice, readConfig } from '@/lib/config';
 import { type SitemapUrl, urlSet } from '@/lib/sitemap-xml';
 import { stationSlugs } from '@/lib/slug';
 
@@ -24,7 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
       return unavailable();
     }
 
-    const urls: SitemapUrl[] = [{ path: '' }, { path: '/mrt' }, { path: '/account-deletion' }, ...[...stationSlugs(stations.data).keys()].sort().map((slug) => ({ path: `/mrt/${slug}` }))];
+    const urls: SitemapUrl[] = [{ path: '' }, { path: '/mrt' }, { path: '/account-deletion' }, ...(hasPrivacyNotice(config) ? [{ path: '/privacy' }] : []), ...[...stationSlugs(stations.data).keys()].sort().map((slug) => ({ path: `/mrt/${slug}` }))];
     return new Response(urlSet(config.siteUrl, urls), { headers: XML });
   }
 

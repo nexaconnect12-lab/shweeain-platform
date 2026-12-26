@@ -1,5 +1,34 @@
 # Changelog
 
+## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
+### Added
+- Real MRT and LRT stations and towns of Singapore; addresses of postal codes from OneMap when an account is set; source notice in app and website (ADR-0029).
+- App: the postal code step says exactly what an ad shows of the address.
+- Second copy of the backups on another computer: `fetch-backups.sh`, `send-backups.sh`.
+- New app icon; scripts for the upload key and the signed Android release build.
+- Test server for the beta in `infrastructure/server` (ADR-0028): https, generated secrets, staff and backup scripts. Running since 2026-12-26 on DigitalOcean, Singapore.
+- Setting `Proxy:TrustedNetworks`: limits go by the visitor's own address behind a proxy.
+- Privacy notice on the website (`/en/privacy`, `/my/privacy`), linked from the footer, the sign-in and registration pages and the app's account tab. The operator's name comes from `SHWEEAIN_OPERATOR_NAME`; without it there is no page.
+- Server: `check-server.sh` checks services, addresses, certificates, disk, memory, backups and stuck messages every 5 minutes and writes an e-mail about problems.
+- Store screenshots in English and Myanmar, made by `scripts/store/screenshots.sh` with invented ads and drawn rooms.
+- Drafts: Google Play listing, data safety answers, privacy notice.
+- Phone notifications in the Android app (Firebase): permission after sign-in, a tap opens the right screen, none after signing out. Off until the owner's Firebase project is set up (`docs/operations/PUSH_SETUP.md`).
+### Changed
+- Message notifications: a conversation that stays unread notifies again with the next message once 15 minutes have passed (`Messaging:NotifyAgainAfterMinutes`, migration `MessagingNotifiedTimes`). Messages of one conversation held back at night arrive as one notification.
+- App, posting an ad: required questions are marked, the last page names every missing answer and leads to the question and back. One number out of range (such as a deposit of 500 "months"), or a long Myanmar title, stopped every later answer from being saved without saying so; both are fixed. An offer of a room now covers exactly one room, as the server requires, and rent choices that cannot be published are not offered.
+- `scripts/backup/drill.sh --set` practises a restore with an existing backup set and the real key.
+- Server: `scripts/backup/windows-second-copy.ps1` sets up the nightly backup and a second copy on a Windows computer.
+- App: contacting yourself about your own ad now says so instead of "The message was not sent".
+- App: the unit number could not be typed: the field emptied itself after every key until the number was complete. Found by the owner on a tablet.
+- App: the codes of MRT lines (such as NSL) are no longer cut off in the station picker.
+- **New name: TohEain (တို့အိမ်)** in app, website, portal, sign-in pages, e-mails and store texts; app ID `com.toheain.app` (ADR-0030). Existing Keycloak: add the new redirect by hand.
+- Sign-in server: e-mail login and STARTTLS can be set. Search services no longer log every SQL statement.
+- Backup can use the tool from its container (`SHWEEAIN_TOOLS_COMPOSE_SERVICE`).
+
+## [Unreleased] — 2026-12-26 · Statistics: "not counted yet"
+### Changed
+- Staff portal: days before search counting began say "not counted yet" instead of "fewer than 10".
+
 ## [Unreleased] — 2026-12-26 · Draft list and last typed text in the app
 ### Fixed
 - App: text typed right before leaving the ad wizard is saved, and the draft list shows the current title.

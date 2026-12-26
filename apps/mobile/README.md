@@ -1,4 +1,4 @@
-# ShweEain mobile app
+# TohEain mobile app
 
 Flutter app for iOS and Android (ADR-0007): Flutter 3.50.3 stable, Riverpod, go_router, `my` and `en`.
 Design system: `docs/ui-ux/DESIGN_SYSTEM.md`.
@@ -54,11 +54,20 @@ flutter run --dart-define=SHWEEAIN_API_BASE_URL=http://10.0.2.2:5110 --dart-defi
 ```
 
 Sign-in opens the system browser (Chrome on the emulator; complete Chrome's first-run screen yourself once). The
-redirect is `com.shweeain.app:/oauthredirect` (the Keycloak client allows only this; another application ID needs a new client redirect and a matching `AuthConfig`). A phone on USB can use `adb reverse tcp:5110 tcp:5110` and
+redirect is `com.toheain.app:/oauthredirect` (the Keycloak client allows only this; another application ID needs a new client redirect and a matching `AuthConfig`). A phone on USB can use `adb reverse tcp:5110 tcp:5110` and
 `http://localhost:5110`. Tests never use the network: `test/helpers/fake_api.dart` answers with synthetic data.
 
-The Android application ID defaults to `com.shweeain.app` (proposed, D-02); another environment passes
+The Android application ID defaults to `com.toheain.app` (proposed, D-02); another environment passes
 `-PshweeainApplicationId=<id>` to Gradle. iOS needs a Mac (K-03).
+
+## Release build for Google Play
+
+```powershell
+pwsh scripts/android/new-upload-key.ps1     # once; keep a private copy of the key and key.properties
+pwsh scripts/android/build-release.ps1 -ApiUrl https://api.DOMAIN -IssuerUrl https://login.DOMAIN/realms/shweeain -WebUrl https://DOMAIN -BuildNumber 1
+```
+
+Every upload needs a higher build number. Keep `build/symbols/<number>`: without it crash reports of that build cannot be read.
 
 ## Check
 

@@ -8,8 +8,14 @@ import '../../core/routing/app_routes.dart';
 import '../../core/widgets/adaptive_dialog.dart';
 import '../../core/design/tokens.dart';
 import '../../core/settings/app_settings.dart';
+import '../../core/share/share_links.dart';
+import '../../core/share/web_page.dart';
 import '../../core/widgets/fit_text.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../notifications/state/notification_state.dart';
+
+/// The Singapore Open Data Licence (docs/compliance/LOCATION_DATA_SOURCES.md).
+const openDataLicence = 'https://data.gov.sg/open-data-licence';
 
 /// Account tab: sign-in and the advertiser profile (Phase 12), language and appearance.
 class AccountPage extends ConsumerWidget {
@@ -20,6 +26,7 @@ class AccountPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(appSettingsProvider);
     final notifier = ref.read(appSettingsProvider.notifier);
+    final privacy = ref.watch(shareLinksProvider).privacy(Localizations.localeOf(context).languageCode);
 
     return Scaffold(
       appBar: AppBar(title: FitText(l10n.accountTitle)),
@@ -57,6 +64,32 @@ class AccountPage extends ConsumerWidget {
               onTap: () => context.go(AppRoutes.gallery),
             ),
           ],
+          if (privacy != null) ...[
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: Text(l10n.privacyNoticeTitle),
+              subtitle: Text(l10n.privacyNoticeSubtitle),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                if (!await ref.read(openWebPageProvider)(privacy)) {
+                  // The address can still be typed into a browser.
+                  messenger.showSnackBar(SnackBar(content: Text('$privacy')));
+                }
+              },
+            ),
+          ],
+          const Divider(),
+          _SectionTitle(l10n.dataSourcesTitle),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.l, Space.xs, Space.l, Space.l),
+            // The licence asks for this notice with a link; the address can be selected and copied.
+            child: SelectableText(
+              '${l10n.dataSourcesNotice}\n$openDataLicence',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         ],
       ),
     );
@@ -154,6 +187,7 @@ class _AccountSection extends ConsumerWidget {
               confirmLabel: l10n.signOutButton,
             );
             if (confirmed) {
+              await ref.read(deviceRegistrationProvider.notifier).unregister();
               await controller.signOut();
             }
           },

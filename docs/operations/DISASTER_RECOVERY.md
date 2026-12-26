@@ -20,7 +20,7 @@ Owner decisions of 2026-12-24 (ADR-0021): at most **24 hours** of data lost and 
 The server gets only the public key, so someone who breaks into it cannot read old backups.
 **Without the private key and its passphrase no backup can be opened, by anyone.**
 
-1. On your own computer, not on the server: `gpg --quick-generate-key "ShweEain backup" rsa4096 encrypt never`, with a strong passphrase.
+1. On your own computer, not on the server: `gpg --quick-generate-key "ShweEain backup" rsa4096 encrypt never`, with a strong passphrase. On Windows run these commands in Git Bash: started from PowerShell, its `gpg` stops with "failed to start keyboxd".
 2. `gpg --armor --export "ShweEain backup" > backup-public-key.asc` goes to the server.
 3. `gpg --armor --export-secret-keys "ShweEain backup" > backup-private-key.asc` goes to two safe places apart from each other (for example the password manager and a USB stick in a safe), then delete the file.
 
@@ -33,10 +33,10 @@ scripts/backup/check-backups.sh --in /backup/shweeain
 
 - Needs Docker, gpg, .NET and a Release build of Core.Tools with its settings (`Postgres`, `Media:S3`).
 - Run it once a day by a timer, and alert when either command fails. `check-backups.sh` fails when the newest set is older than 26 hours or damaged.
-- Copy the folder to the second place after each run. The files are encrypted already. That place must also delete files after 14 days.
+- Copy the folder to the second place after each run. The files are encrypted already. That place must also delete files after 14 days: `scripts/backup/fetch-backups.sh`, run there, does both (set-up: `infrastructure/server/README.md`). It keeps the last copies when no fresh one arrives.
 - Sets older than 14 days are deleted after a successful run. A longer time is refused: a restored backup must still hold the request of every account deleted since, so that the deletion runs again.
 
-Hosting is not chosen yet (D-16), so no timer, alert or second place exists (K-180). With a managed database, switch on its continuous backup too (kept 14 days at most); it reduces the loss to minutes.
+The beta server (ADR-0028) makes a set every night and the owner's computer keeps the second copy; `infrastructure/server/check-server.sh` writes an e-mail when the newest set is too old (on since 2026-12-26). Production hosting is open (D-16, K-180). With a managed database, switch on its continuous backup too (kept 14 days at most); it reduces the loss to minutes.
 
 ## 4. Restore
 
@@ -86,7 +86,7 @@ A personal data breach (stolen data, not only lost data) also has legal deadline
 
 ## 7. Drills
 
-`scripts/backup/drill.sh` backs up the local stack (reading only), restores it into new containers, compares tables, owners, permissions and row counts, starts Keycloak on the restored accounts, and removes everything it made. `--synthetic` does it with made-up data; CI runs that (`restore-drill.yml`).
+`scripts/backup/drill.sh` backs up the local stack (reading only), restores it into new containers, compares tables, owners, permissions and row counts, starts Keycloak on the restored accounts, and removes everything it made. `--synthetic` does it with made-up data; CI runs that (`restore-drill.yml`). `--set <folder>` restores a set that exists, such as the server's, with the real private key; the databases of the drill are removed afterwards.
 
 Run a drill before launch and at each release, and once with the production backup, the real private key and a new server, measured with a clock. Only that shows whether 4 hours are enough.
 
@@ -94,3 +94,4 @@ Run a drill before launch and at each release, and once with the production back
 |---|---|---|
 | 2026-12-24 | Synthetic: 78 tables, 5 ads, 1 photo | Passed: backup 3 s, restore 9 s (tiny data, no statement about real times) |
 | 2026-12-24 | Local stack: 78 + 101 tables, 6 ads, 9 photo files, 4 accounts | Passed: backup 6 s, restore 10 s, Keycloak started on the restored accounts (small data) |
+| 2026-12-26 | Test server's first set (made on the server, copied, opened with the real private key by the owner): 84 + 101 tables, 1 ad, 6 photo files, key ring | Passed: restore 15 s on the owner's computer, Keycloak started on the restored accounts (tiny data; not yet onto a new server) |

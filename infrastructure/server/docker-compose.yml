@@ -1,0 +1,297 @@
+# ShweEain on one Linux server, for the mobile beta (staging, DEPLOYMENT_ARCHITECTURE.md §1 and §3 option A).
+# Setup and limits: README.md. Only Caddy is reachable from the internet (80, 443); everything else stays inside.
+# Infrastructure images are the ones of ../docker/docker-compose.yml: update both together.
+
+name: shweeain-server
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+  security_opt: ["no-new-privileges:true"]
+
+x-dotnet-env: &dotnet-env
+  Postgres__Host: postgres
+  Postgres__Port: "5432"
+  Postgres__Database: shweeain
+  Auth__Authority: https://login.${DOMAIN:?set in .env}/realms/shweeain
+  Problems__TypeBaseUri: https://${DOMAIN}/problems/
+  Proxy__TrustedNetworks__0: ${SUBNET:-172.30.55.0/24}
+
+x-health: &http-health
+  test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && head -1 <&3 | grep -q 200'"]
+  interval: 15s
+  timeout: 10s
+  retries: 20
+  start_period: 20s
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2.11.9-alpine
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      CADDY_GLOBAL: email ${ACME_EMAIL:?set in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      default:
+        aliases: ["login.${DOMAIN}", "api.${DOMAIN}"]   # the services reach these names here, not over the internet
+
+  gateway:
+    <<: *service
+    build: { context: ../.., dockerfile: infrastructure/server/Dockerfile.dotnet, args: { APP: ShweEain.Gateway } }
+    environment:
+      Proxy__TrustedNetworks__0: ${SUBNET:-172.30.55.0/24}
+      ReverseProxy__Clusters__core__Destinations__primary__Address: http://core:8080/
+      ReverseProxy__Clusters__search__Destinations__primary__Address: http://search:8080/
+    healthcheck: *http-health
+
+  core:
+    <<: *service
+    build: { context: ../.., dockerfile: infrastructure/server/Dockerfile.dotnet, args: { APP: ShweEain.Core.Api } }
+    environment:
+      <<: *dotnet-env
+      Postgres__Username: shweeain_core
+      Postgres__Password: ${POSTGRES_CORE_PASSWORD:?set in .env}
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__VirtualHost: shweeain
+      RabbitMq__Username: shweeain_core
+      RabbitMq__Password: ${RABBITMQ_CORE_PASSWORD:?set in .env}
+      KeycloakAdmin__BaseUrl: https://login.${DOMAIN}:8443
+      KeycloakAdmin__ClientSecret: ${KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET:?set in .env}
+      Media__S3__ServiceUrl: https://api.${DOMAIN}:8443
+      Media__S3__AccessKey: ${STORAGE_ACCESS_KEY:?set in .env}
+      Media__S3__SecretKey: ${STORAGE_SECRET_KEY:?set in .env}
+      Media__S3__ForcePathStyle: "true"
+      Media__S3__CreateBucket: "true"
+      Export__SearchApiBaseUrl: http://search:8080
+      Export__RequireHttps: "false"   # inside the private container network
+      BlockedIdentity__Key: ${BLOCKED_IDENTITY_KEY:?set in .env}
+      DataProtection__KeysPath: /keys
+      DataProtection__Certificate__Path: /run/secrets/keyring
+      DataProtection__Certificate__Password: ${KEYRING_CERTIFICATE_PASSWORD:?set in .env}
+      Location__OneMap__Email: ${ONEMAP_EMAIL:-}
+      Location__OneMap__Password: ${ONEMAP_PASSWORD:-}
+      Push__Enabled: ${PUSH_ENABLED:-false}   # docs/operations/PUSH_SETUP.md
+      Push__Fcm__ProjectId: ${FIREBASE_PROJECT_ID:-}
+      Push__Fcm__CredentialsFile: /run/secrets/firebase
+      Ai__Enabled: "false"   # owner, 2026-12-26: off for the first test
+    secrets: [keyring, firebase]
+    volumes: ["core-keys:/keys"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    healthcheck: *http-health
+
+  search:
+    <<: *service
+    build: { context: ../.., dockerfile: infrastructure/server/Dockerfile.dotnet, args: { APP: ShweEain.Search.Api } }
+    environment:
+      <<: *dotnet-env
+      Postgres__Username: shweeain_search_api
+      Postgres__Password: ${POSTGRES_SEARCH_API_PASSWORD:?set in .env}
+      Redis__Host: redis
+      Redis__Port: "6379"
+      Redis__Password: ${REDIS_PASSWORD:?set in .env}
+      Search__CursorSigningKey: ${SEARCH_CURSOR_KEY:?set in .env}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    healthcheck: *http-health
+
+  indexer:
+    <<: *service
+    build: { context: ../.., dockerfile: infrastructure/server/Dockerfile.dotnet, args: { APP: ShweEain.Search.Indexer } }
+    environment:
+      <<: *dotnet-env
+      Postgres__Username: shweeain_search
+      Postgres__Password: ${POSTGRES_SEARCH_PASSWORD:?set in .env}
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__VirtualHost: shweeain
+      RabbitMq__Username: shweeain_search_indexer
+      RabbitMq__Password: ${RABBITMQ_SEARCH_INDEXER_PASSWORD:?set in .env}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  # Brings the database up to date before the services start. Other commands: docker compose run --rm migrate <command>.
+  migrate:
+    build: { context: ../.., dockerfile: infrastructure/server/Dockerfile.dotnet, args: { APP: ShweEain.Core.Tools } }
+    command: ["migrate"]
+    environment:
+      Postgres__Host: postgres
+      Postgres__Port: "5432"
+      Postgres__Database: shweeain
+      Postgres__Username: shweeain_migrator
+      Postgres__Password: ${POSTGRES_MIGRATOR_PASSWORD:?set in .env}
+      Postgres__SessionRole: shweeain_owner
+      Media__S3__ServiceUrl: https://api.${DOMAIN}:8443
+      Media__S3__AccessKey: ${STORAGE_ACCESS_KEY}
+      Media__S3__SecretKey: ${STORAGE_SECRET_KEY}
+      Media__S3__ForcePathStyle: "true"
+      DataProtection__KeysPath: /keys   # the tool does not start without the key ring; it only reads it
+      DataProtection__Certificate__Path: /run/secrets/keyring
+      DataProtection__Certificate__Password: ${KEYRING_CERTIFICATE_PASSWORD}
+    secrets: [keyring]
+    volumes: ["core-keys:/keys:ro"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  web:
+    <<: *service
+    build: { context: ../.., dockerfile: infrastructure/server/Dockerfile.web, args: { APP: web } }
+    environment:
+      SHWEEAIN_API_URL: http://gateway:8080
+      SHWEEAIN_SITE_URL: https://${DOMAIN}
+      SHWEEAIN_SITE_INDEXING: deny   # a test server never appears in search engines
+      SHWEEAIN_PRIVACY_CONTACT: ${SUPPORT_EMAIL:?set in .env}
+      SHWEEAIN_OPERATOR_NAME: ${OPERATOR_NAME:?set in .env}
+
+  admin:
+    <<: *service
+    build: { context: ../.., dockerfile: infrastructure/server/Dockerfile.web, args: { APP: admin } }
+    environment:
+      ADMIN_OIDC_ISSUER: https://login.${DOMAIN}/realms/shweeain
+      ADMIN_OIDC_CLIENT_SECRET: ${KEYCLOAK_ADMIN_PORTAL_CLIENT_SECRET:?set in .env}
+      ADMIN_PUBLIC_URL: https://staff.${DOMAIN}
+      ADMIN_API_BASE_URL: https://api.${DOMAIN}:8443
+      ADMIN_TRUSTED_PROXY_HOPS: "1"
+    depends_on:
+      keycloak: { condition: service_healthy }
+
+  postgres:
+    <<: *service
+    image: postgis/postgis:17-3.6@sha256:1ac10b2551ba84ae05db8e7da477afcd0a3fede99bcb7705da2ee157390cb095
+    environment:
+      POSTGRES_DB: shweeain
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set in .env}
+      SHWEEAIN_MIGRATOR_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD}
+      SHWEEAIN_CORE_PASSWORD: ${POSTGRES_CORE_PASSWORD}
+      SHWEEAIN_SEARCH_PASSWORD: ${POSTGRES_SEARCH_PASSWORD}
+      SHWEEAIN_SEARCH_API_PASSWORD: ${POSTGRES_SEARCH_API_PASSWORD}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d shweeain"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  redis:
+    <<: *service
+    image: redis:8.12.2-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "no"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    <<: *service
+    image: rabbitmq:4.4.2-management
+    hostname: shweeain-rabbitmq
+    entrypoint: ["/bin/sh", "-c", "/bin/sh /opt/shweeain/setup-users.sh & exec docker-entrypoint.sh rabbitmq-server"]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?set in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set in .env}
+      RABBITMQ_DEFAULT_VHOST: shweeain
+      RABBITMQ_CORE_PASSWORD: ${RABBITMQ_CORE_PASSWORD}
+      RABBITMQ_SEARCH_INDEXER_PASSWORD: ${RABBITMQ_SEARCH_INDEXER_PASSWORD}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ../rabbitmq/setup-users.sh:/opt/shweeain/setup-users.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping && test -f /tmp/shweeain-users-ready"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  keycloak:
+    <<: *service
+    image: quay.io/keycloak/keycloak:26.8.4-2
+    command: ["start", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?set in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in .env}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME: https://login.${DOMAIN}
+      KC_HTTP_ENABLED: "true"            # Caddy ends HTTPS
+      KC_PROXY_HEADERS: xforwarded
+      KC_PROXY_TRUSTED_ADDRESSES: ${SUBNET:-172.30.55.0/24}
+      SHWEEAIN_ACCOUNT_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ACCOUNT_ADMIN_CLIENT_SECRET}
+      SHWEEAIN_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_PORTAL_CLIENT_SECRET}
+      SHWEEAIN_ADMIN_PORTAL_URL: https://staff.${DOMAIN}
+      SHWEEAIN_ADMIN_BACKCHANNEL_LOGOUT_URL: http://admin:3000/auth/backchannel-logout
+      SHWEEAIN_SMTP_HOST: ${SMTP_HOST:?set in .env}
+      SHWEEAIN_SMTP_PORT: ${SMTP_PORT:-587}
+      SHWEEAIN_SMTP_FROM: ${SMTP_FROM:?set in .env}
+      SHWEEAIN_SMTP_AUTH: "true"
+      SHWEEAIN_SMTP_STARTTLS: "true"
+      SHWEEAIN_SMTP_USER: ${SMTP_USER:?set in .env}
+      SHWEEAIN_SMTP_PASSWORD: ${SMTP_PASSWORD:?set in .env}
+      SHWEEAIN_SUPPORT_EMAIL: ${SUPPORT_EMAIL}
+      SHWEEAIN_APPEAL_DAYS: "30"
+      SHWEEAIN_WEBSITE_URL: https://${DOMAIN}
+    volumes:
+      - ../keycloak:/opt/keycloak/data/import:ro
+      - ../keycloak-themes/shweeain:/opt/keycloak/themes/shweeain:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 60s
+
+  storage:
+    <<: *service
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    command: ["server", "-dir=/data", "-ip=localhost", "-ip.bind=0.0.0.0", "-master.telemetry=false", "-s3"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
+    volumes: ["storage-data:/data"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  default:
+    ipam:
+      config: [{ subnet: "${SUBNET:-172.30.55.0/24}" }]
+
+secrets:
+  keyring:
+    file: ./secrets/keyring.pfx
+  firebase:
+    file: ${FIREBASE_KEY_FILE:-/dev/null}   # empty while push is off
+
+volumes:
+  caddy-data:
+  core-keys:
+  postgres-data:
+  rabbitmq-data:
+  storage-data:

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using ShweEain.Location.Application;
 using ShweEain.Location.Domain;
 using ShweEain.Location.Infrastructure.Persistence;
@@ -78,6 +79,7 @@ internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider
 
             // First save assigns the identity IDs the events carry; the outbox rows follow in the same transaction.
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            await SaveBoundariesAsync(dataset.Areas, ct).ConfigureAwait(false);
             AddEvents(run.ChangedAreas, run.ChangedLines, run.ChangedStations, run.ChangedPostal, importRun.Id, importRun.AppliedAt);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
@@ -112,6 +114,31 @@ internal sealed class LocationDatasetImporter(LocationDbContext db, TimeProvider
             await transaction.CommitAsync(ct).ConfigureAwait(false);
             return count;
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Boundaries are only used inside the database, so they are not part of the EF model.</summary>
+    private async Task SaveBoundariesAsync(IReadOnlyList<AreaRecord> areas, CancellationToken cancellationToken)
+    {
+        for (var i = 0; i < areas.Count; i++)
+        {
+            if (areas[i].Boundary is not { ValueKind: not JsonValueKind.Null } boundary)
+            {
+                continue;
+            }
+
+            var (country, key, json) = (LocationCodes.CountryCode(areas[i].CountryCode), LocationCodes.ExternalKey(areas[i].Key), boundary.GetRawText());
+            try
+            {
+                await db.Database.ExecuteSqlAsync($"""
+                    UPDATE location.area SET boundary = ST_Multi(ST_CollectionExtract(ST_MakeValid(ST_SetSRID(ST_GeomFromGeoJSON({json}), 4326)), 3))::geography
+                    WHERE country_code = {country} AND key = {key}
+                    """, cancellationToken).ConfigureAwait(false);
+            }
+            catch (PostgresException ex) when (!ex.IsTransient)
+            {
+                throw new DatasetValidationException([$"areas[{i}]: the boundary is not a GeoJSON polygon ({ex.MessageText})."]);
+            }
+        }
     }
 
     private int AddEvents(IEnumerable<Area> areas, IEnumerable<TransitLine> lines, IEnumerable<TransitStation> stations, IEnumerable<PostalAddress> postal, long version, DateTimeOffset at)

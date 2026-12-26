@@ -16,6 +16,8 @@ export interface SiteConfig {
   https: boolean;
   /** Where people without the app ask for deletion; null until the owner chooses an address. */
   privacyContact: string | null;
+  /** Who runs the site, as the privacy notice names them. Set on the server only, never in the code. */
+  operatorName: string | null;
   /** The same periods as Core.Api's Profile:DeletionGraceDays and Profile:DeletionHoldMaxDays. */
   deletionGraceDays: number;
   deletionMaxDays: number;
@@ -52,6 +54,11 @@ function isLocalHost(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname.endsWith('.localhost') || hostname.endsWith('.test');
 }
 
+/** A privacy notice must say who runs the site and where to write. Without both there is no page and no link. */
+export function hasPrivacyNotice(config: SiteConfig): boolean {
+  return config.operatorName !== null && config.privacyContact !== null;
+}
+
 export function readConfig(env: Env = process.env): SiteConfig {
   const siteUrl = origin(env.SHWEEAIN_SITE_URL, 'http://localhost:3000');
   const site = new URL(siteUrl);
@@ -71,6 +78,7 @@ export function readConfig(env: Env = process.env): SiteConfig {
 
   const country = (env.SHWEEAIN_COUNTRY ?? 'SG').trim();
   const contact = (env.SHWEEAIN_PRIVACY_CONTACT ?? '').trim();
+  const operator = (env.SHWEEAIN_OPERATOR_NAME ?? '').trim();
   const graceDays = integer(env.SHWEEAIN_DELETION_GRACE_DAYS, 14, 0, 30);
   const distance = integer(env.SHWEEAIN_STATION_PAGE_DISTANCE_M, 1000, 0, 100_000);
   return {
@@ -84,6 +92,7 @@ export function readConfig(env: Env = process.env): SiteConfig {
     stationPageDistanceM: (DISTANCES as readonly number[]).includes(distance) ? distance : 1000,
     https,
     privacyContact: /^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$/.test(contact) ? contact : null,
+    operatorName: /^[^\p{Cc}<>{}]{2,120}$/u.test(operator) && operator !== 'CHANGE_ME' ? operator : null,
     deletionGraceDays: graceDays,
     deletionMaxDays: Math.max(graceDays, integer(env.SHWEEAIN_DELETION_MAX_DAYS, 30, 0, 30)),
   };

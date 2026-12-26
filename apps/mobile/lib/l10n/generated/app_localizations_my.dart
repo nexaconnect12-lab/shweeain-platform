@@ -10,7 +10,7 @@ class AppLocalizationsMy extends AppLocalizations {
   AppLocalizationsMy([String locale = 'my']) : super(locale);
 
   @override
-  String get appTitle => 'ရွှေအိမ်';
+  String get appTitle => 'တို့အိမ်';
 
   @override
   String get tabSearch => 'ရှာဖွေ';
@@ -760,7 +760,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String get depositOneMonth => 'လခ 1 လစာ';
 
   @override
-  String get accountSignInTitle => 'ShweEain သို့ အကောင့်ဝင်ပါ';
+  String get accountSignInTitle => 'TohEain သို့ အကောင့်ဝင်ပါ';
 
   @override
   String get accountSignInMessage => 'အခန်းတင်ရန်နှင့် ကြော်ငြာရှင် ပရိုဖိုင် သတ်မှတ်ရန် အကောင့်ဝင်ပါ။';
@@ -830,7 +830,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get ceaNumberHelp =>
-      'ဥပမာ R123456A။ သင်ကိုယ်တိုင် ထုတ်ပြန်ထားသည့်အတိုင်း ကြော်ငြာများတွင် ပြမည်။ ShweEain က CEA စာရင်းနှင့် မတိုက်စစ်ရသေးပါ။';
+      'ဥပမာ R123456A။ သင်ကိုယ်တိုင် ထုတ်ပြန်ထားသည့်အတိုင်း ကြော်ငြာများတွင် ပြမည်။ TohEain က CEA စာရင်းနှင့် မတိုက်စစ်ရသေးပါ။';
 
   @override
   String get ceaNumberInvalid => 'R123456A သို့မဟုတ် L1234567A ကဲ့သို့ နံပါတ်ကို ထည့်ပါ။';
@@ -860,7 +860,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get declarationsIntro =>
-      'ဤအချက်များသည် သင်ကိုယ်တိုင်၏ ထုတ်ပြန်ချက်များ ဖြစ်သည်။ ShweEain သည် ပိုင်ဆိုင်မှုကို မစစ်ဆေးပါ။';
+      'ဤအချက်များသည် သင်ကိုယ်တိုင်၏ ထုတ်ပြန်ချက်များ ဖြစ်သည်။ TohEain သည် ပိုင်ဆိုင်မှုကို မစစ်ဆေးပါ။';
 
   @override
   String get declarationsAgree => 'ဤထုတ်ပြန်ချက်များကို ဖတ်ပြီးဖြစ်ပြီး မှန်ကန်ပါသည်။';
@@ -1157,10 +1157,21 @@ class AppLocalizationsMy extends AppLocalizations {
   String get postalLookUp => 'ရှာမည်';
 
   @override
+  String get dataSourcesTitle => 'ဘူတာနှင့် လိပ်စာ အချက်အလက်';
+
+  @override
+  String get dataSourcesNotice =>
+      'LTA DataMall နှင့် data.gov.sg မှ 2026 ခုနှစ် ဒီဇင်ဘာ 26 ရက်တွင် ရယူထားသော Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary အချက်အလက်များနှင့် OneMap (Singapore Land Authority) မှ လိပ်စာများ ပါဝင်သည်။ ၎င်းတို့ကို Singapore Open Data Licence version 1.0 ၏ စည်းကမ်းချက်များအရ ထုတ်ပြန်ထားသည်။';
+
+  @override
+  String get postalUnavailable => 'လိပ်စာရှာဖွေမှုကို ယခု အသုံးပြု၍မရသေးပါ။ မိနစ်အနည်းငယ်အကြာတွင် ထပ်ကြိုးစားပါ။';
+
+  @override
   String get postalNotFound => 'ဤစာတိုက်သင်္ကေတကို မတွေ့ပါ။ စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။';
 
   @override
-  String get postalAddressPrivate => 'လိပ်စာကို သင်သာ မြင်ရပါသည်။ ကြော်ငြာတွင် ရပ်ကွက်နှင့် အနီးဆုံးဘူတာကိုသာ ပြပါသည်။';
+  String get postalAddressPrivate =>
+      'ကြော်ငြာတွင် လမ်းအမည်၊ အဆောက်အအုံအမည်နှင့် အနီးဆုံးဘူတာကို ပြပါသည်။ ဘလောက်နံပါတ်၊ အခန်းနံပါတ်နှင့် စာတိုက်သင်္ကေတကို ဘယ်တော့မှ မပြပါ။';
 
   @override
   String get nearbyStationsTitle => 'အနီးရှိ MRT ဘူတာများ';
@@ -1554,6 +1565,68 @@ class AppLocalizationsMy extends AppLocalizations {
   @override
   String get previewDeclarationsAccepted =>
       'တင်ခြင်းဖြင့် သင်လက်ခံထားသော ကတိဝန်ခံချက်များသည် ဤကြော်ငြာအတွက် မှန်ကန်ကြောင်း အတည်ပြုပါသည်။';
+
+  @override
+  String get requiredMark => 'မဖြစ်မနေ ဖြေရန်';
+
+  @override
+  String get requiredIntro =>
+      '\"မဖြစ်မနေ ဖြေရန်\" ဟု ပြထားသော မေးခွန်းများကို မတင်မီ ဖြေရပါမည်။ ကျန်သည်များကို မဖြေလည်း ရပါသည်။';
+
+  @override
+  String get requiredOpen => 'ဤမေးခွန်းကို ဖြေပါ။';
+
+  @override
+  String get requiredBasis => 'အိမ်လခသည် ဘာအတွက်ဖြစ်ကြောင်း';
+
+  @override
+  String get requiredRoom => 'အနည်းဆုံး အခန်းတစ်ခန်း ထည့်ရပါမည်';
+
+  @override
+  String get requiredTitle => 'ဘာသာတစ်ခုဖြင့် ခေါင်းစဉ် ရေးရပါမည်';
+
+  @override
+  String get answerNotAccepted => 'ဤအဖြေကို ပြန်စစ်ပါ။';
+
+  @override
+  String get wizardBackToCheck => 'ပြန်စစ်မည်';
+
+  @override
+  String get previewProblemsHint => 'မေးခွန်းသို့ သွားရန် စာကြောင်းကို နှိပ်ပါ။';
+
+  @override
+  String get problemAnswerRefused => 'ဤအဖြေကို မသိမ်းနိုင်ပါ။ ပြင်ပေးပါ။';
+
+  @override
+  String get problemPriceBasis =>
+      'ကုတင်အလိုက် လခသည် ကုတင်နေရာအတွက်သာ ဖြစ်ပြီး တစ်အိမ်လုံး လခသည် တစ်အိမ်လုံး ငှားမှသာ ရပါသည်။';
+
+  @override
+  String get problemDeposit => 'စပေါ်ငွေသည် အိမ်လခ ဘယ်နှစ်လစာဖြစ်ကြောင်း 0.5 မှ 24 အတွင်း ရေးပါ။';
+
+  @override
+  String get problemAgentFee => 'အေးဂျင့်ခ ပမာဏကို ရေးပါ။';
+
+  @override
+  String get problemMinLease =>
+      'HDB တိုက်ခန်းအတွက် အနည်းဆုံး ငှားရမ်းကာလ လိုအပ်ပါသည်။ မရေးရသေးပါ သို့မဟုတ် တိုလွန်းနေပါသည်။';
+
+  @override
+  String get leaseHdbHint =>
+      'HDB တိုက်ခန်းအတွက် အနည်းဆုံး ငှားရမ်းကာလ လိုအပ်ပါသည်။ \"အများဆုံး\" ကို ကွက်လပ်ထားနိုင်ပါသည်။';
+
+  @override
+  String get numberAboveZero => '0 ထက်များသော ပမာဏကို ရေးပါ။';
+
+  @override
+  String numberRange(String min, String max) {
+    return '$min မှ $max အတွင်း ဂဏန်း ရေးပါ။';
+  }
+
+  @override
+  String numberHalfSteps(String min, String max) {
+    return '$min မှ $max အတွင်း 0.5 စီတိုး၍ ရေးပါ။ ဒေါ်လာမဟုတ်ဘဲ အိမ်လခ လအရေအတွက် ဖြစ်ပါသည်။';
+  }
 
   @override
   String problemFieldRequired(String step) {
@@ -2407,6 +2480,12 @@ class AppLocalizationsMy extends AppLocalizations {
       'သင့်ဖုန်းသို့ လာမည့် အသိပေးချက်များကို ရွေးပါ။ အသိပေးချက်စာရင်းတွင် အားလုံးကို သိမ်းထားပါသည်။';
 
   @override
+  String get notificationBlocked => 'သင့်ဖုန်းက တို့အိမ်၏ အသိပေးချက်များကို မပြပါ။ ဖုန်း၏ ဆက်တင်များတွင် ခွင့်ပြုပါ။';
+
+  @override
+  String get notificationBlockedButton => 'ဖုန်း ဆက်တင်များ ဖွင့်မည်';
+
+  @override
   String get notificationPushEnabled => 'ဖုန်း အသိပေးချက်များ';
 
   @override
@@ -2471,6 +2550,9 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get messagesErrorUnverified => 'လူသစ်ကို ဆက်သွယ်မီ သင့်အီးမေးလ်လိပ်စာကို အတည်ပြုပါ။';
+
+  @override
+  String get messagesErrorOwnAd => 'ဤကြော်ငြာသည် သင့်ကိုယ်ပိုင်ကြော်ငြာ ဖြစ်သောကြောင့် သင့်ကိုယ်သင် ဆက်သွယ်၍ မရပါ။';
 
   @override
   String get messagesErrorNotOffered => 'ဤကြော်ငြာရှင်သည် အက်ပ်အတွင်း မက်ဆေ့ချ် လက်မခံပါ။';
@@ -2735,6 +2817,12 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'စာလုံး $count လုံး ကျန်ပါသည်');
     return '$_temp0';
   }
+
+  @override
+  String get privacyNoticeTitle => 'ကိုယ်ရေးအချက်အလက် မူဝါဒ';
+
+  @override
+  String get privacyNoticeSubtitle => 'ကျွန်ုပ်တို့၏ ဝက်ဘ်ဆိုက်ကို ဘရောက်ဇာတွင် ဖွင့်ပါမည်';
 
   @override
   String get accountDataTitle => 'သင့်အချက်အလက်များ';

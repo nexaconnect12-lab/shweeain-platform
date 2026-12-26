@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import type { Dictionary } from '@/i18n/dictionary';
+import { privacyTexts } from '@/i18n/privacy';
+import { hasPrivacyNotice, readConfig } from '@/lib/config';
 import { type Lang, otherLang } from '@/lib/languages';
 import { LanguageSwitch } from './LanguageSwitch';
 
@@ -39,6 +41,15 @@ export function SiteFooter({ lang, d }: { lang: Lang; d: Dictionary }) {
         <p>
           <Link href={`/${lang}/mrt`}>{d.navMrt}</Link> · <Link href={`/${lang}/search`}>{d.navSearch}</Link> ·{' '}
           <Link href={`/${lang}/account-deletion`}>{d.footerDeletion}</Link>
+          {hasPrivacyNotice(readConfig()) && (
+            <>
+              {' '}
+              · <Link href={`/${lang}/privacy`}>{privacyTexts(lang).title}</Link>
+            </>
+          )}
+        </p>
+        <p>
+          {d.footerData} <a href="https://data.gov.sg/open-data-licence">{d.footerLicence}</a>
         </p>
       </div>
     </footer>

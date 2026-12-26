@@ -12,6 +12,7 @@ import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/notification_models.dart';
+import '../data/push_registrar.dart';
 import '../state/notification_state.dart';
 
 /// The in-app inbox (FR-NTF-01): saved-search alerts, people looking for a room like the advertiser's, expiry
@@ -203,6 +204,7 @@ class NotificationSettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final preferences = ref.watch(notificationPreferencesProvider);
+    final blocked = ref.watch(deviceRegistrationProvider).value == PushAccess.denied;
     Future<void> change(Future<void> Function(PreferencesNotifier n) action) async {
       try {
         await action(ref.read(notificationPreferencesProvider.notifier));
@@ -222,6 +224,24 @@ class NotificationSettingsPage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, Space.s),
               child: Text(l10n.notificationSettingsIntro),
             ),
+            if (blocked)
+              Card(
+                margin: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.l),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.notificationBlocked),
+                      const SizedBox(height: Space.m),
+                      OutlinedButton(
+                        onPressed: () => ref.read(openPhoneNotificationSettingsProvider)(),
+                        child: Text(l10n.notificationBlockedButton),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             SwitchListTile(
               title: Text(l10n.notificationPushEnabled),
               subtitle: Text(l10n.notificationQuietHours),

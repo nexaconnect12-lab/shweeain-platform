@@ -152,6 +152,9 @@ class DraftProblem {
   factory DraftProblem.fromJson(Map<String, Object?> json) =>
       DraftProblem(code: json['code']! as String, message: json['message']! as String, field: json['field'] as String?);
 
+  /// The app's own code for an answer the server refused to save.
+  static const refused = 'app.answer_refused';
+
   final String code;
 
   /// The API's English text, shown only when the app has no text of its own for [code].
@@ -166,6 +169,16 @@ class DraftCheck {
     required this.problems,
     required this.reviewReasons,
   });
+
+  /// The draft could not be saved because of the answers in [fields] (as the API names them: `data.rooms[0].bedType`).
+  DraftCheck.refused(List<String> fields)
+    : canPublish = false,
+      willBeReviewed = false,
+      reviewReasons = const [],
+      problems = [
+        for (final field in fields.isEmpty ? const <String?>[null] : fields)
+          DraftProblem(code: DraftProblem.refused, message: '', field: field),
+      ];
 
   factory DraftCheck.fromJson(Map<String, Object?> json) => DraftCheck(
     canPublish: json['canPublish']! as bool,

@@ -15,7 +15,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    // Registers this install for pushes while signed in (a no-op until push is set up, K-122).
+    // Registers this install for pushes while signed in, and drops it after a sign-out (K-122).
     ref.watch(deviceRegistrationProvider);
 
     return Scaffold(

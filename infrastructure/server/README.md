@@ -1,0 +1,149 @@
+# Test server (mobile beta)
+
+One Linux server that runs everything with Docker Compose. Decision and limits: `docs/decisions/ADR-0028-beta-server.md`.
+
+| Address | What | Who can use it |
+|---|---|---|
+| `https://api.DOMAIN` | API for the app (gateway) | everyone |
+| `https://login.DOMAIN` | Sign-in, only the members' realm | everyone |
+| `https://DOMAIN` | Website: room pages, account deletion | everyone, hidden from search engines |
+| `https://staff.DOMAIN` | Staff portal | staff with password and one-time code |
+
+Databases, message broker, photo store and the Keycloak administration console are not reachable from the internet.
+
+## Before you start
+
+- A server in Singapore: Ubuntu LTS, 2 CPUs, 4 GB memory (8 GB is safer: the running containers used about 1.8 GB in the trial, building them needs more), 40 GB disk.
+- A domain with four DNS **A** records to the server: `DOMAIN`, `api`, `login`, `staff`. At Cloudflare set them to "DNS only": through its proxy the server would see Cloudflare instead of the visitors. **No AAAA (IPv6) records:** Docker would show all IPv6 visitors as one address, and one busy visitor could use up the limits of all others.
+- An e-mail provider with SMTP and STARTTLS (host, user, password), and a sender address it accepts. Owner's choice: Resend, with `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=2587` (DigitalOcean blocks 25, 465 and 587), `SMTP_FROM=no-reply@toheain.com`, `SMTP_USER=resend` and an API key with sending access only as `SMTP_PASSWORD`. Free plan: 100 e-mails a day, so invite testers in groups.
+- Firewall: only 22 (SSH, with a key, from your address if possible), 80 and 443.
+- Docker Engine with the Compose plugin, from Docker's own package source; `git`, `openssl`, `gnupg`.
+
+## DigitalOcean (owner's choice 2026-12-26)
+
+OVHcloud, chosen first, had no server left in Singapore. Droplet: **Singapore (SGP1)**, **Ubuntu LTS**, Basic, Regular, **4 GB, 2 CPUs, 80 GB** (US$24 a month before GST), IPv6 off, sign-in with an SSH key only.
+
+- **4 GB is enough** (2026-12-26): all images were built there one at a time, and the running system used 1.9 GB with an empty database. `prepare-server.sh` adds 4 GB of swap. If a build ever fails: power off, resize to 8 GB with "CPU and RAM only", build, resize back.
+- The first user is `root`. Copy `prepare-server.sh` to the server and run it:
+  1. as `root`: `bash prepare-server.sh setup` (updates, user `ubuntu` with the same key and `sudo`, swap, firewall, Docker);
+  2. as `ubuntu`, in a new window: `sudo bash prepare-server.sh lock` (switches off root and password sign-in; refuses when started by anyone else, so a key that does not work locks nobody out).
+- Our backups replace DigitalOcean's paid ones. A server that is switched off still costs money until it is deleted.
+
+## Set up
+
+```bash
+git clone https://github.com/nexaconnect12-lab/shweeain-platform.git
+cd shweeain-platform/infrastructure/server
+bash new-env.sh          # random passwords and keys into .env; shows none
+nano .env                # replace every CHANGE_ME; put values with special characters in single quotes
+for s in gateway core search indexer migrate web admin; do docker compose build $s || break; done   # one at a time: 4 GB
+docker compose up -d
+docker compose ps        # "healthy" or "Up"; "migrate" is not listed because it has finished
+docker compose run --rm migrate import-reference /seed/reference/reference-v3.json
+docker compose run --rm migrate import-location /seed/location/singapore-v1.json
+docker compose restart web   # it remembers the empty station list otherwise
+```
+
+Keycloak restarting again and again with "Unexpected character" in its log: a value in `.env` contains a double quote, which breaks the realm file (seen with a command pasted in place of the SMTP password).
+
+Keep a private copy of `.env` and `secrets/keyring.pfx` outside the server. Without them a backup cannot be used fully.
+
+**MRT stations and postal codes:** `singapore-v1.json` holds the real stations and towns. Never import `synthetic-location-v2.json` here: its stations are invented. Postal codes are looked up at OneMap when a member types one, with the account in `ONEMAP_EMAIL` and `ONEMAP_PASSWORD`; without it nobody can post an ad. A wrong password shows in `docker compose logs core` as "OneMap refused the sign-in".
+
+The realm file is read only when Keycloak starts with an empty database. Later changes to SMTP values in `.env` do not reach it: use the administration tool `kcadm.sh` in the container, as `add-staff.sh` does.
+
+## Staff
+
+```bash
+bash add-staff.sh person@example.com moderator   # sends an e-mail: password and one-time codes
+bash add-staff.sh person@example.com moderator   # again, when they are done: gives the role
+```
+
+## Update
+
+```bash
+bash backup.sh ~/backups ~/backup-public-key.asc
+git pull --ff-only
+docker compose build && docker compose up -d     # "migrate" brings the database up to date first
+```
+
+A new required setting stops `docker compose` with "set in .env": add it as in `.env.example`. After changed sign-in pages: `docker compose restart keycloak`.
+
+## Backup
+
+`bash backup.sh <folder> <public-key.asc>` makes one encrypted set (databases, photos, key ring). How to create the key and how to restore: `docs/operations/DISASTER_RECOVERY.md`. Restoring *on this server* has not been practised yet (K-196).
+
+**Every night on the server** (`crontab -e`, 03:00 Singapore time when the server runs on UTC):
+
+```
+0 19 * * * cd /home/ubuntu/shweeain-platform/infrastructure/server && bash backup.sh /home/ubuntu/backups /home/ubuntu/backup-public-key.asc >> /home/ubuntu/backup.log 2>&1
+```
+
+**Second copy on the owner's own computer.** It connects to the server; nothing is opened on its side. It needs `bash`, `ssh`, `tar`, a copy of this repository and a disk with room for 14 sets. It never gets the private backup key.
+
+On **Windows**, one script does all of this, the nightly job on the server included, and adds a daily task. A note on the desktop says when a copy failed or the newest backup is too old:
+
+```powershell
+pwsh ./scripts/backup/windows-second-copy.ps1 -Server ubuntu@DOMAIN -AdminKey "$HOME\.ssh\toheain-server" -To D:\toheain-backups
+```
+
+By hand, or on another system:
+
+1. There: `ssh-keygen -t ed25519 -N "" -f ~/.ssh/shweeain-backup` (a key for this purpose only).
+2. On the server, add one line to `~/.ssh/authorized_keys`. This key can then only list and read finished backups:
+
+   ```
+   restrict,command="bash /home/ubuntu/shweeain-platform/scripts/backup/send-backups.sh /home/ubuntu/backups" ssh-ed25519 AAAA... backup
+   ```
+3. There, connect once by hand and compare the server's fingerprint: `ssh -i ~/.ssh/shweeain-backup ubuntu@DOMAIN list`.
+4. There, every night after the backup:
+
+   ```
+   0 21 * * * bash ~/shweeain-platform/scripts/backup/fetch-backups.sh --from ubuntu@DOMAIN --key ~/.ssh/shweeain-backup --to ~/shweeain-backups >> ~/shweeain-backup.log 2>&1
+   ```
+
+It ends with an error when the newest copy is older than 26 hours or damaged. On Windows a note on the desktop tells you; elsewhere look at the log every few days.
+
+## Alerts
+
+```bash
+bash check-server.sh --install   # sends a test e-mail, then checks every 5 minutes (cron)
+bash check-server.sh --show      # one check now, on the screen
+```
+
+It writes to `ALERT_EMAIL`, or to `SUPPORT_EMAIL` when that is not set, through the SMTP account of `.env`: when a problem is there in two checks in a row, once a day while it lasts, and when it is solved. A short e-mail every Monday (from 09:00 in Singapore) shows that the check still works.
+
+| Checked | E-mail when |
+|---|---|
+| Services | one is stopped, not well, or crashed and was started again |
+| The four https addresses | no answer or an error |
+| Certificates | less than 14 days left (Caddy renews them earlier) |
+| Disk, memory | disk 85% full; less than 400 MB of memory and swap free |
+| Backup | the newest set is older than 26 hours |
+| Messages between services | one failed for good, or a change waits longer than 30 minutes for the search |
+
+**The whole server down** cannot be reported by the server itself. DigitalOcean's Uptime check does that from outside (the first check is free): Uptime, Create check, `https://api.DOMAIN/health/ready`, alert "down" by e-mail.
+
+Limits: alerts use the same e-mail provider as the sign-in e-mails; when it is down, they wait and `~/alerts.log` holds them. Test of the script: `bash check-server-test.sh`.
+
+## Look and stop
+
+```bash
+docker compose logs --since 1h core search gateway
+docker compose stop
+```
+
+`docker compose down -v` deletes all data. Never use `-v` on the server.
+
+## Trial on a development computer
+
+No domain, no real certificates, no real e-mail. Needs a folder of its own with a copy of `new-env.sh` and `.env.example`; run `new-env.sh` there and set `DOMAIN=shweeain.test`.
+
+```bash
+export TRIAL_DIR=/path/to/that/folder
+trial() { docker compose --env-file "$TRIAL_DIR/.env" -f docker-compose.yml -f docker-compose.trial.yml "$@"; }
+trial up -d --no-deps caddy
+trial exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > "$TRIAL_DIR/root.crt"
+trial up -d              # https on 127.0.0.1:58443, e-mails on http://127.0.0.1:58026
+trial down -v            # removes the trial and its data
+```

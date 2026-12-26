@@ -1,6 +1,6 @@
 {
   "realm": "shweeain",
-  "displayName": "ShweEain",
+  "displayName": "TohEain",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": true,
@@ -14,10 +14,12 @@
     "host": "${SHWEEAIN_SMTP_HOST:mailpit}",
     "port": "${SHWEEAIN_SMTP_PORT:1025}",
     "from": "${SHWEEAIN_SMTP_FROM:no-reply@shweeain.local}",
-    "fromDisplayName": "ShweEain",
-    "auth": "false",
+    "fromDisplayName": "TohEain",
+    "auth": "${SHWEEAIN_SMTP_AUTH:false}",
+    "user": "${SHWEEAIN_SMTP_USER:}",
+    "password": "${SHWEEAIN_SMTP_PASSWORD:}",
     "ssl": "false",
-    "starttls": "false"
+    "starttls": "${SHWEEAIN_SMTP_STARTTLS:false}"
   },
   "rememberMe": true,
   "bruteForceProtected": true,
@@ -150,7 +152,7 @@
   "clients": [
     {
       "clientId": "shweeain-mobile",
-      "name": "ShweEain mobile app",
+      "name": "TohEain mobile app",
       "enabled": true,
       "publicClient": true,
       "protocol": "openid-connect",
@@ -160,12 +162,12 @@
       "serviceAccountsEnabled": false,
       "fullScopeAllowed": false,
       "redirectUris": [
-        "com.shweeain.app:/oauthredirect"
+        "com.toheain.app:/oauthredirect"
       ],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "com.shweeain.app:/logout"
+        "post.logout.redirect.uris": "com.toheain.app:/logout"
       },
       "protocolMappers": [
         {
@@ -184,7 +186,7 @@
     },
     {
       "clientId": "shweeain-admin",
-      "name": "ShweEain admin portal",
+      "name": "TohEain admin portal",
       "description": "The admin portal (apps/admin) as a confidential server-side client (Phase 20, ADR-0018). Authorization code + PKCE, a one-time code at every sign-in, administrative roles only.",
       "enabled": true,
       "publicClient": false,
@@ -232,7 +234,7 @@
     },
     {
       "clientId": "shweeain-account-admin",
-      "name": "ShweEain account administration (Core.Api service account)",
+      "name": "TohEain account administration (Core.Api service account)",
       "description": "Client credentials only. Its service account may delete users and end their sessions (account deletion, sign out everywhere).",
       "enabled": true,
       "publicClient": false,

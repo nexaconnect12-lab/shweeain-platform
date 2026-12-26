@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { dictionaries } from '@/i18n/dictionary';
 import './globals.css';
 
-export const metadata: Metadata = { title: 'ShweEain', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'TohEain', robots: { index: false, follow: false } };
 
 /** For addresses outside /my and /en: both languages, Myanmar first. */
 export default function GlobalNotFound() {
