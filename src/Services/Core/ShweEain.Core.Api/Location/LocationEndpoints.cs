@@ -40,6 +40,7 @@ internal static class LocationEndpoints
             PostalLookupOutcome.Found => TypedResults.Ok(PostalAddressResponse.From(result.Address!)),
             PostalLookupOutcome.InvalidFormat => Problem(StatusCodes.Status400BadRequest, "location.postal_code_invalid", "The postal code format is not valid for this country."),
             PostalLookupOutcome.CountryNotFound => Problem(StatusCodes.Status404NotFound, "location.country_not_found", "Country not found."),
+            PostalLookupOutcome.Unavailable => Problem(StatusCodes.Status503ServiceUnavailable, "location.address_service_unavailable", "The address search is not available at the moment. Try again later."),
             _ => Problem(StatusCodes.Status404NotFound, "location.postal_code_not_found", "Postal code not found."),
         };
     }

@@ -40,6 +40,9 @@ export function SiteFooter({ lang, d }: { lang: Lang; d: Dictionary }) {
           <Link href={`/${lang}/mrt`}>{d.navMrt}</Link> · <Link href={`/${lang}/search`}>{d.navSearch}</Link> ·{' '}
           <Link href={`/${lang}/account-deletion`}>{d.footerDeletion}</Link>
         </p>
+        <p>
+          {d.footerData} <a href="https://data.gov.sg/open-data-licence">{d.footerLicence}</a>
+        </p>
       </div>
     </footer>
   );

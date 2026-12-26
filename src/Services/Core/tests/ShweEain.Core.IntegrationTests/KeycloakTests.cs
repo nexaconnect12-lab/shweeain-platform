@@ -27,7 +27,7 @@ namespace ShweEain.Core.IntegrationTests;
 /// </summary>
 public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixture<KeycloakFixture>
 {
-    private const string RedirectUri = "com.shweeain.app:/oauthredirect";
+    private const string RedirectUri = "com.toheain.app:/oauthredirect";
     private const string AdminRedirectUri = "http://localhost:3001/auth/callback";
 
     [Fact]

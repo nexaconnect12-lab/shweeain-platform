@@ -29,5 +29,8 @@
 | 0025 | Appeals against removed ads and suspensions, decided by somebody else | Accepted | 2026-12-25 |
 | 0026 | Rejecting several ads of a review queue together, each decided on its own | Accepted | 2026-12-25 |
 | 0027 | AI help with the text of a room ad: allow-list, checks, budget, advertiser review | Accepted | 2026-12-25 |
+| 0028 | One small server for the mobile beta: Caddy in front, trusted proxy networks, console not public | Proposed | 2026-12-26 |
+| 0029 | Real stations and towns from files, postal codes one at a time from OneMap | Accepted | 2026-12-26 |
+| 0030 | The product is called TohEain (တို့အိမ်); internal names stay ShweEain | Accepted | 2026-12-26 |
 
 The full rationale for each is in `ADR-00NN-*.md`. 0001–0009 were **Accepted** on 2026-12-16 when the owner approved Phase 00.

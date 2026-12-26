@@ -1,5 +1,23 @@
 # Changelog
 
+## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
+### Added
+- Real MRT and LRT stations and towns of Singapore; addresses of postal codes from OneMap when an account is set; source notice in app and website (ADR-0029).
+- App: the postal code step says exactly what an ad shows of the address.
+- Second copy of the backups on another computer: `fetch-backups.sh`, `send-backups.sh`.
+- New app icon; scripts for the upload key and the signed Android release build.
+- Test server for the beta in `infrastructure/server` (ADR-0028): https, generated secrets, staff and backup scripts. Not running anywhere yet.
+- Setting `Proxy:TrustedNetworks`: limits go by the visitor's own address behind a proxy.
+- Drafts: Google Play listing, data safety answers, privacy notice.
+### Changed
+- **New name: TohEain (တို့အိမ်)** in app, website, portal, sign-in pages, e-mails and store texts; app ID `com.toheain.app` (ADR-0030). Existing Keycloak: add the new redirect by hand.
+- Sign-in server: e-mail login and STARTTLS can be set. Search services no longer log every SQL statement.
+- Backup can use the tool from its container (`SHWEEAIN_TOOLS_COMPOSE_SERVICE`).
+
+## [Unreleased] — 2026-12-26 · Statistics: "not counted yet"
+### Changed
+- Staff portal: days before search counting began say "not counted yet" instead of "fewer than 10".
+
 ## [Unreleased] — 2026-12-26 · Draft list and last typed text in the app
 ### Fixed
 - App: text typed right before leaving the ad wizard is saved, and the draft list shows the current title.

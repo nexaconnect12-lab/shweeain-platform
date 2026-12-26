@@ -23,8 +23,8 @@ class AuthConfig {
   static const defaultClientId = 'shweeain-mobile';
 
   /// Must match the realm's redirect URIs and the Android `appAuthRedirectScheme`.
-  static const defaultRedirectUrl = 'com.shweeain.app:/oauthredirect';
-  static const defaultPostLogoutRedirectUrl = 'com.shweeain.app:/logout';
+  static const defaultRedirectUrl = 'com.toheain.app:/oauthredirect';
+  static const defaultPostLogoutRedirectUrl = 'com.toheain.app:/logout';
 
   /// OpenID scopes: only what the badge needs (the e-mail address's verified state); no name or profile data.
   static const scopes = ['openid', 'email'];

@@ -2,7 +2,7 @@
 // Codes from the API are shown through the label maps below; unknown codes fall back to a readable form of the code.
 
 export const app = {
-  title: 'ShweEain Admin',
+  title: 'TohEain Admin',
   description: 'Staff portal for moderation, reports and accounts.',
   skipToContent: 'Skip to main content',
   mainNav: 'Main',
@@ -418,6 +418,8 @@ export const statisticsText = {
   range: (from: string, to: string) => `${from} to ${to}`,
   unavailable: 'The search counts are not available right now. The other numbers are complete.',
   fewer: (limit: number) => `fewer than ${limit}`,
+  notCounted: 'not counted yet',
+  countedFrom: (day: string) => `Searches are counted from ${day}.`,
   searches: 'Searches',
   noResult: 'Searches that found nothing',
   newListings: 'New room ads',

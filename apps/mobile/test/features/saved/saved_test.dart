@@ -58,7 +58,7 @@ void main() {
     testWidgets('signed out, the Saved tab asks to sign in', (tester) async {
       await open(tester, signedIn: false);
       await tapAndSettle(tester, find.text('Saved').last);
-      expect(find.text('Sign in to ShweEain'), findsOneWidget);
+      expect(find.text('Sign in to TohEain'), findsOneWidget);
     });
   });
 

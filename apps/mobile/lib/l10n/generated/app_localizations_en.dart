@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'ShweEain';
+  String get appTitle => 'TohEain';
 
   @override
   String get tabSearch => 'Search';
@@ -772,7 +772,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get depositOneMonth => '1 month of rent';
 
   @override
-  String get accountSignInTitle => 'Sign in to ShweEain';
+  String get accountSignInTitle => 'Sign in to TohEain';
 
   @override
   String get accountSignInMessage => 'Sign in to post rooms and set up your advertiser profile.';
@@ -842,7 +842,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ceaNumberHelp =>
-      'For example R123456A. Your ads show it as declared by you: ShweEain does not check it against the CEA register yet.';
+      'For example R123456A. Your ads show it as declared by you: TohEain does not check it against the CEA register yet.';
 
   @override
   String get ceaNumberInvalid => 'Enter a number like R123456A or L1234567A.';
@@ -871,7 +871,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get declarationsUpdated => 'The declarations have changed. Read and accept the new version.';
 
   @override
-  String get declarationsIntro => 'These are your own statements. ShweEain does not check ownership.';
+  String get declarationsIntro => 'These are your own statements. TohEain does not check ownership.';
 
   @override
   String get declarationsAgree => 'I have read these statements and they are true.';
@@ -1164,10 +1164,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get postalLookUp => 'Find';
 
   @override
+  String get dataSourcesTitle => 'Station and address data';
+
+  @override
+  String get dataSourcesNotice =>
+      'Contains information from Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary accessed on 26 December 2026 from LTA DataMall and data.gov.sg, and addresses from OneMap (Singapore Land Authority), which is made available under the terms of the Singapore Open Data Licence version 1.0.';
+
+  @override
+  String get postalUnavailable => 'The address search is not available right now. Try again in a few minutes.';
+
+  @override
   String get postalNotFound => 'This postal code was not found. Check it and try again.';
 
   @override
-  String get postalAddressPrivate => 'Only you see the address. The ad shows the area and nearest station.';
+  String get postalAddressPrivate =>
+      'The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.';
 
   @override
   String get nearbyStationsTitle => 'Nearby MRT stations';

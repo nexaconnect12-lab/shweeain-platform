@@ -21,6 +21,11 @@ need() {
 dk() { MSYS_NO_PATHCONV=1 docker "$@"; }
 
 tools() {
+  if [ -n "${SHWEEAIN_TOOLS_COMPOSE_SERVICE:-}" ]; then
+    # On a server without .NET: the same tool in its container (infrastructure/server/backup.sh).
+    docker compose run --rm -T --no-deps "$SHWEEAIN_TOOLS_COMPOSE_SERVICE" "$@"
+    return
+  fi
   [ -f "$tools_dll" ] || fail "Core.Tools is not built. Run: dotnet build src/Services/Core/ShweEain.Core.Tools -c Release"
   # From its own folder, where its settings files are.
   (cd "$(dirname "$tools_dll")" && dotnet "$(basename "$tools_dll")" "$@")

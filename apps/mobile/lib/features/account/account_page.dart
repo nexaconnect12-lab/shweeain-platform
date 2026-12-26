@@ -11,6 +11,9 @@ import '../../core/settings/app_settings.dart';
 import '../../core/widgets/fit_text.dart';
 import '../../l10n/generated/app_localizations.dart';
 
+/// The Singapore Open Data Licence (docs/compliance/LOCATION_DATA_SOURCES.md).
+const openDataLicence = 'https://data.gov.sg/open-data-licence';
+
 /// Account tab: sign-in and the advertiser profile (Phase 12), language and appearance.
 class AccountPage extends ConsumerWidget {
   const AccountPage({super.key});
@@ -57,6 +60,16 @@ class AccountPage extends ConsumerWidget {
               onTap: () => context.go(AppRoutes.gallery),
             ),
           ],
+          const Divider(),
+          _SectionTitle(l10n.dataSourcesTitle),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.l, Space.xs, Space.l, Space.l),
+            // The licence asks for this notice with a link; the address can be selected and copied.
+            child: SelectableText(
+              '${l10n.dataSourcesNotice}\n$openDataLicence',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         ],
       ),
     );

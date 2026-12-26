@@ -1,5 +1,39 @@
 # Session Handover
 
+## Session 2026-12-26 (48) — Phase 22, Android part, in progress (Claude Code, Windows)
+
+**Started by owner 2026-12-26** on branch `feature/phase-22-android-beta` (holds the uncommitted work of session 47 too). Owner's choices: buys a domain; test server prepared now, rented later; simple icon drawn here; AI help off in the first test; both store accounts in the owner's own name, Google's is being checked.
+
+**Built, not committed:** app icon (`apps/mobile/assets/icon`); `scripts/android` (upload key, signed release build); client addresses through trusted proxies (`Proxy:TrustedNetworks`); test server `infrastructure/server` with README (ADR-0028, proposed); SMTP settings in the realm file; `docs/store` (listing in two languages, data safety, privacy notice draft, icon, banner).
+
+**Release app:** a bundle and an APK signed with a throwaway key; starts on the emulator and shows "No connection" without a server.
+
+**Server trial on this computer** (own network, invented data, removed afterwards), through https: register, confirm by e-mail, sign in, post with photo, approve in the staff portal with a one-time code, find in search, see on the website, export data, sign out everywhere. Limits for each visitor; Keycloak console and master realm 404; back 25 s after killing everything; encrypted backup read back.
+
+**Real stations and towns** (ADR-0029, owner's yes 2026-12-26): `singapore-v1.json` with 187 stations, 9 lines, 55 towns, imported into the local database beside the invented ones. Postal codes come from OneMap once the owner has an account: locally `Location:OneMap:Email` and `Password` in the user-secrets of Core.Api, on the server `ONEMAP_EMAIL` and `ONEMAP_PASSWORD`. Migration `AreaBoundaryAndAddressLookup`. `Core.Tools` now finds its settings from any folder.
+
+**Tests after it:** .NET 1,196 (374 integration), app 729, website 57 unit and 73 browser tests; coverage check passed. Portal unchanged, not rerun. **OneMap tried in the app** with the owner's account: right address, town and nearest station for five real codes, "not found" for an unknown one. Found and fixed: a shop or tenant name became the building name; the app said "Only you see the address" although ads show street and building name.
+
+**Tests before it:** .NET 1,179 (357 integration), app 726, portal 117 unit, website 57 unit; coverage check and synthetic backup drill passed. In the first full run one integration test failed: the test hosts read whichever `appsettings.json` was built last. Fixed in `DatabaseFixture`; all integration tests then passed. Portal and website browser tests were not rerun in this part.
+
+**Server chosen** (owner, 2026-12-26): OVHcloud VPS-2, Singapore, monthly; the owner orders it. Their own computer keeps the second backup copy. `fetch-backups.sh` and `send-backups.sh` were tried with a stand-in for SSH, not over a real connection. The server clones the repository, so this branch must be pushed before the set-up.
+
+**New name TohEain** (ADR-0030). Tests after it: app 729 (five reference pictures renewed), website 57 unit and 73 browser, portal 117 unit and 93 browser, Keycloak 19. The local Keycloak still has the old redirect, so sign-in from the renamed app fails there until the owner adds the new one.
+
+**Domain and e-mail ready** (owner, 2026-12-26): toheain.com at Cloudflare; support@ forwarded; Resend verified for toheain.com (Tokyo; records `resend._domainkey`, `send`, `rsend`, `_dmarc`, checked in the public DNS). No e-mail sent through it yet.
+
+**Not done:** server on a real domain (K-196); release app against it (K-197); screenshots; privacy page after approval; iPhone (D-18).
+
+**Owner:** Google account, server, upload key, privacy text, Myanmar store text, 12 or more testers.
+
+## Session 2026-12-26 (47) — Statistics page: trial and "not counted yet" (Claude Code, Windows)
+
+**Trial.** Signed in by the owner; A-48 works as designed, details in IMPLEMENTATION_STATUS. Pull request 39 (draft list) is merged.
+
+**Built after it.** Branch `docs/statistics-trial`, not committed: days before counting began (25 December) read "not counted yet" and no longer "fewer than 10". Search.Api returns `countedFrom`, Core.Api passes it on, the portal shows it (K-190).
+
+**Tests:** Search 150 and 2, `AdminApiTests` 76, portal unit 117; portal browser tests 92 of 93 in the full run, the last one had a mistake of its own and passed after correction. App, website and the other .NET tests not rerun. Seen in the portal against the real local services on 2026-12-26 (last 30 days and November).
+
 ## Session 2026-12-26 (46) — Draft list and last typed text (Claude Code, Windows)
 
 **Built and approved by owner 2026-12-26.** Branch `feature/fresh-draft-list`, from `main` after pull request 38 (Phase 18, merged). App only (K-194). A draft with unsaved changes stays in memory until it is saved, also after the wizard closes; each save refreshes the draft list.

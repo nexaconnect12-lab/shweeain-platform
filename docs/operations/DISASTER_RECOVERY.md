@@ -33,10 +33,10 @@ scripts/backup/check-backups.sh --in /backup/shweeain
 
 - Needs Docker, gpg, .NET and a Release build of Core.Tools with its settings (`Postgres`, `Media:S3`).
 - Run it once a day by a timer, and alert when either command fails. `check-backups.sh` fails when the newest set is older than 26 hours or damaged.
-- Copy the folder to the second place after each run. The files are encrypted already. That place must also delete files after 14 days.
+- Copy the folder to the second place after each run. The files are encrypted already. That place must also delete files after 14 days: `scripts/backup/fetch-backups.sh`, run there, does both (set-up: `infrastructure/server/README.md`). It keeps the last copies when no fresh one arrives.
 - Sets older than 14 days are deleted after a successful run. A longer time is refused: a restored backup must still hold the request of every account deleted since, so that the deletion runs again.
 
-Hosting is not chosen yet (D-16), so no timer, alert or second place exists (K-180). With a managed database, switch on its continuous backup too (kept 14 days at most); it reduces the loss to minutes.
+The beta server is chosen but not rented (ADR-0028), production hosting is open (D-16): no timer, alert or second place runs yet (K-180). With a managed database, switch on its continuous backup too (kept 14 days at most); it reduces the loss to minutes.
 
 ## 4. Restore
 

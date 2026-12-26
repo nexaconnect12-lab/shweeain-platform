@@ -92,7 +92,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'ShweEain'**
+  /// **'TohEain'**
   String get appTitle;
 
   /// No description provided for @tabSearch.
@@ -1472,7 +1472,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountSignInTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to ShweEain'**
+  /// **'Sign in to TohEain'**
   String get accountSignInTitle;
 
   /// No description provided for @accountSignInMessage.
@@ -1610,7 +1610,7 @@ abstract class AppLocalizations {
   /// No description provided for @ceaNumberHelp.
   ///
   /// In en, this message translates to:
-  /// **'For example R123456A. Your ads show it as declared by you: ShweEain does not check it against the CEA register yet.'**
+  /// **'For example R123456A. Your ads show it as declared by you: TohEain does not check it against the CEA register yet.'**
   String get ceaNumberHelp;
 
   /// No description provided for @ceaNumberInvalid.
@@ -1664,7 +1664,7 @@ abstract class AppLocalizations {
   /// No description provided for @declarationsIntro.
   ///
   /// In en, this message translates to:
-  /// **'These are your own statements. ShweEain does not check ownership.'**
+  /// **'These are your own statements. TohEain does not check ownership.'**
   String get declarationsIntro;
 
   /// No description provided for @declarationsAgree.
@@ -2213,6 +2213,24 @@ abstract class AppLocalizations {
   /// **'Find'**
   String get postalLookUp;
 
+  /// No description provided for @dataSourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Station and address data'**
+  String get dataSourcesTitle;
+
+  /// No description provided for @dataSourcesNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains information from Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary accessed on 26 December 2026 from LTA DataMall and data.gov.sg, and addresses from OneMap (Singapore Land Authority), which is made available under the terms of the Singapore Open Data Licence version 1.0.'**
+  String get dataSourcesNotice;
+
+  /// No description provided for @postalUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The address search is not available right now. Try again in a few minutes.'**
+  String get postalUnavailable;
+
   /// No description provided for @postalNotFound.
   ///
   /// In en, this message translates to:
@@ -2222,7 +2240,7 @@ abstract class AppLocalizations {
   /// No description provided for @postalAddressPrivate.
   ///
   /// In en, this message translates to:
-  /// **'Only you see the address. The ad shows the area and nearest station.'**
+  /// **'The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.'**
   String get postalAddressPrivate;
 
   /// No description provided for @nearbyStationsTitle.

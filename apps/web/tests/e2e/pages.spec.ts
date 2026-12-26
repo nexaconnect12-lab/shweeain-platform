@@ -109,7 +109,7 @@ test.describe('listing page', () => {
   test('shows the listing with unknowns as "Not stated" and only street and building', async ({ watched: page }) => {
     const response = await page.goto(`/en/listings/${listingId(3)}`);
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle('Synthetic room 3 · ShweEain');
+    await expect(page).toHaveTitle('Synthetic room 3 · TohEain');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'S$803 a month (whole room). Whole room, HDB flat. Available from Jan 15, 2027.');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://localhost:3100/en/listings/${listingId(3)}`);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Synthetic room 3');
@@ -242,11 +242,20 @@ test.describe('MRT pages', () => {
   });
 });
 
+test('the footer names the data sources and links to the licence', async ({ watched: page }) => {
+  for (const lang of ['en', 'my']) {
+    await page.goto(`/${lang}`);
+    const footer = page.getByRole('contentinfo');
+    await expect(footer).toContainText('LTA DataMall');
+    await expect(footer.getByRole('link', { name: 'Open Data Licence' })).toHaveAttribute('href', 'https://data.gov.sg/open-data-licence');
+  }
+});
+
 test('the account deletion page explains the steps, periods and contact, and is linked from the footer', async ({ watched: page }) => {
   await page.goto('/en');
   await page.getByRole('contentinfo').getByRole('link', { name: 'Delete your account' }).click();
   await expect(page).toHaveURL(/\/en\/account-deletion$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delete your ShweEain account');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delete your TohEain account');
   await expect(page.getByText('erased 14 days after your request')).toBeVisible();
   await expect(page.getByText('at most 30 days')).toBeVisible();
   await expect(page.getByText('A contact address will be published here')).toBeVisible();

@@ -85,11 +85,11 @@ describe('app links', () => {
   const print = Array.from({ length: 32 }, () => 'AB').join(':');
   it('are served only when fully and validly configured', () => {
     expect(androidAssetLinks({})).toBeNull();
-    expect(androidAssetLinks({ SHWEEAIN_ANDROID_PACKAGE: 'com.shweeain.app', SHWEEAIN_ANDROID_CERT_SHA256: 'nope' })).toBeNull();
-    expect(androidAssetLinks({ SHWEEAIN_ANDROID_PACKAGE: 'com.shweeain.app', SHWEEAIN_ANDROID_CERT_SHA256: print.toLowerCase() })).toEqual([
-      expect.objectContaining({ target: { namespace: 'android_app', package_name: 'com.shweeain.app', sha256_cert_fingerprints: [print] } }),
+    expect(androidAssetLinks({ SHWEEAIN_ANDROID_PACKAGE: 'com.toheain.app', SHWEEAIN_ANDROID_CERT_SHA256: 'nope' })).toBeNull();
+    expect(androidAssetLinks({ SHWEEAIN_ANDROID_PACKAGE: 'com.toheain.app', SHWEEAIN_ANDROID_CERT_SHA256: print.toLowerCase() })).toEqual([
+      expect.objectContaining({ target: { namespace: 'android_app', package_name: 'com.toheain.app', sha256_cert_fingerprints: [print] } }),
     ]);
     expect(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: 'bad' })).toBeNull();
-    expect(JSON.stringify(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: 'ABCDE12345.com.shweeain.app' }))).toContain('/en/listings/*');
+    expect(JSON.stringify(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: 'ABCDE12345.com.toheain.app' }))).toContain('/en/listings/*');
   });
 });

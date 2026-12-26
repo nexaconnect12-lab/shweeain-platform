@@ -63,7 +63,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Caller | Default |
 |---|---|
 | Anonymous search | 60 req/min per IP |
-| Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); more is needed before real postal data (K-25, K-156) |
+| Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); 503 `location.address_service_unavailable` when OneMap does not answer (ADR-0029) |
 | Signed-in search | 120 req/min per user |
 | Publish / repost | 20/hour per user |
 | Messages | 30/min per user, new conversations 20/day for new accounts |
@@ -429,8 +429,8 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 | `POST /settings/ad-rules` | `settings.manage` | `{ revision, listing, wanted }`, every rule; `review` is `flagged` or `all` → 200 `{ summary }`, null when nothing changed (then nothing is recorded) | 400; 409 `settings.changed`; 422 `settings.out_of_range`, `settings.reminder_too_long`, `settings.review_required` |
 | `GET /settings/ai` | `settings.manage` | `{ revision, changedAt, changedBy, enabled, monthlyBudgetUsd, requestsPerDay, limits, service: { configured, sample, model }, thisMonth: { requests, costUsd } }` | |
 | `POST /settings/ai` | `settings.manage` | `{ revision, enabled, monthlyBudgetUsd, requestsPerDay }` → 200 `{ summary }`, null when nothing changed | 400; 409 `settings.changed`; 422 `settings.out_of_range` |
-| `GET /statistics?period=` | `statistics.view` | `period`: `7d`, `30d` (default) or `yyyy-MM` → `{ period, from, to, months, searches: { hideBelow, total, noResult, places: [{ kind: station \| line \| area, place, nameEn, nameMy, searches }] }, days: [{ day, searches, newListings, newWanted, rented, reports }], reportReasons: [{ reason, count }] }`. A search number below `hideBelow` is null; `searches` itself is null when Search.Api does not answer. Periods end yesterday | 400 for a period that is not offered |
-| `GET /statistics/searches?from=&to=&country=` (Search.Api, for Core.Api) | `statistics.view` | `{ hideBelow, total, noResult, days, places }`, complete kept days only | 400 `statistics.invalid_period` |
+| `GET /statistics?period=` | `statistics.view` | `period`: `7d`, `30d` (default) or `yyyy-MM` → `{ period, from, to, months, searches: { hideBelow, countedFrom, total, noResult, places: [{ kind: station \| line \| area, place, nameEn, nameMy, searches }] }, days: [{ day, searches, newListings, newWanted, rented, reports }], reportReasons: [{ reason, count }] }`. A search number below `hideBelow` is null; so are days before `countedFrom`, the first day with a count (null: none yet), which the portal shows as "not counted yet"; `searches` itself is null when Search.Api does not answer. Periods end yesterday | 400 for a period that is not offered |
+| `GET /statistics/searches?from=&to=&country=` (Search.Api, for Core.Api) | `statistics.view` | `{ hideBelow, total, noResult, days, places, countedFrom }`, complete kept days only | 400 `statistics.invalid_period` |
 
 | `GET /appeals?status=open\|accepted\|declined\|closed&cursor=` | `reports.view` | `{ items: [Appeal], nextCursor }`, open ones oldest first, the others newest first | 400 |
 | `GET /appeals/{id}` | `reports.view` | `{ appeal, explanation, decisionBy, recordedBy, closedBy, note, blocked }`; `blocked` says why the caller cannot decide: `permission`, `same_decider`, `own`, or null | 404 `appeal.not_found` |

@@ -112,8 +112,8 @@ When the indexer reports `search.listing_indexed` for a published or reposted li
 See ADR-0005. Events: ListingCreated, Published, Updated, Reposted, Paused, Resumed, Expired, Removed, Moderated, RoomAvailabilityChanged, RoomMarkedAsRented, ListingPriceChanged, AdvertiserSuspended. Index lag is exported as a metric, with an alert when it exceeds 5 s at p95.
 
 ## 13. Transit master data
-Singapore MRT and LRT stations, lines, codes and colours. Coordinates come from an official or licensed source (LTA DataMall / data.gov.sg, licence to confirm, D-08). The data is imported by a versioned script and managed in the admin portal, with future and closed stations marked by `opened_on` and `closed_on`. Transport type is generic (`mrt`, `lrt`, `bus`, …) per country.
+Singapore MRT and LRT stations, lines, codes and colours. Coordinates come from an official or licensed source (LTA, ADR-0029). The data is imported by a versioned script and managed in the admin portal, with future and closed stations marked by `opened_on` and `closed_on`. Transport type is generic (`mrt`, `lrt`, `bus`, …) per country.
 
 ## 14. Known limitations / open questions
 - Myanmar word segmentation is not supported by PostgreSQL full-text search. Trigram matching is the MVP approach, with evaluation planned.
-- Postal-code geocoding source (OneMap, licence and terms to confirm, D-08).
+- Postal-code geocoding source (OneMap, ADR-0029).

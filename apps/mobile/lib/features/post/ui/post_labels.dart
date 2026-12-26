@@ -66,6 +66,7 @@ abstract final class PostLabels {
     'listing.photo_not_found' => l10n.problemPhotoMissing,
     'listing.photos_invalid' => l10n.problemTooManyPhotos,
     'listing.postal_code_not_found' => l10n.postalNotFound,
+    'listing.address_service_unavailable' => l10n.postalUnavailable,
     'listing.advertiser_required' ||
     'listing.declarations_required' ||
     'listing.advertiser_suspended' => l10n.problemAdvertiserNotReady,
@@ -84,6 +85,7 @@ abstract final class PostLabels {
       'listing.draft_version_conflict' || 'listing.draft_not_saved' => l10n.draftConflict,
       'listing.advertiser_required' => l10n.problemAdvertiserNotReady,
       'listing.publish_blocked' => l10n.publishBlocked,
+      'location.address_service_unavailable' => l10n.postalUnavailable,
       'media.photo_limit' => l10n.photoLimit,
       'media.too_large' || 'media.image_too_large' => l10n.photoTooLarge,
       'media.image_too_small' => l10n.photoTooSmall,

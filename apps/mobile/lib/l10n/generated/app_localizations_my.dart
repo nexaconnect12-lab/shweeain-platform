@@ -10,7 +10,7 @@ class AppLocalizationsMy extends AppLocalizations {
   AppLocalizationsMy([String locale = 'my']) : super(locale);
 
   @override
-  String get appTitle => 'ရွှေအိမ်';
+  String get appTitle => 'တို့အိမ်';
 
   @override
   String get tabSearch => 'ရှာဖွေ';
@@ -760,7 +760,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String get depositOneMonth => 'လခ 1 လစာ';
 
   @override
-  String get accountSignInTitle => 'ShweEain သို့ အကောင့်ဝင်ပါ';
+  String get accountSignInTitle => 'TohEain သို့ အကောင့်ဝင်ပါ';
 
   @override
   String get accountSignInMessage => 'အခန်းတင်ရန်နှင့် ကြော်ငြာရှင် ပရိုဖိုင် သတ်မှတ်ရန် အကောင့်ဝင်ပါ။';
@@ -830,7 +830,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get ceaNumberHelp =>
-      'ဥပမာ R123456A။ သင်ကိုယ်တိုင် ထုတ်ပြန်ထားသည့်အတိုင်း ကြော်ငြာများတွင် ပြမည်။ ShweEain က CEA စာရင်းနှင့် မတိုက်စစ်ရသေးပါ။';
+      'ဥပမာ R123456A။ သင်ကိုယ်တိုင် ထုတ်ပြန်ထားသည့်အတိုင်း ကြော်ငြာများတွင် ပြမည်။ TohEain က CEA စာရင်းနှင့် မတိုက်စစ်ရသေးပါ။';
 
   @override
   String get ceaNumberInvalid => 'R123456A သို့မဟုတ် L1234567A ကဲ့သို့ နံပါတ်ကို ထည့်ပါ။';
@@ -860,7 +860,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get declarationsIntro =>
-      'ဤအချက်များသည် သင်ကိုယ်တိုင်၏ ထုတ်ပြန်ချက်များ ဖြစ်သည်။ ShweEain သည် ပိုင်ဆိုင်မှုကို မစစ်ဆေးပါ။';
+      'ဤအချက်များသည် သင်ကိုယ်တိုင်၏ ထုတ်ပြန်ချက်များ ဖြစ်သည်။ TohEain သည် ပိုင်ဆိုင်မှုကို မစစ်ဆေးပါ။';
 
   @override
   String get declarationsAgree => 'ဤထုတ်ပြန်ချက်များကို ဖတ်ပြီးဖြစ်ပြီး မှန်ကန်ပါသည်။';
@@ -1157,10 +1157,21 @@ class AppLocalizationsMy extends AppLocalizations {
   String get postalLookUp => 'ရှာမည်';
 
   @override
+  String get dataSourcesTitle => 'ဘူတာနှင့် လိပ်စာ အချက်အလက်';
+
+  @override
+  String get dataSourcesNotice =>
+      'LTA DataMall နှင့် data.gov.sg မှ 2026 ခုနှစ် ဒီဇင်ဘာ 26 ရက်တွင် ရယူထားသော Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary အချက်အလက်များနှင့် OneMap (Singapore Land Authority) မှ လိပ်စာများ ပါဝင်သည်။ ၎င်းတို့ကို Singapore Open Data Licence version 1.0 ၏ စည်းကမ်းချက်များအရ ထုတ်ပြန်ထားသည်။';
+
+  @override
+  String get postalUnavailable => 'လိပ်စာရှာဖွေမှုကို ယခု အသုံးပြု၍မရသေးပါ။ မိနစ်အနည်းငယ်အကြာတွင် ထပ်ကြိုးစားပါ။';
+
+  @override
   String get postalNotFound => 'ဤစာတိုက်သင်္ကေတကို မတွေ့ပါ။ စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။';
 
   @override
-  String get postalAddressPrivate => 'လိပ်စာကို သင်သာ မြင်ရပါသည်။ ကြော်ငြာတွင် ရပ်ကွက်နှင့် အနီးဆုံးဘူတာကိုသာ ပြပါသည်။';
+  String get postalAddressPrivate =>
+      'ကြော်ငြာတွင် လမ်းအမည်၊ အဆောက်အအုံအမည်နှင့် အနီးဆုံးဘူတာကို ပြပါသည်။ ဘလောက်နံပါတ်၊ အခန်းနံပါတ်နှင့် စာတိုက်သင်္ကေတကို ဘယ်တော့မှ မပြပါ။';
 
   @override
   String get nearbyStationsTitle => 'အနီးရှိ MRT ဘူတာများ';

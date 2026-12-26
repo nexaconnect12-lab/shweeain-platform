@@ -47,7 +47,7 @@ void main() {
     testWidgets('signed out it explains why to sign in, and signing in shows the advertiser profile', (tester) async {
       final authenticator = FakeAuthenticator();
       await openAccount(tester, signedIn: false, authenticator: authenticator);
-      expect(find.text('Sign in to ShweEain'), findsOneWidget);
+      expect(find.text('Sign in to TohEain'), findsOneWidget);
       expect(find.text('Advertiser profile'), findsNothing);
 
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
@@ -68,7 +68,7 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Sign out'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Sign in to ShweEain'), findsOneWidget);
+      expect(find.text('Sign in to TohEain'), findsOneWidget);
     });
 
     testWidgets('a session that ended says so', (tester) async {
