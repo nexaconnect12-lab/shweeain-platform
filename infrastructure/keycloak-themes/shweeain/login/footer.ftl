@@ -6,4 +6,8 @@
   <p><a href="mailto:${properties.supportEmail}">${properties.supportEmail}</a></p>
 </div>
 </#if>
+<#-- People read what happens to their data before they register. Only when the website's address is set. A new tab keeps what was typed. -->
+<#if (properties.websiteUrl!'')?has_content>
+<p class="shweeain-privacy"><a href="${properties.websiteUrl}/${((locale.currentLanguageTag)!'en')}/privacy" target="_blank" rel="noopener">${msg("privacyNotice")}</a></p>
+</#if>
 </#macro>

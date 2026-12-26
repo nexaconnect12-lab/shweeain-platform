@@ -1,6 +1,6 @@
 # Privacy notice (draft)
 
-Status: **Draft 2026-12-26. Not legal advice and not published.** It needs the owner's approval and a check by a Singapore lawyer (C-06). The Myanmar version follows when the English text is approved. It describes the app as built, with AI help and push off. Values in [brackets] are missing. OVHcloud is planned, not rented yet.
+Status: **English text approved by the owner 2026-12-26; not checked by a lawyer yet (C-06).** The published wording is `apps/web/src/i18n/privacy.ts` (English and Myanmar; the Myanmar text awaits the owner's review, D-20). While building, two records the approved draft left out were added: who opened a contact (one year) and notices in the app (90 days). It describes the app as built, with AI help and push off. The name comes from the server's settings.
 
 ---
 
@@ -25,7 +25,7 @@ We count searches without knowing who made them. We do not read your device's lo
 
 **Who receives it**
 
-Anyone can see published ads and requests. Companies that work for us: OVHcloud (our server, in Singapore); Resend (sends confirmation and password e-mails; keeps your e-mail address and these messages for 30 days in the United States); Cloudflare and our mailbox provider (pass on what you write to our support address). Authorities, when the law requires it.
+Anyone can see published ads and requests. Companies that work for us: DigitalOcean (our server, in Singapore); Resend (sends confirmation and password e-mails; keeps your e-mail address and these messages for 30 days in the United States); Cloudflare and our mailbox provider (pass on what you write to our support address). Authorities, when the law requires it.
 
 **How long we keep it**
 

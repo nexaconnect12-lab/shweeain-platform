@@ -16,15 +16,16 @@
 
 **Tests before it:** .NET 1,179 (357 integration), app 726, portal 117 unit, website 57 unit; coverage check and synthetic backup drill passed. In the first full run one integration test failed: the test hosts read whichever `appsettings.json` was built last. Fixed in `DatabaseFixture`; all integration tests then passed. Portal and website browser tests were not rerun in this part.
 
-**Server chosen** (owner, 2026-12-26): OVHcloud VPS-2, Singapore, monthly; the owner orders it. Their own computer keeps the second backup copy. `fetch-backups.sh` and `send-backups.sh` were tried with a stand-in for SSH, not over a real connection. The server clones the repository, so this branch must be pushed before the set-up.
+**Server chosen** (owner, 2026-12-26): DigitalOcean 4 GB, Singapore, created and set up by the owner with `prepare-server.sh`. **TohEain runs there since 2026-12-26** (commit 5ed0918): website, API, sign-in and staff portal answer over https, 187 stations and 60 towns are loaded, a staff invitation arrived through Resend, no other port is open. On a tablet the owner registered, posted, searched and messaged between two accounts. The first encrypted backup was made. The second copy on the owner's computer works; the first nightly backup is due 2026-12-27. The owner restored the backup with the real key on their own computer (drill passed). Not yet: a restore onto a new server, the app on a phone.sh`, four DNS records point to it; TohEain is not installed yet (OVHcloud had none left in Singapore). Their own computer keeps the second backup copy. `fetch-backups.sh` and `send-backups.sh` were tried with a stand-in for SSH, not over a real connection. The server clones the repository, so this branch must be pushed before the set-up.
 
 **New name TohEain** (ADR-0030). Tests after it: app 729 (five reference pictures renewed), website 57 unit and 73 browser, portal 117 unit and 93 browser, Keycloak 19. The local Keycloak still has the old redirect, so sign-in from the renamed app fails there until the owner adds the new one.
 
 **Domain and e-mail ready** (owner, 2026-12-26): toheain.com at Cloudflare; support@ forwarded; Resend verified for toheain.com (Tokyo; records `resend._domainkey`, `send`, `rsend`, `_dmarc`, checked in the public DNS). No e-mail sent through it yet.
 
-**Not done:** server on a real domain (K-196); release app against it (K-197); screenshots; privacy page after approval; iPhone (D-18).
+**Not done:** alerts and a restore onto a new server (K-196); the app on a phone (K-197); screenshots; privacy page online; iPhone (D-18).
 
 **Owner:** Google account, server, upload key, privacy text, Myanmar store text, 12 or more testers.
+- **Privacy notice:** `/{lang}/privacy` on the website, linked from footer, sign-in pages (theme `websiteUrl`) and the app (`web_page.dart`, `MainActivity.kt`; iOS has no code for it yet and shows the address). **Not on the server yet:** push, then `OPERATOR_NAME` in the server's `.env`, build, restart Keycloak.
 
 ## Session 2026-12-26 (47) — Statistics page: trial and "not counted yet" (Claude Code, Windows)
 

@@ -218,8 +218,15 @@ class _LineChoices extends ConsumerWidget {
           children: [
             for (final line in value)
               FilterChip(
-                avatar: StationCode(code: line.code, colour: line.colour),
-                label: Text(line.name.resolve(language) ?? line.code),
+                // Not as the avatar: that is a small square and cuts off a code of three letters.
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    StationCode(code: line.code, colour: line.colour),
+                    const SizedBox(width: Space.s),
+                    Flexible(child: Text(line.name.resolve(language) ?? line.code)),
+                  ],
+                ),
                 selected: selected.contains(line.code),
                 onSelected: (value) => onChanged(line.code, value),
               ),

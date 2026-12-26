@@ -1,0 +1,133 @@
+import type { Lang } from '@/lib/languages';
+
+// The privacy notice (docs/store/PRIVACY_NOTICE_DRAFT.md), English approved by the owner 2026-12-26; not checked by a
+// lawyer yet (C-06). The Myanmar text is a draft awaiting native-speaker review (D-20). The periods are those of
+// Core.Api's appsettings.json and scripts/backup: change both together.
+// scripts/myanmar-review.mjs reads the two objects: plain strings only.
+
+/** The day this wording became valid (Singapore). Change it with every change of meaning. */
+export const PRIVACY_VALID_FROM = '2026-12-26';
+
+const privacyEn = {
+  title: 'Privacy notice',
+  meta: 'Which data TohEain collects and why, who receives it, how long it is kept, and your rights.',
+  valid: 'Valid from {date}',
+  who: 'TohEain is run by {name}, Singapore. Questions, or requests about your data:',
+  collectTitle: 'What we collect and why',
+  accountName: 'Name, email address, password (stored only in scrambled form), language',
+  accountText: 'Your account and sign-in.',
+  adsName: 'Ads: postal code, unit number, room details, price, photos',
+  adsText:
+    'To show your ad. To find the address, our server sends the postal code, without your name or account, to OneMap of the Singapore Land Authority. The unit number is stored encrypted and never shown. Location and camera details are removed from photos.',
+  contactName: 'Phone number or other contact, if you add it',
+  contactText: 'People who are signed in can ask to see it on your ads, if you allow it. We record who opened it.',
+  requestsName: 'Room and roommate requests, including habits you choose to state',
+  requestsText: 'To show your request to others.',
+  messagesName: 'Messages in the app',
+  messagesText: 'To deliver them. Staff see messages only when someone reports a conversation.',
+  savedName: 'Saved rooms and searches, blocked people, notices',
+  savedText: 'To provide these functions.',
+  reportsName: 'Reports and staff decisions',
+  reportsText: 'To keep people safe.',
+  internetName: 'Internet address and times of sign-ins and requests',
+  internetText: 'Security and limits against misuse.',
+  notCollected: "We count searches without knowing who made them. We do not read your device's location, contacts or files, show third-party ads, or sell data.",
+  receiveTitle: 'Who receives it',
+  receivePublic: 'Anyone can see published ads and requests.',
+  receiveCompanies:
+    'Companies that work for us: DigitalOcean (our server, in Singapore); Resend (sends confirmation and password emails; keeps your email address and these messages for 30 days in the United States); Cloudflare and our mailbox provider (pass on what you write to our support address).',
+  receiveAuthorities: 'Authorities, when the law requires it.',
+  keepTitle: 'How long we keep it',
+  keepAccountName: 'Account',
+  keepAccount: 'Until you delete it. It is erased {days} days after your request, at the latest after {max}.',
+  keepDraftsName: 'Drafts',
+  keepDrafts: '60 days',
+  keepAdsName: 'Ads and requests',
+  keepAds: 'One year after they ended, 90 days after you deleted them',
+  keepMessagesName: 'Messages, and the record of who opened a contact',
+  keepMessages: 'One year (messages: after the last message of the conversation)',
+  keepNoticesName: 'Notices in the app',
+  keepNotices: '90 days',
+  keepReportsName: 'Reports with the reported content',
+  keepReports: 'Two years after the case is closed',
+  keepSuspendedName: 'Suspended accounts: record, and a scrambled code of the email address',
+  keepSuspended: 'Two years',
+  keepLogName: 'Security log of account actions (account number, no name)',
+  keepLog: 'Seven years',
+  keepBackupsName: 'Backups',
+  keepBackups: 'Up to 14 days',
+  rightsTitle: 'Your rights',
+  rightsApp: 'In the app you can correct your details, download your data and delete your account.',
+  rightsDelete: 'How to delete your account',
+  rightsWrite: 'You can also write to us, for example to withdraw a consent. If you are not satisfied, you can contact the Personal Data Protection Commission:',
+  ageTitle: 'Age',
+  age: 'TohEain is for people aged 18 and over.',
+  changesTitle: 'Changes',
+  changes: 'We publish changes here and tell you in the app about important ones.',
+};
+
+export type PrivacyTexts = typeof privacyEn;
+
+const privacyMy: PrivacyTexts = {
+  title: 'ကိုယ်ရေးအချက်အလက် မူဝါဒ',
+  meta: 'တို့အိမ်က မည်သည့်အချက်အလက်များကို ဘာကြောင့် စုဆောင်းသည်၊ မည်သူက ရရှိသည်၊ မည်မျှကြာ သိမ်းထားသည်နှင့် သင့်အခွင့်အရေးများ။',
+  valid: '{date} မှ စတင် အသက်ဝင်သည်',
+  who: 'တို့အိမ်ကို စင်ကာပူရှိ {name} က လုပ်ကိုင်သည်။ မေးခွန်းများ သို့မဟုတ် သင့်အချက်အလက်များနှင့် ပတ်သက်သော တောင်းဆိုချက်များ ပေးပို့ရန် -',
+  collectTitle: 'ဘာတွေကို ဘာကြောင့် စုဆောင်းသနည်း',
+  accountName: 'အမည်၊ အီးမေးလ်လိပ်စာ၊ စကားဝှက် (ပြန်ဖတ်၍မရသော ကုဒ်အဖြစ်သာ သိမ်းသည်)၊ ဘာသာစကား',
+  accountText: 'သင့်အကောင့်နှင့် အကောင့်ဝင်ရန်အတွက်။',
+  adsName: 'ကြော်ငြာများ - စာတိုက်ကုဒ်၊ အခန်းနံပါတ်၊ အခန်းအသေးစိတ်၊ ဈေးနှုန်း၊ ဓာတ်ပုံများ',
+  adsText:
+    'သင့်ကြော်ငြာကို ပြသရန်။ လိပ်စာကို ရှာရန် ကျွန်ုပ်တို့၏ ဆာဗာက စာတိုက်ကုဒ်ကို Singapore Land Authority ၏ OneMap သို့ ပို့သည်။ သင့်အမည်နှင့် အကောင့်ကို မပို့ပါ။ အခန်းနံပါတ်ကို ကုဒ်ဝှက်၍ သိမ်းထားပြီး မည်သည့်အခါမျှ မပြပါ။ ဓာတ်ပုံများမှ တည်နေရာနှင့် ကင်မရာ အချက်အလက်များကို ဖယ်ရှားသည်။',
+  contactName: 'ဖုန်းနံပါတ် သို့မဟုတ် အခြား ဆက်သွယ်ရန်အချက်အလက် (သင်ထည့်ပါက)',
+  contactText: 'သင်ခွင့်ပြုပါက အကောင့်ဝင်ထားသူများသည် သင့်ကြော်ငြာတွင် ၎င်းကို ကြည့်ရန် တောင်းဆိုနိုင်သည်။ မည်သူ ကြည့်ခဲ့သည်ကို မှတ်တမ်းတင်ထားသည်။',
+  requestsName: 'အခန်းရှာနှင့် အခန်းဖော်ရှာ ကြော်ငြာများ၊ သင်ဖော်ပြရန် ရွေးထားသော နေထိုင်မှုအလေ့အထများ အပါအဝင်',
+  requestsText: 'သင့်တောင်းဆိုချက်ကို အခြားသူများအား ပြသရန်။',
+  messagesName: 'အက်ပ်ထဲရှိ မက်ဆေ့ချ်များ',
+  messagesText: 'ပေးပို့ရန်။ တစ်စုံတစ်ယောက်က စကားပြောကို တိုင်ကြားမှသာ ဝန်ထမ်းများက မက်ဆေ့ချ်များကို မြင်ရသည်။',
+  savedName: 'သိမ်းထားသော အခန်းနှင့် ရှာဖွေမှုများ၊ ပိတ်ထားသူများ၊ အသိပေးချက်များ',
+  savedText: 'ဤလုပ်ဆောင်ချက်များကို ပေးရန်။',
+  reportsName: 'တိုင်ကြားချက်များနှင့် ဝန်ထမ်းများ၏ ဆုံးဖြတ်ချက်များ',
+  reportsText: 'အသုံးပြုသူများ ဘေးကင်းစေရန်။',
+  internetName: 'အင်တာနက်လိပ်စာ (IP) နှင့် အကောင့်ဝင်ချိန်၊ တောင်းဆိုချိန်များ',
+  internetText: 'လုံခြုံရေးနှင့် အလွဲသုံးမှုကို ကန့်သတ်ရန်။',
+  notCollected:
+    'မည်သူ ရှာဖွေသည်ကို မသိဘဲ ရှာဖွေမှု အရေအတွက်ကိုသာ ရေတွက်သည်။ သင့်ဖုန်း၏ တည်နေရာ၊ အဆက်အသွယ်စာရင်းနှင့် ဖိုင်များကို မဖတ်ပါ။ ပြင်ပကုမ္ပဏီများ၏ ကြော်ငြာကို မပြပါ။ အချက်အလက်များကို မရောင်းပါ။',
+  receiveTitle: 'မည်သူက ရရှိသနည်း',
+  receivePublic: 'တင်ထားသော ကြော်ငြာများနှင့် အခန်းရှာကြော်ငြာများကို မည်သူမဆို မြင်နိုင်သည်။',
+  receiveCompanies:
+    'ကျွန်ုပ်တို့အတွက် လုပ်ဆောင်ပေးသော ကုမ္ပဏီများ - DigitalOcean (စင်ကာပူရှိ ကျွန်ုပ်တို့၏ ဆာဗာ)၊ Resend (အတည်ပြုရန်နှင့် စကားဝှက် အီးမေးလ်များ ပို့သည်။ သင့်အီးမေးလ်လိပ်စာနှင့် ထိုအီးမေးလ်များကို အမေရိကန်တွင် ရက် 30 သိမ်းထားသည်)၊ Cloudflare နှင့် ကျွန်ုပ်တို့၏ အီးမေးလ်ဝန်ဆောင်မှု (အကူအညီလိပ်စာသို့ သင်ရေးသည်များကို လက်ဆင့်ကမ်းသည်)။',
+  receiveAuthorities: 'ဥပဒေက တောင်းဆိုသည့်အခါ အာဏာပိုင်များ။',
+  keepTitle: 'မည်မျှကြာ သိမ်းထားသနည်း',
+  keepAccountName: 'အကောင့်',
+  keepAccount: 'သင်ဖျက်သည်အထိ။ သင်တောင်းဆိုပြီး {days} ရက်အကြာတွင် ဖျက်ပြီး အများဆုံး {max} ရက် ဖြစ်သည်။',
+  keepDraftsName: 'မူကြမ်းများ',
+  keepDrafts: 'ရက် 60',
+  keepAdsName: 'ကြော်ငြာများနှင့် အခန်းရှာကြော်ငြာများ',
+  keepAds: 'ပြီးဆုံးပြီးနောက် တစ်နှစ်၊ သင်ဖျက်ပြီးနောက် ရက် 90',
+  keepMessagesName: 'မက်ဆေ့ချ်များနှင့် ဆက်သွယ်ရန်အချက်အလက်ကို မည်သူကြည့်ခဲ့သည့် မှတ်တမ်း',
+  keepMessages: 'တစ်နှစ် (မက်ဆေ့ချ်များ - စကားပြော၏ နောက်ဆုံးမက်ဆေ့ချ်ပြီးနောက်)',
+  keepNoticesName: 'အက်ပ်ထဲရှိ အသိပေးချက်များ',
+  keepNotices: 'ရက် 90',
+  keepReportsName: 'တိုင်ကြားချက်များနှင့် တိုင်ကြားခံရသော အကြောင်းအရာ',
+  keepReports: 'ကိစ္စ ပိတ်ပြီးနောက် နှစ်နှစ်',
+  keepSuspendedName: 'ဆိုင်းငံ့ခံရသော အကောင့်များ - မှတ်တမ်းနှင့် အီးမေးလ်လိပ်စာ၏ ပြန်ဖတ်၍မရသော ကုဒ်',
+  keepSuspended: 'နှစ်နှစ်',
+  keepLogName: 'အကောင့်လုပ်ဆောင်ချက် လုံခြုံရေးမှတ်တမ်း (အကောင့်နံပါတ်သာ ပါပြီး အမည် မပါ)',
+  keepLog: 'ခုနစ်နှစ်',
+  keepBackupsName: 'အရန်မိတ္တူများ',
+  keepBackups: 'အများဆုံး ရက် 14',
+  rightsTitle: 'သင့်အခွင့်အရေးများ',
+  rightsApp: 'အက်ပ်တွင် သင့်အချက်အလက်များကို ပြင်နိုင်၊ ဒေါင်းလုဒ်လုပ်နိုင်ပြီး အကောင့်ကို ဖျက်နိုင်သည်။',
+  rightsDelete: 'အကောင့်ဖျက်နည်း',
+  rightsWrite:
+    'ဥပမာ - သဘောတူညီချက်ကို ရုပ်သိမ်းရန် ကျွန်ုပ်တို့ထံ စာရေးနိုင်ပါသည်။ မကျေနပ်ပါက Personal Data Protection Commission (ကိုယ်ရေးအချက်အလက် ကာကွယ်ရေး ကော်မရှင်) ကို ဆက်သွယ်နိုင်သည် -',
+  ageTitle: 'အသက်',
+  age: 'တို့အိမ်သည် အသက် 18 နှစ်နှင့် အထက် လူများအတွက် ဖြစ်သည်။',
+  changesTitle: 'ပြောင်းလဲမှုများ',
+  changes: 'ပြောင်းလဲမှုများကို ဤစာမျက်နှာတွင် ဖော်ပြပြီး အရေးကြီးသည်များကို အက်ပ်တွင် အသိပေးပါမည်။',
+};
+
+export function privacyTexts(lang: Lang): PrivacyTexts {
+  return lang === 'my' ? privacyMy : privacyEn;
+}

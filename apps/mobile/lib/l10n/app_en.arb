@@ -910,6 +910,44 @@
   "previewWillBeReviewed": "A moderator checks this ad before it is shown.",
   "previewDeclarationsTitle": "Your declarations",
   "previewDeclarationsAccepted": "By publishing, you confirm the declarations you accepted are true for this ad.",
+  "requiredMark": "Required",
+  "requiredIntro": "Questions marked Required must be answered before publishing. The others are optional.",
+  "requiredOpen": "Please answer this.",
+  "requiredBasis": "What the rent covers",
+  "requiredRoom": "At least one room is required",
+  "requiredTitle": "A title in one language is required",
+  "answerNotAccepted": "Please check this answer.",
+  "wizardBackToCheck": "Check again",
+  "previewProblemsHint": "Tap a line to go to the question.",
+  "problemAnswerRefused": "This answer could not be saved. Please change it.",
+  "problemPriceBasis": "A rent per bed is only for a bed space, and a rent for the whole unit only for the whole home.",
+  "problemDeposit": "Say how many months of rent the deposit is, from 0.5 to 24.",
+  "problemAgentFee": "Write the amount of the agent fee.",
+  "problemMinLease": "An HDB flat needs a minimum lease, and this one is missing or too short.",
+  "leaseHdbHint": "An HDB flat needs a minimum lease. \"At most\" may stay empty.",
+  "numberAboveZero": "Write an amount above 0.",
+  "numberRange": "Write a number from {min} to {max}.",
+  "@numberRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "numberHalfSteps": "Write a number from {min} to {max}, in steps of 0.5. This is months of rent, not dollars.",
+  "@numberHalfSteps": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "problemFieldRequired": "Answer the missing question in: {step}",
   "@problemFieldRequired": {
     "placeholders": {
@@ -1349,6 +1387,7 @@
   "messagesErrorBlocked": "You cannot message this person.",
   "messagesErrorLimit": "You have started the most conversations allowed today. Try again tomorrow.",
   "messagesErrorUnverified": "Verify your email address before contacting someone new.",
+  "messagesErrorOwnAd": "This is your own ad, so you cannot contact yourself about it.",
   "messagesErrorNotOffered": "This advertiser does not take messages in the app.",
   "messagesErrorUnavailable": "This ad is no longer available.",
   "messagesErrorClosing": "Your account is being deleted, so you cannot send messages.",
@@ -1454,6 +1493,8 @@
       }
     }
   },
+  "privacyNoticeTitle": "Privacy notice",
+  "privacyNoticeSubtitle": "Opens our website in the browser",
   "accountDataTitle": "Your data",
   "accountDataSubtitle": "Download a copy or delete your account",
   "exportTitle": "Download your data",

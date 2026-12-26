@@ -13,20 +13,21 @@ Databases, message broker, photo store and the Keycloak administration console a
 
 ## Before you start
 
-- A server in Singapore: Ubuntu LTS, 2 CPUs, **8 GB memory** (the running containers used about 1.8 GB in the trial; building them needs more), 40 GB disk.
+- A server in Singapore: Ubuntu LTS, 2 CPUs, 4 GB memory (8 GB is safer: the running containers used about 1.8 GB in the trial, building them needs more), 40 GB disk.
 - A domain with four DNS **A** records to the server: `DOMAIN`, `api`, `login`, `staff`. At Cloudflare set them to "DNS only": through its proxy the server would see Cloudflare instead of the visitors. **No AAAA (IPv6) records:** Docker would show all IPv6 visitors as one address, and one busy visitor could use up the limits of all others.
-- An e-mail provider with SMTP and STARTTLS (host, user, password), and a sender address it accepts. Owner's choice: Resend, with `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=587`, `SMTP_FROM=no-reply@toheain.com`, `SMTP_USER=resend` and an API key with sending access only as `SMTP_PASSWORD`. Free plan: 100 e-mails a day, so invite testers in groups.
+- An e-mail provider with SMTP and STARTTLS (host, user, password), and a sender address it accepts. Owner's choice: Resend, with `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=2587` (DigitalOcean blocks 25, 465 and 587), `SMTP_FROM=no-reply@toheain.com`, `SMTP_USER=resend` and an API key with sending access only as `SMTP_PASSWORD`. Free plan: 100 e-mails a day, so invite testers in groups.
 - Firewall: only 22 (SSH, with a key, from your address if possible), 80 and 443.
 - Docker Engine with the Compose plugin, from Docker's own package source; `git`, `openssl`, `gnupg`.
 
-## OVHcloud (owner's choice 2026-12-26)
+## DigitalOcean (owner's choice 2026-12-26)
 
-Order: **VPS-2** (4 CPUs, 8 GB, 75 GB), data centre **Singapore**, **Ubuntu LTS**, monthly payment, no paid extras. After 1 TB of traffic in a month it is slowed to 10 Mbps.
+OVHcloud, chosen first, had no server left in Singapore. Droplet: **Singapore (SGP1)**, **Ubuntu LTS**, Basic, Regular, **4 GB, 2 CPUs, 80 GB** (US$24 a month before GST), IPv6 off, sign-in with an SSH key only.
 
-1. The delivery e-mail names the address and the user (`ubuntu`; root is off) and links to a temporary password, which must be changed at the first sign-in.
-2. Add an SSH key, check in a second window that it works, then switch password sign-in off (`PasswordAuthentication no`).
-3. Install updates and Docker, then go on below. Compose publishes only ports 80 and 443.
-4. OVHcloud's weekly backup is on their side and not encrypted by us. It does not replace the nightly one below.
+- **4 GB is enough** (2026-12-26): all images were built there one at a time, and the running system used 1.9 GB with an empty database. `prepare-server.sh` adds 4 GB of swap. If a build ever fails: power off, resize to 8 GB with "CPU and RAM only", build, resize back.
+- The first user is `root`. Copy `prepare-server.sh` to the server and run it:
+  1. as `root`: `bash prepare-server.sh setup` (updates, user `ubuntu` with the same key and `sudo`, swap, firewall, Docker);
+  2. as `ubuntu`, in a new window: `sudo bash prepare-server.sh lock` (switches off root and password sign-in; refuses when started by anyone else, so a key that does not work locks nobody out).
+- Our backups replace DigitalOcean's paid ones. A server that is switched off still costs money until it is deleted.
 
 ## Set up
 
@@ -34,13 +35,16 @@ Order: **VPS-2** (4 CPUs, 8 GB, 75 GB), data centre **Singapore**, **Ubuntu LTS*
 git clone https://github.com/nexaconnect12-lab/shweeain-platform.git
 cd shweeain-platform/infrastructure/server
 bash new-env.sh          # random passwords and keys into .env; shows none
-nano .env                # replace every CHANGE_ME
-docker compose build
+nano .env                # replace every CHANGE_ME; put values with special characters in single quotes
+for s in gateway core search indexer migrate web admin; do docker compose build $s || break; done   # one at a time: 4 GB
 docker compose up -d
 docker compose ps        # "healthy" or "Up"; "migrate" is not listed because it has finished
 docker compose run --rm migrate import-reference /seed/reference/reference-v3.json
 docker compose run --rm migrate import-location /seed/location/singapore-v1.json
+docker compose restart web   # it remembers the empty station list otherwise
 ```
+
+Keycloak restarting again and again with "Unexpected character" in its log: a value in `.env` contains a double quote, which breaks the realm file (seen with a command pasted in place of the SMTP password).
 
 Keep a private copy of `.env` and `secrets/keyring.pfx` outside the server. Without them a backup cannot be used fully.
 
@@ -63,6 +67,8 @@ git pull --ff-only
 docker compose build && docker compose up -d     # "migrate" brings the database up to date first
 ```
 
+A new required setting stops `docker compose` with "set in .env": add it as in `.env.example`. After changed sign-in pages: `docker compose restart keycloak`.
+
 ## Backup
 
 `bash backup.sh <folder> <public-key.asc>` makes one encrypted set (databases, photos, key ring). How to create the key and how to restore: `docs/operations/DISASTER_RECOVERY.md`. Restoring *on this server* has not been practised yet (K-196).
@@ -74,6 +80,14 @@ docker compose build && docker compose up -d     # "migrate" brings the database
 ```
 
 **Second copy on the owner's own computer.** It connects to the server; nothing is opened on its side. It needs `bash`, `ssh`, `tar`, a copy of this repository and a disk with room for 14 sets. It never gets the private backup key.
+
+On **Windows**, one script does all of this, the nightly job on the server included, and adds a daily task. A note on the desktop says when a copy failed or the newest backup is too old:
+
+```powershell
+pwsh ./scripts/backup/windows-second-copy.ps1 -Server ubuntu@DOMAIN -AdminKey "$HOME\.ssh\toheain-server" -To D:\toheain-backups
+```
+
+By hand, or on another system:
 
 1. There: `ssh-keygen -t ed25519 -N "" -f ~/.ssh/shweeain-backup` (a key for this purpose only).
 2. On the server, add one line to `~/.ssh/authorized_keys`. This key can then only list and read finished backups:

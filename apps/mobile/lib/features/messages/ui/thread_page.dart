@@ -38,6 +38,7 @@ String messagingError(AppLocalizations l10n, Object error) => switch (error) {
   ApiException(code: 'messaging.blocked') => l10n.messagesErrorBlocked,
   ApiException(code: 'messaging.daily_limit') => l10n.messagesErrorLimit,
   ApiException(code: 'messaging.email_unverified') => l10n.messagesErrorUnverified,
+  ApiException(code: 'messaging.own_subject') => l10n.messagesErrorOwnAd,
   ApiException(code: 'messaging.chat_not_offered') => l10n.messagesErrorNotOffered,
   ApiException(code: 'messaging.subject_unavailable') => l10n.messagesErrorUnavailable,
   ApiException(code: 'messaging.account_closing') => l10n.messagesErrorClosing,

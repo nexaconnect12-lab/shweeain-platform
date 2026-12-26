@@ -151,6 +151,7 @@ services:
       SHWEEAIN_SITE_URL: https://${DOMAIN}
       SHWEEAIN_SITE_INDEXING: deny   # a test server never appears in search engines
       SHWEEAIN_PRIVACY_CONTACT: ${SUPPORT_EMAIL:?set in .env}
+      SHWEEAIN_OPERATOR_NAME: ${OPERATOR_NAME:?set in .env}
 
   admin:
     <<: *service
@@ -247,6 +248,7 @@ services:
       SHWEEAIN_SMTP_PASSWORD: ${SMTP_PASSWORD:?set in .env}
       SHWEEAIN_SUPPORT_EMAIL: ${SUPPORT_EMAIL}
       SHWEEAIN_APPEAL_DAYS: "30"
+      SHWEEAIN_WEBSITE_URL: https://${DOMAIN}
     volumes:
       - ../keycloak:/opt/keycloak/data/import:ro
       - ../keycloak-themes/shweeain:/opt/keycloak/themes/shweeain:ro

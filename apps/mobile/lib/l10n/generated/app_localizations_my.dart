@@ -1567,6 +1567,68 @@ class AppLocalizationsMy extends AppLocalizations {
       'တင်ခြင်းဖြင့် သင်လက်ခံထားသော ကတိဝန်ခံချက်များသည် ဤကြော်ငြာအတွက် မှန်ကန်ကြောင်း အတည်ပြုပါသည်။';
 
   @override
+  String get requiredMark => 'မဖြစ်မနေ ဖြေရန်';
+
+  @override
+  String get requiredIntro =>
+      '\"မဖြစ်မနေ ဖြေရန်\" ဟု ပြထားသော မေးခွန်းများကို မတင်မီ ဖြေရပါမည်။ ကျန်သည်များကို မဖြေလည်း ရပါသည်။';
+
+  @override
+  String get requiredOpen => 'ဤမေးခွန်းကို ဖြေပါ။';
+
+  @override
+  String get requiredBasis => 'အိမ်လခသည် ဘာအတွက်ဖြစ်ကြောင်း';
+
+  @override
+  String get requiredRoom => 'အနည်းဆုံး အခန်းတစ်ခန်း ထည့်ရပါမည်';
+
+  @override
+  String get requiredTitle => 'ဘာသာတစ်ခုဖြင့် ခေါင်းစဉ် ရေးရပါမည်';
+
+  @override
+  String get answerNotAccepted => 'ဤအဖြေကို ပြန်စစ်ပါ။';
+
+  @override
+  String get wizardBackToCheck => 'ပြန်စစ်မည်';
+
+  @override
+  String get previewProblemsHint => 'မေးခွန်းသို့ သွားရန် စာကြောင်းကို နှိပ်ပါ။';
+
+  @override
+  String get problemAnswerRefused => 'ဤအဖြေကို မသိမ်းနိုင်ပါ။ ပြင်ပေးပါ။';
+
+  @override
+  String get problemPriceBasis =>
+      'ကုတင်အလိုက် လခသည် ကုတင်နေရာအတွက်သာ ဖြစ်ပြီး တစ်အိမ်လုံး လခသည် တစ်အိမ်လုံး ငှားမှသာ ရပါသည်။';
+
+  @override
+  String get problemDeposit => 'စပေါ်ငွေသည် အိမ်လခ ဘယ်နှစ်လစာဖြစ်ကြောင်း 0.5 မှ 24 အတွင်း ရေးပါ။';
+
+  @override
+  String get problemAgentFee => 'အေးဂျင့်ခ ပမာဏကို ရေးပါ။';
+
+  @override
+  String get problemMinLease =>
+      'HDB တိုက်ခန်းအတွက် အနည်းဆုံး ငှားရမ်းကာလ လိုအပ်ပါသည်။ မရေးရသေးပါ သို့မဟုတ် တိုလွန်းနေပါသည်။';
+
+  @override
+  String get leaseHdbHint =>
+      'HDB တိုက်ခန်းအတွက် အနည်းဆုံး ငှားရမ်းကာလ လိုအပ်ပါသည်။ \"အများဆုံး\" ကို ကွက်လပ်ထားနိုင်ပါသည်။';
+
+  @override
+  String get numberAboveZero => '0 ထက်များသော ပမာဏကို ရေးပါ။';
+
+  @override
+  String numberRange(String min, String max) {
+    return '$min မှ $max အတွင်း ဂဏန်း ရေးပါ။';
+  }
+
+  @override
+  String numberHalfSteps(String min, String max) {
+    return '$min မှ $max အတွင်း 0.5 စီတိုး၍ ရေးပါ။ ဒေါ်လာမဟုတ်ဘဲ အိမ်လခ လအရေအတွက် ဖြစ်ပါသည်။';
+  }
+
+  @override
   String problemFieldRequired(String step) {
     return 'ဖြေရန်ကျန်သော မေးခွန်း ရှိသည် - $step';
   }
@@ -2484,6 +2546,9 @@ class AppLocalizationsMy extends AppLocalizations {
   String get messagesErrorUnverified => 'လူသစ်ကို ဆက်သွယ်မီ သင့်အီးမေးလ်လိပ်စာကို အတည်ပြုပါ။';
 
   @override
+  String get messagesErrorOwnAd => 'ဤကြော်ငြာသည် သင့်ကိုယ်ပိုင်ကြော်ငြာ ဖြစ်သောကြောင့် သင့်ကိုယ်သင် ဆက်သွယ်၍ မရပါ။';
+
+  @override
   String get messagesErrorNotOffered => 'ဤကြော်ငြာရှင်သည် အက်ပ်အတွင်း မက်ဆေ့ချ် လက်မခံပါ။';
 
   @override
@@ -2746,6 +2811,12 @@ class AppLocalizationsMy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'စာလုံး $count လုံး ကျန်ပါသည်');
     return '$_temp0';
   }
+
+  @override
+  String get privacyNoticeTitle => 'ကိုယ်ရေးအချက်အလက် မူဝါဒ';
+
+  @override
+  String get privacyNoticeSubtitle => 'ကျွန်ုပ်တို့၏ ဝက်ဘ်ဆိုက်ကို ဘရောက်ဇာတွင် ဖွင့်ပါမည်';
 
   @override
   String get accountDataTitle => 'သင့်အချက်အလက်များ';

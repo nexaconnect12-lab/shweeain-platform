@@ -1,6 +1,7 @@
 import '../../../core/api/api_client.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/post_models.dart';
+import '../data/required_answers.dart';
 
 /// The wizard's steps, in order. Problems found by the check lead back to the step of their field.
 enum WizardStep { location, property, rooms, offer, moveIn, amenities, photos, text, contact, preview }
@@ -48,6 +49,84 @@ extension WizardStepLabels on WizardStep {
 }
 
 abstract final class PostLabels {
+  /// The question a problem is about, as a path in the draft (`rooms.0.roomType`); null when it is about none.
+  static String? questionOf(DraftProblem problem) {
+    final field = problem.field;
+    if (field != null) {
+      final path = field
+          .replaceFirst(RegExp(r'^data\.'), '')
+          .replaceAllMapped(RegExp(r'\[(\d+)\]'), (m) => '.${m.group(1)}');
+      return switch (path) {
+        'offer.deposit' || 'offer.deposit.amount' => 'offer.deposit.months',
+        'text.titleMy' || 'text.titleEn' => 'text',
+        _ => path,
+      };
+    }
+
+    return switch (problem.code) {
+      'listing.hdb_owner_must_stay' => 'property.ownerStaying',
+      'listing.other_occupants_invalid' => 'property.otherOccupants',
+      'listing.rooms_required' || 'listing.too_many_rooms' => 'rooms',
+      'listing.rooms_arrangement_mismatch' => 'offer.roomIndexes',
+      'listing.price_basis_invalid' => 'offer.priceBasis',
+      'listing.price_invalid' => 'offer.priceAmount',
+      'listing.deposit_invalid' => 'offer.deposit.months',
+      'listing.agent_fee_invalid' => 'offer.agentFee.amount',
+      'listing.utilities_invalid' => 'offer.utilities.amount',
+      'listing.min_lease_required' ||
+      'listing.min_lease_too_short' ||
+      'listing.lease_invalid' => 'offer.minLeaseMonths',
+      'listing.occupancy_invalid' ||
+      'listing.occupancy_exceeds_rooms' ||
+      'listing.occupancy_cap_exceeded' => 'offer.maxOccupancy',
+      'listing.contact_required' => 'contactChannels',
+      _ => null,
+    };
+  }
+
+  /// The words of a question in the wizard.
+  static String? question(AppLocalizations l10n, String? path) => switch (path) {
+    'postalCode' => l10n.postalCodeLabel,
+    'unitNumber' => l10n.unitNumberLabel,
+    'property.propertyType' => l10n.propertyTypeLabel,
+    'property.ownerStaying' => l10n.ownerStayingLabel,
+    'property.otherOccupants' => l10n.otherOccupantsLabel,
+    'rooms' => l10n.requiredRoom,
+    'offer.arrangement' => l10n.arrangementLabel,
+    'offer.roomIndexes' => l10n.offerRoomsLabel,
+    'offer.priceAmount' => l10n.rentLabel,
+    'offer.priceBasis' => l10n.requiredBasis,
+    'offer.deposit.months' => l10n.depositMonthsLabel,
+    'offer.agentFee.amount' => l10n.agentFeeAmountLabel,
+    'offer.utilities.amount' => l10n.utilitiesAmountLabel,
+    'offer.availableFrom' => l10n.availableFromLabel,
+    'offer.minLeaseMonths' || 'offer.maxLeaseMonths' => l10n.leaseLabel,
+    'offer.maxOccupancy' || 'offer.currentOccupants' => l10n.occupancyLabel,
+    'text' => l10n.requiredTitle,
+    'contactChannels' => l10n.contactChannelsLabel,
+    final String p when p.endsWith('.roomType') => l10n.roomTypeLabel,
+    final String p when p.endsWith('.maxOccupancy') => l10n.roomMaxOccupancyLabel,
+    _ => null,
+  };
+
+  /// The check's problems without repeats: which rooms an offer covers can be answered only once there are rooms and
+  /// the kind of offer is chosen, and those are listed themselves. The server looks at some rules only when nothing is
+  /// missing; the open questions of [data] are added, so everything is listed at once.
+  static List<DraftProblem> shown(List<DraftProblem> found, DraftData data) {
+    final questions = {for (final p in found) questionOf(p)};
+    final problems = [
+      ...found,
+      if (found.any((p) => p.code == 'listing.field_required'))
+        for (final MapEntry(key: path, value: answered) in RequiredAnswers.of(data).entries)
+          if (!answered && questions.add(path)) DraftProblem(code: 'listing.field_required', message: '', field: path),
+    ]..sort((a, b) => WizardStepLabels.forField(questionOf(a)).index - WizardStepLabels.forField(questionOf(b)).index);
+    final early = questions.contains('rooms') || questions.contains('offer.arrangement');
+    return [
+      for (final p in problems)
+        if (!early || questionOf(p) != 'offer.roomIndexes') p,
+    ];
+  }
+
   /// Why a listing waits for a moderator. Compliance notes (occupancy rules not yet known, for example) are not
   /// reasons to hold it and are not shown as such.
   static String? reviewReason(AppLocalizations l10n, String reason) => switch (reason) {
@@ -62,7 +141,14 @@ abstract final class PostLabels {
 
   /// The app's own words for the check's problems; the API's English message otherwise.
   static String problem(AppLocalizations l10n, DraftProblem problem) => switch (problem.code) {
-    'listing.field_required' => l10n.problemFieldRequired(WizardStepLabels.forField(problem.field).title(l10n)),
+    'listing.field_required' =>
+      question(l10n, questionOf(problem)) ??
+          l10n.problemFieldRequired(WizardStepLabels.forField(problem.field).title(l10n)),
+    DraftProblem.refused => l10n.problemAnswerRefused,
+    'listing.price_basis_invalid' => l10n.problemPriceBasis,
+    'listing.deposit_invalid' => l10n.problemDeposit,
+    'listing.agent_fee_invalid' => l10n.problemAgentFee,
+    'listing.min_lease_required' || 'listing.min_lease_too_short' => l10n.problemMinLease,
     'listing.photo_not_found' => l10n.problemPhotoMissing,
     'listing.photos_invalid' => l10n.problemTooManyPhotos,
     'listing.postal_code_not_found' => l10n.postalNotFound,

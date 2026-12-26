@@ -491,6 +491,22 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         Assert.DoesNotContain(KeycloakFixture.SupportEmail, await TryAsync("wrong-" + password), StringComparison.Ordinal);
     }
 
+    /// <summary>People can read the privacy notice in their language before they register (PDPA).</summary>
+    [Theory]
+    [InlineData("my", "ကိုယ်ရေးအချက်အလက် မူဝါဒ")]
+    [InlineData("en", "Privacy notice")]
+    public async Task Sign_in_and_registration_link_to_the_privacy_notice(string language, string text)
+    {
+        using var browser = Browser();
+        var login = await browser.GetStringAsync(new Uri(MobileAuthorize("&ui_locales=" + language)));
+        var registration = await browser.GetStringAsync(new Uri(new Uri(keycloak.BaseUrl), WebUtility.HtmlDecode(RegistrationLink().Match(login).Groups[1].Value)));
+        foreach (var page in (string[])[login, registration])
+        {
+            Assert.Contains($"href=\"https://site.example/{language}/privacy\"", page, StringComparison.Ordinal);
+            Assert.Contains(text, PageText(page), StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task Registering_in_Myanmar_shows_errors_and_sends_the_email_in_Myanmar()
     {
@@ -795,6 +811,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
             .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", _adminPassword)
             .WithEnvironment("SHWEEAIN_ACCOUNT_ADMIN_CLIENT_SECRET", AccountAdminSecret)
             .WithEnvironment("SHWEEAIN_SUPPORT_EMAIL", SupportEmail)
+            .WithEnvironment("SHWEEAIN_WEBSITE_URL", "https://site.example")
             .WithEnvironment("SHWEEAIN_ADMIN_CLIENT_SECRET", AdminPortalSecret)
             .WithResourceMapping(
                 File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak", "shweeain-realm.json")),

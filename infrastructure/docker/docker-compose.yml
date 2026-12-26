@@ -104,6 +104,8 @@ services:
       # Shown on the sign-in page of a suspended account (ADR-0025). Empty: no address is shown.
       SHWEEAIN_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       SHWEEAIN_APPEAL_DAYS: ${APPEAL_DAYS:-30}
+      # The website with the privacy notice, linked from the sign-in pages. Empty: no link.
+      SHWEEAIN_WEBSITE_URL: ${WEBSITE_URL:-}
       KC_HTTP_PORT: "8080"
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:-58080}:8080"

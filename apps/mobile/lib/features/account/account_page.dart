@@ -8,6 +8,8 @@ import '../../core/routing/app_routes.dart';
 import '../../core/widgets/adaptive_dialog.dart';
 import '../../core/design/tokens.dart';
 import '../../core/settings/app_settings.dart';
+import '../../core/share/share_links.dart';
+import '../../core/share/web_page.dart';
 import '../../core/widgets/fit_text.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -23,6 +25,7 @@ class AccountPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(appSettingsProvider);
     final notifier = ref.read(appSettingsProvider.notifier);
+    final privacy = ref.watch(shareLinksProvider).privacy(Localizations.localeOf(context).languageCode);
 
     return Scaffold(
       appBar: AppBar(title: FitText(l10n.accountTitle)),
@@ -58,6 +61,22 @@ class AccountPage extends ConsumerWidget {
               subtitle: Text(l10n.galleryOpen),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.go(AppRoutes.gallery),
+            ),
+          ],
+          if (privacy != null) ...[
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: Text(l10n.privacyNoticeTitle),
+              subtitle: Text(l10n.privacyNoticeSubtitle),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                if (!await ref.read(openWebPageProvider)(privacy)) {
+                  // The address can still be typed into a browser.
+                  messenger.showSnackBar(SnackBar(content: Text('$privacy')));
+                }
+              },
             ),
           ],
           const Divider(),

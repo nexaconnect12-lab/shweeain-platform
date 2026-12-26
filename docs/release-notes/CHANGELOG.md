@@ -6,10 +6,17 @@
 - App: the postal code step says exactly what an ad shows of the address.
 - Second copy of the backups on another computer: `fetch-backups.sh`, `send-backups.sh`.
 - New app icon; scripts for the upload key and the signed Android release build.
-- Test server for the beta in `infrastructure/server` (ADR-0028): https, generated secrets, staff and backup scripts. Not running anywhere yet.
+- Test server for the beta in `infrastructure/server` (ADR-0028): https, generated secrets, staff and backup scripts. Running since 2026-12-26 on DigitalOcean, Singapore.
 - Setting `Proxy:TrustedNetworks`: limits go by the visitor's own address behind a proxy.
+- Privacy notice on the website (`/en/privacy`, `/my/privacy`), linked from the footer, the sign-in and registration pages and the app's account tab. The operator's name comes from `SHWEEAIN_OPERATOR_NAME`; without it there is no page.
 - Drafts: Google Play listing, data safety answers, privacy notice.
 ### Changed
+- App, posting an ad: required questions are marked, the last page names every missing answer and leads to the question and back. One number out of range (such as a deposit of 500 "months"), or a long Myanmar title, stopped every later answer from being saved without saying so; both are fixed. An offer of a room now covers exactly one room, as the server requires, and rent choices that cannot be published are not offered.
+- `scripts/backup/drill.sh --set` practises a restore with an existing backup set and the real key.
+- Server: `scripts/backup/windows-second-copy.ps1` sets up the nightly backup and a second copy on a Windows computer.
+- App: contacting yourself about your own ad now says so instead of "The message was not sent".
+- App: the unit number could not be typed: the field emptied itself after every key until the number was complete. Found by the owner on a tablet.
+- App: the codes of MRT lines (such as NSL) are no longer cut off in the station picker.
 - **New name: TohEain (တို့အိမ်)** in app, website, portal, sign-in pages, e-mails and store texts; app ID `com.toheain.app` (ADR-0030). Existing Keycloak: add the new redirect by hand.
 - Sign-in server: e-mail login and STARTTLS can be set. Search services no longer log every SQL statement.
 - Backup can use the tool from its container (`SHWEEAIN_TOOLS_COMPOSE_SERVICE`).

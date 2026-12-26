@@ -20,7 +20,7 @@ Owner decisions of 2026-12-24 (ADR-0021): at most **24 hours** of data lost and 
 The server gets only the public key, so someone who breaks into it cannot read old backups.
 **Without the private key and its passphrase no backup can be opened, by anyone.**
 
-1. On your own computer, not on the server: `gpg --quick-generate-key "ShweEain backup" rsa4096 encrypt never`, with a strong passphrase.
+1. On your own computer, not on the server: `gpg --quick-generate-key "ShweEain backup" rsa4096 encrypt never`, with a strong passphrase. On Windows run these commands in Git Bash: started from PowerShell, its `gpg` stops with "failed to start keyboxd".
 2. `gpg --armor --export "ShweEain backup" > backup-public-key.asc` goes to the server.
 3. `gpg --armor --export-secret-keys "ShweEain backup" > backup-private-key.asc` goes to two safe places apart from each other (for example the password manager and a USB stick in a safe), then delete the file.
 
@@ -86,7 +86,7 @@ A personal data breach (stolen data, not only lost data) also has legal deadline
 
 ## 7. Drills
 
-`scripts/backup/drill.sh` backs up the local stack (reading only), restores it into new containers, compares tables, owners, permissions and row counts, starts Keycloak on the restored accounts, and removes everything it made. `--synthetic` does it with made-up data; CI runs that (`restore-drill.yml`).
+`scripts/backup/drill.sh` backs up the local stack (reading only), restores it into new containers, compares tables, owners, permissions and row counts, starts Keycloak on the restored accounts, and removes everything it made. `--synthetic` does it with made-up data; CI runs that (`restore-drill.yml`). `--set <folder>` restores a set that exists, such as the server's, with the real private key; the databases of the drill are removed afterwards.
 
 Run a drill before launch and at each release, and once with the production backup, the real private key and a new server, measured with a clock. Only that shows whether 4 hours are enough.
 
@@ -94,3 +94,4 @@ Run a drill before launch and at each release, and once with the production back
 |---|---|---|
 | 2026-12-24 | Synthetic: 78 tables, 5 ads, 1 photo | Passed: backup 3 s, restore 9 s (tiny data, no statement about real times) |
 | 2026-12-24 | Local stack: 78 + 101 tables, 6 ads, 9 photo files, 4 accounts | Passed: backup 6 s, restore 10 s, Keycloak started on the restored accounts (small data) |
+| 2026-12-26 | Test server's first set (made on the server, copied, opened with the real private key by the owner): 84 + 101 tables, 1 ad, 6 photo files, key ring | Passed: restore 15 s on the owner's computer, Keycloak started on the restored accounts (tiny data; not yet onto a new server) |

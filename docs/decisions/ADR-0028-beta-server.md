@@ -10,7 +10,7 @@ Status: **Proposed** (built and tried on a development computer 2026-12-26; the 
 - **Https stays required** where the services insist on it (Keycloak administration, photo store): they go through Caddy on a port that is not published. Only the export call to Search.Api uses http, inside the container network.
 - **Secrets** are generated on the server and never shown. A staff role is given only after the person has set up one-time codes (K-138).
 - AI help is off and the website is closed to search engines.
-- **Provider (owner, 2026-12-26):** OVHcloud VPS-2 in Singapore, paid monthly; not rented yet. The owner's own computer at home or in the office does not serve testers; it keeps the second copy of the backups and fetches it itself (`scripts/backup/fetch-backups.sh`) with a key that can only read finished sets.
+- **Provider (owner, 2026-12-26):** DigitalOcean, 4 GB, Singapore. OVHcloud was chosen first but had no server left in Singapore. The owner's own computer at home or in the office does not serve testers; it keeps the second copy of the backups and fetches it itself (`scripts/backup/fetch-backups.sh`) with a key that can only read finished sets.
 
 **Consequences:**
 - One machine: when it is down, everything is. No monitoring or alerts yet (K-196).

@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
+import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/auth/auth_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +44,12 @@ void main() {
   List<String> posts(FakeApi api) => [for (final (path, _) in api.messaging.sent) path];
 
   group('conversations', () {
+    test('a message about your own ad says why it is refused', () {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      const refused = ApiException(ApiFailure.conflict, status: 409, code: 'messaging.own_subject');
+      expect(messagingError(l10n, refused), 'This is your own ad, so you cannot contact yourself about it.');
+    });
+
     testWidgets('signed out, the tab asks to sign in and calls nothing', (tester) async {
       final api = await open(tester, signedIn: false);
       await openMessages(tester);

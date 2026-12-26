@@ -35,6 +35,7 @@ All settings are environment variables read on the server at request time (see `
 | `SHWEEAIN_DIRECTORY_CACHE_SECONDS` | `3600` | Cache for station and line lists. |
 | `SHWEEAIN_STATION_PAGE_DISTANCE_M` | `1000` | Search distance on MRT pages (one of the search distances). |
 | `SHWEEAIN_PRIVACY_CONTACT` | none | E-mail address on the account deletion page; required before release (K-169). |
+| `SHWEEAIN_OPERATOR_NAME` | none | Who runs the site, shown in the privacy notice. Without it and the contact, `/{lang}/privacy` answers 404 and nothing links to it. |
 | `SHWEEAIN_DELETION_GRACE_DAYS`, `SHWEEAIN_DELETION_MAX_DAYS` | `14`, `30` | Periods on that page; must match Core.Api (`Profile:DeletionGraceDays`, `Profile:DeletionHoldMaxDays`). |
 | `SHWEEAIN_ANDROID_PACKAGE`, `SHWEEAIN_ANDROID_CERT_SHA256`, `SHWEEAIN_APPLE_APP_ID` | none | App-link association files (`/.well-known/...`); 404 until set (K-84). |
 
@@ -47,6 +48,7 @@ All settings are environment variables read on the server at request time (see `
 | `/{lang}/search?station=…&distance=…&basis=…&min=…&max=…&arrangement=…&type=…&room=…&cooking=…&amenity=…&noAgentFee=1&moveIn=…&sort=…&cursor=…` | No (`noindex, follow`). |
 | `/{lang}/listings/{id}` | Yes. Removed, rented, expired, hidden and unknown listings answer 404 with `noindex` (FR-WEB-03). |
 | `/{lang}/mrt`, `/{lang}/mrt/{slug}` | Yes. The slug comes from the English station name (`-{code}` added when names repeat). |
+| `/{lang}/account-deletion`, `/{lang}/privacy` | Yes. |
 | `/photos/{id}/{thumb\|medium\|large}` | Photos of live ads only (see below); `noindex` until the site is indexable. |
 | `/robots.txt`, `/sitemap.xml`, `/sitemaps/pages.xml`, `/sitemaps/listings-{n}.xml` | Sitemaps list only what search shows, both languages with hreflang. |
 

@@ -3,6 +3,9 @@
 #
 #   scripts/backup/drill.sh               the local stack as the source; it is only read
 #   scripts/backup/drill.sh --synthetic   made-up data in a throwaway source (CI)
+#   scripts/backup/drill.sh --set SET     a set that exists, for example the server's; it is only read. gpg asks for the
+#                                         passphrase of the real private key. The restored personal data is on this
+#                                         computer for the minutes of the drill
 #
 # The backup, its key and every container of the drill are removed at the end, also after a failure. Core.Tools must be
 # built (Release). The local stack needs its secrets: pwsh ./scripts/check-user-secrets.ps1 -Fix
@@ -11,10 +14,14 @@ umask 077
 # shellcheck source=scripts/backup/common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-synthetic=''
+synthetic='' given_set=''
 case "${1:-}" in
   '') ;;
   --synthetic) synthetic=1 ;;
+  --set)
+    [ -f "${2:-}/backup.txt" ] || fail "--set must be a backup set (a folder with backup.txt)."
+    given_set=$(cd "$2" && pwd)
+    ;;
   *) fail "Unknown option $1" ;;
 esac
 need docker gpg sha256sum tar dotnet curl diff
@@ -27,8 +34,10 @@ host_path() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else echo
 
 id="shweeain-drill-$(random | cut -c1-8)"
 work=$(mktemp -d)
-export GNUPGHOME="$work/gnupg"
-mkdir "$GNUPGHOME"
+if [ -z "$given_set" ]; then
+  export GNUPGHOME="$work/gnupg"
+  mkdir "$GNUPGHOME"
+fi
 created=()
 cleanup() {
   local status=$?
@@ -87,8 +96,10 @@ dk run --detach --name "$id-storage" --publish 127.0.0.1::8333 --env AWS_ACCESS_
 storage_port=$(port_of "$id-storage" 8333)
 wait_for "Storage" curl --fail --silent "http://127.0.0.1:$storage_port/healthz"
 
-gpg --batch --quiet --pinentry-mode loopback --passphrase '' --quick-generate-key "ShweEain restore drill" rsa3072 encrypt never 2> /dev/null
-gpg --batch --armor --export > "$work/public.asc"
+if [ -z "$given_set" ]; then
+  gpg --batch --quiet --pinentry-mode loopback --passphrase '' --quick-generate-key "ShweEain restore drill" rsa3072 encrypt never 2> /dev/null
+  gpg --batch --armor --export > "$work/public.asc"
+fi
 
 if [ -n "$synthetic" ]; then
   source_container="$id-source"
@@ -110,24 +121,32 @@ SQL
   printf '<key id="synthetic"/>' > "$work/ring/key-synthetic.xml"
   ring_backup=(--key-ring "$work/ring") ring_restore=(--key-ring-to "$work/ring-restored")
   run_backup() { with_drill source source-photos "$@"; }
+elif [ -n "$given_set" ]; then
+  if [ -f "$given_set/key-ring.tar.gpg" ]; then ring_restore=(--key-ring-to "$work/ring-restored"); else ring_restore=(--no-key-ring); fi
 else
   source_container=shweeain-postgres-1
   ring_backup=(--no-key-ring) ring_restore=(--no-key-ring)
   run_backup() { "$@"; }
 fi
 
-started=$SECONDS
-set_path=$(run_backup "$backup_dir/backup.sh" --to "$work/sets" --recipient "$work/public.asc" "${ring_backup[@]}" --postgres-container "$source_container")
-backup_seconds=$((SECONDS - started))
-"$backup_dir/check-backups.sh" --in "$work/sets" >&2
+if [ -n "$given_set" ]; then
+  set_path=$given_set backup_seconds=''
+else
+  started=$SECONDS
+  set_path=$(run_backup "$backup_dir/backup.sh" --to "$work/sets" --recipient "$work/public.asc" "${ring_backup[@]}" --postgres-container "$source_container")
+  backup_seconds=$((SECONDS - started))
+  "$backup_dir/check-backups.sh" --in "$work/sets" >&2
+fi
 
 started=$SECONDS
 start_postgres target
 with_drill target target-photos "$backup_dir/restore.sh" --from "$set_path" "${ring_restore[@]}" --postgres-container "$id-target"
 restore_seconds=$((SECONDS - started))
 
-say "Comparing tables, owners and permissions"
+# Only the counts can be compared with a set that exists (restore.sh did): its source is not here.
+[ -n "$given_set" ] || say "Comparing tables, owners and permissions"
 for database in shweeain keycloak; do
+  [ -z "$given_set" ] || break
   for side in "$source_container" "$id-target"; do
     # Not compared: random \restrict lines and empty lines (older pg_dump has neither), the server version, and how PostgreSQL writes "varchar IN (list)" (after a
     # reload the same rule carries its type casts and brackets elsewhere). Everything else must be equal.
@@ -158,4 +177,9 @@ if [ -z "$synthetic" ]; then
   wait_for "The restored realm" curl --fail --silent "http://127.0.0.1:$(port_of "$id-keycloak" 8080)/realms/shweeain/.well-known/openid-configuration"
 fi
 
-echo "DRILL PASSED: backup ${backup_seconds} s, restore ${restore_seconds} s, set $(du -sh "$set_path" | cut -f1) (state of $taken_at)"
+if [ -n "$given_set" ] && [ -d "$work/ring-restored" ]; then
+  [ -n "$(find "$work/ring-restored" -name 'key-*.xml')" ] || fail "The key ring holds no key."
+  say "The key ring holds its key"
+fi
+
+echo "DRILL PASSED: ${backup_seconds:+backup $backup_seconds s, }restore ${restore_seconds} s, set $(du -sh "$set_path" | cut -f1) (state of $taken_at)"
