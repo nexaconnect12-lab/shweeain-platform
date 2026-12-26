@@ -2485,6 +2485,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationSettingsIntro => 'Choose which alerts come to your phone. Your inbox keeps all of them.';
 
   @override
+  String get notificationBlocked =>
+      'Your phone does not show notifications from TohEain. Allow them in the phone\'s settings.';
+
+  @override
+  String get notificationBlockedButton => 'Open phone settings';
+
+  @override
   String get notificationPushEnabled => 'Phone notifications';
 
   @override

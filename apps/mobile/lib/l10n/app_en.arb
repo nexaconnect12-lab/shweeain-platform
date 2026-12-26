@@ -1346,6 +1346,8 @@
   "notificationSettingsTitle": "Notifications",
   "notificationSettingsSubtitle": "Alerts on this phone",
   "notificationSettingsIntro": "Choose which alerts come to your phone. Your inbox keeps all of them.",
+  "notificationBlocked": "Your phone does not show notifications from TohEain. Allow them in the phone's settings.",
+  "notificationBlockedButton": "Open phone settings",
   "notificationPushEnabled": "Phone notifications",
   "notificationQuietHours": "None between 22:00 and 08:00 Singapore time.",
   "notificationSavedSearches": "New rooms for saved searches",

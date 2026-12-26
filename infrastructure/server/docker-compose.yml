@@ -77,8 +77,11 @@ services:
       DataProtection__Certificate__Password: ${KEYRING_CERTIFICATE_PASSWORD:?set in .env}
       Location__OneMap__Email: ${ONEMAP_EMAIL:-}
       Location__OneMap__Password: ${ONEMAP_PASSWORD:-}
+      Push__Enabled: ${PUSH_ENABLED:-false}   # docs/operations/PUSH_SETUP.md
+      Push__Fcm__ProjectId: ${FIREBASE_PROJECT_ID:-}
+      Push__Fcm__CredentialsFile: /run/secrets/firebase
       Ai__Enabled: "false"   # owner, 2026-12-26: off for the first test
-    secrets: [keyring]
+    secrets: [keyring, firebase]
     volumes: ["core-keys:/keys"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -283,6 +286,8 @@ networks:
 secrets:
   keyring:
     file: ./secrets/keyring.pfx
+  firebase:
+    file: ${FIREBASE_KEY_FILE:-/dev/null}   # empty while push is off
 
 volumes:
   caddy-data:

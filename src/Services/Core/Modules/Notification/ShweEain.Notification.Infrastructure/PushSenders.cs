@@ -97,7 +97,8 @@ internal sealed partial class FcmPushSender : IPushSender, IDisposable
                 {
                     message = new
                     {
-                        token = message.Token,
+                        // The app registers by Firebase installation ID; FCM's registration tokens are deprecated.
+                        fid = message.Token,
                         notification = new { title = message.Title, body = message.Body },
                         data = message.Data,
                         android = new { priority = "high" },

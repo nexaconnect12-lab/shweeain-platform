@@ -12,6 +12,14 @@
         android:networkSecurityConfig="@xml/network_security_config">
         <!-- Links reach the app only through verified App Links, added with deep links (Phase 17, T-16, T-39). -->
         <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+        <!-- Push (Firebase Cloud Messaging): no contact with Google before sign-in and permission; the app registers
+             itself, by installation ID (registration tokens are deprecated). No delivery statistics to BigQuery. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
+        <meta-data android:name="delivery_metrics_exported_to_big_query_enabled" android:value="false" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/ic_launcher_background" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="@string/notification_channel_id" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

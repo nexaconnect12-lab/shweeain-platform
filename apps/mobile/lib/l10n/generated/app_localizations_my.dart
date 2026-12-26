@@ -2480,6 +2480,12 @@ class AppLocalizationsMy extends AppLocalizations {
       'သင့်ဖုန်းသို့ လာမည့် အသိပေးချက်များကို ရွေးပါ။ အသိပေးချက်စာရင်းတွင် အားလုံးကို သိမ်းထားပါသည်။';
 
   @override
+  String get notificationBlocked => 'သင့်ဖုန်းက တို့အိမ်၏ အသိပေးချက်များကို မပြပါ။ ဖုန်း၏ ဆက်တင်များတွင် ခွင့်ပြုပါ။';
+
+  @override
+  String get notificationBlockedButton => 'ဖုန်း ဆက်တင်များ ဖွင့်မည်';
+
+  @override
   String get notificationPushEnabled => 'ဖုန်း အသိပေးချက်များ';
 
   @override

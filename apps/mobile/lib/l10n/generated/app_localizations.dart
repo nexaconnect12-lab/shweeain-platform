@@ -4583,6 +4583,18 @@ abstract class AppLocalizations {
   /// **'Choose which alerts come to your phone. Your inbox keeps all of them.'**
   String get notificationSettingsIntro;
 
+  /// No description provided for @notificationBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone does not show notifications from TohEain. Allow them in the phone\'s settings.'**
+  String get notificationBlocked;
+
+  /// No description provided for @notificationBlockedButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open phone settings'**
+  String get notificationBlockedButton;
+
   /// No description provided for @notificationPushEnabled.
   ///
   /// In en, this message translates to:

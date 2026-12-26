@@ -12,6 +12,7 @@ import '../../core/share/share_links.dart';
 import '../../core/share/web_page.dart';
 import '../../core/widgets/fit_text.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../notifications/state/notification_state.dart';
 
 /// The Singapore Open Data Licence (docs/compliance/LOCATION_DATA_SOURCES.md).
 const openDataLicence = 'https://data.gov.sg/open-data-licence';
@@ -186,6 +187,7 @@ class _AccountSection extends ConsumerWidget {
               confirmLabel: l10n.signOutButton,
             );
             if (confirmed) {
+              await ref.read(deviceRegistrationProvider.notifier).unregister();
               await controller.signOut();
             }
           },

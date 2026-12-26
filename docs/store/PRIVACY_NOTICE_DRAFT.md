@@ -2,6 +2,8 @@
 
 Status: **English text approved by the owner 2026-12-26; not checked by a lawyer yet (C-06).** The published wording is `apps/web/src/i18n/privacy.ts` (English and Myanmar; the Myanmar text awaits the owner's review, D-20). While building, two records the approved draft left out were added: who opened a contact (one year) and notices in the app (90 days). It describes the app as built, with AI help and push off. The name comes from the server's settings.
 
+**Phone notifications (2026-12-26): added wording, approved by the owner on 2026-12-26 in English and Myanmar; not checked by a lawyer.** It must be online before push is switched on.
+
 ---
 
 **TohEain privacy notice** — valid from [date]
@@ -18,6 +20,7 @@ TohEain is run by [owner's name], Singapore. Questions, or requests about your d
 | Room and roommate requests, including habits you choose to state | To show your request to others |
 | Messages in the app | To deliver them. Staff see messages only when someone reports a conversation |
 | Saved rooms and searches, blocked people, notices | To provide these functions |
+| A random number of your app installation, if you allow phone notifications | To send notifications to your phone. We delete it when you sign out |
 | Reports and staff decisions | To keep people safe |
 | Internet address and times of sign-ins and requests | Security and limits against misuse |
 
@@ -25,7 +28,7 @@ We count searches without knowing who made them. We do not read your device's lo
 
 **Who receives it**
 
-Anyone can see published ads and requests. Companies that work for us: DigitalOcean (our server, in Singapore); Resend (sends confirmation and password e-mails; keeps your e-mail address and these messages for 30 days in the United States); Cloudflare and our mailbox provider (pass on what you write to our support address). Authorities, when the law requires it.
+Anyone can see published ads and requests. Companies that work for us: DigitalOcean (our server, in Singapore); Resend (sends confirmation and password e-mails; keeps your e-mail address and these messages for 30 days in the United States); Cloudflare and our mailbox provider (pass on what you write to our support address); Google (Firebase, passes notifications to your phone if you allow them, also through servers outside Singapore: it receives the random number and the short text, such as "New message" or the title of an ad, never a message or who wrote it). Authorities, when the law requires it.
 
 **How long we keep it**
 
