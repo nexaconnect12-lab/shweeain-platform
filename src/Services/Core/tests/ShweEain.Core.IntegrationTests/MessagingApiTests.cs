@@ -81,6 +81,16 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.OK, again.Status);
         Assert.Equal(id, again.Body.GetProperty("conversation").GetProperty("id").GetGuid());
 
+        // The advertiser has not read that: another message at once stays quiet, one after the wait notifies again.
+        var events = $"SELECT count(*) FROM messaging.outbox WHERE aggregate_id = '{id}'";
+        Assert.Equal(3L, await db.ScalarAsync<long>("admin", events));
+        Assert.Equal(HttpStatusCode.Created, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", tenant.Token, """{ "body": "At ten?" }""")).Status);
+        Assert.Equal(3L, await db.ScalarAsync<long>("admin", events));
+        _clock.Now = DatabaseFixture.Now.AddMinutes(15);
+        Assert.Equal(HttpStatusCode.Created, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", tenant.Token, """{ "body": "Are you there?" }""")).Status);
+        Assert.Equal(4L, await db.ScalarAsync<long>("admin", events));
+        _clock.Now = DatabaseFixture.Now;
+
         // Strangers see nothing.
         var stranger = User();
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Conversations}/{id}/messages", stranger.Token)).Status);

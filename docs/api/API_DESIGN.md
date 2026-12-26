@@ -393,7 +393,7 @@ Error codes are prefixed `messaging.`.
 
 **Hub** `/messaging/v1/hub`: SignalR JSON protocol, WebSockets only, no negotiation; the token in the `Authorization` header; closed when the token expires; at most `HubMaxReceiveBytes` (4096) a message. After each commit the server sends `message` (a `Message` as each participant sees it) and `read` (`{ conversationId, seq }`); clients only listen.
 
-**Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst, becomes a `message_received` push ("New message"), governed by the `messages` preference, outside the daily cap and the inbox.
+**Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst and again after `Messaging:NotifyAgainAfterMinutes` (15), becomes a `message_received` push ("New message"), governed by the `messages` preference, outside the daily cap and the inbox.
 
 **Sharing (app):** the website page `<SHWEEAIN_WEB_BASE_URL>/{my|en}/listings/{id}` with a QR code; text only when it is not configured. App links are off (K-84, K-132).
 

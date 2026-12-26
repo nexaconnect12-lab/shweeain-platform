@@ -272,6 +272,24 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
         Assert.DoesNotContain("အလုပ်နား", push.Title + push.Body, StringComparison.Ordinal);
         Assert.Equal("saved_search_match", push.Data["kind"]);
 
+        // Messages of one conversation that waited through the night are one push; another conversation has its own.
+        _clock.Now = new DateTimeOffset(2026, 12, 17, 15, 0, 0, TimeSpan.Zero);
+        var (night, _) = User();
+        await Device(night, NotificationLanguage.En);
+        var (first, second) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        foreach (var chat in new[] { first, first, second })
+        {
+            await WithAsync<NotificationService, bool>(host, s => s.RecordAsync(new IncomingNotification(Guid.CreateVersion7(), night, NotificationKind.MessageReceived,
+                JsonSerializer.Serialize(new { conversationId = chat, subjectKind = "listing", subjectId = Guid.CreateVersion7() }), Daily: false), CancellationToken.None));
+        }
+
+        await DispatchAllAsync(host);
+        Assert.DoesNotContain(sender.Sent, m => m.Token == $"push-{night:N}");
+        _clock.Now = new DateTimeOffset(2026, 12, 18, 0, 0, 1, TimeSpan.Zero);
+        await DispatchAllAsync(host);
+        Assert.Equal(new[] { first.ToString(), second.ToString() }.Order(), sender.Sent.Where(m => m.Token == $"push-{night:N}").Select(m => m.Data["conversationId"]).Order());
+        Assert.Equal(3L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM notification.notification WHERE user_id = '{night}' AND push_status = 'sent'"));
+
         // Daily searches: one digest push at 19:00 Singapore for everything of the day.
         _clock.Now = new DateTimeOffset(2026, 12, 18, 2, 0, 0, TimeSpan.Zero);
         for (var i = 0; i < 3; i++)

@@ -197,7 +197,7 @@ Built in Phase 16 in the Search service (schema `alert`, ADR-0016).
 
 | Aggregate | Key fields |
 |---|---|
-| `Conversation` | id, subject (listing or Room Wanted request, by ID), starter, owner (never the same person), title snapshot, last message time and sequence, per-side read position, last-notified position and hidden time. One per subject and starter. `Append` moves the sender's read position and says whether to notify; `MarkRead` never moves back; `Hide` lasts until the next message |
+| `Conversation` | id, subject (listing or Room Wanted request, by ID), starter, owner (never the same person), title snapshot, last message time and sequence, per-side read position, last-notified position and time, and hidden time. One per subject and starter. `Append` moves the sender's read position and says whether to notify; `MarkRead` never moves back; `Hide` lasts until the next message |
 | `Message` | id, conversation, sequence, sender, text (`MessageText`: trimmed, NFC, 1–2000 characters, no control, format or separator characters except line feed, tab, ZWJ and ZWNJ), sent at |
 | `ConversationReport` | reporter (a participant), reported user (the other one), conversation, optional message, reason (`spam`, `scam`, `harassment`, `other`), details, copied evidence. Moderation comes with Phase 20 |
 | `ContactReveal` | (user, listing) key, advertiser, revealed at — counts reveals for the daily limit; holds no contact value |

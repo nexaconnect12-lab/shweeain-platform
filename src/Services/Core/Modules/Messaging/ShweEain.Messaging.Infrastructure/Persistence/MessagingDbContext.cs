@@ -67,6 +67,8 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
         c.Property(x => x.OwnerReadSeq).HasColumnName("owner_read_seq");
         c.Property(x => x.StarterNotifiedSeq).HasColumnName("starter_notified_seq");
         c.Property(x => x.OwnerNotifiedSeq).HasColumnName("owner_notified_seq");
+        c.Property(x => x.StarterNotifiedAt).HasColumnName("starter_notified_at");
+        c.Property(x => x.OwnerNotifiedAt).HasColumnName("owner_notified_at");
         c.Property(x => x.StarterHiddenAt).HasColumnName("starter_hidden_at");
         c.Property(x => x.OwnerHiddenAt).HasColumnName("owner_hidden_at");
         c.HasIndex(x => new { x.SubjectKind, x.SubjectId, x.StarterId }).IsUnique().HasDatabaseName("ux_conversation_subject_starter");

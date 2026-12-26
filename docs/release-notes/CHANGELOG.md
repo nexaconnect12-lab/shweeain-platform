@@ -14,6 +14,7 @@
 - Drafts: Google Play listing, data safety answers, privacy notice.
 - Phone notifications in the Android app (Firebase): permission after sign-in, a tap opens the right screen, none after signing out. Off until the owner's Firebase project is set up (`docs/operations/PUSH_SETUP.md`).
 ### Changed
+- Message notifications: a conversation that stays unread notifies again with the next message once 15 minutes have passed (`Messaging:NotifyAgainAfterMinutes`, migration `MessagingNotifiedTimes`). Messages of one conversation held back at night arrive as one notification.
 - App, posting an ad: required questions are marked, the last page names every missing answer and leads to the question and back. One number out of range (such as a deposit of 500 "months"), or a long Myanmar title, stopped every later answer from being saved without saying so; both are fixed. An offer of a room now covers exactly one room, as the server requires, and rent choices that cannot be published are not offered.
 - `scripts/backup/drill.sh --set` practises a restore with an existing backup set and the real key.
 - Server: `scripts/backup/windows-second-copy.ps1` sets up the nightly backup and a second copy on a Windows computer.

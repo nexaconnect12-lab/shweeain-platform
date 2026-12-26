@@ -144,6 +144,10 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("owner_id");
 
+                    b.Property<DateTimeOffset?>("OwnerNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("owner_notified_at");
+
                     b.Property<long>("OwnerNotifiedSeq")
                         .HasColumnType("bigint")
                         .HasColumnName("owner_notified_seq");
@@ -159,6 +163,10 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("StarterId")
                         .HasColumnType("uuid")
                         .HasColumnName("starter_id");
+
+                    b.Property<DateTimeOffset?>("StarterNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starter_notified_at");
 
                     b.Property<long>("StarterNotifiedSeq")
                         .HasColumnType("bigint")
