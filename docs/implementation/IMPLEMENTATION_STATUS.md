@@ -10,12 +10,12 @@ Owner decisions (2026-12-26): Android first; buys a domain; server prepared now 
 |---|---|---|---|
 | 1 | App icon and store banner | Done, owner may ask for changes | `docs/store/google-play` |
 | 2 | Signed release build | Done with a throwaway key; owner creates the real one | `scripts/android` |
-| 3 | Test server | **Running since 2026-12-26** (DigitalOcean, Singapore); backup, second copy and a practice restore done; alerts and a restore onto a new server open (K-196) | SESSION_HANDOVER, DISASTER_RECOVERY section 7 |
+| 3 | Test server | **Running since 2026-12-26** (DigitalOcean, Singapore); backup, second copy and a practice restore done; alerts by e-mail built and tested (43 checks), **not switched on yet**; a restore onto a new server open (K-196) | SESSION_HANDOVER, DISASTER_RECOVERY section 7 |
 | 4 | Limits by the visitor's own address | Done | `TrustedProxyTests` |
 | 5 | Store texts, data safety answers, privacy notice | Drafts; owner's review open | `docs/store` |
 | 6 | Real MRT stations, towns and postal codes | Done, tried in the app with real postal codes 2026-12-26 | `AddressLookupTests`, ADR-0029 |
 | 7 | Release app against the real server | Done by the owner on a tablet: register, post, approve, search, message; faults found in the ad form fixed. A phone is **open** (K-197) | `post_test.dart`, `messaging_test.dart` |
-| 8 | Privacy page | Built in both languages, tests passed (website 59 unit and 80 browser, app 738, Keycloak 21); **not online yet**; Myanmar review and lawyer open | `pages.spec.ts`, `KeycloakTests`, `data_sources_test.dart` |
+| 8 | Privacy page | Built in both languages, tests passed (website 59 unit and 80 browser, app 738, Keycloak 21); **online since 2026-12-26**, linked from the footer and the registration pages; open: whether the operator name shown is a registered business, the link in the app on a device, Myanmar review, lawyer | `pages.spec.ts`, `KeycloakTests`, `data_sources_test.dart` |
 | 9 | Screenshots, upload, closed test (12 testers, 14 days) | **Open** | |
 | 10 | iPhone | **Open** (D-18) | |
 

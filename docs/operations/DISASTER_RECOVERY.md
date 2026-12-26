@@ -36,7 +36,7 @@ scripts/backup/check-backups.sh --in /backup/shweeain
 - Copy the folder to the second place after each run. The files are encrypted already. That place must also delete files after 14 days: `scripts/backup/fetch-backups.sh`, run there, does both (set-up: `infrastructure/server/README.md`). It keeps the last copies when no fresh one arrives.
 - Sets older than 14 days are deleted after a successful run. A longer time is refused: a restored backup must still hold the request of every account deleted since, so that the deletion runs again.
 
-The beta server is chosen but not rented (ADR-0028), production hosting is open (D-16): no timer, alert or second place runs yet (K-180). With a managed database, switch on its continuous backup too (kept 14 days at most); it reduces the loss to minutes.
+The beta server (ADR-0028) makes a set every night and the owner's computer keeps the second copy; `infrastructure/server/check-server.sh` writes an e-mail when the newest set is too old (built 2026-12-26, switched on by the owner). Production hosting is open (D-16, K-180). With a managed database, switch on its continuous backup too (kept 14 days at most); it reduces the loss to minutes.
 
 ## 4. Restore
 

@@ -102,7 +102,29 @@ By hand, or on another system:
    0 21 * * * bash ~/shweeain-platform/scripts/backup/fetch-backups.sh --from ubuntu@DOMAIN --key ~/.ssh/shweeain-backup --to ~/shweeain-backups >> ~/shweeain-backup.log 2>&1
    ```
 
-It ends with an error when the newest copy is older than 26 hours or damaged. Look at the log every few days: nobody is told automatically yet (K-196).
+It ends with an error when the newest copy is older than 26 hours or damaged. On Windows a note on the desktop tells you; elsewhere look at the log every few days.
+
+## Alerts
+
+```bash
+bash check-server.sh --install   # sends a test e-mail, then checks every 5 minutes (cron)
+bash check-server.sh --show      # one check now, on the screen
+```
+
+It writes to `ALERT_EMAIL`, or to `SUPPORT_EMAIL` when that is not set, through the SMTP account of `.env`: when a problem is there in two checks in a row, once a day while it lasts, and when it is solved. A short e-mail every Monday (from 09:00 in Singapore) shows that the check still works.
+
+| Checked | E-mail when |
+|---|---|
+| Services | one is stopped, not well, or crashed and was started again |
+| The four https addresses | no answer or an error |
+| Certificates | less than 14 days left (Caddy renews them earlier) |
+| Disk, memory | disk 85% full; less than 400 MB of memory and swap free |
+| Backup | the newest set is older than 26 hours |
+| Messages between services | one failed for good, or a change waits longer than 30 minutes for the search |
+
+**The whole server down** cannot be reported by the server itself. DigitalOcean's Uptime check does that from outside (the first check is free): Uptime, Create check, `https://api.DOMAIN/health/ready`, alert "down" by e-mail.
+
+Limits: alerts use the same e-mail provider as the sign-in e-mails; when it is down, they wait and `~/alerts.log` holds them. Test of the script: `bash check-server-test.sh`.
 
 ## Look and stop
 

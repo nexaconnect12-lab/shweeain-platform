@@ -22,10 +22,12 @@
 
 **Domain and e-mail ready** (owner, 2026-12-26): toheain.com at Cloudflare; support@ forwarded; Resend verified for toheain.com (Tokyo; records `resend._domainkey`, `send`, `rsend`, `_dmarc`, checked in the public DNS). No e-mail sent through it yet.
 
-**Not done:** alerts and a restore onto a new server (K-196); the app on a phone (K-197); screenshots; privacy page online; iPhone (D-18).
+**Alerts:** `infrastructure/server/check-server.sh` (cron, 5 minutes, e-mail through the SMTP account of `.env`), test `check-server-test.sh`, also in the workflow restore-drill. Built 2026-12-26; the owner still has to run `--install` and add DigitalOcean's Uptime check.
+
+**Not done:** a restore onto a new server (K-196); the app on a phone (K-197); screenshots; iPhone (D-18).
 
 **Owner:** Google account, server, upload key, privacy text, Myanmar store text, 12 or more testers.
-- **Privacy notice:** `/{lang}/privacy` on the website, linked from footer, sign-in pages (theme `websiteUrl`) and the app (`web_page.dart`, `MainActivity.kt`; iOS has no code for it yet and shows the address). **Not on the server yet:** push, then `OPERATOR_NAME` in the server's `.env`, build, restart Keycloak.
+- **Privacy notice:** `/{lang}/privacy` on the website, linked from footer, sign-in pages (theme `websiteUrl`) and the app (`web_page.dart`, `MainActivity.kt`; iOS has no code for it yet and shows the address). **Online since 2026-12-26**, checked from outside: both pages, the website footer and both registration pages. Operator name corrected and checked. Open: the owner confirms that the name shown is a registered business (else the owner's own name); the link in the app on a device.
 
 ## Session 2026-12-26 (47) — Statistics page: trial and "not counted yet" (Claude Code, Windows)
 

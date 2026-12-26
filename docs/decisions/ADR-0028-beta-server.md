@@ -13,7 +13,7 @@ Status: **Proposed** (built and tried on a development computer 2026-12-26; the 
 - **Provider (owner, 2026-12-26):** DigitalOcean, 4 GB, Singapore. OVHcloud was chosen first but had no server left in Singapore. The owner's own computer at home or in the office does not serve testers; it keeps the second copy of the backups and fetches it itself (`scripts/backup/fetch-backups.sh`) with a key that can only read finished sets.
 
 **Consequences:**
-- One machine: when it is down, everything is. No monitoring or alerts yet (K-196).
+- One machine: when it is down, everything is. `check-server.sh` writes an e-mail about problems; the whole server being down needs a check from outside (K-196).
 - The one server holds all data: nightly encrypted backups must be copied elsewhere.
 - IPv4 only, because Docker hides IPv6 visitors behind one address.
 - Images are built on the server from the repository, not promoted from CI as DEPLOYMENT_ARCHITECTURE §4 plans for production.

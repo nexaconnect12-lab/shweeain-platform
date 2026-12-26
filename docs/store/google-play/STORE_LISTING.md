@@ -8,7 +8,7 @@ Status: **Draft 2026-12-26.** The Myanmar text needs the owner's review (D-20). 
 | Category | House & Home |
 | Countries | Singapore only |
 | Contact e-mail | Owner chooses (K-169) |
-| Privacy policy | `https://DOMAIN/en/privacy` (built 2026-12-26; online after the next server update) |
+| Privacy policy | `https://DOMAIN/en/privacy` (online since 2026-12-26) |
 | Account deletion | `https://DOMAIN/en/account-deletion` |
 | Target age | 18 and over |
 | Icon, banner | `icon-512.png`, `feature-graphic.png` |
