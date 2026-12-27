@@ -9,6 +9,15 @@ abstract final class SearchOptions {
   static const roomTypes = ['master', 'common', 'junior', 'study', 'studio', 'utility', 'other'];
   static const arrangements = ['whole_room', 'shared_room', 'bed_space', 'entire_property'];
   static const cooking = ['full', 'light', 'none'];
+  static const bathrooms = ['attached', 'shared'];
+  static const furnishing = ['full', 'partial', 'none'];
+  static const beds = ['single', 'super_single', 'queen', 'king', 'bunk', 'none'];
+  static const houseRules = ['allowed', 'restricted', 'not_allowed'];
+  static const yesNo = ['yes', 'no'];
+  static const advertiserTypes = ['owner', 'authorised_tenant', 'agent'];
+
+  /// The largest group size and sharing the server accepts.
+  static const maxPeople = 8;
 
   /// Straight-line distance choices in metres (agreement §6), plus "any", which is the largest distance the server
   /// precomputes ([anyDistance], 2 km): the server has no unlimited distance, so "any" says "up to 2 km".

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/widgets/choice_dropdown.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/selectable_chips.dart';
@@ -17,7 +18,7 @@ import '../data/search_repository.dart' show searchCurrency;
 import '../state/search_state.dart';
 import 'search_labels.dart';
 
-/// The Phase 10 filters (core set). Edits a draft; "Show N rooms" applies it, closing the page discards it.
+/// The filters. Edits a draft; "Show N rooms" applies it, closing the page discards it.
 class FiltersPage extends ConsumerStatefulWidget {
   const FiltersPage({super.key});
 
@@ -105,7 +106,10 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
     final currency = Formatters.currencySymbol(searchCurrency);
 
     final separator = Localizations.localeOf(context).languageCode == 'my' ? '\u104A ' : ', ';
-    String? names(Iterable<String?> values) => values.isEmpty ? null : values.nonNulls.join(separator);
+    String? names(Iterable<String?> values) => values.nonNulls.isEmpty ? null : values.nonNulls.join(separator);
+
+    String? rule(String title, Set<String> chosen) =>
+        chosen.isEmpty ? null : '$title: ${chosen.map((v) => SearchLabels.policy(l10n, v)).nonNulls.join(' / ')}';
 
     return Scaffold(
       appBar: AppBar(
@@ -228,6 +232,42 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
               ],
             ),
             _Group(
+              title: l10n.factBathroom,
+              summary: names(_draft.bathrooms.map((v) => SearchLabels.bathroom(l10n, v))),
+              children: [
+                SelectableChips<String>(
+                  options: SearchOptions.bathrooms,
+                  selected: _draft.bathrooms,
+                  labelOf: (value) => SearchLabels.bathroom(l10n, value)!,
+                  onChanged: (values) => _change((d) => d.copyWith(bathrooms: values)),
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.factFurnishing,
+              summary: names(_draft.furnishing.map((v) => SearchLabels.furnishing(l10n, v))),
+              children: [
+                SelectableChips<String>(
+                  options: SearchOptions.furnishing,
+                  selected: _draft.furnishing,
+                  labelOf: (value) => SearchLabels.furnishing(l10n, value)!,
+                  onChanged: (values) => _change((d) => d.copyWith(furnishing: values)),
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.factBed,
+              summary: names(_draft.beds.map((v) => SearchLabels.bed(l10n, v))),
+              children: [
+                SelectableChips<String>(
+                  options: SearchOptions.beds,
+                  selected: _draft.beds,
+                  labelOf: (value) => SearchLabels.bed(l10n, value)!,
+                  onChanged: (values) => _change((d) => d.copyWith(beds: values)),
+                ),
+              ],
+            ),
+            _Group(
               title: l10n.filterArrangement,
               summary: names(_draft.arrangements.map((v) => SearchLabels.arrangement(l10n, v))),
               children: [
@@ -236,6 +276,34 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                   selected: _draft.arrangements,
                   labelOf: (value) => SearchLabels.arrangement(l10n, value)!,
                   onChanged: (values) => _change((d) => d.copyWith(arrangements: values)),
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.filterPeople,
+              summary: names([
+                if (_draft.groupSize != null) '${l10n.wantedPeopleLabel}: ${l10n.wantedPeople(_draft.groupSize!)}',
+                if (_draft.maxSharing != null)
+                  '${l10n.wantedMaxSharingLabel}: ${l10n.wantedPeople(_draft.maxSharing!)}',
+              ]),
+              children: [
+                _Label(l10n.wantedPeopleLabel),
+                ChoiceDropdown<int?>(
+                  value: _draft.groupSize,
+                  onChanged: (value) => _change((d) => d.copyWith(groupSize: () => value)),
+                  items: [
+                    (null, l10n.wantedAny),
+                    for (var n = 1; n <= SearchOptions.maxPeople; n++) (n, l10n.wantedPeople(n)),
+                  ],
+                ),
+                _Label(l10n.wantedMaxSharingLabel),
+                ChoiceDropdown<int?>(
+                  value: _draft.maxSharing,
+                  onChanged: (value) => _change((d) => d.copyWith(maxSharing: () => value)),
+                  items: [
+                    (null, l10n.wantedAny),
+                    for (var n = 1; n <= SearchOptions.maxPeople; n++) (n, l10n.wantedPeople(n)),
+                  ],
                 ),
               ],
             ),
@@ -260,6 +328,52 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                   selected: _draft.cooking,
                   labelOf: (value) => SearchLabels.cooking(l10n, value)!,
                   onChanged: (values) => _change((d) => d.copyWith(cooking: values)),
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.detailRules,
+              summary: names([
+                rule(l10n.factSmoking, _draft.smoking),
+                rule(l10n.factVisitors, _draft.visitors),
+                rule(l10n.factPets, _draft.pets),
+                if (_draft.ownerStaying case final staying?)
+                  '${l10n.factOwnerStaying}: ${SearchLabels.yesNo(l10n, staying)}',
+              ]),
+              children: [
+                _Label(l10n.factSmoking),
+                SelectableChips<String>(
+                  options: SearchOptions.houseRules,
+                  selected: _draft.smoking,
+                  labelOf: (value) => SearchLabels.policy(l10n, value)!,
+                  onChanged: (values) => _change((d) => d.copyWith(smoking: values)),
+                ),
+                _Label(l10n.factVisitors),
+                SelectableChips<String>(
+                  options: SearchOptions.houseRules,
+                  selected: _draft.visitors,
+                  labelOf: (value) => SearchLabels.policy(l10n, value)!,
+                  onChanged: (values) => _change((d) => d.copyWith(visitors: values)),
+                ),
+                _Label(l10n.factPets),
+                SelectableChips<String>(
+                  options: SearchOptions.houseRules,
+                  selected: _draft.pets,
+                  labelOf: (value) => SearchLabels.policy(l10n, value)!,
+                  onChanged: (values) => _change((d) => d.copyWith(pets: values)),
+                ),
+                _Label(l10n.factOwnerStaying),
+                Wrap(
+                  spacing: Space.s,
+                  runSpacing: Space.s,
+                  children: [
+                    for (final value in [null, ...SearchOptions.yesNo])
+                      ChoiceChip(
+                        label: Text(value == null ? l10n.wantedAny : SearchLabels.yesNo(l10n, value)!),
+                        selected: _draft.ownerStaying == value,
+                        onSelected: (_) => _change((d) => d.copyWith(ownerStaying: () => value)),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -297,6 +411,34 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                         child: Text(l10n.filterMoveInAny),
                       ),
                   ],
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.filterAdvertiser,
+              summary: names([
+                for (final type in _draft.advertiserTypes) SearchLabels.advertiserType(l10n, type),
+                if (_draft.contactVerified) l10n.badgeContactVerified,
+                if (_draft.hasPhotos) l10n.filterHasPhotos,
+              ]),
+              children: [
+                SelectableChips<String>(
+                  options: SearchOptions.advertiserTypes,
+                  selected: _draft.advertiserTypes,
+                  labelOf: (value) => SearchLabels.advertiserType(l10n, value),
+                  onChanged: (values) => _change((d) => d.copyWith(advertiserTypes: values)),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.badgeContactVerified),
+                  value: _draft.contactVerified,
+                  onChanged: (value) => _change((d) => d.copyWith(contactVerified: value)),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.filterHasPhotos),
+                  value: _draft.hasPhotos,
+                  onChanged: (value) => _change((d) => d.copyWith(hasPhotos: value)),
                 ),
               ],
             ),
@@ -349,6 +491,19 @@ class _Group extends StatelessWidget {
       children: children,
     );
   }
+}
+
+/// The name of one question in a group with several.
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.m, bottom: Space.s),
+    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+  );
 }
 
 /// "Show 12 rooms" once the count is known; "Show rooms" while counting or when counting failed (the search itself

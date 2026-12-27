@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import * as P from '@/lib/search-params';
 import { parseSearch, toFilter, toQuery } from '@/lib/search-params';
 
 describe('parseSearch', () => {
@@ -14,6 +17,20 @@ describe('parseSearch', () => {
       type: 'hdb',
       room: ['master', 'common'],
       cooking: 'light',
+      area: ['7', '3', 'x'],
+      maxDeposit: '900',
+      bathroom: ['attached', 'unknown'],
+      furnishing: ['partial', 'full'],
+      bed: 'queen',
+      smoking: 'not_allowed',
+      visitors: 'allowed',
+      pets: ['restricted', 'allowed'],
+      advertiser: 'owner',
+      people: '2',
+      sharing: '3',
+      ownerStaying: 'no',
+      verified: '1',
+      photos: '1',
       amenity: ['6', '1', '6', 'x', '0'],
       noAgentFee: '1',
       moveIn: '2027-02-01',
@@ -23,20 +40,97 @@ describe('parseSearch', () => {
     expect(s).toEqual({
       stations: [3, 12],
       lines: ['EWL', 'NSL'],
+      areas: [3, 7],
       distance: 800,
       basis: 'per_room',
       min: 500,
       max: 1200,
+      maxDeposit: 900,
       arrangements: ['whole_room'],
       propertyTypes: ['hdb'],
       roomTypes: ['common', 'master'],
       cooking: ['light'],
+      bathrooms: ['attached'],
+      furnishing: ['full', 'partial'],
+      beds: ['queen'],
+      smoking: ['not_allowed'],
+      visitors: ['allowed'],
+      pets: ['allowed', 'restricted'],
+      advertiserTypes: ['owner'],
+      people: 2,
+      sharing: 3,
+      ownerStaying: 'no',
+      contactVerified: true,
+      hasPhotos: true,
       amenities: [1, 6],
       noAgentFee: true,
       moveIn: '2027-02-01',
       sort: 'price_asc',
       cursor: 'abc_DEF-123',
     });
+  });
+
+  it('sends every filter by its API name and keeps them all in the URL', () => {
+    const query =
+      '?station=5&area=3&area=7&maxDeposit=900&room=master&cooking=light&bathroom=attached&furnishing=full&bed=queen&smoking=not_allowed' +
+      '&visitors=allowed&pets=allowed&advertiser=owner&people=2&sharing=3&ownerStaying=no&verified=1&photos=1';
+    const params: Record<string, string[]> = {};
+    new URLSearchParams(query).forEach((value, key) => (params[key] ??= []).push(value));
+    const s = parseSearch(params);
+    expect(toQuery(s)).toBe(query);
+    expect(toFilter(s, 'SG')).toEqual({
+      filterVersion: 1,
+      country: 'SG',
+      location: { stations: [5], maxDistanceM: 1000, areas: [3, 7] },
+      maxDeposit: 900,
+      roomTypes: ['master'],
+      cooking: ['light'],
+      bathroomTypes: ['attached'],
+      furnishing: ['full'],
+      bedTypes: ['queen'],
+      smoking: ['not_allowed'],
+      visitors: ['allowed'],
+      pets: ['allowed'],
+      advertiserTypes: ['owner'],
+      groupSize: 2,
+      maxSharing: 3,
+      ownerStaying: 'no',
+      contactVerified: true,
+      hasPhotos: true,
+      sort: 'best_match',
+    });
+  });
+
+  it('an area alone is a location without a distance or a nearest-station order', () => {
+    const s = parseSearch({ area: '4', distance: '800', sort: 'nearest_mrt' });
+    expect(toFilter(s, 'SG')).toEqual({ filterVersion: 1, country: 'SG', location: { areas: [4] }, sort: 'best_match' });
+  });
+
+  it('drops people, rules and switches the API would refuse or that were not chosen', () => {
+    const s = parseSearch({ people: '9', sharing: '0', ownerStaying: 'maybe', verified: 'yes', photos: '', maxDeposit: '-1', pets: 'unknown', area: '' });
+    expect(toFilter(s, 'SG')).toEqual({ filterVersion: 1, country: 'SG', sort: 'best_match' });
+  });
+
+  it('offers exactly the values the API accepts (contract)', () => {
+    const file = (name: string) =>
+      readFileSync(fileURLToPath(new URL(`../../../../src/Services/Search/ShweEain.Search.Application/${name}`, import.meta.url)), 'utf8');
+    const values = file('SearchValues.cs');
+    const server = (name: string) => [...new RegExp(`${name} = Set\\(([^)]*)\\)`).exec(values)![1]!.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort();
+    const pairs: [readonly string[], string][] = [
+      [P.PRICE_BASES, 'PriceBases'],
+      [P.ARRANGEMENTS, 'Arrangements'],
+      [P.PROPERTY_TYPES, 'PropertyTypes'],
+      [P.ROOM_TYPES, 'RoomTypes'],
+      [P.COOKING, 'CookingPolicies'],
+      [P.BATHROOMS, 'BathroomTypes'],
+      [P.FURNISHING, 'Furnishings'],
+      [P.BEDS, 'BedTypes'],
+      [P.HOUSE_RULES, 'HouseRulePolicies'],
+      [P.YES_NO, 'YesNo'],
+      [P.ADVERTISER_TYPES, 'AdvertiserTypes'],
+    ];
+    for (const [mine, name] of pairs) expect([...mine].sort(), name).toEqual(server(name));
+    expect(file('SearchFilterValidator.cs')).toContain(`Range(filter.GroupSize, 1, ${P.MAX_PEOPLE}, "groupSize")`);
   });
 
   it('sends the chosen amenities and keeps them in the URL', () => {

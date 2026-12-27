@@ -26,6 +26,13 @@ export interface Station {
   interchange: boolean;
 }
 
+/** A region, or a town that names its region in `parentId`. */
+export interface Area {
+  areaId: number;
+  parentId: number | null;
+  name: Text;
+}
+
 export interface TransitLine {
   code: string;
   transportType: string;

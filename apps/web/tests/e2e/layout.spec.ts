@@ -1,18 +1,23 @@
-import { expect, listingId, test } from './fixtures';
+import { expect, listingId, openAll, test } from './fixtures';
+
+const ALL_FILTERS =
+  '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1';
 
 // Runs on desktop and on a phone-sized screen.
-for (const path of ['/my', '/my/search?station=101', '/my/search?amenity=1', `/my/listings/${listingId(4)}`, `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion', 'http://localhost:3101/my/privacy', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
+for (const path of ['/my', '/my/search?station=101', '/my/search?amenity=1', ALL_FILTERS, `/my/listings/${listingId(4)}`, `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion', 'http://localhost:3101/my/privacy', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
   test(`no sideways scrolling on ${path}`, async ({ watched: page }) => {
     await page.goto(path);
+    await openAll(page);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
 
-for (const path of ['/my', '/my/search?station=101', '/my/search?amenity=1', `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion', 'http://localhost:3101/my/privacy', 'http://localhost:3101/my/terms']) {
+for (const path of ['/my', '/my/search?station=101', '/my/search?amenity=1', ALL_FILTERS, `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion', 'http://localhost:3101/my/privacy', 'http://localhost:3101/my/terms']) {
   test(`double text size on a 640 px window does not scroll sideways on ${path} (WCAG 1.4.4, 1.4.10)`, async ({ watched: page }) => {
     await page.setViewportSize({ width: 640, height: 800 });
     await page.goto(path);
+    await openAll(page);
     const width = await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
       return document.documentElement.scrollWidth;

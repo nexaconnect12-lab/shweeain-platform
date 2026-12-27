@@ -1037,6 +1037,24 @@ abstract class AppLocalizations {
   /// **'Move in by'**
   String get filterMoveIn;
 
+  /// No description provided for @filterPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get filterPeople;
+
+  /// No description provided for @filterAdvertiser.
+  ///
+  /// In en, this message translates to:
+  /// **'Advertiser and photos'**
+  String get filterAdvertiser;
+
+  /// No description provided for @filterHasPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Only rooms with photos'**
+  String get filterHasPhotos;
+
   /// No description provided for @filterMoveInAny.
   ///
   /// In en, this message translates to:

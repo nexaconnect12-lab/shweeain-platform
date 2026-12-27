@@ -1,12 +1,13 @@
 import { AmenityFilter } from '@/components/Amenities';
-import type { Dictionary } from '@/i18n/dictionary';
+import { MoreFilters } from '@/components/MoreFilters';
+import { type Dictionary, format } from '@/i18n/dictionary';
 import type { ApiResult } from '@/lib/api';
 import { DISTANCES } from '@/lib/config';
 import { localized } from '@/lib/format';
 import * as L from '@/lib/labels';
 import type { Lang } from '@/lib/languages';
 import { ARRANGEMENTS, DEFAULT_DISTANCE, PRICE_BASES, PROPERTY_TYPES, SORTS, type WebSearch } from '@/lib/search-params';
-import type { AmenityGroup, Station } from '@/lib/types';
+import type { AmenityGroup, Area, Station } from '@/lib/types';
 
 export function stationLabel(station: Station, lang: Lang): string {
   const name = localized(station.name, lang) ?? `#${station.stationId}`;
@@ -16,11 +17,20 @@ export function stationLabel(station: Station, lang: Lang): string {
 
 /**
  * The search form: a plain GET form to /{lang}/search, so it works without JavaScript and every search has a URL.
- * Extra stations and lines from the URL are kept as hidden fields.
+ * Extra stations, lines and areas from the URL are kept as hidden fields. The home page gives no `search`: there the
+ * form is short.
  */
-export function SearchForm({ lang, d, stations, search, amenities }: { lang: Lang; d: Dictionary; stations: Station[]; search?: WebSearch; amenities?: ApiResult<AmenityGroup[]> }) {
+export function SearchForm({ lang, d, stations, areas, search, amenities }: {
+  lang: Lang;
+  d: Dictionary;
+  stations: Station[];
+  areas: Area[];
+  search?: WebSearch;
+  amenities?: ApiResult<AmenityGroup[]>;
+}) {
   const sorted = [...stations].sort((a, b) => stationLabel(a, lang).localeCompare(stationLabel(b, lang), lang));
   const [firstStation, ...otherStations] = search?.stations ?? [];
+  const [firstArea, ...otherAreas] = search?.areas ?? [];
   return (
     <form action={`/${lang}/search`} method="get" className="search-form">
       <div className="field">
@@ -47,13 +57,6 @@ export function SearchForm({ lang, d, stations, search, amenities }: { lang: Lan
       {search?.propertyTypes.slice(1).map((v) => (
         <input key={`t-${v}`} type="hidden" name="type" value={v} />
       ))}
-      {search?.roomTypes.map((v) => (
-        <input key={`r-${v}`} type="hidden" name="room" value={v} />
-      ))}
-      {search?.cooking.map((v) => (
-        <input key={`c-${v}`} type="hidden" name="cooking" value={v} />
-      ))}
-      {search?.moveIn && <input type="hidden" name="moveIn" value={search.moveIn} />}
       <div className="field">
         <label htmlFor="distance">{d.formDistance}</label>
         <select id="distance" name="distance" defaultValue={String(search?.distance ?? DEFAULT_DISTANCE)} aria-describedby="distance-note">
@@ -65,6 +68,10 @@ export function SearchForm({ lang, d, stations, search, amenities }: { lang: Lan
         </select>
         <small id="distance-note">{d.searchDistanceNote}</small>
       </div>
+      <AreaField lang={lang} d={d} areas={areas} selected={firstArea} />
+      {otherAreas.map((a) => (
+        <input key={a} type="hidden" name="area" value={a} />
+      ))}
       <fieldset className="field-group">
         <legend>{d.filterPrice}</legend>
         <div className="field">
@@ -130,10 +137,59 @@ export function SearchForm({ lang, d, stations, search, amenities }: { lang: Lan
           <label htmlFor="noAgentFee">{d.filterNoAgentFee}</label>
         </div>
       </div>
+      {search && (
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="maxDeposit">{d.filterMaxDeposit} (S$)</label>
+            <input id="maxDeposit" name="maxDeposit" type="number" inputMode="numeric" min={0} max={100000} step={1} defaultValue={search.maxDeposit ?? undefined} />
+          </div>
+          <div className="field">
+            <label htmlFor="moveIn">{d.filterMoveIn}</label>
+            <input id="moveIn" name="moveIn" type="date" defaultValue={search.moveIn ?? undefined} />
+          </div>
+        </div>
+      )}
+      {search && <MoreFilters d={d} search={search} />}
       {amenities && <AmenityFilter lang={lang} d={d} groups={amenities} selected={search?.amenities ?? []} />}
       <button type="submit" className="button">
         {d.formSearch}
       </button>
     </form>
+  );
+}
+
+/** One region or town, the towns under their region. Without a list, or for an area it lacks, the chosen one is kept. */
+function AreaField({ lang, d, areas, selected }: { lang: Lang; d: Dictionary; areas: Area[]; selected: number | undefined }) {
+  if (areas.length === 0) {
+    return selected ? <input type="hidden" name="area" value={selected} /> : null;
+  }
+
+  const name = (a: Area) => localized(a.name, lang) ?? `#${a.areaId}`;
+  const byName = (a: Area, b: Area) => name(a).localeCompare(name(b), lang);
+  return (
+    <div className="field">
+      <label htmlFor="area">{d.areaPickerTitle}</label>
+      <select id="area" name="area" defaultValue={selected ? String(selected) : ''} aria-describedby="area-note">
+        <option value="">{d.formAny}</option>
+        {selected && !areas.some((a) => a.areaId === selected) && <option value={selected}>#{selected}</option>}
+        {areas
+          .filter((a) => a.parentId === null)
+          .sort(byName)
+          .map((region) => (
+            <optgroup key={region.areaId} label={name(region)}>
+              <option value={region.areaId}>{format(d.formAreaWhole, { region: name(region) })}</option>
+              {areas
+                .filter((a) => a.parentId === region.areaId)
+                .sort(byName)
+                .map((town) => (
+                  <option key={town.areaId} value={town.areaId}>
+                    {name(town)}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+      </select>
+      <small id="area-note">{d.areaOrStationNote}</small>
+    </div>
   );
 }

@@ -12,6 +12,7 @@ import 'package:shweeain_mobile/features/search/data/search_filter.dart';
 import 'package:shweeain_mobile/features/search/data/search_models.dart';
 import 'package:shweeain_mobile/features/search/data/search_repository.dart';
 import 'package:shweeain_mobile/features/search/ui/search_labels.dart';
+import 'package:shweeain_mobile/features/wanted/data/wanted_models.dart';
 import 'package:shweeain_mobile/l10n/generated/app_localizations_en.dart';
 
 import '../../helpers/fake_api.dart';
@@ -203,6 +204,18 @@ void main() {
         arrangements: {'shared_room'},
         propertyTypes: {'hdb'},
         cooking: {'light'},
+        bathrooms: {'attached'},
+        furnishing: {'partial', 'full'},
+        beds: {'queen'},
+        smoking: {'not_allowed'},
+        visitors: {'allowed'},
+        pets: {'restricted', 'allowed'},
+        advertiserTypes: {'owner'},
+        groupSize: 2,
+        maxSharing: 3,
+        ownerStaying: 'no',
+        contactVerified: true,
+        hasPhotos: true,
         amenities: {7, 3},
         moveIn: DateTime(2027, 2, 3),
         sort: 'price_asc',
@@ -222,11 +235,28 @@ void main() {
         'arrangements': ['shared_room'],
         'propertyTypes': ['hdb'],
         'cooking': ['light'],
+        'bathroomTypes': ['attached'],
+        'furnishing': ['full', 'partial'],
+        'bedTypes': ['queen'],
+        'smoking': ['not_allowed'],
+        'visitors': ['allowed'],
+        'pets': ['allowed', 'restricted'],
+        'advertiserTypes': ['owner'],
+        'groupSize': 2,
+        'maxSharing': 3,
+        'ownerStaying': 'no',
+        'contactVerified': true,
+        'hasPhotos': true,
         'requiredAmenities': [3, 7],
         'availability': {'moveIn': '2027-02-03'},
         'sort': 'price_asc',
       });
-      expect(filter.activeFilterCount, 9);
+      expect(filter.activeFilterCount, 21);
+
+      // A saved search comes back with every filter it was saved with (orders and names are not stored).
+      expect(savedFilterFromJson(filter.toJson(country: 'SG')), filter.copyWith(sort: 'best_match'));
+      expect(filter.copyWith().hashCode, filter.hashCode);
+      expect(filter.clearedFilters().activeFilterCount, 0);
     });
 
     test('a location always sends its distance (1 km unless chosen); a basis without amounts sends the basis', () {
@@ -270,6 +300,18 @@ void main() {
         arrangements: SearchOptions.arrangements.toSet(),
         propertyTypes: SearchOptions.propertyTypes.toSet(),
         cooking: SearchOptions.cooking.toSet(),
+        bathrooms: SearchOptions.bathrooms.toSet(),
+        furnishing: SearchOptions.furnishing.toSet(),
+        beds: SearchOptions.beds.toSet(),
+        smoking: SearchOptions.houseRules.toSet(),
+        visitors: SearchOptions.houseRules.toSet(),
+        pets: SearchOptions.houseRules.toSet(),
+        advertiserTypes: SearchOptions.advertiserTypes.toSet(),
+        groupSize: SearchOptions.maxPeople,
+        maxSharing: 1,
+        ownerStaying: 'yes',
+        contactVerified: true,
+        hasPhotos: true,
         moveIn: DateTime(2027),
         sort: 'price_desc',
       );
@@ -293,6 +335,42 @@ void main() {
       expect(location['MaxLines'], SearchOptions.maxLines);
       expect(location['MaxAreas'], SearchOptions.maxAreas);
       expect((settings['Search'] as Map)['MaxRequiredAmenities'], SearchOptions.maxAmenities);
+    });
+
+    test('the choices are exactly the values the server accepts (contract)', () {
+      final source = File('../../src/Services/Search/ShweEain.Search.Application/SearchValues.cs').readAsStringSync();
+      Set<String> server(String name) {
+        final values = RegExp('$name = Set\\(([^)]*)\\)').firstMatch(source)!.group(1)!;
+        return {for (final m in RegExp('"([a-z_]+)"').allMatches(values)) m.group(1)!};
+      }
+
+      expect(SearchOptions.roomTypes.toSet(), server('RoomTypes'));
+      expect(SearchOptions.arrangements.toSet(), server('Arrangements'));
+      expect(SearchOptions.propertyTypes.toSet(), server('PropertyTypes'));
+      expect(SearchOptions.cooking.toSet(), server('CookingPolicies'));
+      expect(SearchOptions.bathrooms.toSet(), server('BathroomTypes'));
+      expect(SearchOptions.furnishing.toSet(), server('Furnishings'));
+      expect(SearchOptions.beds.toSet(), server('BedTypes'));
+      expect(SearchOptions.houseRules.toSet(), server('HouseRulePolicies'));
+      expect(SearchOptions.yesNo.toSet(), server('YesNo'));
+      expect(SearchOptions.advertiserTypes.toSet(), server('AdvertiserTypes'));
+
+      final rules = File('../../src/Services/Search/ShweEain.Search.Application/SearchFilterValidator.cs')
+          .readAsStringSync();
+      expect(rules, contains('Range(filter.GroupSize, 1, ${SearchOptions.maxPeople}, "groupSize")'));
+      expect(rules, contains('Range(filter.MaxSharing, 1, ${SearchOptions.maxPeople}, "maxSharing")'));
+    });
+
+    test('a room request searches with its group size (from 2 people) and sharing limit', () {
+      SearchFilter search(int people, int? sharing) => WantedCriteria(
+        budgetMax: 900,
+        basis: PriceBasis.perPerson,
+        groupSize: people,
+        maxSharing: sharing,
+        moveIn: DateTime(2027),
+      ).toSearchFilter();
+      expect((search(1, null).groupSize, search(1, null).maxSharing), (null, null));
+      expect((search(3, 4).groupSize, search(3, 4).maxSharing), (3, 4));
     });
 
     test('areas alone are a location without a distance or a nearest-station order', () {

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { LineDot } from '@/components/LineDot';
 import { SearchForm } from '@/components/SearchForm';
 import { dictionary } from '@/i18n/dictionary';
-import { getStations } from '@/lib/api';
+import { getAreas, getStations } from '@/lib/api';
 import { readConfig } from '@/lib/config';
 import { localized } from '@/lib/format';
 import { isLang } from '@/lib/languages';
@@ -30,7 +30,7 @@ export default async function Home({ params }: Props) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const d = dictionary(lang);
-  const stations = await getStations();
+  const [stations, areas] = await Promise.all([getStations(), getAreas()]);
   const list = stations.ok ? stations.data : [];
   const slugs = stationSlugs(list);
   const interchanges = list
@@ -41,7 +41,7 @@ export default async function Home({ params }: Props) {
       <section className="hero">
         <h1>{d.siteTagline}</h1>
         <p className="lead">{d.homeIntro}</p>
-        <SearchForm lang={lang} d={d} stations={list} />
+        <SearchForm lang={lang} d={d} stations={list} areas={areas.ok ? areas.data : []} />
       </section>
       <section aria-labelledby="browse">
         <h2 id="browse">{d.homeBrowseMrt}</h2>

@@ -167,7 +167,7 @@ class WantedCriteria {
   };
 
   /// The request as a search (Find rooms): stations, areas, budget, deposit, room facts and move-in. The search filter has
-  /// no group size, sharing or lease, and takes whole currency units, so the results can be slightly wider. Preferred
+  /// no lease and takes whole currency units, so the results can be slightly wider. Preferred
   /// amenities are left out: as a filter they would hide rooms that do not state them.
   SearchFilter toSearchFilter() => SearchFilter(
     stations: {for (final s in stations) SelectedStation(id: s.id, nameEn: s.nameEn, nameMy: s.nameMy)},
@@ -181,6 +181,8 @@ class WantedCriteria {
     arrangements: {...arrangements},
     propertyTypes: {...propertyTypes},
     cooking: {...cooking},
+    groupSize: groupSize > 1 ? groupSize : null,
+    maxSharing: maxSharing,
     moveIn: moveIn.add(Duration(days: flexibleDays)),
   );
 }

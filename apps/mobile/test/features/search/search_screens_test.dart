@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
+import 'package:shweeain_mobile/core/widgets/choice_dropdown.dart';
 import 'package:shweeain_mobile/core/widgets/listing_photo.dart';
 import 'package:shweeain_mobile/features/search/ui/filters_page.dart';
 import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
@@ -427,6 +428,59 @@ void main() {
       expect(find.text('Filters (3)'), findsOneWidget);
     });
 
+    testWidgets('room facts, people, house rules and advertiser are sent, said in words and kept', (tester) async {
+      final api = FakeApi(listings: [syntheticItem(1)], count: 1);
+      await pumpApp(tester, api: api, size: const Size(400, 5000));
+      await openFilters(tester);
+      for (final title in ['Bathroom', 'Furnishing', 'Bed', 'People', 'House rules', 'Advertiser and photos']) {
+        await tester.tap(find.text(title));
+        await tester.pumpAndSettle();
+      }
+
+      for (final choice in ['Attached bathroom', 'Fully furnished', 'Queen bed', 'Owner', 'Contact verified']) {
+        await tester.tap(find.text(choice));
+        await tester.pump();
+      }
+
+      await tester.tap(find.text('Only rooms with photos'));
+      await tester.pump();
+      // Smoking, visitors and pets have the same three answers, in this order.
+      await tester.tap(find.widgetWithText(FilterChip, 'Not allowed').first);
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilterChip, 'Allowed').last);
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'No'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ChoiceDropdown<int?>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2 people').last);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Smoking: Not allowed, Pets: Allowed, Owner lives there: No'), findsOneWidget);
+      expect(find.text('People moving in: 2 people'), findsOneWidget);
+      expect(find.text('Owner, Contact verified, Only rooms with photos'), findsOneWidget);
+      await tester.tap(find.byType(ShowRoomsButton));
+      await tester.pumpAndSettle();
+      expect(api.searchBodies.last, {
+        'filterVersion': 1,
+        'country': 'SG',
+        'bathroomTypes': ['attached'],
+        'furnishing': ['full'],
+        'bedTypes': ['queen'],
+        'smoking': ['not_allowed'],
+        'pets': ['allowed'],
+        'advertiserTypes': ['owner'],
+        'groupSize': 2,
+        'ownerStaying': 'no',
+        'contactVerified': true,
+        'hasPhotos': true,
+        'sort': 'best_match',
+      });
+      expect(find.text('Filters (10)'), findsOneWidget);
+      expect(api.refused, isEmpty);
+    });
+
     testWidgets('a minimum above the maximum is explained and cannot be applied', (tester) async {
       await pumpApp(tester, api: FakeApi(), size: const Size(400, 1600));
       await openFilters(tester);
@@ -487,9 +541,15 @@ void main() {
           l10n.filterDepositAndFee,
           l10n.filterArrangement,
           l10n.filterPropertyType,
+          l10n.factBathroom,
+          l10n.factFurnishing,
+          l10n.factBed,
+          l10n.filterPeople,
           l10n.factCooking,
+          l10n.detailRules,
           l10n.wizardStepAmenities,
           l10n.filterMoveIn,
+          l10n.filterAdvertiser,
         ]) {
           await tester.tap(find.text(title));
           await tester.pumpAndSettle();
