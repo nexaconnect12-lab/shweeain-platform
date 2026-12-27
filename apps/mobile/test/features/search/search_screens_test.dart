@@ -76,6 +76,43 @@ void main() {
       expect(find.text('2 rooms'), findsOneWidget);
     });
 
+    testWidgets('photos are swiped on the card, loaded one by one, and a tap opens the ad', (tester) async {
+      String photo(int n) => '00000000-0000-7000-8000-0000000000c$n';
+      Iterable<String> shown() => tester
+          .widgetList<Image>(find.byType(Image))
+          .map((image) => (image.image as NetworkImage).url.split('/').reversed.elementAt(1));
+      final api = FakeApi(
+        listings: [
+          syntheticItem(
+            1,
+            changes: {
+              'photoCount': 3,
+              'coverPhotoId': photo(1),
+              'photoIds': [photo(1), photo(2), photo(3)],
+            },
+          ),
+        ],
+      );
+      await pumpApp(tester, api: api, size: const Size(400, 1600));
+      expect(shown(), [photo(1)]);
+      expect(find.text('1 / 3'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('3 photos')), findsOneWidget);
+
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(shown(), [photo(2)]);
+      expect(find.text('2 / 3'), findsOneWidget);
+      expect(find.byType(ListingDetailPage), findsNothing);
+
+      await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 3'), findsOneWidget);
+
+      await tester.tap(find.byType(PageView));
+      await tester.pumpAndSettle();
+      expect(find.byType(ListingDetailPage), findsOneWidget);
+    });
+
     testWidgets('a card with a photo fits a small phone with double text size in Myanmar', (tester) async {
       final api = FakeApi(
         listings: [

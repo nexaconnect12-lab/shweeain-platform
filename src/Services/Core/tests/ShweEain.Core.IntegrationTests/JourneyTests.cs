@@ -99,7 +99,8 @@ public sealed class JourneyTests(DatabaseFixture db, RabbitMqFixture rabbit) : I
         Assert.Equal(HttpStatusCode.NoContent, (await AdminAsync(HttpMethod.Post, $"/admin/v1/listings/{listingId}/approve", moderator)).Status);
         await Eventually(async () => await FindAsync(listingId, station) is not null, "the approved ad in search");
         var card = (await FindAsync(listingId, station))!.Value;
-        Assert.Contains(photo.ToString(), card.GetRawText(), StringComparison.Ordinal);
+        Assert.Equal(photo, card.GetProperty("coverPhotoId").GetGuid());
+        Assert.Equal(photo, Assert.Single(card.GetProperty("photoIds").EnumerateArray()).GetGuid());
         Assert.DoesNotContain("21-101", card.GetRawText(), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{listingId}", null)).Status);
         var image = await SendAsync(HttpMethod.Get, $"/media/v1/photos/{photo}/thumb", null);

@@ -222,7 +222,7 @@ Problem codes include:
 | `GET /media/v1/photos/{id}/{thumb\|medium\|large}` (public or owner) | 200 `image/jpeg`. Anyone may read it while an active, unexpired listing shows the photo (`Cache-Control: public, max-age=PublicCacheSeconds`); otherwise only the owner, or a caller with `listing.moderate` while a listing waiting for review shows it (`private, no-store`, `Vary: Authorization`). Always sent with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox` | 404 `media.not_found` for everyone else and for unknown variants |
 | `DELETE /media/v1/photos/{id}` | 204 | 404; 409 `media.in_use` (a listing or draft uses it) |
 
-The public listing detail adds `photos: [{ id, urls { thumb, medium, large } }]` in display order; the first photo is the cover. Search results add `coverPhotoId`; `photoCount` now counts the listing's photos.
+The public listing detail adds `photos: [{ id, urls { thumb, medium, large } }]` in display order; the first photo is the cover. Search results add `coverPhotoId`; `photoCount` now counts the listing's photos. Since Phase 22 search results also have `photoIds`, all photos in display order (empty for a listing not indexed again since the update, then only the cover is known).
 
 **Moderation** (`/moderation/v1/listings` in Phase 13; moved to `/admin/v1/listings` with reasons, audit and notices in Phase 20, §16):
 - `GET /` → `{ items: [{ listingId, title, reviewReasons, submittedAt }] }`, oldest first, at most 100.

@@ -244,6 +244,7 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
         e.HasIndex(x => x.ExpiresAt).HasDatabaseName("ix_rli_expires");
         e.HasIndex(x => x.AreaId).HasDatabaseName("ix_rli_area_id");
         e.HasIndex(x => new { x.CountryCode, x.PostalCode }).HasDatabaseName("ix_rli_postal_code");
+        e.Property(x => x.PhotoIds).HasDefaultValueSql("'{}'::uuid[]");
         e.HasIndex(x => x.AmenityIds).HasDatabaseName("ix_rli_amenities").HasMethod("gin");
         e.HasIndex(x => x.RoomTypes).HasDatabaseName("ix_rli_room_types").HasMethod("gin");
         e.HasIndex(x => x.SearchTextTrgm).HasDatabaseName("ix_rli_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
@@ -394,6 +395,10 @@ public sealed class IndexedListing
     public bool IdentityVerified { get; set; }
     public short PhotoCount { get; set; }
     public Guid? CoverPhotoId { get; set; }
+
+    /// <summary>All photos in display order, the cover first. Empty in rows written before the column existed, until they are indexed again.</summary>
+    public Guid[] PhotoIds { get; set; } = [];
+
     public double CompletenessScore { get; set; }
     public DateTimeOffset PublishedAt { get; set; }
     public DateTimeOffset ListedAt { get; set; }

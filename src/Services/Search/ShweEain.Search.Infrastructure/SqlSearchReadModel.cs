@@ -22,10 +22,10 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         r.current_occupants, r.available_spaces, r.owner_staying, r.cooking_policy, r.smoking_policy,
         r.visitor_policy, r.pet_policy, r.available_from, r.min_lease_months, r.max_lease_months, r.amenity_ids,
         r.advertiser_type, r.contact_verified, r.photo_count, r.listed_at, r.updated_at, r.availability_confirmed_at,
-        r.cover_photo_id
+        r.cover_photo_id, r.photo_ids
         """;
 
-    private const int ColumnCount = 42;
+    private const int ColumnCount = 43;
 
     public async Task<ReadModelPage> QueryAsync(ReadModelQuery query, CancellationToken cancellationToken)
     {
@@ -655,7 +655,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             r.GetFieldValue<DateTimeOffset>(i++),
             r.IsDBNull(i) ? null : r.GetFieldValue<DateTimeOffset>(i),
             score,
-            CoverPhotoId: r.IsDBNull(i + 1) ? null : r.GetGuid(i + 1));
+            CoverPhotoId: r.IsDBNull(i + 1) ? null : r.GetGuid(i + 1),
+            PhotoIds: r.GetFieldValue<Guid[]>(i + 2));
     }
 
     private static string? NullableString(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);

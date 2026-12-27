@@ -320,6 +320,7 @@ class ResultCard extends StatelessWidget {
     return ListingCardData(
       title: item.title.resolve(language) ?? l10n.detailUntitled,
       coverPhotoId: item.coverPhotoId,
+      photoIds: item.photoIds,
       photoCount: item.photoCount,
       priceAmount: item.price.amount,
       priceBasis: item.basis,

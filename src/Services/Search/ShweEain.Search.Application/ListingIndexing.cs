@@ -122,7 +122,8 @@ public sealed record ListingIndexDocument(
     DateTimeOffset ExpiresAt,
     string? TitleMy,
     string? TitleEn,
-    Guid? CoverPhotoId = null);
+    Guid? CoverPhotoId = null,
+    IReadOnlyList<Guid>? PhotoIds = null);
 
 public static class ListingIndexProjection
 {
@@ -216,7 +217,8 @@ public static class ListingIndexProjection
             expires,
             s.TitleMy,
             s.TitleEn,
-            s.PhotoIds is { Count: > 0 } photos ? photos[0] : null);
+            s.PhotoIds is { Count: > 0 } photos ? photos[0] : null,
+            s.PhotoIds ?? []);
     }
 
     /// <summary>

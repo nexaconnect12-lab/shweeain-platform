@@ -60,9 +60,10 @@ public sealed class SearchApiRoleTests(DatabaseFixture db)
     {
         // Index as the indexer role, search as Search.Api's role.
         const string C = "XL";
+        Guid[] photos = [Guid.CreateVersion7(), Guid.CreateVersion7()];
         using (var indexer = db.CreateSearchHost())
         {
-            await SearchReadModelTests.IndexAsync(indexer, ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Read only")));
+            await SearchReadModelTests.IndexAsync(indexer, ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Read only") with { PhotoIds = photos }));
         }
 
         using var api = db.CreateSearchHost(settings: new Dictionary<string, string?>
@@ -72,7 +73,9 @@ public sealed class SearchApiRoleTests(DatabaseFixture db)
         });
         var result = await SearchReadModelTests.SearchAsync(api, new SearchFilter { Country = C });
         Assert.Equal(SearchOutcome.Ok, result.Outcome);
-        Assert.Single(result.Page!.Items);
+        var item = Assert.Single(result.Page!.Items);
+        Assert.Equal(photos[0], item.CoverPhotoId);
+        Assert.Equal(photos, item.PhotoIds); // in display order
         await using var scope = api.Services.CreateAsyncScope();
         Assert.Equal(1, (await scope.ServiceProvider.GetRequiredService<SearchService>().CountAsync(new SearchFilter { Country = C }, default)).Count);
     }

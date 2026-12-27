@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- App: a room's photos can be swiped on the card in search results, home page and saved rooms, with the position ("2 / 5"). Search results have `photoIds` (migration `ListingPhotoIds`; run `rebuild-search-index` once afterwards).
 - Website: the same search filters as the app, and a choice of region or town.
 - App: search filters for bathroom, furnishing, bed, people moving in and sharing, smoking, visitors, pets, owner living there, advertiser type, contact verified and photos. "Find rooms" from a room request now also uses its group size and sharing limit.
 - Tests: the real app on an Android emulator against the real services, with one command (`node scripts/e2e/run.mjs`).

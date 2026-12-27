@@ -179,6 +179,7 @@ class SearchResultItem {
     required this.photoCount,
     required this.coverPhotoId,
     required this.nearestStation,
+    this.photoIds = const [],
     this.listedAt,
   });
 
@@ -238,6 +239,10 @@ class SearchResultItem {
       listedAt: DateTime.tryParse('${json['listedAt']}'),
       photoCount: json['photoCount'] is int ? json['photoCount']! as int : null,
       coverPhotoId: json['coverPhotoId'] is String ? json['coverPhotoId']! as String : null,
+      photoIds: [
+        for (final photo in (json['photoIds'] as List? ?? const []))
+          if (photo is String) photo,
+      ],
       nearestStation: NearestStation.fromJson(json['nearestStation']),
     );
   }
@@ -268,6 +273,9 @@ class SearchResultItem {
 
   /// Null when the listing has no photos.
   final String? coverPhotoId;
+
+  /// All photos in display order; empty when the response did not name them, even if there is a cover.
+  final List<String> photoIds;
   final NearestStation? nearestStation;
 }
 
