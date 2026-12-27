@@ -1,12 +1,13 @@
 import type { Lang } from '@/lib/languages';
 
-// The privacy notice (docs/store/PRIVACY_NOTICE_DRAFT.md), English approved by the owner 2026-12-26; not checked by a
+// The privacy notice (docs/store/PRIVACY_NOTICE_DRAFT.md), English approved by the owner 2026-12-26 (the rows
+// advertiser… and accepted… in both languages 2026-12-27); not checked by a
 // lawyer yet (C-06). The Myanmar text is a draft awaiting native-speaker review (D-20). The periods are those of
 // Core.Api's appsettings.json and scripts/backup: change both together.
 // scripts/myanmar-review.mjs reads the two objects: plain strings only.
 
 /** The day this wording became valid (Singapore). Change it with every change of meaning. */
-export const PRIVACY_VALID_FROM = '2026-12-26';
+export const PRIVACY_VALID_FROM = '2026-12-27';
 
 const privacyEn = {
   title: 'Privacy notice',
@@ -19,6 +20,10 @@ const privacyEn = {
   adsName: 'Ads: postal code, unit number, room details, price, photos',
   adsText:
     'To show your ad. To find the address, our server sends the postal code, without your name or account, to OneMap of the Singapore Land Authority. The unit number is stored encrypted and never shown. Location and camera details are removed from photos.',
+  advertiserName: 'If you post rooms: whether you are the owner, main tenant or property agent, and the CEA number of an agent',
+  advertiserText: 'To show it on your ads.',
+  acceptedName: 'Your acceptance of the terms of use and of the advertiser declarations: which version, and when',
+  acceptedText: 'To know that you agreed to them, and to ask you again when they change.',
   contactName: 'Phone number or other contact, if you add it',
   contactText: 'People who are signed in can ask to see it on your ads, if you allow it. We record who opened it.',
   requestsName: 'Room and roommate requests, including habits you choose to state',
@@ -40,7 +45,7 @@ const privacyEn = {
     'Companies that work for us: DigitalOcean (our server, in Singapore); Resend (sends confirmation and password emails; keeps your email address and these messages for 30 days in the United States); Cloudflare and our mailbox provider (pass on what you write to our support address); Google (Firebase, passes notifications to your phone if you allow them, also through servers outside Singapore: it receives the random number and the short text, such as "New message" or the title of an ad, never a message or who wrote it).',
   receiveAuthorities: 'Authorities, when the law requires it.',
   keepTitle: 'How long we keep it',
-  keepAccountName: 'Account',
+  keepAccountName: 'Account, with the record of what you accepted',
   keepAccount: 'Until you delete it. It is erased {days} days after your request, at the latest after {max}.',
   keepDraftsName: 'Drafts',
   keepDrafts: '60 days',
@@ -81,6 +86,10 @@ const privacyMy: PrivacyTexts = {
   adsName: 'ကြော်ငြာများ - စာတိုက်ကုဒ်၊ အခန်းနံပါတ်၊ အခန်းအသေးစိတ်၊ ဈေးနှုန်း၊ ဓာတ်ပုံများ',
   adsText:
     'သင့်ကြော်ငြာကို ပြသရန်။ လိပ်စာကို ရှာရန် ကျွန်ုပ်တို့၏ ဆာဗာက စာတိုက်ကုဒ်ကို Singapore Land Authority ၏ OneMap သို့ ပို့သည်။ သင့်အမည်နှင့် အကောင့်ကို မပို့ပါ။ အခန်းနံပါတ်ကို ကုဒ်ဝှက်၍ သိမ်းထားပြီး မည်သည့်အခါမျှ မပြပါ။ ဓာတ်ပုံများမှ တည်နေရာနှင့် ကင်မရာ အချက်အလက်များကို ဖယ်ရှားသည်။',
+  advertiserName: 'အခန်းကြော်ငြာ တင်ပါက - သင်သည် ပိုင်ရှင်၊ အဓိက အိမ်ငှား သို့မဟုတ် အိမ်ခြံမြေ အေးဂျင့် ဖြစ်ကြောင်းနှင့် အေးဂျင့်၏ CEA နံပါတ်',
+  advertiserText: 'သင့်ကြော်ငြာများတွင် ဖော်ပြရန်။',
+  acceptedName: 'အသုံးပြုမှု စည်းကမ်းချက်များနှင့် ကြော်ငြာသူ၏ ထုတ်ပြန်ချက်များကို သင်သဘောတူထားသည့် မှတ်တမ်း - မည်သည့်ဗားရှင်းကို မည်သည့်အချိန်တွင်',
+  acceptedText: 'သင်သဘောတူထားကြောင်း သိရန်နှင့် ပြောင်းလဲသည့်အခါ ထပ်မံမေးမြန်းရန်။',
   contactName: 'ဖုန်းနံပါတ် သို့မဟုတ် အခြား ဆက်သွယ်ရန်အချက်အလက် (သင်ထည့်ပါက)',
   contactText: 'သင်ခွင့်ပြုပါက အကောင့်ဝင်ထားသူများသည် သင့်ကြော်ငြာတွင် ၎င်းကို ကြည့်ရန် တောင်းဆိုနိုင်သည်။ မည်သူ ကြည့်ခဲ့သည်ကို မှတ်တမ်းတင်ထားသည်။',
   requestsName: 'အခန်းရှာနှင့် အခန်းဖော်ရှာ ကြော်ငြာများ၊ သင်ဖော်ပြရန် ရွေးထားသော နေထိုင်မှုအလေ့အထများ အပါအဝင်',
@@ -103,7 +112,7 @@ const privacyMy: PrivacyTexts = {
     'ကျွန်ုပ်တို့အတွက် လုပ်ဆောင်ပေးသော ကုမ္ပဏီများ - DigitalOcean (စင်ကာပူရှိ ကျွန်ုပ်တို့၏ ဆာဗာ)၊ Resend (အတည်ပြုရန်နှင့် စကားဝှက် အီးမေးလ်များ ပို့သည်။ သင့်အီးမေးလ်လိပ်စာနှင့် ထိုအီးမေးလ်များကို အမေရိကန်တွင် ရက် 30 သိမ်းထားသည်)၊ Cloudflare နှင့် ကျွန်ုပ်တို့၏ အီးမေးလ်ဝန်ဆောင်မှု (အကူအညီလိပ်စာသို့ သင်ရေးသည်များကို လက်ဆင့်ကမ်းသည်)၊ Google (Firebase - သင်ခွင့်ပြုပါက အသိပေးချက်များကို စင်ကာပူပြင်ပရှိ ဆာဗာများမှတစ်ဆင့်လည်း သင့်ဖုန်းသို့ ပို့ပေးသည်။ ကျပန်းနံပါတ်နှင့် "မက်ဆေ့ချ် အသစ်" သို့မဟုတ် ကြော်ငြာခေါင်းစဉ်ကဲ့သို့ စာတိုကိုသာ ရရှိပြီး မက်ဆေ့ချ်စာသားနှင့် ရေးသူကို မရရှိပါ)။',
   receiveAuthorities: 'ဥပဒေက တောင်းဆိုသည့်အခါ အာဏာပိုင်များ။',
   keepTitle: 'မည်မျှကြာ သိမ်းထားသနည်း',
-  keepAccountName: 'အကောင့်',
+  keepAccountName: 'အကောင့်နှင့် သင်သဘောတူထားသည်များ၏ မှတ်တမ်း',
   keepAccount: 'သင်ဖျက်သည်အထိ။ သင်တောင်းဆိုပြီး {days} ရက်အကြာတွင် ဖျက်ပြီး အများဆုံး {max} ရက် ဖြစ်သည်။',
   keepDraftsName: 'မူကြမ်းများ',
   keepDrafts: 'ရက် 60',

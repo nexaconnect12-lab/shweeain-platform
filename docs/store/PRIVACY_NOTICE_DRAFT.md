@@ -4,6 +4,8 @@ Status: **English text approved by the owner 2026-12-26; not checked by a lawyer
 
 **Phone notifications (2026-12-26): added wording, approved by the owner on 2026-12-26 in English and Myanmar; not checked by a lawyer.** It must be online before push is switched on.
 
+**Acceptance records and advertiser details (2026-12-27): added wording (K-200), approved by the owner the same day in English and Myanmar; not checked by a lawyer.** The advertiser type, the CEA number and the accepted declarations were stored before but missing here.
+
 ---
 
 **TohEain privacy notice** — valid from [date]
@@ -16,11 +18,13 @@ TohEain is run by [owner's name], Singapore. Questions, or requests about your d
 |---|---|
 | Name, e-mail address, password (stored only in scrambled form), language | Your account and sign-in |
 | Ads: postal code, unit number, room details, price, photos | To show your ad. To find the address, our server sends the postal code, without your name or account, to OneMap of the Singapore Land Authority. The unit number is stored encrypted and never shown. Location and camera details are removed from photos |
+| If you post rooms: whether you are the owner, main tenant or property agent, and the CEA number of an agent | To show it on your ads |
 | Phone number or other contact, if you add it | People who are signed in can ask to see it on your ads, if you allow it |
 | Room and roommate requests, including habits you choose to state | To show your request to others |
 | Messages in the app | To deliver them. Staff see messages only when someone reports a conversation |
 | Saved rooms and searches, blocked people, notices | To provide these functions |
 | A random number of your app installation, if you allow phone notifications | To send notifications to your phone. We delete it when you sign out |
+| Your acceptance of the terms of use and of the advertiser declarations: which version, and when | To know that you agreed to them, and to ask you again when they change |
 | Reports and staff decisions | To keep people safe |
 | Internet address and times of sign-ins and requests | Security and limits against misuse |
 
@@ -34,7 +38,7 @@ Anyone can see published ads and requests. Companies that work for us: DigitalOc
 
 | What | How long |
 |---|---|
-| Account | Until you delete it. It is erased 14 days after your request, at the latest after 30 |
+| Account, with the record of what you accepted | Until you delete it. It is erased 14 days after your request, at the latest after 30 |
 | Drafts | 60 days |
 | Ads | One year after they ended, 90 days after you deleted them |
 | Messages | One year after the last message |

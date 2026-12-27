@@ -5,6 +5,7 @@
 - Real MRT and LRT stations and towns of Singapore; addresses of postal codes from OneMap when an account is set; source notice in app and website (ADR-0029).
 - App: the postal code step says exactly what an ad shows of the address.
 - Second copy of the backups on another computer: `fetch-backups.sh`, `send-backups.sh`.
+- Privacy notice: names the record of accepted terms and declarations, the advertiser type and the CEA number (K-200).
 - Staff portal: "Find ads" lists all ads by state, with search by words, link, ad ID or account ID (K-202).
 - App: "Message in the app" opens the conversation already started about an ad, with its messages; the account tab shows the signed-in address and the app version (K-201).
 - New app icon; scripts for the upload key and the signed Android release build.

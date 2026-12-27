@@ -271,6 +271,7 @@ test('the privacy notice names the operator and is linked, and does not exist wi
   await expect(page.getByText('TohEain is run by Synthetic Operator, Singapore.')).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: 'privacy@shweeain.example' })).toHaveAttribute('href', 'mailto:privacy@shweeain.example');
   await expect(page.getByText('It is erased 14 days after your request, at the latest after 30.')).toBeVisible();
+  await expect(page.getByText('Your acceptance of the terms of use')).toBeVisible();
   await page.goto('http://localhost:3101/my/privacy');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ကိုယ်ရေးအချက်အလက် မူဝါဒ');
   await expect(page.getByText('Synthetic Operator')).toBeVisible();

@@ -35,11 +35,13 @@ export default async function Privacy({ params }: Props) {
   const collected = [
     [t.accountName, t.accountText],
     [t.adsName, t.adsText],
+    [t.advertiserName, t.advertiserText],
     [t.contactName, t.contactText],
     [t.requestsName, t.requestsText],
     [t.messagesName, t.messagesText],
     [t.savedName, t.savedText],
     [t.pushName, t.pushText],
+    [t.acceptedName, t.acceptedText],
     [t.reportsName, t.reportsText],
     [t.internetName, t.internetText],
   ];
