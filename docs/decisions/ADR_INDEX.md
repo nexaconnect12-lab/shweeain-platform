@@ -32,5 +32,6 @@
 | 0028 | One small server for the mobile beta: Caddy in front, trusted proxy networks, console not public | Proposed | 2026-12-26 |
 | 0029 | Real stations and towns from files, postal codes one at a time from OneMap | Accepted | 2026-12-26 |
 | 0030 | The product is called TohEain (တို့အိမ်); internal names stay ShweEain | Accepted | 2026-12-26 |
+| 0031 | Members accept the terms of use before they post or write; the server enforces it | Accepted | 2026-12-27 |
 
 The full rationale for each is in `ADR-00NN-*.md`. 0001–0009 were **Accepted** on 2026-12-16 when the owner approved Phase 00.

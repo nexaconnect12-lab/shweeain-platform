@@ -661,6 +661,7 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
                 ["RabbitMq:Password"] = "unused",
                 ["ListingOutbox:Enabled"] = "false",
                 ["ProfileOutbox:Enabled"] = "false",
+                ["Profile:TermsVersion"] = "0",
                 ["WantedOutbox:Enabled"] = "false",
                 ["MessagingOutbox:Enabled"] = "false",
                 ["Notifications:ConsumerEnabled"] = "false",

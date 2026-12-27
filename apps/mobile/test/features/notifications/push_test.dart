@@ -4,6 +4,7 @@ import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/features/messages/ui/thread_page.dart';
 import 'package:shweeain_mobile/features/notifications/data/push_registrar.dart';
 import 'package:shweeain_mobile/features/notifications/data/push_target.dart';
+import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/fake_auth.dart';
@@ -20,6 +21,7 @@ void main() {
     bool signedIn = true,
     Locale locale = const Locale('en'),
     bool Function()? openSettings,
+    bool Function()? openAppSettings,
   }) async {
     final api = FakeApi(listings: [syntheticItem(1)], details: {listingId(1): syntheticDetail(1)});
     await pumpApp(
@@ -31,6 +33,7 @@ void main() {
       overrides: [
         pushSourceProvider.overrideWithValue(push),
         openPhoneNotificationSettingsProvider.overrideWithValue(() async => openSettings?.call() ?? true),
+        openPhoneAppSettingsProvider.overrideWithValue(() async => openAppSettings?.call() ?? true),
       ],
     );
     return api;
@@ -86,6 +89,7 @@ void main() {
 
       await tapAndSettle(tester, find.text('Account').last);
       await tapAndSettle(tester, find.text('Notifications'));
+      expect(find.textContaining('Your phone does not show notifications'), findsOneWidget);
       await tapAndSettle(tester, find.text('Open phone settings'));
       expect(opened, 1);
 
@@ -93,9 +97,23 @@ void main() {
       await comeBack(tester);
       expect(push.questions, 1);
       expect(api.alerts.devices.keys, ['token-1']);
-      expect(find.text('Open phone settings'), findsNothing);
+      expect(find.textContaining('Your phone does not show notifications'), findsNothing);
     },
   );
+
+  for (final locale in const [Locale('en'), Locale('my')]) {
+    testWidgets('when allowed, the settings explain phones that stop apps: ${locale.languageCode}', (tester) async {
+      var opened = 0;
+      await open(tester, FakePushSource(), locale: locale, openAppSettings: () => ++opened > 0);
+      final l10n = lookupAppLocalizations(locale);
+      await tapAndSettle(tester, find.text(l10n.accountTitle).last);
+      await tapAndSettle(tester, find.text(l10n.notificationSettingsTitle));
+      expect(find.text(l10n.notificationHelpTitle), findsOneWidget);
+      expect(find.text(l10n.notificationBlocked), findsNothing);
+      await tapAndSettle(tester, find.text(l10n.notificationBlockedButton));
+      expect(opened, 1);
+    });
+  }
 
   testWidgets('signing out removes the phone from the server and ends the registration', (tester) async {
     final push = FakePushSource();

@@ -54,7 +54,7 @@ function isLocalHost(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname.endsWith('.localhost') || hostname.endsWith('.test');
 }
 
-/** A privacy notice must say who runs the site and where to write. Without both there is no page and no link. */
+/** The privacy notice and the terms of use must say who runs the site and where to write. Without both there is no page and no link. */
 export function hasPrivacyNotice(config: SiteConfig): boolean {
   return config.operatorName !== null && config.privacyContact !== null;
 }

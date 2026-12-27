@@ -66,12 +66,12 @@ internal static class DraftEndpoints
             return await next(context).ConfigureAwait(false);
         });
         group.MapGet("/", ListAsync).WithName("ListMyDrafts");
-        group.MapPost("/", CreateAsync).WithName("CreateDraft").RequireRateLimiting(WritePolicy);
+        group.MapPost("/", CreateAsync).WithName("CreateDraft").RequireTerms().RequireRateLimiting(WritePolicy);
         group.MapGet("/{id:guid}", GetAsync).WithName("GetDraft");
         group.MapPut("/{id:guid}", SaveAsync).WithName("SaveDraft").RequireRateLimiting(WritePolicy);
         group.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteDraft").RequireRateLimiting(WritePolicy);
         group.MapPost("/{id:guid}/check", CheckAsync).WithName("CheckDraft").RequireRateLimiting(WritePolicy);
-        group.MapPost("/{id:guid}/publish", PublishAsync).WithName("PublishDraft").RequireRateLimiting(PublishPolicy);
+        group.MapPost("/{id:guid}/publish", PublishAsync).WithName("PublishDraft").RequireTerms().RequireRateLimiting(PublishPolicy);
         return app;
     }
 

@@ -13,7 +13,7 @@ Status: **Draft 2026-12-26**, for the first test with AI help **off** and phone 
 | Data type | Collected | Required? | Purpose |
 |---|---|---|---|
 | Name | Yes | Required | Account management |
-| E-mail address | Yes | Required | Account management, app functionality |
+| E-mail address | Yes | Required | Account management, app functionality, security (recognising the address of an account deleted while suspended, ADR-0019) |
 | User IDs | Yes | Required | App functionality, security |
 | Address (postal code and unit of an offered room, which may be the person's home) | Yes | Only to post an ad | App functionality |
 | Phone number | Yes | Optional | App functionality (contact on ads) |
@@ -22,6 +22,7 @@ Status: **Draft 2026-12-26**, for the first test with AI help **off** and phone 
 | Other in-app messages | Yes | Optional | App functionality, safety (reported messages) |
 | Other user-generated content (ads, reports) | Yes | Optional | App functionality, safety |
 | In-app search history (saved searches) | Yes | Optional | App functionality |
+| Other actions (saved rooms, blocked members, contact details opened) | Yes | Optional | App functionality, security |
 | Device or other IDs (Firebase installation ID) | Yes | Optional: only when the person allows notifications | App functionality |
 | Approximate or precise location | No | | The app has no location permission |
 | Financial info, health, contacts, calendar, files, audio, web history, installed apps, crash logs, diagnostics | No | | Not in the app |

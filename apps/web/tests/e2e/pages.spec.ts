@@ -279,8 +279,24 @@ test('the privacy notice names the operator and is linked, and does not exist wi
   expect(await (await request.get('/en')).text()).not.toContain('/en/privacy');
 });
 
+test('the terms of use say what is not allowed and are linked, and do not exist without a name', async ({ watched: page, request }) => {
+  await page.goto('http://localhost:3101/en');
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/en/terms');
+  await page.goto('http://localhost:3101/en/terms');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Terms of use');
+  await expect(page.getByText('TohEain is run by Synthetic Operator, Singapore.')).toBeVisible();
+  await expect(page.getByText('Nudity, sexual content, or offers of sexual services')).toBeVisible();
+  await expect(page.getByText('You must be 18 or over.')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', '/en/privacy');
+  await page.goto('http://localhost:3101/my/terms');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('အသုံးပြုမှု စည်းကမ်းချက်များ');
+
+  expect((await request.get('/en/terms')).status()).toBe(404);
+  expect(await (await request.get('/en')).text()).not.toContain('/en/terms');
+});
+
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();

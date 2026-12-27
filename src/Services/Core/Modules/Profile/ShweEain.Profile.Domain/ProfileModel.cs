@@ -79,6 +79,11 @@ public sealed class UserProfile
     /// <summary>When the user agreed to marketing messages; null = no consent (the default).</summary>
     public DateTimeOffset? MarketingConsentAt { get; private set; }
 
+    /// <summary>Version of the terms of use the person accepted last; null = none yet (ADR-0031).</summary>
+    public int? TermsVersion { get; private set; }
+
+    public DateTimeOffset? TermsAcceptedAt { get; private set; }
+
     /// <summary>Raised with every change of the block list; replicas apply only newer versions.</summary>
     public long BlocksVersion { get; private set; }
 
@@ -168,6 +173,22 @@ public sealed class UserProfile
     {
         MarketingConsentAt = consent ? MarketingConsentAt ?? now : null;
         UpdatedAt = now;
+    }
+
+    /// <summary>Records that the person accepted <paramref name="version"/>. Accepting it again keeps the first time.</summary>
+    public void AcceptTerms(int version, int currentVersion, DateTimeOffset now)
+    {
+        if (version < 1 || version != currentVersion)
+        {
+            throw new ProfileDomainException("profile.terms_outdated", "These are not the current terms of use; read them again.");
+        }
+
+        if (TermsVersion != version)
+        {
+            TermsVersion = version;
+            TermsAcceptedAt = now;
+            UpdatedAt = now;
+        }
     }
 
     public long NextBlocksVersion()

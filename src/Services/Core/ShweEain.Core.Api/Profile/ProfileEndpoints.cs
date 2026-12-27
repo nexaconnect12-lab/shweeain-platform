@@ -29,6 +29,9 @@ internal static class ProfileEndpoints
         var group = app.MapGroup("/profile/v1/me").WithTags("Profile").RequirePermission(Permissions.ProfileManage);
         group.MapGet("/", GetAsync).WithName("GetMyProfile");
         group.MapPatch("/", UpdateAsync).WithName("UpdateMyProfile").RequireRateLimiting(WritePolicy);
+        group.MapGet("/terms", (ICurrentUser user, ProfileService profiles, CancellationToken ct) =>
+            HandleAsync(async () => TypedResults.Ok(TermsResponse.From(await profiles.GetTermsAsync(UserId(user), ct).ConfigureAwait(false))))).WithName("GetMyTerms");
+        group.MapPost("/terms", AcceptTermsAsync).WithName("AcceptTerms").RequireRateLimiting(WritePolicy);
         group.MapGet("/blocks", ListBlocksAsync).WithName("ListMyBlocks");
         group.MapPost("/blocks", BlockAsync).WithName("BlockAdvertiser").RequireRateLimiting(WritePolicy);
         group.MapDelete("/blocks/{blockId:guid}", UnblockAsync).WithName("Unblock").RequireRateLimiting(WritePolicy);
@@ -80,7 +83,7 @@ internal static class ProfileEndpoints
     private static Task<IResult> GetAsync(ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken) =>
         HandleAsync(async () => TypedResults.Ok(ProfileResponse.From(await profiles.GetAsync(UserId(user), cancellationToken).ConfigureAwait(false))));
 
-    private static async Task<IResult> UpdateAsync(HttpRequest request, ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken)
+    private static async Task<IResult> UpdateAsync(HttpRequest request, ICurrentUser user, ProfileService profiles, TermsGate terms, CancellationToken cancellationToken)
     {
         var (update, errors) = await ProfileUpdateReader.ReadAsync(request, cancellationToken).ConfigureAwait(false);
         if (update is null)
@@ -88,7 +91,25 @@ internal static class ProfileEndpoints
             return TypedResults.ValidationProblem(errors, title: "The profile update is not valid.", extensions: new Dictionary<string, object?> { ["code"] = "profile.invalid_request" });
         }
 
+        // The name is the only part others see; settings never need the terms.
+        if (update is { SetDisplayName: true, DisplayName: not null } && !await terms.AcceptedAsync(UserId(user), cancellationToken).ConfigureAwait(false))
+        {
+            return TermsGate.Refusal();
+        }
+
         return await HandleAsync(async () => TypedResults.Ok(ProfileResponse.From(await profiles.UpdateAsync(UserId(user), update, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false);
+    }
+
+    /// <summary>Exactly <c>{ "version": n }</c>, the version the person was shown: 409 <c>profile.terms_outdated</c> for any other than the current.</summary>
+    private static async Task<IResult> AcceptTermsAsync(HttpRequest request, ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken)
+    {
+        var (body, errors) = await AdvertiserRequestReader.ReadAsync(request, AdvertiserRequestReader.Accept, cancellationToken).ConfigureAwait(false);
+        if (body is null || AdvertiserRequestReader.RequiredInt(body, "version", errors) is not { } version)
+        {
+            return TypedResults.ValidationProblem(errors, title: "The request is not valid.", extensions: new Dictionary<string, object?> { ["code"] = "profile.invalid_request" });
+        }
+
+        return await HandleAsync(async () => TypedResults.Ok(TermsResponse.From(await profiles.AcceptTermsAsync(UserId(user), version, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false);
     }
 
     private static Task<IResult> ListBlocksAsync(ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken) =>
@@ -170,7 +191,7 @@ internal static class ProfileEndpoints
                 "profile.listing_not_found" or "profile.contact_not_found" or "profile.advertiser_required" => Problem(StatusCodes.Status404NotFound, ex.Code, ex.Message),
                 "profile.account_deleted" => Problem(StatusCodes.Status410Gone, ex.Code, ex.Message),
                 "profile.block_limit" or "profile.no_deletion_pending" or "profile.deletion_in_progress"
-                    or "profile.contact_limit" or "profile.contact_exists" or "profile.contact_already_verified" or "profile.declarations_outdated"
+                    or "profile.contact_limit" or "profile.contact_exists" or "profile.contact_already_verified" or "profile.declarations_outdated" or "profile.terms_outdated"
                     => Problem(StatusCodes.Status409Conflict, ex.Code, ex.Message),
                 "profile.code_cooldown" or "profile.code_limit" => Problem(StatusCodes.Status429TooManyRequests, ex.Code, ex.Message),
                 _ => Problem(StatusCodes.Status400BadRequest, ex.Code, ex.Message),
@@ -426,4 +447,10 @@ public sealed class ProfileRateLimitOptions
 
     /// <summary>Data exports per user and day (each reads every module and all photos).</summary>
     [Range(1, 100)] public int ExportsPerDay { get; set; } = 5;
+}
+
+/// <summary>The terms of use on this server (requiredVersion 0: none) and what the caller accepted.</summary>
+internal sealed record TermsResponse(int RequiredVersion, int? AcceptedVersion, DateTimeOffset? AcceptedAt)
+{
+    public static TermsResponse From(TermsView view) => new(view.RequiredVersion, view.AcceptedVersion, view.AcceptedAt);
 }

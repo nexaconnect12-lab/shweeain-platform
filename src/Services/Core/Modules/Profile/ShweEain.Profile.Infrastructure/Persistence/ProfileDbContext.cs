@@ -117,12 +117,15 @@ public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options)
             t.HasCheckConstraint("ck_user_profile_language", EnumText.CheckSql<Language>("language"));
             t.HasCheckConstraint("ck_user_profile_appearance", EnumText.CheckSql<Appearance>("appearance"));
             t.HasCheckConstraint("ck_user_profile_deletion", "(deletion_requested_at IS NULL) = (deletion_scheduled_for IS NULL) AND (deletion_started_at IS NULL OR deletion_scheduled_for IS NOT NULL)");
+            t.HasCheckConstraint("ck_user_profile_terms", "(terms_version IS NULL) = (terms_accepted_at IS NULL) AND terms_version > 0");
             t.HasCheckConstraint("ck_user_profile_blocks_version", "blocks_version >= 0");
             t.HasCheckConstraint("ck_user_profile_deletion_attempts", "deletion_attempts >= 0");
         });
         e.HasKey(x => x.UserId).HasName(ProfileKey);
         e.Property(x => x.UserId).HasColumnName("user_id").ValueGeneratedNever();
         e.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(400);
+        e.Property(x => x.TermsVersion).HasColumnName("terms_version");
+        e.Property(x => x.TermsAcceptedAt).HasColumnName("terms_accepted_at");
         e.Property(x => x.Language).HasColumnName("language").HasMaxLength(10).HasConversion(EnumText.Converter<Language>());
         e.Property(x => x.Appearance).HasColumnName("appearance").HasMaxLength(10).HasConversion(EnumText.Converter<Appearance>());
         e.ComplexProperty(x => x.Notifications, n =>

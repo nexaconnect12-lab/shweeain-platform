@@ -32,6 +32,7 @@ The owner answered the scope questions on 2026-12-20:
   - The app connects with a WebSocket and the token in the `Authorization` header: no token in the URL, so none in logs. Negotiation is skipped (WebSockets only).
   - Connections close when the token expires (`CloseOnAuthenticationExpiration`); the app reconnects with a fresh token.
   - Without a connection the app refreshes open messaging screens every `SHWEEAIN_MESSAGING_POLL_SECONDS` (build setting, 20 by default) and reconnects after 5, 15, 30 and then every 60 seconds.
+  - **Amended 2026-12-27:** in the background the app closes the connection, fetches nothing and marks nothing read; pushes tell about new messages there. Before, a conversation left open marked new messages read, so the sender saw "Seen". Back in front it connects and catches up.
   - One Core.Api instance for now; a backplane is needed before scaling out (K-131).
 - **Contact reveal** (`POST /messaging/v1/listings/{listingId}/contact`):
   - Returns the advertiser's contact channels that are verified, marked to show on listings (Phase 12 consent), and offered by this listing.

@@ -4595,6 +4595,18 @@ abstract class AppLocalizations {
   /// **'Open phone settings'**
   String get notificationBlockedButton;
 
+  /// No description provided for @notificationHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications do not arrive?'**
+  String get notificationHelpTitle;
+
+  /// No description provided for @notificationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Some phones, such as vivo, Xiaomi, Redmi and Oppo, stop apps in the background. Then nothing arrives until you open TohEain again. In the phone\'s settings for TohEain, allow Autostart and background battery use.'**
+  String get notificationHelp;
+
   /// No description provided for @notificationPushEnabled.
   ///
   /// In en, this message translates to:
@@ -5230,6 +5242,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opens our website in the browser'**
   String get privacyNoticeSubtitle;
+
+  /// No description provided for @termsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get termsTitle;
+
+  /// No description provided for @termsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you post or write for the first time, please read and accept our terms of use. In short:'**
+  String get termsIntro;
+
+  /// No description provided for @termsPointTrue.
+  ///
+  /// In en, this message translates to:
+  /// **'Post only real rooms and requests, with true details and your own photos.'**
+  String get termsPointTrue;
+
+  /// No description provided for @termsPointBanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed: fraud, sexual content, violence or threats, hate, harassment, discrimination, anything illegal, and spam.'**
+  String get termsPointBanned;
+
+  /// No description provided for @termsPointPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Share other people\'s private details or photos only with their permission.'**
+  String get termsPointPeople;
+
+  /// No description provided for @termsPointAction.
+  ///
+  /// In en, this message translates to:
+  /// **'You can report content and block people. We remove what breaks the rules and can suspend accounts.'**
+  String get termsPointAction;
+
+  /// No description provided for @termsPointSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'TohEain is not a party to your rental agreement. See the room before you pay.'**
+  String get termsPointSafe;
+
+  /// No description provided for @termsReadAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the full terms'**
+  String get termsReadAll;
+
+  /// No description provided for @termsAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I am 18 or over and I accept the terms of use'**
+  String get termsAgree;
+
+  /// No description provided for @termsAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get termsAccept;
+
+  /// No description provided for @termsNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get termsNotNow;
+
+  /// No description provided for @termsAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'You have accepted the terms of use.'**
+  String get termsAccepted;
+
+  /// No description provided for @termsContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get termsContinue;
+
+  /// No description provided for @termsRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the terms of use first. Try again to see them.'**
+  String get termsRequiredMessage;
 
   /// No description provided for @accountDataTitle.
   ///

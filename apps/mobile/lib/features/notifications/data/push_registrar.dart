@@ -63,9 +63,14 @@ final pushSourceProvider = Provider<PushSource>((ref) => const NoPushSource());
 const notificationsChannel = MethodChannel('shweeain/notifications');
 
 /// Opens our page in the phone's notification settings (MainActivity.kt); false when the device cannot.
-Future<bool> openPhoneNotificationSettings() async {
+Future<bool> openPhoneNotificationSettings() => _open('openSettings');
+
+/// Opens the phone's own page about our app, where battery use and starting by itself are allowed.
+Future<bool> openPhoneAppSettings() => _open('openAppSettings');
+
+Future<bool> _open(String page) async {
   try {
-    return await notificationsChannel.invokeMethod<bool>('openSettings') ?? false;
+    return await notificationsChannel.invokeMethod<bool>(page) ?? false;
   } on PlatformException {
     return false;
   } on MissingPluginException {
@@ -74,3 +79,4 @@ Future<bool> openPhoneNotificationSettings() async {
 }
 
 final openPhoneNotificationSettingsProvider = Provider<Future<bool> Function()>((ref) => openPhoneNotificationSettings);
+final openPhoneAppSettingsProvider = Provider<Future<bool> Function()>((ref) => openPhoneAppSettings);

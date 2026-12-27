@@ -17,7 +17,11 @@ class MainActivity : FlutterActivity() {
         createNotificationChannel()
         // Our page in the phone's notification settings (lib/features/notifications/data/push_registrar.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/notifications").setMethodCallHandler { call, result ->
-            if (call.method == "openSettings") result.success(openNotificationSettings()) else result.notImplemented()
+            when (call.method) {
+                "openSettings" -> result.success(open(notificationSettings()))
+                "openAppSettings" -> result.success(open(appSettings()))
+                else -> result.notImplemented()
+            }
         }
         // Opens a page of our website in the browser (lib/core/share/web_page.dart). Answers false when nothing can.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/web_page").setMethodCallHandler { call, result ->
@@ -50,17 +54,20 @@ class MainActivity : FlutterActivity() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    private fun openNotificationSettings(): Boolean {
-        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-        } else {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
-        }
-        return try {
-            startActivity(intent)
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        }
+    private fun notificationSettings() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+    } else {
+        appSettings()
+    }
+
+    /** The phone's page about this app: battery use, and on some phones starting by itself. */
+    private fun appSettings() =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+
+    private fun open(settings: Intent): Boolean = try {
+        startActivity(settings)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
     }
 }

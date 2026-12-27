@@ -493,9 +493,9 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
 
     /// <summary>People can read the privacy notice in their language before they register (PDPA).</summary>
     [Theory]
-    [InlineData("my", "ကိုယ်ရေးအချက်အလက် မူဝါဒ")]
-    [InlineData("en", "Privacy notice")]
-    public async Task Sign_in_and_registration_link_to_the_privacy_notice(string language, string text)
+    [InlineData("my", "ကိုယ်ရေးအချက်အလက် မူဝါဒ", "အသုံးပြုမှု စည်းကမ်းချက်များ")]
+    [InlineData("en", "Privacy notice", "Terms of use")]
+    public async Task Sign_in_and_registration_link_to_the_privacy_notice_and_the_terms(string language, string text, string terms)
     {
         using var browser = Browser();
         var login = await browser.GetStringAsync(new Uri(MobileAuthorize("&ui_locales=" + language)));
@@ -504,6 +504,8 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         {
             Assert.Contains($"href=\"https://site.example/{language}/privacy\"", page, StringComparison.Ordinal);
             Assert.Contains(text, PageText(page), StringComparison.Ordinal);
+            Assert.Contains($"href=\"https://site.example/{language}/terms\"", page, StringComparison.Ordinal);
+            Assert.Contains(terms, PageText(page), StringComparison.Ordinal);
         }
     }
 

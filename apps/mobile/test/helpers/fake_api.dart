@@ -107,6 +107,10 @@ class FakeApi {
     }
 
     final path = request.url.path;
+    if (profile.termsMissing && _needsTerms(request)) {
+      return _json({'status': 403, 'code': 'profile.terms_required'}, 403);
+    }
+
     if (path.startsWith('/listings/v1/drafts') ||
         path.startsWith('/listings/v1/my-listings') ||
         RegExp(r'^/listings/v1/listings/[0-9a-f-]{36}/shares$').hasMatch(path) ||
@@ -249,6 +253,16 @@ class FakeApi {
 
     return _json({'status': 404}, 404);
   }
+
+  /// The calls the server refuses before the terms are accepted (TermsApiTests has the whole list).
+  static bool _needsTerms(http.Request r) =>
+      r.method != 'GET' &&
+      (r.url.path == '/listings/v1/drafts' ||
+          r.url.path.endsWith('/publish') ||
+          r.url.path == '/media/v1/photos' ||
+          r.url.path == '/wanted/v1/my-requests' ||
+          r.url.path == '/messaging/v1/conversations' ||
+          r.url.path.endsWith('/messages'));
 
   static http.Response _json(Object body, [int status = 200]) => http.Response.bytes(
     utf8.encode(jsonEncode(body)),
@@ -546,6 +560,12 @@ class FakeProfileServer {
   int? acceptedVersion;
   bool emailVerified = false;
 
+  /// The terms of use (ADR-0031): 0 = none required.
+  int termsVersion = 0;
+  int? acceptedTerms;
+
+  bool get termsMissing => termsVersion != 0 && acceptedTerms != termsVersion;
+
   /// When the requested deletion is due; null when none is requested.
   String? deletionScheduledFor;
 
@@ -627,6 +647,18 @@ class FakeProfileServer {
     if (path == '/profile/v1/me/deletion') {
       deletionScheduledFor = method == 'POST' ? '2027-01-07T02:00:00Z' : null;
       return (method == 'POST' ? 202 : 200, _me);
+    }
+
+    if (path == '/profile/v1/me/terms') {
+      if (method == 'POST') {
+        if (body['version'] != termsVersion) {
+          return _problem(409, 'profile.terms_outdated');
+        }
+
+        acceptedTerms = termsVersion;
+      }
+
+      return (200, {'requiredVersion': termsVersion, 'acceptedVersion': acceptedTerms, 'acceptedAt': null});
     }
 
     if (path == '/profile/v1/me' && method == 'GET') {

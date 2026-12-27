@@ -69,8 +69,8 @@ internal static partial class WantedEndpoints
         mine.AddEndpointFilter(NoStore);
         mine.MapGet("/", ListMineAsync).WithName("ListMyWantedAds").RequireRateLimiting(ReadPolicy);
         mine.MapGet("/{id:guid}", GetMineAsync).WithName("GetMyWantedAd").RequireRateLimiting(ReadPolicy);
-        mine.MapPost("/", PostAsync).WithName("PostWantedAd").RequireRateLimiting(DraftEndpoints.PublishPolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
-        mine.MapPut("/{id:guid}", EditAsync).WithName("EditMyWantedAd").RequireRateLimiting(DraftEndpoints.WritePolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+        mine.MapPost("/", PostAsync).WithName("PostWantedAd").RequireTerms().RequireRateLimiting(DraftEndpoints.PublishPolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+        mine.MapPut("/{id:guid}", EditAsync).WithName("EditMyWantedAd").RequireTerms().RequireRateLimiting(DraftEndpoints.WritePolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
         mine.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteMyWantedAd").RequireRateLimiting(DraftEndpoints.WritePolicy);
         mine.MapPost("/{id:guid}/pause", (Guid id, ICurrentUser user, WantedService s, CancellationToken ct) =>
             CommandAsync(() => s.PauseAsync(ProfileEndpoints.UserId(user), id, ct))).WithName("PauseMyWantedAd").RequireRateLimiting(DraftEndpoints.WritePolicy);
@@ -81,8 +81,8 @@ internal static partial class WantedEndpoints
         mine.MapPost("/{id:guid}/archive", (Guid id, ICurrentUser user, WantedService s, CancellationToken ct) =>
             CommandAsync(() => s.ArchiveAsync(ProfileEndpoints.UserId(user), id, ct))).WithName("ArchiveMyWantedAd").RequireRateLimiting(DraftEndpoints.WritePolicy);
         mine.MapPost("/{id:guid}/resubmit", (Guid id, ICurrentUser user, WantedService s, CancellationToken ct) =>
-            Unverified(user) ?? CommandAsync(() => s.ResubmitAsync(ProfileEndpoints.UserId(user), id, ct))).WithName("ResubmitMyWantedAd").RequireRateLimiting(DraftEndpoints.PublishPolicy);
-        mine.MapPost("/{id:guid}/repost", RepostAsync).WithName("RepostMyWantedAd").RequireRateLimiting(DraftEndpoints.PublishPolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+            Unverified(user) ?? CommandAsync(() => s.ResubmitAsync(ProfileEndpoints.UserId(user), id, ct))).WithName("ResubmitMyWantedAd").RequireTerms().RequireRateLimiting(DraftEndpoints.PublishPolicy);
+        mine.MapPost("/{id:guid}/repost", RepostAsync).WithName("RepostMyWantedAd").RequireTerms().RequireRateLimiting(DraftEndpoints.PublishPolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
 
         // Moderation moved to the admin API in Phase 20 (ADR-0018): reasons, the audit log and notices to the poster.
         var moderation = app.MapAdminGroup("/wanted", "Moderation");

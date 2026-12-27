@@ -370,6 +370,14 @@ namespace ShweEain.Profile.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("suspended_at");
 
+                    b.Property<DateTimeOffset?>("TermsAcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("terms_accepted_at");
+
+                    b.Property<int?>("TermsVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("terms_version");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -409,6 +417,8 @@ namespace ShweEain.Profile.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_user_profile_deletion_attempts", "deletion_attempts >= 0");
 
                             t.HasCheckConstraint("ck_user_profile_language", "language IN ('my', 'en')");
+
+                            t.HasCheckConstraint("ck_user_profile_terms", "(terms_version IS NULL) = (terms_accepted_at IS NULL) AND terms_version > 0");
                         });
                 });
 #pragma warning restore 612, 618

@@ -109,6 +109,7 @@ public sealed class JourneyTests(DatabaseFixture db, RabbitMqFixture rabbit) : I
 
         // The tenant saves the room and writes; the advertiser is told (a push only, never in the inbox), answers, and the tenant reads it.
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Put, $"/search/v1/saved-listings/{listingId}", tenant.Token)).Status);
+        await AcceptTermsAsync(tenant);
         var started = await SendAsync(HttpMethod.Post, Conversations, tenant.Token, JsonSerializer.Serialize(new { subjectKind = "listing", subjectId = listingId, body = "Is the room still available?" }));
         Assert.True(started.Status == HttpStatusCode.Created, started.Raw);
         var conversation = started.Body.GetProperty("conversation").GetProperty("id").GetGuid();
@@ -150,6 +151,7 @@ public sealed class JourneyTests(DatabaseFixture db, RabbitMqFixture rabbit) : I
         await Eventually(async () => await FindAsync(listingId) is not null, "the ad in search");
 
         // A fitting request: the advertiser is told and finds it among the matches of the ad.
+        await AcceptTermsAsync(seeker);
         var posted = await SendAsync(HttpMethod.Post, "/wanted/v1/my-requests", seeker.Token, JsonSerializer.Serialize(new
         {
             kind = "room_wanted",
@@ -205,8 +207,15 @@ public sealed class JourneyTests(DatabaseFixture db, RabbitMqFixture rabbit) : I
     private async Task<int> StationNear990002Async(Caller caller) =>
         (await SendAsync(HttpMethod.Get, "/location/v1/postal-codes/990002", caller.Token)).Body.GetProperty("nearbyStations")[0].GetProperty("stationId").GetInt32();
 
+    private async Task AcceptTermsAsync(Caller caller)
+    {
+        var version = (await SendAsync(HttpMethod.Get, "/profile/v1/me/terms", caller.Token)).Body.GetProperty("requiredVersion").GetInt32();
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, "/profile/v1/me/terms", caller.Token, $$"""{ "version": {{version}} }""")).Status);
+    }
+
     private async Task BecomeAdvertiserAsync(Caller caller)
     {
+        await AcceptTermsAsync(caller);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Put, "/profile/v1/me/advertiser", caller.Token, """{ "advertiserType": "owner" }""")).Status);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Post, "/profile/v1/me/advertiser/declarations", caller.Token, """{ "version": 1 }""")).Status);
     }

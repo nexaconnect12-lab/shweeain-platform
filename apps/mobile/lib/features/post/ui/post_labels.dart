@@ -167,6 +167,7 @@ abstract final class PostLabels {
     }
 
     return switch (error.code) {
+      termsRequiredCode => l10n.termsRequiredMessage,
       'listing.draft_limit' => l10n.draftLimit,
       'listing.draft_version_conflict' || 'listing.draft_not_saved' => l10n.draftConflict,
       'listing.advertiser_required' => l10n.problemAdvertiserNotReady,

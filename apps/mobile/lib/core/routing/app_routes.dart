@@ -49,6 +49,9 @@ abstract final class AppRoutes {
   /// Data export and account deletion, inside the Account tab.
   static const accountData = '$account/data';
 
+  /// Shown when the server asks for the terms of use.
+  static const terms = '/terms';
+
   /// Full-screen pickers above the tabs.
   static const stationPicker = '/stations';
   static const areaPicker = '/areas';

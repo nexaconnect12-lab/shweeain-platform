@@ -204,7 +204,9 @@ class NotificationSettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final preferences = ref.watch(notificationPreferencesProvider);
-    final blocked = ref.watch(deviceRegistrationProvider).value == PushAccess.denied;
+    final access = ref.watch(deviceRegistrationProvider).value;
+    // Some Android phones stop apps in the background, and a stopped app gets no pushes. No app can change that.
+    final mayBeStopped = access == PushAccess.allowed && ref.watch(pushSourceProvider).platform == 'android';
     Future<void> change(Future<void> Function(PreferencesNotifier n) action) async {
       try {
         await action(ref.read(notificationPreferencesProvider.notifier));
@@ -224,24 +226,8 @@ class NotificationSettingsPage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, Space.s),
               child: Text(l10n.notificationSettingsIntro),
             ),
-            if (blocked)
-              Card(
-                margin: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
-                child: Padding(
-                  padding: const EdgeInsets.all(Space.l),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l10n.notificationBlocked),
-                      const SizedBox(height: Space.m),
-                      OutlinedButton(
-                        onPressed: () => ref.read(openPhoneNotificationSettingsProvider)(),
-                        child: Text(l10n.notificationBlockedButton),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            if (access == PushAccess.denied)
+              _PhoneSettingsCard(text: l10n.notificationBlocked, open: ref.read(openPhoneNotificationSettingsProvider)),
             SwitchListTile(
               title: Text(l10n.notificationPushEnabled),
               subtitle: Text(l10n.notificationQuietHours),
@@ -269,6 +255,12 @@ class NotificationSettingsPage extends ConsumerWidget {
               value: value.messages,
               onChanged: value.pushEnabled ? (v) => change((n) => n.change(messages: v)) : null,
             ),
+            if (mayBeStopped)
+              _PhoneSettingsCard(
+                title: l10n.notificationHelpTitle,
+                text: l10n.notificationHelp,
+                open: ref.read(openPhoneAppSettingsProvider),
+              ),
           ],
         ),
         AsyncError(:final error) => ApiErrorView(
@@ -279,4 +271,33 @@ class NotificationSettingsPage extends ConsumerWidget {
       },
     );
   }
+}
+
+/// Something to change in the phone's settings, with a button that opens them.
+class _PhoneSettingsCard extends StatelessWidget {
+  const _PhoneSettingsCard({this.title, required this.text, required this.open});
+
+  final String? title;
+  final String text;
+  final Future<bool> Function() open;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
+    child: Padding(
+      padding: const EdgeInsets.all(Space.l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title case final title?) ...[
+            Text(title, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: Space.s),
+          ],
+          Text(text),
+          const SizedBox(height: Space.m),
+          OutlinedButton(onPressed: open, child: Text(AppLocalizations.of(context).notificationBlockedButton)),
+        ],
+      ),
+    ),
+  );
 }

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import '../auth/auth_controller.dart';
 import '../auth/authenticator.dart';
 import 'api_config.dart';
+import 'terms_gate.dart';
 
 /// Why a call failed, in the terms the screens need.
 enum ApiFailure {
@@ -66,6 +67,9 @@ class ApiException implements Exception {
   String toString() => 'ApiException($failure, status: $status, code: $code)';
 }
 
+/// 403: nothing can be posted, uploaded or written before the current terms of use are accepted.
+const termsRequiredCode = 'profile.terms_required';
+
 /// Supplies the signed-in user's access token (null when signed out); `forceRefresh` after a 401.
 typedef AccessTokenSource = Future<String?> Function({bool forceRefresh});
 
@@ -76,11 +80,15 @@ class ApiClient {
     this._client, {
     required ApiConfig config,
     this.tokens,
+    this.terms,
     this.timeout = const Duration(seconds: 15),
     this.maxResponseBytes = 2 * 1024 * 1024,
   }) : _base = _withSlash(config.apiBaseUrl);
 
   final AccessTokenSource? tokens;
+
+  /// Asks the member to accept the terms of use after 403 `profile.terms_required`; true when they did.
+  final Future<bool> Function()? terms;
 
   /// Paths resolve below the base, so its path always ends with one slash (`https://host/gateway/`).
   static Uri? _withSlash(Uri? base) =>
@@ -227,8 +235,22 @@ class ApiClient {
     return _authorised(uri, authenticated, (token) => _send(() => build(token), timeout ?? this.timeout));
   }
 
-  /// Runs [send] without a token, or with the access token and one refresh after a 401.
+  /// The server asks for the terms of use before the first post or message (ADR-0031): show them, then finish the call.
   Future<T> _authorised<T>(Uri uri, bool authenticated, Future<T> Function(String? token) send) async {
+    try {
+      return await _withToken(uri, authenticated, send);
+    } on ApiException catch (e) {
+      final ask = terms;
+      if (e.code != termsRequiredCode || ask == null || !await ask()) {
+        rethrow;
+      }
+
+      return _withToken(uri, authenticated, send);
+    }
+  }
+
+  /// Runs [send] without a token, or with the access token and one refresh after a 401.
+  Future<T> _withToken<T>(Uri uri, bool authenticated, Future<T> Function(String? token) send) async {
     if (!authenticated) {
       return send(null);
     }
@@ -424,5 +446,6 @@ final apiClientProvider = Provider<ApiClient>(
     config: ref.watch(apiConfigProvider),
     tokens: ({bool forceRefresh = false}) =>
         ref.read(authControllerProvider.notifier).accessToken(forceRefresh: forceRefresh),
+    terms: () => ref.read(termsGateProvider).ask(),
   ),
 );

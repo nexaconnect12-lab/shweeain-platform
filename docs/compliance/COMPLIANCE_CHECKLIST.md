@@ -18,3 +18,4 @@
 | C-12 | Discrimination in roommate preferences | Only lawful, appropriate preferences | Preference fields reviewed by a lawyer | — | ⚖ Pending |
 | C-13 | Transit and geodata licensing | LTA DataMall / OneMap / data.gov.sg terms | Attribution and licence compliance | `LOCATION_DATA_SOURCES.md`; notice in app and website | Built 2026-12-26; legal check open |
 | C-14 | Trademark and domain | "TohEain" / "တို့အိမ်" (ADR-0030): owner searched IPOS 2026-12-26, nothing similar. toheain.com registered by the owner that day | Brand risk | ipos.gov.sg | Searched; lawyer before launch (D-02, D-03) |
+| C-15 | Google Play: content made by users | Terms that forbid objectionable content, accepted before posting; reporting, blocking and moderation | ADR-0031; reports and blocks exist | support.google.com/googleplay/android-developer/answer/9876937 | Built 2026-12-27; not online; legal check open |

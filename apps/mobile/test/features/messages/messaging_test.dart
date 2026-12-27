@@ -276,6 +276,53 @@ void main() {
       );
     });
 
+    for (final connected in [true, false]) {
+      testWidgets(
+        'in the background (live connection: $connected) nothing is fetched or marked read until the app is back',
+        (tester) async {
+          final api = api0()..live.refuse = !connected;
+          final c = api.messaging.addConversation(texts: ['Hello']);
+          final id = c['id']! as String;
+          await open(tester, api: api);
+          await openMessages(tester);
+          await tapAndSettle(tester, find.text('Common room near Bishan'));
+
+          for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+          }
+          await tester.pump();
+          final requests = api.requests.length;
+          final connections = api.live.connections.length;
+          final message = {
+            'id': '00000000-0000-7000-8100-00000000cccc',
+            'conversationId': id,
+            'seq': 2,
+            'mine': false,
+            'body': 'While you were away',
+            'sentAt': '2026-12-20T05:00:00Z',
+          };
+          api.messaging.messages[id]!.add(message);
+          c
+            ..['lastSeq'] = 2
+            ..['unread'] = 1;
+          api.live.push('message', message);
+          await tester.pump(const Duration(seconds: 90));
+          await tester.pump();
+          expect(posts(api).where((p) => p.endsWith('/read')), isEmpty);
+          expect(api.requests, hasLength(requests));
+          expect(api.live.connections, hasLength(connections));
+
+          for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+          }
+          await tester.pumpAndSettle();
+          expect(find.text('While you were away'), findsOneWidget);
+          expect(posts(api).where((p) => p.endsWith('/read')), hasLength(1));
+          expect(api.live.connections, hasLength(connections + 1));
+        },
+      );
+    }
+
     testWidgets('without a live connection the screens still work', (tester) async {
       final api = api0()..live.refuse = true;
       api.messaging.addConversation();

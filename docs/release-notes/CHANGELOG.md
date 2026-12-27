@@ -9,11 +9,14 @@
 - Test server for the beta in `infrastructure/server` (ADR-0028): https, generated secrets, staff and backup scripts. Running since 2026-12-26 on DigitalOcean, Singapore.
 - Setting `Proxy:TrustedNetworks`: limits go by the visitor's own address behind a proxy.
 - Privacy notice on the website (`/en/privacy`, `/my/privacy`), linked from the footer, the sign-in and registration pages and the app's account tab. The operator's name comes from `SHWEEAIN_OPERATOR_NAME`; without it there is no page.
+- Terms of use and content rules (`/en/terms`, `/my/terms`), linked from the footer, the sign-in pages and the app. Members accept them in the app before they first post, upload or write; the server enforces it (`Profile:TermsVersion`, ADR-0031, migration `ProfileTerms`).
 - Server: `check-server.sh` checks services, addresses, certificates, disk, memory, backups and stuck messages every 5 minutes and writes an e-mail about problems.
 - Store screenshots in English and Myanmar, made by `scripts/store/screenshots.sh` with invented ads and drawn rooms.
 - Drafts: Google Play listing, data safety answers, privacy notice.
 - Phone notifications in the Android app (Firebase): permission after sign-in, a tap opens the right screen, none after signing out. Off until the owner's Firebase project is set up (`docs/operations/PUSH_SETUP.md`).
 ### Changed
+- App: a conversation left open no longer marks new messages read while the app is in the background, and the app keeps no connection there.
+- App: the notification settings explain phones that stop apps in the background, with a button to the phone's settings.
 - Message notifications: a conversation that stays unread notifies again with the next message once 15 minutes have passed (`Messaging:NotifyAgainAfterMinutes`, migration `MessagingNotifiedTimes`). Messages of one conversation held back at night arrive as one notification.
 - App, posting an ad: required questions are marked, the last page names every missing answer and leads to the question and back. One number out of range (such as a deposit of 500 "months"), or a long Myanmar title, stopped every later answer from being saved without saying so; both are fixed. An offer of a room now covers exactly one room, as the server requires, and rent choices that cannot be published are not offered.
 - `scripts/backup/drill.sh --set` practises a restore with an existing backup set and the real key.

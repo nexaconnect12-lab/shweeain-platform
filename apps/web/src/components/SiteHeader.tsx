@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import type { Dictionary } from '@/i18n/dictionary';
 import { privacyTexts } from '@/i18n/privacy';
+import { termsTexts } from '@/i18n/terms';
 import { hasPrivacyNotice, readConfig } from '@/lib/config';
 import { type Lang, otherLang } from '@/lib/languages';
 import { LanguageSwitch } from './LanguageSwitch';
@@ -44,7 +45,7 @@ export function SiteFooter({ lang, d }: { lang: Lang; d: Dictionary }) {
           {hasPrivacyNotice(readConfig()) && (
             <>
               {' '}
-              · <Link href={`/${lang}/privacy`}>{privacyTexts(lang).title}</Link>
+              · <Link href={`/${lang}/privacy`}>{privacyTexts(lang).title}</Link> · <Link href={`/${lang}/terms`}>{termsTexts(lang).title}</Link>
             </>
           )}
         </p>

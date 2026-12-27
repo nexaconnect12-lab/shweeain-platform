@@ -6,6 +6,7 @@ import '../core/routing/app_routes.dart';
 import '../core/widgets/reload_when_shown.dart';
 import '../features/account/account_data_page.dart';
 import '../features/account/account_page.dart';
+import '../features/account/terms_page.dart';
 import '../features/advertiser/ui/advertiser_page.dart';
 import '../features/advertiser/ui/advertiser_type_page.dart';
 import '../features/advertiser/ui/contact_pages.dart';
@@ -45,6 +46,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     errorBuilder: (_, _) => const NotFoundPage(),
     redirect: (_, state) => state.uri.path == '/' ? AppRoutes.search : null,
     routes: [
+      GoRoute(
+        path: AppRoutes.terms,
+        pageBuilder: (_, state) => MaterialPage(key: state.pageKey, fullscreenDialog: true, child: const TermsPage()),
+      ),
       GoRoute(
         path: AppRoutes.stationPicker,
         pageBuilder: (_, state) =>

@@ -105,6 +105,7 @@ builder.Services.AddSingleton<BulkRejection>();
 
 // Retention (ADR-0019): report cases hold the ads they are about; one job erases what is past its period.
 builder.Services.AddMemoryCache();
+builder.Services.AddScoped<TermsGate>();
 builder.Services.AddScoped<IAccountEmails, AccountEmails>();
 builder.Services.Replace(ServiceDescriptor.Scoped<IAccountDeletionHold, UrgentReportHold>());
 builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.IListingRetentionHolds, ListingReportHolds>());
@@ -123,6 +124,7 @@ app.UseShweEainAuthentication();
 app.UseRecentSignIn();
 app.UseRateLimiter();
 app.UseMiddleware<AccountScreeningMiddleware>();
+app.UseTermsGate();
 app.MapLocationEndpoints();
 app.MapListingEndpoints();
 app.MapDraftEndpoints();

@@ -30,7 +30,9 @@ void main() {
   }
 
   for (final locale in const [Locale('en'), Locale('my')]) {
-    testWidgets('the account tab opens the privacy notice without signing in (${locale.languageCode})', (tester) async {
+    testWidgets('the account tab opens the privacy notice and the terms without signing in (${locale.languageCode})', (
+      tester,
+    ) async {
       final opened = <Uri>[];
       var works = true;
       await pumpApp(
@@ -54,6 +56,10 @@ void main() {
       final address = 'https://www.example/${locale.languageCode}/privacy';
       expect(opened, [Uri.parse(address)]);
       expect(find.text(address), findsNothing);
+
+      await tester.tap(find.text(l10n.termsTitle));
+      await tester.pumpAndSettle();
+      expect(opened.last, Uri.parse('https://www.example/${locale.languageCode}/terms'));
 
       works = false;
       await tester.tap(find.text(l10n.privacyNoticeTitle));

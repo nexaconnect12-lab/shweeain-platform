@@ -2492,6 +2492,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationBlockedButton => 'Open phone settings';
 
   @override
+  String get notificationHelpTitle => 'Notifications do not arrive?';
+
+  @override
+  String get notificationHelp =>
+      'Some phones, such as vivo, Xiaomi, Redmi and Oppo, stop apps in the background. Then nothing arrives until you open TohEain again. In the phone\'s settings for TohEain, allow Autostart and background battery use.';
+
+  @override
   String get notificationPushEnabled => 'Phone notifications';
 
   @override
@@ -2836,6 +2843,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyNoticeSubtitle => 'Opens our website in the browser';
+
+  @override
+  String get termsTitle => 'Terms of use';
+
+  @override
+  String get termsIntro =>
+      'Before you post or write for the first time, please read and accept our terms of use. In short:';
+
+  @override
+  String get termsPointTrue => 'Post only real rooms and requests, with true details and your own photos.';
+
+  @override
+  String get termsPointBanned =>
+      'Not allowed: fraud, sexual content, violence or threats, hate, harassment, discrimination, anything illegal, and spam.';
+
+  @override
+  String get termsPointPeople => 'Share other people\'s private details or photos only with their permission.';
+
+  @override
+  String get termsPointAction =>
+      'You can report content and block people. We remove what breaks the rules and can suspend accounts.';
+
+  @override
+  String get termsPointSafe => 'TohEain is not a party to your rental agreement. See the room before you pay.';
+
+  @override
+  String get termsReadAll => 'Read the full terms';
+
+  @override
+  String get termsAgree => 'I am 18 or over and I accept the terms of use';
+
+  @override
+  String get termsAccept => 'Accept';
+
+  @override
+  String get termsNotNow => 'Not now';
+
+  @override
+  String get termsAccepted => 'You have accepted the terms of use.';
+
+  @override
+  String get termsContinue => 'Continue';
+
+  @override
+  String get termsRequiredMessage => 'Accept the terms of use first. Try again to see them.';
 
   @override
   String get accountDataTitle => 'Your data';

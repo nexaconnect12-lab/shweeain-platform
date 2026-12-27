@@ -52,10 +52,10 @@ internal static class MessagingEndpoints
         group.MapGet("/unread-count", async (ICurrentUser user, MessagingService s, CancellationToken ct) =>
             TypedResults.Ok(new MessagingUnreadResponse(await s.UnreadTotalAsync(ProfileEndpoints.UserId(user), ct).ConfigureAwait(false))))
             .WithName("GetMessagingUnreadCount").RequireRateLimiting(ReadPolicy);
-        group.MapPost("/conversations", StartAsync).WithName("StartConversation").RequireRateLimiting(SendPolicy)
+        group.MapPost("/conversations", StartAsync).WithName("StartConversation").RequireTerms().RequireRateLimiting(SendPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
         group.MapGet("/conversations/{id:guid}/messages", MessagesAsync).WithName("ListMessages").RequireRateLimiting(ReadPolicy);
-        group.MapPost("/conversations/{id:guid}/messages", SendAsync).WithName("SendMessage").RequireRateLimiting(SendPolicy)
+        group.MapPost("/conversations/{id:guid}/messages", SendAsync).WithName("SendMessage").RequireTerms().RequireRateLimiting(SendPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
         group.MapPost("/conversations/{id:guid}/read", MarkReadAsync).WithName("MarkConversationRead").RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));

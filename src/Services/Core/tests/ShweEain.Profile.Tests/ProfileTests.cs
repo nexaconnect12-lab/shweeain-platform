@@ -63,6 +63,21 @@ public sealed class UserProfileTests
     }
 
     [Fact]
+    public void Only_the_current_terms_can_be_accepted_and_the_first_time_is_kept()
+    {
+        var profile = UserProfile.Create(Guid.CreateVersion7(), Language.En, Now);
+        Assert.Equal("profile.terms_outdated", Assert.Throws<ProfileDomainException>(() => profile.AcceptTerms(1, 2, Now)).Code);
+        Assert.Equal("profile.terms_outdated", Assert.Throws<ProfileDomainException>(() => profile.AcceptTerms(0, 0, Now)).Code);
+        Assert.Null(profile.TermsVersion);
+
+        profile.AcceptTerms(1, 1, Now);
+        profile.AcceptTerms(1, 1, Now.AddDays(1));
+        Assert.Equal((1, Now), (profile.TermsVersion, profile.TermsAcceptedAt));
+        profile.AcceptTerms(2, 2, Now.AddDays(2));
+        Assert.Equal((2, Now.AddDays(2)), (profile.TermsVersion, profile.TermsAcceptedAt));
+    }
+
+    [Fact]
     public void Marketing_consent_keeps_its_first_time_and_can_be_withdrawn()
     {
         var profile = UserProfile.Create(User, Language.En, Now);

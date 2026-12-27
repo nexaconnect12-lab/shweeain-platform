@@ -1,6 +1,6 @@
 # Phone notifications (push): set up
 
-Status: **prepared 2026-12-26, not switched on.** Google's Firebase Cloud Messaging carries the notifications (ADR-0016); it costs nothing. Google receives a random number of the app installation and a short text ("New message", an ad's title), never a message or who wrote it.
+Status: **switched on for the test server on 2026-12-26, seen on two devices on 2026-12-27.** Google's Firebase Cloud Messaging carries the notifications (ADR-0016); it costs nothing. Google receives a random number of the app installation and a short text ("New message", an ad's title), never a message or who wrote it.
 
 Order matters: the new privacy notice must be online before step 4.
 
@@ -40,3 +40,11 @@ Between 08:00 and 22:00 Singapore time (none are sent at night):
 - Sign in on a phone: Android asks for permission. Allow it, then close the app.
 - From another account send a message to the first one. The notification appears without the text or the sender; tapping it opens the conversation.
 - Sign out on the phone and send another message: nothing arrives.
+
+If nothing arrives:
+
+- With the app open on the screen, Android shows no notification.
+- In silent mode it appears for a few seconds without a sound and then waits in the notification list (swipe down from the top); easy to miss, as on the Redmi on 2026-12-27.
+- A conversation that is still unread notifies again only 15 minutes after the last notification (`Messaging:NotifyAgainAfterMinutes`).
+- vivo, Xiaomi, Redmi, Oppo and similar phones stop apps in the background, and a stopped app gets nothing until it is opened again (seen on a vivo V21e on 2026-12-26: "stop com.toheain.app due to stop by com.vivo.abe"). Allow Autostart and background battery use for TohEain in the phone's settings. The app explains this in its notification settings (from build 7).
+- The server's record: `push_status` in `notification.notification` (`sent` = accepted by Google, `no_device`, `pending` = waiting, for example for 08:00).

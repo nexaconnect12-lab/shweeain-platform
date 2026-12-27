@@ -39,6 +39,7 @@ String messagingError(AppLocalizations l10n, Object error) => switch (error) {
   ApiException(code: 'messaging.daily_limit') => l10n.messagesErrorLimit,
   ApiException(code: 'messaging.email_unverified') => l10n.messagesErrorUnverified,
   ApiException(code: 'messaging.own_subject') => l10n.messagesErrorOwnAd,
+  ApiException(code: termsRequiredCode) => l10n.termsRequiredMessage,
   ApiException(code: 'messaging.chat_not_offered') => l10n.messagesErrorNotOffered,
   ApiException(code: 'messaging.subject_unavailable') => l10n.messagesErrorUnavailable,
   ApiException(code: 'messaging.account_closing') => l10n.messagesErrorClosing,
@@ -62,15 +63,22 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
   Timer? _poll;
   // Back from the background: catch up (a live connection may have missed events meanwhile).
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
-    onResume: () => unawaited(ref.read(threadProvider(widget.id).notifier).refresh()),
+    onResume: () => unawaited(ref.read(threadProvider(widget.id).notifier).refresh().whenComplete(_markSeen)),
   );
+
+  /// Only what the person can see is read: a message that arrives just as the app leaves the screen stays unread.
+  void _markSeen() {
+    if (mounted && appIsVisible() && (ref.read(threadProvider(widget.id)).value?.conversation.unread ?? 0) > 0) {
+      unawaited(ref.read(threadProvider(widget.id).notifier).markRead());
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _lifecycle;
     _poll = Timer.periodic(messagingPollInterval, (_) {
-      if (!ref.read(liveConnectionProvider)) {
+      if (appIsVisible() && !ref.read(liveConnectionProvider)) {
         unawaited(ref.read(threadProvider(widget.id).notifier).refresh());
       }
     });
@@ -96,11 +104,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     });
     final thread = ref.watch(threadProvider(widget.id));
     // Opening the conversation, and new messages arriving while it is open, mark it read.
-    ref.listen(threadProvider(widget.id), (_, next) {
-      if ((next.value?.conversation.unread ?? 0) > 0) {
-        unawaited(ref.read(threadProvider(widget.id).notifier).markRead());
-      }
-    });
+    ref.listen(threadProvider(widget.id), (_, _) => _markSeen());
 
     final value = thread.value;
     return Scaffold(

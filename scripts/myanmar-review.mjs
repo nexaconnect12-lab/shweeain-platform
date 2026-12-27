@@ -26,7 +26,7 @@ areas.push({
 
 // 2. Website: only its own texts, the others come from the app.
 const web = {};
-for (const [file, name] of [['dictionary', 'webEn'], ['dictionary', 'webMy'], ['privacy', 'privacyEn'], ['privacy', 'privacyMy']]) {
+for (const [file, name] of [['dictionary', 'webEn'], ['dictionary', 'webMy'], ['privacy', 'privacyEn'], ['privacy', 'privacyMy'], ['terms', 'termsEn'], ['terms', 'termsMy']]) {
   const block = read(`apps/web/src/i18n/${file}.ts`).match(new RegExp(`const ${name}[^=]*= (\\{[\\s\\S]*?\\n\\});`))[1];
   web[name] = (await import(`data:text/javascript,${encodeURIComponent(`export default ${block}`)}`)).default;
 }
@@ -40,6 +40,11 @@ areas.push({
 areas.push({
   name: 'Privacy notice',
   rows: Object.keys(web.privacyEn).map((k) => ({ key: k, en: web.privacyEn[k], my: web.privacyMy[k], note: 'Legal text: the meaning must stay the same' })),
+});
+
+areas.push({
+  name: 'Terms of use',
+  rows: Object.keys(web.termsEn).map((k) => ({ key: k, en: web.termsEn[k], my: web.termsMy[k], note: 'Legal text: the meaning must stay the same' })),
 });
 
 // 3. Sign-in pages and account e-mails. The English text is Keycloak's own; the translation file names the keys.

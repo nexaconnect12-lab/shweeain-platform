@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 const webPageChannel = MethodChannel('shweeain/web_page');
 
@@ -16,3 +17,11 @@ Future<bool> openWebPage(Uri page) async {
 }
 
 final openWebPageProvider = Provider<Future<bool> Function(Uri)>((ref) => openWebPage);
+
+/// Opens [page]; where the device cannot, shows its address, which can still be typed into a browser.
+Future<void> openPageOrShowAddress(BuildContext context, WidgetRef ref, Uri page) async {
+  final messenger = ScaffoldMessenger.of(context);
+  if (!await ref.read(openWebPageProvider)(page)) {
+    messenger.showSnackBar(SnackBar(content: Text('$page')));
+  }
+}

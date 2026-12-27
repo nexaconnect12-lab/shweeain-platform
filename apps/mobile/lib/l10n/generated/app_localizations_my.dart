@@ -2486,6 +2486,13 @@ class AppLocalizationsMy extends AppLocalizations {
   String get notificationBlockedButton => 'ဖုန်း ဆက်တင်များ ဖွင့်မည်';
 
   @override
+  String get notificationHelpTitle => 'အသိပေးချက်များ မရောက်ပါသလား။';
+
+  @override
+  String get notificationHelp =>
+      'vivo၊ Xiaomi၊ Redmi နှင့် Oppo ကဲ့သို့သော ဖုန်းအချို့သည် နောက်ခံရှိ အက်ပ်များကို ရပ်တန့်ပါသည်။ ထိုအခါ တို့အိမ်ကို ပြန်မဖွင့်မချင်း အသိပေးချက် မရောက်ပါ။ ဖုန်း ဆက်တင်များရှိ တို့အိမ် စာမျက်နှာတွင် Autostart နှင့် နောက်ခံ ဘက်ထရီသုံးစွဲမှုကို ခွင့်ပြုပါ။';
+
+  @override
   String get notificationPushEnabled => 'ဖုန်း အသိပေးချက်များ';
 
   @override
@@ -2823,6 +2830,54 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get privacyNoticeSubtitle => 'ကျွန်ုပ်တို့၏ ဝက်ဘ်ဆိုက်ကို ဘရောက်ဇာတွင် ဖွင့်ပါမည်';
+
+  @override
+  String get termsTitle => 'အသုံးပြုမှု စည်းကမ်းချက်များ';
+
+  @override
+  String get termsIntro =>
+      'ပထမဆုံးအကြိမ် ကြော်ငြာမတင်မီ သို့မဟုတ် စာမရေးမီ အသုံးပြုမှု စည်းကမ်းချက်များကို ဖတ်ပြီး သဘောတူပေးပါ။ အကျဉ်းချုပ် -';
+
+  @override
+  String get termsPointTrue =>
+      'တကယ်ရှိသော အခန်းများနှင့် တောင်းဆိုချက်များကိုသာ မှန်ကန်သော အချက်အလက်၊ သင့်ကိုယ်ပိုင် ဓာတ်ပုံများဖြင့် တင်ပါ။';
+
+  @override
+  String get termsPointBanned =>
+      'ခွင့်မပြုပါ - လိမ်လည်မှု၊ လိင်ပိုင်းဆိုင်ရာ အကြောင်းအရာ၊ အကြမ်းဖက်မှု သို့မဟုတ် ခြိမ်းခြောက်မှု၊ မုန်းတီးမှု၊ နှောင့်ယှက်မှု၊ ခွဲခြားဆက်ဆံမှု၊ ဥပဒေနှင့် ဆန့်ကျင်သော အရာများနှင့် စပမ်။';
+
+  @override
+  String get termsPointPeople =>
+      'အခြားသူများ၏ ကိုယ်ရေးအချက်အလက် သို့မဟုတ် ဓာတ်ပုံများကို ၎င်းတို့၏ ခွင့်ပြုချက်ရှိမှသာ မျှဝေပါ။';
+
+  @override
+  String get termsPointAction =>
+      'အကြောင်းအရာများကို တိုင်ကြားနိုင်ပြီး လူများကို ပိတ်ထားနိုင်သည်။ စည်းကမ်းချိုးဖောက်သည်များကို ဖယ်ရှားပြီး အကောင့်များကို ဆိုင်းငံ့နိုင်သည်။';
+
+  @override
+  String get termsPointSafe => 'တို့အိမ်သည် သင့်ငှားရမ်းမှု သဘောတူညီချက်တွင် မပါဝင်ပါ။ ငွေမပေးမီ အခန်းကို ကြည့်ပါ။';
+
+  @override
+  String get termsReadAll => 'စည်းကမ်းချက် အပြည့်အစုံ ဖတ်ရန်';
+
+  @override
+  String get termsAgree => 'ကျွန်ုပ်သည် အသက် 18 နှစ်နှင့် အထက် ဖြစ်ပြီး အသုံးပြုမှု စည်းကမ်းချက်များကို သဘောတူပါသည်';
+
+  @override
+  String get termsAccept => 'သဘောတူသည်';
+
+  @override
+  String get termsNotNow => 'ယခု မလုပ်သေးပါ';
+
+  @override
+  String get termsAccepted => 'အသုံးပြုမှု စည်းကမ်းချက်များကို သဘောတူပြီးပါပြီ။';
+
+  @override
+  String get termsContinue => 'ဆက်သွားရန်';
+
+  @override
+  String get termsRequiredMessage =>
+      'အသုံးပြုမှု စည်းကမ်းချက်များကို အရင်သဘောတူပါ။ ၎င်းတို့ကို ကြည့်ရန် ထပ်ကြိုးစားပါ။';
 
   @override
   String get accountDataTitle => 'သင့်အချက်အလက်များ';

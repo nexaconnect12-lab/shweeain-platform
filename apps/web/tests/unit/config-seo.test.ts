@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { androidAssetLinks, appleAppSiteAssociation } from '@/lib/app-links';
 import { privacyTexts } from '@/i18n/privacy';
+import { termsTexts } from '@/i18n/terms';
 import { hasPrivacyNotice, readConfig } from '@/lib/config';
 import { contentSecurityPolicy } from '@/lib/csp';
 import { alternates, robots } from '@/lib/seo';
@@ -49,11 +50,14 @@ describe('privacy notice', () => {
     }
   });
 
-  it('has the same placeholders in both languages', () => {
-    const [en, my] = [privacyTexts('en'), privacyTexts('my')];
+  it.each([
+    ['privacy notice', privacyTexts],
+    ['terms of use', termsTexts],
+  ])('%s: the same placeholders in both languages', (_, texts) => {
+    const [en, my]: [Record<string, string>, Record<string, string>] = [texts('en'), texts('my')];
     const marks = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
-    for (const key of Object.keys(en) as (keyof typeof en)[]) {
-      expect(marks(my[key]), key).toEqual(marks(en[key]));
+    for (const key of Object.keys(en)) {
+      expect(marks(my[key] ?? ''), key).toEqual(marks(en[key] ?? ''));
       expect(my[key], key).toMatch(/[\u1000-\u109F]/);
     }
   });

@@ -26,7 +26,12 @@ class AccountPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(appSettingsProvider);
     final notifier = ref.read(appSettingsProvider.notifier);
-    final privacy = ref.watch(shareLinksProvider).privacy(Localizations.localeOf(context).languageCode);
+    final links = ref.watch(shareLinksProvider);
+    final language = Localizations.localeOf(context).languageCode;
+    final pages = [
+      if (links.privacy(language) case final page?) (Icons.privacy_tip_outlined, l10n.privacyNoticeTitle, page),
+      if (links.terms(language) case final page?) (Icons.gavel_outlined, l10n.termsTitle, page),
+    ];
 
     return Scaffold(
       appBar: AppBar(title: FitText(l10n.accountTitle)),
@@ -64,22 +69,15 @@ class AccountPage extends ConsumerWidget {
               onTap: () => context.go(AppRoutes.gallery),
             ),
           ],
-          if (privacy != null) ...[
-            const Divider(),
+          if (pages.isNotEmpty) const Divider(),
+          for (final (icon, title, page) in pages)
             ListTile(
-              leading: const Icon(Icons.privacy_tip_outlined),
-              title: Text(l10n.privacyNoticeTitle),
+              leading: Icon(icon),
+              title: Text(title),
               subtitle: Text(l10n.privacyNoticeSubtitle),
               trailing: const Icon(Icons.open_in_new),
-              onTap: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                if (!await ref.read(openWebPageProvider)(privacy)) {
-                  // The address can still be typed into a browser.
-                  messenger.showSnackBar(SnackBar(content: Text('$privacy')));
-                }
-              },
+              onTap: () => openPageOrShowAddress(context, ref, page),
             ),
-          ],
           const Divider(),
           _SectionTitle(l10n.dataSourcesTitle),
           Padding(

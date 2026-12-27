@@ -142,6 +142,8 @@ All routes are in Core.Api under `/profile/v1/me`, need a Keycloak **access toke
 |---|---|---|
 | `GET /` | 200 `{ displayName, language (my/en), appearance (system/light/dark), notifications { savedSearchAlerts, messages, listingReminders }, marketingConsent, marketingConsentAt, deletion { requestedAt, scheduledFor } or null, createdAt, updatedAt }` — no account ID, e-mail or role | 410 `profile.account_deleted` |
 | `PATCH /` | Any subset of `displayName` (string or null), `language`, `appearance`, `notifications.*`, `marketingConsent`; at most 16 KB. Unknown fields and wrong types are errors, never ignored | 400 `profile.invalid_request` (field errors), `profile.display_name_invalid`, `profile.display_name_too_long` |
+| `GET /terms` | 200 `{ requiredVersion (0 = none), acceptedVersion, acceptedAt }` (ADR-0031) | |
+| `POST /terms` | Exactly `{ version }`, the version shown to the person → 200 as `GET /terms`; accepting again keeps the first time | 400 `profile.invalid_request`; 409 `profile.terms_outdated` |
 | `GET /blocks` | 200 `{ items: [{ blockId, listingId, createdAt }] }`, newest first | |
 | `POST /blocks` | Exactly `{ listingId }` (other fields are refused) of a listing that has been public (published, not in review or rejected) → 201 with the block; blocking the same advertiser again returns the existing block. The advertiser's account ID is never returned | 400 `profile.invalid_request`, `profile.block_self`; 404 `profile.listing_not_found`; 409 `profile.block_limit` (`Profile:MaxBlocks`) |
 | `DELETE /blocks/{blockId}` | 204 | 404 `profile.block_not_found` (also for another user's block) |
@@ -150,6 +152,8 @@ All routes are in Core.Api under `/profile/v1/me`, need a Keycloak **access toke
 | `POST /sessions/revoke` | 204; ends every Keycloak session of the user (refresh tokens stop working; access tokens expire within their lifetime) | 502 `profile.identity_provider_unavailable` when Keycloak refuses, fails or times out |
 
 Bodies are read in chunks and refused beyond 16 KB, with or without Content-Length. Rate limits per user (token subject), from `ProfileRateLimits`: `PATCH`, `POST /blocks` and `DELETE /blocks/{id}` share `WritesPerMinute` (30); `POST /deletion` and `/sessions/revoke` share `SensitivePerHour` (10), `DELETE /deletion` counts as a write; beyond them 429. Concurrent changes of one profile are serialised by a row lock; a lost race on creation is retried once, then 409 `profile.concurrent_change`. Search.Api reads the optional bearer token on `POST /search/v1/listings` and `/count`: with a valid token, listings of advertisers the caller blocked are left out (and the count is not cached); an invalid or expired token gives 401 `auth.invalid_token` rather than a silently anonymous search.
+
+**Terms of use (ADR-0031):** until the current version is accepted, these answer 403 `profile.terms_required`: `POST /listings/v1/drafts`, `…/drafts/{id}/publish`, `PUT /listings/v1/my-listings/{id}`, `…/resubmit`, `…/repost`, `POST /media/v1/photos`, `POST` and `PUT /wanted/v1/my-requests`, `…/resubmit`, `…/repost`, `POST /messaging/v1/conversations`, `…/messages`, and `PATCH /profile/v1/me` with a display name.
 
 ### 9.1 Advertiser onboarding as built (Phase 12)
 

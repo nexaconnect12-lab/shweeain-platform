@@ -22,6 +22,9 @@ class ShareLinks {
   /// The privacy notice in [language]; null when not set up.
   Uri? privacy(String language) => webBaseUrl?.resolve('${language == 'my' ? 'my' : 'en'}/privacy');
 
+  /// The terms of use in [language]; null when not set up.
+  Uri? terms(String language) => webBaseUrl?.resolve('${language == 'my' ? 'my' : 'en'}/terms');
+
   /// The website page of a listing in [language] (`my` or `en`, the website's two languages); null when not set up.
   Uri? listing(String id, String language) =>
       webBaseUrl?.resolve('${language == 'my' ? 'my' : 'en'}/listings/${Uri.encodeComponent(id)}');

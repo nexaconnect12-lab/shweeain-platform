@@ -60,6 +60,7 @@ Map<String, String> screens(FakeApi api) => {
   'verify contact': AppRoutes.advertiserVerifyContact(_contact),
   'notification settings': AppRoutes.notificationSettings,
   'account data': AppRoutes.accountData,
+  'terms': AppRoutes.terms,
   'not found': '/no-such-page',
 };
 

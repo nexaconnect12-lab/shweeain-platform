@@ -41,7 +41,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     super.initState();
     _lifecycle;
     _poll = Timer.periodic(messagingPollInterval, (_) {
-      if (ref.read(authControllerProvider).signedIn && !ref.read(liveConnectionProvider)) {
+      if (appIsVisible() && ref.read(authControllerProvider).signedIn && !ref.read(liveConnectionProvider)) {
         unawaited(ref.read(conversationsProvider.notifier).refresh());
         ref.invalidate(messagingUnreadProvider);
       }

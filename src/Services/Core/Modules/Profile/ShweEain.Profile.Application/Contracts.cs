@@ -14,6 +14,12 @@ public sealed class ProfileOptions
     /// <summary>User-perceived characters (grapheme clusters), not bytes.</summary>
     [Range(10, 100)] public int DisplayNameMaxLength { get; set; } = 50;
 
+    /// <summary>
+    /// The version of the terms of use members must have accepted before they post, upload or write (ADR-0031). Raise it when the
+    /// terms change in meaning: everybody is asked again. 0 = nobody is asked.
+    /// </summary>
+    [Range(0, 10_000)] public int TermsVersion { get; set; }
+
     [Range(1, 5000)] public int MaxBlocks { get; set; } = 500;
 
     /// <summary>Days between a deletion request and the deletion; the user can cancel meanwhile. At most 30 (DATABASE_DESIGN §7).</summary>
@@ -206,6 +212,9 @@ public sealed record ProfileView(
             profile.UpdatedAt);
     }
 }
+
+/// <summary>RequiredVersion 0 = no terms are required on this server.</summary>
+public sealed record TermsView(int RequiredVersion, int? AcceptedVersion, DateTimeOffset? AcceptedAt);
 
 public sealed record NotificationPatch(bool? SavedSearchAlerts, bool? Messages, bool? ListingReminders);
 
