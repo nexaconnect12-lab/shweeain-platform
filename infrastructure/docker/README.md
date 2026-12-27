@@ -131,6 +131,16 @@ lookups can miss rows and no new database can be created. Going back to the old 
    The last table must show `t` for every database. Collation warnings before that are expected.
 4. `docker compose up -d`, then start the .NET services.
 
+### PostgreSQL 17.12 and PostGIS 3.7 on an existing volume (K-176)
+
+From 17-3.6; the text order stays the same, so this is quick. From 17-3.5 take the steps above with its script instead.
+
+1. Stop the .NET services and Keycloak (`docker compose stop keycloak`): they hold connections to the database. Back up the databases (`scripts/backup/backup.sh`); going back needs the backup.
+2. `docker compose up -d postgres`, and wait until it is healthy.
+3. From the repository root in Git Bash: `docker exec -i shweeain-postgres-1 sh -c 'psql -U "$POSTGRES_USER" -d postgres' < infrastructure/database/upgrades/postgis-17-3.7.sql`.
+   It must show `3.7.0` and `t` for every database.
+4. `docker compose up -d`, then start the .NET services.
+
 ### Search.Api database role on an existing volume (Phase 21, K-35)
 
 Search.Api now connects as `shweeain_search_api`, which can only read the search read model (and write saved rooms and searches). The init scripts run only when the PostgreSQL volume is first created, so an existing local volume needs the role once:
