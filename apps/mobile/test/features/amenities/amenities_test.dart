@@ -85,6 +85,8 @@ void main() {
       final api = FakeApi()..offlinePaths.add('/listings/v1/amenities');
       await pumpApp(tester, api: api, size: const Size(400, 2600));
       await goTo(tester, AppRoutes.searchFilters);
+      await tester.tap(find.text('Amenities'));
+      await tester.pumpAndSettle();
       expect(find.text('The amenities could not be loaded.'), findsOneWidget);
 
       api.offlinePaths.clear();
@@ -128,6 +130,8 @@ void main() {
     final api = FakeApi(listings: [syntheticItem(1)]);
     await pumpApp(tester, api: api, size: const Size(400, 2600));
     await tester.tap(find.text('Filters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Amenities'));
     await tester.pumpAndSettle();
     await tester.tap(chip('Washing machine'));
     await tester.pump();

@@ -245,10 +245,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptySampleMessage => 'Try a longer distance or fewer filters.';
 
   @override
-  String get searchAddStations => 'Add MRT stations or lines';
+  String get placeSearchLabel => 'MRT station, line or area';
 
   @override
-  String get searchAddAreas => 'Add areas';
+  String get placePickerTitle => 'Where to search';
+
+  @override
+  String get placeRecentTab => 'Recent';
+
+  @override
+  String get placeRecentEmpty => 'Your searches will appear here.';
+
+  @override
+  String get placeSavedTitle => 'Saved searches';
+
+  @override
+  String get placeAnywhere => 'All areas';
+
+  @override
+  String get areaSearchHint => 'Region or town name';
+
+  @override
+  String get areaSearchEmpty => 'No region or town with this name.';
+
+  @override
+  String get homeContinueTitle => 'Continue your search';
+
+  @override
+  String get homeNewestTitle => 'Newest rooms';
+
+  @override
+  String get homeSeeAll => 'See all rooms';
+
+  @override
+  String get homeEmpty => 'No rooms yet. Please look again soon.';
+
+  @override
+  String get recentClear => 'Clear';
+
+  @override
+  String priceUpTo(String price) {
+    return 'up to $price';
+  }
+
+  @override
+  String get emptyFindRooms => 'Look for rooms';
+
+  @override
+  String get readMore => 'Read more';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get stationsByLineTitle => 'Stations by line';
+
+  @override
+  String get stationWholeLine => 'All stations of this line';
+
+  @override
+  String get filterDepositAndFee => 'Deposit and agent fee';
+
+  @override
+  String filterChosenCount(int count) {
+    return '$count chosen';
+  }
+
+  @override
+  String priceFrom(String price) {
+    return 'from $price';
+  }
+
+  @override
+  String get searchStationsShort => 'MRT';
+
+  @override
+  String get searchAreasShort => 'Areas';
+
+  @override
+  String searchResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count rooms', one: '1 room');
+    return '$_temp0';
+  }
+
+  @override
+  String cardListedOn(String date) {
+    return 'Listed $date';
+  }
+
+  @override
+  String cardPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count photos', one: '1 photo');
+    return '$_temp0';
+  }
 
   @override
   String get areaPickerTitle => 'Regions and towns';
@@ -377,13 +466,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stationSearchHint => 'Station name or code';
 
   @override
-  String get stationSearchPrompt => 'Type a station name or code.';
-
-  @override
   String get stationSearchEmpty => 'No stations found.';
-
-  @override
-  String get stationLinesTitle => 'Whole lines';
 
   @override
   String get stationSelectedTitle => 'Selected';

@@ -8,6 +8,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
+import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/reload_when_shown.dart';
@@ -66,6 +67,7 @@ class MyWantedPage extends ConsumerWidget {
     return switch (ref.watch(myWantedProvider).keepingData) {
       AsyncData(:final value) when value.isEmpty => scaffold(
         EmptyState(
+          scene: EmptyScene.notes,
           icon: Icons.person_search_outlined,
           title: l10n.myWantedEmptyTitle,
           message: l10n.myWantedEmptyMessage,

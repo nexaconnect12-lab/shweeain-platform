@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
+
 import '../../helpers/fake_api.dart';
 import '../../helpers/fake_auth.dart';
 import '../../helpers/test_app.dart';
@@ -53,6 +55,17 @@ void main() {
       expect(api.alerts.savedIds, [listingId(1)]);
       expect(api.requests.any((r) => r.method == 'DELETE' && r.url.path.endsWith(listingId(2))), isTrue);
       expect(find.text('No longer available'), findsNothing);
+    });
+
+    testWidgets('the heart on a result card saves without opening the room', (tester) async {
+      final api = await open(tester);
+      await tapAndSettle(tester, find.byTooltip('Save room').first);
+      expect(api.alerts.savedIds, hasLength(1));
+      expect(find.byTooltip('Remove from saved'), findsOneWidget);
+      expect(find.byType(ListingDetailPage), findsNothing);
+
+      await tapAndSettle(tester, find.byTooltip('Remove from saved'));
+      expect(api.alerts.savedIds, isEmpty);
     });
 
     testWidgets('signed out, the Saved tab asks to sign in', (tester) async {

@@ -75,8 +75,10 @@ fields, 16 cards. Touch target 48 dp (`Sizes.minTouchTarget`). Motion 150 / 250 
 | `VerificationBadge` | `verification_badge.dart` | One badge per check: contact (Phase 10, from search), phone, email, identity, ownership |
 | `StationCode` | `station_code.dart` | Station code pill (`SH1`) on the line colour; black or white text by contrast ratio; screen readers hear the code |
 | `SelectableChips` | `selectable_chips.dart` | Multiple choice (OR within a category), e.g. MRT stations |
-| `ListingCard` | `listing_card.dart` | Title (2 lines), price with basis and currency, nearest station with code pills only when known, arrangement ("Not stated" when unknown), room type and availability as facts, "Lease terms not stated" when so, badges |
-| `EmptyState` | `empty_state.dart` | Icon, title (screen-reader header), message, optional action; scrolls when text is large |
+| `ListingCard` | `listing_card.dart` | Cover photo across the top (16:10, at most 280 high, no empty frame without one) with the number of photos, an action in the top corner (the heart), large price with basis, title (2 lines), nearest station with code pills only when known, room type, arrangement and availability as facts with icons ("Not stated" with its label when unknown), listed date, "Lease terms not stated" when so, badges |
+| `EmptyState` | `empty_state.dart` | Own drawing (`EmptyPicture`: house, chat or notes, with the icon in its corner), title (screen-reader header), message, optional action; scrolls when text is large |
+| `KeyFacts` | `key_facts.dart` | Panel of the first facts with icons, two beside each other; one column with large text; unknown reads "Not stated" |
+| `LongText` | `long_text.dart` | First 6 lines and "Read more" / "Show less" when the text is longer |
 | Buttons, fields, chips, dialogs, switch | Material 3 themed in `theme.dart` | Minimum 48 dp; helper and error text wrap up to 3 lines; adaptive switch and dialog on iOS |
 
 ## 6. App shell

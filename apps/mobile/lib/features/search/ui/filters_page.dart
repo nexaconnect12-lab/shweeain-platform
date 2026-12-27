@@ -104,175 +104,257 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
     final digitsOnly = [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)];
     final currency = Formatters.currencySymbol(searchCurrency);
 
+    final separator = Localizations.localeOf(context).languageCode == 'my' ? '\u104A ' : ', ';
+    String? names(Iterable<String?> values) => values.isEmpty ? null : values.nonNulls.join(separator);
+
     return Scaffold(
       appBar: AppBar(
         title: FitText(l10n.searchFilters),
         actions: [TextButton(onPressed: _reset, child: Text(l10n.filtersReset))],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(Space.l),
-        children: [
-          Text(l10n.filtersUnknownNote, style: theme.textTheme.bodyMedium),
-          _Section(l10n.filterPrice),
-          Text(l10n.filterPriceBasisHelp, style: theme.textTheme.bodySmall),
-          const SizedBox(height: Space.s),
-          Wrap(
-            spacing: Space.s,
-            runSpacing: Space.s,
-            children: [
-              ChoiceChip(
-                label: Text(l10n.filterPriceAny),
-                selected: _draft.priceBasis == null,
-                onSelected: (_) {
-                  _min.clear();
-                  _max.clear();
-                  _change((d) => d.copyWith(priceBasis: () => null, priceMin: () => null, priceMax: () => null));
-                },
-              ),
-              for (final basis in PriceBasis.values)
-                ChoiceChip(
-                  label: Text(basis.label(l10n)),
-                  selected: _draft.priceBasis == basis,
-                  onSelected: (_) => _change((d) => d.copyWith(priceBasis: () => basis)),
-                ),
-            ],
-          ),
-          if (_draft.priceBasis != null) ...[
-            const SizedBox(height: Space.m),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      // Not a lazy list: a group scrolled out of sight must stay open.
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: Space.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(Space.l),
+              child: Text(l10n.filtersUnknownNote, style: theme.textTheme.bodyMedium),
+            ),
+            _Group(
+              title: l10n.filterPrice,
+              summary: SearchLabels.price(l10n, _draft),
+              open: true,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _min,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: digitsOnly,
-                    decoration: InputDecoration(
-                      label: FitText(l10n.filterPriceMin),
-                      prefixText: currency,
-                      helperText: l10n.filterWholeDollars,
+                Text(l10n.filterPriceBasisHelp, style: theme.textTheme.bodySmall),
+                const SizedBox(height: Space.s),
+                Wrap(
+                  spacing: Space.s,
+                  runSpacing: Space.s,
+                  children: [
+                    ChoiceChip(
+                      label: Text(l10n.filterPriceAny),
+                      selected: _draft.priceBasis == null,
+                      onSelected: (_) {
+                        _min.clear();
+                        _max.clear();
+                        _change((d) => d.copyWith(priceBasis: () => null, priceMin: () => null, priceMax: () => null));
+                      },
                     ),
-                    onChanged: (text) => _change((d) => d.copyWith(priceMin: () => _amount(text))),
-                  ),
+                    for (final basis in PriceBasis.values)
+                      ChoiceChip(
+                        label: Text(basis.label(l10n)),
+                        selected: _draft.priceBasis == basis,
+                        onSelected: (_) => _change((d) => d.copyWith(priceBasis: () => basis)),
+                      ),
+                  ],
                 ),
-                const SizedBox(width: Space.m),
-                Expanded(
-                  child: TextField(
-                    controller: _max,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: digitsOnly,
-                    decoration: InputDecoration(
-                      label: FitText(l10n.filterPriceMax),
-                      prefixText: currency,
-                      errorText: _rangeInvalid ? l10n.filterMinAboveMax : null,
-                    ),
-                    onChanged: (text) => _change((d) => d.copyWith(priceMax: () => _amount(text))),
+                if (_draft.priceBasis != null) ...[
+                  const SizedBox(height: Space.m),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _min,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: digitsOnly,
+                          decoration: InputDecoration(
+                            label: FitText(l10n.filterPriceMin),
+                            prefixText: currency,
+                            helperText: l10n.filterWholeDollars,
+                          ),
+                          onChanged: (text) => _change((d) => d.copyWith(priceMin: () => _amount(text))),
+                        ),
+                      ),
+                      const SizedBox(width: Space.m),
+                      Expanded(
+                        child: TextField(
+                          controller: _max,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: digitsOnly,
+                          decoration: InputDecoration(
+                            label: FitText(l10n.filterPriceMax),
+                            prefixText: currency,
+                            errorText: _rangeInvalid ? l10n.filterMinAboveMax : null,
+                          ),
+                          onChanged: (text) => _change((d) => d.copyWith(priceMax: () => _amount(text))),
+                        ),
+                      ),
+                    ],
                   ),
+                ],
+              ],
+            ),
+            _Group(
+              title: l10n.filterDepositAndFee,
+              summary: names([
+                if (_draft.maxDeposit != null)
+                  l10n.priceUpTo(Formatters.money(_draft.maxDeposit!, currency: searchCurrency)),
+                if (_draft.noAgentFee) l10n.filterNoAgentFee,
+              ]),
+              children: [
+                TextField(
+                  controller: _deposit,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: digitsOnly,
+                  decoration: InputDecoration(
+                    label: FitText(l10n.filterMaxDeposit),
+                    prefixText: currency,
+                    helperText: l10n.filterWholeDollars,
+                  ),
+                  onChanged: (text) => _change((d) => d.copyWith(maxDeposit: () => _amount(text))),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.filterNoAgentFee),
+                  value: _draft.noAgentFee,
+                  onChanged: (value) => _change((d) => d.copyWith(noAgentFee: value)),
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.factRoomType,
+              summary: names(_draft.roomTypes.map((v) => SearchLabels.roomType(l10n, v))),
+              open: true,
+              children: [
+                SelectableChips<String>(
+                  options: SearchOptions.roomTypes,
+                  selected: _draft.roomTypes,
+                  labelOf: (value) => SearchLabels.roomType(l10n, value)!,
+                  onChanged: (values) => _change((d) => d.copyWith(roomTypes: values)),
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.filterArrangement,
+              summary: names(_draft.arrangements.map((v) => SearchLabels.arrangement(l10n, v))),
+              children: [
+                SelectableChips<String>(
+                  options: SearchOptions.arrangements,
+                  selected: _draft.arrangements,
+                  labelOf: (value) => SearchLabels.arrangement(l10n, value)!,
+                  onChanged: (values) => _change((d) => d.copyWith(arrangements: values)),
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.filterPropertyType,
+              summary: names(_draft.propertyTypes.map((v) => SearchLabels.propertyType(l10n, v))),
+              children: [
+                SelectableChips<String>(
+                  options: SearchOptions.propertyTypes,
+                  selected: _draft.propertyTypes,
+                  labelOf: (value) => SearchLabels.propertyType(l10n, value)!,
+                  onChanged: (values) => _change((d) => d.copyWith(propertyTypes: values)),
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.factCooking,
+              summary: names(_draft.cooking.map((v) => SearchLabels.cooking(l10n, v))),
+              children: [
+                SelectableChips<String>(
+                  options: SearchOptions.cooking,
+                  selected: _draft.cooking,
+                  labelOf: (value) => SearchLabels.cooking(l10n, value)!,
+                  onChanged: (values) => _change((d) => d.copyWith(cooking: values)),
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.wizardStepAmenities,
+              summary: _draft.amenities.isEmpty ? null : l10n.filterChosenCount(_draft.amenities.length),
+              children: [
+                Text(l10n.amenitiesFilterHelp, style: theme.textTheme.bodySmall),
+                AmenityPicker(
+                  selected: _draft.amenities,
+                  max: SearchOptions.maxAmenities,
+                  onChanged: (values) => _change((d) => d.copyWith(amenities: values)),
+                ),
+              ],
+            ),
+            _Group(
+              title: l10n.filterMoveIn,
+              summary: _draft.moveIn == null ? null : Formatters.date(_draft.moveIn!, localeName),
+              children: [
+                Wrap(
+                  spacing: Space.s,
+                  runSpacing: Space.s,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _pickMoveIn,
+                      icon: const Icon(Icons.event),
+                      label: Text(
+                        _draft.moveIn == null ? l10n.filterMoveInChoose : Formatters.date(_draft.moveIn!, localeName),
+                      ),
+                    ),
+                    if (_draft.moveIn != null)
+                      TextButton(
+                        onPressed: () => _change((d) => d.copyWith(moveIn: () => null)),
+                        child: Text(l10n.filterMoveInAny),
+                      ),
+                  ],
                 ),
               ],
             ),
           ],
-          _Section(l10n.factDeposit),
-          TextField(
-            controller: _deposit,
-            keyboardType: TextInputType.number,
-            inputFormatters: digitsOnly,
-            decoration: InputDecoration(
-              label: FitText(l10n.filterMaxDeposit),
-              prefixText: currency,
-              helperText: l10n.filterWholeDollars,
-            ),
-            onChanged: (text) => _change((d) => d.copyWith(maxDeposit: () => _amount(text))),
-          ),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.filterNoAgentFee),
-            value: _draft.noAgentFee,
-            onChanged: (value) => _change((d) => d.copyWith(noAgentFee: value)),
-          ),
-          _Section(l10n.factRoomType),
-          SelectableChips<String>(
-            options: SearchOptions.roomTypes,
-            selected: _draft.roomTypes,
-            labelOf: (value) => SearchLabels.roomType(l10n, value)!,
-            onChanged: (values) => _change((d) => d.copyWith(roomTypes: values)),
-          ),
-          _Section(l10n.filterArrangement),
-          SelectableChips<String>(
-            options: SearchOptions.arrangements,
-            selected: _draft.arrangements,
-            labelOf: (value) => SearchLabels.arrangement(l10n, value)!,
-            onChanged: (values) => _change((d) => d.copyWith(arrangements: values)),
-          ),
-          _Section(l10n.filterPropertyType),
-          SelectableChips<String>(
-            options: SearchOptions.propertyTypes,
-            selected: _draft.propertyTypes,
-            labelOf: (value) => SearchLabels.propertyType(l10n, value)!,
-            onChanged: (values) => _change((d) => d.copyWith(propertyTypes: values)),
-          ),
-          _Section(l10n.factCooking),
-          SelectableChips<String>(
-            options: SearchOptions.cooking,
-            selected: _draft.cooking,
-            labelOf: (value) => SearchLabels.cooking(l10n, value)!,
-            onChanged: (values) => _change((d) => d.copyWith(cooking: values)),
-          ),
-          _Section(l10n.wizardStepAmenities),
-          Text(l10n.amenitiesFilterHelp, style: theme.textTheme.bodySmall),
-          AmenityPicker(
-            selected: _draft.amenities,
-            max: SearchOptions.maxAmenities,
-            onChanged: (values) => _change((d) => d.copyWith(amenities: values)),
-          ),
-          _Section(l10n.filterMoveIn),
-          Wrap(
-            spacing: Space.s,
-            runSpacing: Space.s,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _pickMoveIn,
-                icon: const Icon(Icons.event),
-                label: Text(
-                  _draft.moveIn == null ? l10n.filterMoveInChoose : Formatters.date(_draft.moveIn!, localeName),
-                ),
-              ),
-              if (_draft.moveIn != null)
-                TextButton(
-                  onPressed: () => _change((d) => d.copyWith(moveIn: () => null)),
-                  child: Text(l10n.filterMoveInAny),
-                ),
-            ],
-          ),
-        ],
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(Space.l),
-          child: _ShowButton(filter: _counted, enabled: !_rangeInvalid, onPressed: _apply),
+          child: ShowRoomsButton(filter: _counted, enabled: !_rangeInvalid, onPressed: _apply),
         ),
       ),
     );
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section(this.text);
+/// A group of filters that opens and closes. One in use is ticked and says what was chosen; it starts open, as do the
+/// two most used ([open]).
+class _Group extends StatelessWidget {
+  const _Group({required this.title, required this.summary, required this.children, this.open = false});
 
-  final String text;
+  final String title;
+
+  /// What is chosen; null when nothing is.
+  final String? summary;
+  final bool open;
+  final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.xl, bottom: Space.s),
-    child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final summary = this.summary;
+    return ExpansionTile(
+      initiallyExpanded: open || summary != null,
+      shape: Border(bottom: BorderSide(color: theme.colorScheme.outlineVariant)),
+      collapsedShape: Border(bottom: BorderSide(color: theme.colorScheme.outlineVariant)),
+      title: Row(
+        spacing: Space.s,
+        children: [
+          Flexible(
+            child: Semantics(header: true, child: Text(title, style: theme.textTheme.titleMedium)),
+          ),
+          if (summary != null) Icon(Icons.check_circle, size: Sizes.iconM - 4, color: theme.colorScheme.primary),
+        ],
+      ),
+      subtitle: summary == null ? null : Text(summary),
+      childrenPadding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l),
+      expandedAlignment: Alignment.topLeft,
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
+  }
 }
 
 /// "Show 12 rooms" once the count is known; "Show rooms" while counting or when counting failed (the search itself
 /// reports errors).
-class _ShowButton extends ConsumerWidget {
-  const _ShowButton({required this.filter, required this.enabled, required this.onPressed});
+class ShowRoomsButton extends ConsumerWidget {
+  const ShowRoomsButton({super.key, required this.filter, required this.enabled, required this.onPressed});
 
   final SearchFilter filter;
   final bool enabled;

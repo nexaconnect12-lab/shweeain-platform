@@ -236,6 +236,10 @@ class FakeApi {
       return _json({'items': syntheticAreas});
     }
 
+    if (path == '/search/v1/transit/directory') {
+      return _json({'items': syntheticStations});
+    }
+
     if (path == '/search/v1/transit/lines') {
       return _json({'items': syntheticLines});
     }

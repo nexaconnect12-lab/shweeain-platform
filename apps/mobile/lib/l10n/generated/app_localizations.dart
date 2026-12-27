@@ -539,17 +539,167 @@ abstract class AppLocalizations {
   /// **'Try a longer distance or fewer filters.'**
   String get emptySampleMessage;
 
-  /// No description provided for @searchAddStations.
+  /// No description provided for @placeSearchLabel.
   ///
   /// In en, this message translates to:
-  /// **'Add MRT stations or lines'**
-  String get searchAddStations;
+  /// **'MRT station, line or area'**
+  String get placeSearchLabel;
 
-  /// No description provided for @searchAddAreas.
+  /// No description provided for @placePickerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Add areas'**
-  String get searchAddAreas;
+  /// **'Where to search'**
+  String get placePickerTitle;
+
+  /// No description provided for @placeRecentTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get placeRecentTab;
+
+  /// No description provided for @placeRecentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your searches will appear here.'**
+  String get placeRecentEmpty;
+
+  /// No description provided for @placeSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved searches'**
+  String get placeSavedTitle;
+
+  /// No description provided for @placeAnywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'All areas'**
+  String get placeAnywhere;
+
+  /// No description provided for @areaSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Region or town name'**
+  String get areaSearchHint;
+
+  /// No description provided for @areaSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No region or town with this name.'**
+  String get areaSearchEmpty;
+
+  /// No description provided for @homeContinueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue your search'**
+  String get homeContinueTitle;
+
+  /// No description provided for @homeNewestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest rooms'**
+  String get homeNewestTitle;
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all rooms'**
+  String get homeSeeAll;
+
+  /// No description provided for @homeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rooms yet. Please look again soon.'**
+  String get homeEmpty;
+
+  /// No description provided for @recentClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get recentClear;
+
+  /// No description provided for @priceUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'up to {price}'**
+  String priceUpTo(String price);
+
+  /// No description provided for @emptyFindRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for rooms'**
+  String get emptyFindRooms;
+
+  /// No description provided for @readMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Read more'**
+  String get readMore;
+
+  /// No description provided for @showLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
+  /// No description provided for @stationsByLineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stations by line'**
+  String get stationsByLineTitle;
+
+  /// No description provided for @stationWholeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'All stations of this line'**
+  String get stationWholeLine;
+
+  /// No description provided for @filterDepositAndFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit and agent fee'**
+  String get filterDepositAndFee;
+
+  /// No description provided for @filterChosenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} chosen'**
+  String filterChosenCount(int count);
+
+  /// No description provided for @priceFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from {price}'**
+  String priceFrom(String price);
+
+  /// No description provided for @searchStationsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'MRT'**
+  String get searchStationsShort;
+
+  /// No description provided for @searchAreasShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas'**
+  String get searchAreasShort;
+
+  /// No description provided for @searchResultCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 room} other{{count} rooms}}'**
+  String searchResultCount(int count);
+
+  /// No description provided for @cardListedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Listed {date}'**
+  String cardListedOn(String date);
+
+  /// No description provided for @cardPhotoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String cardPhotoCount(int count);
 
   /// No description provided for @areaPickerTitle.
   ///
@@ -779,23 +929,11 @@ abstract class AppLocalizations {
   /// **'Station name or code'**
   String get stationSearchHint;
 
-  /// No description provided for @stationSearchPrompt.
-  ///
-  /// In en, this message translates to:
-  /// **'Type a station name or code.'**
-  String get stationSearchPrompt;
-
   /// No description provided for @stationSearchEmpty.
   ///
   /// In en, this message translates to:
   /// **'No stations found.'**
   String get stationSearchEmpty;
-
-  /// No description provided for @stationLinesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Whole lines'**
-  String get stationLinesTitle;
 
   /// No description provided for @stationSelectedTitle.
   ///

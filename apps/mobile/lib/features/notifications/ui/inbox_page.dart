@@ -7,6 +7,7 @@ import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/reload_when_shown.dart';
@@ -48,6 +49,7 @@ class InboxPage extends ConsumerWidget {
       ),
       body: switch (inbox) {
         null => EmptyState(
+          scene: EmptyScene.notes,
           icon: Icons.notifications_none,
           title: l10n.accountSignInTitle,
           message: l10n.inboxSignInMessage,
@@ -57,6 +59,7 @@ class InboxPage extends ConsumerWidget {
           ),
         ),
         AsyncData(:final value) when value.items.isEmpty => EmptyState(
+          scene: EmptyScene.notes,
           icon: Icons.notifications_none,
           title: l10n.inboxEmptyTitle,
           message: l10n.inboxEmptyMessage,

@@ -2,7 +2,11 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shweeain_mobile/core/routing/app_routes.dart';
+import 'package:shweeain_mobile/core/widgets/price_label.dart';
+import 'package:shweeain_mobile/features/search/data/search_filter.dart';
 
 import '../helpers/fake_api.dart';
 import '../helpers/fake_auth.dart';
@@ -64,6 +68,49 @@ void main() {
     (const Locale('my'), ThemeMode.light),
     (const Locale('my'), ThemeMode.dark),
   ]) {
+    testWidgets('home and place $locale ${mode.name}', (tester) async {
+      final tag = '${locale.languageCode}_${mode.name}';
+      final store = MemoryRecentSearchStore();
+      await store.write([
+        SearchFilter(
+          stations: {const SelectedStation(id: 101, nameEn: 'Synthetic Harbourside', nameMy: 'ဆင်သက်တစ် ဆိပ်ကမ်းဘေး')},
+          priceBasis: PriceBasis.perPerson,
+          priceMax: 500,
+        ),
+        const SearchFilter(roomTypes: {'master'}),
+      ]);
+      await pumpApp(
+        tester,
+        api: FakeApi(listings: [syntheticItem(1), syntheticItem(2)]),
+        locale: locale,
+        themeMode: mode,
+        size: const Size(412, 1100),
+        start: AppRoutes.search,
+        recentSearches: store,
+      );
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/home_$tag.png'));
+      final l10n = await stringsFor(locale);
+      await tester.tap(find.text(l10n.placeSearchLabel));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/place_$tag.png'));
+      await tester.tap(find.byType(ExpansionTile).first);
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/line_$tag.png'));
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.searchFiltersActive(1)));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/filters_$tag.png'));
+    });
+  }
+
+  for (final (locale, mode) in [
+    (const Locale('en'), ThemeMode.light),
+    (const Locale('my'), ThemeMode.light),
+    (const Locale('my'), ThemeMode.dark),
+  ]) {
     testWidgets('gallery $locale ${mode.name}', (tester) async {
       await pumpApp(tester, locale: locale, themeMode: mode, size: const Size(412, 3600));
       await openGallery(tester, locale);
@@ -71,6 +118,30 @@ void main() {
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/gallery_${locale.languageCode}_${mode.name}.png'),
       );
+    });
+  }
+
+  for (final (locale, mode) in [(const Locale('en'), ThemeMode.light), (const Locale('my'), ThemeMode.dark)]) {
+    testWidgets('empty pages $locale ${mode.name}', (tester) async {
+      await pumpApp(
+        tester,
+        api: FakeApi(),
+        locale: locale,
+        themeMode: mode,
+        size: const Size(412, 800),
+        tokenStore: MemoryTokenStore(refreshToken: 'stored'),
+      );
+      final tag = '${locale.languageCode}_${mode.name}';
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/empty_rooms_$tag.png'));
+      for (final (name, route) in [
+        ('saved', AppRoutes.saved),
+        ('messages', AppRoutes.messages),
+        ('wanted', AppRoutes.myWanted),
+      ]) {
+        GoRouter.of(tester.element(find.byType(Scaffold).first)).go(route);
+        await tester.pumpAndSettle();
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/empty_${name}_$tag.png'));
+      }
     });
   }
 

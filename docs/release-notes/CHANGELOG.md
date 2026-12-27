@@ -2,6 +2,10 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- App: room page with price first, a panel of key facts, "Read more" for long descriptions and facts in columns; own drawings on empty pages, with "Look for rooms" where there was no way on.
+- App: filters in groups that open and close, ticked and summed up when in use; MRT stations listed by line, with "All stations of this line".
+- App: home page with one search bar, "Continue your search" (last searches, kept on the phone only, removed at sign-out) and the newest rooms; one page for choosing MRT stations, lines or areas (now found by name) with recent and saved searches. The results moved to their own page.
+- App: new room cards (large cover photo with photo count, heart on the card, larger price, facts with icons, listed date); the results show how many rooms were found.
 - Real MRT and LRT stations and towns of Singapore; addresses of postal codes from OneMap when an account is set; source notice in app and website (ADR-0029).
 - App: the postal code step says exactly what an ad shows of the address.
 - Second copy of the backups on another computer: `fetch-backups.sh`, `send-backups.sh`.

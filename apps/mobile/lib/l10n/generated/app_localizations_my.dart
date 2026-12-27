@@ -245,10 +245,97 @@ class AppLocalizationsMy extends AppLocalizations {
   String get emptySampleMessage => 'အကွာအဝေးကို ချဲ့ပါ သို့မဟုတ် စစ်ထုတ်မှု လျှော့ပါ။';
 
   @override
-  String get searchAddStations => 'MRT ဘူတာ သို့မဟုတ် လိုင်း ထည့်ရန်';
+  String get placeSearchLabel => 'MRT ဘူတာ၊ လိုင်း သို့မဟုတ် နေရာဒေသ';
 
   @override
-  String get searchAddAreas => 'နေရာဒေသ ထည့်ရန်';
+  String get placePickerTitle => 'ရှာမည့်နေရာ';
+
+  @override
+  String get placeRecentTab => 'မကြာသေးမီ';
+
+  @override
+  String get placeRecentEmpty => 'သင်ရှာဖွေခဲ့သည်များ ဤနေရာတွင် ပေါ်လာပါမည်။';
+
+  @override
+  String get placeSavedTitle => 'သိမ်းထားသော ရှာဖွေမှုများ';
+
+  @override
+  String get placeAnywhere => 'နေရာအားလုံး';
+
+  @override
+  String get areaSearchHint => 'ဒေသ သို့မဟုတ် မြို့နယ်အမည်';
+
+  @override
+  String get areaSearchEmpty => 'ဤအမည်ဖြင့် ဒေသ သို့မဟုတ် မြို့နယ် မတွေ့ပါ။';
+
+  @override
+  String get homeContinueTitle => 'ရှာဖွေမှုကို ဆက်လုပ်ရန်';
+
+  @override
+  String get homeNewestTitle => 'အခန်းအသစ်များ';
+
+  @override
+  String get homeSeeAll => 'အခန်းအားလုံး ကြည့်ရန်';
+
+  @override
+  String get homeEmpty => 'အခန်း မရှိသေးပါ။ မကြာမီ ပြန်ကြည့်ပါ။';
+
+  @override
+  String get recentClear => 'ရှင်းလင်းရန်';
+
+  @override
+  String priceUpTo(String price) {
+    return '$price အထိ';
+  }
+
+  @override
+  String get emptyFindRooms => 'အခန်းရှာရန်';
+
+  @override
+  String get readMore => 'ဆက်ဖတ်ရန်';
+
+  @override
+  String get showLess => 'ချုံ့ရန်';
+
+  @override
+  String get stationsByLineTitle => 'လိုင်းအလိုက် ဘူတာများ';
+
+  @override
+  String get stationWholeLine => 'ဤလိုင်းရှိ ဘူတာအားလုံး';
+
+  @override
+  String get filterDepositAndFee => 'စပေါ်ငွေနှင့် အေးဂျင့်ခ';
+
+  @override
+  String filterChosenCount(int count) {
+    return '$count ခု ရွေးထားသည်';
+  }
+
+  @override
+  String priceFrom(String price) {
+    return '$price မှ';
+  }
+
+  @override
+  String get searchStationsShort => 'MRT ဘူတာ';
+
+  @override
+  String get searchAreasShort => 'နေရာဒေသ';
+
+  @override
+  String searchResultCount(int count) {
+    return 'အခန်း $count ခု';
+  }
+
+  @override
+  String cardListedOn(String date) {
+    return 'ကြော်ငြာတင်သည့်ရက် - $date';
+  }
+
+  @override
+  String cardPhotoCount(int count) {
+    return 'ဓာတ်ပုံ $count ပုံ';
+  }
 
   @override
   String get areaPickerTitle => 'ဒေသနှင့် မြို့နယ်များ';
@@ -378,13 +465,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String get stationSearchHint => 'ဘူတာအမည် သို့မဟုတ် ကုဒ်';
 
   @override
-  String get stationSearchPrompt => 'ဘူတာအမည် သို့မဟုတ် ကုဒ်ကို ရိုက်ထည့်ပါ။';
-
-  @override
   String get stationSearchEmpty => 'ဘူတာ မတွေ့ပါ။';
-
-  @override
-  String get stationLinesTitle => 'လိုင်းတစ်ခုလုံး';
 
   @override
   String get stationSelectedTitle => 'ရွေးထားသည်';

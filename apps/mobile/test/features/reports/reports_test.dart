@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/api/api_config.dart';
 import 'package:shweeain_mobile/features/notifications/ui/inbox_page.dart';
@@ -226,6 +227,7 @@ void main() {
       await pumpApp(
         tester,
         api: api,
+        start: AppRoutes.search,
         size: const Size(400, 1600),
         tokenStore: MemoryTokenStore(refreshToken: 'stored'),
       );
@@ -305,6 +307,7 @@ void main() {
       await pumpApp(
         tester,
         api: api,
+        start: AppRoutes.search,
         locale: const Locale('my'),
         tokenStore: MemoryTokenStore(refreshToken: 'stored'),
       );

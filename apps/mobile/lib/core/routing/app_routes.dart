@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 /// Incoming app links stay switched off (Phase 17, T-39): these are reached only from inside the app. The parser for
 /// listing links is ready in app_links.dart.
 abstract final class AppRoutes {
+  /// The home page of the Search tab, with the results inside it.
   static const search = '/search';
+  static const results = '$search/results';
   static const saved = '/saved';
   static const post = '/post';
   static const messages = '/messages';
@@ -53,8 +55,10 @@ abstract final class AppRoutes {
   static const terms = '/terms';
 
   /// Full-screen pickers above the tabs.
-  static const stationPicker = '/stations';
-  static const areaPicker = '/areas';
+  static const place = '/place';
+
+  /// [place] without the present search.
+  static const newPlace = '$place?new=1';
   static const searchFilters = '/filters';
 
   /// A listing opened from the results, inside the Search tab.

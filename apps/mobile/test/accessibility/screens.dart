@@ -26,12 +26,12 @@ String _draft(int step) => '00000000-0000-7000-8000-0000000000d$step';
 
 /// Every screen of the app with its address. A new screen belongs here too: the accessibility tests open all of them.
 Map<String, String> screens(FakeApi api) => {
-  'search': AppRoutes.search,
+  'home': AppRoutes.search,
+  'results': AppRoutes.results,
   'listing': AppRoutes.listing(listingId(1)),
   'listing not found': AppRoutes.listing(listingId(9)),
   'filters': AppRoutes.searchFilters,
-  'stations': AppRoutes.stationPicker,
-  'areas': AppRoutes.areaPicker,
+  'place': AppRoutes.place,
   'inbox': AppRoutes.inbox,
   'requests': AppRoutes.wanted,
   'request': AppRoutes.wantedAd(_request),

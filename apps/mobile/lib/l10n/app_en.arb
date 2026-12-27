@@ -124,8 +124,75 @@
   "notFoundAction": "Go to search",
   "emptySampleTitle": "No rooms match yet",
   "emptySampleMessage": "Try a longer distance or fewer filters.",
-  "searchAddStations": "Add MRT stations or lines",
-  "searchAddAreas": "Add areas",
+  "placeSearchLabel": "MRT station, line or area",
+  "placePickerTitle": "Where to search",
+  "placeRecentTab": "Recent",
+  "placeRecentEmpty": "Your searches will appear here.",
+  "placeSavedTitle": "Saved searches",
+  "placeAnywhere": "All areas",
+  "areaSearchHint": "Region or town name",
+  "areaSearchEmpty": "No region or town with this name.",
+  "homeContinueTitle": "Continue your search",
+  "homeNewestTitle": "Newest rooms",
+  "homeSeeAll": "See all rooms",
+  "homeEmpty": "No rooms yet. Please look again soon.",
+  "recentClear": "Clear",
+  "priceUpTo": "up to {price}",
+  "@priceUpTo": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyFindRooms": "Look for rooms",
+  "readMore": "Read more",
+  "showLess": "Show less",
+  "stationsByLineTitle": "Stations by line",
+  "stationWholeLine": "All stations of this line",
+  "filterDepositAndFee": "Deposit and agent fee",
+  "filterChosenCount": "{count} chosen",
+  "priceFrom": "from {price}",
+  "@filterChosenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@priceFrom": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "searchStationsShort": "MRT",
+  "searchAreasShort": "Areas",
+  "searchResultCount": "{count, plural, =1{1 room} other{{count} rooms}}",
+  "@searchResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardListedOn": "Listed {date}",
+  "@cardListedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardPhotoCount": "{count, plural, =1{1 photo} other{{count} photos}}",
+  "@cardPhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "areaPickerTitle": "Regions and towns",
   "areaPickerHint": "A region includes all its towns.",
   "areaPickerEmpty": "No areas found.",
@@ -199,9 +266,7 @@
   "resultsEnd": "That is all the rooms for this search.",
   "stationPickerTitle": "MRT stations and lines",
   "stationSearchHint": "Station name or code",
-  "stationSearchPrompt": "Type a station name or code.",
   "stationSearchEmpty": "No stations found.",
-  "stationLinesTitle": "Whole lines",
   "stationSelectedTitle": "Selected",
   "stationInterchange": "Interchange",
   "stationPickerDone": "Done",

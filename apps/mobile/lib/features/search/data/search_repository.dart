@@ -18,6 +18,9 @@ abstract interface class SearchRepository {
 
   Future<List<TransitLine>> lines();
 
+  /// Every open station with its lines.
+  Future<List<StationSuggestion>> directory();
+
   Future<List<AreaOption>> areas();
 
   Future<ListingDetail> listing(String id);
@@ -85,6 +88,12 @@ class HttpSearchRepository implements SearchRepository {
   Future<List<TransitLine>> lines() async {
     final json = await _api.getJson('/search/v1/transit/lines', query: {'country': country}, language: language);
     return _read(() => [for (final item in json['items']! as List) ?TransitLine.fromJson(item)]);
+  }
+
+  @override
+  Future<List<StationSuggestion>> directory() async {
+    final json = await _api.getJson('/search/v1/transit/directory', query: {'country': country}, language: language);
+    return _read(() => [for (final item in json['items']! as List) ?StationSuggestion.fromJson(item)]);
   }
 
   @override

@@ -5,6 +5,7 @@ import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/auth/auth_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/share/share_links.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
 import 'package:shweeain_mobile/features/messages/data/messaging_live.dart';
@@ -27,6 +28,7 @@ void main() {
     final fake = api ?? api0();
     await pumpApp(
       tester,
+      start: AppRoutes.search,
       api: fake,
       size: const Size(400, 1600),
       tokenStore: MemoryTokenStore(refreshToken: signedIn ? 'stored' : null),
@@ -511,6 +513,7 @@ void main() {
           api.messaging.addConversation(texts: ['Hello', 'Hi'], mine: [true, false], unread: 1, otherReadSeq: 1);
           await pumpApp(
             tester,
+            start: AppRoutes.search,
             api: api,
             locale: locale,
             themeMode: mode,
@@ -536,6 +539,7 @@ void main() {
       final api = api0();
       await pumpApp(
         tester,
+        start: AppRoutes.search,
         api: api,
         size: const Size(400, 1600),
         overrides: [

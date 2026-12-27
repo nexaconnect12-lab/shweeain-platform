@@ -131,6 +131,8 @@ class _StoreApi extends FakeApi {
               if ('${(s['name']! as Map)['en']}'.toLowerCase().contains(q)) s,
           ],
         });
+      case '/search/v1/transit/directory':
+        return _json({'items': _stations});
       case '/search/v1/transit/lines':
         return _json({'items': _location['transitLines'] as List});
       case '/listings/v1/amenities':
@@ -341,7 +343,7 @@ void main() {
 
     screen('3-stations', (tester, api, l10n) async {
       await _start();
-      await tap(tester, find.text(l10n.searchAddStations));
+      await tap(tester, find.text(l10n.placeSearchLabel));
       await tester.enterText(find.byType(TextField).first, 'pa');
       await tester.pump(const Duration(seconds: 1));
       await settle(tester);

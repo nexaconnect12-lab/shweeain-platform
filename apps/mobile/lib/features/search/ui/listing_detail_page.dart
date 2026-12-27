@@ -14,7 +14,9 @@ import '../../../core/share/sharer.dart';
 import '../../../core/widgets/distance_label.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fact_row.dart';
+import '../../../core/widgets/key_facts.dart';
 import '../../../core/widgets/listing_photo.dart';
+import '../../../core/widgets/long_text.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/station_code.dart';
 import '../../../core/widgets/verification_badge.dart';
@@ -95,6 +97,8 @@ class _Detail extends ConsumerWidget {
     final title = listing.title.resolve(language) ?? l10n.detailUntitled;
     final description = listing.description.resolve(language);
     final station = this.station;
+    // The facts of an only room stand in the panel on top; several rooms each have their own below.
+    final single = listing.rooms.length == 1 ? listing.rooms.single : null;
     // With large text a bar with both buttons would cover the page (K-146), so they stand below the price instead.
     final large = isLargeText(context);
     final share = Builder(
@@ -129,9 +133,14 @@ class _Detail extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl),
         children: [
           if (listing.photoIds.isNotEmpty) ...[_Photos(ids: listing.photoIds), const SizedBox(height: Space.m)],
-          Semantics(header: true, child: Text(title, style: theme.textTheme.headlineSmall)),
-          const SizedBox(height: Space.m),
-          PriceLabel(amount: listing.price.amount, basis: listing.basis, currency: listing.price.currency),
+          PriceLabel(
+            amount: listing.price.amount,
+            basis: listing.basis,
+            currency: listing.price.currency,
+            prominent: true,
+          ),
+          const SizedBox(height: Space.s),
+          Semantics(header: true, child: Text(title, style: theme.textTheme.titleLarge)),
           if (large) ...[
             const SizedBox(height: Space.m),
             SizedBox(width: double.infinity, child: contact),
@@ -152,6 +161,45 @@ class _Detail extends ConsumerWidget {
             ),
             DistanceLabel(meters: station.distanceM),
           ],
+          const SizedBox(height: Space.l),
+          KeyFacts(
+            facts: [
+              if (single != null) ...[
+                (
+                  icon: Icons.bed_outlined,
+                  label: l10n.factRoomType,
+                  value: SearchLabels.roomType(l10n, single.roomType),
+                ),
+                (
+                  icon: Icons.bathtub_outlined,
+                  label: l10n.factBathroom,
+                  value: SearchLabels.bathroom(l10n, single.bathroomType),
+                ),
+              ],
+              (
+                icon: Icons.vpn_key_outlined,
+                label: l10n.filterArrangement,
+                value: SearchLabels.arrangement(l10n, listing.arrangement),
+              ),
+              (
+                icon: Icons.group_outlined,
+                label: l10n.factOccupancy,
+                value: listing.currentOccupants == null || listing.maxOccupancy == null
+                    ? null
+                    : l10n.occupancyValue(listing.currentOccupants!, listing.maxOccupancy!),
+              ),
+              (
+                icon: Icons.event_outlined,
+                label: l10n.factAvailableFrom,
+                value: Formatters.date(listing.availableFrom, localeName),
+              ),
+              (
+                icon: Icons.date_range_outlined,
+                label: l10n.factLease,
+                value: SearchLabels.lease(l10n, listing.minLeaseMonths, listing.maxLeaseMonths),
+              ),
+            ],
+          ),
           if (listing.advertiser case final advertiser?) ...[
             const SizedBox(height: Space.m),
             FactRow(label: l10n.detailAdvertiser, value: SearchLabels.advertiserType(l10n, advertiser.type)),
@@ -165,6 +213,14 @@ class _Detail extends ConsumerWidget {
               ),
             ],
           ],
+          _Section(l10n.detailAbout),
+          if (description == null)
+            Text(
+              l10n.detailNoDescription,
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            )
+          else
+            LongText(description),
           _Section(l10n.detailCosts),
           FactRow(
             label: l10n.factDeposit,
@@ -186,19 +242,7 @@ class _Detail extends ConsumerWidget {
             label: l10n.factFloorArea,
             value: listing.floorAreaSqm == null ? null : l10n.floorAreaValue(Formatters.decimal(listing.floorAreaSqm!)),
           ),
-          FactRow(label: l10n.filterArrangement, value: SearchLabels.arrangement(l10n, listing.arrangement)),
           FactRow(label: l10n.factOwnerStaying, value: SearchLabels.yesNo(l10n, listing.ownerStaying)),
-          FactRow(label: l10n.factAvailableFrom, value: Formatters.date(listing.availableFrom, localeName)),
-          FactRow(
-            label: l10n.factLease,
-            value: SearchLabels.lease(l10n, listing.minLeaseMonths, listing.maxLeaseMonths),
-          ),
-          FactRow(
-            label: l10n.factOccupancy,
-            value: listing.currentOccupants == null || listing.maxOccupancy == null
-                ? null
-                : l10n.occupancyValue(listing.currentOccupants!, listing.maxOccupancy!),
-          ),
           FactRow(label: l10n.factSpaces, value: listing.availableSpaces?.toString()),
           if (listing.rooms.isNotEmpty) _Section(l10n.detailRooms),
           for (final (index, room) in listing.rooms.indexed) ...[
@@ -207,8 +251,10 @@ class _Detail extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: Space.s),
                 child: Text(l10n.detailRoomNumber(index + 1), style: theme.textTheme.titleSmall),
               ),
-            FactRow(label: l10n.factRoomType, value: SearchLabels.roomType(l10n, room.roomType)),
-            FactRow(label: l10n.factBathroom, value: SearchLabels.bathroom(l10n, room.bathroomType)),
+            if (single == null) ...[
+              FactRow(label: l10n.factRoomType, value: SearchLabels.roomType(l10n, room.roomType)),
+              FactRow(label: l10n.factBathroom, value: SearchLabels.bathroom(l10n, room.bathroomType)),
+            ],
             FactRow(label: l10n.factBed, value: SearchLabels.bed(l10n, room.bedType)),
             FactRow(label: l10n.factFurnishing, value: SearchLabels.furnishing(l10n, room.furnishing)),
             FactRow(
@@ -230,13 +276,6 @@ class _Detail extends ConsumerWidget {
           Text(
             l10n.detailLocationNote,
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
-          _Section(l10n.detailAbout),
-          Text(
-            description ?? l10n.detailNoDescription,
-            style: description == null
-                ? theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)
-                : theme.textTheme.bodyMedium,
           ),
           if (listing.availabilityConfirmedAt != null) ...[
             const SizedBox(height: Space.l),
@@ -299,8 +338,15 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.xl, bottom: Space.s),
-    child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
+    padding: const EdgeInsets.only(top: Space.l, bottom: Space.s),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.l,
+      children: [
+        const Divider(height: 1),
+        Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
+      ],
+    ),
   );
 }
 

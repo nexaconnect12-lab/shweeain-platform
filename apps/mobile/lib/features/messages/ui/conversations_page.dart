@@ -10,6 +10,7 @@ import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -73,6 +74,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
       appBar: AppBar(title: FitText(l10n.messagesTitle)),
       body: switch (conversations) {
         null => EmptyState(
+          scene: EmptyScene.chat,
           icon: Icons.chat_bubble_outline,
           title: l10n.accountSignInTitle,
           message: l10n.messagesSignInMessage,
@@ -82,9 +84,11 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
           ),
         ),
         AsyncData(:final value) when value.items.isEmpty => EmptyState(
+          scene: EmptyScene.chat,
           icon: Icons.chat_bubble_outline,
           title: l10n.messagesEmptyTitle,
           message: l10n.messagesEmptyMessage,
+          action: FilledButton.tonal(onPressed: () => context.go(AppRoutes.search), child: Text(l10n.emptyFindRooms)),
         ),
         AsyncData(:final value) => RefreshIndicator(
           onRefresh: () => ref.read(conversationsProvider.notifier).refresh(),
