@@ -1,0 +1,20 @@
+# Only what infrastructure/server/Dockerfile.* builds from. Secrets and local files never enter an image.
+*
+!src
+!data/seed
+!apps/web
+!apps/admin
+!global.json
+!nuget.config
+!NuGet.Config
+!Directory.*.props
+!.editorconfig
+**/.env
+**/.env.*
+**/bin
+**/obj
+**/node_modules
+**/.next
+**/test-results
+**/tests
+**/TestResults

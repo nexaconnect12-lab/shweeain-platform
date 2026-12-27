@@ -16,8 +16,9 @@ import '../../saved/ui/saved_page.dart';
 import '../data/search_models.dart';
 import '../state/search_state.dart';
 import 'search_labels.dart';
+import 'search_widgets.dart';
 
-/// Search: MRT stations and lines with a straight-line distance, filters, sort, and the results.
+/// The results: the chosen places with a straight-line distance, filters, sort, and the rooms found.
 class SearchPage extends ConsumerWidget {
   const SearchPage({super.key});
 
@@ -57,15 +58,13 @@ class SearchPage extends ConsumerWidget {
             icon: const Icon(Icons.bookmark_add_outlined),
           ),
           const InboxBell(),
-          IconButton(
-            onPressed: () => context.push(AppRoutes.wanted),
-            tooltip: l10n.wantedBrowseTitle,
-            icon: const Icon(Icons.person_search_outlined),
-          ),
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(searchResultsProvider.future).then((_) {}, onError: (_) {}),
+        onRefresh: () {
+          ref.invalidate(searchCountProvider);
+          return ref.refresh(searchResultsProvider.future).then((_) {}, onError: (_) {});
+        },
         child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: [const _SearchControls(), ...body]),
       ),
     );
@@ -83,6 +82,7 @@ class _SearchControls extends ConsumerWidget {
     final filter = ref.watch(searchFilterProvider);
     final notifier = ref.read(searchFilterProvider.notifier);
     final filterCount = filter.activeFilterCount;
+    final count = ref.watch(searchCountProvider(filter)).value;
     // A saved search keeps area numbers only; the names come from the area list.
     final areas = filter.areas.every((a) => a.hasName) ? null : ref.watch(areasProvider).value;
 
@@ -91,22 +91,7 @@ class _SearchControls extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: Space.s,
-            runSpacing: Space.s,
-            children: [
-              OutlinedButton.icon(
-                onPressed: () => context.push(AppRoutes.stationPicker),
-                icon: const Icon(Icons.train_outlined),
-                label: Text(l10n.searchAddStations),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => context.push(AppRoutes.areaPicker),
-                icon: const Icon(Icons.place_outlined),
-                label: Text(l10n.searchAddAreas),
-              ),
-            ],
-          ),
+          const PlaceSearchBar(),
           if (filter.hasLocation) ...[
             const SizedBox(height: Space.s),
             Wrap(
@@ -156,10 +141,13 @@ class _SearchControls extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: Space.s),
+          // The count is a help, not a need: while it loads or when it fails, nothing stands in its place.
           Wrap(
             spacing: Space.s,
-            runSpacing: Space.s,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              if (count != null && count > 0)
+                Semantics(header: true, child: Text(l10n.searchResultCount(count), style: theme.textTheme.titleMedium)),
               FilledButton.tonalIcon(
                 onPressed: () => context.push(AppRoutes.searchFilters),
                 icon: const Icon(Icons.tune),
@@ -332,16 +320,18 @@ class ResultCard extends StatelessWidget {
     return ListingCardData(
       title: item.title.resolve(language) ?? l10n.detailUntitled,
       coverPhotoId: item.coverPhotoId,
+      photoCount: item.photoCount,
       priceAmount: item.price.amount,
       priceBasis: item.basis,
       currency: item.price.currency,
       roomType: roomTypes.isEmpty ? null : roomTypes.join(separator),
-      arrangement: SearchLabels.arrangement(l10n, item.arrangement) ?? l10n.notStated,
+      arrangement: SearchLabels.arrangement(l10n, item.arrangement),
       stationName: station?.name.resolve(language),
       stationMeters: station?.distanceM,
       stationCodes: station?.codes ?? const [],
       stationColours: station?.colours ?? const [],
       availableFrom: item.availableFrom,
+      listedAt: item.listedAt,
       leaseTermsStated: item.leaseTermsStated,
       verifications: [if (item.contactVerified) VerificationKind.contact],
     );
@@ -354,6 +344,7 @@ class ResultCard extends StatelessWidget {
     return ListingCard(
       data: cardData(item, l10n, language),
       onTap: () => context.push(AppRoutes.listing(item.listingId), extra: item.nearestStation),
+      action: SaveRoomButton(listingId: item.listingId, onPhoto: true),
     );
   }
 }

@@ -267,12 +267,27 @@ public sealed class WantedService(
             return [.. ads.Select(a => MyView(a, places, now, mine: false))];
         }, cancellationToken);
 
+    /// <summary>All ads for staff (not deleted), newest first.</summary>
+    public Task<IReadOnlyList<FoundWantedAd>> SearchAsync(WantedSearch search, int limit, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<IReadOnlyList<FoundWantedAd>>(async ct =>
+        {
+            var ads = await repository.SearchAsync(search, limit, ct).ConfigureAwait(false);
+            var places = await PlacesAsync(ads, ct).ConfigureAwait(false);
+            var now = clock.GetUtcNow();
+            return [.. ads.Select(a => new FoundWantedAd(a.OwnerId, MyView(a, places, now, mine: false)))];
+        }, cancellationToken);
+
+    /// <summary>An ad in any state, also one its poster deleted: a report case may still be about it (K-162).</summary>
     public Task<MyWantedView?> GetForModerationAsync(Guid id, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync<MyWantedView?>(async ct =>
-            await repository.FindAsync(id, ct).ConfigureAwait(false) is { DeletedAt: null } ad
+            await repository.FindAsync(id, ct).ConfigureAwait(false) is { } ad
                 ? MyView(ad, await PlacesAsync([ad], ct).ConfigureAwait(false), clock.GetUtcNow(), mine: false)
                 : null,
             cancellationToken);
+
+    /// <summary>Who posted an ad, while it is stored, also a deleted one. For report intake and reading a case (K-162).</summary>
+    public Task<Guid?> PosterOfAsync(Guid id, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct => (await repository.FindAsync(id, ct).ConfigureAwait(false))?.OwnerId, cancellationToken);
 
     /// <summary>Who posted an ad (not deleted), for moderators (Phase 20).</summary>
     public Task<Guid?> OwnerOfAsync(Guid id, CancellationToken cancellationToken) =>

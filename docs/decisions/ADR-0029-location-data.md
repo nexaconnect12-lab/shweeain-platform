@@ -1,0 +1,15 @@
+# ADR-0029 Real stations and towns from files, postal codes one at a time
+Status: **Accepted** (owner, 2026-12-26)
+
+**Context:** Only invented stations and postal codes existed (K-195). Official sources and terms: `docs/compliance/LOCATION_DATA_SOURCES.md`. A complete postal table would be a licence and harvesting risk (K-25).
+
+**Decision:**
+- **Stations and towns** are the committed dataset `data/seed/location/singapore-v1.json`, built by `scripts/location/build-singapore.mjs` from LTA and URA files. A station's position is the middle of its exits. Stations opened after LTA's list are entered in the script from LTA's announcements.
+- **Postal codes** are asked for at OneMap (Singapore Land Authority) when a member types one. The address is stored in `location.postal_lookup` with its town and published to search, so each code is asked for once. No complete table exists.
+- A town is found with simplified boundaries (about 10 m) in `location.area.boundary`; a point up to 100 m outside belongs to the nearest one.
+- **OneMap does not answer:** the member reads "not available right now" (503), never "unknown postal code". Stored codes keep working. A refused sign-in is not repeated for 60 seconds. Neither postal codes nor the account are logged; OneMap's reason for refusing a sign-in is.
+- One postal code can have several entries (the building, its shops and offices). A building name is stored only when all entries agree, because ads show it.
+- The account is the owner's (`Location:OneMap:Email`, `Password`). Without it only stored codes are known.
+- App and website show the notice the licence asks for.
+
+**Consequences:** Posting an ad at a new address depends on OneMap. OneMap receives postal codes from our server, without who asked. The search filter by postal code (API only) knows only stored codes. Opening dates of older stations are not in the files: they carry the list's date, 27 January 2025, which means "open by then".

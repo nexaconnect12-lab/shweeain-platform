@@ -22,6 +22,9 @@ class FakeAuthenticator implements Authenticator {
   /// Who the next sign-in is; refreshes keep the account of the last one.
   String subject = 'user-1';
 
+  /// The ID token of the next answers; made up when null.
+  String? idToken;
+
   int signIns = 0;
 
   /// Sign-ins that asked for the credentials again.
@@ -41,7 +44,7 @@ class FakeAuthenticator implements Authenticator {
       accessToken: 'access-$_issued',
       expiresAt: _clock().add(lifetime),
       refreshToken: 'refresh-$_issued',
-      idToken: 'id-$_issued',
+      idToken: idToken ?? 'id-$_issued',
       subject: subject,
     );
   }

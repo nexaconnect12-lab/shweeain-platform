@@ -23,6 +23,8 @@ public sealed class MessagingService(
 
     private static readonly TimeSpan Day = TimeSpan.FromDays(1);
 
+    private TimeSpan NotifyAgainAfter => TimeSpan.FromMinutes(options.NotifyAgainAfterMinutes);
+
     /// <summary>
     /// Sends the first message about a subject. A conversation the person already started about it is reused (the
     /// message is added there). Starting needs a verified email address and counts towards the daily limit.
@@ -93,7 +95,7 @@ public sealed class MessagingService(
 
             var started = Conversation.Start(Guid.CreateVersion7(now), kind, subjectId, userId, ownerId, titleEn, titleMy, now);
             repository.AddConversation(started);
-            var (first, notify) = started.Append(Guid.CreateVersion7(now), userId, text, now);
+            var (first, notify) = started.Append(Guid.CreateVersion7(now), userId, text, now, NotifyAgainAfter);
             repository.AddMessage(first);
             if (notify)
             {
@@ -118,6 +120,15 @@ public sealed class MessagingService(
         var next = page.Count > size ? Cursor(items[^1]) : null;
         return new ConversationPage(views, next);
     }
+
+    /// <summary>The conversation the person already started about a listing or request (also one they hid), or null.</summary>
+    public async Task<Guid?> FindStartedAsync(Guid userId, SubjectKind kind, Guid subjectId, CancellationToken cancellationToken) =>
+        (await repository.FindBySubjectAsync(kind, subjectId, userId, cancellationToken).ConfigureAwait(false))?.Id;
+
+    /// <summary>Whether the person started a conversation about the ad or opened its contact details (kept a year, ADR-0019).</summary>
+    public async Task<bool> HasContactedAsync(Guid userId, SubjectKind kind, Guid subjectId, CancellationToken cancellationToken) =>
+        await repository.FindBySubjectAsync(kind, subjectId, userId, cancellationToken).ConfigureAwait(false) is not null
+        || (kind == SubjectKind.Listing && await repository.FindRevealAsync(userId, subjectId, cancellationToken).ConfigureAwait(false) is not null);
 
     /// <summary>The conversation and its messages before <paramref name="beforeSeq"/>, newest first; null when not the caller's.</summary>
     public async Task<MessagePage?> GetMessagesAsync(Guid userId, Guid conversationId, long? beforeSeq, CancellationToken cancellationToken)
@@ -368,7 +379,7 @@ public sealed class MessagingService(
             }
 
             var now = clock.GetUtcNow();
-            var (added, notify) = locked.Append(Guid.CreateVersion7(now), userId, text, now);
+            var (added, notify) = locked.Append(Guid.CreateVersion7(now), userId, text, now, NotifyAgainAfter);
             repository.AddMessage(added);
             if (notify)
             {

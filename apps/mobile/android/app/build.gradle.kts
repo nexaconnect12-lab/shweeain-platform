@@ -1,10 +1,32 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 // Release signing comes only from android/key.properties (git-ignored) or CI secrets, never the debug key.
-// Without it a release build stays unsigned and cannot be installed or published (Phase 22: Play App Signing).
+// Without it a release build stays unsigned and cannot be installed or published. scripts/android/new-upload-key.ps1
+// makes the file; -P shweeainKeyProperties=<path> names another one (a trial with a throwaway key).
 val keyProperties = Properties().apply {
-    val file = rootProject.file("key.properties")
+    val file = rootProject.file(providers.gradleProperty("shweeainKeyProperties").getOrElse("key.properties"))
     if (file.exists()) file.inputStream().use(::load)
+}
+
+// Push: the Firebase settings of this app, from the git-ignored file the owner downloads from the Firebase console
+// (docs/operations/PUSH_SETUP.md). They become the string resources Firebase looks for, as Google's own Gradle plugin
+// would make them. Without the file the app is built without push.
+val firebaseSettings: Map<String, String> = run {
+    val file = project.file(providers.gradleProperty("shweeainFirebaseFile").getOrElse("google-services.json"))
+    if (!file.exists()) return@run emptyMap()
+    val appId = providers.gradleProperty("shweeainApplicationId").getOrElse("com.toheain.app")
+    val json = JsonSlurper().parse(file) as Map<*, *>
+    val project = json["project_info"] as Map<*, *>
+    val client = (json["client"] as List<*>).map { it as Map<*, *> }.firstOrNull {
+        ((it["client_info"] as Map<*, *>)["android_client_info"] as Map<*, *>)["package_name"] == appId
+    } ?: throw GradleException("${file.name} has no Android app $appId.")
+    mapOf(
+        "google_app_id" to (client["client_info"] as Map<*, *>)["mobilesdk_app_id"].toString(),
+        "google_api_key" to ((client["api_key"] as List<*>).first() as Map<*, *>)["current_key"].toString(),
+        "gcm_defaultSenderId" to project["project_number"].toString(),
+        "project_id" to project["project_id"].toString(),
+    )
 }
 
 plugins {
@@ -19,6 +41,10 @@ android {
     // Flutter's NDK unless the machine has another one: -P shweeainNdkVersion=... (see README).
     ndkVersion = providers.gradleProperty("shweeainNdkVersion").getOrElse(flutter.ndkVersion)
 
+    buildFeatures {
+        resValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -27,7 +53,7 @@ android {
     defaultConfig {
         // Proposed ID (agreement §1, depends on domain ownership D-02). Each environment can set
         // its own: ./gradlew -PshweeainApplicationId=... or flutter build apk -P... (Phase 22 adds flavours).
-        applicationId = providers.gradleProperty("shweeainApplicationId").getOrElse("com.shweeain.app")
+        applicationId = providers.gradleProperty("shweeainApplicationId").getOrElse("com.toheain.app")
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -38,10 +64,11 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // Sign-in redirect (flutter_appauth, Phase 12): com.shweeain.app:/oauthredirect, as registered for the
+        // Sign-in redirect (flutter_appauth, Phase 12): com.toheain.app:/oauthredirect, as registered for the
         // shweeain-mobile client in the Keycloak realm. Changes together with the realm and AuthConfig.
         manifestPlaceholders["appAuthRedirectScheme"] =
-            providers.gradleProperty("shweeainAuthScheme").getOrElse("com.shweeain.app")
+            providers.gradleProperty("shweeainAuthScheme").getOrElse("com.toheain.app")
+        firebaseSettings.forEach { (name, value) -> resValue("string", name, value) }
     }
 
     signingConfigs {

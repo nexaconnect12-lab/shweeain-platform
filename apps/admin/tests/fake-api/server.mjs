@@ -77,6 +77,33 @@ function rejectSeveral(res, isListing, body, who, corr) {
   return send(res, 200, { results });
 }
 
+/** The staff lists of all ads (AdSearchQuery.cs): newest first; an ID in the text finds an ad in any state, or an account's. */
+const ADS_PAGE = 2;
+function searchAds(res, isListing, query) {
+  const q = (query.get('q') ?? '').trim();
+  const uuid = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/i.exec(q)?.[0];
+  const states = query.get('state') ? [query.get('state')] : ['active', 'paused'];
+  const found = [...(isListing ? state.listings : state.wanted).values()]
+    .map((item) => {
+      const at = isListing ? item.listing : item.request;
+      const words = isListing ? item.listing.title : item.request.ad.description;
+      return { id: isListing ? item.listing.id : item.request.ad.id, owner: isListing ? item.advertiserId : item.ownerId, state: isListing ? item.state : item.request.state, words, at, item };
+    })
+    .filter((a) => (uuid ? a.id === uuid || (a.owner === uuid && states.includes(a.state)) : states.includes(a.state)))
+    .filter((a) => uuid || !q || `${a.words.en ?? ''}\n${a.words.my ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((a) => !query.get('cursor') || a.id < query.get('cursor'))
+    .sort((a, b) => (a.id < b.id ? 1 : -1));
+  const page = found.slice(0, ADS_PAGE);
+  return send(res, 200, {
+    items: page.map((a) =>
+      isListing
+        ? { listingId: a.id, title: a.words, state: a.state, advertiserId: a.owner, createdAt: a.at.publishedAt ?? '2026-12-01T00:00:00Z', publishedAt: a.at.publishedAt ?? null, expiresAt: a.at.expiresAt ?? null }
+        : { ownerId: a.owner, request: a.item.request },
+    ),
+    nextCursor: found.length > ADS_PAGE ? page.at(-1).id : null,
+  });
+}
+
 /** Master data (MasterDataEndpoints.cs): unknown fields, missing rights, taken keys and stale revisions are refused. */
 function masterData(req, res, rest, body, who, corr) {
   if (req.method === 'GET' && rest === 'location') return send(res, 200, { lines: master.lines, stations: master.stations, areas: master.areas });
@@ -150,17 +177,20 @@ function settings(req, res, body, who, corr) {
   audit(who.sub, 'settings.ad_rules_changed', 'settings', 'ad_rules', null, 'Synthetic change', corr);
   return send(res, 200, { summary: 'Synthetic change' });
 }
-/** Statistics (StatisticsEndpoints.cs): 2026-10 answers as when Search.Api is down. */
+/** Statistics (StatisticsEndpoints.cs): 2026-10 answers as when Search.Api is down, 2026-11 is from before counting began. */
 function statistics(res, url, who) {
   if (who.sub === VIEWER) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
   const period = url.searchParams.get('period') ?? '30d';
   const months = ['2026-12', '2026-11', '2026-10'];
   if (!['7d', '30d', ...months].includes(period)) return send(res, 400, { title: 'Invalid.', status: 400, errors: { period: ['Unknown period.'] } });
   const down = period === '2026-10';
+  if (period === '2026-11') {
+    return send(res, 200, { period, from: '2026-11-01', to: '2026-11-01', months, searches: { hideBelow: 10, countedFrom: '2026-12-23', total: null, noResult: null, places: [] }, days: [{ day: '2026-11-01', searches: null, newListings: 0, newWanted: 0, rented: 0, reports: 0 }], reportReasons: [] });
+  }
   const empty = { newListings: 0, newWanted: 0, rented: 0, reports: 0 };
   return send(res, 200, {
     period, from: '2026-12-22', to: '2026-12-24', months,
-    searches: down ? null : { hideBelow: 10, total: 1204, noResult: null, places: [{ kind: 'station', place: '1', nameEn: 'Alder', nameMy: null, searches: 820 }, { kind: 'station', place: '2', nameEn: 'Birch', nameMy: null, searches: 41 }] },
+    searches: down ? null : { hideBelow: 10, countedFrom: '2026-12-23', total: 1204, noResult: null, places: [{ kind: 'station', place: '1', nameEn: 'Alder', nameMy: null, searches: 820 }, { kind: 'station', place: '2', nameEn: 'Birch', nameMy: null, searches: 41 }] },
     days: [
       { day: '2026-12-22', searches: null, ...empty },
       { day: '2026-12-23', searches: null, ...empty },
@@ -449,7 +479,7 @@ createServer(async (req, res) => {
   if (p === '/admin/v1/settings/ai') return aiHelp(req, res, body, who, req.headers['x-correlation-id'] ?? null);
   if (p === '/admin/v1/settings/ad-rules') return settings(req, res, body, who, req.headers['x-correlation-id'] ?? null);
   if (p.startsWith('/admin/v1/master-data/')) return masterData(req, res, p.slice('/admin/v1/master-data/'.length), body, who, req.headers['x-correlation-id'] ?? null);
-  if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome', ...(p.endsWith('/appeals') ? ['explanation', 'receivedOn'] : []), ...(/\/(listings|wanted)\/reject$/.test(p) ? ['ids'] : [])].includes(k))) {
+  if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome', ...(p.endsWith('/appeals') ? ['explanation', 'receivedOn'] : []), ...(p.endsWith('/users/find') ? ['email'] : []), ...(/\/(listings|wanted)\/reject$/.test(p) ? ['ids'] : [])].includes(k))) {
     return send(res, 400, { title: 'Unknown fields.', status: 400, errors: { body: ['The request has unknown fields.'] } });
   }
 
@@ -482,6 +512,8 @@ createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && p === '/listings/v1/amenities') return send(res, 200, { groups: [{ key: 'room', name: { en: 'In the room', my: null }, amenities: master.amenities.map((a) => ({ id: a.id, key: a.key, name: { en: a.name.en, my: a.name.my ?? null }, active: a.isActive })) }] });
+  if ((m = /^\/admin\/v1\/(listings|wanted)$/.exec(p)) && req.method === 'GET') return searchAds(res, m[1] === 'listings', new URL(req.url, 'http://x').searchParams);
+
   if (req.method === 'GET' && p === '/admin/v1/listings/review') {
     const items = [...state.listings.values()].filter((l) => l.state === 'pending_review').map((l) => ({ listingId: l.listing.id, title: l.listing.title, reviewReasons: l.reviewReasons, submittedAt: l.submittedAt }));
     return send(res, 200, { items, bulkLimit: BULK_LIMIT });
@@ -577,6 +609,19 @@ createServer(async (req, res) => {
     Object.assign(c, { status: m[2] === 'resolve' ? 'resolved' : 'dismissed', closedAt: new Date().toISOString(), closedBy: who.sub, outcome: m[2] === 'resolve' ? body.outcome : null, note: body?.note ?? null });
     audit(who.sub, m[2] === 'resolve' ? 'case.resolved' : 'case.dismissed', 'case', c.id, c.outcome, c.note, corr);
     return send(res, 200, c);
+  }
+
+  if (req.method === 'POST' && p === '/admin/v1/users/find') {
+    const known = body?.email?.toLowerCase() === 'member@example.test';
+    audit(who.sub, 'account.searched', 'account', known ? USER : 'not_found', null, null, corr);
+    return known ? send(res, 200, { userId: USER }) : problem(res, 404, 'admin.account_not_found', 'No account has this address.');
+  }
+
+  if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})\/data-link$/.exec(p)) && req.method === 'POST') {
+    if (!state.suspensions.some((s) => s.userId === m[1] && s.active)) return problem(res, 409, 'data_link.not_suspended', 'Not suspended.');
+    if (state.audit.some((e) => e.action === 'account.data_link_sent' && e.targetId === m[1])) return problem(res, 409, 'data_link.sent_recently', 'Sent recently.');
+    audit(who.sub, 'account.data_link_sent', 'account', m[1], null, null, corr);
+    return send(res, 200, { expiresAt: '2026-12-30T04:00:00Z' });
   }
 
   if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})$/.exec(p)) && req.method === 'GET') {

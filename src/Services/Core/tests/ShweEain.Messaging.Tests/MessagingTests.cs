@@ -9,6 +9,8 @@ public sealed class ConversationTests
     private static readonly Guid Starter = Guid.Parse("00000000-0000-0000-0000-0000000000a1");
     private static readonly Guid Owner = Guid.Parse("00000000-0000-0000-0000-0000000000b1");
 
+    private static readonly TimeSpan Again = TimeSpan.FromMinutes(15);
+
     private static Conversation New() => Conversation.Start(Guid.NewGuid(), SubjectKind.Listing, Guid.NewGuid(), Starter, Owner, " Room ", null, Now);
 
     private static MessageText Text(string value = "Hello") => MessageText.Create(value, 2000);
@@ -25,22 +27,37 @@ public sealed class ConversationTests
     {
         var c = New();
         Assert.Equal("Room", c.TitleEn);
-        Assert.True(c.Append(Guid.NewGuid(), Starter, Text(), Now).Notify);
-        Assert.False(c.Append(Guid.NewGuid(), Starter, Text(), Now).Notify);
+        Assert.True(c.Append(Guid.NewGuid(), Starter, Text(), Now, Again).Notify);
+        Assert.False(c.Append(Guid.NewGuid(), Starter, Text(), Now, Again).Notify);
         Assert.Equal(2, c.UnreadFor(Owner));
         Assert.Equal(0, c.UnreadFor(Starter));
 
         Assert.True(c.MarkRead(Owner, 2));
-        Assert.True(c.Append(Guid.NewGuid(), Starter, Text(), Now).Notify);
+        Assert.True(c.Append(Guid.NewGuid(), Starter, Text(), Now, Again).Notify);
         Assert.Equal(1, c.UnreadFor(Owner));
+    }
+
+    [Fact]
+    public void An_unread_conversation_notifies_again_after_the_wait()
+    {
+        var c = New();
+        Assert.True(c.Append(Guid.NewGuid(), Starter, Text(), Now, Again).Notify);
+        Assert.False(c.Append(Guid.NewGuid(), Starter, Text(), Now.AddMinutes(14), Again).Notify);
+        Assert.True(c.Append(Guid.NewGuid(), Starter, Text(), Now.AddMinutes(15), Again).Notify);
+
+        // The wait counts from the last notification, and each side has its own.
+        Assert.False(c.Append(Guid.NewGuid(), Starter, Text(), Now.AddMinutes(29), Again).Notify);
+        Assert.True(c.Append(Guid.NewGuid(), Owner, Text(), Now.AddMinutes(29), Again).Notify);
+        Assert.False(c.Append(Guid.NewGuid(), Owner, Text(), Now.AddMinutes(43), Again).Notify);
+        Assert.True(c.Append(Guid.NewGuid(), Owner, Text(), Now.AddMinutes(44), Again).Notify);
     }
 
     [Fact]
     public void Replying_marks_everything_read_for_the_sender()
     {
         var c = New();
-        c.Append(Guid.NewGuid(), Starter, Text(), Now);
-        var (reply, notify) = c.Append(Guid.NewGuid(), Owner, Text(), Now.AddMinutes(1));
+        c.Append(Guid.NewGuid(), Starter, Text(), Now, Again);
+        var (reply, notify) = c.Append(Guid.NewGuid(), Owner, Text(), Now.AddMinutes(1), Again);
         Assert.True(notify);
         Assert.Equal(2, reply.Seq);
         Assert.Equal(0, c.UnreadFor(Owner));
@@ -52,7 +69,7 @@ public sealed class ConversationTests
     public void Read_positions_never_move_back_or_past_the_last_message()
     {
         var c = New();
-        c.Append(Guid.NewGuid(), Starter, Text(), Now);
+        c.Append(Guid.NewGuid(), Starter, Text(), Now, Again);
         Assert.True(c.MarkRead(Owner, 99));
         Assert.Equal(1, c.ReadSeqOf(Owner));
         Assert.False(c.MarkRead(Owner, 0));
@@ -63,18 +80,18 @@ public sealed class ConversationTests
     public void Hiding_counts_as_read_and_a_new_message_shows_it_again()
     {
         var c = New();
-        c.Append(Guid.NewGuid(), Starter, Text(), Now);
+        c.Append(Guid.NewGuid(), Starter, Text(), Now, Again);
         c.Hide(Owner, Now);
         Assert.True(c.IsHiddenFor(Owner));
         Assert.Equal(0, c.UnreadFor(Owner));
-        c.Append(Guid.NewGuid(), Starter, Text(), Now);
+        c.Append(Guid.NewGuid(), Starter, Text(), Now, Again);
         Assert.False(c.IsHiddenFor(Owner));
     }
 
     [Fact]
     public void Only_participants_write()
     {
-        var e = Assert.Throws<MessagingDomainException>(() => New().Append(Guid.NewGuid(), Guid.NewGuid(), Text(), Now));
+        var e = Assert.Throws<MessagingDomainException>(() => New().Append(Guid.NewGuid(), Guid.NewGuid(), Text(), Now, Again));
         Assert.Equal("messaging.not_participant", e.Code);
     }
 

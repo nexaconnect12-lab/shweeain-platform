@@ -10,7 +10,7 @@ internal sealed class ProfilePersonalData(ProfileDbContext db) : IPersonalDataSo
         await db.ReadPersonalDataAsync("profile", $"""
             SELECT jsonb_build_object('displayName', display_name, 'language', language, 'appearance', appearance,
               'notifySavedSearchAlerts', notify_saved_search_alerts, 'notifyMessages', notify_messages, 'notifyListingReminders', notify_listing_reminders,
-              'marketingConsentAt', marketing_consent_at, 'deletionRequestedAt', deletion_requested_at, 'deletionScheduledFor', deletion_scheduled_for,
+              'marketingConsentAt', marketing_consent_at, 'termsVersion', terms_version, 'termsAcceptedAt', terms_accepted_at, 'deletionRequestedAt', deletion_requested_at, 'deletionScheduledFor', deletion_scheduled_for,
               'createdAt', created_at, 'updatedAt', updated_at)::text AS "Value"
             FROM profile.user_profile WHERE user_id = {request.UserId}
             """, cancellationToken).ConfigureAwait(false),

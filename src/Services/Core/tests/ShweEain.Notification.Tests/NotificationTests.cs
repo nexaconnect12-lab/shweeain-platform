@@ -158,7 +158,7 @@ public sealed class NotificationEventsTests
         Assert.DoesNotContain("dropped", parsed.Data, StringComparison.Ordinal);
 
         var n = InboxNotification.Create(Guid.NewGuid(), recipient, parsed.Kind, parsed.SourceEventId, parsed.Data, false, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
-        Assert.Equal(("New message", "Open ShweEain to read it."), PushTemplates.For(n, NotificationLanguage.En));
+        Assert.Equal(("New message", "Open TohEain to read it."), PushTemplates.For(n, NotificationLanguage.En));
         var data = PushTemplates.Data(n);
         Assert.Equal("message_received", data["kind"]);
         Assert.Equal(conversation.ToString(), data["conversationId"]);
@@ -214,7 +214,7 @@ public sealed class PushTemplateTests
         var (en, my) = (PushTemplates.For(n, NotificationLanguage.En), PushTemplates.For(n, NotificationLanguage.My));
         Assert.Equal(title, en.Title);
         Assert.DoesNotContain("scam", en.Title + en.Body, StringComparison.Ordinal);
-        Assert.Contains("ShweEain", my.Body, StringComparison.Ordinal);
+        Assert.Contains("တို့အိမ်", my.Body, StringComparison.Ordinal);
     }
 
     private static InboxNotification Saved(string data) =>
@@ -267,6 +267,46 @@ public sealed class FcmPushSenderTests
         Assert.Equal(FcmPushSender.Scope, claims.GetProperty("scope").GetString());
         Assert.Equal(now.AddHours(1).ToUnixTimeSeconds(), claims.GetProperty("exp").GetInt64());
         Assert.True(rsa.VerifyData(Encoding.ASCII.GetBytes(parts[0] + "." + parts[1]), Decode(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+    }
+
+    /// <summary>Answers the token request, then keeps the push request.</summary>
+    private sealed class Google : HttpMessageHandler
+    {
+        public Uri? Address { get; private set; }
+
+        public string Push { get; private set; } = string.Empty;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri == FcmPushSender.TokenEndpoint)
+            {
+                return new HttpResponseMessage { Content = new StringContent("""{ "access_token": "trial", "expires_in": 3600 }""", Encoding.UTF8, "application/json") };
+            }
+
+            Address = request.RequestUri;
+            Push = await request.Content!.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            return new HttpResponseMessage { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+        }
+    }
+
+    [Fact]
+    public async Task A_push_goes_to_the_installation_id_with_the_text_and_ids_only()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new ServiceAccountKey("sender@example.iam.gserviceaccount.com", rsa.ExportPkcs8PrivateKeyPem(), FcmPushSender.TokenEndpoint.ToString());
+        using var google = new Google();
+        using var http = new HttpClient(google);
+        using var sender = new FcmPushSender(http, key, "demo-project", TimeProvider.System, NullLogger<FcmPushSender>.Instance);
+
+        var data = new Dictionary<string, string> { ["kind"] = "message_received" };
+        Assert.Equal(PushResult.Sent, await sender.SendAsync(new PushMessage("install-1", DevicePlatform.Android, "New message", "Open TohEain to read it.", data), CancellationToken.None));
+
+        Assert.Equal("https://fcm.googleapis.com/v1/projects/demo-project/messages:send", google.Address!.ToString());
+        var message = JsonDocument.Parse(google.Push).RootElement.GetProperty("message");
+        Assert.Equal(["fid", "notification", "data", "android", "apns"], message.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("install-1", message.GetProperty("fid").GetString());
+        Assert.Equal("New message", message.GetProperty("notification").GetProperty("title").GetString());
+        Assert.Equal("message_received", message.GetProperty("data").GetProperty("kind").GetString());
     }
 
     [Fact]

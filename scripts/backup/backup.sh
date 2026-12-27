@@ -26,7 +26,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-need docker gpg sha256sum tar dotnet
+need docker gpg sha256sum tar
+[ -n "${SHWEEAIN_TOOLS_COMPOSE_SERVICE:-}" ] || need dotnet
 [ -n "$to" ] || fail "--to is required."
 [ -f "$recipient" ] || fail "--recipient must be the public key file."
 if [ -n "$key_ring" ]; then

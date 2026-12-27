@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../design/tokens.dart';
 import '../design/typography.dart';
 import '../format/formatters.dart';
 
@@ -36,11 +37,20 @@ enum PriceBasis {
 /// A monthly price that always shows its basis (agreement: "prices always
 /// carry a pricing basis").
 class PriceLabel extends StatelessWidget {
-  const PriceLabel({super.key, required this.amount, required this.basis, this.currency = 'SGD'});
+  const PriceLabel({
+    super.key,
+    required this.amount,
+    required this.basis,
+    this.currency = 'SGD',
+    this.prominent = false,
+  });
 
   final num amount;
   final PriceBasis basis;
   final String currency;
+
+  /// Larger, with the basis on the same line where it fits (the listing card).
+  final bool prominent;
 
   @override
   Widget build(BuildContext context) {
@@ -49,20 +59,30 @@ class PriceLabel extends StatelessWidget {
     final price = Formatters.money(amount, currency: currency);
     final basisText = basis.label(l10n);
 
+    final amountText = Text(
+      l10n.pricePerMonth(price),
+      style: withWeight(
+        prominent ? theme.textTheme.titleLarge! : theme.textTheme.titleMedium!,
+        FontWeight.w700,
+      ).copyWith(color: theme.colorScheme.primary),
+    );
+    final basisLabel = Text(
+      basisText,
+      style: (prominent ? theme.textTheme.bodyMedium : theme.textTheme.bodySmall)?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+
     return Semantics(
       label: l10n.priceSemantics(price, basisText),
       excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            l10n.pricePerMonth(price),
-            style: withWeight(theme.textTheme.titleMedium!, FontWeight.w700).copyWith(color: theme.colorScheme.primary),
-          ),
-          Text(basisText, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        ],
-      ),
+      child: prominent
+          ? Wrap(spacing: Space.s, crossAxisAlignment: WrapCrossAlignment.center, children: [amountText, basisLabel])
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [amountText, basisLabel],
+            ),
     );
   }
 }

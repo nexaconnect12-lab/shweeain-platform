@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace ShweEain.Location.Application;
 
 // Versioned master-data dataset (MRT_SEARCH_DESIGN.md §1: "versioned, idempotent import"). Files live in
@@ -41,8 +43,11 @@ public sealed record CountryRecord(
     bool IsActive,
     string? AddressFormat = null);
 
-/// <summary><c>Type</c> is <c>region</c>, <c>planning_area</c> or <c>district</c>.</summary>
-public sealed record AreaRecord(string Key, string CountryCode, string Type, NameRecord Name, string? ParentKey = null);
+/// <summary>
+/// <c>Type</c> is <c>region</c>, <c>planning_area</c> or <c>district</c>. <c>Boundary</c> is a GeoJSON Polygon or
+/// MultiPolygon (longitude, latitude); it tells which town a looked-up address is in.
+/// </summary>
+public sealed record AreaRecord(string Key, string CountryCode, string Type, NameRecord Name, string? ParentKey = null, JsonElement? Boundary = null);
 
 /// <summary><c>TransportType</c> is <c>mrt</c> or <c>lrt</c>.</summary>
 public sealed record TransitLineRecord(string CountryCode, string Code, string TransportType, string Colour, NameRecord Name, int SortOrder);

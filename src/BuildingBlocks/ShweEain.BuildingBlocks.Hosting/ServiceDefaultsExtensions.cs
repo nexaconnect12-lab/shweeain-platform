@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -26,6 +28,9 @@ public static class ServiceDefaultsExtensions
     public const string LivePath = "/health/live";
     public const string ReadyPath = "/health/ready";
 
+    /// <summary>Networks (CIDR) whose reverse proxy may name the client address. Empty: only the connection counts.</summary>
+    public const string TrustedNetworksKey = "Proxy:TrustedNetworks";
+
     public static WebApplicationBuilder AddServiceDefaults(this WebApplicationBuilder builder, string serviceName)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -49,9 +54,31 @@ public static class ServiceDefaultsExtensions
                 }
             });
 
+        builder.AddTrustedProxies();
         builder.Services.AddHealthChecks();
         builder.AddObservability(serviceName);
         return builder;
+    }
+
+    /// <summary>
+    /// Rate limits and view counts go by client address. Behind a proxy that is the proxy's own address, one for everybody,
+    /// unless its X-Forwarded-For is believed. Each hop replaces the header, so only the last entry is read.
+    /// </summary>
+    private static void AddTrustedProxies(this WebApplicationBuilder builder)
+    {
+        var networks = (builder.Configuration.GetSection(TrustedNetworksKey).Get<string[]>() ?? [])
+            .Select(text => System.Net.IPNetwork.TryParse(text, out var network) && network.PrefixLength > 0
+                ? network
+                : throw new InvalidOperationException($"{TrustedNetworksKey} holds '{text}', which is not a network such as 172.30.0.0/24."))
+            .ToList();
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = networks.Count == 0 ? ForwardedHeaders.None : ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.ForwardLimit = 1;
+            options.KnownProxies.Clear();
+            options.KnownIPNetworks.Clear();
+            networks.ForEach(options.KnownIPNetworks.Add);
+        });
     }
 
     private static string? ProblemTypeBase(string? configured)
@@ -73,6 +100,7 @@ public static class ServiceDefaultsExtensions
     {
         ArgumentNullException.ThrowIfNull(app);
 
+        app.UseForwardedHeaders();
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseExceptionHandler();
         app.UseStatusCodePages();

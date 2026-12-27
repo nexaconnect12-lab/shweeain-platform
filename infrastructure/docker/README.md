@@ -164,3 +164,10 @@ dotnet user-secrets set 'BlockedIdentity:Key' ([Convert]::ToBase64String([Securi
 ```
 
 Keep the key: changing it makes the stored codes useless (K-164).
+
+## New name in an existing Keycloak (ADR-0030)
+
+The realm file is read only once. In the administration console, realm `shweeain`:
+
+1. *Clients* → the mobile app client → *Valid redirect URIs*: add `com.toheain.app:/oauthredirect`; *Valid post logout redirect URIs*: add `com.toheain.app:/logout`. Save.
+2. *Realm settings* → *General* → *Display name*: `TohEain`; → *Email* → *From display name*: `TohEain`. Save both.

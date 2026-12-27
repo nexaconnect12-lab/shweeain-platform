@@ -143,8 +143,10 @@ public sealed class PushDispatcher(
             }
 
             var left = options.MaxPushesPerDay - await repository.PushesSentSinceAsync(group.Key, schedule.StartOfDay(now), ct).ConfigureAwait(false);
-            foreach (var notification in allowed.Where(n => n.PushStatus == PushStatus.Pending))
+            // Messages of one conversation that waited together (quiet hours) go out as one push.
+            foreach (var together in allowed.Where(n => n.PushStatus == PushStatus.Pending).GroupBy(Subject))
             {
+                var notification = together.Last();
                 if (InboxNotification.CountsTowardsCap(notification.Kind) && left-- <= 0)
                 {
                     notification.SettlePush(PushStatus.Capped, now);
@@ -153,7 +155,7 @@ public sealed class PushDispatcher(
 
                 outgoing.Add(new Outgoing(
                     Guid.CreateVersion7(now),
-                    [notification.Id],
+                    [.. together.Select(n => n.Id)],
                     [.. devices.Select(d => Message(d, PushTemplates.For(notification, d.Language)))],
                     PushTemplates.Data(notification)));
             }
@@ -177,6 +179,12 @@ public sealed class PushDispatcher(
 
         return (due.Count, postponed, outgoing);
     }
+
+    /// <summary>The conversation of a chat message; every other notification stands alone.</summary>
+    private static string Subject(InboxNotification notification) =>
+        notification.Kind == NotificationKind.MessageReceived && PushTemplates.Data(notification).TryGetValue("conversationId", out var conversation)
+            ? conversation
+            : notification.Id.ToString();
 
     private static (string, DevicePlatform, string, string) Message(PushDevice device, (string Title, string Body) text) =>
         (device.Token, device.Platform, text.Title, text.Body);

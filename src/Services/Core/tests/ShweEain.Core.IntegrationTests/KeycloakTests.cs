@@ -27,7 +27,7 @@ namespace ShweEain.Core.IntegrationTests;
 /// </summary>
 public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixture<KeycloakFixture>
 {
-    private const string RedirectUri = "com.shweeain.app:/oauthredirect";
+    private const string RedirectUri = "com.toheain.app:/oauthredirect";
     private const string AdminRedirectUri = "http://localhost:3001/auth/callback";
 
     [Fact]
@@ -147,7 +147,11 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         Assert.Contains("support", roles!);
         Assert.Null(await admin.RealmRolesAsync(Guid.NewGuid(), CancellationToken.None));
 
-        Assert.False(string.IsNullOrEmpty(await admin.EmailAsync(userId, CancellationToken.None)));
+        var address = await admin.EmailAsync(userId, CancellationToken.None);
+        Assert.False(string.IsNullOrEmpty(address));
+        Assert.Equal(userId, await admin.FindByEmailAsync(address!.ToUpperInvariant(), CancellationToken.None));
+        Assert.Null(await admin.FindByEmailAsync(address[1..], CancellationToken.None)); // part of an address finds nobody
+        Assert.Null(await admin.FindByEmailAsync("a+b&exact=false@example.test", CancellationToken.None));
         Assert.Null(await admin.EmailAsync(Guid.NewGuid(), CancellationToken.None));
         await admin.SetEnabledAsync(userId, false, CancellationToken.None);
         var disabled = await keycloak.UserAsync(userId);
@@ -491,6 +495,24 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         Assert.DoesNotContain(KeycloakFixture.SupportEmail, await TryAsync("wrong-" + password), StringComparison.Ordinal);
     }
 
+    /// <summary>People can read the privacy notice in their language before they register (PDPA).</summary>
+    [Theory]
+    [InlineData("my", "ကိုယ်ရေးအချက်အလက် မူဝါဒ", "အသုံးပြုမှု စည်းကမ်းချက်များ")]
+    [InlineData("en", "Privacy notice", "Terms of use")]
+    public async Task Sign_in_and_registration_link_to_the_privacy_notice_and_the_terms(string language, string text, string terms)
+    {
+        using var browser = Browser();
+        var login = await browser.GetStringAsync(new Uri(MobileAuthorize("&ui_locales=" + language)));
+        var registration = await browser.GetStringAsync(new Uri(new Uri(keycloak.BaseUrl), WebUtility.HtmlDecode(RegistrationLink().Match(login).Groups[1].Value)));
+        foreach (var page in (string[])[login, registration])
+        {
+            Assert.Contains($"href=\"https://site.example/{language}/privacy\"", page, StringComparison.Ordinal);
+            Assert.Contains(text, PageText(page), StringComparison.Ordinal);
+            Assert.Contains($"href=\"https://site.example/{language}/terms\"", page, StringComparison.Ordinal);
+            Assert.Contains(terms, PageText(page), StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task Registering_in_Myanmar_shows_errors_and_sends_the_email_in_Myanmar()
     {
@@ -795,6 +817,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
             .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", _adminPassword)
             .WithEnvironment("SHWEEAIN_ACCOUNT_ADMIN_CLIENT_SECRET", AccountAdminSecret)
             .WithEnvironment("SHWEEAIN_SUPPORT_EMAIL", SupportEmail)
+            .WithEnvironment("SHWEEAIN_WEBSITE_URL", "https://site.example")
             .WithEnvironment("SHWEEAIN_ADMIN_CLIENT_SECRET", AdminPortalSecret)
             .WithResourceMapping(
                 File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak", "shweeain-realm.json")),

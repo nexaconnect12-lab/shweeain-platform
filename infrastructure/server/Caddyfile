@@ -1,0 +1,62 @@
+# HTTPS for the test server. Certificates come from Let's Encrypt by themselves once the DNS names point here.
+{
+	{$CADDY_GLOBAL}
+	# HTTP/3 would need UDP 443, which is not published.
+	servers {
+		protocols h1 h2
+	}
+}
+
+(common) {
+	encode zstd gzip
+	header -Server
+}
+
+# The app and other API clients.
+api.{$DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	request_body {
+		max_size 20MB
+	}
+	reverse_proxy gateway:8080
+}
+
+# Sign-in: only the members' realm. The administration console and the master realm answer 404 on the internet.
+login.{$DOMAIN} {
+	import common
+	header Strict-Transport-Security "max-age=31536000"
+	@public path /realms/shweeain/* /resources/*
+	handle @public {
+		reverse_proxy keycloak:8080
+	}
+	handle {
+		respond 404
+	}
+}
+
+# Staff portal: password and one-time code (Keycloak).
+staff.{$DOMAIN} {
+	import common
+	reverse_proxy admin:3000
+}
+
+# Website: account deletion and privacy pages, room pages.
+{$DOMAIN} {
+	import common
+	reverse_proxy web:3000
+}
+
+# Port 8443 is NOT published. The services insist on https for these calls, so they use the same certificates here.
+login.{$DOMAIN}:8443 {
+	reverse_proxy keycloak:8080
+}
+
+api.{$DOMAIN}:8443 {
+	handle /shweeain-media* {
+		reverse_proxy storage:8333
+	}
+	handle {
+		reverse_proxy core:8080
+	}
+}

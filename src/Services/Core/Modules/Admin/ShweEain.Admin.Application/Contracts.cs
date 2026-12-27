@@ -69,9 +69,14 @@ public sealed record ReportSubject(Guid OwnerId, bool Visible);
 /// <summary>Listings and requests, owned by the Listing and Wanted contexts (adapters in Core.Api).</summary>
 public interface IAdminSubjects
 {
+    /// <summary>The listing in any state while it is stored, also when its advertiser deleted it.</summary>
     Task<ReportSubject?> FindListingAsync(Guid listingId, CancellationToken cancellationToken);
 
+    /// <summary>The request in any state while it is stored, also when its poster deleted it.</summary>
     Task<ReportSubject?> FindRequestAsync(Guid requestId, CancellationToken cancellationToken);
+
+    /// <summary>Whether the person opened the ad's contact details or started a conversation about it (K-162).</summary>
+    Task<bool> HasContactedAsync(Guid userId, ReportSubjectKind kind, Guid subjectId, CancellationToken cancellationToken);
 }
 
 /// <summary>Accounts, owned by the Profile context.</summary>
@@ -228,6 +233,8 @@ public static class AuditActions
     public const string CaseDismissed = "case.dismissed";
     public const string CaseViewed = "case.viewed";
     public const string AccountViewed = "account.viewed";
+    public const string AccountSearched = "account.searched";
+    public const string DataLinkSent = "account.data_link_sent";
     public const string AccountSuspended = "account.suspended";
     public const string AccountUnsuspended = "account.unsuspended";
     public const string AppealRecorded = "appeal.recorded";

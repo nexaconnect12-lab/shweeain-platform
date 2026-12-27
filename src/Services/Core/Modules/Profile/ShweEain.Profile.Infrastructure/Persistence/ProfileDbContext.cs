@@ -35,6 +35,8 @@ public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options)
 
     public DbSet<DeclarationAcceptance> Acceptances => Set<DeclarationAcceptance>();
 
+    public DbSet<DataLink> DataLinks => Set<DataLink>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -46,6 +48,21 @@ public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options)
         ConfigureAdvertiser(modelBuilder.Entity<AdvertiserProfile>());
         ConfigureContact(modelBuilder.Entity<ContactMethod>());
         ConfigureAcceptance(modelBuilder.Entity<DeclarationAcceptance>());
+        ConfigureDataLink(modelBuilder.Entity<DataLink>());
+    }
+
+    /// <summary>Links for suspended people to their data (ADR-0032). Only the SHA-256 of the secret; gone with the profile.</summary>
+    private static void ConfigureDataLink(EntityTypeBuilder<DataLink> e)
+    {
+        e.ToTable("data_link", t => t.HasCheckConstraint("ck_data_link_values", "octet_length(token_hash) = 32 AND downloads >= 0 AND expires_at > created_at"));
+        e.HasKey(x => x.UserId).HasName("pk_data_link");
+        e.Property(x => x.UserId).HasColumnName("user_id").ValueGeneratedNever();
+        e.Property(x => x.TokenHash).HasColumnName("token_hash");
+        e.Property(x => x.CreatedAt).HasColumnName("created_at");
+        e.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+        e.Property(x => x.Downloads).HasColumnName("downloads");
+        e.HasIndex(x => x.TokenHash).IsUnique().HasDatabaseName("ux_data_link_token_hash");
+        e.HasOne<UserProfile>().WithOne().HasForeignKey<DataLink>(x => x.UserId).HasConstraintName("fk_data_link_user_profile").OnDelete(DeleteBehavior.Cascade);
     }
 
     /// <summary>Phase 12. Agents need a CEA number, other types have none (INV-09, also enforced in the domain).</summary>
@@ -117,12 +134,15 @@ public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options)
             t.HasCheckConstraint("ck_user_profile_language", EnumText.CheckSql<Language>("language"));
             t.HasCheckConstraint("ck_user_profile_appearance", EnumText.CheckSql<Appearance>("appearance"));
             t.HasCheckConstraint("ck_user_profile_deletion", "(deletion_requested_at IS NULL) = (deletion_scheduled_for IS NULL) AND (deletion_started_at IS NULL OR deletion_scheduled_for IS NOT NULL)");
+            t.HasCheckConstraint("ck_user_profile_terms", "(terms_version IS NULL) = (terms_accepted_at IS NULL) AND terms_version > 0");
             t.HasCheckConstraint("ck_user_profile_blocks_version", "blocks_version >= 0");
             t.HasCheckConstraint("ck_user_profile_deletion_attempts", "deletion_attempts >= 0");
         });
         e.HasKey(x => x.UserId).HasName(ProfileKey);
         e.Property(x => x.UserId).HasColumnName("user_id").ValueGeneratedNever();
         e.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(400);
+        e.Property(x => x.TermsVersion).HasColumnName("terms_version");
+        e.Property(x => x.TermsAcceptedAt).HasColumnName("terms_accepted_at");
         e.Property(x => x.Language).HasColumnName("language").HasMaxLength(10).HasConversion(EnumText.Converter<Language>());
         e.Property(x => x.Appearance).HasColumnName("appearance").HasMaxLength(10).HasConversion(EnumText.Converter<Appearance>());
         e.ComplexProperty(x => x.Notifications, n =>

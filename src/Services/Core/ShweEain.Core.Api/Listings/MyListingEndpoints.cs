@@ -28,7 +28,7 @@ internal static class MyListingEndpoints
         });
         group.MapGet("/", ListAsync).WithName("ListMyListings");
         group.MapGet("/{id:guid}", GetAsync).WithName("GetMyListing");
-        group.MapPut("/{id:guid}", EditAsync).WithName("EditMyListing").RequireRateLimiting(DraftEndpoints.WritePolicy);
+        group.MapPut("/{id:guid}", EditAsync).WithName("EditMyListing").RequireTerms().RequireRateLimiting(DraftEndpoints.WritePolicy);
         group.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteMyListing").RequireRateLimiting(DraftEndpoints.WritePolicy);
         group.MapPost("/{id:guid}/pause", (Guid id, ICurrentUser user, ListingService s, CancellationToken ct) =>
             CommandAsync(id, user, s, () => s.PauseAsync(ProfileEndpoints.UserId(user), id, ct), ct)).WithName("PauseMyListing").RequireRateLimiting(DraftEndpoints.WritePolicy);
@@ -41,8 +41,8 @@ internal static class MyListingEndpoints
         group.MapPost("/{id:guid}/archive", (Guid id, ICurrentUser user, ListingService s, CancellationToken ct) =>
             CommandAsync(id, user, s, () => s.ArchiveAsync(ProfileEndpoints.UserId(user), id, ct), ct)).WithName("ArchiveMyListing").RequireRateLimiting(DraftEndpoints.WritePolicy);
         group.MapPost("/{id:guid}/resubmit", (Guid id, ICurrentUser user, ListingService s, CancellationToken ct) =>
-            CommandAsync(id, user, s, () => s.ResubmitMineAsync(ProfileEndpoints.UserId(user), id, ct), ct)).WithName("ResubmitMyListing").RequireRateLimiting(DraftEndpoints.PublishPolicy);
-        group.MapPost("/{id:guid}/repost", RepostAsync).WithName("RepostMyListing").RequireRateLimiting(DraftEndpoints.PublishPolicy);
+            CommandAsync(id, user, s, () => s.ResubmitMineAsync(ProfileEndpoints.UserId(user), id, ct), ct)).WithName("ResubmitMyListing").RequireTerms().RequireRateLimiting(DraftEndpoints.PublishPolicy);
+        group.MapPost("/{id:guid}/repost", RepostAsync).WithName("RepostMyListing").RequireTerms().RequireRateLimiting(DraftEndpoints.PublishPolicy);
         group.MapGet("/{id:guid}/history", HistoryAsync).WithName("GetMyListingHistory");
         group.MapGet("/{id:guid}/stats", StatsAsync).WithName("GetMyListingStats");
         return app;

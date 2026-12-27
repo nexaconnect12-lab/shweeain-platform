@@ -109,7 +109,7 @@ test.describe('listing page', () => {
   test('shows the listing with unknowns as "Not stated" and only street and building', async ({ watched: page }) => {
     const response = await page.goto(`/en/listings/${listingId(3)}`);
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle('Synthetic room 3 · ShweEain');
+    await expect(page).toHaveTitle('Synthetic room 3 · TohEain');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'S$803 a month (whole room). Whole room, HDB flat. Available from Jan 15, 2027.');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://localhost:3100/en/listings/${listingId(3)}`);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Synthetic room 3');
@@ -242,11 +242,20 @@ test.describe('MRT pages', () => {
   });
 });
 
+test('the footer names the data sources and links to the licence', async ({ watched: page }) => {
+  for (const lang of ['en', 'my']) {
+    await page.goto(`/${lang}`);
+    const footer = page.getByRole('contentinfo');
+    await expect(footer).toContainText('LTA DataMall');
+    await expect(footer.getByRole('link', { name: 'Open Data Licence' })).toHaveAttribute('href', 'https://data.gov.sg/open-data-licence');
+  }
+});
+
 test('the account deletion page explains the steps, periods and contact, and is linked from the footer', async ({ watched: page }) => {
   await page.goto('/en');
   await page.getByRole('contentinfo').getByRole('link', { name: 'Delete your account' }).click();
   await expect(page).toHaveURL(/\/en\/account-deletion$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delete your ShweEain account');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Delete your TohEain account');
   await expect(page.getByText('erased 14 days after your request')).toBeVisible();
   await expect(page.getByText('at most 30 days')).toBeVisible();
   await expect(page.getByText('A contact address will be published here')).toBeVisible();
@@ -254,8 +263,81 @@ test('the account deletion page explains the steps, periods and contact, and is 
   await expect(page.getByRole('link', { name: 'privacy@shweeain.example' })).toHaveAttribute('href', 'mailto:privacy@shweeain.example');
 });
 
+test('the privacy notice names the operator and is linked, and does not exist without a name', async ({ watched: page, request }) => {
+  await page.goto('http://localhost:3101/en');
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', '/en/privacy');
+  await page.goto('http://localhost:3101/en/privacy');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy notice');
+  await expect(page.getByText('TohEain is run by Synthetic Operator, Singapore.')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'privacy@shweeain.example' })).toHaveAttribute('href', 'mailto:privacy@shweeain.example');
+  await expect(page.getByText('It is erased 14 days after your request, at the latest after 30.')).toBeVisible();
+  await expect(page.getByText('Your acceptance of the terms of use')).toBeVisible();
+  await page.goto('http://localhost:3101/my/privacy');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ကိုယ်ရေးအချက်အလက် မူဝါဒ');
+  await expect(page.getByText('Synthetic Operator')).toBeVisible();
+
+  expect((await request.get('/en/privacy')).status()).toBe(404);
+  expect(await (await request.get('/en')).text()).not.toContain('/en/privacy');
+});
+
+test('the terms of use say what is not allowed and are linked, and do not exist without a name', async ({ watched: page, request }) => {
+  await page.goto('http://localhost:3101/en');
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/en/terms');
+  await page.goto('http://localhost:3101/en/terms');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Terms of use');
+  await expect(page.getByText('TohEain is run by Synthetic Operator, Singapore.')).toBeVisible();
+  await expect(page.getByText('Nudity, sexual content, or offers of sexual services')).toBeVisible();
+  await expect(page.getByText('You must be 18 or over.')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', '/en/privacy');
+  await page.goto('http://localhost:3101/my/terms');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('အသုံးပြုမှု စည်းကမ်းချက်များ');
+
+  expect((await request.get('/en/terms')).status()).toBe(404);
+  expect(await (await request.get('/en')).text()).not.toContain('/en/terms');
+});
+
+test('a suspended person downloads and deletes with the link from the email', async ({ watched: page, request }) => {
+  const sent: string[] = [];
+  page.on('request', (r) => sent.push(r.url()));
+  await page.goto(`/en/my-data#${'a'.repeat(43)}`);
+  await expect(page.getByText('30 Dec 2026, 12:00 (Singapore time)')).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^toheain-data-\d{4}-\d{2}-\d{2}\.zip$/);
+  await expect(page.getByRole('status')).toContainText('Your file is downloaded.');
+
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await page.getByRole('button', { name: 'Yes, delete my account' }).click();
+  await expect(page.getByText('Planned for 10 Jan 2027, 12:00')).toBeVisible();
+  await page.getByRole('button', { name: 'Keep my account' }).click();
+  await expect(page.getByRole('status')).toHaveText('Your account stays. It is still suspended.');
+  await page.getByRole('link', { name: 'မြန်မာ' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('သင့်အချက်အလက်များ');
+  await expect(page.getByRole('button', { name: 'ဒေါင်းလုဒ်လုပ်မည်' })).toBeVisible();
+  // The secret is never part of an address a server sees.
+  expect(sent.map((u) => u.split('#')[0]).filter((u) => u!.includes('aaaa'))).toEqual([]);
+
+  const html = await request.get('/en/my-data');
+  expect(await html.text()).toContain('noindex');
+});
+
+test('a link that is used up, wrong or missing says what to do', async ({ watched: page, request }) => {
+  await page.goto(`/en/my-data#${'b'.repeat(43)}`);
+  await page.getByRole('button', { name: 'Download' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('as often as this link allows');
+  for (const hash of [`#${'c'.repeat(43)}`, '#short', '']) {
+    await page.goto('/en');
+    await page.goto(`/en/my-data${hash}`);
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('This link does not work.');
+  }
+
+  expect((await request.post('/my-data/other', { data: { token: 'a'.repeat(43) } })).status()).toBe(404);
+  expect((await request.post('/my-data/check', { data: 'x' })).status()).toBe(404);
+});
+
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();

@@ -25,12 +25,14 @@ The owner answered the scope questions on 2026-12-20:
   - The app shows a safety notice in every conversation (no deposits before viewing, no codes or passwords).
 - **Reports** (`messaging.report`): a participant reports a conversation or a message with a reason (`spam`, `scam`, `harassment`, `other`). The reported text is copied (evidence for moderation). Reporting the same message or conversation again stores nothing, and a person makes at most `Messaging:ReportsPerDay` (10) reports a day. There is no moderation queue until Phase 20 (K-130). The app offers blocking at the same time; a participant can also block from the conversation (`POST .../block`). The blocked person is always the other participant: the API takes no user ID, so nobody can block (or learn about) an arbitrary account.
 - **Notifications:** a new message writes `messaging.message_received` v1 (conversation ID, recipient ID, subject kind and ID; never the text) to `messaging.outbox` → `messaging.events`.
-  - It is written only for the first unread message since the recipient last read the conversation, so a burst of messages gives one push.
+  - It is written only for the first unread message since the recipient last read the conversation, so a burst of messages gives one push. **Amended 2026-12-27:** also when the last notification of a still unread conversation is at least `Messaging:NotifyAgainAfterMinutes` (15) old. Before, one missed notification silenced the conversation until it was opened.
+  - Messages of one conversation that wait together (quiet hours) go out as one push.
   - The Notification module records it as kind `message_received` (not shown in the inbox, which is for alerts), with a `messages` preference. Message pushes are exempt from the daily alert cap; quiet hours apply. The push says only "New message".
 - **Real time:** a SignalR hub at `/messaging/v1/hub` (permission `messaging.use`) sends `message` and `read` events to both participants after each commit, addressed by the token subject.
   - The app connects with a WebSocket and the token in the `Authorization` header: no token in the URL, so none in logs. Negotiation is skipped (WebSockets only).
   - Connections close when the token expires (`CloseOnAuthenticationExpiration`); the app reconnects with a fresh token.
   - Without a connection the app refreshes open messaging screens every `SHWEEAIN_MESSAGING_POLL_SECONDS` (build setting, 20 by default) and reconnects after 5, 15, 30 and then every 60 seconds.
+  - **Amended 2026-12-27:** in the background the app closes the connection, fetches nothing and marks nothing read; pushes tell about new messages there. Before, a conversation left open marked new messages read, so the sender saw "Seen". Back in front it connects and catches up.
   - One Core.Api instance for now; a backplane is needed before scaling out (K-131).
 - **Contact reveal** (`POST /messaging/v1/listings/{listingId}/contact`):
   - Returns the advertiser's contact channels that are verified, marked to show on listings (Phase 12 consent), and offered by this listing.

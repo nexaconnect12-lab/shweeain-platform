@@ -58,7 +58,7 @@ class _GalleryPageState extends State<GalleryPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                  Text('Find Your Room · စိတ်ကြိုက်အခန်း ရွှေအိမ်မှာရှာ', style: style),
+                  Text('Find Your Room · စိတ်ကြိုက်အခန်း တို့အိမ်မှာရှာ', style: style),
                 ],
               ),
             ),

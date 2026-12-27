@@ -26,7 +26,7 @@ internal sealed record DaySearchesDto(DateOnly Day, long? Searches);
 internal sealed record PlaceSearchesDto(string Kind, string Place, string NameEn, string? NameMy, long Searches);
 
 /// <summary>Search.Api's answer; a null number is one below <paramref name="HideBelow"/>.</summary>
-internal sealed record SearchStatisticsDto(int HideBelow, long? Total, long? NoResult, IReadOnlyList<DaySearchesDto> Days, IReadOnlyList<PlaceSearchesDto> Places);
+internal sealed record SearchStatisticsDto(int HideBelow, long? Total, long? NoResult, IReadOnlyList<DaySearchesDto> Days, IReadOnlyList<PlaceSearchesDto> Places, DateOnly? CountedFrom);
 
 /// <summary>The search counts live in Search.Api's own tables, so Core.Api asks for them with the administrator's token (like the data export).</summary>
 internal interface ISearchStatisticsReader
@@ -109,7 +109,7 @@ internal static class StatisticsEndpoints
             from,
             to,
             months,
-            found is null ? null : new SearchTotals(found.HideBelow, found.Total, found.NoResult, found.Places),
+            found is null ? null : new SearchTotals(found.HideBelow, found.Total, found.NoResult, found.Places, found.CountedFrom),
             [.. Enumerable.Range(0, to.DayNumber - from.DayNumber + 1).Select(from.AddDays).Select(d => new DayStatistics(
                 d, perDay?.GetValueOrDefault(d), published.GetValueOrDefault(d), requests.GetValueOrDefault(d), rented.GetValueOrDefault(d), reports.GetValueOrDefault(d)))],
             [.. reasons.Select(r => new ReasonCount(r.Reason, r.Count))]));
@@ -150,8 +150,8 @@ internal static class StatisticsPeriod
     }
 }
 
-/// <summary>Null numbers are below <paramref name="HideBelow"/>; places below it are not listed.</summary>
-internal sealed record SearchTotals(int HideBelow, long? Total, long? NoResult, IReadOnlyList<PlaceSearchesDto> Places);
+/// <summary>Null numbers are below <paramref name="HideBelow"/>; places below it are not listed. Days before <paramref name="CountedFrom"/> were not counted (null: none was).</summary>
+internal sealed record SearchTotals(int HideBelow, long? Total, long? NoResult, IReadOnlyList<PlaceSearchesDto> Places, DateOnly? CountedFrom);
 
 /// <summary><c>Searches</c> is null when hidden, or when the search counts are not available.</summary>
 internal sealed record DayStatistics(DateOnly Day, long? Searches, int NewListings, int NewWanted, int Rented, int Reports);

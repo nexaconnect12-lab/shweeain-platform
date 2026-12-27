@@ -92,7 +92,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'ShweEain'**
+  /// **'TohEain'**
   String get appTitle;
 
   /// No description provided for @tabSearch.
@@ -539,17 +539,167 @@ abstract class AppLocalizations {
   /// **'Try a longer distance or fewer filters.'**
   String get emptySampleMessage;
 
-  /// No description provided for @searchAddStations.
+  /// No description provided for @placeSearchLabel.
   ///
   /// In en, this message translates to:
-  /// **'Add MRT stations or lines'**
-  String get searchAddStations;
+  /// **'MRT station, line or area'**
+  String get placeSearchLabel;
 
-  /// No description provided for @searchAddAreas.
+  /// No description provided for @placePickerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Add areas'**
-  String get searchAddAreas;
+  /// **'Where to search'**
+  String get placePickerTitle;
+
+  /// No description provided for @placeRecentTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get placeRecentTab;
+
+  /// No description provided for @placeRecentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your searches will appear here.'**
+  String get placeRecentEmpty;
+
+  /// No description provided for @placeSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved searches'**
+  String get placeSavedTitle;
+
+  /// No description provided for @placeAnywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'All areas'**
+  String get placeAnywhere;
+
+  /// No description provided for @areaSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Region or town name'**
+  String get areaSearchHint;
+
+  /// No description provided for @areaSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No region or town with this name.'**
+  String get areaSearchEmpty;
+
+  /// No description provided for @homeContinueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue your search'**
+  String get homeContinueTitle;
+
+  /// No description provided for @homeNewestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest rooms'**
+  String get homeNewestTitle;
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all rooms'**
+  String get homeSeeAll;
+
+  /// No description provided for @homeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rooms yet. Please look again soon.'**
+  String get homeEmpty;
+
+  /// No description provided for @recentClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get recentClear;
+
+  /// No description provided for @priceUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'up to {price}'**
+  String priceUpTo(String price);
+
+  /// No description provided for @emptyFindRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for rooms'**
+  String get emptyFindRooms;
+
+  /// No description provided for @readMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Read more'**
+  String get readMore;
+
+  /// No description provided for @showLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
+  /// No description provided for @stationsByLineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stations by line'**
+  String get stationsByLineTitle;
+
+  /// No description provided for @stationWholeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'All stations of this line'**
+  String get stationWholeLine;
+
+  /// No description provided for @filterDepositAndFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit and agent fee'**
+  String get filterDepositAndFee;
+
+  /// No description provided for @filterChosenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} chosen'**
+  String filterChosenCount(int count);
+
+  /// No description provided for @priceFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from {price}'**
+  String priceFrom(String price);
+
+  /// No description provided for @searchStationsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'MRT'**
+  String get searchStationsShort;
+
+  /// No description provided for @searchAreasShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas'**
+  String get searchAreasShort;
+
+  /// No description provided for @searchResultCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 room} other{{count} rooms}}'**
+  String searchResultCount(int count);
+
+  /// No description provided for @cardListedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Listed {date}'**
+  String cardListedOn(String date);
+
+  /// No description provided for @cardPhotoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String cardPhotoCount(int count);
 
   /// No description provided for @areaPickerTitle.
   ///
@@ -779,23 +929,11 @@ abstract class AppLocalizations {
   /// **'Station name or code'**
   String get stationSearchHint;
 
-  /// No description provided for @stationSearchPrompt.
-  ///
-  /// In en, this message translates to:
-  /// **'Type a station name or code.'**
-  String get stationSearchPrompt;
-
   /// No description provided for @stationSearchEmpty.
   ///
   /// In en, this message translates to:
   /// **'No stations found.'**
   String get stationSearchEmpty;
-
-  /// No description provided for @stationLinesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Whole lines'**
-  String get stationLinesTitle;
 
   /// No description provided for @stationSelectedTitle.
   ///
@@ -1472,7 +1610,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountSignInTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to ShweEain'**
+  /// **'Sign in to TohEain'**
   String get accountSignInTitle;
 
   /// No description provided for @accountSignInMessage.
@@ -1610,7 +1748,7 @@ abstract class AppLocalizations {
   /// No description provided for @ceaNumberHelp.
   ///
   /// In en, this message translates to:
-  /// **'For example R123456A. Your ads show it as declared by you: ShweEain does not check it against the CEA register yet.'**
+  /// **'For example R123456A. Your ads show it as declared by you: TohEain does not check it against the CEA register yet.'**
   String get ceaNumberHelp;
 
   /// No description provided for @ceaNumberInvalid.
@@ -1664,7 +1802,7 @@ abstract class AppLocalizations {
   /// No description provided for @declarationsIntro.
   ///
   /// In en, this message translates to:
-  /// **'These are your own statements. ShweEain does not check ownership.'**
+  /// **'These are your own statements. TohEain does not check ownership.'**
   String get declarationsIntro;
 
   /// No description provided for @declarationsAgree.
@@ -2213,6 +2351,30 @@ abstract class AppLocalizations {
   /// **'Find'**
   String get postalLookUp;
 
+  /// No description provided for @appVersionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get appVersionTitle;
+
+  /// No description provided for @dataSourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Station and address data'**
+  String get dataSourcesTitle;
+
+  /// No description provided for @dataSourcesNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains information from Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary accessed on 26 December 2026 from LTA DataMall and data.gov.sg, and addresses from OneMap (Singapore Land Authority), which is made available under the terms of the Singapore Open Data Licence version 1.0.'**
+  String get dataSourcesNotice;
+
+  /// No description provided for @postalUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The address search is not available right now. Try again in a few minutes.'**
+  String get postalUnavailable;
+
   /// No description provided for @postalNotFound.
   ///
   /// In en, this message translates to:
@@ -2222,7 +2384,7 @@ abstract class AppLocalizations {
   /// No description provided for @postalAddressPrivate.
   ///
   /// In en, this message translates to:
-  /// **'Only you see the address. The ad shows the area and nearest station.'**
+  /// **'The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.'**
   String get postalAddressPrivate;
 
   /// No description provided for @nearbyStationsTitle.
@@ -2902,6 +3064,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'By publishing, you confirm the declarations you accepted are true for this ad.'**
   String get previewDeclarationsAccepted;
+
+  /// No description provided for @requiredMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get requiredMark;
+
+  /// No description provided for @requiredIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions marked Required must be answered before publishing. The others are optional.'**
+  String get requiredIntro;
+
+  /// No description provided for @requiredOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Please answer this.'**
+  String get requiredOpen;
+
+  /// No description provided for @requiredBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'What the rent covers'**
+  String get requiredBasis;
+
+  /// No description provided for @requiredRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one room is required'**
+  String get requiredRoom;
+
+  /// No description provided for @requiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A title in one language is required'**
+  String get requiredTitle;
+
+  /// No description provided for @answerNotAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check this answer.'**
+  String get answerNotAccepted;
+
+  /// No description provided for @wizardBackToCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get wizardBackToCheck;
+
+  /// No description provided for @previewProblemsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a line to go to the question.'**
+  String get previewProblemsHint;
+
+  /// No description provided for @problemAnswerRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This answer could not be saved. Please change it.'**
+  String get problemAnswerRefused;
+
+  /// No description provided for @problemPriceBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'A rent per bed is only for a bed space, and a rent for the whole unit only for the whole home.'**
+  String get problemPriceBasis;
+
+  /// No description provided for @problemDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how many months of rent the deposit is, from 0.5 to 24.'**
+  String get problemDeposit;
+
+  /// No description provided for @problemAgentFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the amount of the agent fee.'**
+  String get problemAgentFee;
+
+  /// No description provided for @problemMinLease.
+  ///
+  /// In en, this message translates to:
+  /// **'An HDB flat needs a minimum lease, and this one is missing or too short.'**
+  String get problemMinLease;
+
+  /// No description provided for @leaseHdbHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An HDB flat needs a minimum lease. \"At most\" may stay empty.'**
+  String get leaseHdbHint;
+
+  /// No description provided for @numberAboveZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Write an amount above 0.'**
+  String get numberAboveZero;
+
+  /// No description provided for @numberRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a number from {min} to {max}.'**
+  String numberRange(String min, String max);
+
+  /// No description provided for @numberHalfSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a number from {min} to {max}, in steps of 0.5. This is months of rent, not dollars.'**
+  String numberHalfSteps(String min, String max);
 
   /// No description provided for @problemFieldRequired.
   ///
@@ -4457,6 +4727,30 @@ abstract class AppLocalizations {
   /// **'Choose which alerts come to your phone. Your inbox keeps all of them.'**
   String get notificationSettingsIntro;
 
+  /// No description provided for @notificationBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone does not show notifications from TohEain. Allow them in the phone\'s settings.'**
+  String get notificationBlocked;
+
+  /// No description provided for @notificationBlockedButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open phone settings'**
+  String get notificationBlockedButton;
+
+  /// No description provided for @notificationHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications do not arrive?'**
+  String get notificationHelpTitle;
+
+  /// No description provided for @notificationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Some phones, such as vivo, Xiaomi, Redmi and Oppo, stop apps in the background. Then nothing arrives until you open TohEain again. In the phone\'s settings for TohEain, allow Autostart and background battery use.'**
+  String get notificationHelp;
+
   /// No description provided for @notificationPushEnabled.
   ///
   /// In en, this message translates to:
@@ -4571,6 +4865,12 @@ abstract class AppLocalizations {
   /// **'Verify your email address before contacting someone new.'**
   String get messagesErrorUnverified;
 
+  /// No description provided for @messagesErrorOwnAd.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your own ad, so you cannot contact yourself about it.'**
+  String get messagesErrorOwnAd;
+
   /// No description provided for @messagesErrorNotOffered.
   ///
   /// In en, this message translates to:
@@ -4666,6 +4966,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Report'**
   String get messagesReport;
+
+  /// No description provided for @messagesReportConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this chat'**
+  String get messagesReportConversation;
 
   /// No description provided for @messagesBlock.
   ///
@@ -4952,7 +5258,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportErrorNotFound.
   ///
   /// In en, this message translates to:
-  /// **'This ad is no longer available.'**
+  /// **'This ad is no longer shown. You can report it only if you wrote about it in the app or opened its contact details.'**
   String get reportErrorNotFound;
 
   /// No description provided for @reportErrorDailyLimit.
@@ -5074,6 +5380,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 character left} other{{count} characters left}}'**
   String reportDetailsRemaining(int count);
+
+  /// No description provided for @privacyNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy notice'**
+  String get privacyNoticeTitle;
+
+  /// No description provided for @privacyNoticeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens our website in the browser'**
+  String get privacyNoticeSubtitle;
+
+  /// No description provided for @termsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get termsTitle;
+
+  /// No description provided for @termsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you post or write for the first time, please read and accept our terms of use. In short:'**
+  String get termsIntro;
+
+  /// No description provided for @termsPointTrue.
+  ///
+  /// In en, this message translates to:
+  /// **'Post only real rooms and requests, with true details and your own photos.'**
+  String get termsPointTrue;
+
+  /// No description provided for @termsPointBanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed: fraud, sexual content, violence or threats, hate, harassment, discrimination, anything illegal, and spam.'**
+  String get termsPointBanned;
+
+  /// No description provided for @termsPointPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Share other people\'s private details or photos only with their permission.'**
+  String get termsPointPeople;
+
+  /// No description provided for @termsPointAction.
+  ///
+  /// In en, this message translates to:
+  /// **'You can report content and block people. We remove what breaks the rules and can suspend accounts.'**
+  String get termsPointAction;
+
+  /// No description provided for @termsPointSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'TohEain is not a party to your rental agreement. See the room before you pay.'**
+  String get termsPointSafe;
+
+  /// No description provided for @termsReadAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the full terms'**
+  String get termsReadAll;
+
+  /// No description provided for @termsAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I am 18 or over and I accept the terms of use'**
+  String get termsAgree;
+
+  /// No description provided for @termsAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get termsAccept;
+
+  /// No description provided for @termsNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get termsNotNow;
+
+  /// No description provided for @termsAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'You have accepted the terms of use.'**
+  String get termsAccepted;
+
+  /// No description provided for @termsContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get termsContinue;
+
+  /// No description provided for @termsRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the terms of use first. Try again to see them.'**
+  String get termsRequiredMessage;
 
   /// No description provided for @accountDataTitle.
   ///

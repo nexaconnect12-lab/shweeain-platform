@@ -1,0 +1,17 @@
+# The website or the staff portal (APP=web or APP=admin). Build context: repository root.
+FROM node:24-slim AS build
+ARG APP
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY apps/${APP}/package.json apps/${APP}/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY apps/${APP} .
+RUN npx --no-install next build && npm prune --omit=dev --no-audit --no-fund
+
+FROM node:24-slim
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+COPY --from=build --chown=node:node /app .
+USER node
+EXPOSE 3000
+CMD ["node", "node_modules/next/dist/bin/next", "start", "--port", "3000"]

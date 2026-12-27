@@ -197,6 +197,9 @@ public interface IWantedRepository
     /// <summary>The visible ads among <paramref name="ids"/>.</summary>
     Task<IReadOnlyList<WantedAd>> ListVisibleAsync(string countryCode, IReadOnlyCollection<Guid> ids, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>Ads for staff, newest first; none its owner deleted.</summary>
+    Task<IReadOnlyList<WantedAd>> SearchAsync(WantedSearch search, int limit, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<WantedAd>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<WantedAd>> DueForExpiryAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);
@@ -256,6 +259,14 @@ public sealed record MyWantedView(
     DateTimeOffset? RepostAvailableAt,
     int RepostCount,
     DateTimeOffset? RemovedAt = null);
+
+/// <summary>
+/// What staff look for among all ads, newest first: a state (none: active or paused), words in the text, or the ID of
+/// an ad (then in any state) or of its owner. <paramref name="Before"/> is the last ID of the previous page.
+/// </summary>
+public sealed record WantedSearch(WantedState? State, string? Text, Guid? Id, Guid? Before);
+
+public sealed record FoundWantedAd(Guid OwnerId, MyWantedView Ad);
 
 public sealed record WantedEdited(MyWantedView Ad, bool HeldForReview);
 

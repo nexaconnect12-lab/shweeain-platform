@@ -1,10 +1,66 @@
 import '../../../core/format/formatters.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../data/search_filter.dart';
+import '../data/search_repository.dart';
 import '../data/search_models.dart';
 
 /// Words for API values. Null means "not stated" (the value is `unknown`, or one this app version does not know):
 /// screens show "Not stated" for it, never a guess.
 abstract final class SearchLabels {
+  /// Where a search looks: its first places by name, and how many more. [areas] gives names a saved search lacks.
+  static String place(AppLocalizations l10n, SearchFilter filter, String language, List<AreaOption>? areas) {
+    final names = [
+      for (final line in filter.lines.toList()..sort()) l10n.stationLineLabel(line),
+      for (final station in filter.stations) station.label(language),
+      for (final area in filter.areas)
+        area.hasName
+            ? area.label(language)
+            : areas?.where((a) => a.id == area.id).firstOrNull?.label(language) ?? area.label(language),
+    ];
+    const shown = 3;
+    final separator = language == 'my' ? '\u104A ' : ', ';
+    return names.isEmpty
+        ? l10n.placeAnywhere
+        : [names.take(shown).join(separator), if (names.length > shown) '+${names.length - shown}'].join(' ');
+  }
+
+  /// What the price covers and its limits, such as "per person up to S$500". Null without a price filter.
+  static String? price(AppLocalizations l10n, SearchFilter filter) {
+    final basis = filter.priceBasis;
+    if (basis == null) {
+      return null;
+    }
+
+    String money(int amount) => Formatters.money(amount, currency: searchCurrency);
+    return [
+      basis.label(l10n),
+      switch ((filter.priceMin, filter.priceMax)) {
+        (final min?, final max?) => '${money(min)} - ${money(max)}',
+        (final min?, null) => l10n.priceFrom(money(min)),
+        (null, final max?) => l10n.priceUpTo(money(max)),
+        _ => null,
+      },
+    ].nonNulls.join(' ');
+  }
+
+  /// The main filters of a search in words; those not named here are at least counted. Null without filters.
+  static String? filters(AppLocalizations l10n, SearchFilter filter, String language) {
+    final count = filter.activeFilterCount;
+    if (count == 0) {
+      return null;
+    }
+
+    final named = [
+      ?price(l10n, filter),
+      if (filter.roomTypes.isNotEmpty) [for (final v in filter.roomTypes) ?roomType(l10n, v)].join(' / '),
+      if (filter.arrangements.isNotEmpty) [for (final v in filter.arrangements) ?arrangement(l10n, v)].join(' / '),
+    ];
+    return [
+      ...named,
+      if (named.length < count) l10n.searchFiltersActive(count),
+    ].join(language == 'my' ? '\u104A ' : ', ');
+  }
+
   static String? roomType(AppLocalizations l10n, String value) => switch (value) {
     'master' => l10n.roomTypeMaster,
     'common' => l10n.roomTypeCommon,

@@ -29,7 +29,9 @@ public sealed class AdminService(
         unitOfWork.ExecuteAsync(ct => AppendAsync(record, ct), cancellationToken);
 
     /// <summary>
-    /// A member reports a listing or a request they can see. One report per person and subject while its case is open
+    /// A member reports a listing or a request they can see, or one hidden since (paused, rented, deleted) whose contact
+    /// details they opened or about which they wrote: hiding an ad does not protect against a report (K-162). To
+    /// everyone else a hidden ad looks like one that does not exist. One report per person and subject while its case is open
     /// (repeating returns false and stores nothing); <see cref="AdminOptions.ReportsPerDay"/> a day.
     /// </summary>
     /// <exception cref="AdminDomainException"><c>report.subject_not_found</c>, <c>report.own_content</c>,
@@ -48,12 +50,16 @@ public sealed class AdminService(
 
         var subject = (kind == ReportSubjectKind.Listing
             ? await subjects.FindListingAsync(subjectId, cancellationToken).ConfigureAwait(false)
-            : await subjects.FindRequestAsync(subjectId, cancellationToken).ConfigureAwait(false)) is { Visible: true } found
-            ? found
-            : throw new AdminDomainException("report.subject_not_found", "This ad is not available.");
+            : await subjects.FindRequestAsync(subjectId, cancellationToken).ConfigureAwait(false))
+            ?? throw new AdminDomainException("report.subject_not_found", "This ad is not available.");
         if (subject.OwnerId == reporterId)
         {
             throw new AdminDomainException("report.own_content", "You cannot report your own ad.");
+        }
+
+        if (!subject.Visible && !await subjects.HasContactedAsync(reporterId, kind, subjectId, cancellationToken).ConfigureAwait(false))
+        {
+            throw new AdminDomainException("report.subject_not_found", "This ad is not available.");
         }
 
         return await unitOfWork.ExecuteAsync(async ct =>

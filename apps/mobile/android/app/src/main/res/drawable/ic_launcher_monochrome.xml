@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark of assets/icon/app_icon.svg on the 108 dp adaptive icon canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,30 L79,52 L75,56.5 L72,53.9 V76 H36 V53.9 L33,56.5 L29,52 Z M48,76 V65 A6,6 0 0 1 60,65 V76 Z" />
+</vector>

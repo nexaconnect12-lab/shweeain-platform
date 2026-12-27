@@ -1,0 +1,26 @@
+# All .NET services in one build; docker-compose.yml picks one with the APP argument. Build context: repository root.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /repo
+COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
+COPY src src
+RUN set -e; for project in \
+      Gateway/ShweEain.Gateway \
+      Services/Core/ShweEain.Core.Api \
+      Services/Core/ShweEain.Core.Tools \
+      Services/Search/ShweEain.Search.Api \
+      Services/Search/ShweEain.Search.Indexer; do \
+      name="${project##*/}"; \
+      dotnet publish "src/$project/$name.csproj" -c Release -o "/out/$name" --nologo -v quiet; \
+      rm -f "/out/$name"/appsettings.Development.json; \
+    done
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+ARG APP
+WORKDIR /app
+COPY --from=build /out/${APP} .
+COPY data/seed /seed
+# Key ring of the encrypted unit numbers (Core.Api): the volume mounted here takes over the owner.
+RUN mkdir -p /keys && chown "$APP_UID" /keys && chmod 700 /keys
+ENV APP_DLL=${APP}.dll DOTNET_ENVIRONMENT=Staging ASPNETCORE_ENVIRONMENT=Staging
+USER $APP_UID
+ENTRYPOINT ["/bin/sh", "-c", "exec dotnet \"$APP_DLL\" \"$@\"", "--"]

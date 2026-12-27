@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_config.dart';
@@ -14,11 +15,18 @@ const messagingPollInterval = Duration(
   seconds: int.fromEnvironment('SHWEEAIN_MESSAGING_POLL_SECONDS', defaultValue: 20),
 );
 
+/// Whether the person can see the app. In the background nothing is fetched and nothing counts as read: pushes tell
+/// about new messages there.
+bool appIsVisible() => switch (WidgetsBinding.instance.lifecycleState) {
+  AppLifecycleState.hidden || AppLifecycleState.paused || AppLifecycleState.detached => false,
+  _ => true,
+};
+
 final liveSocketFactoryProvider = Provider<LiveSocketFactory>((ref) => const IoLiveSocketFactory());
 
 /// The live connection to the messaging hub while a messaging screen is open and someone is signed in. Its value says
 /// whether it is connected; screens refresh on a timer while it is not, and once when it comes back (to catch up on
-/// what arrived meanwhile). It reconnects after a pause when it drops.
+/// what arrived meanwhile). It reconnects after a pause when it drops. In the background it is closed.
 ///
 /// Every build (sign-in, sign-out, account switch) starts a new generation; work begun for an older generation is
 /// dropped when it finishes, so a connection opened with the previous person's token never survives.
@@ -42,7 +50,21 @@ class LiveConnection extends Notifier<bool> {
       _stop();
     });
     if (signedIn && base != null) {
-      unawaited(_connect(base, generation));
+      final lifecycle = AppLifecycleListener(
+        onHide: () {
+          _generation++;
+          _stop();
+          state = false;
+        },
+        onShow: () {
+          _attempt = 0;
+          unawaited(_connect(base, ++_generation));
+        },
+      );
+      ref.onDispose(lifecycle.dispose);
+      if (appIsVisible()) {
+        unawaited(_connect(base, generation));
+      }
     }
 
     return false;
@@ -251,6 +273,15 @@ final conversationsProvider = AsyncNotifierProvider.autoDispose<ConversationsNot
   ConversationsNotifier.new,
   retry: noRetry,
 );
+
+/// The conversation the person already has about an ad, looked up when they want to write about it.
+final startedConversationProvider = FutureProvider.autoDispose.family<String?, ({SubjectKind kind, String subjectId})>((
+  ref,
+  about,
+) {
+  ref.watch(authControllerProvider.select((auth) => auth.signedIn));
+  return ref.watch(messagingRepositoryProvider).findStarted(kind: about.kind, subjectId: about.subjectId);
+}, retry: noRetry);
 
 /// One conversation: messages newest first, older ones loaded on request.
 class ThreadState {

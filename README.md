@@ -1,8 +1,8 @@
-# ShweEain (ရွှေအိမ်)
+# TohEain (တို့အိမ်)
 
-**Find Your Room. Find Your Home.** · စိတ်ကြိုက်အခန်း ရွှေအိမ်မှာရှာ
+**Find Your Room. Find Your Home.** · စိတ်ကြိုက်အခန်း တို့အိမ်မှာရှာ
 
-ShweEain is a mobile-first accommodation and shared-room marketplace for the Myanmar community in Singapore.
+TohEain is a mobile-first accommodation and shared-room marketplace for the Myanmar community in Singapore. Code, database and settings keep the working name ShweEain (ADR-0030).
 
 > **Status: Phase 00 (Project Agreement and Brand) — awaiting project owner approval.**
 > No application code exists yet. See `docs/implementation/IMPLEMENTATION_STATUS.md`.

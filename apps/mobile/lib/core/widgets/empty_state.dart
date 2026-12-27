@@ -1,16 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../design/tokens.dart';
+import 'empty_picture.dart';
 
 /// A centred message for screens without content. Scrolls when large text
 /// does not fit.
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.title, required this.message, this.action});
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+    this.scene = EmptyScene.house,
+  });
 
   final IconData icon;
   final String title;
   final String message;
   final Widget? action;
+  final EmptyScene scene;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +36,7 @@ class EmptyState extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: Sizes.iconL, color: theme.colorScheme.primary),
+                EmptyPicture(icon: icon, scene: scene),
                 const SizedBox(height: Space.l),
                 Semantics(
                   header: true,

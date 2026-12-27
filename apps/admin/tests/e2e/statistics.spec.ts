@@ -12,6 +12,9 @@ test('an administrator reads the statistics and picks a month', async ({ watched
   const row = (day: string) => page.getByRole('table', { name: 'Per day' }).getByRole('row').filter({ hasText: day });
   await expect(row('24 Dec 2026').getByRole('cell')).toHaveText(['1,204', '4', '1', '1', '2']);
   await expect(row('23 Dec 2026').getByRole('cell').first()).toHaveText('fewer than 10');
+  // Before counting began there is no number, not a small one.
+  await expect(row('22 Dec 2026').getByRole('cell').first()).toHaveText('not counted yet');
+  await expect(page.getByText('Searches are counted from 23 Dec 2026.')).toBeVisible();
 
   await expect(page.getByRole('table', { name: 'MRT stations' }).getByRole('row').nth(1)).toHaveText(/Alder\s*820/);
   await expect(page.getByText('No place had 10 or more searches.')).toHaveCount(2);
@@ -21,6 +24,8 @@ test('an administrator reads the statistics and picks a month', async ({ watched
   await page.getByRole('button', { name: 'Show' }).click();
   await expect(page).toHaveURL(/\/statistics\?period=2026-11$/);
   await expect(page.getByLabel('Period')).toHaveValue('2026-11');
+  await expect(tile('Searches that found nothing')).toContainText('not counted yet');
+  await expect(page.getByRole('table', { name: 'Per day' }).getByRole('row').nth(1).getByRole('cell').first()).toHaveText('not counted yet');
   expect((await apiCalls(page)).filter((c) => c.path === '/admin/v1/statistics').map((c) => c.query)).toEqual(['?period=30d', '?period=2026-11']);
 });
 

@@ -19,7 +19,7 @@ internal static class MediaEndpoints
     public static IEndpointRouteBuilder MapMediaEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/media/v1/photos").WithTags("Media");
-        group.MapPost("/", UploadAsync).WithName("UploadPhoto").RequirePermission(Permissions.ListingManage).RequireRateLimiting(DraftEndpoints.UploadPolicy);
+        group.MapPost("/", UploadAsync).WithName("UploadPhoto").RequireTerms().RequirePermission(Permissions.ListingManage).RequireRateLimiting(DraftEndpoints.UploadPolicy);
         group.MapDelete("/{id:guid}", DeleteAsync).WithName("DeletePhoto").RequirePermission(Permissions.ListingManage).RequireRateLimiting(DraftEndpoints.WritePolicy);
         group.MapGet("/{id:guid}/{variant}", GetAsync).WithName("GetPhoto").AllowAnonymous();
         return app;

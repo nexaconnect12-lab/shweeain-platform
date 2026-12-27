@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Field, NoPermission, PageHeader } from '@/components/ui';
+import { CsrfField, Field, NoPermission, PageHeader } from '@/components/ui';
 import { UUID } from '@/lib/server/actions';
-import { can } from '@/lib/server/session';
+import { currentAdmin } from '@/lib/server/session';
 import { userText } from '@/lib/strings';
 
 export const metadata: Metadata = { title: userText.lookupTitle };
@@ -10,7 +10,8 @@ export const metadata: Metadata = { title: userText.lookupTitle };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function UserLookupPage({ searchParams }: Props) {
-  if (!(await can('users.view'))) {
+  const { session, me } = await currentAdmin();
+  if (!me.permissions.includes('users.view')) {
     return <NoPermission />;
   }
 
@@ -47,6 +48,13 @@ export default async function UserLookupPage({ searchParams }: Props) {
           {userText.invalidId}
         </p>
       ) : null}
+      <form method="post" action="/users/find" className="filters">
+        <CsrfField token={session.csrfToken} />
+        <Field id="user-email" label={userText.emailLabel} hint={userText.emailHint} required>
+          <input id="user-email" name="email" type="text" inputMode="email" required maxLength={254} autoComplete="off" spellCheck={false} size={40} aria-describedby="user-email-hint" />
+        </Field>
+        <button type="submit">{userText.emailButton}</button>
+      </form>
     </>
   );
 }

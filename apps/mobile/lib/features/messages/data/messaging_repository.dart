@@ -12,6 +12,9 @@ abstract interface class MessagingRepository {
   /// Sends the first message about a listing or request; continues the conversation if there is one.
   Future<SentMessage> start({required SubjectKind kind, required String subjectId, required String body});
 
+  /// The conversation the person already started about a listing or request; null when there is none.
+  Future<String?> findStarted({required SubjectKind kind, required String subjectId});
+
   Future<MessagePage> messages(String conversationId, {int? beforeSeq});
 
   Future<SentMessage> send(String conversationId, String body);
@@ -59,6 +62,26 @@ class HttpMessagingRepository implements MessagingRepository {
       'body': body,
     }, authenticated: true);
     return _sent(json);
+  }
+
+  @override
+  Future<String?> findStarted({required SubjectKind kind, required String subjectId}) async {
+    try {
+      final json = await _api.getJson(
+        '$_base/conversations/about',
+        query: {'subjectKind': kind.wire, 'subjectId': _id(subjectId)},
+        authenticated: true,
+      );
+      final id = _parse(() => json['conversationId'] as String?);
+      return id;
+    } on ApiException catch (e) {
+      // A server from before this call: writing still continues the conversation there.
+      if (e.failure == ApiFailure.notFound) {
+        return null;
+      }
+
+      rethrow;
+    }
   }
 
   @override

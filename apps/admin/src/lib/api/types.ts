@@ -173,6 +173,22 @@ export interface ListingQueue {
   bulkLimit: number;
 }
 
+/** One ad in the staff list of all listings (GET /admin/v1/listings). */
+export interface FoundListing {
+  listingId: string;
+  title: LocalText;
+  state: string;
+  advertiserId: string;
+  createdAt: string;
+  publishedAt: string | null;
+  expiresAt: string | null;
+}
+
+export interface FoundListings {
+  items: FoundListing[];
+  nextCursor: string | null;
+}
+
 export interface Room {
   roomType: string;
   bathroomType: string;
@@ -274,6 +290,12 @@ export interface WantedQueue {
   bulkLimit: number;
 }
 
+/** GET /admin/v1/wanted */
+export interface FoundWanted {
+  items: { ownerId: string; request: MyWanted }[];
+  nextCursor: string | null;
+}
+
 /** The public amenity list (GET /listings/v1/amenities). */
 export interface AmenityList {
   groups: { amenities: { id: number; name: { en: string; my: string | null } }[] }[];
@@ -372,13 +394,13 @@ export interface AiSettings {
   thisMonth: { requests: number; costUsd: number };
 }
 
-/** `searches: null` at the top: Search.Api did not answer. Elsewhere null means fewer than `hideBelow`. */
+/** `searches: null` at the top: Search.Api did not answer. Elsewhere null means fewer than `hideBelow`, or not counted for days before `countedFrom` (null: no day was). */
 export interface Statistics {
   period: string;
   from: string;
   to: string;
   months: string[];
-  searches: { hideBelow: number; total: number | null; noResult: number | null; places: { kind: string; place: string; nameEn: string; nameMy: string | null; searches: number }[] } | null;
+  searches: { hideBelow: number; countedFrom: string | null; total: number | null; noResult: number | null; places: { kind: string; place: string; nameEn: string; nameMy: string | null; searches: number }[] } | null;
   days: { day: string; searches: number | null; newListings: number; newWanted: number; rented: number; reports: number }[];
   reportReasons: { reason: string; count: number }[];
 }

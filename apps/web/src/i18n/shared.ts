@@ -3,7 +3,7 @@
 // tests/unit/shared-strings.test.ts fails when they drift.
 
 export const sharedEn = {
-  appTitle: "ShweEain",
+  appTitle: "TohEain",
   searchTitle: "Find a room",
   notStated: "Not stated",
   wizardStepAmenities: "Amenities",
@@ -147,7 +147,7 @@ export const sharedEn = {
 };
 
 export const sharedMy: Record<keyof typeof sharedEn, string> = {
-  appTitle: "ရွှေအိမ်",
+  appTitle: "တို့အိမ်",
   searchTitle: "အခန်းရှာရန်",
   notStated: "ဖော်ပြမထားပါ",
   wizardStepAmenities: "ပါဝင်သည့် အရာများ",

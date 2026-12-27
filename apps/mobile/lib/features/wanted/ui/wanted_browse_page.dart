@@ -7,6 +7,7 @@ import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -72,6 +73,7 @@ class WantedBrowsePage extends ConsumerWidget {
     final body = switch (results) {
       // A page can be empty while more follow (requests whose listing went offline are left out by the server).
       AsyncData(:final value) when value.items.isEmpty && !value.hasMore => EmptyState(
+        scene: EmptyScene.notes,
         icon: Icons.person_search_outlined,
         title: l10n.wantedBrowseEmptyTitle,
         message: l10n.wantedBrowseEmptyMessage,
@@ -155,7 +157,7 @@ class WantedDetailPage extends ConsumerWidget {
               FilledButton.icon(
                 onPressed: () {
                   ref.read(searchFilterProvider.notifier).apply(value.criteria!.toSearchFilter());
-                  context.go(AppRoutes.search);
+                  context.go(AppRoutes.results);
                 },
                 icon: const Icon(Icons.search),
                 label: Text(l10n.wantedFindRooms),
@@ -186,6 +188,7 @@ class WantedDetailPage extends ConsumerWidget {
         ),
       ),
       AsyncError(:final error) => scaffold(
+        actions: [ReportHiddenAdButton(error: error, subject: ReportSubject.wantedRequest, subjectId: id)],
         ApiErrorView(error: error, onRetry: () => ref.invalidate(wantedAdProvider(id))),
       ),
       _ => scaffold(const Center(child: CircularProgressIndicator())),
@@ -211,6 +214,7 @@ class MatchingRequestsPage extends ConsumerWidget {
     return switch (matches) {
       AsyncData(:final value) when value.isEmpty => scaffold(
         EmptyState(
+          scene: EmptyScene.notes,
           icon: Icons.person_search_outlined,
           title: l10n.wantedMatchingEmptyTitle,
           message: l10n.wantedMatchingEmptyMessage,

@@ -1,0 +1,110 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/api/api_error_view.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/fit_text.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../notifications/ui/inbox_page.dart';
+import '../data/search_filter.dart';
+import '../state/recent_searches.dart';
+import '../state/search_state.dart';
+import 'search_page.dart';
+import 'search_widgets.dart';
+
+/// The first page of the app: one search bar, the last searches and the newest rooms.
+class HomePage extends ConsumerStatefulWidget {
+  const HomePage({super.key});
+
+  static const recentShown = 3;
+  static const newestShown = 5;
+
+  @override
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  /// The page also lies under results and rooms opened from elsewhere: it asks for nothing until it is first seen.
+  bool _seen = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _seen = _seen || (ModalRoute.of(context)?.isCurrent ?? true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_seen) {
+      return const Scaffold();
+    }
+
+    final l10n = AppLocalizations.of(context);
+    final recent = ref.watch(recentSearchesProvider).value ?? const [];
+    final List<Widget> newest = switch (ref.watch(newestRoomsProvider)) {
+      AsyncData(:final value) when value.isEmpty => [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
+          child: Text(l10n.homeEmpty),
+        ),
+      ],
+      AsyncData(:final value) => [
+        for (final item in value.take(HomePage.newestShown))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.l, Space.xs, Space.l, Space.s),
+            child: ResultCard(item: item),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl),
+          child: OutlinedButton(
+            onPressed: () => openResults(context, ref, const SearchFilter(sort: 'latest')),
+            child: Text(l10n.homeSeeAll),
+          ),
+        ),
+      ],
+      AsyncError(:final error, isLoading: false) => [
+        ApiErrorView(error: error, onRetry: () => ref.invalidate(newestRoomsProvider)),
+      ],
+      _ => [
+        const Padding(
+          padding: EdgeInsets.all(Space.xxl),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ],
+    };
+
+    return Scaffold(
+      appBar: AppBar(
+        title: FitText(l10n.searchTitle),
+        actions: [
+          const InboxBell(),
+          IconButton(
+            onPressed: () => context.push(AppRoutes.wanted),
+            tooltip: l10n.wantedBrowseTitle,
+            icon: const Icon(Icons.person_search_outlined),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(newestRoomsProvider.future).then((_) {}, onError: (_) {}),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.s),
+              child: PlaceSearchBar(fresh: true),
+            ),
+            if (recent.isNotEmpty) ...[
+              const RecentHeading(),
+              for (final filter in recent.take(HomePage.recentShown)) SearchTile(filter: filter),
+            ],
+            PageHeading(l10n.homeNewestTitle),
+            ...newest,
+          ],
+        ),
+      ),
+    );
+  }
+}

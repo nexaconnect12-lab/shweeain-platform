@@ -15,6 +15,9 @@ class FakePostServer {
   /// When set, the next save answers 409 `listing.draft_version_conflict` (an edit on another device).
   bool conflictNextSave = false;
 
+  /// Fields the server refuses to save (400 with `errors`), as it names them.
+  List<String> refuse = [];
+
   /// When true, publishing holds the listing for review as a first listing.
   bool firstListing = true;
 
@@ -47,10 +50,20 @@ class FakePostServer {
         {'code': 'listing.field_required', 'message': 'Choose the property type.', 'field': 'property.propertyType'},
       if (data['rooms'] == null)
         {'code': 'listing.field_required', 'message': 'Add at least one room.', 'field': 'rooms'},
+      if (offer['arrangement'] == null)
+        {'code': 'listing.field_required', 'message': 'Choose what you rent out.', 'field': 'offer.arrangement'},
+      if (offer['arrangement'] != 'entire_property' && offer['roomIndexes'] == null)
+        {'code': 'listing.field_required', 'message': 'Choose the rooms.', 'field': 'offer.roomIndexes'},
       if (offer['priceAmount'] == null)
         {'code': 'listing.field_required', 'message': 'Enter the monthly rent.', 'field': 'offer.priceAmount'},
+      if (offer['priceBasis'] == null)
+        {'code': 'listing.field_required', 'message': 'Say what the rent covers.', 'field': 'offer.priceBasis'},
+      if (offer['availableFrom'] == null)
+        {'code': 'listing.field_required', 'message': 'Enter the date.', 'field': 'offer.availableFrom'},
       if (text['titleMy'] == null && text['titleEn'] == null)
         {'code': 'listing.field_required', 'message': 'Add a title.', 'field': 'text'},
+      if (data['contactChannels'] == null)
+        {'code': 'listing.field_required', 'message': 'Choose a contact.', 'field': 'contactChannels'},
     ];
   }
 
@@ -156,6 +169,19 @@ class FakePostServer {
         if (conflictNextSave || body['version'] != draft['version']) {
           conflictNextSave = false;
           return _problem(409, 'listing.draft_version_conflict');
+        }
+
+        if (refuse.isNotEmpty) {
+          return (
+            400,
+            {
+              'status': 400,
+              'code': 'listing.invalid_request',
+              'errors': {
+                for (final f in refuse) f: ['Not valid here.'],
+              },
+            },
+          );
         }
 
         final data = Map<String, Object?>.of(body['data']! as Map<String, Object?>);

@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/design/typography.dart';
+import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/features/gallery/gallery_page.dart';
+import 'package:shweeain_mobile/features/search/ui/home_page.dart';
 import 'package:shweeain_mobile/features/shell/not_found_page.dart';
 
 import '../helpers/test_app.dart';
@@ -27,11 +29,12 @@ Future<void> _openGallery(WidgetTester tester, Locale locale) async {
 }
 
 void main() {
-  testWidgets('the app opens on Search with five tabs', (tester) async {
-    await pumpApp(tester);
+  testWidgets('the app opens on the home page of Search with five tabs', (tester) async {
+    await pumpApp(tester, start: AppRoutes.search);
+    expect(find.byType(HomePage), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
     expect(find.text('Find a room'), findsOneWidget);
-    expect(find.text('No rooms match'), findsOneWidget);
+    expect(find.textContaining('No rooms yet'), findsOneWidget);
     expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
   });
 

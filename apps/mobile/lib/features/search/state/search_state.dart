@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../data/search_filter.dart';
 import '../data/search_models.dart';
 import '../data/search_repository.dart';
+import 'recent_searches.dart';
 
 /// Failed requests are retried by the person ("Try again"), never silently in the background.
 Duration? noRetry(int retryCount, Object error) => null;
@@ -61,6 +64,10 @@ class SearchResultsNotifier extends AsyncNotifier<SearchResults> {
     _generation++;
     final filter = ref.watch(searchFilterProvider);
     final page = await ref.watch(searchRepositoryProvider).search(filter);
+    if (ref.mounted) {
+      unawaited(ref.read(recentSearchesProvider.notifier).record(filter));
+    }
+
     return SearchResults(items: page.items, nextCursor: page.nextCursor);
   }
 
@@ -110,6 +117,12 @@ final searchResultsProvider = AsyncNotifierProvider<SearchResultsNotifier, Searc
   retry: noRetry,
 );
 
+/// The newest rooms for the home page, whatever was searched before.
+final newestRoomsProvider = FutureProvider<List<SearchResultItem>>(
+  (ref) async => (await ref.watch(searchRepositoryProvider).search(const SearchFilter(sort: 'latest'))).items,
+  retry: noRetry,
+);
+
 /// How many listings a draft filter would find ("Show 12 rooms"). Disposed when the filter screen closes.
 final searchCountProvider = FutureProvider.autoDispose.family<int, SearchFilter>(
   (ref, filter) => ref.watch(searchRepositoryProvider).count(filter),
@@ -125,6 +138,12 @@ final stationSuggestionsProvider = FutureProvider.autoDispose.family<List<Statio
 /// Lines change rarely: loaded once while the app runs.
 final transitLinesProvider = FutureProvider<List<TransitLine>>(
   (ref) => ref.watch(searchRepositoryProvider).lines(),
+  retry: noRetry,
+);
+
+/// The stations of each line, by line code and in the order of their numbers. Asked for when a line is first opened.
+final stationsByLineProvider = FutureProvider<Map<String, List<StationSuggestion>>>(
+  (ref) async => stationsByLine(await ref.watch(searchRepositoryProvider).directory()),
   retry: noRetry,
 );
 

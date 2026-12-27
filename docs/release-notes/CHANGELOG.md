@@ -1,5 +1,48 @@
 # Changelog
 
+## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
+### Added
+- App: room page with price first, a panel of key facts, "Read more" for long descriptions and facts in columns; own drawings on empty pages, with "Look for rooms" where there was no way on.
+- App: filters in groups that open and close, ticked and summed up when in use; MRT stations listed by line, with "All stations of this line".
+- App: home page with one search bar, "Continue your search" (last searches, kept on the phone only, removed at sign-out) and the newest rooms; one page for choosing MRT stations, lines or areas (now found by name) with recent and saved searches. The results moved to their own page.
+- App: new room cards (large cover photo with photo count, heart on the card, larger price, facts with icons, listed date); the results show how many rooms were found.
+- Real MRT and LRT stations and towns of Singapore; addresses of postal codes from OneMap when an account is set; source notice in app and website (ADR-0029).
+- App: the postal code step says exactly what an ad shows of the address.
+- Second copy of the backups on another computer: `fetch-backups.sh`, `send-backups.sh`.
+- Suspended members can download or delete their data: staff find the account by e-mail address and send a link to it; new website page `/{lang}/my-data`, settings `DataLink` and `Email`, migration `DataLinks` (K-203, ADR-0032).
+- Staff steps for personal data requests by e-mail (`docs/compliance/DATA_REQUESTS.md`, K-169).
+- Reports: an ad that is paused, rented or deleted can still be reported by people who wrote about it or opened its contact details; "Report this ad" in the chat menu and on the page of a hidden ad (K-162).
+- Privacy notice: names the record of accepted terms and declarations, the advertiser type and the CEA number (K-200).
+- Staff portal: "Find ads" lists all ads by state, with search by words, link, ad ID or account ID (K-202).
+- App: "Message in the app" opens the conversation already started about an ad, with its messages; the account tab shows the signed-in address and the app version (K-201).
+- New app icon; scripts for the upload key and the signed Android release build.
+- Test server for the beta in `infrastructure/server` (ADR-0028): https, generated secrets, staff and backup scripts. Running since 2026-12-26 on DigitalOcean, Singapore.
+- Setting `Proxy:TrustedNetworks`: limits go by the visitor's own address behind a proxy.
+- Privacy notice on the website (`/en/privacy`, `/my/privacy`), linked from the footer, the sign-in and registration pages and the app's account tab. The operator's name comes from `SHWEEAIN_OPERATOR_NAME`; without it there is no page.
+- Terms of use and content rules (`/en/terms`, `/my/terms`), linked from the footer, the sign-in pages and the app. Members accept them in the app before they first post, upload or write; the server enforces it (`Profile:TermsVersion`, ADR-0031, migration `ProfileTerms`).
+- Server: `check-server.sh` checks services, addresses, certificates, disk, memory, backups and stuck messages every 5 minutes and writes an e-mail about problems.
+- Store screenshots in English and Myanmar, made by `scripts/store/screenshots.sh` with invented ads and drawn rooms.
+- Drafts: Google Play listing, data safety answers, privacy notice.
+- Phone notifications in the Android app (Firebase): permission after sign-in, a tap opens the right screen, none after signing out. Off until the owner's Firebase project is set up (`docs/operations/PUSH_SETUP.md`).
+### Changed
+- The data download is named TohEain (file name and README), no longer ShweEain.
+- App: a conversation left open no longer marks new messages read while the app is in the background, and the app keeps no connection there.
+- App: the notification settings explain phones that stop apps in the background, with a button to the phone's settings.
+- Message notifications: a conversation that stays unread notifies again with the next message once 15 minutes have passed (`Messaging:NotifyAgainAfterMinutes`, migration `MessagingNotifiedTimes`). Messages of one conversation held back at night arrive as one notification.
+- App, posting an ad: required questions are marked, the last page names every missing answer and leads to the question and back. One number out of range (such as a deposit of 500 "months"), or a long Myanmar title, stopped every later answer from being saved without saying so; both are fixed. An offer of a room now covers exactly one room, as the server requires, and rent choices that cannot be published are not offered.
+- `scripts/backup/drill.sh --set` practises a restore with an existing backup set and the real key.
+- Server: `scripts/backup/windows-second-copy.ps1` sets up the nightly backup and a second copy on a Windows computer.
+- App: contacting yourself about your own ad now says so instead of "The message was not sent".
+- App: the unit number could not be typed: the field emptied itself after every key until the number was complete. Found by the owner on a tablet.
+- App: the codes of MRT lines (such as NSL) are no longer cut off in the station picker.
+- **New name: TohEain (တို့အိမ်)** in app, website, portal, sign-in pages, e-mails and store texts; app ID `com.toheain.app` (ADR-0030). Existing Keycloak: add the new redirect by hand.
+- Sign-in server: e-mail login and STARTTLS can be set. Search services no longer log every SQL statement.
+- Backup can use the tool from its container (`SHWEEAIN_TOOLS_COMPOSE_SERVICE`).
+
+## [Unreleased] — 2026-12-26 · Statistics: "not counted yet"
+### Changed
+- Staff portal: days before search counting began say "not counted yet" instead of "fewer than 10".
+
 ## [Unreleased] — 2026-12-26 · Draft list and last typed text in the app
 ### Fixed
 - App: text typed right before leaving the ad wizard is saved, and the draft list shows the current title.

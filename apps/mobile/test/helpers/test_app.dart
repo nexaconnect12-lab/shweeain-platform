@@ -6,13 +6,17 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/app/app.dart';
+import 'package:shweeain_mobile/app/router.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/api/api_config.dart';
 import 'package:shweeain_mobile/core/auth/auth_config.dart';
 import 'package:shweeain_mobile/core/auth/authenticator.dart';
 import 'package:shweeain_mobile/core/design/theme.dart';
+import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/settings/app_settings.dart';
 import 'package:shweeain_mobile/features/messages/state/messaging_state.dart';
+import 'package:shweeain_mobile/features/search/data/recent_search_store.dart';
+import 'package:shweeain_mobile/features/search/data/search_filter.dart';
 import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 
 import 'package:shweeain_mobile/features/account/data/account_data.dart';
@@ -30,6 +34,17 @@ class NoExportFiles implements ExportFiles {
 
   @override
   Future<void> clear() async {}
+}
+
+/// The last searches, kept in the form the phone stores them.
+class MemoryRecentSearchStore implements RecentSearchStore {
+  String? text;
+
+  @override
+  Future<List<SearchFilter>> read() async => RecentSearchCodec.decode(text);
+
+  @override
+  Future<void> write(List<SearchFilter> searches) async => text = RecentSearchCodec.encode(searches);
 }
 
 class _FixedSettings extends AppSettingsNotifier {
@@ -58,7 +73,8 @@ final testAuthConfig = AuthConfig(issuer: Uri.parse('https://auth.test/realms/sh
 final testApiBase = Uri.parse('https://api.test/');
 
 /// Pumps the whole app with the given language and appearance. Requests go to [api] (by default an API with no
-/// listings).
+/// listings). It opens on the results, which most tests start from; the app itself opens on the home page
+/// ([AppRoutes.search]).
 Future<void> pumpApp(
   WidgetTester tester, {
   Locale? locale = const Locale('en'),
@@ -69,6 +85,8 @@ Future<void> pumpApp(
   TokenStore? tokenStore,
   Authenticator? authenticator,
   ExportFiles? exportFiles,
+  RecentSearchStore? recentSearches,
+  String start = AppRoutes.results,
   List<Override> overrides = const [],
 }) async {
   setSurface(tester, size, textScale: textScale);
@@ -84,6 +102,8 @@ Future<void> pumpApp(
         authenticatorProvider.overrideWithValue(authenticator ?? FakeAuthenticator()),
         tokenStoreProvider.overrideWithValue(tokenStore ?? MemoryTokenStore()),
         exportFilesProvider.overrideWithValue(exportFiles ?? NoExportFiles()),
+        startLocationProvider.overrideWithValue(start),
+        recentSearchStoreProvider.overrideWithValue(recentSearches ?? MemoryRecentSearchStore()),
         liveSocketFactoryProvider.overrideWithValue(fake.live),
         ...overrides,
       ],
@@ -118,8 +138,8 @@ Future<AppLocalizations> stringsFor(Locale locale) => AppLocalizations.delegate.
 
 /// Loads the app's fonts so that golden images show real glyphs instead of
 /// boxes. Latin text uses the bundled Noto Sans Myanmar (it includes Latin)
-/// under the test platform's default family name.
-Future<void> loadAppFonts() async {
+/// under the test platform's default family name, unless [latin] is false.
+Future<void> loadAppFonts({bool latin = true}) async {
   final manifest = json.decode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>;
   for (final family in manifest.cast<Map<String, dynamic>>()) {
     final loader = FontLoader(family['family'] as String);
@@ -129,6 +149,7 @@ Future<void> loadAppFonts() async {
     await loader.load();
   }
 
-  final latin = FontLoader('Roboto')..addFont(rootBundle.load('assets/fonts/noto_sans_myanmar/NotoSansMyanmar.ttf'));
-  await latin.load();
+  if (!latin) return;
+  final roboto = FontLoader('Roboto')..addFont(rootBundle.load('assets/fonts/noto_sans_myanmar/NotoSansMyanmar.ttf'));
+  await roboto.load();
 }

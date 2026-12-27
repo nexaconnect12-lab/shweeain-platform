@@ -56,6 +56,7 @@ Status: **Draft v1.0.** IDs are stable and referenced by the RTM. Detailed accep
 | FR-ACC-04 | Advertiser capability, contact verification, declarations | BR-09 | 12 |
 | FR-ACC-05 | Account suspension and deletion (app store requirement) | BR-16 | 11, 23 |
 | FR-ACC-06 | Settings: language, appearance, privacy, notifications | BR-08 | 11 |
+| FR-ACC-07 | Terms of use accepted before the first post, upload or message | BR-16 | 22 |
 
 ## FR-MSG / FR-NTF / FR-SHR
 | ID | Requirement | BR | Phase |

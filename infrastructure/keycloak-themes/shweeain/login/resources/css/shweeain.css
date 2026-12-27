@@ -19,6 +19,11 @@
   --pf-v5-global--LineHeight--md: 1.75;
 }
 
+.shweeain-privacy {
+  padding: 1rem;
+  text-align: center;
+}
+
 .shweeain-appeal {
   margin-top: 1rem;
   overflow-wrap: anywhere;

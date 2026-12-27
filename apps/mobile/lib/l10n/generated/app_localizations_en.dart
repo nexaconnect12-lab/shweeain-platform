@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'ShweEain';
+  String get appTitle => 'TohEain';
 
   @override
   String get tabSearch => 'Search';
@@ -245,10 +245,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptySampleMessage => 'Try a longer distance or fewer filters.';
 
   @override
-  String get searchAddStations => 'Add MRT stations or lines';
+  String get placeSearchLabel => 'MRT station, line or area';
 
   @override
-  String get searchAddAreas => 'Add areas';
+  String get placePickerTitle => 'Where to search';
+
+  @override
+  String get placeRecentTab => 'Recent';
+
+  @override
+  String get placeRecentEmpty => 'Your searches will appear here.';
+
+  @override
+  String get placeSavedTitle => 'Saved searches';
+
+  @override
+  String get placeAnywhere => 'All areas';
+
+  @override
+  String get areaSearchHint => 'Region or town name';
+
+  @override
+  String get areaSearchEmpty => 'No region or town with this name.';
+
+  @override
+  String get homeContinueTitle => 'Continue your search';
+
+  @override
+  String get homeNewestTitle => 'Newest rooms';
+
+  @override
+  String get homeSeeAll => 'See all rooms';
+
+  @override
+  String get homeEmpty => 'No rooms yet. Please look again soon.';
+
+  @override
+  String get recentClear => 'Clear';
+
+  @override
+  String priceUpTo(String price) {
+    return 'up to $price';
+  }
+
+  @override
+  String get emptyFindRooms => 'Look for rooms';
+
+  @override
+  String get readMore => 'Read more';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get stationsByLineTitle => 'Stations by line';
+
+  @override
+  String get stationWholeLine => 'All stations of this line';
+
+  @override
+  String get filterDepositAndFee => 'Deposit and agent fee';
+
+  @override
+  String filterChosenCount(int count) {
+    return '$count chosen';
+  }
+
+  @override
+  String priceFrom(String price) {
+    return 'from $price';
+  }
+
+  @override
+  String get searchStationsShort => 'MRT';
+
+  @override
+  String get searchAreasShort => 'Areas';
+
+  @override
+  String searchResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count rooms', one: '1 room');
+    return '$_temp0';
+  }
+
+  @override
+  String cardListedOn(String date) {
+    return 'Listed $date';
+  }
+
+  @override
+  String cardPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count photos', one: '1 photo');
+    return '$_temp0';
+  }
 
   @override
   String get areaPickerTitle => 'Regions and towns';
@@ -377,13 +466,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stationSearchHint => 'Station name or code';
 
   @override
-  String get stationSearchPrompt => 'Type a station name or code.';
-
-  @override
   String get stationSearchEmpty => 'No stations found.';
-
-  @override
-  String get stationLinesTitle => 'Whole lines';
 
   @override
   String get stationSelectedTitle => 'Selected';
@@ -772,7 +855,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get depositOneMonth => '1 month of rent';
 
   @override
-  String get accountSignInTitle => 'Sign in to ShweEain';
+  String get accountSignInTitle => 'Sign in to TohEain';
 
   @override
   String get accountSignInMessage => 'Sign in to post rooms and set up your advertiser profile.';
@@ -842,7 +925,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ceaNumberHelp =>
-      'For example R123456A. Your ads show it as declared by you: ShweEain does not check it against the CEA register yet.';
+      'For example R123456A. Your ads show it as declared by you: TohEain does not check it against the CEA register yet.';
 
   @override
   String get ceaNumberInvalid => 'Enter a number like R123456A or L1234567A.';
@@ -871,7 +954,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get declarationsUpdated => 'The declarations have changed. Read and accept the new version.';
 
   @override
-  String get declarationsIntro => 'These are your own statements. ShweEain does not check ownership.';
+  String get declarationsIntro => 'These are your own statements. TohEain does not check ownership.';
 
   @override
   String get declarationsAgree => 'I have read these statements and they are true.';
@@ -1164,10 +1247,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get postalLookUp => 'Find';
 
   @override
+  String get appVersionTitle => 'App version';
+
+  @override
+  String get dataSourcesTitle => 'Station and address data';
+
+  @override
+  String get dataSourcesNotice =>
+      'Contains information from Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary accessed on 26 December 2026 from LTA DataMall and data.gov.sg, and addresses from OneMap (Singapore Land Authority), which is made available under the terms of the Singapore Open Data Licence version 1.0.';
+
+  @override
+  String get postalUnavailable => 'The address search is not available right now. Try again in a few minutes.';
+
+  @override
   String get postalNotFound => 'This postal code was not found. Check it and try again.';
 
   @override
-  String get postalAddressPrivate => 'Only you see the address. The ad shows the area and nearest station.';
+  String get postalAddressPrivate =>
+      'The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.';
 
   @override
   String get nearbyStationsTitle => 'Nearby MRT stations';
@@ -1564,6 +1661,65 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get previewDeclarationsAccepted =>
       'By publishing, you confirm the declarations you accepted are true for this ad.';
+
+  @override
+  String get requiredMark => 'Required';
+
+  @override
+  String get requiredIntro => 'Questions marked Required must be answered before publishing. The others are optional.';
+
+  @override
+  String get requiredOpen => 'Please answer this.';
+
+  @override
+  String get requiredBasis => 'What the rent covers';
+
+  @override
+  String get requiredRoom => 'At least one room is required';
+
+  @override
+  String get requiredTitle => 'A title in one language is required';
+
+  @override
+  String get answerNotAccepted => 'Please check this answer.';
+
+  @override
+  String get wizardBackToCheck => 'Check again';
+
+  @override
+  String get previewProblemsHint => 'Tap a line to go to the question.';
+
+  @override
+  String get problemAnswerRefused => 'This answer could not be saved. Please change it.';
+
+  @override
+  String get problemPriceBasis =>
+      'A rent per bed is only for a bed space, and a rent for the whole unit only for the whole home.';
+
+  @override
+  String get problemDeposit => 'Say how many months of rent the deposit is, from 0.5 to 24.';
+
+  @override
+  String get problemAgentFee => 'Write the amount of the agent fee.';
+
+  @override
+  String get problemMinLease => 'An HDB flat needs a minimum lease, and this one is missing or too short.';
+
+  @override
+  String get leaseHdbHint => 'An HDB flat needs a minimum lease. \"At most\" may stay empty.';
+
+  @override
+  String get numberAboveZero => 'Write an amount above 0.';
+
+  @override
+  String numberRange(String min, String max) {
+    return 'Write a number from $min to $max.';
+  }
+
+  @override
+  String numberHalfSteps(String min, String max) {
+    return 'Write a number from $min to $max, in steps of 0.5. This is months of rent, not dollars.';
+  }
 
   @override
   String problemFieldRequired(String step) {
@@ -2415,6 +2571,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationSettingsIntro => 'Choose which alerts come to your phone. Your inbox keeps all of them.';
 
   @override
+  String get notificationBlocked =>
+      'Your phone does not show notifications from TohEain. Allow them in the phone\'s settings.';
+
+  @override
+  String get notificationBlockedButton => 'Open phone settings';
+
+  @override
+  String get notificationHelpTitle => 'Notifications do not arrive?';
+
+  @override
+  String get notificationHelp =>
+      'Some phones, such as vivo, Xiaomi, Redmi and Oppo, stop apps in the background. Then nothing arrives until you open TohEain again. In the phone\'s settings for TohEain, allow Autostart and background battery use.';
+
+  @override
   String get notificationPushEnabled => 'Phone notifications';
 
   @override
@@ -2484,6 +2654,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesErrorUnverified => 'Verify your email address before contacting someone new.';
 
   @override
+  String get messagesErrorOwnAd => 'This is your own ad, so you cannot contact yourself about it.';
+
+  @override
   String get messagesErrorNotOffered => 'This advertiser does not take messages in the app.';
 
   @override
@@ -2531,6 +2704,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagesReport => 'Report';
+
+  @override
+  String get messagesReportConversation => 'Report this chat';
 
   @override
   String get messagesBlock => 'Block';
@@ -2677,7 +2853,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportErrorRestricted => 'Your account cannot send reports right now.';
 
   @override
-  String get reportErrorNotFound => 'This ad is no longer available.';
+  String get reportErrorNotFound =>
+      'This ad is no longer shown. You can report it only if you wrote about it in the app or opened its contact details.';
 
   @override
   String get reportErrorDailyLimit => 'You have sent the most reports allowed today. Try again tomorrow.';
@@ -2750,6 +2927,57 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get privacyNoticeTitle => 'Privacy notice';
+
+  @override
+  String get privacyNoticeSubtitle => 'Opens our website in the browser';
+
+  @override
+  String get termsTitle => 'Terms of use';
+
+  @override
+  String get termsIntro =>
+      'Before you post or write for the first time, please read and accept our terms of use. In short:';
+
+  @override
+  String get termsPointTrue => 'Post only real rooms and requests, with true details and your own photos.';
+
+  @override
+  String get termsPointBanned =>
+      'Not allowed: fraud, sexual content, violence or threats, hate, harassment, discrimination, anything illegal, and spam.';
+
+  @override
+  String get termsPointPeople => 'Share other people\'s private details or photos only with their permission.';
+
+  @override
+  String get termsPointAction =>
+      'You can report content and block people. We remove what breaks the rules and can suspend accounts.';
+
+  @override
+  String get termsPointSafe => 'TohEain is not a party to your rental agreement. See the room before you pay.';
+
+  @override
+  String get termsReadAll => 'Read the full terms';
+
+  @override
+  String get termsAgree => 'I am 18 or over and I accept the terms of use';
+
+  @override
+  String get termsAccept => 'Accept';
+
+  @override
+  String get termsNotNow => 'Not now';
+
+  @override
+  String get termsAccepted => 'You have accepted the terms of use.';
+
+  @override
+  String get termsContinue => 'Continue';
+
+  @override
+  String get termsRequiredMessage => 'Accept the terms of use first. Try again to see them.';
 
   @override
   String get accountDataTitle => 'Your data';

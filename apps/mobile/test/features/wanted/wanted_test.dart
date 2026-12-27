@@ -20,6 +20,7 @@ void main() {
     }
     await pumpApp(
       tester,
+      start: AppRoutes.search,
       api: api,
       size: const Size(400, 2400),
       tokenStore: MemoryTokenStore(refreshToken: 'stored'),
@@ -49,11 +50,11 @@ void main() {
     testWidgets('browsing needs sign-in and asks nothing of the server until then', (tester) async {
       final api = FakeApi();
       api.wanted.add();
-      await pumpApp(tester, api: api);
+      await pumpApp(tester, api: api, start: AppRoutes.search);
       await tester.tap(find.byTooltip('Room requests'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Sign in to ShweEain'), findsOneWidget);
+      expect(find.text('Sign in to TohEain'), findsOneWidget);
       expect(calls(api).where((c) => c.startsWith('GET requests')), isEmpty);
     });
 
@@ -304,7 +305,7 @@ void main() {
 
     testWidgets('a deep link to a listing that is not a UUID shows not found', (tester) async {
       final api = FakeApi();
-      await pumpApp(tester, api: api);
+      await pumpApp(tester, api: api, start: AppRoutes.search);
       final context = tester.element(find.byType(Scaffold).first);
       GoRouter.of(context).go('/search/listing/not-a-uuid');
       await tester.pumpAndSettle();

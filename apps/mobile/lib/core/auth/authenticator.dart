@@ -146,10 +146,15 @@ class AppAuthAuthenticator implements Authenticator {
   }
 
   /// The `sub` of a JWT, or null when it cannot be read.
-  static String? subjectOf(String jwt) {
+  static String? subjectOf(String jwt) => _claim(jwt, 'sub');
+
+  /// The e-mail address in an ID token, only to show the person which account they use; null when there is none.
+  static String? emailOf(String jwt) => _claim(jwt, 'email');
+
+  static String? _claim(String jwt, String name) {
     try {
       final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(jwt.split('.')[1]))));
-      return payload is Map<String, Object?> && payload['sub'] is String ? payload['sub']! as String : null;
+      return payload is Map<String, Object?> && payload[name] is String ? payload[name]! as String : null;
     } on Object {
       return null;
     }

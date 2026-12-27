@@ -6,6 +6,7 @@ import '../core/routing/app_routes.dart';
 import '../core/widgets/reload_when_shown.dart';
 import '../features/account/account_data_page.dart';
 import '../features/account/account_page.dart';
+import '../features/account/terms_page.dart';
 import '../features/advertiser/ui/advertiser_page.dart';
 import '../features/advertiser/ui/advertiser_type_page.dart';
 import '../features/advertiser/ui/contact_pages.dart';
@@ -24,11 +25,11 @@ import '../features/post/state/post_state.dart';
 import '../features/post/ui/post_page.dart';
 import '../features/post/ui/wizard_page.dart';
 import '../features/search/data/search_models.dart';
-import '../features/search/ui/area_picker_page.dart';
 import '../features/search/ui/filters_page.dart';
+import '../features/search/ui/home_page.dart';
 import '../features/search/ui/listing_detail_page.dart';
+import '../features/search/ui/place_page.dart';
 import '../features/search/ui/search_page.dart';
-import '../features/search/ui/station_picker_page.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/not_found_page.dart';
 import '../features/wanted/state/wanted_state.dart';
@@ -38,22 +39,27 @@ import '../features/wanted/ui/wanted_form_page.dart';
 
 final _uuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
+/// Where the app opens; tests of other pages start there directly.
+final startLocationProvider = Provider<String>((_) => AppRoutes.search);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
-    initialLocation: AppRoutes.search,
+    initialLocation: ref.watch(startLocationProvider),
     // Unknown locations never show or log the link itself (T-39).
     errorBuilder: (_, _) => const NotFoundPage(),
     redirect: (_, state) => state.uri.path == '/' ? AppRoutes.search : null,
     routes: [
       GoRoute(
-        path: AppRoutes.stationPicker,
-        pageBuilder: (_, state) =>
-            MaterialPage(key: state.pageKey, fullscreenDialog: true, child: const StationPickerPage()),
+        path: AppRoutes.terms,
+        pageBuilder: (_, state) => MaterialPage(key: state.pageKey, fullscreenDialog: true, child: const TermsPage()),
       ),
       GoRoute(
-        path: AppRoutes.areaPicker,
-        pageBuilder: (_, state) =>
-            MaterialPage(key: state.pageKey, fullscreenDialog: true, child: const AreaPickerPage()),
+        path: AppRoutes.place,
+        pageBuilder: (_, state) => MaterialPage(
+          key: state.pageKey,
+          fullscreenDialog: true,
+          child: PlacePage(fresh: state.uri.queryParameters['new'] == '1'),
+        ),
       ),
       GoRoute(
         path: AppRoutes.searchFilters,
@@ -77,8 +83,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.search,
-                builder: (_, _) => const SearchPage(),
+                builder: (_, _) => const HomePage(),
                 routes: [
+                  GoRoute(path: 'results', builder: (_, _) => const SearchPage()),
                   GoRoute(
                     path: 'listing/:id',
                     builder: (_, state) => _uuid.hasMatch(state.pathParameters['id'] ?? '')

@@ -1,5 +1,62 @@
 # Session Handover
 
+## Session 2026-12-26 (48) — Phase 22, Android part, in progress (Claude Code, Windows)
+
+**Started by owner 2026-12-26** on branch `feature/phase-22-android-beta` (holds the uncommitted work of session 47 too). Owner's choices: buys a domain; test server prepared now, rented later; simple icon drawn here; AI help off in the first test; both store accounts in the owner's own name, Google's is being checked.
+
+**Built, not committed:** app icon (`apps/mobile/assets/icon`); `scripts/android` (upload key, signed release build); client addresses through trusted proxies (`Proxy:TrustedNetworks`); test server `infrastructure/server` with README (ADR-0028, proposed); SMTP settings in the realm file; `docs/store` (listing in two languages, data safety, privacy notice draft, icon, banner).
+
+**Release app:** a bundle and an APK signed with a throwaway key; starts on the emulator and shows "No connection" without a server.
+
+**Server trial on this computer** (own network, invented data, removed afterwards), through https: register, confirm by e-mail, sign in, post with photo, approve in the staff portal with a one-time code, find in search, see on the website, export data, sign out everywhere. Limits for each visitor; Keycloak console and master realm 404; back 25 s after killing everything; encrypted backup read back.
+
+**Real stations and towns** (ADR-0029, owner's yes 2026-12-26): `singapore-v1.json` with 187 stations, 9 lines, 55 towns, imported into the local database beside the invented ones. Postal codes come from OneMap once the owner has an account: locally `Location:OneMap:Email` and `Password` in the user-secrets of Core.Api, on the server `ONEMAP_EMAIL` and `ONEMAP_PASSWORD`. Migration `AreaBoundaryAndAddressLookup`. `Core.Tools` now finds its settings from any folder.
+
+**Tests after it:** .NET 1,196 (374 integration), app 729, website 57 unit and 73 browser tests; coverage check passed. Portal unchanged, not rerun. **OneMap tried in the app** with the owner's account: right address, town and nearest station for five real codes, "not found" for an unknown one. Found and fixed: a shop or tenant name became the building name; the app said "Only you see the address" although ads show street and building name.
+
+**Tests before it:** .NET 1,179 (357 integration), app 726, portal 117 unit, website 57 unit; coverage check and synthetic backup drill passed. In the first full run one integration test failed: the test hosts read whichever `appsettings.json` was built last. Fixed in `DatabaseFixture`; all integration tests then passed. Portal and website browser tests were not rerun in this part.
+
+**Phone notifications work on the owner's vivo V21e** (first seen 2026-12-27 after 08:00, K-122): the server runs commit fcbc4a5 (an unread conversation notifies again after 15 minutes; messages held back at night go out as one push). Build 7 from Google Play works on the vivo and the Redmi (which was in silent mode). A tap opens the conversation and nothing arrives after signing out: the Android device test is complete. **App change, not committed:** in the background the app closes its live connection and marks nothing read (before, an open conversation did, and the sender saw "Seen"), and the notification settings explain phones that stop apps. 749 app tests pass. The new Myanmar text waits for the owner's review (D-20). Build 7 has these changes (`apps/mobile/build/play/toheain-7.aab`, not in Git). Steps: `docs/operations/PUSH_SETUP.md`.
+
+**Google Play (2026-12-27):** the owner's account is verified; the app `com.toheain.app` exists with declarations, data safety answers and the English store page filled in by the owner. Build 9 is in internal testing. The privacy notice with the added rows is online (K-200). The reviewer account works (owner, 2026-12-27; its password is only in Play Console). Closed test (Singapore, build 9) set up and sent for review by the owner 2026-12-27 (the owner's word); waiting for Google. Then: send `docs/store/TESTER_INVITATION.md` with the test link; at least 12 testers for 14 days in a row. The Play version is signed with Google's key, so it does not install over a test APK.
+
+**App look (2026-12-27), committed on the Phase 22 branch:** owner wants a better UI, with PropertyGuru as inspiration (ideas only, no copied look, pictures or texts). Order: 1 room cards and results (built), 2 home and one search page (built: `/search` is the home page, `/search/results` the results, `/place` the page for choosing a place; recent searches in the phone's secure storage, never sent, cleared by `AppShell` at sign-out; tests start on the results unless `pumpApp(start:)` says otherwise), 3 filters in groups and MRT list by line (built, from the existing `/transit/directory`), 4 room page and empty pages (built). All four steps wait for build 10 and a try on a real phone. Pictures to the owner after each step. Goes out with build 10, after Google approved build 9.
+
+**Data link for suspended members (2026-12-27), committed as `5482959`** (K-203, ADR-0032): `DataLinkService`, `Export/DataLinkEndpoints.cs`, `Mail/Mail.cs` (SMTP settings `Email__*` from the values already in the server's `.env`), portal `/users` and account page, website `/{lang}/my-data`. Migration `DataLinks`: run `migrate` first. Order: migrate, core, web, admin. Then try it with a suspended test account: the first real e-mail Core.Api sends. Staff steps: `docs/compliance/DATA_REQUESTS.md`. Myanmar texts approved by the owner 2026-12-27 (replies 1 to 3 in that file not confirmed yet).
+
+**Report hidden ads (2026-12-27), not committed** (K-162): `AdminSubjects.HasContactedAsync` (chat started or contact opened), `ReportHiddenAdButton`, chat menu "Report this ad". Order: server (core) first, then app build 10, uploaded only after Google approved build 9. With an older server the app shows the new refusal text.
+
+**Find ads (2026-12-27), `c4a4af9`, on the server, confirmed by the owner** (K-202): portal page `/ads` with kind, state and search (`AdSearchQuery.cs`, `LikePattern.cs`); server update: build and start core, then admin.
+
+**Build 9 (2026-12-27), on the server and in internal testing; confirmed by the owner on both devices** (K-201): an existing chat opens from the ad (`GET /messaging/v1/conversations/about`, `startedConversationProvider`); the account tab shows the signed-in address (from the ID token) and the installed version (`shweeain/app_info` in MainActivity.kt). Order: server first (core), then `apps/mobile/build/play/toheain-9.aab`; the other order also works. Next build number: 10.
+
+**Terms of use (2026-12-27), wording approved by the owner, online since the same day (`7002343`)** (ADR-0031, K-200): `apps/web/src/i18n/terms.ts` and `/{lang}/terms`; links in the website footer, the sign-in pages and the app's account tab; `Profile:TermsVersion` = 1 and `.RequireTerms()` in Core.Api; `terms_page.dart` and `terms_gate.dart` in the app; migration `ProfileTerms`. Owner's text to read: `docs/store/TERMS_OF_USE_DRAFT.md`. **Build 8 is ready** (`apps/mobile/build/play/toheain-8.aab`, not in Git, signature and addresses checked). The server was updated before the Redmi had build 8: build 7 only shows a general error when the server asks for the terms, so messages are not sent until the device has build 8. Then the owner tries accept and "Not now".
+
+**Server chosen** (owner, 2026-12-26): DigitalOcean 4 GB, Singapore, created and set up by the owner with `prepare-server.sh`. **TohEain runs there since 2026-12-26** (commit 5ed0918): website, API, sign-in and staff portal answer over https, 187 stations and 60 towns are loaded, a staff invitation arrived through Resend, no other port is open. On a tablet the owner registered, posted, searched and messaged between two accounts. The first encrypted backup was made. The second copy on the owner's computer works; the first nightly backup is due 2026-12-27. The owner restored the backup with the real key on their own computer (drill passed). Not yet: a restore onto a new server, the app on a phone.sh`, four DNS records point to it; TohEain is not installed yet (OVHcloud had none left in Singapore). Their own computer keeps the second backup copy. `fetch-backups.sh` and `send-backups.sh` were tried with a stand-in for SSH, not over a real connection. The server clones the repository, so this branch must be pushed before the set-up.
+
+**New name TohEain** (ADR-0030). Tests after it: app 729 (five reference pictures renewed), website 57 unit and 73 browser, portal 117 unit and 93 browser, Keycloak 19. The local Keycloak still has the old redirect, so sign-in from the renamed app fails there until the owner adds the new one.
+
+**Domain and e-mail ready** (owner, 2026-12-26): toheain.com at Cloudflare; support@ forwarded; Resend verified for toheain.com (Tokyo; records `resend._domainkey`, `send`, `rsend`, `_dmarc`, checked in the public DNS). No e-mail sent through it yet.
+
+**Alerts:** `infrastructure/server/check-server.sh` (cron, 5 minutes, e-mail through the SMTP account of `.env`), test `check-server-test.sh`, also in the workflow restore-drill. On since 2026-12-26, test e-mail arrived. Not confirmed yet: DigitalOcean's Uptime check.
+
+**Release build 5** (2026-12-26): first one signed with the owner's upload key; bundle and symbols in `apps/mobile/build/play` (not in Git, `flutter clean` deletes them). Next build number: 6. Test apps 1 to 4 had a throwaway key: uninstall them before installing 5, and uninstall 5 before installing from Google Play.
+
+**Not done:** a restore onto a new server (K-196); iPhone (D-18).
+
+**Store screenshots:** `bash scripts/store/screenshots.sh` (about 40 seconds) draws the rooms, opens the real screens in the test setup (`apps/mobile/test/store`, skipped in ordinary runs) and writes 14 pictures to `docs/store/google-play/screenshots`. No emulator or server needed. The app has no map screen.
+
+**Owner:** Google account, server, upload key, privacy text, Myanmar store text, 12 or more testers.
+- **Privacy notice:** `/{lang}/privacy` on the website, linked from footer, sign-in pages (theme `websiteUrl`) and the app (`web_page.dart`, `MainActivity.kt`; iOS has no code for it yet and shows the address). **Online since 2026-12-26**, checked from outside: both pages, the website footer and both registration pages. Operator name corrected and checked. Open: the owner confirms that the name shown is a registered business (else the owner's own name). The link in the app opened the page on the owner's device (build 5).
+
+## Session 2026-12-26 (47) — Statistics page: trial and "not counted yet" (Claude Code, Windows)
+
+**Trial.** Signed in by the owner; A-48 works as designed, details in IMPLEMENTATION_STATUS. Pull request 39 (draft list) is merged.
+
+**Built after it.** Branch `docs/statistics-trial`, not committed: days before counting began (25 December) read "not counted yet" and no longer "fewer than 10". Search.Api returns `countedFrom`, Core.Api passes it on, the portal shows it (K-190).
+
+**Tests:** Search 150 and 2, `AdminApiTests` 76, portal unit 117; portal browser tests 92 of 93 in the full run, the last one had a mistake of its own and passed after correction. App, website and the other .NET tests not rerun. Seen in the portal against the real local services on 2026-12-26 (last 30 days and November).
+
 ## Session 2026-12-26 (46) — Draft list and last typed text (Claude Code, Windows)
 
 **Built and approved by owner 2026-12-26.** Branch `feature/fresh-draft-list`, from `main` after pull request 38 (Phase 18, merged). App only (K-194). A draft with unsaved changes stays in memory until it is saved, also after the wizard closes; each save refreshes the draft list.

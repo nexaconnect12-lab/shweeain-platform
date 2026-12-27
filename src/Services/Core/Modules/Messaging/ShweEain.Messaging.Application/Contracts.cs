@@ -16,6 +16,9 @@ public sealed class MessagingOptions
     /// <summary>Different listings whose contact channels a person may reveal in a rolling day (FR-MSG-03).</summary>
     [Range(1, 1000)] public int ContactRevealsPerDay { get; set; } = 20;
 
+    /// <summary>Minutes after a notification until a new message in the still unread conversation notifies again.</summary>
+    [Range(1, 1440)] public int NotifyAgainAfterMinutes { get; set; } = 15;
+
     [Range(1, 100)] public int ConversationPageSize { get; set; } = 30;
 
     [Range(1, 200)] public int MessagePageSize { get; set; } = 50;

@@ -17,17 +17,17 @@
 
 | Item | Value | Verification status |
 |---|---|---|
-| Name | ShweEain | Proposed. Trademark not searched (D-02) |
+| Name | TohEain (တို့အိမ်); until 2026-12-26 ShweEain | Owner decision, ADR-0030. IPOS searched by the owner 2026-12-26, nothing similar (D-02) |
 | Myanmar brand | ရွှေအိမ် | Proposed |
 | Slogan (EN) | Find Your Room. Find Your Home. | Proposed |
 | Slogan (MY) | စိတ်ကြိုက်အခန်း ရွှေအိမ်မှာရှာ | Proposed. Needs a native-speaker copy review |
 | Repository | `shweeain-platform` (GitHub) | Not yet created. Local folder has no Git repository |
 | Local directory | `D:\DevOps\shweeain-platform` | **Confirmed** (exists, was empty at Phase 00 start) |
 | Working branch | `feature/shweeain-foundation` | Proposed. Created once Git is initialised |
-| Primary domain | shweeain.com | **Unverified.** Registration and ownership not checked |
-| Alternative domains | shweeain.sg, shweeain.app | **Unverified** |
+| Primary domain | toheain.com | Registered by the owner 2026-12-26 |
+| Alternative domains | toheain.sg, toheain.app | Not registered on 2026-12-26 |
 | .NET root namespace | `ShweEain` | Proposed |
-| iOS bundle ID / Android app ID | `com.shweeain.app` | Proposed. Depends on domain ownership |
+| iOS bundle ID / Android app ID | `com.toheain.app` | Fixed with the first upload |
 | Keycloak realm | `shweeain` | Proposed |
 | Market / currency / languages / TZ | Myanmar community in Singapore / SGD / `my`, `en` / `Asia/Singapore` | Confirmed by owner |
 

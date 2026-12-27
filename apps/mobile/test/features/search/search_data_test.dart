@@ -484,4 +484,22 @@ void main() {
       expect(api.requests, isEmpty);
     });
   });
+
+  test('stations of a line stand in the order of their numbers, branches last, the hub first', () {
+    StationSuggestion station(int id, List<(String, String)> lines) => StationSuggestion(
+      stationId: id,
+      name: LocalizedText.fromJson({'en': 'S$id', 'my': null}),
+      lines: [for (final (line, code) in lines) StationLine(lineCode: line, stationCode: code, colour: null)],
+      interchange: lines.length > 1,
+    );
+    final byLine = stationsByLine([
+      station(1, [('EWL', 'CG1')]),
+      station(2, [('EWL', 'EW10')]),
+      station(3, [('EWL', 'EW9'), ('SKL', 'SW1')]),
+      station(4, [('EWL', 'EW1')]),
+      station(5, [('SKL', 'STC')]),
+    ]);
+    expect([for (final s in byLine['EWL']!) s.stationId], [4, 3, 2, 1]);
+    expect([for (final s in byLine['SKL']!) s.stationId], [5, 3]);
+  });
 }

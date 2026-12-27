@@ -29,6 +29,9 @@ class FakeAlertsServer {
     'messages': true,
   };
 
+  /// Push devices the server knows: token to its registration.
+  final Map<String, Map<String, Object?>> devices = {};
+
   int maxSearches = 10;
   int _ids = 0;
 
@@ -149,6 +152,17 @@ class FakeAlertsServer {
       }
 
       item['readAt'] ??= '2026-12-18T04:00:00Z';
+      return (204, null);
+    }
+
+    if (path == '/notifications/v1/devices' && method == 'PUT') {
+      final sent = body();
+      devices[sent['token']! as String] = sent;
+      return (204, null);
+    }
+
+    if (path == '/notifications/v1/devices/unregister') {
+      devices.remove(body()['token']);
       return (204, null);
     }
 

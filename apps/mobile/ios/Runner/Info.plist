@@ -14,11 +14,11 @@
 		<string>my</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ShweEain uses the photos you choose for your room ad. Location and camera details are removed before they are stored.</string>
+	<string>TohEain uses the photos you choose for your room ad. Location and camera details are removed before they are stored.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>ShweEain uses the camera only when you take a photo for your room ad.</string>
+	<string>TohEain uses the camera only when you take a photo for your room ad.</string>
 	<key>CFBundleDisplayName</key>
-	<string>ShweEain</string>
+	<string>TohEain</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

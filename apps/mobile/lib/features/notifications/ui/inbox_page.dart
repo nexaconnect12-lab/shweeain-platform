@@ -7,11 +7,13 @@ import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/notification_models.dart';
+import '../data/push_registrar.dart';
 import '../state/notification_state.dart';
 
 /// The in-app inbox (FR-NTF-01): saved-search alerts, people looking for a room like the advertiser's, expiry
@@ -47,6 +49,7 @@ class InboxPage extends ConsumerWidget {
       ),
       body: switch (inbox) {
         null => EmptyState(
+          scene: EmptyScene.notes,
           icon: Icons.notifications_none,
           title: l10n.accountSignInTitle,
           message: l10n.inboxSignInMessage,
@@ -56,6 +59,7 @@ class InboxPage extends ConsumerWidget {
           ),
         ),
         AsyncData(:final value) when value.items.isEmpty => EmptyState(
+          scene: EmptyScene.notes,
           icon: Icons.notifications_none,
           title: l10n.inboxEmptyTitle,
           message: l10n.inboxEmptyMessage,
@@ -203,6 +207,9 @@ class NotificationSettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final preferences = ref.watch(notificationPreferencesProvider);
+    final access = ref.watch(deviceRegistrationProvider).value;
+    // Some Android phones stop apps in the background, and a stopped app gets no pushes. No app can change that.
+    final mayBeStopped = access == PushAccess.allowed && ref.watch(pushSourceProvider).platform == 'android';
     Future<void> change(Future<void> Function(PreferencesNotifier n) action) async {
       try {
         await action(ref.read(notificationPreferencesProvider.notifier));
@@ -222,6 +229,8 @@ class NotificationSettingsPage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, Space.s),
               child: Text(l10n.notificationSettingsIntro),
             ),
+            if (access == PushAccess.denied)
+              _PhoneSettingsCard(text: l10n.notificationBlocked, open: ref.read(openPhoneNotificationSettingsProvider)),
             SwitchListTile(
               title: Text(l10n.notificationPushEnabled),
               subtitle: Text(l10n.notificationQuietHours),
@@ -249,6 +258,12 @@ class NotificationSettingsPage extends ConsumerWidget {
               value: value.messages,
               onChanged: value.pushEnabled ? (v) => change((n) => n.change(messages: v)) : null,
             ),
+            if (mayBeStopped)
+              _PhoneSettingsCard(
+                title: l10n.notificationHelpTitle,
+                text: l10n.notificationHelp,
+                open: ref.read(openPhoneAppSettingsProvider),
+              ),
           ],
         ),
         AsyncError(:final error) => ApiErrorView(
@@ -259,4 +274,33 @@ class NotificationSettingsPage extends ConsumerWidget {
       },
     );
   }
+}
+
+/// Something to change in the phone's settings, with a button that opens them.
+class _PhoneSettingsCard extends StatelessWidget {
+  const _PhoneSettingsCard({this.title, required this.text, required this.open});
+
+  final String? title;
+  final String text;
+  final Future<bool> Function() open;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
+    child: Padding(
+      padding: const EdgeInsets.all(Space.l),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title case final title?) ...[
+            Text(title, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: Space.s),
+          ],
+          Text(text),
+          const SizedBox(height: Space.m),
+          OutlinedButton(onPressed: open, child: Text(AppLocalizations.of(context).notificationBlockedButton)),
+        ],
+      ),
+    ),
+  );
 }

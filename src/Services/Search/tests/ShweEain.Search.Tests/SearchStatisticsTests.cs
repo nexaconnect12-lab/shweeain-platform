@@ -82,12 +82,13 @@ public sealed class SearchStatisticsTests
     {
         var service = new SearchStatisticsService(_store, Recorder(), _options);
         var (from, to) = (new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 17));
-        _store.Counts = new SearchCounts([new(from, 9), new(to, 10)], 19, 9, [new("station", "3", "Shown", null, 10), new("station", "4", "Hidden", null, 9)]);
+        _store.Counts = new SearchCounts([new(from, 9), new(to, 10)], 19, 9, [new("station", "3", "Shown", null, 10), new("station", "4", "Hidden", null, 9)], from);
 
         var shown = await service.ReadAsync("SG", from, to, CancellationToken.None);
         Assert.Equal((10, 19L, null), (shown!.HideBelow, shown.Total, shown.NoResult));
         Assert.Equal([null, null, 10L], shown.Days.Select(d => d.Searches));
         Assert.Equal("Shown", Assert.Single(shown.Places).NameEn);
+        Assert.Equal(from, shown.CountedFrom);
 
         Assert.Null(await service.ReadAsync("SG", from, new DateOnly(2026, 12, 18), CancellationToken.None)); // today
         Assert.Null(await service.ReadAsync("SG", to, from, CancellationToken.None));
@@ -104,7 +105,7 @@ public sealed class SearchStatisticsTests
 
     private sealed class Store : ISearchStatisticsStore
     {
-        public SearchCounts Counts { get; set; } = new([], 0, 0, []);
+        public SearchCounts Counts { get; set; } = new([], 0, 0, [], null);
 
         public Task AddAsync(IReadOnlyCollection<SearchCountDelta> deltas, CancellationToken cancellationToken) => Task.CompletedTask;
 

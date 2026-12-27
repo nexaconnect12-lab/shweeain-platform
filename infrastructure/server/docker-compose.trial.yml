@@ -1,0 +1,30 @@
+# Tries the server setup on a development computer: no public domain, no real certificate, no real e-mail.
+# Caddy signs its own certificates; the services trust them through root.crt in TRIAL_DIR (README.md, "Trial").
+
+name: shweeain-server-trial
+
+services:
+  caddy:
+    ports: !override ["127.0.0.1:58443:443"]
+    environment: { CADDY_GLOBAL: local_certs }
+  core:
+    environment: { SSL_CERT_FILE: /trial/root.crt }
+    volumes: ["${TRIAL_DIR:?folder with the trial's files}/root.crt:/trial/root.crt:ro"]
+  migrate:
+    environment: { SSL_CERT_FILE: /trial/root.crt }
+    volumes: ["${TRIAL_DIR}/root.crt:/trial/root.crt:ro"]
+  search:
+    environment: { SSL_CERT_FILE: /trial/root.crt }
+    volumes: ["${TRIAL_DIR}/root.crt:/trial/root.crt:ro"]
+  admin:
+    environment: { NODE_EXTRA_CA_CERTS: /trial/root.crt }
+    volumes: ["${TRIAL_DIR}/root.crt:/trial/root.crt:ro"]
+  keycloak:
+    environment: { SHWEEAIN_SMTP_HOST: mailpit, SHWEEAIN_SMTP_PORT: "1025", SHWEEAIN_SMTP_AUTH: "false", SHWEEAIN_SMTP_STARTTLS: "false" }
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:58026:8025"]
+
+secrets:
+  keyring:
+    file: ${TRIAL_DIR}/secrets/keyring.pfx

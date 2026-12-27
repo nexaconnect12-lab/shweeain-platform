@@ -9,6 +9,7 @@ const links: { href: string; text: string; permission: string }[] = [
   { href: '/', text: nav.dashboard, permission: 'admin.access' },
   { href: '/listings', text: nav.listings, permission: 'listing.moderate' },
   { href: '/wanted', text: nav.wanted, permission: 'wanted.moderate' },
+  { href: '/ads', text: nav.ads, permission: 'listing.moderate' },
   { href: '/reports', text: nav.reports, permission: 'reports.view' },
   { href: '/appeals', text: nav.appeals, permission: 'reports.view' },
   { href: '/users', text: nav.users, permission: 'users.view' },

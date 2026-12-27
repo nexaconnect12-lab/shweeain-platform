@@ -9,6 +9,7 @@ import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
+import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -70,6 +71,7 @@ class _SavedRooms extends ConsumerWidget {
         icon: Icons.favorite_border,
         title: l10n.savedRoomsEmptyTitle,
         message: l10n.savedRoomsEmptyMessage,
+        action: FilledButton.tonal(onPressed: () => context.go(AppRoutes.search), child: Text(l10n.emptyFindRooms)),
       ),
       AsyncData(:final value) => RefreshIndicator(
         onRefresh: () => ref.refresh(savedRoomsProvider.future),
@@ -140,9 +142,11 @@ class _SavedSearches extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return switch (ref.watch(savedSearchesProvider)) {
       AsyncData(:final value) when value.isEmpty => EmptyState(
+        scene: EmptyScene.notes,
         icon: Icons.bookmark_border,
         title: l10n.savedSearchesEmptyTitle,
         message: l10n.savedSearchesEmptyMessage,
+        action: FilledButton.tonal(onPressed: () => context.go(AppRoutes.search), child: Text(l10n.emptyFindRooms)),
       ),
       AsyncData(:final value) => ListView(
         padding: const EdgeInsets.symmetric(vertical: Space.s),
@@ -183,7 +187,7 @@ class _SavedSearchTile extends ConsumerWidget {
         // Opens the results; the search page's sort is kept.
         final current = ref.read(searchFilterProvider);
         ref.read(searchFilterProvider.notifier).apply(search.filter.copyWith(sort: current.sort));
-        context.go(AppRoutes.search);
+        context.go(AppRoutes.results);
       },
       trailing: PopupMenuButton<String>(
         tooltip: l10n.savedSearchOptions,
@@ -229,18 +233,28 @@ class _SavedSearchTile extends ConsumerWidget {
 
 /// The heart on a listing: saves or removes it. Signed out, it explains that saving needs an account.
 class SaveRoomButton extends ConsumerWidget {
-  const SaveRoomButton({super.key, required this.listingId});
+  const SaveRoomButton({super.key, required this.listingId, this.onPhoto = false});
 
   final String listingId;
+
+  /// On a card: a filled background keeps the heart visible on any photo.
+  final bool onPhoto;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final signedIn = ref.watch(authControllerProvider.select((auth) => auth.signedIn));
     final saved = ref.watch(savedIdsProvider).value?.contains(listingId) ?? false;
     return IconButton(
       tooltip: saved ? l10n.savedRemoveRoom : l10n.savedSaveRoom,
       isSelected: saved,
+      style: onPhoto
+          ? IconButton.styleFrom(
+              backgroundColor: scheme.surface,
+              foregroundColor: saved ? scheme.primary : scheme.onSurface,
+            )
+          : null,
       icon: const Icon(Icons.favorite_border),
       selectedIcon: const Icon(Icons.favorite),
       onPressed: () async {

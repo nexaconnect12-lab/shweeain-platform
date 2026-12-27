@@ -2,14 +2,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_info/app_version.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/auth/authenticator.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/widgets/adaptive_dialog.dart';
 import '../../core/design/tokens.dart';
 import '../../core/settings/app_settings.dart';
+import '../../core/share/share_links.dart';
+import '../../core/share/web_page.dart';
 import '../../core/widgets/fit_text.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../notifications/state/notification_state.dart';
+
+/// The Singapore Open Data Licence (docs/compliance/LOCATION_DATA_SOURCES.md).
+const openDataLicence = 'https://data.gov.sg/open-data-licence';
 
 /// Account tab: sign-in and the advertiser profile (Phase 12), language and appearance.
 class AccountPage extends ConsumerWidget {
@@ -20,6 +27,12 @@ class AccountPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(appSettingsProvider);
     final notifier = ref.read(appSettingsProvider.notifier);
+    final links = ref.watch(shareLinksProvider);
+    final language = Localizations.localeOf(context).languageCode;
+    final pages = [
+      if (links.privacy(language) case final page?) (Icons.privacy_tip_outlined, l10n.privacyNoticeTitle, page),
+      if (links.terms(language) case final page?) (Icons.gavel_outlined, l10n.termsTitle, page),
+    ];
 
     return Scaffold(
       appBar: AppBar(title: FitText(l10n.accountTitle)),
@@ -55,6 +68,33 @@ class AccountPage extends ConsumerWidget {
               subtitle: Text(l10n.galleryOpen),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.go(AppRoutes.gallery),
+            ),
+          ],
+          if (pages.isNotEmpty) const Divider(),
+          for (final (icon, title, page) in pages)
+            ListTile(
+              leading: Icon(icon),
+              title: Text(title),
+              subtitle: Text(l10n.privacyNoticeSubtitle),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () => openPageOrShowAddress(context, ref, page),
+            ),
+          const Divider(),
+          _SectionTitle(l10n.dataSourcesTitle),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.l, Space.xs, Space.l, Space.l),
+            // The licence asks for this notice with a link; the address can be selected and copied.
+            child: SelectableText(
+              '${l10n.dataSourcesNotice}\n$openDataLicence',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          if (ref.watch(appVersionProvider).value case final version?) ...[
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(l10n.appVersionTitle),
+              subtitle: Text(version),
             ),
           ],
         ],
@@ -119,7 +159,11 @@ class _AccountSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SectionTitle(l10n.accountSectionAccount),
-        ListTile(leading: const Icon(Icons.account_circle_outlined), title: Text(l10n.signedInTitle)),
+        ListTile(
+          leading: const Icon(Icons.account_circle_outlined),
+          title: Text(l10n.signedInTitle),
+          subtitle: auth.email == null ? null : Text(auth.email!),
+        ),
         ListTile(
           leading: const Icon(Icons.storefront_outlined),
           title: Text(l10n.advertiserProfileTitle),
@@ -154,6 +198,7 @@ class _AccountSection extends ConsumerWidget {
               confirmLabel: l10n.signOutButton,
             );
             if (confirmed) {
+              await ref.read(deviceRegistrationProvider.notifier).unregister();
               await controller.signOut();
             }
           },

@@ -22,6 +22,9 @@ class FakeMessagingServer {
   /// Code returned (with 403/409/429) for the next start or send, then cleared.
   String? refuseNextSend;
 
+  /// A server from before the "conversation about this ad" call.
+  bool olderServer = false;
+
   int pageSize = 30;
   int messagePageSize = 50;
   int _ids = 0;
@@ -175,6 +178,15 @@ class FakeMessagingServer {
           );
       final message = _append(c, body['body']! as String);
       return (existing == null ? 201 : 200, {'conversation': _view(c, withCanSend: true), 'message': message});
+    }
+
+    if (path == '/messaging/v1/conversations/about') {
+      final query = request.url.queryParameters;
+      final started = conversations.where(
+        (c) =>
+            c['subjectKind'] == query['subjectKind'] && c['subjectId'] == query['subjectId'] && c['role'] == 'starter',
+      );
+      return olderServer ? (404, {'status': 404}) : (200, {'conversationId': started.firstOrNull?['id']});
     }
 
     final match = RegExp(r'^/messaging/v1/conversations/([0-9a-f-]{36})/(\w+)$').firstMatch(path);

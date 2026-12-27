@@ -3,7 +3,7 @@
 Applies to any coding assistant or human contributor.
 
 ## Project
-ShweEain (ရွှေအိမ်): accommodation and shared-room marketplace, Myanmar community in Singapore. Initial currency SGD, languages `en` and `my` (Myanmar Unicode), time zone `Asia/Singapore`.
+TohEain (တို့အိမ်), working name ShweEain in code and settings (ADR-0030): accommodation and shared-room marketplace, Myanmar community in Singapore. Initial currency SGD, languages `en` and `my` (Myanmar Unicode), time zone `Asia/Singapore`.
 
 ## Source of truth
 - Agreement: `docs/agreement/PROJECT_AGREEMENT.md`

@@ -17,6 +17,11 @@ internal sealed class LocationDirectory(LocationService location) : ILocationDir
     public async Task<PostalAddressInfo?> FindPostalAddressAsync(string countryCode, string postalCode, CancellationToken cancellationToken)
     {
         var result = await location.LookupPostalCodeAsync(countryCode, postalCode, cancellationToken).ConfigureAwait(false);
+        if (result.Outcome == PostalLookupOutcome.Unavailable)
+        {
+            throw new ListingDomainException("listing.address_service_unavailable", "The address search is not available at the moment. Try again later.");
+        }
+
         return result is { Outcome: PostalLookupOutcome.Found, Address: { } a }
             ? new PostalAddressInfo(a.PostalCode, a.Block, a.Street, a.Building, a.Location.Latitude, a.Location.Longitude)
             : null;

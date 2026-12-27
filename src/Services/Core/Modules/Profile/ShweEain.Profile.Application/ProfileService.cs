@@ -45,6 +45,24 @@ public sealed class ProfileService(
         }, cancellationToken);
     }
 
+    public Task<TermsView> GetTermsAsync(Guid userId, CancellationToken cancellationToken) =>
+        RunAsync(userId, lockForUpdate: false, (profile, _, _) => Task.FromResult(Terms(profile)), cancellationToken);
+
+    /// <exception cref="ProfileDomainException"><c>profile.terms_outdated</c> when <paramref name="version"/> is not the current one.</exception>
+    public Task<TermsView> AcceptTermsAsync(Guid userId, int version, CancellationToken cancellationToken) =>
+        RunAsync(userId, lockForUpdate: true, (profile, now, _) =>
+        {
+            profile.AcceptTerms(version, options.TermsVersion, now);
+            return Task.FromResult(Terms(profile));
+        }, cancellationToken);
+
+    /// <summary>Whether the person accepted the current terms; never creates a profile.</summary>
+    public async Task<bool> HasAcceptedTermsAsync(Guid userId, CancellationToken cancellationToken) =>
+        options.TermsVersion == 0
+        || (await repository.FindAsync(userId, lockForUpdate: false, cancellationToken).ConfigureAwait(false))?.TermsVersion == options.TermsVersion;
+
+    private TermsView Terms(UserProfile profile) => new(options.TermsVersion, profile.TermsVersion, profile.TermsAcceptedAt);
+
     public Task<IReadOnlyList<BlockView>> ListBlocksAsync(Guid userId, CancellationToken cancellationToken) =>
         RunAsync(userId, lockForUpdate: false, async (_, _, ct) =>
         {

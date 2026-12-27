@@ -33,11 +33,15 @@ export default async function StatisticsPage({ searchParams }: Props) {
   }
 
   const { searches, days } = data;
-  const count = (n: number | null) => (n !== null ? n.toLocaleString('en-SG') : searches ? t.fewer(searches.hideBelow) : common.unknown);
+  const countedFrom = searches?.countedFrom ?? null;
+  /** `day` is the last day the number covers: before counting began there is no number, not a small one. */
+  const notCounted = (day: string) => countedFrom === null || day < countedFrom;
+  const count = (n: number | null, day: string) =>
+    n !== null ? n.toLocaleString('en-SG') : !searches ? common.unknown : notCounted(day) ? t.notCounted : t.fewer(searches.hideBelow);
   const sum = (key: 'newListings' | 'newWanted' | 'rented' | 'reports') => days.reduce((total, d) => total + d[key], 0).toLocaleString('en-SG');
   const tiles: [string, string][] = [
-    [t.searches, count(searches ? searches.total : null)],
-    [t.noResult, count(searches ? searches.noResult : null)],
+    [t.searches, count(searches ? searches.total : null, data.to)],
+    [t.noResult, count(searches ? searches.noResult : null, data.to)],
     [t.newListings, sum('newListings')],
     [t.newWanted, sum('newWanted')],
     [t.rented, sum('rented')],
@@ -68,6 +72,7 @@ export default async function StatisticsPage({ searchParams }: Props) {
           {t.unavailable}
         </p>
       )}
+      {countedFrom !== null && data.from < countedFrom ? <p className="hint">{t.countedFrom(formatDate(countedFrom))}</p> : null}
       <ul className="tiles">
         {tiles.map(([name, value]) => (
           <li key={name} className="tile">
@@ -87,7 +92,7 @@ export default async function StatisticsPage({ searchParams }: Props) {
                 <div key={kind}>
                   <h3>{t.placeKinds[kind]}</h3>
                   {places.length === 0 ? (
-                    <p>{t.noPlaces(searches.hideBelow)}</p>
+                    <p>{notCounted(data.to) ? t.notCounted : t.noPlaces(searches.hideBelow)}</p>
                   ) : (
                     <table>
                       <caption className="visually-hidden">{t.placeKinds[kind]}</caption>
@@ -154,7 +159,7 @@ export default async function StatisticsPage({ searchParams }: Props) {
             {[...days].reverse().map((d) => (
               <tr key={d.day}>
                 <th scope="row">{formatDate(d.day)}</th>
-                <td>{count(d.searches)}</td>
+                <td>{count(d.searches, d.day)}</td>
                 <td>{d.newListings}</td>
                 <td>{d.newWanted}</td>
                 <td>{d.rented}</td>

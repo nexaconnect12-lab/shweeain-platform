@@ -63,7 +63,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Caller | Default |
 |---|---|
 | Anonymous search | 60 req/min per IP |
-| Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); more is needed before real postal data (K-25, K-156) |
+| Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); 503 `location.address_service_unavailable` when OneMap does not answer (ADR-0029) |
 | Signed-in search | 120 req/min per user |
 | Publish / repost | 20/hour per user |
 | Messages | 30/min per user, new conversations 20/day for new accounts |
@@ -142,6 +142,8 @@ All routes are in Core.Api under `/profile/v1/me`, need a Keycloak **access toke
 |---|---|---|
 | `GET /` | 200 `{ displayName, language (my/en), appearance (system/light/dark), notifications { savedSearchAlerts, messages, listingReminders }, marketingConsent, marketingConsentAt, deletion { requestedAt, scheduledFor } or null, createdAt, updatedAt }` — no account ID, e-mail or role | 410 `profile.account_deleted` |
 | `PATCH /` | Any subset of `displayName` (string or null), `language`, `appearance`, `notifications.*`, `marketingConsent`; at most 16 KB. Unknown fields and wrong types are errors, never ignored | 400 `profile.invalid_request` (field errors), `profile.display_name_invalid`, `profile.display_name_too_long` |
+| `GET /terms` | 200 `{ requiredVersion (0 = none), acceptedVersion, acceptedAt }` (ADR-0031) | |
+| `POST /terms` | Exactly `{ version }`, the version shown to the person → 200 as `GET /terms`; accepting again keeps the first time | 400 `profile.invalid_request`; 409 `profile.terms_outdated` |
 | `GET /blocks` | 200 `{ items: [{ blockId, listingId, createdAt }] }`, newest first | |
 | `POST /blocks` | Exactly `{ listingId }` (other fields are refused) of a listing that has been public (published, not in review or rejected) → 201 with the block; blocking the same advertiser again returns the existing block. The advertiser's account ID is never returned | 400 `profile.invalid_request`, `profile.block_self`; 404 `profile.listing_not_found`; 409 `profile.block_limit` (`Profile:MaxBlocks`) |
 | `DELETE /blocks/{blockId}` | 204 | 404 `profile.block_not_found` (also for another user's block) |
@@ -150,6 +152,8 @@ All routes are in Core.Api under `/profile/v1/me`, need a Keycloak **access toke
 | `POST /sessions/revoke` | 204; ends every Keycloak session of the user (refresh tokens stop working; access tokens expire within their lifetime) | 502 `profile.identity_provider_unavailable` when Keycloak refuses, fails or times out |
 
 Bodies are read in chunks and refused beyond 16 KB, with or without Content-Length. Rate limits per user (token subject), from `ProfileRateLimits`: `PATCH`, `POST /blocks` and `DELETE /blocks/{id}` share `WritesPerMinute` (30); `POST /deletion` and `/sessions/revoke` share `SensitivePerHour` (10), `DELETE /deletion` counts as a write; beyond them 429. Concurrent changes of one profile are serialised by a row lock; a lost race on creation is retried once, then 409 `profile.concurrent_change`. Search.Api reads the optional bearer token on `POST /search/v1/listings` and `/count`: with a valid token, listings of advertisers the caller blocked are left out (and the count is not cached); an invalid or expired token gives 401 `auth.invalid_token` rather than a silently anonymous search.
+
+**Terms of use (ADR-0031):** until the current version is accepted, these answer 403 `profile.terms_required`: `POST /listings/v1/drafts`, `…/drafts/{id}/publish`, `PUT /listings/v1/my-listings/{id}`, `…/resubmit`, `…/repost`, `POST /media/v1/photos`, `POST` and `PUT /wanted/v1/my-requests`, `…/resubmit`, `…/repost`, `POST /messaging/v1/conversations`, `…/messages`, and `PATCH /profile/v1/me` with a display name.
 
 ### 9.1 Advertiser onboarding as built (Phase 12)
 
@@ -381,6 +385,7 @@ ADR-0017. Served by Core.Api through the gateway (route `core-messaging`). Group
 | `GET /conversations?cursor=` | 200 `{ items: [Conversation], nextCursor }`, newest message first, `ConversationPageSize` (30); hidden ones left out | 400 `invalid_cursor` |
 | `GET /unread-count` | 200 `{ count }` (unread messages across visible conversations) | |
 | `POST /conversations` | `{ subjectKind, subjectId, body }` → 201 `{ conversation, message }`; 200 when the caller already has a conversation about it (the message goes there). A new one needs a verified email; at most `NewConversationsPerDay` (20) a day | 404 `subject_unavailable`; 403 `email_unverified`, `blocked`, `account_closing`; 409 `chat_not_offered`, `own_subject`, `conflict`; 429 `daily_limit` |
+| `GET /conversations/about?subjectKind=&subjectId=` | 200 `{ conversationId }`: the conversation the caller already started about this listing or request (also a hidden one), or null | 400 |
 | `GET /conversations/{id}/messages?before=` | 200 `{ conversation, items: [Message] (newest first), nextBeforeSeq }`, `MessagePageSize` (50) | 404 `not_found` (also for non-participants) |
 | `POST /conversations/{id}/messages` | `{ body }` → 201 `{ conversation, message }` | 404; 403 `blocked` (either way, or the other account is closing), `account_closing` |
 | `POST /conversations/{id}/read` | `{ seq }` → 204; never moves back, clamped to the last message | 404 |
@@ -393,7 +398,7 @@ Error codes are prefixed `messaging.`.
 
 **Hub** `/messaging/v1/hub`: SignalR JSON protocol, WebSockets only, no negotiation; the token in the `Authorization` header; closed when the token expires; at most `HubMaxReceiveBytes` (4096) a message. After each commit the server sends `message` (a `Message` as each participant sees it) and `read` (`{ conversationId, seq }`); clients only listen.
 
-**Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst, becomes a `message_received` push ("New message"), governed by the `messages` preference, outside the daily cap and the inbox.
+**Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst and again after `Messaging:NotifyAgainAfterMinutes` (15), becomes a `message_received` push ("New message"), governed by the `messages` preference, outside the daily cap and the inbox.
 
 **Sharing (app):** the website page `<SHWEEAIN_WEB_BASE_URL>/{my|en}/listings/{id}` with a QR code; text only when it is not configured. App links are off (K-84, K-132).
 
@@ -405,6 +410,8 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 |---|---|---|---|
 | `GET /me` | `admin.access` | `{ userId, roles, permissions }` | |
 | `GET /dashboard` | `admin.access` | `{ pendingListings, pendingWanted, pendingLimit (200), openCases, urgentCases, overdueCases, activeSuspensions, openAppeals, overdueAppeals }` | |
+| `GET /listings?state=&q=&cursor=` | `listing.moderate` | All ads, newest first: `{ items: [{ listingId, title, state, advertiserId, createdAt, publishedAt, expiresAt }], nextCursor }`, `Admin:QueuePageSize` (50). Without `state`: active and paused. `q` (at most 200): words in the title, the ID or link of an ad (any state), or the ID of its advertiser. No drafts, none the advertiser deleted | 400 state, q, cursor |
+| `GET /wanted?state=&q=&cursor=` | `wanted.moderate` | The same for Room Wanted ads: `{ items: [{ ownerId, request }], nextCursor }`; words in the text | 400 state, q, cursor |
 | `GET /listings/review` | `listing.moderate` | `{ items: [{ listingId, title, reviewReasons, submittedAt }], bulkLimit }`, oldest first, at most 100 | |
 | `GET /listings/{id}` | `reports.view` | `{ state, reviewReasons, advertiserId, listing }` (any state) | 404 `listing.not_found` |
 | `POST /listings/{id}/approve` | `listing.moderate` | 204 | 403 `listing.own_listing`; 409 `listing.invalid_state` |
@@ -429,8 +436,8 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 | `POST /settings/ad-rules` | `settings.manage` | `{ revision, listing, wanted }`, every rule; `review` is `flagged` or `all` → 200 `{ summary }`, null when nothing changed (then nothing is recorded) | 400; 409 `settings.changed`; 422 `settings.out_of_range`, `settings.reminder_too_long`, `settings.review_required` |
 | `GET /settings/ai` | `settings.manage` | `{ revision, changedAt, changedBy, enabled, monthlyBudgetUsd, requestsPerDay, limits, service: { configured, sample, model }, thisMonth: { requests, costUsd } }` | |
 | `POST /settings/ai` | `settings.manage` | `{ revision, enabled, monthlyBudgetUsd, requestsPerDay }` → 200 `{ summary }`, null when nothing changed | 400; 409 `settings.changed`; 422 `settings.out_of_range` |
-| `GET /statistics?period=` | `statistics.view` | `period`: `7d`, `30d` (default) or `yyyy-MM` → `{ period, from, to, months, searches: { hideBelow, total, noResult, places: [{ kind: station \| line \| area, place, nameEn, nameMy, searches }] }, days: [{ day, searches, newListings, newWanted, rented, reports }], reportReasons: [{ reason, count }] }`. A search number below `hideBelow` is null; `searches` itself is null when Search.Api does not answer. Periods end yesterday | 400 for a period that is not offered |
-| `GET /statistics/searches?from=&to=&country=` (Search.Api, for Core.Api) | `statistics.view` | `{ hideBelow, total, noResult, days, places }`, complete kept days only | 400 `statistics.invalid_period` |
+| `GET /statistics?period=` | `statistics.view` | `period`: `7d`, `30d` (default) or `yyyy-MM` → `{ period, from, to, months, searches: { hideBelow, countedFrom, total, noResult, places: [{ kind: station \| line \| area, place, nameEn, nameMy, searches }] }, days: [{ day, searches, newListings, newWanted, rented, reports }], reportReasons: [{ reason, count }] }`. A search number below `hideBelow` is null; so are days before `countedFrom`, the first day with a count (null: none yet), which the portal shows as "not counted yet"; `searches` itself is null when Search.Api does not answer. Periods end yesterday | 400 for a period that is not offered |
+| `GET /statistics/searches?from=&to=&country=` (Search.Api, for Core.Api) | `statistics.view` | `{ hideBelow, total, noResult, days, places, countedFrom }`, complete kept days only | 400 `statistics.invalid_period` |
 
 | `GET /appeals?status=open\|accepted\|declined\|closed&cursor=` | `reports.view` | `{ items: [Appeal], nextCursor }`, open ones oldest first, the others newest first | 400 |
 | `GET /appeals/{id}` | `reports.view` | `{ appeal, explanation, decisionBy, recordedBy, closedBy, note, blocked }`; `blocked` says why the caller cannot decide: `permission`, `same_decider`, `own`, or null | 404 `appeal.not_found` |
@@ -441,7 +448,7 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 
 `Case` = `{ id, subjectKind, subjectId, reportedUserId, status, urgent, overdue, openedAt, lastReportAt, reportCount, dueAt, closedAt, closedBy, outcome, note }`.
 
-**Member reports** (through the gateway, route `core-reports`): `POST /reports/v1/listings/{id}` and `POST /reports/v1/wanted/{id}`, permission `reports.file` (role `user`), verified e-mail, `{ reason: scam | wrong_information | already_rented | offensive | discriminatory | other, details? (≤ 500) }` → **202**, also when the person already reported it. Limits: `Admin:ReportsPerDay` (10) and `Admin:ReportWritesPerMinute` (5). Errors: 400 reason; 403 `report.email_unverified`, `report.own_content`, `report.account_restricted`; 404 `report.subject_not_found` (not visible); 429 `report.daily_limit`; 422 `report.details_*`.
+**Member reports** (through the gateway, route `core-reports`): `POST /reports/v1/listings/{id}` and `POST /reports/v1/wanted/{id}`, permission `reports.file` (role `user`), verified e-mail, `{ reason: scam | wrong_information | already_rented | offensive | discriminatory | other, details? (≤ 500) }` → **202**, also when the person already reported it. Limits: `Admin:ReportsPerDay` (10) and `Admin:ReportWritesPerMinute` (5). Errors: 400 reason; 403 `report.email_unverified`, `report.own_content`, `report.account_restricted`; 404 `report.subject_not_found` (not visible, unless the person started a conversation about the ad or opened its contact details: then in any state while it is stored, K-162); 429 `report.daily_limit`; 422 `report.details_*`.
 
 **Appeals by members** (ADR-0025; through the gateway, route `core-appeals`): `GET` and `POST /appeals/v1/listings/{id}` and `/appeals/v1/wanted/{id}`, permission `reports.file`, only for the owner of an ad a moderator removed. Body of `POST`: `{ explanation (≤ 1,000) }` → 201. Both answer `{ reason, removedAt, appealUntil, canAppeal, status, appealedAt, decidedAt }`; `status` is null without an appeal, and `removedAt` is null when the decision is not recorded. Errors: 403 `appeal.account_restricted`; 404 `appeal.subject_not_found`; 409 `appeal.already_made`, `appeal.window_closed`; 422 `appeal.explanation_*`. `MyWanted` has `removedAt` for a request a moderator removed (its state is `archived`).
 
@@ -469,6 +476,16 @@ Permission `profile.manage`; the account is always the token's subject.
 - **Not in the export:** ads and requests the person deleted, statistics, and records kept for safety or legal reasons.
 - A download that breaks off has no ZIP end record; treat it as failed.
 - Configuration `Export`: `SearchApiBaseUrl` (required), `RequireHttps`, `SearchApiTimeoutSeconds`, `MaxConcurrent`, `MaxMinutes`.
+
+### Link for suspended members (ADR-0032)
+
+| Route | Permission | Result | Errors |
+|---|---|---|---|
+| `POST /admin/v1/users/find` | `users.view` | `{ email }` → 200 `{ userId }` for the exact address. Audited (`account.searched`) without it | 400 `admin.invalid_email`; 404 `admin.account_not_found`; 502 `admin.identity_provider_unavailable` |
+| `POST /admin/v1/users/{id}/data-link` | `reports.handle` | 200 `{ expiresAt }`; the link goes to the account's address. Audited (`account.data_link_sent`) | 409 `data_link.not_suspended`, `.sent_recently`, `.no_address`; 502 `data_link.mail_failed`; 503 `data_link.not_set_up` |
+| `POST /profile/v1/data-link/check` | none, `{ token }` | 200 `{ expiresAt, deletionScheduledFor }` | 404 `data_link.invalid` (also for the next three) |
+| `POST /profile/v1/data-link/export` | none, `{ token }` | 200 ZIP as above, without saved rooms and searches | 429 `data_link.download_limit`, `profile.export_busy`; 503 |
+| `POST /profile/v1/data-link/deletion`, `/deletion/cancel` | none, `{ token }` | 200 as `check` | 409 `profile.no_deletion_pending`, `profile.deletion_in_progress` |
 
 ## 19. AI help with a room ad's text as built (Phase 18, ADR-0027)
 

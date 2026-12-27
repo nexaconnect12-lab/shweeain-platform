@@ -27,7 +27,8 @@ public sealed class MessagingDomainException(string code, string message) : Exce
 /// <summary>
 /// A conversation between the person who started it and the owner of its subject (a listing's advertiser or a request's
 /// poster). One per subject and starter. Each side has a read position (the last message sequence it has seen), a
-/// notified position (the sequence of the last push it was sent, so a burst gives one push) and a hidden time.
+/// notified position and time (the message and moment of the last push it was sent, so a burst gives one push) and a
+/// hidden time.
 /// </summary>
 public sealed class Conversation
 {
@@ -65,6 +66,11 @@ public sealed class Conversation
     public long StarterNotifiedSeq { get; private set; }
 
     public long OwnerNotifiedSeq { get; private set; }
+
+    /// <summary>When the starter was last notified; null when never, or before this was kept.</summary>
+    public DateTimeOffset? StarterNotifiedAt { get; private set; }
+
+    public DateTimeOffset? OwnerNotifiedAt { get; private set; }
 
     public DateTimeOffset? StarterHiddenAt { get; private set; }
 
@@ -108,10 +114,11 @@ public sealed class Conversation
 
     /// <summary>
     /// Adds a message from <paramref name="senderId"/>: the sender has read everything, both sides see the conversation
-    /// again. Returns the message and whether the recipient should be notified (their first unread message since they
-    /// last read the conversation).
+    /// again. Returns the message and whether the recipient should be notified: for their first unread message since they
+    /// last read the conversation, and again when the last notification is at least <paramref name="notifyAgainAfter"/>
+    /// old, so one missed notification does not silence the conversation.
     /// </summary>
-    public (Message Message, bool Notify) Append(Guid messageId, Guid senderId, MessageText text, DateTimeOffset now)
+    public (Message Message, bool Notify) Append(Guid messageId, Guid senderId, MessageText text, DateTimeOffset now, TimeSpan notifyAgainAfter)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (!Involves(senderId))
@@ -127,23 +134,27 @@ public sealed class Conversation
         if (senderId == StarterId)
         {
             StarterReadSeq = LastSeq;
-            notify = OwnerReadSeq >= OwnerNotifiedSeq;
+            notify = OwnerReadSeq >= OwnerNotifiedSeq || IsDue(OwnerNotifiedAt);
             if (notify)
             {
                 OwnerNotifiedSeq = LastSeq;
+                OwnerNotifiedAt = now;
             }
         }
         else
         {
             OwnerReadSeq = LastSeq;
-            notify = StarterReadSeq >= StarterNotifiedSeq;
+            notify = StarterReadSeq >= StarterNotifiedSeq || IsDue(StarterNotifiedAt);
             if (notify)
             {
                 StarterNotifiedSeq = LastSeq;
+                StarterNotifiedAt = now;
             }
         }
 
         return (Message.Create(messageId, Id, LastSeq, senderId, text, now), notify);
+
+        bool IsDue(DateTimeOffset? notifiedAt) => notifiedAt is null || now - notifiedAt >= notifyAgainAfter;
     }
 
     /// <summary>Marks messages up to <paramref name="seq"/> read for the user (never backwards); true when it moved.</summary>

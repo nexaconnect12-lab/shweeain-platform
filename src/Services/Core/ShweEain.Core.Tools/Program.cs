@@ -50,6 +50,8 @@ var settings = new HostApplicationBuilderSettings
     Args = args,
     EnvironmentName = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? Environments.Development,
     ApplicationName = typeof(Program).Assembly.GetName().Name,
+    // The settings files lie beside the program, wherever it is started from.
+    ContentRootPath = AppContext.BaseDirectory,
 };
 var builder = Host.CreateApplicationBuilder(settings);
 builder.AddPostgres();

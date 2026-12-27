@@ -19,6 +19,7 @@ import '../../my_ads/ui/my_ads_labels.dart';
 import '../../search/ui/search_labels.dart';
 import '../data/description_template.dart';
 import '../data/post_models.dart';
+import '../data/required_answers.dart';
 import '../state/ai_help_state.dart';
 import '../state/post_state.dart';
 import 'ai_help_card.dart';
@@ -48,6 +49,12 @@ class _WizardPageState extends ConsumerState<WizardPage> {
   WizardStep? _step;
   bool _saving = false;
 
+  /// The question the check on the last page led to; the button then leads straight back to the check.
+  String? _focus;
+  bool _fixing = false;
+  bool _checked = false;
+  Set<String> _refused = const {};
+
   /// The steps a published listing may change.
   static const _editSteps = [
     WizardStep.offer,
@@ -68,7 +75,25 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       ? ref.invalidate(listingEditorProvider(widget.draftId))
       : ref.invalidate(draftEditorProvider(widget.draftId));
 
+  /// Opens the question of [problem], one of [problems], to be answered.
+  Future<void> _fix(DraftProblem problem, List<DraftProblem> problems) async {
+    final question = PostLabels.questionOf(problem);
+    _focus = question;
+    _fixing = true;
+    _refused = {
+      for (final p in problems)
+        if (p.code != 'listing.field_required') ?PostLabels.questionOf(p),
+    };
+    await _go(WizardStepLabels.forField(question));
+  }
+
   Future<void> _go(WizardStep step) async {
+    if (step == WizardStep.preview) {
+      _checked = true;
+      _fixing = false;
+      _focus = null;
+    }
+
     if (widget.editing) {
       setState(() => _step = step);
       return;
@@ -187,6 +212,8 @@ class _WizardPageState extends ConsumerState<WizardPage> {
             actions: const [SizedBox.shrink()],
           )
         : null;
+    final required = RequiredAnswers.of(state.data);
+    final asksRequired = required.keys.any((path) => WizardStepLabels.forField(path) == step);
     final finalEditStep = widget.editing && position == steps.length - 1;
     final body = switch (step) {
       WizardStep.location => _LocationStep(state: state, editor: _editor),
@@ -198,7 +225,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       WizardStep.photos => _PhotosStep(data: state.data, editor: _editor),
       WizardStep.text => _TextStep(state: state, editor: _editor, steps: steps, onGo: _go),
       WizardStep.contact => _ContactStep(data: state.data, editor: _editor),
-      WizardStep.preview => _PreviewStep(draftId: widget.draftId, onFix: _go),
+      WizardStep.preview => _PreviewStep(draftId: widget.draftId, onFix: _fix, onBack: () => _go(WizardStep.contact)),
     };
 
     return PopScope(
@@ -236,13 +263,25 @@ class _WizardPageState extends ConsumerState<WizardPage> {
               ),
             if (locked != null && !isLargeText(context)) locked,
             Expanded(
-              child: KeyedSubtree(
+              child: QuestionMarks(
                 key: ValueKey(step),
+                required: required,
+                checked: _checked,
+                refused: _refused,
+                focus: _focus,
                 child: last
                     ? body
                     : ListView(
                         padding: const EdgeInsets.all(Space.l),
-                        children: [if (locked != null && isLargeText(context)) locked, body],
+                        children: [
+                          if (locked != null && isLargeText(context)) locked,
+                          if (asksRequired)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: Space.l),
+                              child: Text(l10n.requiredIntro, style: Theme.of(context).textTheme.bodySmall),
+                            ),
+                          body,
+                        ],
                       ),
               ),
             ),
@@ -272,6 +311,8 @@ class _WizardPageState extends ConsumerState<WizardPage> {
                           onPressed: _saving || state.status == SaveStatus.conflict ? null : _save,
                           child: Text(l10n.editSave),
                         )
+                      else if (_fixing)
+                        FilledButton(onPressed: () => _go(WizardStep.preview), child: Text(l10n.wizardBackToCheck))
                       else
                         FilledButton(onPressed: () => _go(steps[position + 1]), child: Text(l10n.wizardNext)),
                     ],
@@ -282,10 +323,6 @@ class _WizardPageState extends ConsumerState<WizardPage> {
     );
   }
 }
-
-num? _number(String text) => text.trim().isEmpty ? null : num.tryParse(text.trim());
-
-String _show(num? value) => value == null ? '' : Formatters.decimal(value).replaceAll(',', '');
 
 // ---------------------------------------------------------------------------------------------------------------
 // 1. Location: postal code with nearby MRT (FR-LST-03) and the private unit number (FR-LST-12).
@@ -338,6 +375,7 @@ class _LocationStepState extends State<_LocationStep> {
       children: [
         Question(
           label: l10n.postalCodeLabel,
+          field: 'postalCode',
           hint: l10n.postalCodeHint,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -389,6 +427,7 @@ class _LocationStepState extends State<_LocationStep> {
           ),
         Question(
           label: l10n.unitNumberLabel,
+          field: 'unitNumber',
           hint: l10n.unitNumberHint,
           child: UnitNumberField(value: widget.state.data.text('unitNumber'), editor: widget.editor),
         ),
@@ -414,23 +453,22 @@ class UnitNumberField extends StatefulWidget {
 }
 
 class _UnitNumberFieldState extends State<UnitNumberField> {
-  bool _invalid = false;
+  /// What was typed while it is not a unit number yet; the draft then has none.
+  String? _invalid;
 
   void _changed(String value) {
     final text = value.trim();
     final valid = text.isEmpty || UnitNumberField.isValid(text);
-    setState(() => _invalid = !valid);
-    if (valid) {
-      widget.editor.set('unitNumber', text);
-    }
+    setState(() => _invalid = valid ? null : value);
+    widget.editor.set('unitNumber', valid ? text : null);
   }
 
   @override
   Widget build(BuildContext context) => AnswerField(
-    value: widget.value,
+    value: _invalid ?? widget.value,
     hint: '#05-123',
     maxLength: 12,
-    errorText: _invalid ? AppLocalizations.of(context).unitNumberInvalid : null,
+    errorText: _invalid != null ? AppLocalizations.of(context).unitNumberInvalid : null,
     onChanged: _changed,
   );
 }
@@ -453,6 +491,7 @@ class _PropertyStep extends StatelessWidget {
       children: [
         Question(
           label: l10n.propertyTypeLabel,
+          field: 'property.propertyType',
           child: SingleChoice(
             options: const ['hdb', 'condo', 'apartment', 'landed', 'shophouse', 'other'],
             value: type,
@@ -475,6 +514,7 @@ class _PropertyStep extends StatelessWidget {
           ),
         Question(
           label: l10n.ownerStayingLabel,
+          field: 'property.ownerStaying',
           hint: type == 'hdb' ? l10n.ownerStayingHdbHint : null,
           child: SingleChoice(
             options: const ['yes', 'no'],
@@ -485,12 +525,13 @@ class _PropertyStep extends StatelessWidget {
         ),
         Question(
           label: l10n.otherOccupantsLabel,
+          field: 'property.otherOccupants',
           hint: l10n.otherOccupantsHint,
-          child: AnswerField(
-            value: _show(data.number('property.otherOccupants')),
-            keyboardType: TextInputType.number,
-            inputFormatters: wholeNumber,
-            onChanged: (v) => editor.set('property.otherOccupants', _number(v)),
+          child: NumberField(
+            value: data.number('property.otherOccupants'),
+            min: 0,
+            max: 50,
+            onChanged: (v) => editor.set('property.otherOccupants', v),
           ),
         ),
       ],
@@ -519,6 +560,8 @@ class _RoomsStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(l10n.roomsIntro, style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: Space.s),
+        RequiredBadge(answered: rooms.isNotEmpty, text: l10n.requiredRoom),
         const SizedBox(height: Space.l),
         for (var i = 0; i < rooms.length; i++)
           Card(
@@ -537,13 +580,14 @@ class _RoomsStep extends StatelessWidget {
                         onPressed: () => editor.edit((d) {
                           final list = d.list('rooms')..removeAt(i);
                           // Room positions shift: the offer's room choice is asked again.
-                          return d.set('rooms', list).set('offer.roomIndexes', null);
+                          return RequiredAnswers.withOnlyRoom(d.set('rooms', list).set('offer.roomIndexes', null));
                         }),
                       ),
                     ],
                   ),
                   Question(
                     label: l10n.roomTypeLabel,
+                    field: 'rooms.$i.roomType',
                     child: SingleChoice(
                       options: const ['master', 'common', 'junior', 'study', 'studio', 'utility', 'other'],
                       value: rooms[i]['roomType'] as String?,
@@ -580,11 +624,12 @@ class _RoomsStep extends StatelessWidget {
                   ),
                   Question(
                     label: l10n.roomMaxOccupancyLabel,
-                    child: AnswerField(
-                      value: _show(rooms[i]['maxOccupancy'] as num?),
-                      keyboardType: TextInputType.number,
-                      inputFormatters: wholeNumber,
-                      onChanged: (v) => setRoom(i, 'maxOccupancy', _number(v)),
+                    field: 'rooms.$i.maxOccupancy',
+                    child: NumberField(
+                      value: rooms[i]['maxOccupancy'] as num?,
+                      min: 1,
+                      max: 50,
+                      onChanged: (v) => setRoom(i, 'maxOccupancy', v),
                     ),
                   ),
                 ],
@@ -594,10 +639,12 @@ class _RoomsStep extends StatelessWidget {
         if (rooms.length < maxRooms)
           OutlinedButton.icon(
             onPressed: () => editor.edit(
-              (d) => d.set('rooms', [
-                ...d.list('rooms'),
-                <String, Object?>{'roomType': 'common'},
-              ]),
+              (d) => RequiredAnswers.withOnlyRoom(
+                d.set('rooms', [
+                  ...d.list('rooms'),
+                  <String, Object?>{'roomType': 'common'},
+                ]),
+              ),
             ),
             icon: const Icon(Icons.add),
             label: Text(l10n.roomAdd),
@@ -651,48 +698,67 @@ class _OfferStep extends StatelessWidget {
         else
           Question(
             label: l10n.arrangementLabel,
+            field: 'offer.arrangement',
             child: SingleChoice(
               options: const ['whole_room', 'shared_room', 'bed_space', 'entire_property'],
               value: arrangement,
               labelOf: (v) => SearchLabels.arrangement(l10n, v) ?? v,
               onChanged: (v) => editor.edit((d) {
-                var next = d.set('offer.arrangement', v);
-                // With one room there is nothing to choose; the whole home covers every room.
+                final next = d.set('offer.arrangement', v);
+                // The whole home covers every room.
                 if (v == 'entire_property') {
-                  next = next.set('offer.roomIndexes', null).set('offer.priceBasis', 'per_property');
-                } else if (d.rooms.length == 1) {
-                  next = next.set('offer.roomIndexes', [0]);
+                  return next.set('offer.roomIndexes', null).set('offer.priceBasis', 'per_property');
                 }
-                return next;
+
+                final basis = d.text('offer.priceBasis');
+                return RequiredAnswers.withOnlyRoom(
+                  basis == null || RequiredAnswers.basisFits(basis, v) ? next : next.set('offer.priceBasis', null),
+                );
               }),
             ),
           ),
-        if (!locked && arrangement != null && arrangement != 'entire_property' && rooms.length > 1)
+        if (!locked &&
+            arrangement != null &&
+            arrangement != 'entire_property' &&
+            (rooms.length > 1 || (rooms.isNotEmpty && chosen.isEmpty)))
           Question(
             label: l10n.offerRoomsLabel,
-            child: SelectableChips<int>(
-              options: [for (var i = 0; i < rooms.length; i++) i],
-              selected: chosen,
-              labelOf: (i) =>
-                  '${l10n.roomNumber(i + 1)}: ${SearchLabels.roomType(l10n, rooms[i]['roomType'] as String? ?? '') ?? ''}',
-              onChanged: (s) => editor.set('offer.roomIndexes', s.toList()..sort()),
+            field: 'offer.roomIndexes',
+            // Such an offer covers one room; another room is another ad.
+            child: Wrap(
+              spacing: Space.s,
+              runSpacing: Space.s,
+              children: [
+                for (var i = 0; i < rooms.length; i++)
+                  ChoiceChip(
+                    label: Text(
+                      '${l10n.roomNumber(i + 1)}: ${SearchLabels.roomType(l10n, rooms[i]['roomType'] as String? ?? '') ?? ''}',
+                    ),
+                    selected: chosen.length == 1 && chosen.contains(i),
+                    onSelected: (on) => editor.set('offer.roomIndexes', on ? [i] : null),
+                  ),
+              ],
             ),
           ),
         Question(
           label: l10n.rentLabel,
-          child: AnswerField(
-            value: _show(data.number('offer.priceAmount')),
-            prefixText: 'S\$ ',
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: moneyInput,
-            onChanged: (v) => editor.set('offer.priceAmount', _number(v)),
+          field: 'offer.priceAmount',
+          child: NumberField(
+            value: data.number('offer.priceAmount'),
+            min: 0.01,
+            money: true,
+            onChanged: (v) => editor.set('offer.priceAmount', v),
           ),
         ),
         Question(
           label: l10n.priceBasisLabel,
+          field: 'offer.priceBasis',
           hint: l10n.priceBasisHint,
           child: SingleChoice(
-            options: const ['per_person', 'per_bed', 'per_room', 'per_property'],
+            options: [
+              for (final basis in const ['per_person', 'per_bed', 'per_room', 'per_property'])
+                if (RequiredAnswers.basisFits(basis, arrangement) || basis == data.text('offer.priceBasis')) basis,
+            ],
             value: data.text('offer.priceBasis'),
             labelOf: (v) => switch (v) {
               'per_person' => l10n.basisPerPerson,
@@ -715,12 +781,14 @@ class _OfferStep extends StatelessWidget {
         if (deposit == 'required')
           Question(
             label: l10n.depositMonthsLabel,
+            field: 'offer.deposit.months',
             hint: l10n.depositMonthsHint,
-            child: AnswerField(
-              value: _show(data.number('offer.deposit.months')),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: moneyInput,
-              onChanged: (v) => editor.set('offer.deposit.months', _number(v)),
+            child: NumberField(
+              value: data.number('offer.deposit.months'),
+              min: 0.5,
+              max: 24,
+              step: 0.5,
+              onChanged: (v) => editor.set('offer.deposit.months', v),
             ),
           ),
         Question(
@@ -735,12 +803,12 @@ class _OfferStep extends StatelessWidget {
         if (fee == 'required')
           Question(
             label: l10n.agentFeeAmountLabel,
-            child: AnswerField(
-              value: _show(data.number('offer.agentFee.amount')),
-              prefixText: 'S\$ ',
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: moneyInput,
-              onChanged: (v) => editor.set('offer.agentFee.amount', _number(v)),
+            field: 'offer.agentFee.amount',
+            child: NumberField(
+              value: data.number('offer.agentFee.amount'),
+              min: 0.01,
+              money: true,
+              onChanged: (v) => editor.set('offer.agentFee.amount', v),
             ),
           ),
         Question(
@@ -755,12 +823,12 @@ class _OfferStep extends StatelessWidget {
         if (utilities == 'separate')
           Question(
             label: l10n.utilitiesAmountLabel,
-            child: AnswerField(
-              value: _show(data.number('offer.utilities.amount')),
-              prefixText: 'S\$ ',
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: moneyInput,
-              onChanged: (v) => editor.set('offer.utilities.amount', _number(v)),
+            field: 'offer.utilities.amount',
+            child: NumberField(
+              value: data.number('offer.utilities.amount'),
+              min: 0.01,
+              money: true,
+              onChanged: (v) => editor.set('offer.utilities.amount', v),
             ),
           ),
       ],
@@ -796,6 +864,7 @@ class _MoveInStep extends StatelessWidget {
       children: [
         Question(
           label: l10n.availableFromLabel,
+          field: 'offer.availableFrom',
           child: OutlinedButton.icon(
             icon: const Icon(Icons.event_outlined),
             label: Text(from == null ? l10n.availableFromPick : Formatters.date(from, l10n.localeName)),
@@ -818,26 +887,27 @@ class _MoveInStep extends StatelessWidget {
         ),
         Question(
           label: l10n.leaseLabel,
-          hint: l10n.leaseHint,
+          field: 'offer.minLeaseMonths',
+          hint: data.text('property.propertyType') == 'hdb' ? l10n.leaseHdbHint : l10n.leaseHint,
           child: Row(
             spacing: Space.s,
             children: [
               Expanded(
-                child: AnswerField(
+                child: NumberField(
                   label: l10n.leaseMinLabel,
-                  value: _show(data.number('offer.minLeaseMonths')),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: wholeNumber,
-                  onChanged: (v) => editor.set('offer.minLeaseMonths', _number(v)),
+                  value: data.number('offer.minLeaseMonths'),
+                  min: 1,
+                  max: 120,
+                  onChanged: (v) => editor.set('offer.minLeaseMonths', v),
                 ),
               ),
               Expanded(
-                child: AnswerField(
+                child: NumberField(
                   label: l10n.leaseMaxLabel,
-                  value: _show(data.number('offer.maxLeaseMonths')),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: wholeNumber,
-                  onChanged: (v) => editor.set('offer.maxLeaseMonths', _number(v)),
+                  value: data.number('offer.maxLeaseMonths'),
+                  min: 1,
+                  max: 120,
+                  onChanged: (v) => editor.set('offer.maxLeaseMonths', v),
                 ),
               ),
             ],
@@ -845,26 +915,27 @@ class _MoveInStep extends StatelessWidget {
         ),
         Question(
           label: l10n.occupancyLabel,
+          field: 'offer.maxOccupancy',
           hint: l10n.occupancyHint,
           child: Row(
             spacing: Space.s,
             children: [
               Expanded(
-                child: AnswerField(
+                child: NumberField(
                   label: l10n.occupancyMaxLabel,
-                  value: _show(data.number('offer.maxOccupancy')),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: wholeNumber,
-                  onChanged: (v) => editor.set('offer.maxOccupancy', _number(v)),
+                  value: data.number('offer.maxOccupancy'),
+                  min: 1,
+                  max: 50,
+                  onChanged: (v) => editor.set('offer.maxOccupancy', v),
                 ),
               ),
               Expanded(
-                child: AnswerField(
+                child: NumberField(
                   label: l10n.occupancyCurrentLabel,
-                  value: _show(data.number('offer.currentOccupants')),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: wholeNumber,
-                  onChanged: (v) => editor.set('offer.currentOccupants', _number(v)),
+                  value: data.number('offer.currentOccupants'),
+                  min: 0,
+                  max: 50,
+                  onChanged: (v) => editor.set('offer.currentOccupants', v),
                 ),
               ),
             ],
@@ -1097,6 +1168,8 @@ class _TextStep extends StatelessWidget {
         MissingAnswersCard(data: data, steps: steps, onGo: onGo),
         Question(
           label: l10n.titleMyLabel,
+          field: 'text',
+          requiredText: l10n.requiredTitle,
           child: AnswerField(
             value: data.text('text.titleMy'),
             maxLength: 120,
@@ -1115,6 +1188,9 @@ class _TextStep extends StatelessWidget {
         ),
         Question(
           label: l10n.titleEnLabel,
+          field: 'text',
+          requiredText: l10n.requiredTitle,
+          scrollTo: false,
           child: AnswerField(
             value: data.text('text.titleEn'),
             maxLength: 120,
@@ -1154,6 +1230,7 @@ class _ContactStep extends StatelessWidget {
     };
     return Question(
       label: l10n.contactChannelsLabel,
+      field: 'contactChannels',
       hint: l10n.contactChannelsHint,
       child: SelectableChips<String>(
         options: const ['in_app_chat', 'phone', 'whatsapp', 'telegram', 'viber'],
@@ -1178,10 +1255,11 @@ class _ContactStep extends StatelessWidget {
 // 10. Preview: the server's check, the review notice, the declarations reminder and publishing (FR-LST-06).
 
 class _PreviewStep extends ConsumerStatefulWidget {
-  const _PreviewStep({required this.draftId, required this.onFix});
+  const _PreviewStep({required this.draftId, required this.onFix, required this.onBack});
 
   final String draftId;
-  final ValueChanged<WizardStep> onFix;
+  final void Function(DraftProblem problem, List<DraftProblem> problems) onFix;
+  final VoidCallback onBack;
 
   @override
   ConsumerState<_PreviewStep> createState() => _PreviewStepState();
@@ -1217,6 +1295,23 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
     }
   }
 
+  /// The missing answer or what is wrong, the page it is on, and the way there.
+  Widget _problem(BuildContext context, DraftProblem problem, List<DraftProblem> problems) {
+    final l10n = AppLocalizations.of(context);
+    final path = PostLabels.questionOf(problem);
+    final step = WizardStepLabels.forField(path);
+    final somewhere = step != WizardStep.preview;
+    final question = problem.code == 'listing.field_required' ? null : PostLabels.question(l10n, path);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error),
+      title: Text(PostLabels.problem(l10n, problem)),
+      subtitle: somewhere ? Text([step.title(l10n), ?question].join(' · ')) : null,
+      trailing: somewhere ? const Icon(Icons.chevron_right) : null,
+      onTap: somewhere ? () => widget.onFix(problem, problems) : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -1243,6 +1338,7 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
             ? data.text('text.titleMy') ?? data.text('text.titleEn')
             : data.text('text.titleEn') ?? data.text('text.titleMy');
         final price = data.number('offer.priceAmount');
+        final problems = PostLabels.shown(check.problems, data);
         final reasons = [for (final r in check.reviewReasons) ?PostLabels.reviewReason(l10n, r)];
 
         return ListView(
@@ -1282,14 +1378,8 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
             const SizedBox(height: Space.l),
             if (check.problems.isNotEmpty) ...[
               Text(l10n.previewProblemsTitle, style: theme.textTheme.titleSmall),
-              for (final problem in check.problems)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.error_outline, color: theme.colorScheme.error),
-                  title: Text(PostLabels.problem(l10n, problem)),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => widget.onFix(WizardStepLabels.forField(problem.field)),
-                ),
+              Text(l10n.previewProblemsHint, style: theme.textTheme.bodySmall),
+              for (final problem in problems) _problem(context, problem, problems),
             ] else if (check.willBeReviewed)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -1315,7 +1405,7 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
             const SizedBox(height: Space.xl),
             Row(
               children: [
-                TextButton(onPressed: () => widget.onFix(WizardStep.contact), child: Text(l10n.wizardBack)),
+                TextButton(onPressed: () => widget.onBack(), child: Text(l10n.wizardBack)),
                 const Spacer(),
                 FilledButton(
                   onPressed: check.canPublish && !_publishing ? _publish : null,

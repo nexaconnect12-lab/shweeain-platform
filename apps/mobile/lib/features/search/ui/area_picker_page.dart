@@ -9,29 +9,63 @@ import '../data/search_filter.dart';
 import '../data/search_models.dart';
 import '../state/search_state.dart';
 
-/// Choose regions and towns. A region includes all its towns, so choosing it replaces the towns chosen in it. A room
-/// matches when it is near a chosen station or in a chosen area (Q-6). Changes apply on Done, as for stations.
-///
-/// With [selection] the page edits that choice instead of the search filter and returns the result to the caller
-/// (Room Wanted requests), within [max].
-class AreaPickerPage extends ConsumerStatefulWidget {
-  const AreaPickerPage({super.key, this.selection, this.max = SearchOptions.maxAreas});
+/// Choose regions and towns outside the search (Room Wanted requests); returns the choice to the caller.
+class AreaPickerPage extends StatefulWidget {
+  const AreaPickerPage({super.key, required this.selection, this.max = SearchOptions.maxAreas});
 
-  final Set<SelectedArea>? selection;
+  final Set<SelectedArea> selection;
   final int max;
 
   @override
-  ConsumerState<AreaPickerPage> createState() => _AreaPickerPageState();
+  State<AreaPickerPage> createState() => _AreaPickerPageState();
 }
 
-class _AreaPickerPageState extends ConsumerState<AreaPickerPage> {
-  late Set<SelectedArea> _areas = {...widget.selection ?? ref.read(searchFilterProvider).areas};
+class _AreaPickerPageState extends State<AreaPickerPage> {
+  late Set<SelectedArea> _areas = widget.selection;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: FitText(l10n.areaPickerTitle),
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(_areas), child: Text(l10n.stationPickerDone))],
+      ),
+      body: AreaPicker(initial: widget.selection, max: widget.max, onChanged: (areas) => _areas = areas),
+    );
+  }
+}
+
+/// Regions and towns, narrowed by name. A region includes all its towns, so choosing it replaces the towns chosen in
+/// it. A room matches when it is near a chosen station or in a chosen area (Q-6).
+class AreaPicker extends ConsumerStatefulWidget {
+  const AreaPicker({super.key, required this.initial, required this.onChanged, this.max = SearchOptions.maxAreas});
+
+  final Set<SelectedArea> initial;
+  final ValueChanged<Set<SelectedArea>> onChanged;
+  final int max;
+
+  @override
+  ConsumerState<AreaPicker> createState() => _AreaPickerState();
+}
+
+class _AreaPickerState extends ConsumerState<AreaPicker> {
+  late Set<SelectedArea> _areas = {...widget.initial};
+  String _query = '';
 
   bool _has(AreaOption area) => _areas.any((a) => a.id == area.id);
 
+  bool _matches(AreaOption area) =>
+      _query.isEmpty || [area.name.en, area.name.my].any((name) => name?.toLowerCase().contains(_query) ?? false);
+
+  void _set(Set<SelectedArea> areas) {
+    setState(() => _areas = areas);
+    widget.onChanged(areas);
+  }
+
   void _toggle(AreaOption area, List<AreaOption> towns) {
     if (_has(area)) {
-      setState(() => _areas = {..._areas}..removeWhere((a) => a.id == area.id));
+      _set({..._areas}..removeWhere((a) => a.id == area.id));
       return;
     }
 
@@ -47,54 +81,69 @@ class _AreaPickerPageState extends ConsumerState<AreaPickerPage> {
       return;
     }
 
-    setState(() => _areas = next);
-  }
-
-  void _done() {
-    if (widget.selection == null) {
-      ref.read(searchFilterProvider.notifier).update((f) => f.copyWith(areas: _areas));
-    }
-
-    Navigator.of(context).pop(_areas);
+    _set(next);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final areas = ref.watch(areasProvider);
-    return Scaffold(
-      appBar: AppBar(
-        title: FitText(l10n.areaPickerTitle),
-        actions: [TextButton(onPressed: areas.hasValue ? _done : null, child: Text(l10n.stationPickerDone))],
+    return switch (ref.watch(areasProvider)) {
+      AsyncData(:final value) when value.isEmpty => Padding(
+        padding: const EdgeInsets.all(Space.l),
+        child: Text(l10n.areaPickerEmpty),
       ),
-      body: switch (areas) {
-        AsyncData(:final value) => ListView(
-          padding: const EdgeInsets.only(bottom: Space.xl),
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(Space.l),
-              child: Text(value.isEmpty ? l10n.areaPickerEmpty : l10n.areaPickerHint),
+      AsyncData(:final value) => _list(l10n, value),
+      AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(areasProvider)),
+      _ => const Center(child: CircularProgressIndicator()),
+    };
+  }
+
+  Widget _list(AppLocalizations l10n, List<AreaOption> all) {
+    final rows = [
+      for (final region in all.where((a) => a.parentId == null))
+        ..._region(l10n, region, [...all.where((a) => a.parentId == region.id)]),
+    ];
+    return ListView(
+      padding: const EdgeInsets.only(bottom: Space.xl),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.s),
+          child: TextField(
+            maxLength: 40,
+            textInputAction: TextInputAction.search,
+            onChanged: (text) => setState(() => _query = text.trim().toLowerCase()),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              label: FitText(l10n.areaSearchHint),
+              counterText: '',
             ),
-            for (final region in value.where((a) => a.parentId == null))
-              ..._region(l10n, region, [...value.where((a) => a.parentId == region.id)]),
-          ],
+          ),
         ),
-        AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(areasProvider)),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
+          child: Text(rows.isEmpty ? l10n.areaSearchEmpty : l10n.areaPickerHint),
+        ),
+        ...rows,
+      ],
     );
   }
 
   List<Widget> _region(AppLocalizations l10n, AreaOption region, List<AreaOption> towns) {
     final language = Localizations.localeOf(context).languageCode;
     final whole = _has(region);
+    // A region found by its name shows all its towns; otherwise only the towns found, under their region.
+    final shown = _matches(region) ? towns : [...towns.where(_matches)];
+    if (shown.isEmpty && !_matches(region)) {
+      return const [];
+    }
+
     return [
       CheckboxListTile(
         value: whole,
         onChanged: (_) => _toggle(region, towns),
         title: Text(region.label(language), style: Theme.of(context).textTheme.titleMedium),
       ),
-      for (final town in towns)
+      for (final town in shown)
         CheckboxListTile(
           contentPadding: const EdgeInsetsDirectional.only(start: Space.xl, end: Space.l),
           value: whole || _has(town),

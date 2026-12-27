@@ -14,6 +14,8 @@ import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../reports/data/report_repository.dart' show ReportSubject;
+import '../../reports/ui/report_sheet.dart';
 import '../data/messaging_models.dart';
 import '../data/messaging_repository.dart';
 import '../state/messaging_state.dart';
@@ -38,6 +40,8 @@ String messagingError(AppLocalizations l10n, Object error) => switch (error) {
   ApiException(code: 'messaging.blocked') => l10n.messagesErrorBlocked,
   ApiException(code: 'messaging.daily_limit') => l10n.messagesErrorLimit,
   ApiException(code: 'messaging.email_unverified') => l10n.messagesErrorUnverified,
+  ApiException(code: 'messaging.own_subject') => l10n.messagesErrorOwnAd,
+  ApiException(code: termsRequiredCode) => l10n.termsRequiredMessage,
   ApiException(code: 'messaging.chat_not_offered') => l10n.messagesErrorNotOffered,
   ApiException(code: 'messaging.subject_unavailable') => l10n.messagesErrorUnavailable,
   ApiException(code: 'messaging.account_closing') => l10n.messagesErrorClosing,
@@ -61,15 +65,22 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
   Timer? _poll;
   // Back from the background: catch up (a live connection may have missed events meanwhile).
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
-    onResume: () => unawaited(ref.read(threadProvider(widget.id).notifier).refresh()),
+    onResume: () => unawaited(ref.read(threadProvider(widget.id).notifier).refresh().whenComplete(_markSeen)),
   );
+
+  /// Only what the person can see is read: a message that arrives just as the app leaves the screen stays unread.
+  void _markSeen() {
+    if (mounted && appIsVisible() && (ref.read(threadProvider(widget.id)).value?.conversation.unread ?? 0) > 0) {
+      unawaited(ref.read(threadProvider(widget.id).notifier).markRead());
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _lifecycle;
     _poll = Timer.periodic(messagingPollInterval, (_) {
-      if (!ref.read(liveConnectionProvider)) {
+      if (appIsVisible() && !ref.read(liveConnectionProvider)) {
         unawaited(ref.read(threadProvider(widget.id).notifier).refresh());
       }
     });
@@ -95,11 +106,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     });
     final thread = ref.watch(threadProvider(widget.id));
     // Opening the conversation, and new messages arriving while it is open, mark it read.
-    ref.listen(threadProvider(widget.id), (_, next) {
-      if ((next.value?.conversation.unread ?? 0) > 0) {
-        unawaited(ref.read(threadProvider(widget.id).notifier).markRead());
-      }
-    });
+    ref.listen(threadProvider(widget.id), (_, _) => _markSeen());
 
     final value = thread.value;
     return Scaffold(
@@ -353,7 +360,7 @@ class _ComposerState extends State<Composer> {
   }
 }
 
-enum _Action { open, report, block }
+enum _Action { open, reportAd, report, block }
 
 class _ThreadMenu extends ConsumerWidget {
   const _ThreadMenu({required this.conversation});
@@ -370,12 +377,19 @@ class _ThreadMenu extends ConsumerWidget {
         _Action.open => context.push(
           listing ? AppRoutes.listing(conversation.subjectId) : AppRoutes.wantedAd(conversation.subjectId),
         ),
+        _Action.reportAd => showReportSheet(
+          context,
+          subject: listing ? ReportSubject.listing : ReportSubject.wantedRequest,
+          subjectId: conversation.subjectId,
+        ),
         _Action.report => _report(context, ref),
         _Action.block => _block(context, ref),
       },
       itemBuilder: (_) => [
         PopupMenuItem(value: _Action.open, child: Text(listing ? l10n.messagesViewListing : l10n.messagesViewRequest)),
-        PopupMenuItem(value: _Action.report, child: Text(l10n.messagesReport)),
+        // Also once the ad is paused, rented or deleted: the server accepts it from people who wrote about it (K-162).
+        if (conversation.isStarter) PopupMenuItem(value: _Action.reportAd, child: Text(l10n.reportAction)),
+        PopupMenuItem(value: _Action.report, child: Text(l10n.messagesReportConversation)),
         if (conversation.canSend != false) PopupMenuItem(value: _Action.block, child: Text(l10n.messagesBlock)),
       ],
     );
@@ -474,8 +488,8 @@ class _ReportDialogState extends State<_ReportDialog> {
   }
 }
 
-/// The first message about a listing or request. Sending creates the conversation (or continues the one the person
-/// already has about it) and opens it.
+/// Writing about a listing or request: the conversation the person already has about it, with its messages, or a page
+/// for the first message. Sending that creates the conversation and opens it.
 class NewConversationPage extends ConsumerWidget {
   const NewConversationPage({super.key, required this.kind, required this.subjectId, this.title});
 
@@ -489,6 +503,26 @@ class NewConversationPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final signedIn = ref.watch(authControllerProvider.select((auth) => auth.signedIn));
     final large = isLargeText(context);
+    if (signedIn) {
+      final about = startedConversationProvider((kind: kind, subjectId: subjectId));
+      switch (ref.watch(about)) {
+        case AsyncData(value: final id?):
+          return ThreadPage(id: id);
+        case AsyncData():
+          break;
+        case AsyncError(:final error):
+          return Scaffold(
+            appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
+            body: ApiErrorView(error: error, onRetry: () => ref.invalidate(about)),
+          );
+        case _:
+          return Scaffold(
+            appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
+            body: const Center(child: CircularProgressIndicator()),
+          );
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
       body: Column(

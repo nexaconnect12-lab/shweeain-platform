@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using ShweEain.BuildingBlocks.Infrastructure.Persistence;
 using ShweEain.Wanted.Application;
 using ShweEain.Wanted.Domain;
 using ShweEain.Wanted.Infrastructure.Persistence;
@@ -81,6 +82,27 @@ internal sealed class WantedRepository(WantedDbContext db) : IWantedRepository
             """).ToDictionaryAsync(d => d.Day, d => d.Count, cancellationToken).ConfigureAwait(false);
 
     private sealed record DayCount(DateOnly Day, int Count);
+
+    public async Task<IReadOnlyList<WantedAd>> SearchAsync(WantedSearch search, int limit, CancellationToken cancellationToken)
+    {
+        WantedState[] states = search.State is { } state ? [state] : [WantedState.Active, WantedState.Paused];
+        var query = db.Ads.AsNoTracking().Where(a => a.DeletedAt == null);
+        query = search.Id is { } id
+            ? query.Where(a => a.Id == id || (a.OwnerId == id && states.Contains(a.State)))
+            : query.Where(a => states.Contains(a.State));
+        if (search.Text is { } text)
+        {
+            var pattern = LikePattern.Containing(text);
+            query = query.Where(a => EF.Functions.ILike(a.DescriptionEn!, pattern, LikePattern.Escape) || EF.Functions.ILike(a.DescriptionMy!, pattern, LikePattern.Escape));
+        }
+
+        if (search.Before is { } before)
+        {
+            query = query.Where(a => a.Id.CompareTo(before) < 0);
+        }
+
+        return await query.OrderByDescending(a => a.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<IReadOnlyList<WantedAd>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) =>
         await db.Ads.Where(a => a.State == WantedState.PendingReview && a.DeletedAt == null)

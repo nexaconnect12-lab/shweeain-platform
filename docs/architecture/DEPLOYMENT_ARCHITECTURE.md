@@ -50,6 +50,8 @@ flowchart LR
   WRK --> PUSH[FCM / APNs / Email]
 ```
 
+**Beta server (ADR-0028, proposed):** one VM with everything on it, `infrastructure/server`. Not the shape for production.
+
 ## 4. Build and release
 
 - One container image per deployable unit; images built and scanned in CI, tagged by commit SHA, promoted (not rebuilt) from staging to prod.

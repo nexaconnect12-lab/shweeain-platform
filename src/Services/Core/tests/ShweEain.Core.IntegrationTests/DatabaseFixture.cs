@@ -114,6 +114,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
     public IHost CreateModuleHost(string role, string? sessionRole = null, TimeProvider? clock = null, Action<HostApplicationBuilder>? configure = null)
     {
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = "Testing", ApplicationName = "integration-tests" });
+        // Only the settings below: the output folder holds the appsettings.json of whichever service was built last.
+        builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Postgres:Host"] = Host,
@@ -155,6 +157,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
     public IHost CreateSearchHost(RabbitMqFixture? rabbit = null, TimeProvider? clock = null, IReadOnlyDictionary<string, string?>? settings = null, Action<IServiceCollection>? services = null)
     {
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = "Testing", ApplicationName = "integration-tests-search" });
+        // Only the settings below: the output folder holds the appsettings.json of whichever service was built last.
+        builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Postgres:Host"] = Host,

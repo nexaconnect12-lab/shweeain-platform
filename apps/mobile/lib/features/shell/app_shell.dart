@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_controller.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../messages/ui/conversations_page.dart';
 import '../notifications/state/notification_state.dart';
+import '../search/state/recent_searches.dart';
 
 /// The five-tab frame of the app. Each tab keeps its own navigation stack.
 class AppShell extends ConsumerWidget {
@@ -15,8 +19,14 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    // Registers this install for pushes while signed in (a no-op until push is set up, K-122).
+    // Registers this install for pushes while signed in, and drops it after a sign-out (K-122).
     ref.watch(deviceRegistrationProvider);
+    // Here and not in the searches themselves: what only a hidden tab listens to is paused.
+    ref.listen(authControllerProvider.select((auth) => auth.signedIn), (was, isNow) {
+      if ((was ?? false) && !isNow) {
+        unawaited(ref.read(recentSearchesProvider.notifier).clear());
+      }
+    });
 
     return Scaffold(
       body: navigationShell,

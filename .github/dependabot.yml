@@ -36,6 +36,18 @@ updates:
       - dependency-name: "postgis/postgis"
         versions: [">=18"]
 
+  - package-ecosystem: docker
+    directory: /infrastructure/server    # Dockerfiles of the beta server; its compose images follow infrastructure/docker
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    ignore:
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: npm
     directory: /apps/web                 # public website (Phase 19); lockfile committed
     schedule:

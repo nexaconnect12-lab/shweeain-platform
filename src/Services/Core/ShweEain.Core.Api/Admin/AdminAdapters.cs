@@ -2,27 +2,35 @@ using System.Text.Json;
 using ShweEain.Admin.Application;
 using ShweEain.Admin.Domain;
 using ShweEain.Listing.Application;
+using ShweEain.Messaging.Application;
 using ShweEain.Notification.Application;
 using ShweEain.Notification.Domain;
 using ShweEain.Profile.Application;
 using ShweEain.Wanted.Application;
+using ConversationSubject = ShweEain.Messaging.Domain.SubjectKind;
 
 namespace ShweEain.Core.Api.Admin;
 
 // The Admin module meets the other modules only through its ports; these adapters translate (ADR-0011 pattern, ADR-0018).
 
-/// <summary>Listing and Wanted → Admin: what can be reported (only what people can see now) and whose it is.</summary>
-internal sealed class AdminSubjects(ListingService listings, WantedService wanted) : IAdminSubjects
+/// <summary>Listing, Wanted and Messaging → Admin: whose ad it is, whether people see it now, and who had contact about it.</summary>
+internal sealed class AdminSubjects(ListingService listings, WantedService wanted, MessagingService messaging) : IAdminSubjects
 {
     public async Task<ReportSubject?> FindListingAsync(Guid listingId, CancellationToken cancellationToken) =>
         await listings.GetPublicListingAsync(listingId, cancellationToken).ConfigureAwait(false) is { Outcome: PublicListingOutcome.Found, Listing: { } listing }
             ? new ReportSubject(listing.Snapshot.AdvertiserId, Visible: true)
-            : null;
+            : Hidden(await listings.AdvertiserOfAsync(listingId, cancellationToken).ConfigureAwait(false));
 
     public async Task<ReportSubject?> FindRequestAsync(Guid requestId, CancellationToken cancellationToken) =>
         await wanted.FindMessageTargetAsync(requestId, cancellationToken).ConfigureAwait(false) is { } target
             ? new ReportSubject(target.OwnerId, Visible: true)
-            : null;
+            : Hidden(await wanted.PosterOfAsync(requestId, cancellationToken).ConfigureAwait(false));
+
+    public Task<bool> HasContactedAsync(Guid userId, ReportSubjectKind kind, Guid subjectId, CancellationToken cancellationToken) =>
+        messaging.HasContactedAsync(
+            userId, kind == ReportSubjectKind.Listing ? ConversationSubject.Listing : ConversationSubject.WantedRequest, subjectId, cancellationToken);
+
+    private static ReportSubject? Hidden(Guid? ownerId) => ownerId is { } owner ? new ReportSubject(owner, Visible: false) : null;
 }
 
 /// <summary>Profile → Admin: an account that is closing, deleted or suspended cannot file reports.</summary>

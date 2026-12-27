@@ -156,7 +156,10 @@ void main() {
           data: ListingCardData(title: 'Bed space', priceAmount: 420, priceBasis: PriceBasis.perBed),
         ),
       );
-      expect(find.text('Not stated'), findsNWidgets(2));
+      expect(find.text('Room type: Not stated'), findsOneWidget);
+      expect(find.text('Rental arrangement: Not stated'), findsOneWidget);
+      expect(find.text('Available from: Not stated'), findsOneWidget);
+      expect(find.textContaining('Listed'), findsNothing);
       expect(find.textContaining('Nearest MRT'), findsNothing);
       expect(find.byType(VerificationBadge), findsNothing);
       expect(find.text('per bed'), findsOneWidget);
@@ -173,6 +176,7 @@ void main() {
                 priceAmount: 850,
                 priceBasis: PriceBasis.perRoom,
                 roomType: 'Common room',
+                arrangement: 'Whole room',
                 stationName: 'Synthetic Harbourside',
                 stationMeters: 450,
                 availableFrom: DateTime(2027, 1, 15),
@@ -186,9 +190,9 @@ void main() {
         expect(find.text(l10n.nearestStation('Synthetic Harbourside')), findsOneWidget);
         expect(find.text(l10n.distanceMeters('450')), findsOneWidget);
         expect(find.byType(VerificationBadge), findsOneWidget);
-        expect(find.text(l10n.notStated), findsNothing);
+        expect(find.textContaining(l10n.notStated), findsNothing);
         if (date != null) {
-          expect(find.text(date), findsOneWidget);
+          expect(find.text('Available from: $date'), findsOneWidget);
         } else {
           // Myanmar month name, Latin digits.
           final shown = find.textContaining('2027').evaluate().map((e) => (e.widget as Text).data!).single;

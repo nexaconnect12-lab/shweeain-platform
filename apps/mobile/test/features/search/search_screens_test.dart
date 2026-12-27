@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
 import 'package:shweeain_mobile/core/widgets/listing_photo.dart';
 import 'package:shweeain_mobile/features/search/ui/filters_page.dart';
 import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
-import 'package:shweeain_mobile/features/search/ui/station_picker_page.dart';
+import 'package:shweeain_mobile/features/search/ui/place_page.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
@@ -29,7 +30,7 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) => tester.scrollUntil
 );
 
 Future<void> _openPicker(WidgetTester tester) async {
-  await tester.tap(find.text('Add MRT stations or lines'));
+  await tester.tap(find.text('MRT station, line or area'));
   await tester.pumpAndSettle();
 }
 
@@ -56,7 +57,9 @@ void main() {
       expect(api.searchBodies.single, {'filterVersion': 1, 'country': 'SG', 'sort': 'best_match'});
     });
 
-    testWidgets('a card shows the small cover photo, and no empty frame without one', (tester) async {
+    testWidgets('a card shows its cover across the top with the photo count, and no empty frame without one', (
+      tester,
+    ) async {
       const cover = '00000000-0000-7000-8000-0000000000c1';
       final api = FakeApi(
         listings: [
@@ -67,7 +70,9 @@ void main() {
       await pumpApp(tester, api: api, size: const Size(400, 1600));
 
       final photo = tester.widget<Image>(find.byType(Image));
-      expect((photo.image as NetworkImage).url, 'https://api.test/media/v1/photos/$cover/thumb');
+      expect((photo.image as NetworkImage).url, 'https://api.test/media/v1/photos/$cover/medium');
+      expect(find.bySemanticsLabel(RegExp('2 photos')), findsOneWidget);
+      expect(find.text('2 rooms'), findsOneWidget);
     });
 
     testWidgets('a card with a photo fits a small phone with double text size in Myanmar', (tester) async {
@@ -229,14 +234,14 @@ void main() {
       final api = FakeApi(listings: [syntheticItem(1)]);
       await pumpApp(tester, api: api, size: const Size(400, 1200));
       await _openPicker(tester);
-      expect(find.byType(StationPickerPage), findsOneWidget);
+      expect(find.byType(PlacePage), findsOneWidget);
 
       await _type(tester, find.byType(TextField), 'harb');
       expect(find.text('Interchange'), findsOneWidget);
       expect(find.text('SG4'), findsOneWidget);
       await tester.tap(find.text('Synthetic Harbourside'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byType(ShowRoomsButton));
       await tester.pumpAndSettle();
 
       expect(api.requests.where((r) => r.url.path == '/search/v1/transit/stations').single.url.queryParameters, {
@@ -267,7 +272,8 @@ void main() {
     testWidgets('areas are chosen by region or town and search with OR beside stations', (tester) async {
       final api = FakeApi();
       await pumpApp(tester, api: api, size: const Size(400, 1200));
-      await tester.tap(find.text('Add areas'));
+      await _openPicker(tester);
+      await tester.tap(find.text('Areas'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Harbour Town'));
       await tester.tap(find.text('West Gate'));
@@ -276,18 +282,22 @@ void main() {
       await tester.tap(find.text('Synthetic Central'));
       await tester.pump();
       expect(find.text('Included in the region'), findsNWidgets(2));
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byType(ShowRoomsButton));
       await tester.pumpAndSettle();
       expect(api.searchBodies.last['location'], {
         'areas': [1, 5],
       });
       expect(find.text('Straight-line distance from the station'), findsNothing);
 
+      // Only areas are chosen: the page opens on them again.
       await _openPicker(tester);
+      expect(find.text('Areas (2)'), findsOneWidget);
+      await tester.tap(find.text('MRT'));
+      await tester.pumpAndSettle();
       await _type(tester, find.byType(TextField), 'harb');
       await tester.tap(find.text('Synthetic Harbourside'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byType(ShowRoomsButton));
       await tester.pumpAndSettle();
       expect(api.searchBodies.last['location'], {
         'stations': [101],
@@ -320,9 +330,22 @@ void main() {
       final api = FakeApi();
       await pumpApp(tester, api: api);
       await _openPicker(tester);
+      // The whole code is visible, not squeezed into a square.
+      final code = tester.renderObject<RenderParagraph>(find.text('SHL'));
+      expect(code.size.width, greaterThanOrEqualTo(code.getMaxIntrinsicWidth(double.infinity)));
+      expect(api.requests.where((r) => r.url.path.endsWith('/directory')), isEmpty);
       await tester.tap(find.text('Synthetic Harbour Line'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Done'));
+      // A station chosen on its own is replaced by the whole line, which shows all as included.
+      await tester.tap(find.text('Synthetic Hillview'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove Synthetic Hillview'), findsOneWidget);
+      await tester.tap(find.text('All stations of this line'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove Synthetic Hillview'), findsNothing);
+      final included = tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Synthetic Hillview'));
+      expect((included.value, included.onChanged), (true, null));
+      await tester.tap(find.byType(ShowRoomsButton));
       await tester.pumpAndSettle();
 
       expect(api.searchBodies.last['location'], {
@@ -353,11 +376,18 @@ void main() {
         final name = (line['name']! as Map)['en']! as String;
         await tester.ensureVisible(find.text(name));
         await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
+        final whole = find.widgetWithText(CheckboxListTile, 'All stations of this line');
+        await tester.ensureVisible(whole);
+        await tester.tap(whole);
         await tester.pump();
+        // Closed again, so the next line has the only checkbox.
+        await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
       }
       await tester.pumpAndSettle();
       expect(find.text('You can choose up to 30 stations and 10 lines.'), findsOneWidget);
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byType(ShowRoomsButton));
       await tester.pumpAndSettle();
       expect((api.searchBodies.last['location']! as Map)['lines'], hasLength(10));
       expect(api.refused, isEmpty);
@@ -381,6 +411,8 @@ void main() {
       await _type(tester, find.widgetWithText(TextField, 'Minimum'), '700');
       await _type(tester, find.widgetWithText(TextField, 'Maximum'), '1200');
       await tester.tap(find.text('Master room'));
+      await tester.tap(find.text('Deposit and agent fee'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('No agent fee'));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
@@ -419,10 +451,73 @@ void main() {
       expect(find.text('Filters'), findsOneWidget);
     });
 
+    testWidgets('a group in use says what was chosen and is open next time; reset clears it', (tester) async {
+      await pumpApp(tester, api: FakeApi(), size: const Size(400, 2200));
+      await openFilters(tester);
+      expect(find.text('HDB'), findsNothing);
+      await tester.tap(find.text('Property type'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Condo'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilterChip, 'Landed house'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('Condo, Landed house'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      await tester.tap(find.byType(ShowRoomsButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Filters (1)'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilterChip, 'Condo'), findsOneWidget);
+      await tester.tap(find.text('Reset'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check_circle), findsNothing);
+    });
+
+    for (final locale in [const Locale('en'), _my]) {
+      testWidgets('every group and an open line fit a small phone at double text size: $locale', (tester) async {
+        final l10n = await stringsFor(locale);
+        final handle = tester.ensureSemantics();
+        await pumpApp(tester, api: FakeApi(), locale: locale, size: const Size(360, 9000), textScale: 2);
+        await tester.tap(find.text(l10n.searchFilters));
+        await tester.pumpAndSettle();
+        for (final title in [
+          l10n.filterDepositAndFee,
+          l10n.filterArrangement,
+          l10n.filterPropertyType,
+          l10n.factCooking,
+          l10n.wizardStepAmenities,
+          l10n.filterMoveIn,
+        ]) {
+          await tester.tap(find.text(title));
+          await tester.pumpAndSettle();
+        }
+        expect(tester.takeException(), isNull);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await tester.tap(find.byType(CloseButton));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text(l10n.placeSearchLabel));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(ExpansionTile).first);
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.stationWholeLine), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      });
+    }
+
     testWidgets('no results offers to clear the filters', (tester) async {
       final api = FakeApi();
       await pumpApp(tester, api: api, size: const Size(400, 2200));
       await openFilters(tester);
+      await tester.tap(find.text('Cooking'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Light cooking'));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
@@ -464,6 +559,63 @@ void main() {
       expect(find.text('Not stated'), findsOneWidget);
       expect(find.text('About 450 m (straight line)'), findsOneWidget);
       expect(find.text('Synthetic Avenue 1'), findsOneWidget);
+    });
+
+    testWidgets('a long description opens with "Read more"; a short one has no button', (tester) async {
+      Future<void> open(String text) async {
+        await pumpApp(
+          tester,
+          api: FakeApi(
+            listings: [syntheticItem(1)],
+            details: {
+              listingId(1): syntheticDetail(
+                1,
+                changes: {
+                  'description': {'en': text, 'my': null},
+                },
+              ),
+            },
+          ),
+          size: const Size(400, 3000),
+        );
+        await tester.tap(find.byType(Card).first);
+        await tester.pumpAndSettle();
+      }
+
+      final long = List.filled(60, 'A synthetic sentence.').join(' ');
+      await open(long);
+      final closed = tester.getSize(find.text(long)).height;
+      await tester.tap(find.text('Read more'));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.text(long)).height, greaterThan(closed));
+      expect(find.text('Show less'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await open('Short.');
+      expect(find.text('Read more'), findsNothing);
+    });
+
+    testWidgets('with several rooms each states its own type and bathroom', (tester) async {
+      final rooms = syntheticDetail(1)['rooms']! as List;
+      await pumpApp(
+        tester,
+        api: FakeApi(
+          listings: [syntheticItem(1)],
+          details: {
+            listingId(1): syntheticDetail(
+              1,
+              changes: {
+                'rooms': [rooms.first, rooms.first],
+              },
+            ),
+          },
+        ),
+        size: const Size(400, 3000),
+      );
+      await tester.tap(find.byType(Card).first);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Room type: Common room'), findsNWidgets(2));
+      expect(find.bySemanticsLabel('Bathroom: Shared bathroom'), findsNWidgets(2));
     });
 
     testWidgets('several photos say which one is shown; a single photo needs no counter', (tester) async {
@@ -582,7 +734,7 @@ void main() {
       await tester.tap(find.text(my.searchFilters));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
+      await tester.drag(find.byType(SingleChildScrollView).last, const Offset(0, -3000));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

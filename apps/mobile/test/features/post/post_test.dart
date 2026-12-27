@@ -293,8 +293,13 @@ void main() {
       expect(find.textContaining('Write it like #05-123'), findsOneWidget);
       expect(saves(api).where((s) => (s['data']! as Map).containsKey('unitNumber')), isEmpty);
 
-      await tester.enterText(find.byType(TextField).last, '05-123');
-      await autosave(tester);
+      // Key by key, as a person types: what is not saved yet must stay in the field.
+      await tester.enterText(find.byType(TextField).last, '');
+      for (final typed in ['0', '05', '05-', '05-1', '05-12', '05-123']) {
+        tester.testTextInput.enterText(typed);
+        await autosave(tester);
+        expect(tester.widget<TextField>(find.byType(TextField).last).controller!.text, typed);
+      }
       expect(find.textContaining('Write it like #05-123'), findsNothing);
       final saved = saves(api);
       expect(saved, isNotEmpty);
@@ -453,10 +458,129 @@ void main() {
       final publish = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Publish'));
       expect(publish.onPressed, isNull);
 
-      await tester.tap(find.text('Answer the missing question in: Rent and costs'));
+      // Each line names the question. The rooms of the offer are not listed while there are no rooms.
+      for (final question in ['Type of home', 'What are you renting out?', 'Monthly rent', 'What the rent covers']) {
+        expect(find.text(question), findsOneWidget);
+      }
+      expect(find.text('Which rooms?'), findsNothing);
+
+      await tester.tap(find.text('Monthly rent'));
       await tester.pumpAndSettle();
       expect(find.text('Rent and costs'), findsWidgets);
-      expect(find.text('Monthly rent'), findsOneWidget);
+      // What is open on this page says so, until it is answered; then one tap leads back to the check.
+      expect(find.text('Please answer this.'), findsNWidgets(3));
+      await tester.enterText(find.byType(TextField).first, '850');
+      await tester.pump();
+      expect(find.text('Please answer this.'), findsNWidgets(2));
+      await tester.tap(find.widgetWithText(FilledButton, 'Check again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Check and publish'), findsOneWidget);
+      expect(find.text('Monthly rent'), findsNothing);
+      expect(find.text('What the rent covers'), findsOneWidget);
+    });
+
+    /// Opens a saved draft at [step].
+    Future<FakeApi> openAt(WidgetTester tester, int step, Map<String, Object?> data) async {
+      final api = FakeApi();
+      api.post.drafts['00000000-0000-7000-8000-00000000dddd'] = {
+        'id': '00000000-0000-7000-8000-00000000dddd',
+        'version': 1,
+        'data': {...data, 'step': step},
+        'unit': null,
+      };
+      await openPost(tester, api: api);
+      await tester.tap(find.byType(ListTile).first);
+      await tester.pumpAndSettle();
+      return api;
+    }
+
+    testWidgets('a number out of range is explained and does not stop the other answers from being saved', (
+      tester,
+    ) async {
+      final api = await openAt(tester, 3, {
+        'offer': {
+          'arrangement': 'whole_room',
+          'deposit': {'status': 'required'},
+        },
+      });
+      expect(find.text('Required'), findsWidgets);
+      final months = find.byType(TextField).at(1);
+      await tester.tap(months);
+      for (final typed in ['5', '50', '500']) {
+        tester.testTextInput.enterText(typed);
+        await autosave(tester);
+        expect(tester.widget<TextField>(months).controller!.text, typed);
+      }
+      expect(find.textContaining('This is months of rent, not dollars.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, '850.50');
+      await autosave(tester);
+      final offer = (saves(api).last['data']! as Map)['offer']! as Map;
+      expect(offer['priceAmount'], 850.5);
+      expect(offer['deposit'], {'status': 'required'});
+    });
+
+    testWidgets('an answer the server refuses is named, not everything after it', (tester) async {
+      final api = await openAt(tester, 8, {..._complete});
+      api.post.refuse = ['data.offer.priceAmount'];
+      await next(tester);
+      expect(find.text('This answer could not be saved. Please change it.'), findsOneWidget);
+      expect(find.text('Rent and costs · Monthly rent'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Publish')).onPressed, isNull);
+
+      await tester.tap(find.text('Rent and costs · Monthly rent'));
+      await tester.pumpAndSettle();
+      expect(find.text('Please check this answer.'), findsOneWidget);
+      api.post.refuse = [];
+      await tester.tap(find.widgetWithText(FilledButton, 'Check again'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilledButton, 'Send for review'), findsOneWidget);
+    });
+
+    testWidgets('answers another answer makes necessary are listed at once', (tester) async {
+      await openAt(tester, 8, {
+        'postalCode': '990002',
+        'property': {'propertyType': 'hdb'},
+        'offer': {
+          'deposit': {'status': 'required'},
+          'agentFee': {'status': 'required'},
+        },
+      });
+      await next(tester);
+      for (final question in [
+        'Does the owner live there?',
+        'Deposit in months of rent',
+        'Agent fee amount',
+        'Lease length in months',
+      ]) {
+        expect(find.text(question), findsOneWidget);
+      }
+    });
+
+    testWidgets('after removing a room the offer covers the one that is left', (tester) async {
+      final api = await openAt(tester, 2, {
+        'rooms': [
+          {'roomType': 'common'},
+          {'roomType': 'master'},
+        ],
+        'offer': {
+          'arrangement': 'whole_room',
+          'roomIndexes': [1],
+        },
+      });
+      await tester.tap(find.byTooltip('Remove room').first);
+      await autosave(tester);
+      expect(((saves(api).last['data']! as Map)['offer']! as Map)['roomIndexes'], [0]);
+    });
+
+    testWidgets('a title is cut where the server cuts it', (tester) async {
+      final api = await openAt(tester, 7, const {});
+      // Three UTF-16 units in one visible character.
+      await tester.enterText(find.byType(TextField).first, 'မို' * 60);
+      await autosave(tester);
+      final title = ((saves(api).last['data']! as Map)['text']! as Map)['titleMy']! as String;
+      expect(title.length, 120);
+      expect(find.text('120/120'), findsOneWidget);
     });
 
     testWidgets('a complete first ad is sent for review and the result says why', (tester) async {

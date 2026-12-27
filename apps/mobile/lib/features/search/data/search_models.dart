@@ -170,6 +170,7 @@ class SearchResultItem {
     required this.photoCount,
     required this.coverPhotoId,
     required this.nearestStation,
+    this.listedAt,
   });
 
   /// Null when the item cannot be shown honestly: no ID, unreadable price or a price basis this app does not know,
@@ -225,6 +226,7 @@ class SearchResultItem {
       availableSpaces: occupancy['availableSpaces'] as int?,
       cooking: _enum(houseRules['cooking']),
       contactVerified: json['contactVerified'] == true,
+      listedAt: DateTime.tryParse('${json['listedAt']}'),
       photoCount: json['photoCount'] is int ? json['photoCount']! as int : null,
       coverPhotoId: json['coverPhotoId'] is String ? json['coverPhotoId']! as String : null,
       nearestStation: NearestStation.fromJson(json['nearestStation']),
@@ -251,6 +253,9 @@ class SearchResultItem {
 
   /// Null when the response did not say (never read as zero).
   final int? photoCount;
+
+  /// When the ad was published.
+  final DateTime? listedAt;
 
   /// Null when the listing has no photos.
   final String? coverPhotoId;
@@ -563,4 +568,39 @@ class ListingDetail {
   final String? street;
   final String? building;
   final DateTime? availabilityConfirmedAt;
+}
+
+/// Groups [stations] by line. Within a line the main codes come first (EW1, EW2 before the branch CG1), then by number,
+/// so that NS9 stands before NS10. A code without a number is the hub of its line (STC) and stands first.
+Map<String, List<StationSuggestion>> stationsByLine(List<StationSuggestion> stations) {
+  final byLine = <String, List<(StationSuggestion, String, int)>>{};
+  for (final station in stations) {
+    for (final line in station.lines) {
+      final parts = RegExp(r'^(\D*)(\d*)').firstMatch(line.stationCode)!;
+      byLine.putIfAbsent(line.lineCode, () => []).add((station, parts[1]!, int.tryParse(parts[2]!) ?? 0));
+    }
+  }
+
+  return byLine.map((line, entries) {
+    final sizes = <String, int>{};
+    for (final (_, letters, _) in entries) {
+      sizes[letters] = (sizes[letters] ?? 0) + 1;
+    }
+
+    entries.sort((a, b) {
+      if ((a.$3 == 0) != (b.$3 == 0)) {
+        return a.$3 == 0 ? -1 : 1;
+      }
+
+      final bySize = sizes[b.$2]!.compareTo(sizes[a.$2]!);
+      final byLetters = bySize != 0 ? bySize : a.$2.compareTo(b.$2);
+      return byLetters != 0 ? byLetters : a.$3.compareTo(b.$3);
+    });
+    // A station can have two codes of one line: shown once.
+    final seen = <int>{};
+    return MapEntry(line, [
+      for (final (station, _, _) in entries)
+        if (seen.add(station.stationId)) station,
+    ]);
+  });
 }

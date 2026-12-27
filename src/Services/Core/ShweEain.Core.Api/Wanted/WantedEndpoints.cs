@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using ShweEain.Admin.Application;
 using ShweEain.Admin.Domain;
 using ShweEain.BuildingBlocks.Hosting.Security;
+using ShweEain.BuildingBlocks.Infrastructure.Persistence;
 using ShweEain.Core.Api.Admin;
 using ShweEain.Core.Api.Listings;
 using ShweEain.Core.Api.Profile;
@@ -69,8 +70,8 @@ internal static partial class WantedEndpoints
         mine.AddEndpointFilter(NoStore);
         mine.MapGet("/", ListMineAsync).WithName("ListMyWantedAds").RequireRateLimiting(ReadPolicy);
         mine.MapGet("/{id:guid}", GetMineAsync).WithName("GetMyWantedAd").RequireRateLimiting(ReadPolicy);
-        mine.MapPost("/", PostAsync).WithName("PostWantedAd").RequireRateLimiting(DraftEndpoints.PublishPolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
-        mine.MapPut("/{id:guid}", EditAsync).WithName("EditMyWantedAd").RequireRateLimiting(DraftEndpoints.WritePolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+        mine.MapPost("/", PostAsync).WithName("PostWantedAd").RequireTerms().RequireRateLimiting(DraftEndpoints.PublishPolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+        mine.MapPut("/{id:guid}", EditAsync).WithName("EditMyWantedAd").RequireTerms().RequireRateLimiting(DraftEndpoints.WritePolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
         mine.MapDelete("/{id:guid}", DeleteAsync).WithName("DeleteMyWantedAd").RequireRateLimiting(DraftEndpoints.WritePolicy);
         mine.MapPost("/{id:guid}/pause", (Guid id, ICurrentUser user, WantedService s, CancellationToken ct) =>
             CommandAsync(() => s.PauseAsync(ProfileEndpoints.UserId(user), id, ct))).WithName("PauseMyWantedAd").RequireRateLimiting(DraftEndpoints.WritePolicy);
@@ -81,11 +82,12 @@ internal static partial class WantedEndpoints
         mine.MapPost("/{id:guid}/archive", (Guid id, ICurrentUser user, WantedService s, CancellationToken ct) =>
             CommandAsync(() => s.ArchiveAsync(ProfileEndpoints.UserId(user), id, ct))).WithName("ArchiveMyWantedAd").RequireRateLimiting(DraftEndpoints.WritePolicy);
         mine.MapPost("/{id:guid}/resubmit", (Guid id, ICurrentUser user, WantedService s, CancellationToken ct) =>
-            Unverified(user) ?? CommandAsync(() => s.ResubmitAsync(ProfileEndpoints.UserId(user), id, ct))).WithName("ResubmitMyWantedAd").RequireRateLimiting(DraftEndpoints.PublishPolicy);
-        mine.MapPost("/{id:guid}/repost", RepostAsync).WithName("RepostMyWantedAd").RequireRateLimiting(DraftEndpoints.PublishPolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+            Unverified(user) ?? CommandAsync(() => s.ResubmitAsync(ProfileEndpoints.UserId(user), id, ct))).WithName("ResubmitMyWantedAd").RequireTerms().RequireRateLimiting(DraftEndpoints.PublishPolicy);
+        mine.MapPost("/{id:guid}/repost", RepostAsync).WithName("RepostMyWantedAd").RequireTerms().RequireRateLimiting(DraftEndpoints.PublishPolicy).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
 
         // Moderation moved to the admin API in Phase 20 (ADR-0018): reasons, the audit log and notices to the poster.
         var moderation = app.MapAdminGroup("/wanted", "Moderation");
+        moderation.MapGet("/", ModerationSearchAsync).RequirePermission(Permissions.WantedModerate).WithName("SearchWantedAdsForModeration");
         moderation.MapGet("/review", ModerationListAsync).RequirePermission(Permissions.WantedModerate).WithName("ListWantedAdsInReview");
         moderation.MapGet("/{id:guid}", ModerationGetAsync).RequirePermission(Permissions.ReportsView).WithName("GetWantedAdForModeration");
         moderation.MapPost("/{id:guid}/approve", (Guid id, ICurrentUser user, HttpContext http, WantedService s, AdminService admin, CancellationToken ct) =>
@@ -364,9 +366,35 @@ internal static partial class WantedEndpoints
         HandleAsync(async () => TypedResults.Ok(new WantedModerationListResponse(
             [.. (await wanted.ListPendingReviewAsync(cancellationToken, options.ModerationQueueLimit).ConfigureAwait(false)).Select(MyWantedResponse.From)], options.BulkLimit)));
 
+    private static Task<IResult> ModerationSearchAsync(string? state, string? q, string? cursor, WantedService wanted, AdminOptions options, CancellationToken cancellationToken) =>
+        HandleAsync(async () =>
+        {
+            WantedState? only = null;
+            if (!string.IsNullOrEmpty(state))
+            {
+                if (!EnumText.TryParse<WantedState>(state, out var parsed))
+                {
+                    return AdminEndpoints.Invalid("state", "state is a state of a Room Wanted ad.");
+                }
+
+                only = parsed;
+            }
+
+            var (query, problem) = AdSearchQuery.Parse(q, cursor);
+            if (query is null)
+            {
+                return problem!;
+            }
+
+            var found = await wanted.SearchAsync(new WantedSearch(only, query.Text, query.Id, query.Before), options.QueuePageSize + 1, cancellationToken).ConfigureAwait(false);
+            var page = found.Take(options.QueuePageSize).ToList();
+            return TypedResults.Ok(new FoundWantedResponse(
+                [.. page.Select(a => new WantedModerationResponse(a.OwnerId, MyWantedResponse.From(a.Ad)))], found.Count > page.Count ? page[^1].Ad.Ad.Id : null));
+        });
+
     private static Task<IResult> ModerationGetAsync(Guid id, WantedService wanted, CancellationToken cancellationToken) =>
         HandleAsync(async () => await wanted.GetForModerationAsync(id, cancellationToken).ConfigureAwait(false) is { } view
-            && await wanted.OwnerOfAsync(id, cancellationToken).ConfigureAwait(false) is { } owner
+            && await wanted.PosterOfAsync(id, cancellationToken).ConfigureAwait(false) is { } owner
             ? TypedResults.Ok(new WantedModerationResponse(owner, MyWantedResponse.From(view)))
             : NotFound());
 

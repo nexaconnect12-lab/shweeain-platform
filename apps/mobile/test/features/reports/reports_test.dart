@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/api/api_config.dart';
 import 'package:shweeain_mobile/features/notifications/ui/inbox_page.dart';
@@ -226,6 +227,7 @@ void main() {
       await pumpApp(
         tester,
         api: api,
+        start: AppRoutes.search,
         size: const Size(400, 1600),
         tokenStore: MemoryTokenStore(refreshToken: 'stored'),
       );
@@ -243,6 +245,30 @@ void main() {
       final (path, body) = api.reports.sent.single;
       expect(path, '/reports/v1/wanted/$other');
       expect(body, {'reason': 'discriminatory'});
+      expect(find.text('Thank you. Our team will review this ad.'), findsOneWidget);
+    });
+
+    testWidgets('an ad that is no longer shown can be reported; the server says to whom it is not possible', (
+      tester,
+    ) async {
+      final api = FakeApi(listings: [syntheticItem(1)])..gone.add(listingId(1));
+      await pumpApp(
+        tester,
+        api: api,
+        size: const Size(400, 1000),
+        tokenStore: MemoryTokenStore(refreshToken: 'stored'),
+      );
+      await tapAndSettle(tester, find.byType(Card).first);
+      expect(find.text('This room is no longer available'), findsOneWidget);
+      await tapAndSettle(tester, find.byTooltip('Report this ad'));
+      await tapAndSettle(tester, find.text('Scam or fraud'));
+
+      api.reports.refuseNext = (404, 'report.subject_not_found');
+      await tapAndSettle(tester, send());
+      expect(find.textContaining('You can report it only if you wrote about it'), findsOneWidget);
+
+      await tapAndSettle(tester, send());
+      expect(api.reports.sent.single.$1, '/reports/v1/listings/${listingId(1)}');
       expect(find.text('Thank you. Our team will review this ad.'), findsOneWidget);
     });
 
@@ -281,6 +307,7 @@ void main() {
       await pumpApp(
         tester,
         api: api,
+        start: AppRoutes.search,
         locale: const Locale('my'),
         tokenStore: MemoryTokenStore(refreshToken: 'stored'),
       );

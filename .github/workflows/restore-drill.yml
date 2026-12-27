@@ -4,9 +4,9 @@ name: restore-drill
 on:
   push:
     branches: [main, "feature/**", "fix/**"]
-    paths: ["scripts/backup/**", "infrastructure/database/**", "infrastructure/docker/docker-compose.yml", "src/Services/Core/ShweEain.Core.Tools/**", "src/**/Migrations/**", ".github/workflows/restore-drill.yml"]
+    paths: ["scripts/backup/**", "infrastructure/server/*.sh", "infrastructure/database/**", "infrastructure/docker/docker-compose.yml", "src/Services/Core/ShweEain.Core.Tools/**", "src/**/Migrations/**", ".github/workflows/restore-drill.yml"]
   pull_request:
-    paths: ["scripts/backup/**", "infrastructure/database/**", "infrastructure/docker/docker-compose.yml", "src/Services/Core/ShweEain.Core.Tools/**", "src/**/Migrations/**", ".github/workflows/restore-drill.yml"]
+    paths: ["scripts/backup/**", "infrastructure/server/*.sh", "infrastructure/database/**", "infrastructure/docker/docker-compose.yml", "src/Services/Core/ShweEain.Core.Tools/**", "src/**/Migrations/**", ".github/workflows/restore-drill.yml"]
   workflow_dispatch:
 
 permissions:
@@ -35,7 +35,10 @@ jobs:
           global-json-file: global.json
 
       - name: Check the scripts
-        run: shellcheck --external-sources --severity=warning scripts/backup/*.sh
+        run: shellcheck --external-sources --severity=warning scripts/backup/*.sh infrastructure/server/check-server.sh infrastructure/server/check-server-test.sh
+
+      - name: Test the server alerts
+        run: bash infrastructure/server/check-server-test.sh
 
       - name: Build Core.Tools
         run: dotnet build src/Services/Core/ShweEain.Core.Tools --configuration Release

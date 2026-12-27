@@ -2,7 +2,7 @@
 // Codes from the API are shown through the label maps below; unknown codes fall back to a readable form of the code.
 
 export const app = {
-  title: 'ShweEain Admin',
+  title: 'TohEain Admin',
   description: 'Staff portal for moderation, reports and accounts.',
   skipToContent: 'Skip to main content',
   mainNav: 'Main',
@@ -15,6 +15,7 @@ export const nav = {
   dashboard: 'Dashboard',
   listings: 'Listing review',
   wanted: 'Room Wanted review',
+  ads: 'Find ads',
   reports: 'Reports',
   appeals: 'Appeals',
   users: 'Users',
@@ -176,6 +177,26 @@ export const moderationText = {
   floorAreaText: (sqm: number) => `${sqm} m²`,
 } as const;
 
+export const adsText = {
+  title: 'Find ads',
+  intro: 'All ads of members, newest first. Open an ad to remove it.',
+  kind: 'Kind of ad',
+  kinds: { listings: 'Room ads', wanted: 'Room Wanted ads' },
+  published: 'Published (active or paused)',
+  search: 'Search',
+  searchHint: 'Words from the title of a room ad or the text of a Room Wanted ad, an ad’s link or ID, or an account ID.',
+  submit: 'Search',
+  empty: 'No ads match.',
+  ad: 'Ad',
+  account: 'Account',
+} as const;
+
+/** The states the staff lists can show, as the API names them. */
+export const AD_STATES = {
+  listings: ['active', 'paused', 'pending_review', 'rented', 'expired', 'archived', 'rejected', 'removed'],
+  wanted: ['active', 'paused', 'pending_review', 'found', 'expired', 'archived', 'rejected'],
+} as const;
+
 export const bulkText = {
   title: 'Reject several ads',
   choose: (title: string) => `Choose ${title}`,
@@ -286,6 +307,16 @@ export const userText = {
   lookupHint: 'The account ID (a UUID), as shown on listings, reports and the audit log.',
   lookupButton: 'Find',
   invalidId: 'Enter a valid account ID (a UUID such as 0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b).',
+  emailLabel: 'Email address',
+  emailHint: 'The exact address of the account. The search is recorded, without the address.',
+  emailButton: 'Find by email',
+  invalidEmail: 'Enter one email address, for example name@example.com.',
+  found: 'Account found. Do not tell the sender of an email whether an account exists.',
+  dataLink: 'Data request',
+  dataLinkHint:
+    'A suspended member cannot sign in to download or delete their data. This sends a link for that to the email address of the account. The link is not shown to you. A new link replaces the last one.',
+  dataLinkButton: 'Send the link',
+  dataLinkSent: 'The link was sent to the email address of the account. It works until',
   title: 'User',
   profile: 'Profile',
   displayName: 'Display name',
@@ -418,6 +449,8 @@ export const statisticsText = {
   range: (from: string, to: string) => `${from} to ${to}`,
   unavailable: 'The search counts are not available right now. The other numbers are complete.',
   fewer: (limit: number) => `fewer than ${limit}`,
+  notCounted: 'not counted yet',
+  countedFrom: (day: string) => `Searches are counted from ${day}.`,
   searches: 'Searches',
   noResult: 'Searches that found nothing',
   newListings: 'New room ads',
@@ -522,6 +555,13 @@ export const errorText = {
     'admin.self': 'You cannot do this to your own account.',
     'admin.enforcement_failed': 'The identity provider did not respond. Check the account page and repeat the action.',
     'admin.not_suspended': 'The account is not suspended.',
+    'admin.invalid_email': 'Enter one email address, for example name@example.com.',
+    'admin.identity_provider_unavailable': 'The identity provider did not respond. Try again shortly.',
+    'data_link.not_suspended': 'The account is not suspended: the member can download or delete the data in the app.',
+    'data_link.sent_recently': 'A link was sent a few minutes ago. Wait 10 minutes before you send another.',
+    'data_link.no_address': 'The account has no confirmed email address, so no link can be sent.',
+    'data_link.not_set_up': 'Sending email is not set up on this server.',
+    'data_link.mail_failed': 'The email could not be sent. Try again.',
     'admin.account_not_found': 'No such account, or it was deleted.',
     'appeal.closed': 'This appeal is already decided.',
     'appeal.same_decider': 'You made the decision this appeal is about. Somebody else has to answer it.',

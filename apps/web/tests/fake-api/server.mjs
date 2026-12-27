@@ -176,6 +176,20 @@ const server = createServer((req, res) => {
       return n >= 1 && n <= TOTAL ? send(res, 200, detail(n)) : send(res, 404, problem(404, 'listing.not_found'));
     }
 
+    // The link of a suspended person (ADR-0032): one letter 43 times is a link, "b" fails while downloading.
+    const link = /^\/profile\/v1\/data-link\/(check|export|deletion|deletion\/cancel)$/.exec(url.pathname);
+    if (req.method === 'POST' && link) {
+      const token = JSON.parse(body).token;
+      const good = token === 'a'.repeat(43);
+      if (!good && token !== 'b'.repeat(43)) return send(res, 404, problem(404, 'data_link.invalid'));
+      if (link[1] === 'export') {
+        if (!good) return send(res, 429, problem(429, 'data_link.download_limit'));
+        res.writeHead(200, { 'Content-Type': 'application/zip' });
+        return res.end('synthetic zip');
+      }
+      return send(res, 200, { expiresAt: '2026-12-30T04:00:00Z', deletionScheduledFor: link[1] === 'deletion' ? '2027-01-10T04:00:00Z' : null });
+    }
+
     send(res, 404, problem(404, 'not_found'));
   });
 });
