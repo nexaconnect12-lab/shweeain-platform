@@ -33,6 +33,13 @@ public sealed class OneMapOptions : IValidatableObject
     [Range(1, 3600)]
     public int SignInRetrySeconds { get; set; } = 60;
 
+    /// <summary>
+    /// New addresses asked for per day (of the country) by all members together (K-25, K-156). Stored addresses do not
+    /// count and keep working when it is reached.
+    /// </summary>
+    [Range(1, 1_000_000)]
+    public int SearchesPerDay { get; set; } = 500;
+
     public bool IsEnabled => !string.IsNullOrWhiteSpace(Email) && !string.IsNullOrWhiteSpace(Password);
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

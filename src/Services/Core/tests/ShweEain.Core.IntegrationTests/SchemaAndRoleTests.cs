@@ -14,7 +14,7 @@ public sealed class SchemaAndRoleTests(DatabaseFixture db)
         var tables = await db.ScalarAsync<long>("admin", "SELECT count(*) FROM pg_tables WHERE schemaname = 'location'");
 
         Assert.Equal(["shweeain_owner"], owners);
-        Assert.Equal(9, tables); // 8 tables (outbox from Phase 08) + EF migrations history
+        Assert.Equal(10, tables); // 9 tables (outbox from Phase 08, address_lookup_day from Phase 22) + EF migrations history
     }
 
     [Fact]

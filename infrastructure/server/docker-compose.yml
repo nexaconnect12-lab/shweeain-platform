@@ -83,6 +83,7 @@ services:
       DataProtection__Certificate__Password: ${KEYRING_CERTIFICATE_PASSWORD:?set in .env}
       Location__OneMap__Email: ${ONEMAP_EMAIL:-}
       Location__OneMap__Password: ${ONEMAP_PASSWORD:-}
+      Location__OneMap__SearchesPerDay: ${ADDRESS_LOOKUPS_PER_DAY:-500}   # new addresses, all members together (K-25)
       Push__Enabled: ${PUSH_ENABLED:-false}   # docs/operations/PUSH_SETUP.md
       Push__Fcm__ProjectId: ${FIREBASE_PROJECT_ID:-}
       Push__Fcm__CredentialsFile: /run/secrets/firebase

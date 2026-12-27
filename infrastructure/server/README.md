@@ -120,6 +120,7 @@ It writes to `ALERT_EMAIL`, or to `SUPPORT_EMAIL` when that is not set, through 
 | Certificates | less than 14 days left (Caddy renews them earlier) |
 | Disk, memory | disk 85% full; less than 400 MB of memory and swap free |
 | Backup | the newest set is older than 26 hours |
+| Address lookups | 80% of the day's limit is used (`ADDRESS_LOOKUPS_PER_DAY` in `.env`, 500 without it; counted from midnight in Singapore) |
 | Messages between services | one failed for good, or a change waits longer than 30 minutes for the search |
 
 **The whole server down** cannot be reported by the server itself. DigitalOcean's Uptime check does that from outside (the first check is free): Uptime, Create check, `https://api.DOMAIN/health/ready`, alert "down" by e-mail.

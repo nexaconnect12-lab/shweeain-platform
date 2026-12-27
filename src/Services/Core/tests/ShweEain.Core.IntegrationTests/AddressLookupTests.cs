@@ -157,6 +157,37 @@ public sealed class AddressLookupTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task The_daily_limit_holds_for_all_together_and_stored_codes_keep_working_until_the_next_day()
+    {
+        // The day after the other tests, so their lookups do not count here; the stand-in's token still works then.
+        var day = DateOnly.FromDateTime(DatabaseFixture.Now.UtcDateTime).AddDays(1);
+        var clock = new MovableClock(new DateTimeOffset(day, new TimeOnly(15, 59), TimeSpan.Zero)); // 23:59 in Singapore
+        using var oneMap = new FakeOneMap(
+            Result("880021", "1", "LIMIT ROAD", "NIL", "1.6", "103.6"), Result("880022", "2", "LIMIT ROAD", "NIL", "1.6", "103.6"),
+            Result("880023", "3", "LIMIT ROAD", "NIL", "1.6", "103.6"), Result("880024", "4", "LIMIT ROAD", "NIL", "1.6", "103.6"));
+        using var log = new CollectingLog();
+        using var first = Host(oneMap, clock, log: log, searchesPerDay: 3);
+        using var second = Host(oneMap, clock, searchesPerDay: 3); // another instance shares the count
+
+        var results = await Task.WhenAll(LookupAsync(first, "880021"), LookupAsync(second, "880022"), LookupAsync(first, "880023"), LookupAsync(second, "880024"));
+
+        Assert.Equal(3, results.Count(r => r.Outcome == PostalLookupOutcome.Found));
+        Assert.Single(results, r => r.Outcome == PostalLookupOutcome.Unavailable);
+        Assert.Equal(3, oneMap.Searches);
+        Assert.Equal("3 of 3", await db.ScalarAsync<string>("admin", $"SELECT asked || ' of ' || day_limit FROM location.address_lookup_day WHERE day = '{day:yyyy-MM-dd}'"));
+
+        var stored = results.First(r => r.Outcome == PostalLookupOutcome.Found).Address!.PostalCode;
+        Assert.Equal(PostalLookupOutcome.Found, (await LookupAsync(first, stored)).Outcome);
+        Assert.Equal(PostalLookupOutcome.Unavailable, (await LookupAsync(first, "880025")).Outcome);
+        Assert.True(log.Lines.Count(l => l.Contains("limit of 3 new addresses", StringComparison.Ordinal)) <= 1);
+        Assert.DoesNotContain(log.Lines, l => l.Contains("8800", StringComparison.Ordinal));
+
+        clock.Now += TimeSpan.FromMinutes(2);
+        Assert.Equal(PostalLookupOutcome.NotFound, (await LookupAsync(first, "880025")).Outcome);
+        Assert.Equal(4, oneMap.Searches);
+    }
+
+    [Fact]
     public async Task Without_an_account_only_stored_codes_are_known()
     {
         using var oneMap = new FakeOneMap(Result("880010", "1", "UNSEEN ROAD", "NIL", "1.6", "103.6"));
@@ -205,7 +236,7 @@ public sealed class AddressLookupTests(DatabaseFixture db)
         ["LATITUDE"] = latitude, ["LONGITUDE"] = longitude,
     };
 
-    private IHost Host(FakeOneMap oneMap, TimeProvider? clock = null, bool account = true, CollectingLog? log = null) => db.CreateModuleHost("shweeain_core", clock: clock, configure: builder =>
+    private IHost Host(FakeOneMap oneMap, TimeProvider? clock = null, bool account = true, CollectingLog? log = null, int searchesPerDay = 500) => db.CreateModuleHost("shweeain_core", clock: clock, configure: builder =>
     {
         if (account)
         {
@@ -214,6 +245,7 @@ public sealed class AddressLookupTests(DatabaseFixture db)
                 ["Location:OneMap:BaseUrl"] = "https://onemap.invalid",
                 ["Location:OneMap:Email"] = "owner@example.invalid",
                 ["Location:OneMap:Password"] = "not-a-real-one",
+                ["Location:OneMap:SearchesPerDay"] = searchesPerDay.ToString(System.Globalization.CultureInfo.InvariantCulture),
             });
         }
 

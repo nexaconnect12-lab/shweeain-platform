@@ -16,6 +16,7 @@ case "$*" in
     'compose ps -q') echo id ;;
     'inspect '*) cat "$FAKE/restarts" ;;
     *list_queues*) [ ! -e "$FAKE/rabbit-down" ] || exit 1; cat "$FAKE/queues" ;;
+    *psql*address_lookup_day*) cat "$FAKE/lookups" ;;
     *psql*) cat "$FAKE/waiting" ;;
     *) echo "unexpected: docker $*" >> "$FAKE/unexpected"; exit 1 ;;
 esac
@@ -62,7 +63,7 @@ good() {
     printf '%s\n' 'caddy running ' 'core running healthy' 'postgres running healthy' 'rabbitmq running healthy' > "$work/ps"
     echo "core 0 2026-12-01T00:00:00.123456789Z" > "$work/restarts"
     printf 'search.indexer\t3\nsearch.indexer.dlq\t0\n' > "$work/queues"
-    echo 0 > "$work/waiting"; echo 40 > "$work/disk"; : > "$work/broken"
+    echo 0 > "$work/waiting"; echo fine > "$work/lookups"; echo 40 > "$work/disk"; : > "$work/broken"
     printf 'MemTotal: 4000000 kB\nMemAvailable: 1500000 kB\nSwapFree: 4000000 kB\n' > "$work/meminfo"
     mkdir -p "$work/backups/shweeain-20261226T190000Z"
     minute=0
@@ -118,6 +119,11 @@ good; printf 'search.indexer.dlq\t2\nadmin.reports.dlq\t0\n' > "$work/queues"; c
 expect 'failed messages' yes "$(has 1 'failed for good: search.indexer.dlq (2).')"
 good; echo 7 > "$work/waiting"; check; check
 expect 'waiting changes' yes "$(has 1 '7 changes wait longer than 30 minutes')"
+good; echo '400 of 500' > "$work/lookups"; check; check
+expect 'many address lookups' yes "$(has 1 '400 of 500 new addresses a day were already looked up')"
+echo fine > "$work/lookups"; check; check; check
+expect 'solved after midnight' yes "$(has 2 'Subject: [TohEain] Solved')"
+good; : > "$work/lookups"; check; check; expect 'lookups unreadable: no e-mail' 0 "$(mails)"
 good; touch "$work/certificate-old"; check; check
 expect 'certificate' yes "$(has 1 'The certificate of api.example.test ends in less than 14 days')"
 good; printf 'MemAvailable: 100000 kB\nSwapFree: 0 kB\n' > "$work/meminfo"; check; check

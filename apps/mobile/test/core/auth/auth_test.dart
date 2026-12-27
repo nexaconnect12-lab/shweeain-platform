@@ -13,8 +13,10 @@ import 'package:shweeain_mobile/core/auth/auth_config.dart';
 import 'package:shweeain_mobile/core/auth/auth_controller.dart';
 import 'package:shweeain_mobile/core/auth/authenticator.dart';
 import 'package:shweeain_mobile/core/settings/app_settings.dart';
+import 'package:shweeain_mobile/core/settings/app_settings_store.dart';
 
 import '../../helpers/fake_auth.dart';
+import '../../helpers/test_app.dart';
 
 void main() {
   group('auth configuration', () {
@@ -66,6 +68,7 @@ void main() {
           authConfigProvider.overrideWithValue(AuthConfig(issuer: Uri.parse('https://auth.test/realms/x'))),
           authenticatorProvider.overrideWithValue(authenticator),
           tokenStoreProvider.overrideWithValue(store),
+          appSettingsStoreProvider.overrideWithValue(MemoryAppSettingsStore()),
         ],
       );
       addTearDown(c.dispose);
