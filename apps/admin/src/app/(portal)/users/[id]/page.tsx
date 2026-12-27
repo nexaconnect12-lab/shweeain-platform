@@ -162,6 +162,18 @@ export default async function UserPage({ params }: Props) {
         </section>
       ) : null}
 
+      {active !== null && !user.deleted && user.userId !== me.userId && me.permissions.includes('reports.handle') ? (
+        <section className="panel" aria-labelledby="data-link-heading">
+          <h2 id="data-link-heading">{userText.dataLink}</h2>
+          <form method="post" action={`/users/${user.userId}/actions`} className="decision">
+            <p className="hint">{userText.dataLinkHint}</p>
+            <CsrfField token={session.csrfToken} />
+            <input type="hidden" name="action" value="data-link" />
+            <button type="submit">{userText.dataLinkButton}</button>
+          </form>
+        </section>
+      ) : null}
+
       <div className="columns">
         <Counts caption={userText.listings} counts={user.listings} />
         <Counts caption={userText.wanted} counts={user.wantedRequests} />

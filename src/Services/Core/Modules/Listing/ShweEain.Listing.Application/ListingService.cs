@@ -547,6 +547,10 @@ public sealed partial class ListingService(
     internal Task<IReadOnlyList<FoundAd>> SearchAsync(AdSearch search, int limit, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(ct => repository.SearchAsync(search, limit, ct), cancellationToken);
 
+    /// <summary>Whose listing it is, in any state while it is stored; null when it does not exist. For report intake (K-162).</summary>
+    public Task<Guid?> AdvertiserOfAsync(Guid listingId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct => (await repository.FindListingAsync(listingId, ct).ConfigureAwait(false))?.AdvertiserId, cancellationToken);
+
     /// <summary>Any listing in any state, as moderators see it; null when it does not exist.</summary>
     internal Task<ModerationView?> GetForModerationAsync(Guid listingId, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(async ct =>

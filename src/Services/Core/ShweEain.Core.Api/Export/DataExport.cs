@@ -14,6 +14,7 @@ using ShweEain.Core.Api.Retention;
 using ShweEain.Media.Application;
 using ShweEain.Media.Domain;
 using ShweEain.Profile.Application;
+using ShweEain.Profile.Infrastructure;
 
 namespace ShweEain.Core.Api.Export;
 
@@ -120,7 +121,7 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
 {
     private static readonly JsonWriterOptions Indented = new() { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    public async Task<PreparedExport> PrepareAsync(Guid userId, string? email, string bearerToken, CancellationToken cancellationToken)
+    public async Task<PreparedExport> PrepareAsync(Guid userId, string? email, string? bearerToken, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var request = new PersonalDataRequest(userId, now.AddDays(-retention.Value.EndedAdDays));
@@ -130,7 +131,11 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
             sections.AddRange(await source.ReadAsync(request, cancellationToken).ConfigureAwait(false));
         }
 
-        sections.AddRange(await saved.ReadAsync(bearerToken, cancellationToken).ConfigureAwait(false));
+        // Search.Api answers only the person's own token; somebody who cannot sign in has none (K-204).
+        if (bearerToken is not null)
+        {
+            sections.AddRange(await saved.ReadAsync(bearerToken, cancellationToken).ConfigureAwait(false));
+        }
         var shown = sections.Where(s => s.Name is "listings" or "listingDrafts").SelectMany(s => PhotoIds(s.Json)).ToHashSet();
         var photos = await media.ListForExportAsync(userId, shown, cancellationToken).ConfigureAwait(false);
         sections.Add(new PersonalDataSection("photos", JsonSerializer.Serialize(photos, JsonSerializerOptions.Web)));
@@ -159,7 +164,7 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
             json.WriteEndObject();
         }
 
-        return new PreparedExport(userId, now, buffer.ToArray(), [.. photos.Select(p => p.Id)]);
+        return new PreparedExport(userId, now, buffer.ToArray(), [.. photos.Select(p => p.Id)], WithoutSaved: bearerToken is null);
     }
 
     private static List<Guid> PhotoIds(string ads)
@@ -190,7 +195,7 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
 
     private async Task WriteEntriesAsync(ZipArchive zip, PreparedExport export, CancellationToken cancellationToken)
     {
-        await AddAsync(zip, "README.txt", Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(Readme)).ToArray(), cancellationToken).ConfigureAwait(false);
+        await AddAsync(zip, "README.txt", Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(export.WithoutSaved ? Readme + WithoutSavedNote : Readme)).ToArray(), cancellationToken).ConfigureAwait(false);
         await AddAsync(zip, "data.json", export.Json, cancellationToken).ConfigureAwait(false);
         foreach (var stream in streams)
         {
@@ -254,7 +259,7 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
 
     /// <summary>Draft Myanmar wording, to be reviewed with the app's strings (D-20).</summary>
     private const string Readme = """
-        ShweEain - your data
+        TohEain - your data
 
         data.json holds your account, profile, contacts, ads, drafts, room requests, saved rooms and searches,
         settings, notifications, conversations, the reports you sent and when you used AI help.
@@ -267,9 +272,9 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
 
         ----
 
-        ShweEain - သင့်အချက်အလက်များ
+        တို့အိမ် - သင့်အချက်အလက်များ
 
-        data.json တွင် ShweEain က သင့်အကြောင်း သိမ်းထားသည့် အကောင့်၊ ပရိုဖိုင်၊ ဆက်သွယ်ရန်၊ ကြော်ငြာများ၊ မူကြမ်းများ၊
+        data.json တွင် တို့အိမ်က သင့်အကြောင်း သိမ်းထားသည့် အကောင့်၊ ပရိုဖိုင်၊ ဆက်သွယ်ရန်၊ ကြော်ငြာများ၊ မူကြမ်းများ၊
         အခန်းရှာကြော်ငြာများ၊ သိမ်းထားသော အခန်းနှင့် ရှာဖွေမှုများ၊ ဆက်တင်များ၊ အသိပေးချက်များနှင့် စကားပြောများနှင့် သင်ပို့ခဲ့သော တိုင်ကြားချက်များ၊ AI အကူအညီ သုံးခဲ့သည့် အချိန်များ ပါဝင်သည်။
         messages.json တွင် သင်ရေးခဲ့သော မက်ဆေ့ချ်များ ပါဝင်သည်။
         photos/ တွင် သင့်ကြော်ငြာနှင့် မူကြမ်းများ၏ ဓာတ်ပုံများ ပါဝင်သည်။
@@ -277,9 +282,20 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
         အခြားသူများ သင့်ထံ ရေးသော မက်ဆေ့ချ်များ၊ သင်ဖျက်ထားသော ကြော်ငြာများ၊ စာရင်းအင်းများနှင့် လုံခြုံရေး သို့မဟုတ် ဥပဒေအရ သိမ်းထားသော မှတ်တမ်းများ မပါဝင်ပါ။
         ဤဖိုင်တွင် ကိုယ်ရေးအချက်အလက်များ ပါဝင်သဖြင့် လုံခြုံစွာ သိမ်းဆည်းပါ။ မမျှဝေပါနှင့်။
         """;
+
+    /// <summary>For a download without signing in. Draft Myanmar wording (D-20).</summary>
+    private const string WithoutSavedNote = """
+
+
+        ----
+
+        This file was made without signing in: your saved rooms and searches are not in it. Write to us if you want them.
+
+        ဤဖိုင်ကို အကောင့်မဝင်ဘဲ ပြုလုပ်ထားသဖြင့် သိမ်းထားသော အခန်းများနှင့် ရှာဖွေမှုများ မပါဝင်ပါ။ ၎င်းတို့ကို လိုချင်ပါက ကျွန်ုပ်တို့ထံ စာရေးပါ။
+        """;
 }
 
-internal sealed record PreparedExport(Guid UserId, DateTimeOffset CreatedAt, byte[] Json, IReadOnlyList<Guid> PhotoIds);
+internal sealed record PreparedExport(Guid UserId, DateTimeOffset CreatedAt, byte[] Json, IReadOnlyList<Guid> PhotoIds, bool WithoutSaved = false);
 
 internal static partial class DataExportEndpoints
 {
@@ -314,32 +330,45 @@ internal static partial class DataExportEndpoints
         {
             var userId = ProfileEndpoints.UserId(user);
             await profiles.GetAsync(userId, cancellationToken).ConfigureAwait(false); // 410 for a deleted account
-            if (gate.TryEnter(userId) is not { } place)
-            {
-                return ProfileEndpoints.Problem(StatusCodes.Status429TooManyRequests, "profile.export_busy", "Another export is running; try again in a few minutes.");
-            }
-
-            http.Response.RegisterForDispose(place); // held until the download ends
-            var limit = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
-            http.Response.RegisterForDispose(limit);
-            limit.CancelAfter(TimeSpan.FromMinutes(options.Value.MaxMinutes));
-            PreparedExport prepared;
-            try
-            {
-                var token = AuthenticationHeaderValue.Parse(http.Request.Headers.Authorization.ToString()).Parameter ?? string.Empty;
-                prepared = await export.PrepareAsync(userId, http.User.FindFirst("email")?.Value, token, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is HttpRequestException or JsonException or MediaStorageUnavailableException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
-            {
-                LogUnavailable(loggers.CreateLogger(typeof(DataExport).FullName!), ex);
-                return ProfileEndpoints.Problem(StatusCodes.Status503ServiceUnavailable, "profile.export_unavailable", "Your data cannot be put together right now; try again later.");
-            }
-
-            await ProfileEndpoints.AuditOwnAsync(admin, user, http, AuditActions.DataExported, cancellationToken).ConfigureAwait(false);
-            http.Response.Headers.CacheControl = "no-store";
-            var name = "shweeain-data-" + prepared.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".zip";
-            return TypedResults.Stream(output => export.WriteAsync(prepared, output, limit.Token), "application/zip", name);
+            var token = AuthenticationHeaderValue.Parse(http.Request.Headers.Authorization.ToString()).Parameter ?? string.Empty;
+            return await SendAsync(
+                http, userId, gate, options.Value, loggers,
+                ct => export.PrepareAsync(userId, http.User.FindFirst("email")?.Value, token, ct),
+                export,
+                ct => ProfileEndpoints.AuditOwnAsync(admin, user, http, AuditActions.DataExported, ct),
+                cancellationToken).ConfigureAwait(false);
         });
+
+    /// <summary>Prepares the file, records it (<paramref name="record"/>) and streams it; one at a time per person.</summary>
+    internal static async Task<IResult> SendAsync(
+        HttpContext http, Guid userId, ExportGate gate, ExportOptions options, ILoggerFactory loggers,
+        Func<CancellationToken, Task<PreparedExport>> prepare, DataExport export, Func<CancellationToken, Task> record, CancellationToken cancellationToken)
+    {
+        if (gate.TryEnter(userId) is not { } place)
+        {
+            return ProfileEndpoints.Problem(StatusCodes.Status429TooManyRequests, "profile.export_busy", "Another export is running; try again in a few minutes.");
+        }
+
+        http.Response.RegisterForDispose(place); // held until the download ends
+        var limit = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
+        http.Response.RegisterForDispose(limit);
+        limit.CancelAfter(TimeSpan.FromMinutes(options.MaxMinutes));
+        PreparedExport prepared;
+        try
+        {
+            prepared = await prepare(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or MediaStorageUnavailableException or IdentityProviderException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            LogUnavailable(loggers.CreateLogger(typeof(DataExport).FullName!), ex);
+            return ProfileEndpoints.Problem(StatusCodes.Status503ServiceUnavailable, "profile.export_unavailable", "Your data cannot be put together right now; try again later.");
+        }
+
+        await record(cancellationToken).ConfigureAwait(false);
+        http.Response.Headers.CacheControl = "no-store";
+        var name = "toheain-data-" + prepared.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".zip";
+        return TypedResults.Stream(output => export.WriteAsync(prepared, output, limit.Token), "application/zip", name);
+    }
 
     [LoggerMessage(EventId = 2104, Level = LogLevel.Error, Message = "A data export could not be prepared.")]
     private static partial void LogUnavailable(ILogger logger, Exception ex);

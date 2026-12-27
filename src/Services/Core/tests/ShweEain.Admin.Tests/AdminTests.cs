@@ -252,6 +252,20 @@ public sealed partial class AdminServiceTests
     }
 
     [Fact]
+    public async Task A_hidden_ad_can_be_reported_only_by_people_who_had_contact_about_it()
+    {
+        var owner = Guid.CreateVersion7();
+        var listing = _subjects.AddListing(owner, visible: false);
+        var contacted = Guid.CreateVersion7();
+        _subjects.Contacted.Add((contacted, listing));
+
+        Assert.True(await Service.FileReportAsync(contacted, ReportSubjectKind.Listing, listing, ReportReason.Scam, null, default));
+        Assert.Equal(owner, Assert.Single(_repository.Cases).ReportedUserId);
+        Assert.Equal("report.subject_not_found", (await Assert.ThrowsAsync<AdminDomainException>(() => Service.FileReportAsync(Guid.CreateVersion7(), ReportSubjectKind.Listing, listing, ReportReason.Scam, null, default))).Code);
+        Assert.Equal("report.own_content", (await Assert.ThrowsAsync<AdminDomainException>(() => Service.FileReportAsync(owner, ReportSubjectKind.Listing, listing, ReportReason.Scam, null, default))).Code);
+    }
+
+    [Fact]
     public async Task Message_reports_are_ingested_once_by_their_source_id()
     {
         var report = new MessageReportFiled(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), ReportReason.Harassment, _clock.GetUtcNow());
@@ -418,17 +432,22 @@ public sealed partial class AdminServiceTests
 
     private sealed class FakeSubjects : IAdminSubjects
     {
-        private readonly Dictionary<Guid, Guid> _listings = [];
+        private readonly Dictionary<Guid, ReportSubject> _listings = [];
 
-        public Guid AddListing(Guid owner)
+        public HashSet<(Guid User, Guid Subject)> Contacted { get; } = [];
+
+        public Guid AddListing(Guid owner, bool visible = true)
         {
             var id = Guid.CreateVersion7();
-            _listings[id] = owner;
+            _listings[id] = new ReportSubject(owner, visible);
             return id;
         }
 
         public Task<ReportSubject?> FindListingAsync(Guid listingId, CancellationToken cancellationToken) =>
-            Task.FromResult(_listings.TryGetValue(listingId, out var owner) ? new ReportSubject(owner, true) : null);
+            Task.FromResult(_listings.GetValueOrDefault(listingId));
+
+        public Task<bool> HasContactedAsync(Guid userId, ReportSubjectKind kind, Guid subjectId, CancellationToken cancellationToken) =>
+            Task.FromResult(Contacted.Contains((userId, subjectId)));
 
         public Task<ReportSubject?> FindRequestAsync(Guid requestId, CancellationToken cancellationToken) => Task.FromResult<ReportSubject?>(null);
     }

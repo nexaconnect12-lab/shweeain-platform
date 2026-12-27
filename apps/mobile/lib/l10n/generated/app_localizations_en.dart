@@ -2623,6 +2623,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesReport => 'Report';
 
   @override
+  String get messagesReportConversation => 'Report this chat';
+
+  @override
   String get messagesBlock => 'Block';
 
   @override
@@ -2767,7 +2770,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportErrorRestricted => 'Your account cannot send reports right now.';
 
   @override
-  String get reportErrorNotFound => 'This ad is no longer available.';
+  String get reportErrorNotFound =>
+      'This ad is no longer shown. You can report it only if you wrote about it in the app or opened its contact details.';
 
   @override
   String get reportErrorDailyLimit => 'You have sent the most reports allowed today. Try again tomorrow.';

@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { path } from '@/lib/api/client';
 import type { AppealDetail } from '@/lib/api/types';
+import { formatDateTime } from '@/lib/format';
 import { ActionInputError, handleAction, refuse, UUID } from '@/lib/server/actions';
 import { appealText, authText, errorText, SUSPENSION_REASONS, userText } from '@/lib/strings';
 
@@ -38,6 +39,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (kind === 'unsuspend') {
       await ctx.post(path`/admin/v1/users/${id}/unsuspend`, { note });
       return { flash: { kind: 'success', message: userText.unsuspended }, redirectTo: userPage };
+    }
+
+    if (kind === 'data-link') {
+      const sent = await ctx.post<{ expiresAt: string }>(path`/admin/v1/users/${id}/data-link`);
+      return { flash: { kind: 'success', message: `${userText.dataLinkSent} ${formatDateTime(sent?.expiresAt)}.` }, redirectTo: userPage };
     }
 
     if (kind === 'appeal') {

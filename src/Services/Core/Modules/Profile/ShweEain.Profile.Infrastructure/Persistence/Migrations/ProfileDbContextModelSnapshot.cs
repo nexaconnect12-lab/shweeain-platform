@@ -249,6 +249,42 @@ namespace ShweEain.Profile.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Profile.Domain.DataLink", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Downloads")
+                        .HasColumnType("integer")
+                        .HasColumnName("downloads");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_data_link");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_data_link_token_hash");
+
+                    b.ToTable("data_link", "profile", t =>
+                        {
+                            t.HasCheckConstraint("ck_data_link_values", "octet_length(token_hash) = 32 AND downloads >= 0 AND expires_at > created_at");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Profile.Domain.DeclarationAcceptance", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -420,6 +456,16 @@ namespace ShweEain.Profile.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_user_profile_terms", "(terms_version IS NULL) = (terms_accepted_at IS NULL) AND terms_version > 0");
                         });
+                });
+
+            modelBuilder.Entity("ShweEain.Profile.Domain.DataLink", b =>
+                {
+                    b.HasOne("ShweEain.Profile.Domain.UserProfile", null)
+                        .WithOne()
+                        .HasForeignKey("ShweEain.Profile.Domain.DataLink", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_data_link_user_profile");
                 });
 #pragma warning restore 612, 618
         }

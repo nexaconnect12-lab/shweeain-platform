@@ -117,6 +117,23 @@ internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAd
             && json.RootElement.TryGetProperty("email", out var email) ? email.GetString() : null;
     }
 
+    public async Task<Guid?> FindByEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Get, $"users?exact=true&briefRepresentation=true&email={Uri.EscapeDataString(email)}", cancellationToken).ConfigureAwait(false);
+        EnsureSuccess(response, "search for a user");
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+        foreach (var user in json.RootElement.EnumerateArray())
+        {
+            // Compared here too: never the account of somebody with a similar address.
+            if (user.TryGetProperty("email", out var found) && string.Equals(found.GetString(), email, StringComparison.OrdinalIgnoreCase))
+            {
+                return user.GetProperty("id").GetGuid();
+            }
+        }
+
+        return null;
+    }
+
     public async Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(HttpMethod.Get, $"users/{userId}/role-mappings/realm/composite", cancellationToken).ConfigureAwait(false);
@@ -227,6 +244,8 @@ internal sealed class DisabledIdentityProviderAdmin : IIdentityProviderAdmin, II
     public Task SetEnabledAsync(Guid userId, bool enabled, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");
 
     public Task<string?> EmailAsync(Guid userId, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");
+
+    public Task<Guid?> FindByEmailAsync(string email, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");
 
     public Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken) => throw new IdentityProviderException("Keycloak administration is disabled (KeycloakAdmin:Enabled = false).");
 

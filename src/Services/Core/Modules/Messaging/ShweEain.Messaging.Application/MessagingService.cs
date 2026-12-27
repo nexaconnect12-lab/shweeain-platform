@@ -125,6 +125,11 @@ public sealed class MessagingService(
     public async Task<Guid?> FindStartedAsync(Guid userId, SubjectKind kind, Guid subjectId, CancellationToken cancellationToken) =>
         (await repository.FindBySubjectAsync(kind, subjectId, userId, cancellationToken).ConfigureAwait(false))?.Id;
 
+    /// <summary>Whether the person started a conversation about the ad or opened its contact details (kept a year, ADR-0019).</summary>
+    public async Task<bool> HasContactedAsync(Guid userId, SubjectKind kind, Guid subjectId, CancellationToken cancellationToken) =>
+        await repository.FindBySubjectAsync(kind, subjectId, userId, cancellationToken).ConfigureAwait(false) is not null
+        || (kind == SubjectKind.Listing && await repository.FindRevealAsync(userId, subjectId, cancellationToken).ConfigureAwait(false) is not null);
+
     /// <summary>The conversation and its messages before <paramref name="beforeSeq"/>, newest first; null when not the caller's.</summary>
     public async Task<MessagePage?> GetMessagesAsync(Guid userId, Guid conversationId, long? beforeSeq, CancellationToken cancellationToken)
     {

@@ -6,7 +6,7 @@ using ShweEain.Profile.Infrastructure.Persistence;
 
 namespace ShweEain.Profile.Infrastructure;
 
-internal sealed class ProfileRepository(ProfileDbContext db) : IProfileRepository, IAdvertiserRepository
+internal sealed class ProfileRepository(ProfileDbContext db) : IProfileRepository, IAdvertiserRepository, IDataLinkRepository
 {
     public async Task<UserProfile?> FindAsync(Guid userId, bool lockForUpdate, CancellationToken cancellationToken)
     {
@@ -79,6 +79,24 @@ internal sealed class ProfileRepository(ProfileDbContext db) : IProfileRepositor
     public void RemoveContact(ContactMethod contact) => db.Contacts.Remove(contact);
 
     public void AddAcceptance(DeclarationAcceptance acceptance) => db.Acceptances.Add(acceptance);
+
+    public Task<DataLink?> FindLinkAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.DataLinks.AsNoTracking().SingleOrDefaultAsync(l => l.UserId == userId, cancellationToken);
+
+    public async Task<DataLink?> FindLinkAsync(byte[] tokenHash, bool lockForUpdate, CancellationToken cancellationToken)
+    {
+        if (lockForUpdate)
+        {
+            await db.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM profile.data_link WHERE token_hash = {tokenHash} FOR UPDATE").ToListAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return await db.DataLinks.SingleOrDefaultAsync(l => l.TokenHash == tokenHash, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task RemoveLinksAsync(Guid userId, DateTimeOffset expiredBefore, CancellationToken cancellationToken) =>
+        db.DataLinks.Where(l => l.UserId == userId || l.ExpiresAt <= expiredBefore).ExecuteDeleteAsync(cancellationToken);
+
+    public void AddLink(DataLink link) => db.DataLinks.Add(link);
 
     public async Task RemoveAdvertiserDataAsync(Guid userId, CancellationToken cancellationToken)
     {

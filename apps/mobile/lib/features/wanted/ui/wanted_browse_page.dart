@@ -186,6 +186,7 @@ class WantedDetailPage extends ConsumerWidget {
         ),
       ),
       AsyncError(:final error) => scaffold(
+        actions: [ReportHiddenAdButton(error: error, subject: ReportSubject.wantedRequest, subjectId: id)],
         ApiErrorView(error: error, onRetry: () => ref.invalidate(wantedAdProvider(id))),
       ),
       _ => scaffold(const Center(child: CircularProgressIndicator())),

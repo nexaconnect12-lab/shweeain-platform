@@ -14,6 +14,8 @@ import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../reports/data/report_repository.dart' show ReportSubject;
+import '../../reports/ui/report_sheet.dart';
 import '../data/messaging_models.dart';
 import '../data/messaging_repository.dart';
 import '../state/messaging_state.dart';
@@ -358,7 +360,7 @@ class _ComposerState extends State<Composer> {
   }
 }
 
-enum _Action { open, report, block }
+enum _Action { open, reportAd, report, block }
 
 class _ThreadMenu extends ConsumerWidget {
   const _ThreadMenu({required this.conversation});
@@ -375,12 +377,19 @@ class _ThreadMenu extends ConsumerWidget {
         _Action.open => context.push(
           listing ? AppRoutes.listing(conversation.subjectId) : AppRoutes.wantedAd(conversation.subjectId),
         ),
+        _Action.reportAd => showReportSheet(
+          context,
+          subject: listing ? ReportSubject.listing : ReportSubject.wantedRequest,
+          subjectId: conversation.subjectId,
+        ),
         _Action.report => _report(context, ref),
         _Action.block => _block(context, ref),
       },
       itemBuilder: (_) => [
         PopupMenuItem(value: _Action.open, child: Text(listing ? l10n.messagesViewListing : l10n.messagesViewRequest)),
-        PopupMenuItem(value: _Action.report, child: Text(l10n.messagesReport)),
+        // Also once the ad is paused, rented or deleted: the server accepts it from people who wrote about it (K-162).
+        if (conversation.isStarter) PopupMenuItem(value: _Action.reportAd, child: Text(l10n.reportAction)),
+        PopupMenuItem(value: _Action.report, child: Text(l10n.messagesReportConversation)),
         if (conversation.canSend != false) PopupMenuItem(value: _Action.block, child: Text(l10n.messagesBlock)),
       ],
     );

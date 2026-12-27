@@ -4829,6 +4829,12 @@ abstract class AppLocalizations {
   /// **'Report'**
   String get messagesReport;
 
+  /// No description provided for @messagesReportConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this chat'**
+  String get messagesReportConversation;
+
   /// No description provided for @messagesBlock.
   ///
   /// In en, this message translates to:
@@ -5114,7 +5120,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportErrorNotFound.
   ///
   /// In en, this message translates to:
-  /// **'This ad is no longer available.'**
+  /// **'This ad is no longer shown. You can report it only if you wrote about it in the app or opened its contact details.'**
   String get reportErrorNotFound;
 
   /// No description provided for @reportErrorDailyLimit.

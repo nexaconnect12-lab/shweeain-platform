@@ -71,6 +71,12 @@ services:
       Media__S3__CreateBucket: "true"
       Export__SearchApiBaseUrl: http://search:8080
       Export__RequireHttps: "false"   # inside the private container network
+      Email__Host: ${SMTP_HOST:?set in .env}   # the link for suspended members to their data (ADR-0032)
+      Email__Port: ${SMTP_PORT:-587}
+      Email__From: ${SMTP_FROM:?set in .env}
+      Email__Username: ${SMTP_USER:?set in .env}
+      Email__Password: ${SMTP_PASSWORD:?set in .env}
+      DataLink__WebBaseUrl: https://${DOMAIN}
       BlockedIdentity__Key: ${BLOCKED_IDENTITY_KEY:?set in .env}
       DataProtection__KeysPath: /keys
       DataProtection__Certificate__Path: /run/secrets/keyring

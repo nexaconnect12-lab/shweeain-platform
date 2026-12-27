@@ -460,6 +460,8 @@ public sealed class JourneyTests(DatabaseFixture db, RabbitMqFixture rabbit) : I
 
         public Task<string?> EmailAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
 
+        public Task<Guid?> FindByEmailAsync(string email, CancellationToken cancellationToken) => Task.FromResult<Guid?>(null);
+
         public Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>?>(Roles.GetValueOrDefault(userId));
 
         public Task SetEnabledAsync(Guid userId, bool enabled, CancellationToken cancellationToken) => Task.CompletedTask;

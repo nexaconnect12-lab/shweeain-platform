@@ -48,6 +48,7 @@ internal static class ProfileEndpoints
     public const string WritePolicy = "profile-write";
     public const string SensitivePolicy = "profile-sensitive";
     public const string CodePolicy = "profile-code";
+    public const string DataLinkPolicy = "profile-data-link";
 
     /// <summary>
     /// Per-user limits (the token's subject; the client IP for requests without one, which the permission check then
@@ -66,6 +67,7 @@ internal static class ProfileEndpoints
             limiter.AddPolicy(WritePolicy, context => Window(context, "w", Limits(context).WritesPerMinute, TimeSpan.FromMinutes(1)));
             limiter.AddPolicy(SensitivePolicy, context => Window(context, "s", Limits(context).SensitivePerHour, TimeSpan.FromHours(1)));
             limiter.AddPolicy(ExportPolicy, context => Window(context, "x", Limits(context).ExportsPerDay, TimeSpan.FromDays(1)));
+            limiter.AddPolicy(DataLinkPolicy, context => Window(context, "l", Limits(context).DataLinkCallsPerMinute, TimeSpan.FromMinutes(1)));
             limiter.AddPolicy(CodePolicy, context => Window(context, "c", Limits(context).CodeRequestsPerHour, TimeSpan.FromHours(1)));
         });
         return builder;
@@ -447,6 +449,9 @@ public sealed class ProfileRateLimitOptions
 
     /// <summary>Data exports per user and day (each reads every module and all photos).</summary>
     [Range(1, 100)] public int ExportsPerDay { get; set; } = 5;
+
+    /// <summary>Calls with a data link per address and minute. The website calls for everybody, so this is one limit for all its visitors.</summary>
+    [Range(1, 10_000)] public int DataLinkCallsPerMinute { get; set; } = 60;
 }
 
 /// <summary>The terms of use on this server (requiredVersion 0: none) and what the caller accepted.</summary>

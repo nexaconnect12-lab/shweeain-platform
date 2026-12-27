@@ -448,7 +448,7 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 
 `Case` = `{ id, subjectKind, subjectId, reportedUserId, status, urgent, overdue, openedAt, lastReportAt, reportCount, dueAt, closedAt, closedBy, outcome, note }`.
 
-**Member reports** (through the gateway, route `core-reports`): `POST /reports/v1/listings/{id}` and `POST /reports/v1/wanted/{id}`, permission `reports.file` (role `user`), verified e-mail, `{ reason: scam | wrong_information | already_rented | offensive | discriminatory | other, details? (≤ 500) }` → **202**, also when the person already reported it. Limits: `Admin:ReportsPerDay` (10) and `Admin:ReportWritesPerMinute` (5). Errors: 400 reason; 403 `report.email_unverified`, `report.own_content`, `report.account_restricted`; 404 `report.subject_not_found` (not visible); 429 `report.daily_limit`; 422 `report.details_*`.
+**Member reports** (through the gateway, route `core-reports`): `POST /reports/v1/listings/{id}` and `POST /reports/v1/wanted/{id}`, permission `reports.file` (role `user`), verified e-mail, `{ reason: scam | wrong_information | already_rented | offensive | discriminatory | other, details? (≤ 500) }` → **202**, also when the person already reported it. Limits: `Admin:ReportsPerDay` (10) and `Admin:ReportWritesPerMinute` (5). Errors: 400 reason; 403 `report.email_unverified`, `report.own_content`, `report.account_restricted`; 404 `report.subject_not_found` (not visible, unless the person started a conversation about the ad or opened its contact details: then in any state while it is stored, K-162); 429 `report.daily_limit`; 422 `report.details_*`.
 
 **Appeals by members** (ADR-0025; through the gateway, route `core-appeals`): `GET` and `POST /appeals/v1/listings/{id}` and `/appeals/v1/wanted/{id}`, permission `reports.file`, only for the owner of an ad a moderator removed. Body of `POST`: `{ explanation (≤ 1,000) }` → 201. Both answer `{ reason, removedAt, appealUntil, canAppeal, status, appealedAt, decidedAt }`; `status` is null without an appeal, and `removedAt` is null when the decision is not recorded. Errors: 403 `appeal.account_restricted`; 404 `appeal.subject_not_found`; 409 `appeal.already_made`, `appeal.window_closed`; 422 `appeal.explanation_*`. `MyWanted` has `removedAt` for a request a moderator removed (its state is `archived`).
 
@@ -476,6 +476,16 @@ Permission `profile.manage`; the account is always the token's subject.
 - **Not in the export:** ads and requests the person deleted, statistics, and records kept for safety or legal reasons.
 - A download that breaks off has no ZIP end record; treat it as failed.
 - Configuration `Export`: `SearchApiBaseUrl` (required), `RequireHttps`, `SearchApiTimeoutSeconds`, `MaxConcurrent`, `MaxMinutes`.
+
+### Link for suspended members (ADR-0032)
+
+| Route | Permission | Result | Errors |
+|---|---|---|---|
+| `POST /admin/v1/users/find` | `users.view` | `{ email }` → 200 `{ userId }` for the exact address. Audited (`account.searched`) without it | 400 `admin.invalid_email`; 404 `admin.account_not_found`; 502 `admin.identity_provider_unavailable` |
+| `POST /admin/v1/users/{id}/data-link` | `reports.handle` | 200 `{ expiresAt }`; the link goes to the account's address. Audited (`account.data_link_sent`) | 409 `data_link.not_suspended`, `.sent_recently`, `.no_address`; 502 `data_link.mail_failed`; 503 `data_link.not_set_up` |
+| `POST /profile/v1/data-link/check` | none, `{ token }` | 200 `{ expiresAt, deletionScheduledFor }` | 404 `data_link.invalid` (also for the next three) |
+| `POST /profile/v1/data-link/export` | none, `{ token }` | 200 ZIP as above, without saved rooms and searches | 429 `data_link.download_limit`, `profile.export_busy`; 503 |
+| `POST /profile/v1/data-link/deletion`, `/deletion/cancel` | none, `{ token }` | 200 as `check` | 409 `profile.no_deletion_pending`, `profile.deletion_in_progress` |
 
 ## 19. AI help with a room ad's text as built (Phase 18, ADR-0027)
 

@@ -50,10 +50,10 @@ test('moderates, handles a report, suspends and unsuspends, and verifies the aud
   // Suspend (with the confirmation step) and unsuspend a user.
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Users' }).click();
   await page.getByLabel('Account ID').fill('not-an-id');
-  await page.getByRole('button', { name: 'Find' }).click();
+  await page.getByRole('button', { name: 'Find', exact: true }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText('valid account ID');
   await page.getByLabel('Account ID').fill(USER);
-  await page.getByRole('button', { name: 'Find' }).click();
+  await page.getByRole('button', { name: 'Find', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/users/${USER}$`));
   await expect(page.getByRole('heading', { name: 'User: Synthetic Advertiser' })).toBeVisible();
   await page.getByRole('link', { name: 'Suspend account' }).click();

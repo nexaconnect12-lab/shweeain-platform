@@ -479,7 +479,7 @@ createServer(async (req, res) => {
   if (p === '/admin/v1/settings/ai') return aiHelp(req, res, body, who, req.headers['x-correlation-id'] ?? null);
   if (p === '/admin/v1/settings/ad-rules') return settings(req, res, body, who, req.headers['x-correlation-id'] ?? null);
   if (p.startsWith('/admin/v1/master-data/')) return masterData(req, res, p.slice('/admin/v1/master-data/'.length), body, who, req.headers['x-correlation-id'] ?? null);
-  if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome', ...(p.endsWith('/appeals') ? ['explanation', 'receivedOn'] : []), ...(/\/(listings|wanted)\/reject$/.test(p) ? ['ids'] : [])].includes(k))) {
+  if (req.method === 'POST' && body && typeof body === 'object' && Object.keys(body).some((k) => !['reason', 'note', 'outcome', ...(p.endsWith('/appeals') ? ['explanation', 'receivedOn'] : []), ...(p.endsWith('/users/find') ? ['email'] : []), ...(/\/(listings|wanted)\/reject$/.test(p) ? ['ids'] : [])].includes(k))) {
     return send(res, 400, { title: 'Unknown fields.', status: 400, errors: { body: ['The request has unknown fields.'] } });
   }
 
@@ -609,6 +609,19 @@ createServer(async (req, res) => {
     Object.assign(c, { status: m[2] === 'resolve' ? 'resolved' : 'dismissed', closedAt: new Date().toISOString(), closedBy: who.sub, outcome: m[2] === 'resolve' ? body.outcome : null, note: body?.note ?? null });
     audit(who.sub, m[2] === 'resolve' ? 'case.resolved' : 'case.dismissed', 'case', c.id, c.outcome, c.note, corr);
     return send(res, 200, c);
+  }
+
+  if (req.method === 'POST' && p === '/admin/v1/users/find') {
+    const known = body?.email?.toLowerCase() === 'member@example.test';
+    audit(who.sub, 'account.searched', 'account', known ? USER : 'not_found', null, null, corr);
+    return known ? send(res, 200, { userId: USER }) : problem(res, 404, 'admin.account_not_found', 'No account has this address.');
+  }
+
+  if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})\/data-link$/.exec(p)) && req.method === 'POST') {
+    if (!state.suspensions.some((s) => s.userId === m[1] && s.active)) return problem(res, 409, 'data_link.not_suspended', 'Not suspended.');
+    if (state.audit.some((e) => e.action === 'account.data_link_sent' && e.targetId === m[1])) return problem(res, 409, 'data_link.sent_recently', 'Sent recently.');
+    audit(who.sub, 'account.data_link_sent', 'account', m[1], null, null, corr);
+    return send(res, 200, { expiresAt: '2026-12-30T04:00:00Z' });
   }
 
   if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})$/.exec(p)) && req.method === 'GET') {

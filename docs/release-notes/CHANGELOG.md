@@ -5,6 +5,9 @@
 - Real MRT and LRT stations and towns of Singapore; addresses of postal codes from OneMap when an account is set; source notice in app and website (ADR-0029).
 - App: the postal code step says exactly what an ad shows of the address.
 - Second copy of the backups on another computer: `fetch-backups.sh`, `send-backups.sh`.
+- Suspended members can download or delete their data: staff find the account by e-mail address and send a link to it; new website page `/{lang}/my-data`, settings `DataLink` and `Email`, migration `DataLinks` (K-203, ADR-0032).
+- Staff steps for personal data requests by e-mail (`docs/compliance/DATA_REQUESTS.md`, K-169).
+- Reports: an ad that is paused, rented or deleted can still be reported by people who wrote about it or opened its contact details; "Report this ad" in the chat menu and on the page of a hidden ad (K-162).
 - Privacy notice: names the record of accepted terms and declarations, the advertiser type and the CEA number (K-200).
 - Staff portal: "Find ads" lists all ads by state, with search by words, link, ad ID or account ID (K-202).
 - App: "Message in the app" opens the conversation already started about an ad, with its messages; the account tab shows the signed-in address and the app version (K-201).
@@ -18,6 +21,7 @@
 - Drafts: Google Play listing, data safety answers, privacy notice.
 - Phone notifications in the Android app (Firebase): permission after sign-in, a tap opens the right screen, none after signing out. Off until the owner's Firebase project is set up (`docs/operations/PUSH_SETUP.md`).
 ### Changed
+- The data download is named TohEain (file name and README), no longer ShweEain.
 - App: a conversation left open no longer marks new messages read while the app is in the background, and the app keeps no connection there.
 - App: the notification settings explain phones that stop apps in the background, with a button to the phone's settings.
 - Message notifications: a conversation that stays unread notifies again with the next message once 15 minutes have passed (`Messaging:NotifyAgainAfterMinutes`, migration `MessagingNotifiedTimes`). Messages of one conversation held back at night arrive as one notification.

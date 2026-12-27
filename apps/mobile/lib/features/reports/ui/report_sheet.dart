@@ -35,6 +35,26 @@ Future<void> showReportSheet(BuildContext context, {required ReportSubject subje
       builder: (_) => ReportSheet(subject: subject, subjectId: subjectId),
     );
 
+/// On the page of an ad that is no longer shown (K-162): the server accepts a report from people who opened its contact
+/// details or wrote about it, and tells everyone else that this is not possible. Nothing for other errors.
+class ReportHiddenAdButton extends StatelessWidget {
+  const ReportHiddenAdButton({super.key, required this.error, required this.subject, required this.subjectId});
+
+  final Object error;
+  final ReportSubject subject;
+  final String subjectId;
+
+  @override
+  Widget build(BuildContext context) => switch (error) {
+    ApiException(failure: ApiFailure.gone || ApiFailure.notFound) => IconButton(
+      tooltip: AppLocalizations.of(context).reportAction,
+      icon: const Icon(Icons.flag_outlined),
+      onPressed: () => showReportSheet(context, subject: subject, subjectId: subjectId),
+    ),
+    _ => const SizedBox.shrink(),
+  };
+}
+
 class ReportSheet extends ConsumerStatefulWidget {
   const ReportSheet({super.key, required this.subject, required this.subjectId});
 

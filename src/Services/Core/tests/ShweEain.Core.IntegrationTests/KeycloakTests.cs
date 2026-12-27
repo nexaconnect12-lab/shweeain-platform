@@ -147,7 +147,11 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         Assert.Contains("support", roles!);
         Assert.Null(await admin.RealmRolesAsync(Guid.NewGuid(), CancellationToken.None));
 
-        Assert.False(string.IsNullOrEmpty(await admin.EmailAsync(userId, CancellationToken.None)));
+        var address = await admin.EmailAsync(userId, CancellationToken.None);
+        Assert.False(string.IsNullOrEmpty(address));
+        Assert.Equal(userId, await admin.FindByEmailAsync(address!.ToUpperInvariant(), CancellationToken.None));
+        Assert.Null(await admin.FindByEmailAsync(address[1..], CancellationToken.None)); // part of an address finds nobody
+        Assert.Null(await admin.FindByEmailAsync("a+b&exact=false@example.test", CancellationToken.None));
         Assert.Null(await admin.EmailAsync(Guid.NewGuid(), CancellationToken.None));
         await admin.SetEnabledAsync(userId, false, CancellationToken.None);
         var disabled = await keycloak.UserAsync(userId);

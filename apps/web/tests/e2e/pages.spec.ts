@@ -296,8 +296,48 @@ test('the terms of use say what is not allowed and are linked, and do not exist 
   expect(await (await request.get('/en')).text()).not.toContain('/en/terms');
 });
 
+test('a suspended person downloads and deletes with the link from the email', async ({ watched: page, request }) => {
+  const sent: string[] = [];
+  page.on('request', (r) => sent.push(r.url()));
+  await page.goto(`/en/my-data#${'a'.repeat(43)}`);
+  await expect(page.getByText('30 Dec 2026, 12:00 (Singapore time)')).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download' }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^toheain-data-\d{4}-\d{2}-\d{2}\.zip$/);
+  await expect(page.getByRole('status')).toContainText('Your file is downloaded.');
+
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await page.getByRole('button', { name: 'Yes, delete my account' }).click();
+  await expect(page.getByText('Planned for 10 Jan 2027, 12:00')).toBeVisible();
+  await page.getByRole('button', { name: 'Keep my account' }).click();
+  await expect(page.getByRole('status')).toHaveText('Your account stays. It is still suspended.');
+  await page.getByRole('link', { name: 'မြန်မာ' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('သင့်အချက်အလက်များ');
+  await expect(page.getByRole('button', { name: 'ဒေါင်းလုဒ်လုပ်မည်' })).toBeVisible();
+  // The secret is never part of an address a server sees.
+  expect(sent.map((u) => u.split('#')[0]).filter((u) => u!.includes('aaaa'))).toEqual([]);
+
+  const html = await request.get('/en/my-data');
+  expect(await html.text()).toContain('noindex');
+});
+
+test('a link that is used up, wrong or missing says what to do', async ({ watched: page, request }) => {
+  await page.goto(`/en/my-data#${'b'.repeat(43)}`);
+  await page.getByRole('button', { name: 'Download' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('as often as this link allows');
+  for (const hash of [`#${'c'.repeat(43)}`, '#short', '']) {
+    await page.goto('/en');
+    await page.goto(`/en/my-data${hash}`);
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('This link does not work.');
+  }
+
+  expect((await request.post('/my-data/other', { data: { token: 'a'.repeat(43) } })).status()).toBe(404);
+  expect((await request.post('/my-data/check', { data: 'x' })).status()).toBe(404);
+});
+
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();

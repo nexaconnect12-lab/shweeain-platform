@@ -161,7 +161,7 @@ void main() {
     testWidgets('reporting sends the reason and, by default, blocks', (tester) async {
       final (api, id) = await openThread(tester);
       await tapAndSettle(tester, find.byTooltip('More actions'));
-      await tapAndSettle(tester, find.text('Report'));
+      await tapAndSettle(tester, find.text('Report this chat'));
       expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Report')).onPressed, isNull);
       await tapAndSettle(tester, find.text('Scam or asking for money'));
       await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Report'));
@@ -169,6 +169,30 @@ void main() {
       expect(path, '/messaging/v1/conversations/$id/report');
       expect(body, {'reason': 'scam', 'block': true});
       expect(find.text('Thank you. We will review your report.'), findsOneWidget);
+    });
+
+    testWidgets('the person who wrote about an ad can report the ad from the chat; its owner cannot', (tester) async {
+      final (api, _) = await openThread(tester);
+      final subject = api.messaging.conversations.single['subjectId'];
+      await tapAndSettle(tester, find.byTooltip('More actions'));
+      await tapAndSettle(tester, find.text('Report this ad'));
+      await tapAndSettle(tester, find.text('Scam or fraud'));
+      await tapAndSettle(tester, find.text('Send report'));
+      final (path, body) = api.reports.sent.single;
+      expect(path, '/reports/v1/listings/$subject');
+      expect(body, {'reason': 'scam'});
+      expect(find.text('Thank you. Our team will review this ad.'), findsOneWidget);
+    });
+
+    testWidgets('on one\'s own ad the chat offers only to report the chat', (tester) async {
+      final api = api0();
+      api.messaging.addConversation(role: 'owner');
+      await open(tester, api: api);
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      await tapAndSettle(tester, find.byTooltip('More actions'));
+      expect(find.text('Report this chat'), findsOneWidget);
+      expect(find.text('Report this ad'), findsNothing);
     });
 
     testWidgets('a blocked conversation shows no composer', (tester) async {

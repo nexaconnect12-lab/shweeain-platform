@@ -2614,6 +2614,9 @@ class AppLocalizationsMy extends AppLocalizations {
   String get messagesReport => 'တိုင်ကြားရန်';
 
   @override
+  String get messagesReportConversation => 'ဤစကားပြောကို တိုင်ကြားရန်';
+
+  @override
   String get messagesBlock => 'ပိတ်ရန်';
 
   @override
@@ -2759,7 +2762,8 @@ class AppLocalizationsMy extends AppLocalizations {
   String get reportErrorRestricted => 'သင့်အကောင့်ဖြင့် ယခု တိုင်ကြား၍ မရပါ။';
 
   @override
-  String get reportErrorNotFound => 'ဤကြော်ငြာကို မရနိုင်တော့ပါ။';
+  String get reportErrorNotFound =>
+      'ဤကြော်ငြာကို မပြတော့ပါ။ ဤကြော်ငြာအကြောင်း အက်ပ်ထဲတွင် မက်ဆေ့ချ် ပို့ဖူးမှသာ သို့မဟုတ် ဆက်သွယ်ရန်အချက်အလက်ကို ဖွင့်ကြည့်ဖူးမှသာ တိုင်ကြားနိုင်ပါသည်။';
 
   @override
   String get reportErrorDailyLimit => 'ယနေ့ တိုင်ကြားနိုင်သော အရေအတွက် ပြည့်သွားပါပြီ။ မနက်ဖြန် ထပ်ကြိုးစားပါ။';

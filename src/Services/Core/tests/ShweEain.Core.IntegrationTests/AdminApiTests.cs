@@ -41,8 +41,9 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
     private ApiFactory? _factory;
 
     private readonly FakeAiProvider _ai = new();
+    private readonly FakeMail _mail = new();
 
-    private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock, _identity, _saved, _storage, _settings, _ai);
+    private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock, _identity, _saved, _storage, _settings, _ai, _mail);
 
     public void Dispose() => _factory?.Dispose();
 
@@ -423,6 +424,12 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
             return Task.FromResult(Emails.GetValueOrDefault(userId));
         }
 
+        public Task<Guid?> FindByEmailAsync(string email, CancellationToken cancellationToken)
+        {
+            Check();
+            return Task.FromResult<Guid?>(Emails.Where(e => string.Equals(e.Value, email, StringComparison.OrdinalIgnoreCase)).Select(e => (Guid?)e.Key).FirstOrDefault());
+        }
+
         public bool Fail { get; set; }
 
         public List<(Guid UserId, bool Enabled)> Switched { get; } = [];
@@ -470,7 +477,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         }
     }
 
-    private sealed class ApiFactory(DatabaseFixture db, TimeProvider clock, FakeIdentity identity, FakeSavedItems saved, FakeStorage storage, Dictionary<string, string?> settings, FakeAiProvider? ai = null) : WebApplicationFactory<Program>
+    private sealed class ApiFactory(DatabaseFixture db, TimeProvider clock, FakeIdentity identity, FakeSavedItems saved, FakeStorage storage, Dictionary<string, string?> settings, FakeAiProvider? ai = null, FakeMail? mail = null) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -512,6 +519,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
                 ["Auth:Authority"] = TestTokens.Issuer,
                 ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
                 ["Retention:Enabled"] = "false",
+                ["DataLink:WebBaseUrl"] = "https://web.example.test/",
             }).AddInMemoryCollection(settings));
             builder.ConfigureTestServices(services =>
             {
@@ -521,6 +529,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
                 services.Replace(ServiceDescriptor.Singleton<ISavedItemsReader>(saved));
                 services.Replace(ServiceDescriptor.Singleton<IMediaStorage>(storage));
                 services.Replace(ServiceDescriptor.Singleton<ShweEain.Ai.Application.IAiTextProvider>(ai ?? new FakeAiProvider()));
+                services.Replace(ServiceDescriptor.Singleton<ShweEain.Core.Api.Mail.IMailSender>(mail ?? new FakeMail()));
                 TestTokens.UseTestKeys(services);
             });
         }

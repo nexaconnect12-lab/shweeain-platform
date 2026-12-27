@@ -45,7 +45,9 @@ class ListingDetailPage extends ConsumerWidget {
     return switch (detail) {
       AsyncData(:final value) => _Detail(listing: value, station: station),
       AsyncError(:final error) => Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(
+          actions: [ReportHiddenAdButton(error: error, subject: ReportSubject.listing, subjectId: id)],
+        ),
         body: switch (ApiErrorView.failureOf(error)) {
           ApiFailure.gone => _Unavailable(title: l10n.detailGoneTitle, message: l10n.detailGoneMessage),
           ApiFailure.notFound => _Unavailable(title: l10n.detailNotFoundTitle, message: l10n.detailNotFoundMessage),

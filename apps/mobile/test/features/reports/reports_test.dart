@@ -246,6 +246,30 @@ void main() {
       expect(find.text('Thank you. Our team will review this ad.'), findsOneWidget);
     });
 
+    testWidgets('an ad that is no longer shown can be reported; the server says to whom it is not possible', (
+      tester,
+    ) async {
+      final api = FakeApi(listings: [syntheticItem(1)])..gone.add(listingId(1));
+      await pumpApp(
+        tester,
+        api: api,
+        size: const Size(400, 1000),
+        tokenStore: MemoryTokenStore(refreshToken: 'stored'),
+      );
+      await tapAndSettle(tester, find.byType(Card).first);
+      expect(find.text('This room is no longer available'), findsOneWidget);
+      await tapAndSettle(tester, find.byTooltip('Report this ad'));
+      await tapAndSettle(tester, find.text('Scam or fraud'));
+
+      api.reports.refuseNext = (404, 'report.subject_not_found');
+      await tapAndSettle(tester, send());
+      expect(find.textContaining('You can report it only if you wrote about it'), findsOneWidget);
+
+      await tapAndSettle(tester, send());
+      expect(api.reports.sent.single.$1, '/reports/v1/listings/${listingId(1)}');
+      expect(find.text('Thank you. Our team will review this ad.'), findsOneWidget);
+    });
+
     for (final locale in const [Locale('en'), Locale('my')]) {
       for (final mode in const [ThemeMode.light, ThemeMode.dark]) {
         testWidgets('the sheet meets the accessibility guidelines: ${locale.languageCode} ${mode.name}', (

@@ -394,7 +394,7 @@ internal static partial class WantedEndpoints
 
     private static Task<IResult> ModerationGetAsync(Guid id, WantedService wanted, CancellationToken cancellationToken) =>
         HandleAsync(async () => await wanted.GetForModerationAsync(id, cancellationToken).ConfigureAwait(false) is { } view
-            && await wanted.OwnerOfAsync(id, cancellationToken).ConfigureAwait(false) is { } owner
+            && await wanted.PosterOfAsync(id, cancellationToken).ConfigureAwait(false) is { } owner
             ? TypedResults.Ok(new WantedModerationResponse(owner, MyWantedResponse.From(view)))
             : NotFound());
 

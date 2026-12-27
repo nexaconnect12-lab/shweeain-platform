@@ -34,6 +34,7 @@ public sealed class TermsApiTests(DatabaseFixture db)
         "ConfirmMyListingAvailability", "ArchiveMyListing", "DeleteMyWantedAd", "PauseMyWantedAd", "ResumeMyWantedAd", "MarkMyWantedAdFound", "ArchiveMyWantedAd",
         "MarkConversationRead", "HideConversation", "BlockConversationParticipant", "ReportConversation", "RevealListingContact", "ReportListing", "ReportWantedRequest",
         "UpdateMyProfile", "AcceptTerms", "BlockAdvertiser", "Unblock", "RequestAccountDeletion", "CancelAccountDeletion", "SignOutEverywhere", "ExportMyData",
+        "CheckDataLink", "ExportByDataLink", "RequestDeletionByDataLink", "CancelDeletionByDataLink",
         "SetUpAdvertiserProfile", "AcceptDeclarations", "AddContact", "UpdateContact", "RemoveContact", "SendVerificationCode", "ConfirmVerificationCode",
         "GenerateListingText",
     ];

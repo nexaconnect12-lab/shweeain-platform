@@ -136,6 +136,9 @@ public interface IIdentityAccountSwitch
     /// <summary>The user's e-mail address, or null when the user does not exist or has none. Never log it.</summary>
     Task<string?> EmailAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>The account with exactly this address (any case), confirmed or not; null when there is none. Never log it.</summary>
+    Task<Guid?> FindByEmailAsync(string email, CancellationToken cancellationToken);
+
     /// <summary>The user's effective realm roles, or null when the user does not exist.</summary>
     Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken);
 }
