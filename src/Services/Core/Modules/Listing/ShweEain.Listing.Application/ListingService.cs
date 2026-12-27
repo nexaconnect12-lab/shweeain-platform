@@ -544,6 +544,9 @@ public sealed partial class ListingService(
             return [.. pending.Select(l => new ModerationItem(l.Id, l.Title?.My, l.Title?.En, l.ReviewFlags, l.UpdatedAt))];
         }, cancellationToken);
 
+    internal Task<IReadOnlyList<FoundAd>> SearchAsync(AdSearch search, int limit, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(ct => repository.SearchAsync(search, limit, ct), cancellationToken);
+
     /// <summary>Any listing in any state, as moderators see it; null when it does not exist.</summary>
     internal Task<ModerationView?> GetForModerationAsync(Guid listingId, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(async ct =>
@@ -683,6 +686,8 @@ public sealed class ListingModerationService(ListingService listings, IAdvertise
         listings.CountPerDayAsync(start, until, timeZone, cancellationToken);
 
     public Task<IReadOnlyList<ModerationItem>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) => listings.ListPendingReviewAsync(limit, cancellationToken);
+
+    public Task<IReadOnlyList<FoundAd>> SearchAsync(AdSearch search, int limit, CancellationToken cancellationToken) => listings.SearchAsync(search, limit, cancellationToken);
 
     public Task<ModerationView?> GetAsync(Guid listingId, CancellationToken cancellationToken) => listings.GetForModerationAsync(listingId, cancellationToken);
 

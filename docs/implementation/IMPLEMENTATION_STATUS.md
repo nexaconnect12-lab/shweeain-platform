@@ -21,6 +21,7 @@ Owner decisions (2026-12-26): Android first; buys a domain; server prepared now 
 | 11 | Phone notifications on Android | Done: server on since 2026-12-26; confirmed by the owner 2026-12-27 on a vivo V21e and a Redmi Pad 2 Pro: arrive with the app closed, a tap opens the chat, none after signing out. App 749 tests, .NET 1,180 | K-122, PUSH_SETUP |
 | 12 | Terms of use and content rules | Built and tested 2026-12-27; wording approved by the owner the same day; server and website updated 2026-12-27 (`7002343`), pages checked from outside, GitHub checks passed; build 8 on the Redmi since 12:41 the same day; **open:** the owner's word that accept and "Not now" work, build 8 on the vivo | ADR-0031, `TermsApiTests`, `terms_test.dart`, `pages.spec.ts` |
 | 13 | Found by the owner in build 8: earlier messages missing after "Contact the advertiser", app version and signed-in account not shown | Built 2026-12-27, tests passed (app 769, .NET 1,213); **not on the server, not in Google Play** (build 9) | K-201, `MessagingApiTests`, `messaging_test.dart`, `account_info_test.dart` |
+| 14 | Staff portal: find published ads | Built 2026-12-27, tests passed (.NET, portal 117 unit and 100 browser); **not on the server** | K-202, `AdminApiTests.Search`, `ads.spec.ts` |
 
 ## Phase 18 checklist: AI Advertisement Assistant (ADR-0027, FR-AI-01, FR-AI-02)
 

@@ -267,6 +267,16 @@ public sealed class WantedService(
             return [.. ads.Select(a => MyView(a, places, now, mine: false))];
         }, cancellationToken);
 
+    /// <summary>All ads for staff (not deleted), newest first.</summary>
+    public Task<IReadOnlyList<FoundWantedAd>> SearchAsync(WantedSearch search, int limit, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync<IReadOnlyList<FoundWantedAd>>(async ct =>
+        {
+            var ads = await repository.SearchAsync(search, limit, ct).ConfigureAwait(false);
+            var places = await PlacesAsync(ads, ct).ConfigureAwait(false);
+            var now = clock.GetUtcNow();
+            return [.. ads.Select(a => new FoundWantedAd(a.OwnerId, MyView(a, places, now, mine: false)))];
+        }, cancellationToken);
+
     public Task<MyWantedView?> GetForModerationAsync(Guid id, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync<MyWantedView?>(async ct =>
             await repository.FindAsync(id, ct).ConfigureAwait(false) is { DeletedAt: null } ad

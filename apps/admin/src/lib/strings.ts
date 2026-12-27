@@ -15,6 +15,7 @@ export const nav = {
   dashboard: 'Dashboard',
   listings: 'Listing review',
   wanted: 'Room Wanted review',
+  ads: 'Find ads',
   reports: 'Reports',
   appeals: 'Appeals',
   users: 'Users',
@@ -174,6 +175,26 @@ export const moderationText = {
   houseRulesText: (cooking: string, smoking: string, visitors: string, pets: string) => `Cooking: ${cooking} · smoking: ${smoking} · visitors: ${visitors} · pets: ${pets}`,
   depositMonths: (status: string, months: number) => `${status} (${months} month(s))`,
   floorAreaText: (sqm: number) => `${sqm} m²`,
+} as const;
+
+export const adsText = {
+  title: 'Find ads',
+  intro: 'All ads of members, newest first. Open an ad to remove it.',
+  kind: 'Kind of ad',
+  kinds: { listings: 'Room ads', wanted: 'Room Wanted ads' },
+  published: 'Published (active or paused)',
+  search: 'Search',
+  searchHint: 'Words from the title of a room ad or the text of a Room Wanted ad, an ad’s link or ID, or an account ID.',
+  submit: 'Search',
+  empty: 'No ads match.',
+  ad: 'Ad',
+  account: 'Account',
+} as const;
+
+/** The states the staff lists can show, as the API names them. */
+export const AD_STATES = {
+  listings: ['active', 'paused', 'pending_review', 'rented', 'expired', 'archived', 'rejected', 'removed'],
+  wanted: ['active', 'paused', 'pending_review', 'found', 'expired', 'archived', 'rejected'],
 } as const;
 
 export const bulkText = {

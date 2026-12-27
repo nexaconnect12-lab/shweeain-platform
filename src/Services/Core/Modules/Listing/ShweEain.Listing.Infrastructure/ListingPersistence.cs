@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using ShweEain.BuildingBlocks.Infrastructure.Persistence;
 using ShweEain.Listing.Application;
 using ShweEain.Listing.Domain;
 using ShweEain.Listing.Infrastructure.Persistence;
@@ -149,6 +150,29 @@ internal sealed class ListingRepository(ListingDbContext db) : IListingRepositor
 
     public async Task<IReadOnlyList<ListingAggregate>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken) =>
         await db.Listings.AsNoTracking().Where(l => l.State == ListingState.PendingReview).OrderBy(l => l.UpdatedAt).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<FoundAd>> SearchAsync(AdSearch search, int limit, CancellationToken cancellationToken)
+    {
+        ListingState[] states = search.State is { } state ? [state] : [ListingState.Active, ListingState.Paused];
+        var query = db.Listings.AsNoTracking().Where(l => l.State != ListingState.Draft && l.DeletedAt == null);
+        query = search.Id is { } id
+            ? query.Where(l => l.Id == id || (l.AdvertiserId == id && states.Contains(l.State)))
+            : query.Where(l => states.Contains(l.State));
+        if (search.Text is { } text)
+        {
+            var pattern = LikePattern.Containing(text);
+            query = query.Where(l => EF.Functions.ILike(l.TitleEn!, pattern, LikePattern.Escape) || EF.Functions.ILike(l.TitleMy!, pattern, LikePattern.Escape));
+        }
+
+        if (search.Before is { } before)
+        {
+            query = query.Where(l => l.Id.CompareTo(before) < 0);
+        }
+
+        return await query.OrderByDescending(l => l.Id).Take(limit)
+            .Select(l => new FoundAd(l.Id, l.TitleMy, l.TitleEn, l.State, l.AdvertiserId, l.CreatedAt, l.PublishedAt, l.ExpiresAt))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<(IReadOnlyDictionary<DateOnly, int> Published, IReadOnlyDictionary<DateOnly, int> Rented)> CountPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken)
     {

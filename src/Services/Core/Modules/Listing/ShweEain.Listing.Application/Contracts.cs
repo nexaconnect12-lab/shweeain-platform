@@ -333,6 +333,9 @@ public interface IListingRepository
     /// <summary>Listings in review, oldest first.</summary>
     Task<IReadOnlyList<Domain.Listing>> ListPendingReviewAsync(int limit, CancellationToken cancellationToken);
 
+    /// <summary>Ads for staff, newest first; no drafts and none its advertiser deleted.</summary>
+    Task<IReadOnlyList<FoundAd>> SearchAsync(AdSearch search, int limit, CancellationToken cancellationToken);
+
     /// <summary>Whether the advertiser has ever had a listing published.</summary>
     Task<bool> HasPublishedAsync(Guid advertiserId, CancellationToken cancellationToken);
 

@@ -77,6 +77,33 @@ function rejectSeveral(res, isListing, body, who, corr) {
   return send(res, 200, { results });
 }
 
+/** The staff lists of all ads (AdSearchQuery.cs): newest first; an ID in the text finds an ad in any state, or an account's. */
+const ADS_PAGE = 2;
+function searchAds(res, isListing, query) {
+  const q = (query.get('q') ?? '').trim();
+  const uuid = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/i.exec(q)?.[0];
+  const states = query.get('state') ? [query.get('state')] : ['active', 'paused'];
+  const found = [...(isListing ? state.listings : state.wanted).values()]
+    .map((item) => {
+      const at = isListing ? item.listing : item.request;
+      const words = isListing ? item.listing.title : item.request.ad.description;
+      return { id: isListing ? item.listing.id : item.request.ad.id, owner: isListing ? item.advertiserId : item.ownerId, state: isListing ? item.state : item.request.state, words, at, item };
+    })
+    .filter((a) => (uuid ? a.id === uuid || (a.owner === uuid && states.includes(a.state)) : states.includes(a.state)))
+    .filter((a) => uuid || !q || `${a.words.en ?? ''}\n${a.words.my ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((a) => !query.get('cursor') || a.id < query.get('cursor'))
+    .sort((a, b) => (a.id < b.id ? 1 : -1));
+  const page = found.slice(0, ADS_PAGE);
+  return send(res, 200, {
+    items: page.map((a) =>
+      isListing
+        ? { listingId: a.id, title: a.words, state: a.state, advertiserId: a.owner, createdAt: a.at.publishedAt ?? '2026-12-01T00:00:00Z', publishedAt: a.at.publishedAt ?? null, expiresAt: a.at.expiresAt ?? null }
+        : { ownerId: a.owner, request: a.item.request },
+    ),
+    nextCursor: found.length > ADS_PAGE ? page.at(-1).id : null,
+  });
+}
+
 /** Master data (MasterDataEndpoints.cs): unknown fields, missing rights, taken keys and stale revisions are refused. */
 function masterData(req, res, rest, body, who, corr) {
   if (req.method === 'GET' && rest === 'location') return send(res, 200, { lines: master.lines, stations: master.stations, areas: master.areas });
@@ -485,6 +512,8 @@ createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && p === '/listings/v1/amenities') return send(res, 200, { groups: [{ key: 'room', name: { en: 'In the room', my: null }, amenities: master.amenities.map((a) => ({ id: a.id, key: a.key, name: { en: a.name.en, my: a.name.my ?? null }, active: a.isActive })) }] });
+  if ((m = /^\/admin\/v1\/(listings|wanted)$/.exec(p)) && req.method === 'GET') return searchAds(res, m[1] === 'listings', new URL(req.url, 'http://x').searchParams);
+
   if (req.method === 'GET' && p === '/admin/v1/listings/review') {
     const items = [...state.listings.values()].filter((l) => l.state === 'pending_review').map((l) => ({ listingId: l.listing.id, title: l.listing.title, reviewReasons: l.reviewReasons, submittedAt: l.submittedAt }));
     return send(res, 200, { items, bulkLimit: BULK_LIMIT });

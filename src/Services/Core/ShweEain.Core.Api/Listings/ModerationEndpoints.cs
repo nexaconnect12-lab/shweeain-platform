@@ -1,6 +1,7 @@
 using ShweEain.Admin.Application;
 using ShweEain.Admin.Domain;
 using ShweEain.BuildingBlocks.Hosting.Security;
+using ShweEain.BuildingBlocks.Infrastructure.Persistence;
 using ShweEain.Core.Api.Admin;
 using ShweEain.Core.Api.Profile;
 using ShweEain.Listing.Application;
@@ -18,6 +19,7 @@ internal static partial class ModerationEndpoints
     public static IEndpointRouteBuilder MapModerationEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapAdminGroup("/listings", "Moderation");
+        group.MapGet("/", SearchAsync).RequirePermission(Permissions.ListingModerate).WithName("SearchListingsForModeration");
         group.MapGet("/review", ListAsync).RequirePermission(Permissions.ListingModerate).WithName("ListListingsInReview");
         group.MapGet("/{id:guid}", GetAsync).RequirePermission(Permissions.ReportsView).WithName("GetListingForModeration");
         group.MapPost("/{id:guid}/approve", ApproveAsync).RequirePermission(Permissions.ListingModerate).WithName("ApproveListing");
@@ -34,6 +36,32 @@ internal static partial class ModerationEndpoints
     {
         var items = await moderation.ListPendingReviewAsync(options.ModerationQueueLimit, cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(new ModerationListResponse([.. items.Select(i => new ModerationItemResponse(i.ListingId, new TextResponse(i.TitleMy, i.TitleEn), [.. i.ReviewReasons.Select(WireText.Of)], i.SubmittedAt))], options.BulkLimit));
+    }
+
+    private static async Task<IResult> SearchAsync(string? state, string? q, string? cursor, ListingModerationService moderation, AdminOptions options, CancellationToken cancellationToken)
+    {
+        ListingState? wanted = null;
+        if (!string.IsNullOrEmpty(state))
+        {
+            if (!EnumText.TryParse<ListingState>(state, out var parsed) || parsed == ListingState.Draft)
+            {
+                return AdminEndpoints.Invalid("state", "state is a listing state other than draft.");
+            }
+
+            wanted = parsed;
+        }
+
+        var (query, problem) = AdSearchQuery.Parse(q, cursor);
+        if (query is null)
+        {
+            return problem!;
+        }
+
+        var found = await moderation.SearchAsync(new AdSearch(wanted, query.Text, query.Id, query.Before), options.QueuePageSize + 1, cancellationToken).ConfigureAwait(false);
+        var page = found.Take(options.QueuePageSize).ToList();
+        return TypedResults.Ok(new FoundListingsResponse(
+            [.. page.Select(l => new FoundListingResponse(l.ListingId, new TextResponse(l.TitleMy, l.TitleEn), WireText.Of(l.State), l.AdvertiserId, l.CreatedAt, l.PublishedAt, l.ExpiresAt))],
+            found.Count > page.Count ? page[^1].ListingId : null));
     }
 
     private static async Task<IResult> GetAsync(Guid id, ListingModerationService moderation, CancellationToken cancellationToken) =>
@@ -123,5 +151,10 @@ internal sealed record ModerationItemResponse(Guid ListingId, TextResponse Title
 
 /// <summary><c>BulkLimit</c>: how many of them can be rejected together.</summary>
 internal sealed record ModerationListResponse(IReadOnlyList<ModerationItemResponse> Items, int BulkLimit);
+
+internal sealed record FoundListingResponse(
+    Guid ListingId, TextResponse Title, string State, Guid AdvertiserId, DateTimeOffset CreatedAt, DateTimeOffset? PublishedAt, DateTimeOffset? ExpiresAt);
+
+internal sealed record FoundListingsResponse(IReadOnlyList<FoundListingResponse> Items, Guid? NextCursor);
 
 internal sealed record ModerationResponse(string State, IReadOnlyList<string> ReviewReasons, Guid AdvertiserId, PublicListingResponse Listing);

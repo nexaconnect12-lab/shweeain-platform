@@ -18,6 +18,14 @@ public sealed record DraftCheck(IReadOnlyList<DraftProblem> Problems, IReadOnlyL
 }
 
 /// <summary>A listing waiting for review, as the moderation list shows it.</summary>
+/// <summary>
+/// What staff look for among all ads, newest first: a state (none: published, live or paused), words in the title, or
+/// the ID of an ad (then in any state) or of an advertiser. <paramref name="Before"/> is the last ID of the previous page.
+/// </summary>
+public sealed record AdSearch(ListingState? State, string? Text, Guid? Id, Guid? Before);
+
+public sealed record FoundAd(Guid ListingId, string? TitleMy, string? TitleEn, ListingState State, Guid AdvertiserId, DateTimeOffset CreatedAt, DateTimeOffset? PublishedAt, DateTimeOffset? ExpiresAt);
+
 public sealed record ModerationItem(Guid ListingId, string? TitleMy, string? TitleEn, IReadOnlyList<ReviewReason> ReviewReasons, DateTimeOffset SubmittedAt);
 
 /// <summary>A listing as moderators see it: the public view plus state, review reasons and the advertiser ID.</summary>

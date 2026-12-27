@@ -173,6 +173,22 @@ export interface ListingQueue {
   bulkLimit: number;
 }
 
+/** One ad in the staff list of all listings (GET /admin/v1/listings). */
+export interface FoundListing {
+  listingId: string;
+  title: LocalText;
+  state: string;
+  advertiserId: string;
+  createdAt: string;
+  publishedAt: string | null;
+  expiresAt: string | null;
+}
+
+export interface FoundListings {
+  items: FoundListing[];
+  nextCursor: string | null;
+}
+
 export interface Room {
   roomType: string;
   bathroomType: string;
@@ -272,6 +288,12 @@ export interface MyWanted {
 export interface WantedQueue {
   items: MyWanted[];
   bulkLimit: number;
+}
+
+/** GET /admin/v1/wanted */
+export interface FoundWanted {
+  items: { ownerId: string; request: MyWanted }[];
+  nextCursor: string | null;
 }
 
 /** The public amenity list (GET /listings/v1/amenities). */

@@ -410,6 +410,8 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 |---|---|---|---|
 | `GET /me` | `admin.access` | `{ userId, roles, permissions }` | |
 | `GET /dashboard` | `admin.access` | `{ pendingListings, pendingWanted, pendingLimit (200), openCases, urgentCases, overdueCases, activeSuspensions, openAppeals, overdueAppeals }` | |
+| `GET /listings?state=&q=&cursor=` | `listing.moderate` | All ads, newest first: `{ items: [{ listingId, title, state, advertiserId, createdAt, publishedAt, expiresAt }], nextCursor }`, `Admin:QueuePageSize` (50). Without `state`: active and paused. `q` (at most 200): words in the title, the ID or link of an ad (any state), or the ID of its advertiser. No drafts, none the advertiser deleted | 400 state, q, cursor |
+| `GET /wanted?state=&q=&cursor=` | `wanted.moderate` | The same for Room Wanted ads: `{ items: [{ ownerId, request }], nextCursor }`; words in the text | 400 state, q, cursor |
 | `GET /listings/review` | `listing.moderate` | `{ items: [{ listingId, title, reviewReasons, submittedAt }], bulkLimit }`, oldest first, at most 100 | |
 | `GET /listings/{id}` | `reports.view` | `{ state, reviewReasons, advertiserId, listing }` (any state) | 404 `listing.not_found` |
 | `POST /listings/{id}/approve` | `listing.moderate` | 204 | 403 `listing.own_listing`; 409 `listing.invalid_state` |
