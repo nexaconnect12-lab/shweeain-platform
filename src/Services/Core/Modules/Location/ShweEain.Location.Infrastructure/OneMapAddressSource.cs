@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using ShweEain.Location.Application;
 using ShweEain.Location.Domain;
@@ -10,7 +11,8 @@ namespace ShweEain.Location.Infrastructure;
 /// Asks OneMap for a postal code and stores the address with its town, together with the event that tells search about
 /// it. Two members asking at once store it once.
 /// </summary>
-internal sealed class OneMapAddressSource(OneMapClient client, LocationDbContext db, OneMapOptions options, TimeProvider clock) : IAddressSource
+internal sealed partial class OneMapAddressSource(
+    OneMapClient client, LocationDbContext db, OneMapOptions options, TimeProvider clock, ILogger<OneMapAddressSource> logger) : IAddressSource
 {
     /// <summary>The boundaries are simplified by about 10 metres, so a point just outside belongs to the nearest town.</summary>
     private const double BoundaryToleranceMeters = 100;
@@ -21,6 +23,11 @@ internal sealed class OneMapAddressSource(OneMapClient client, LocationDbContext
         if (!options.IsEnabled || country.Code != options.CountryCode)
         {
             return new AddressSourceResult(AddressSourceStatus.NotFound);
+        }
+
+        if (!await CountAsync(country, cancellationToken).ConfigureAwait(false))
+        {
+            return new AddressSourceResult(AddressSourceStatus.Unavailable);
         }
 
         var answer = await client.SearchAsync(postalCode, cancellationToken).ConfigureAwait(false);
@@ -65,4 +72,29 @@ internal sealed class OneMapAddressSource(OneMapClient client, LocationDbContext
             db.ChangeTracker.Clear();
         }
     }
+
+    /// <summary>
+    /// Counts one more address asked for today, or false when the day's limit is reached. In the database, so that it
+    /// holds for every instance and after a restart; check and count are one statement.
+    /// </summary>
+    private async Task<bool> CountAsync(Country country, CancellationToken cancellationToken)
+    {
+        var today = country.Today(clock);
+        var counted = await db.Database.SqlQuery<int>($"""
+            INSERT INTO location.address_lookup_day AS d (country_code, day, asked, day_limit)
+            VALUES ({country.Code}, {today}, 1, {options.SearchesPerDay})
+            ON CONFLICT (country_code, day) DO UPDATE SET asked = d.asked + 1, day_limit = EXCLUDED.day_limit
+            WHERE d.asked < EXCLUDED.day_limit
+            RETURNING asked AS "Value"
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (counted is [var asked] && asked == options.SearchesPerDay)
+        {
+            LogLimitReached(options.SearchesPerDay);
+        }
+
+        return counted.Count > 0;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The limit of {Limit} new addresses a day is reached; only stored postal codes are known until tomorrow")]
+    private partial void LogLimitReached(int limit);
 }

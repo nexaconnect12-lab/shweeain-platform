@@ -522,6 +522,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterMoveIn => 'Move in by';
 
   @override
+  String get filterPeople => 'People';
+
+  @override
+  String get filterAdvertiser => 'Advertiser and photos';
+
+  @override
+  String get filterHasPhotos => 'Only rooms with photos';
+
+  @override
   String get filterMoveInAny => 'Any date';
 
   @override

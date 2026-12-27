@@ -9,6 +9,7 @@ Status: **Accepted** (owner, 2026-12-26)
 - A town is found with simplified boundaries (about 10 m) in `location.area.boundary`; a point up to 100 m outside belongs to the nearest one.
 - **OneMap does not answer:** the member reads "not available right now" (503), never "unknown postal code". Stored codes keep working. A refused sign-in is not repeated for 60 seconds. Neither postal codes nor the account are logged; OneMap's reason for refusing a sign-in is.
 - One postal code can have several entries (the building, its shops and offices). A building name is stored only when all entries agree, because ads show it.
+- **Limit across all members (2026-12-27):** at most 500 new addresses a day (`Location:OneMap:SearchesPerDay`), counted in `location.address_lookup_day` per country and day of that country. When it is reached, new codes read "not available right now"; stored codes keep working. Every question to OneMap counts, also an unknown code. The server check writes an e-mail at 80%.
 - The account is the owner's (`Location:OneMap:Email`, `Password`). Without it only stored codes are known.
 - App and website show the notice the licence asks for.
 

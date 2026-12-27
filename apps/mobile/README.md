@@ -81,6 +81,20 @@ flutter test --exclude-tags golden   # what CI runs (.github/workflows/ci-mobile
 Golden images (`test/golden/goldens/`) are made on Windows. After an intended visual change, run
 `flutter test --tags golden --update-goldens` and look at every changed image before committing.
 
+## Test against the real services
+
+```powershell
+flutter emulators --launch Pixel_10a
+node scripts/e2e/run.mjs             # from the repository root
+```
+
+The runner starts its own containers and services (ports 58xxx), makes two members, builds the app as
+`com.toheain.app.e2e`, runs `integration_test/app_test.dart` and removes everything again. The local stack and an
+installed TohEain app are not used. `up`, `test` and `down` do the parts one by one, to work on the test. It needs
+Docker, about 3 GB of free memory and `ANDROID_HOME` (or `adb` on the PATH); `E2E_NDK_VERSION` names another NDK.
+Always start it this way: `flutter test integration_test` would build the normal app ID and remove an installed
+TohEain app with its data.
+
 ## Strings
 
 `lib/l10n/app_en.arb` and `lib/l10n/app_my.arb`; `flutter gen-l10n` writes `lib/l10n/generated/` (committed, checked

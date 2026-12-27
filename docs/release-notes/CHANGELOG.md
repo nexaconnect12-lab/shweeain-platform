@@ -2,6 +2,11 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Website: the same search filters as the app, and a choice of region or town.
+- App: search filters for bathroom, furnishing, bed, people moving in and sharing, smoking, visitors, pets, owner living there, advertiser type, contact verified and photos. "Find rooms" from a room request now also uses its group size and sharing limit.
+- Tests: the real app on an Android emulator against the real services, with one command (`node scripts/e2e/run.mjs`).
+- Server: one daily limit on new address lookups for all members together (`Location:OneMap:SearchesPerDay`, 500), with an e-mail alert at 80%.
+- App: the chosen language and light or dark mode stay after the app is closed (K-59).
 - App: room page with price first, a panel of key facts, "Read more" for long descriptions and facts in columns; own drawings on empty pages, with "Look for rooms" where there was no way on.
 - App: filters in groups that open and close, ticked and summed up when in use; MRT stations listed by line, with "All stations of this line".
 - App: home page with one search bar, "Continue your search" (last searches, kept on the phone only, removed at sign-out) and the newest rooms; one page for choosing MRT stations, lines or areas (now found by name) with recent and saved searches. The results moved to their own page.

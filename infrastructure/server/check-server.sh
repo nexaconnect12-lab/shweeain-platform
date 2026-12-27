@@ -22,6 +22,7 @@ max_disk_percent="${ALERT_MAX_DISK_PERCENT:-85}"
 min_memory_mb="${ALERT_MIN_MEMORY_MB:-400}"
 min_certificate_days="${ALERT_MIN_CERTIFICATE_DAYS:-14}"
 max_waiting_minutes="${ALERT_MAX_WAITING_MINUTES:-30}"
+max_lookup_percent="${ALERT_MAX_LOOKUP_PERCENT:-80}"
 now="${ALERT_NOW:-$(date +%s)}"
 
 # One value of .env, without the quotes around it. Never printed.
@@ -166,12 +167,29 @@ check_queues() {
     esac
 }
 
+# Many new addresses in a day: members post more than expected, or somebody copies the address data (K-25).
+check_address_lookups() {
+    local used
+    # shellcheck disable=SC2016 # expanded in the container
+    used="$(docker compose exec -T postgres bash -c 'exec psql -X -At -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d shweeain -c "$0"' "
+        SELECT COALESCE((
+            SELECT d.asked || ' of ' || d.day_limit FROM location.address_lookup_day d JOIN location.country c ON c.code = d.country_code
+            WHERE d.day = (now() AT TIME ZONE c.time_zone_id)::date AND d.asked * 100.0 >= d.day_limit * $max_lookup_percent
+            ORDER BY d.asked DESC LIMIT 1), 'fine')" < /dev/null 2> /dev/null)"
+    case "$used" in
+        fine) ;;
+        [0-9]*' of '[0-9]*) problem address-lookups "$used new addresses a day were already looked up. At the limit, ads at new addresses cannot be posted until midnight. Is somebody copying addresses? Limit: ADDRESS_LOOKUPS_PER_DAY in .env" ;;
+        *) cannot_check address-lookups ;;
+    esac
+}
+
 run_checks() {
     newest_backup=none
     check_services
     check_addresses
     check_machine
     check_queues
+    check_address_lookups
 }
 
 footer() {

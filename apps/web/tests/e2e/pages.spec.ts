@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, GONE_ID, listingId, photoId, test } from './fixtures';
+import { expect, GONE_ID, listingId, photoId, test, openAll } from './fixtures';
 
 test.describe('language', () => {
   test('/ picks the language from the browser, Myanmar first', async ({ request }) => {
@@ -38,7 +38,7 @@ test.describe('search', () => {
     await page.getByLabel('What the price covers').selectOption('per_room');
     await page.getByLabel('Maximum monthly price (S$)').fill('1200');
     await page.getByRole('button', { name: 'Search' }).click();
-    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&basis=per_room&min=&max=1200/);
+    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&area=&basis=per_room&min=&max=1200/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near Synthetic Harbourside (SN1 / SE4)');
     await expect(page.getByRole('article')).toHaveCount(20);
     const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
@@ -71,6 +71,65 @@ test.describe('search', () => {
     // One that is no longer offered can still be removed.
     await page.goto('/my/search?amenity=9');
     await expect(page.getByLabel('Old cooker (ရွေး၍ မရတော့ပါ)')).toBeChecked();
+  });
+
+  test('every filter of the app is offered, sent and kept', async ({ watched: page, request }) => {
+    await page.goto('/en/search');
+    await page.getByText('Filters', { exact: true }).click();
+    await page.getByLabel('Regions and towns').selectOption({ label: 'Central Town' });
+    await page.getByLabel('Maximum deposit (S$)').fill('900');
+    await page.getByLabel('Move in by').fill('2027-02-01');
+    for (const group of ['Room type', 'Bathroom', 'Furnishing', 'Bed', 'People', 'Cooking', 'House rules', 'Advertiser and photos']) {
+      await page.locator('summary').getByText(group, { exact: true }).click();
+    }
+    for (const choice of ['Master room', 'Attached bathroom', 'Fully furnished', 'Queen bed', 'Light cooking', 'Owner', 'Contact verified', 'Only rooms with photos']) {
+      await page.getByLabel(choice, { exact: true }).check();
+    }
+    await page.getByLabel('People moving in').selectOption('2');
+    await page.getByLabel('Most people sharing the room').selectOption('3');
+    await page.getByRole('group', { name: 'Smoking' }).getByLabel('Not allowed').check();
+    await page.getByRole('group', { name: 'Pets' }).getByLabel('Allowed', { exact: true }).check();
+    await page.getByLabel('Owner lives there').selectOption('no');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page).toHaveURL(/area=2/);
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(
+      expect.objectContaining({
+        filter: {
+          filterVersion: 1,
+          country: 'SG',
+          location: { areas: [2] },
+          maxDeposit: 900,
+          roomTypes: ['master'],
+          cooking: ['light'],
+          bathroomTypes: ['attached'],
+          furnishing: ['full'],
+          bedTypes: ['queen'],
+          smoking: ['not_allowed'],
+          pets: ['allowed'],
+          advertiserTypes: ['owner'],
+          groupSize: 2,
+          maxSharing: 3,
+          ownerStaying: 'no',
+          contactVerified: true,
+          hasPhotos: true,
+          availability: { moveIn: '2027-02-01' },
+          sort: 'best_match',
+        },
+      }),
+    );
+
+    // The groups in use are open again, and the next page keeps the filters.
+    await page.getByText('Filters', { exact: true }).click();
+    await expect(page.getByRole('group', { name: 'Smoking' }).getByLabel('Not allowed')).toBeChecked();
+    await expect(page.getByLabel('Regions and towns')).toHaveValue('2');
+    await expect(page.getByLabel('People moving in')).toHaveValue('2');
+    await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /area=2.*pets=allowed.*cursor=c2/);
+  });
+
+  test('a station and an area together are not called "near" the station', async ({ watched: page }) => {
+    await page.goto('/en/search?station=101&area=4');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms for rent');
   });
 
   test('results page through with the cursor and are never indexed', async ({ watched: page }) => {
@@ -337,9 +396,10 @@ test('a link that is used up, wrong or missing says what to do', async ({ watche
 });
 
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
+      await openAll(page);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
     });

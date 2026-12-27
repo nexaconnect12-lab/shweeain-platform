@@ -14,6 +14,7 @@ import 'package:shweeain_mobile/core/auth/authenticator.dart';
 import 'package:shweeain_mobile/core/design/theme.dart';
 import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/settings/app_settings.dart';
+import 'package:shweeain_mobile/core/settings/app_settings_store.dart';
 import 'package:shweeain_mobile/features/messages/state/messaging_state.dart';
 import 'package:shweeain_mobile/features/search/data/recent_search_store.dart';
 import 'package:shweeain_mobile/features/search/data/search_filter.dart';
@@ -47,13 +48,17 @@ class MemoryRecentSearchStore implements RecentSearchStore {
   Future<void> write(List<SearchFilter> searches) async => text = RecentSearchCodec.encode(searches);
 }
 
-class _FixedSettings extends AppSettingsNotifier {
-  _FixedSettings(this._initial);
+/// The language and appearance, kept in the form the phone stores them.
+class MemoryAppSettingsStore implements AppSettingsStore {
+  MemoryAppSettingsStore([this.text]);
 
-  final AppSettings _initial;
+  String? text;
 
   @override
-  AppSettings build() => _initial;
+  Future<AppSettings> read() async => AppSettingsCodec.decode(text);
+
+  @override
+  Future<void> write(AppSettings settings) async => text = AppSettingsCodec.encode(settings);
 }
 
 /// Sets the test surface (logical pixels) and the text scale; resets both.
@@ -86,6 +91,7 @@ Future<void> pumpApp(
   Authenticator? authenticator,
   ExportFiles? exportFiles,
   RecentSearchStore? recentSearches,
+  AppSettingsStore? settingsStore,
   String start = AppRoutes.results,
   List<Override> overrides = const [],
 }) async {
@@ -94,7 +100,8 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        appSettingsProvider.overrideWith(() => _FixedSettings(AppSettings(locale: locale, themeMode: themeMode))),
+        storedAppSettingsProvider.overrideWithValue(AppSettings(locale: locale, themeMode: themeMode)),
+        appSettingsStoreProvider.overrideWithValue(settingsStore ?? MemoryAppSettingsStore()),
         apiConfigProvider.overrideWithValue(ApiConfig(apiBaseUrl: testApiBase)),
         httpClientProvider.overrideWithValue(fake.client),
         // Signed out unless a test overrides these: no browser and no platform keystore in tests.

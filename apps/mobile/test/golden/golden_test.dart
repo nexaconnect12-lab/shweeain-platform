@@ -103,6 +103,21 @@ void main() {
       await tester.tap(find.text(l10n.searchFiltersActive(1)));
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/filters_$tag.png'));
+
+      // The groups with several questions, opened and in use.
+      tester.view.physicalSize = const Size(412, 2300) * tester.view.devicePixelRatio;
+      await tester.pumpAndSettle();
+      for (final title in [l10n.factBathroom, l10n.filterPeople, l10n.detailRules, l10n.filterAdvertiser]) {
+        await tester.tap(find.text(title));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.text(l10n.bathroomAttached));
+      await tester.tap(find.widgetWithText(FilterChip, l10n.valueNotAllowed).first);
+      await tester.tap(find.widgetWithText(ChoiceChip, l10n.valueNo));
+      await tester.tap(find.text(l10n.filterHasPhotos));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/filters_open_$tag.png'));
     });
   }
 

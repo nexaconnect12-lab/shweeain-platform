@@ -1,13 +1,14 @@
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_settings_store.dart';
+
 /// Language and appearance chosen in the app. Null locale means the phone's.
 ///
-/// Kept in memory in Phase 04. Saving it on the device, and syncing it with
-/// the profile settings of Phase 11 after sign-in, comes with the app's
-/// sign-in (K-59).
+/// Kept on the phone ([AppSettingsStore]), not in the account (K-59).
 @immutable
 class AppSettings {
   const AppSettings({this.locale, this.themeMode = ThemeMode.system});
@@ -22,11 +23,16 @@ class AppSettings {
 
 class AppSettingsNotifier extends Notifier<AppSettings> {
   @override
-  AppSettings build() => const AppSettings();
+  AppSettings build() => ref.watch(storedAppSettingsProvider);
 
-  void setLocale(Locale? locale) => state = AppSettings(locale: locale, themeMode: state.themeMode);
+  void setLocale(Locale? locale) => _set(AppSettings(locale: locale, themeMode: state.themeMode));
 
-  void setThemeMode(ThemeMode mode) => state = AppSettings(locale: state.locale, themeMode: mode);
+  void setThemeMode(ThemeMode mode) => _set(AppSettings(locale: state.locale, themeMode: mode));
+
+  void _set(AppSettings settings) {
+    state = settings;
+    unawaited(ref.read(appSettingsStoreProvider).write(settings));
+  }
 }
 
 final appSettingsProvider = NotifierProvider<AppSettingsNotifier, AppSettings>(AppSettingsNotifier.new);

@@ -18,4 +18,7 @@ export const test = base.extend<{ watched: Page }>({
   },
 });
 
+/** Opens every group that opens and closes, so a check sees what is inside. */
+export const openAll = (page: Page) => page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+
 export { expect };

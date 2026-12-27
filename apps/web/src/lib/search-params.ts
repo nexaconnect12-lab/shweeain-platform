@@ -9,24 +9,49 @@ export const ARRANGEMENTS = ['whole_room', 'shared_room', 'bed_space', 'entire_p
 export const PROPERTY_TYPES = ['hdb', 'condo', 'apartment', 'landed', 'shophouse', 'other'] as const;
 export const ROOM_TYPES = ['master', 'common', 'junior', 'study', 'studio', 'utility', 'other'] as const;
 export const COOKING = ['full', 'light', 'none'] as const;
+export const BATHROOMS = ['attached', 'shared'] as const;
+export const FURNISHING = ['full', 'partial', 'none'] as const;
+export const BEDS = ['single', 'super_single', 'queen', 'king', 'bunk', 'none'] as const;
+export const HOUSE_RULES = ['allowed', 'restricted', 'not_allowed'] as const;
+export const YES_NO = ['yes', 'no'] as const;
+export const ADVERTISER_TYPES = ['owner', 'authorised_tenant', 'agent'] as const;
+/** The largest group size and sharing the API accepts. */
+export const MAX_PEOPLE = 8;
 export const SORTS = ['best_match', 'price_asc', 'price_desc', 'lowest_move_in', 'nearest_mrt', 'latest'] as const;
 export const DEFAULT_DISTANCE = 1000;
 const MAX_STATIONS = 30;
 const MAX_LINES = 10;
+const MAX_AREAS = 20;
 export const MAX_AMENITIES = 20;
 const MAX_PRICE = 100_000;
 
 export interface WebSearch {
   stations: number[];
   lines: string[];
+  /** Regions and towns: a room near a chosen station or in a chosen area fits. */
+  areas: number[];
   distance: number | null;
   basis: (typeof PRICE_BASES)[number] | null;
   min: number | null;
   max: number | null;
+  maxDeposit: number | null;
   arrangements: string[];
   propertyTypes: string[];
   roomTypes: string[];
   cooking: string[];
+  bathrooms: string[];
+  furnishing: string[];
+  beds: string[];
+  smoking: string[];
+  visitors: string[];
+  pets: string[];
+  advertiserTypes: string[];
+  /** How many people move in, and the most the ad may allow in all. */
+  people: number | null;
+  sharing: number | null;
+  ownerStaying: (typeof YES_NO)[number] | null;
+  contactVerified: boolean;
+  hasPhotos: boolean;
   /** A room must state all of them. */
   amenities: number[];
   noAgentFee: boolean;
@@ -63,6 +88,10 @@ function amount(value: string | undefined): number | null {
   return n <= MAX_PRICE ? n : null;
 }
 
+function people(value: string | undefined): number | null {
+  return value !== undefined && /^[1-9]$/.test(value) && Number(value) <= MAX_PEOPLE ? Number(value) : null;
+}
+
 function date(value: string | undefined): string | null {
   if (value === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return null;
@@ -82,9 +111,9 @@ function ids(params: RawParams, key: string, max: number): number[] {
 export function parseSearch(params: RawParams): WebSearch {
   const stations = ids(params, 'station', MAX_STATIONS);
   const lines = [...new Set(all(params, 'line').filter((l) => /^[A-Z]{2,4}$/.test(l)))].sort().slice(0, MAX_LINES);
-  const hasLocation = stations.length > 0 || lines.length > 0;
+  const hasStations = stations.length > 0 || lines.length > 0;
   const distanceRaw = Number(first(params, 'distance'));
-  const distance = hasLocation && (DISTANCES as readonly number[]).includes(distanceRaw) ? distanceRaw : null;
+  const distance = hasStations && (DISTANCES as readonly number[]).includes(distanceRaw) ? distanceRaw : null;
   const basis = oneOf(PRICE_BASES, first(params, 'basis'));
   let min = basis ? amount(first(params, 'min')) : null;
   let max = basis ? amount(first(params, 'max')) : null;
@@ -95,21 +124,35 @@ export function parseSearch(params: RawParams): WebSearch {
 
   const sortRaw = oneOf(SORTS, first(params, 'sort')) ?? 'best_match';
   const sort =
-    (sortRaw === 'nearest_mrt' && !hasLocation) || ((sortRaw === 'price_asc' || sortRaw === 'price_desc') && !basis)
+    (sortRaw === 'nearest_mrt' && !hasStations) || ((sortRaw === 'price_asc' || sortRaw === 'price_desc') && !basis)
       ? 'best_match'
       : sortRaw;
   const cursorRaw = first(params, 'cursor');
   return {
     stations,
     lines,
+    areas: ids(params, 'area', MAX_AREAS),
     distance,
     basis,
     min,
     max,
+    maxDeposit: amount(first(params, 'maxDeposit')),
     arrangements: choices(ARRANGEMENTS, params, 'arrangement'),
     propertyTypes: choices(PROPERTY_TYPES, params, 'type'),
     roomTypes: choices(ROOM_TYPES, params, 'room'),
     cooking: choices(COOKING, params, 'cooking'),
+    bathrooms: choices(BATHROOMS, params, 'bathroom'),
+    furnishing: choices(FURNISHING, params, 'furnishing'),
+    beds: choices(BEDS, params, 'bed'),
+    smoking: choices(HOUSE_RULES, params, 'smoking'),
+    visitors: choices(HOUSE_RULES, params, 'visitors'),
+    pets: choices(HOUSE_RULES, params, 'pets'),
+    advertiserTypes: choices(ADVERTISER_TYPES, params, 'advertiser'),
+    people: people(first(params, 'people')),
+    sharing: people(first(params, 'sharing')),
+    ownerStaying: oneOf(YES_NO, first(params, 'ownerStaying')),
+    contactVerified: first(params, 'verified') === '1',
+    hasPhotos: first(params, 'photos') === '1',
     amenities: ids(params, 'amenity', MAX_AMENITIES),
     noAgentFee: first(params, 'noAgentFee') === '1',
     moveIn: date(first(params, 'moveIn')),
@@ -120,25 +163,39 @@ export function parseSearch(params: RawParams): WebSearch {
 
 /** The SearchFilter v1 body for this search. */
 export function toFilter(search: WebSearch, country: string): Record<string, unknown> {
-  const hasLocation = search.stations.length > 0 || search.lines.length > 0;
+  const hasStations = search.stations.length > 0 || search.lines.length > 0;
   return {
     filterVersion: 1,
     country,
-    ...(hasLocation && {
+    ...((hasStations || search.areas.length > 0) && {
       location: {
         ...(search.stations.length > 0 && { stations: search.stations }),
         ...(search.lines.length > 0 && { lines: search.lines }),
-        maxDistanceM: search.distance ?? DEFAULT_DISTANCE,
+        ...(hasStations && { maxDistanceM: search.distance ?? DEFAULT_DISTANCE }),
+        ...(search.areas.length > 0 && { areas: search.areas }),
       },
     }),
     ...(search.basis && {
       price: { basis: search.basis, ...(search.min !== null && { min: search.min }), ...(search.max !== null && { max: search.max }) },
     }),
+    ...(search.maxDeposit !== null && { maxDeposit: search.maxDeposit }),
     ...(search.noAgentFee && { noAgentFee: true }),
     ...(search.roomTypes.length > 0 && { roomTypes: search.roomTypes }),
     ...(search.arrangements.length > 0 && { arrangements: search.arrangements }),
     ...(search.propertyTypes.length > 0 && { propertyTypes: search.propertyTypes }),
     ...(search.cooking.length > 0 && { cooking: search.cooking }),
+    ...(search.bathrooms.length > 0 && { bathroomTypes: search.bathrooms }),
+    ...(search.furnishing.length > 0 && { furnishing: search.furnishing }),
+    ...(search.beds.length > 0 && { bedTypes: search.beds }),
+    ...(search.smoking.length > 0 && { smoking: search.smoking }),
+    ...(search.visitors.length > 0 && { visitors: search.visitors }),
+    ...(search.pets.length > 0 && { pets: search.pets }),
+    ...(search.advertiserTypes.length > 0 && { advertiserTypes: search.advertiserTypes }),
+    ...(search.people !== null && { groupSize: search.people }),
+    ...(search.sharing !== null && { maxSharing: search.sharing }),
+    ...(search.ownerStaying && { ownerStaying: search.ownerStaying }),
+    ...(search.contactVerified && { contactVerified: true }),
+    ...(search.hasPhotos && { hasPhotos: true }),
     ...(search.amenities.length > 0 && { requiredAmenities: search.amenities }),
     ...(search.moveIn && { availability: { moveIn: search.moveIn } }),
     sort: search.sort,
@@ -150,14 +207,28 @@ export function toQuery(search: WebSearch, cursor: string | null = null): string
   const q = new URLSearchParams();
   search.stations.forEach((s) => q.append('station', String(s)));
   search.lines.forEach((l) => q.append('line', l));
+  search.areas.forEach((a) => q.append('area', String(a)));
   if (search.distance !== null) q.set('distance', String(search.distance));
   if (search.basis) q.set('basis', search.basis);
   if (search.min !== null) q.set('min', String(search.min));
   if (search.max !== null) q.set('max', String(search.max));
+  if (search.maxDeposit !== null) q.set('maxDeposit', String(search.maxDeposit));
   search.arrangements.forEach((v) => q.append('arrangement', v));
   search.propertyTypes.forEach((v) => q.append('type', v));
   search.roomTypes.forEach((v) => q.append('room', v));
   search.cooking.forEach((v) => q.append('cooking', v));
+  search.bathrooms.forEach((v) => q.append('bathroom', v));
+  search.furnishing.forEach((v) => q.append('furnishing', v));
+  search.beds.forEach((v) => q.append('bed', v));
+  search.smoking.forEach((v) => q.append('smoking', v));
+  search.visitors.forEach((v) => q.append('visitors', v));
+  search.pets.forEach((v) => q.append('pets', v));
+  search.advertiserTypes.forEach((v) => q.append('advertiser', v));
+  if (search.people !== null) q.set('people', String(search.people));
+  if (search.sharing !== null) q.set('sharing', String(search.sharing));
+  if (search.ownerStaying) q.set('ownerStaying', search.ownerStaying);
+  if (search.contactVerified) q.set('verified', '1');
+  if (search.hasPhotos) q.set('photos', '1');
   search.amenities.forEach((v) => q.append('amenity', String(v)));
   if (search.noAgentFee) q.set('noAgentFee', '1');
   if (search.moveIn) q.set('moveIn', search.moveIn);

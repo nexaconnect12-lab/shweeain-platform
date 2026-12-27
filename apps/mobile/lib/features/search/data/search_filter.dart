@@ -41,7 +41,7 @@ class SelectedArea {
   int get hashCode => id.hashCode;
 }
 
-/// The Phase 10 subset of `SearchFilter` v1 (SEARCH_FILTER_SPECIFICATION §2). Empty sets and nulls are not sent:
+/// The app's subset of `SearchFilter` v1 (SEARCH_FILTER_SPECIFICATION §2). Empty sets and nulls are not sent:
 /// an unspecified filter is ignored by the API, never treated as "none".
 @immutable
 class SearchFilter {
@@ -59,6 +59,18 @@ class SearchFilter {
     this.arrangements = const {},
     this.propertyTypes = const {},
     this.cooking = const {},
+    this.bathrooms = const {},
+    this.furnishing = const {},
+    this.beds = const {},
+    this.smoking = const {},
+    this.visitors = const {},
+    this.pets = const {},
+    this.advertiserTypes = const {},
+    this.groupSize,
+    this.maxSharing,
+    this.ownerStaying,
+    this.contactVerified = false,
+    this.hasPhotos = false,
     this.amenities = const {},
     this.moveIn,
     this.sort = 'best_match',
@@ -87,6 +99,30 @@ class SearchFilter {
   final Set<String> propertyTypes;
   final Set<String> cooking;
 
+  /// Room facts: a room matches when any room of the offer has one of the values.
+  final Set<String> bathrooms;
+  final Set<String> furnishing;
+  final Set<String> beds;
+
+  /// House rules: allowed, with limits or not allowed.
+  final Set<String> smoking;
+  final Set<String> visitors;
+  final Set<String> pets;
+  final Set<String> advertiserTypes;
+
+  /// How many people move in; the ad must state at least that many free places.
+  final int? groupSize;
+
+  /// The most people the ad may allow in all.
+  final int? maxSharing;
+
+  /// `yes`, `no` or null for any.
+  final String? ownerStaying;
+
+  /// True asks for it; false leaves the filter out (it never means "without").
+  final bool contactVerified;
+  final bool hasPhotos;
+
   /// Amenity IDs; a listing must state all of them.
   final Set<int> amenities;
   final DateTime? moveIn;
@@ -105,6 +141,18 @@ class SearchFilter {
       (arrangements.isNotEmpty ? 1 : 0) +
       (propertyTypes.isNotEmpty ? 1 : 0) +
       (cooking.isNotEmpty ? 1 : 0) +
+      (bathrooms.isNotEmpty ? 1 : 0) +
+      (furnishing.isNotEmpty ? 1 : 0) +
+      (beds.isNotEmpty ? 1 : 0) +
+      (smoking.isNotEmpty ? 1 : 0) +
+      (visitors.isNotEmpty ? 1 : 0) +
+      (pets.isNotEmpty ? 1 : 0) +
+      (advertiserTypes.isNotEmpty ? 1 : 0) +
+      (groupSize != null ? 1 : 0) +
+      (maxSharing != null ? 1 : 0) +
+      (ownerStaying != null ? 1 : 0) +
+      (contactVerified ? 1 : 0) +
+      (hasPhotos ? 1 : 0) +
       (amenities.isNotEmpty ? 1 : 0) +
       (moveIn != null ? 1 : 0);
 
@@ -139,6 +187,18 @@ class SearchFilter {
       if (arrangements.isNotEmpty) 'arrangements': sorted(arrangements),
       if (propertyTypes.isNotEmpty) 'propertyTypes': sorted(propertyTypes),
       if (cooking.isNotEmpty) 'cooking': sorted(cooking),
+      if (bathrooms.isNotEmpty) 'bathroomTypes': sorted(bathrooms),
+      if (furnishing.isNotEmpty) 'furnishing': sorted(furnishing),
+      if (beds.isNotEmpty) 'bedTypes': sorted(beds),
+      if (smoking.isNotEmpty) 'smoking': sorted(smoking),
+      if (visitors.isNotEmpty) 'visitors': sorted(visitors),
+      if (pets.isNotEmpty) 'pets': sorted(pets),
+      if (advertiserTypes.isNotEmpty) 'advertiserTypes': sorted(advertiserTypes),
+      'groupSize': ?groupSize,
+      'maxSharing': ?maxSharing,
+      'ownerStaying': ?ownerStaying,
+      if (contactVerified) 'contactVerified': true,
+      if (hasPhotos) 'hasPhotos': true,
       if (amenities.isNotEmpty) 'requiredAmenities': sorted(amenities),
       if (moveIn != null) 'availability': {'moveIn': _date(moveIn!)},
       'sort': effectiveSort,
@@ -162,6 +222,18 @@ class SearchFilter {
     Set<String>? arrangements,
     Set<String>? propertyTypes,
     Set<String>? cooking,
+    Set<String>? bathrooms,
+    Set<String>? furnishing,
+    Set<String>? beds,
+    Set<String>? smoking,
+    Set<String>? visitors,
+    Set<String>? pets,
+    Set<String>? advertiserTypes,
+    ValueGetter<int?>? groupSize,
+    ValueGetter<int?>? maxSharing,
+    ValueGetter<String?>? ownerStaying,
+    bool? contactVerified,
+    bool? hasPhotos,
     Set<int>? amenities,
     ValueGetter<DateTime?>? moveIn,
     String? sort,
@@ -179,6 +251,18 @@ class SearchFilter {
     arrangements: arrangements ?? this.arrangements,
     propertyTypes: propertyTypes ?? this.propertyTypes,
     cooking: cooking ?? this.cooking,
+    bathrooms: bathrooms ?? this.bathrooms,
+    furnishing: furnishing ?? this.furnishing,
+    beds: beds ?? this.beds,
+    smoking: smoking ?? this.smoking,
+    visitors: visitors ?? this.visitors,
+    pets: pets ?? this.pets,
+    advertiserTypes: advertiserTypes ?? this.advertiserTypes,
+    groupSize: groupSize != null ? groupSize() : this.groupSize,
+    maxSharing: maxSharing != null ? maxSharing() : this.maxSharing,
+    ownerStaying: ownerStaying != null ? ownerStaying() : this.ownerStaying,
+    contactVerified: contactVerified ?? this.contactVerified,
+    hasPhotos: hasPhotos ?? this.hasPhotos,
     amenities: amenities ?? this.amenities,
     moveIn: moveIn != null ? moveIn() : this.moveIn,
     sort: sort ?? this.sort,
@@ -204,12 +288,24 @@ class SearchFilter {
       setEquals(other.arrangements, arrangements) &&
       setEquals(other.propertyTypes, propertyTypes) &&
       setEquals(other.cooking, cooking) &&
+      setEquals(other.bathrooms, bathrooms) &&
+      setEquals(other.furnishing, furnishing) &&
+      setEquals(other.beds, beds) &&
+      setEquals(other.smoking, smoking) &&
+      setEquals(other.visitors, visitors) &&
+      setEquals(other.pets, pets) &&
+      setEquals(other.advertiserTypes, advertiserTypes) &&
+      other.groupSize == groupSize &&
+      other.maxSharing == maxSharing &&
+      other.ownerStaying == ownerStaying &&
+      other.contactVerified == contactVerified &&
+      other.hasPhotos == hasPhotos &&
       setEquals(other.amenities, amenities) &&
       other.moveIn == moveIn &&
       other.sort == sort;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     Object.hashAllUnordered(stations),
     Object.hashAllUnordered(lines),
     Object.hashAllUnordered(areas),
@@ -223,8 +319,20 @@ class SearchFilter {
     Object.hashAllUnordered(arrangements),
     Object.hashAllUnordered(propertyTypes),
     Object.hashAllUnordered(cooking),
+    Object.hashAllUnordered(bathrooms),
+    Object.hashAllUnordered(furnishing),
+    Object.hashAllUnordered(beds),
+    Object.hashAllUnordered(smoking),
+    Object.hashAllUnordered(visitors),
+    Object.hashAllUnordered(pets),
+    Object.hashAllUnordered(advertiserTypes),
+    groupSize,
+    maxSharing,
+    ownerStaying,
+    contactVerified,
+    hasPhotos,
     Object.hashAllUnordered(amenities),
     moveIn,
     sort,
-  );
+  ]);
 }

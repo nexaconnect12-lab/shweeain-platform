@@ -20,6 +20,14 @@ export const stations = [
   { stationId: 106, name: { en: 'Synthetic Busy', my: 'ဆင်သက်တစ် လူစည်' }, lines: [line('SEL', 'SE6')], interchange: false },
 ];
 
+/** A region with two towns, and a region without any. */
+const areas = [
+  { areaId: 1, type: 'region', parentId: null, name: { en: 'Synthetic Central', my: 'ဆင်သက်တစ် အလယ်ပိုင်း' } },
+  { areaId: 2, type: 'planning_area', parentId: 1, name: { en: 'Central Town', my: 'အလယ်မြို့' } },
+  { areaId: 3, type: 'planning_area', parentId: 1, name: { en: 'Harbour Town', my: null } },
+  { areaId: 4, type: 'region', parentId: null, name: { en: 'Synthetic East', my: 'ဆင်သက်တစ် အရှေ့ပိုင်း' } },
+];
+
 export const listingId = (n) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 export const GONE_ID = listingId(900);
 export const HIDDEN_ID = listingId(901);
@@ -131,6 +139,7 @@ const server = createServer((req, res) => {
       return send(res, 200, { removed: remove[1] });
     }
     if (key === 'GET /search/v1/transit/directory') return url.searchParams.get('country') === 'SG' ? send(res, 200, { items: stations }) : send(res, 400, problem(400, 'search.invalid_query'));
+    if (key === 'GET /search/v1/areas') return send(res, 200, { items: areas });
     if (key === 'GET /listings/v1/amenities') return send(res, 200, { groups: amenityGroups });
     if (key === 'GET /search/v1/transit/lines') return send(res, 200, { items: lines });
     if (key === 'GET /search/v1/sitemap/listings') {

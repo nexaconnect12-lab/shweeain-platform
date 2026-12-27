@@ -522,6 +522,15 @@ class AppLocalizationsMy extends AppLocalizations {
   String get filterMoveIn => 'ပြောင်းဝင်မည့်ရက်';
 
   @override
+  String get filterPeople => 'နေမည့် လူဦးရေ';
+
+  @override
+  String get filterAdvertiser => 'ကြော်ငြာရှင်နှင့် ဓာတ်ပုံများ';
+
+  @override
+  String get filterHasPhotos => 'ဓာတ်ပုံပါသော အခန်းများသာ';
+
+  @override
   String get filterMoveInAny => 'ရက် မရွေး';
 
   @override

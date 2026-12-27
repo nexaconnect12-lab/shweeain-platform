@@ -63,7 +63,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Caller | Default |
 |---|---|
 | Anonymous search | 60 req/min per IP |
-| Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); 503 `location.address_service_unavailable` when OneMap does not answer (ADR-0029) |
+| Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); 503 `location.address_service_unavailable` when OneMap does not answer or the shared daily limit on new addresses is reached (`Location:OneMap:SearchesPerDay`, 500; stored codes keep working; ADR-0029) |
 | Signed-in search | 120 req/min per user |
 | Publish / repost | 20/hour per user |
 | Messages | 30/min per user, new conversations 20/day for new accounts |
@@ -128,7 +128,7 @@ Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. 
   memory with a hard expiry (`SHWEEAIN_CACHE_SECONDS`, station lists `SHWEEAIN_DIRECTORY_CACHE_SECONDS`). Every call comes from the web server's
   address, which the rate limits treat as one client (K-85).
 - Search pages carry the filter in the query string (`station`, `line`, `distance`, `basis`, `min`, `max`,
-  `arrangement`, `type`, `room`, `cooking`, `amenity`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
+  `arrangement`, `type`, `room`, `cooking`, `amenity`, `area`, `maxDeposit`, `bathroom`, `furnishing`, `bed`, `people`, `sharing`, `smoking`, `visitors`, `pets`, `ownerStaying`, `advertiser`, `verified`, `photos`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
   v1; values the API would refuse are dropped, never guessed. 409 `search.stale_cursor` and 400 `search.invalid_cursor`
   offer a new search from page one; 429 shows a wait message.
 - Deviation from the 410 row of §4: website listing pages answer **404** with `noindex` for listings the API reports
