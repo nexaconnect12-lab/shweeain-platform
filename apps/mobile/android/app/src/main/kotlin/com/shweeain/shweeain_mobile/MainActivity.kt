@@ -23,6 +23,10 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // The installed version (lib/core/app_info/app_version.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/app_info").setMethodCallHandler { call, result ->
+            if (call.method == "version") result.success(version()) else result.notImplemented()
+        }
         // Opens a page of our website in the browser (lib/core/share/web_page.dart). Answers false when nothing can.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/web_page").setMethodCallHandler { call, result ->
             if (call.method != "open") {
@@ -41,6 +45,13 @@ class MainActivity : FlutterActivity() {
                 result.success(false)
             }
         }
+    }
+
+    private fun version(): String {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        @Suppress("DEPRECATION")
+        val build = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
+        return "${info.versionName} ($build)"
     }
 
     /** The channel named in AndroidManifest.xml; making it again only updates its name (the phone's language). */

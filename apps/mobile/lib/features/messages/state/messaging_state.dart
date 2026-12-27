@@ -274,6 +274,15 @@ final conversationsProvider = AsyncNotifierProvider.autoDispose<ConversationsNot
   retry: noRetry,
 );
 
+/// The conversation the person already has about an ad, looked up when they want to write about it.
+final startedConversationProvider = FutureProvider.autoDispose.family<String?, ({SubjectKind kind, String subjectId})>((
+  ref,
+  about,
+) {
+  ref.watch(authControllerProvider.select((auth) => auth.signedIn));
+  return ref.watch(messagingRepositoryProvider).findStarted(kind: about.kind, subjectId: about.subjectId);
+}, retry: noRetry);
+
 /// One conversation: messages newest first, older ones loaded on request.
 class ThreadState {
   const ThreadState({required this.conversation, required this.messages, this.nextBeforeSeq});

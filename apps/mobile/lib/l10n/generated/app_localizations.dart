@@ -2213,6 +2213,12 @@ abstract class AppLocalizations {
   /// **'Find'**
   String get postalLookUp;
 
+  /// No description provided for @appVersionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get appVersionTitle;
+
   /// No description provided for @dataSourcesTitle.
   ///
   /// In en, this message translates to:

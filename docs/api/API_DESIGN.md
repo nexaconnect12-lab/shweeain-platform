@@ -385,6 +385,7 @@ ADR-0017. Served by Core.Api through the gateway (route `core-messaging`). Group
 | `GET /conversations?cursor=` | 200 `{ items: [Conversation], nextCursor }`, newest message first, `ConversationPageSize` (30); hidden ones left out | 400 `invalid_cursor` |
 | `GET /unread-count` | 200 `{ count }` (unread messages across visible conversations) | |
 | `POST /conversations` | `{ subjectKind, subjectId, body }` → 201 `{ conversation, message }`; 200 when the caller already has a conversation about it (the message goes there). A new one needs a verified email; at most `NewConversationsPerDay` (20) a day | 404 `subject_unavailable`; 403 `email_unverified`, `blocked`, `account_closing`; 409 `chat_not_offered`, `own_subject`, `conflict`; 429 `daily_limit` |
+| `GET /conversations/about?subjectKind=&subjectId=` | 200 `{ conversationId }`: the conversation the caller already started about this listing or request (also a hidden one), or null | 400 |
 | `GET /conversations/{id}/messages?before=` | 200 `{ conversation, items: [Message] (newest first), nextBeforeSeq }`, `MessagePageSize` (50) | 404 `not_found` (also for non-participants) |
 | `POST /conversations/{id}/messages` | `{ body }` → 201 `{ conversation, message }` | 404; 403 `blocked` (either way, or the other account is closing), `account_closing` |
 | `POST /conversations/{id}/read` | `{ seq }` → 204; never moves back, clamped to the last message | 404 |

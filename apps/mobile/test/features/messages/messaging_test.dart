@@ -372,6 +372,47 @@ void main() {
       expect(find.text('Is it still available?'), findsOneWidget);
     });
 
+    testWidgets('Message opens the conversation already started, with its messages; Back returns to the ad', (
+      tester,
+    ) async {
+      final api = await openDetail(tester);
+      final c = api.messaging.addConversation(
+        subjectId: listingId(1),
+        texts: ['Is the room free?', 'Yes, from January.'],
+        mine: [true, false],
+      );
+      await tapAndSettle(tester, find.text('Contact the advertiser').first);
+      await tapAndSettle(tester, find.text('Message in the app'));
+      expect(find.text('Is the room free?'), findsOneWidget);
+      expect(find.text('Yes, from January.'), findsOneWidget);
+      expect(find.textContaining('Introduce yourself'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'Thank you');
+      await tapAndSettle(tester, find.byTooltip('Send'));
+      expect(posts(api), contains('/messaging/v1/conversations/${c['id']}/messages'));
+      expect(find.text('Thank you'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Contact the advertiser'), findsWidgets);
+    });
+
+    testWidgets('no connection: says so and can be tried again; an older server still lets people write', (
+      tester,
+    ) async {
+      final api = await openDetail(tester);
+      api.offlinePaths.add('/messaging/v1/conversations/about');
+      await tapAndSettle(tester, find.text('Contact the advertiser').first);
+      await tapAndSettle(tester, find.text('Message in the app'));
+      expect(find.byType(TextField), findsNothing);
+
+      api
+        ..offlinePaths.clear()
+        ..messaging.olderServer = true;
+      await tapAndSettle(tester, find.text('Try again'));
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
     testWidgets('a daily limit is explained and the text is kept', (tester) async {
       final api = await openDetail(tester);
       api.messaging.refuseNextSend = 'messaging.daily_limit';

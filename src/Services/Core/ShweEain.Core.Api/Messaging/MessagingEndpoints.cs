@@ -54,6 +54,7 @@ internal static class MessagingEndpoints
             .WithName("GetMessagingUnreadCount").RequireRateLimiting(ReadPolicy);
         group.MapPost("/conversations", StartAsync).WithName("StartConversation").RequireTerms().RequireRateLimiting(SendPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+        group.MapGet("/conversations/about", AboutAsync).WithName("FindConversation").RequireRateLimiting(ReadPolicy);
         group.MapGet("/conversations/{id:guid}/messages", MessagesAsync).WithName("ListMessages").RequireRateLimiting(ReadPolicy);
         group.MapPost("/conversations/{id:guid}/messages", SendAsync).WithName("SendMessage").RequireTerms().RequireRateLimiting(SendPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
@@ -106,6 +107,22 @@ internal static class MessagingEndpoints
                 ? TypedResults.Created($"/messaging/v1/conversations/{started.Conversation.Id}/messages", response)
                 : TypedResults.Ok(response);
         }).ConfigureAwait(false);
+    }
+
+    /// <summary>Lets the app open the conversation the caller already has about an ad instead of an empty page.</summary>
+    private static async Task<IResult> AboutAsync(string? subjectKind, Guid? subjectId, ICurrentUser user, MessagingService messaging, CancellationToken cancellationToken)
+    {
+        if (!EnumText.TryParse<SubjectKind>(subjectKind, out var kind))
+        {
+            return Invalid("messaging.validation_failed", "subjectKind", "listing or wanted_request.");
+        }
+
+        if (subjectId is not { } id || id == Guid.Empty)
+        {
+            return Invalid("messaging.validation_failed", "subjectId", "The listing or request ID.");
+        }
+
+        return TypedResults.Ok(new StartedConversationResponse(await messaging.FindStartedAsync(ProfileEndpoints.UserId(user), kind, id, cancellationToken).ConfigureAwait(false)));
     }
 
     private static Task<IResult> MessagesAsync(Guid id, long? before, ICurrentUser user, MessagingService messaging, CancellationToken cancellationToken) =>
@@ -254,6 +271,9 @@ internal static class MessagingEndpoints
 }
 
 internal sealed record MessagingUnreadResponse(long Count);
+
+/// <summary>Null when the caller has not started a conversation about it.</summary>
+internal sealed record StartedConversationResponse(Guid? ConversationId);
 
 /// <summary>A conversation as the caller sees it; <c>role</c> is <c>starter</c> or <c>owner</c>. No user IDs.</summary>
 internal sealed record ConversationResponse(

@@ -121,6 +121,10 @@ public sealed class MessagingService(
         return new ConversationPage(views, next);
     }
 
+    /// <summary>The conversation the person already started about a listing or request (also one they hid), or null.</summary>
+    public async Task<Guid?> FindStartedAsync(Guid userId, SubjectKind kind, Guid subjectId, CancellationToken cancellationToken) =>
+        (await repository.FindBySubjectAsync(kind, subjectId, userId, cancellationToken).ConfigureAwait(false))?.Id;
+
     /// <summary>The conversation and its messages before <paramref name="beforeSeq"/>, newest first; null when not the caller's.</summary>
     public async Task<MessagePage?> GetMessagesAsync(Guid userId, Guid conversationId, long? beforeSeq, CancellationToken cancellationToken)
     {

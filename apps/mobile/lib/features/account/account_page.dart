@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_info/app_version.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/auth/authenticator.dart';
 import '../../core/routing/app_routes.dart';
@@ -88,6 +89,14 @@ class AccountPage extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
+          if (ref.watch(appVersionProvider).value case final version?) ...[
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(l10n.appVersionTitle),
+              subtitle: Text(version),
+            ),
+          ],
         ],
       ),
     );
@@ -150,7 +159,11 @@ class _AccountSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SectionTitle(l10n.accountSectionAccount),
-        ListTile(leading: const Icon(Icons.account_circle_outlined), title: Text(l10n.signedInTitle)),
+        ListTile(
+          leading: const Icon(Icons.account_circle_outlined),
+          title: Text(l10n.signedInTitle),
+          subtitle: auth.email == null ? null : Text(auth.email!),
+        ),
         ListTile(
           leading: const Icon(Icons.storefront_outlined),
           title: Text(l10n.advertiserProfileTitle),

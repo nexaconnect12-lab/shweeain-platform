@@ -29,7 +29,7 @@ enum IdentityCheck {
 }
 
 class AuthState {
-  const AuthState(this.status, {this.busy = false, this.failure});
+  const AuthState(this.status, {this.busy = false, this.failure, this.email});
 
   final AuthStatus status;
 
@@ -39,10 +39,13 @@ class AuthState {
   /// Why the last sign-in failed, or that the session ended; cleared by the next attempt.
   final AuthFailure? failure;
 
+  /// The address of the signed-in account, to show it; null when signed out or not known.
+  final String? email;
+
   bool get signedIn => status == AuthStatus.signedIn;
 
   AuthState copyWith({AuthStatus? status, bool? busy, AuthFailure? failure}) =>
-      AuthState(status ?? this.status, busy: busy ?? this.busy, failure: failure);
+      AuthState(status ?? this.status, busy: busy ?? this.busy, failure: failure, email: email);
 }
 
 /// The clock of the auth layer, replaceable in tests.
@@ -72,6 +75,11 @@ class AuthController extends Notifier<AuthState> {
 
   String get _language => ref.read(appSettingsProvider).language;
 
+  String? get _email => switch (_idToken) {
+    final token? => AppAuthAuthenticator.emailOf(token),
+    null => null,
+  };
+
   TokenStore get _store => ref.read(tokenStoreProvider);
 
   @override
@@ -94,7 +102,9 @@ class AuthController extends Notifier<AuthState> {
     _refreshToken = stored.refreshToken;
     _idToken = stored.idToken;
     // Optimistic: the first request refreshes the access token, and a session that ended signs the app out then.
-    state = AuthState(_refreshToken == null ? AuthStatus.signedOut : AuthStatus.signedIn);
+    state = _refreshToken == null
+        ? const AuthState(AuthStatus.signedOut)
+        : AuthState(AuthStatus.signedIn, email: _email);
   }
 
   Future<void> signIn() async {
@@ -119,10 +129,14 @@ class AuthController extends Notifier<AuthState> {
       _session++;
       _refreshing = null;
       await _keep(tokens, _session);
-      state = const AuthState(AuthStatus.signedIn);
+      state = AuthState(AuthStatus.signedIn, email: _email);
     } on AuthException catch (e) {
       if (ref.mounted) {
-        state = AuthState(previous == AuthStatus.restoring ? AuthStatus.signedOut : previous, failure: e.failure);
+        state = AuthState(
+          previous == AuthStatus.restoring ? AuthStatus.signedOut : previous,
+          failure: e.failure,
+          email: state.email,
+        );
       }
     }
   }
@@ -243,6 +257,11 @@ class AuthController extends Notifier<AuthState> {
     // Keycloak may rotate the refresh token; an ID token is returned on sign-in and usually on refresh.
     _refreshToken = tokens.refreshToken ?? _refreshToken;
     _idToken = tokens.idToken ?? _idToken;
+    // The address was changed on the sign-in pages. A token without one says nothing about it.
+    if (_email case final email? when state.signedIn && state.email != email) {
+      state = AuthState(state.status, busy: state.busy, failure: state.failure, email: email);
+    }
+
     await _store.write(refreshToken: _refreshToken, idToken: _idToken);
   }
 

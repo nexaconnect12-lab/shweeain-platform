@@ -99,6 +99,35 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task The_conversation_someone_already_started_about_an_ad_can_be_found_again_by_them_only()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        var tenant = User();
+        var about = $"{Conversations}/about?subjectKind=listing&subjectId={listingId}";
+        async Task<JsonElement> FindAsync(string token)
+        {
+            var found = await SendAsync(HttpMethod.Get, about, token);
+            Assert.Equal(HttpStatusCode.OK, found.Status);
+            Assert.Equal("no-store", found.CacheControl);
+            return found.Body.GetProperty("conversationId");
+        }
+
+        Assert.Equal(JsonValueKind.Null, (await FindAsync(tenant.Token)).ValueKind);
+        var id = (await StartAsync(tenant, "listing", listingId, "Is it free?")).Body.GetProperty("conversation").GetProperty("id").GetGuid();
+        Assert.Equal(id, (await FindAsync(tenant.Token)).GetGuid());
+
+        // Removed from the list, it is still the one a new message goes to.
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/hide", tenant.Token)).Status);
+        Assert.Equal(id, (await FindAsync(tenant.Token)).GetGuid());
+
+        Assert.Equal(JsonValueKind.Null, (await FindAsync(advertiser.Token)).ValueKind);
+        Assert.Equal(JsonValueKind.Null, (await FindAsync(User().Token)).ValueKind);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Get, about, null)).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Get, $"{Conversations}/about?subjectKind=house&subjectId={listingId}", tenant.Token)).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Get, $"{Conversations}/about?subjectKind=listing", tenant.Token)).Status);
+    }
+
+    [Fact]
     public async Task Signed_in_users_with_a_verified_email_only_and_never_about_their_own_ad()
     {
         var (advertiser, listingId) = await PublishedListingAsync();

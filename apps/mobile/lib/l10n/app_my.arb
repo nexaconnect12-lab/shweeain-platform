@@ -354,6 +354,7 @@
   "postalCodeLabel": "စာတိုက်သင်္ကေတ",
   "postalCodeHint": "လိပ်စာနှင့် အနီးရှိ MRT ဘူတာများကို ရှာရန် သုံးပါသည်။ ကြော်ငြာတွင် ဘယ်တော့မှ မပြပါ။",
   "postalLookUp": "ရှာမည်",
+  "appVersionTitle": "အက်ပ် ဗားရှင်း",
   "dataSourcesTitle": "ဘူတာနှင့် လိပ်စာ အချက်အလက်",
   "dataSourcesNotice": "LTA DataMall နှင့် data.gov.sg မှ 2026 ခုနှစ် ဒီဇင်ဘာ 26 ရက်တွင် ရယူထားသော Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary အချက်အလက်များနှင့် OneMap (Singapore Land Authority) မှ လိပ်စာများ ပါဝင်သည်။ ၎င်းတို့ကို Singapore Open Data Licence version 1.0 ၏ စည်းကမ်းချက်များအရ ထုတ်ပြန်ထားသည်။",
   "postalUnavailable": "လိပ်စာရှာဖွေမှုကို ယခု အသုံးပြု၍မရသေးပါ။ မိနစ်အနည်းငယ်အကြာတွင် ထပ်ကြိုးစားပါ။",

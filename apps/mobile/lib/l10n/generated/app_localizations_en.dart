@@ -1164,6 +1164,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get postalLookUp => 'Find';
 
   @override
+  String get appVersionTitle => 'App version';
+
+  @override
   String get dataSourcesTitle => 'Station and address data';
 
   @override

@@ -479,8 +479,8 @@ class _ReportDialogState extends State<_ReportDialog> {
   }
 }
 
-/// The first message about a listing or request. Sending creates the conversation (or continues the one the person
-/// already has about it) and opens it.
+/// Writing about a listing or request: the conversation the person already has about it, with its messages, or a page
+/// for the first message. Sending that creates the conversation and opens it.
 class NewConversationPage extends ConsumerWidget {
   const NewConversationPage({super.key, required this.kind, required this.subjectId, this.title});
 
@@ -494,6 +494,26 @@ class NewConversationPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final signedIn = ref.watch(authControllerProvider.select((auth) => auth.signedIn));
     final large = isLargeText(context);
+    if (signedIn) {
+      final about = startedConversationProvider((kind: kind, subjectId: subjectId));
+      switch (ref.watch(about)) {
+        case AsyncData(value: final id?):
+          return ThreadPage(id: id);
+        case AsyncData():
+          break;
+        case AsyncError(:final error):
+          return Scaffold(
+            appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
+            body: ApiErrorView(error: error, onRetry: () => ref.invalidate(about)),
+          );
+        case _:
+          return Scaffold(
+            appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
+            body: const Center(child: CircularProgressIndicator()),
+          );
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
       body: Column(

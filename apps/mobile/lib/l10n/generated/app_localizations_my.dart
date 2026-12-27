@@ -1157,6 +1157,9 @@ class AppLocalizationsMy extends AppLocalizations {
   String get postalLookUp => 'ရှာမည်';
 
   @override
+  String get appVersionTitle => 'အက်ပ် ဗားရှင်း';
+
+  @override
   String get dataSourcesTitle => 'ဘူတာနှင့် လိပ်စာ အချက်အလက်';
 
   @override
