@@ -1,4 +1,8 @@
 <#macro content>
+<#-- Staff sign in to the portal with password and code only: the button of Google would lead them nowhere. -->
+<#if ((client.clientId)!'') == "shweeain-admin">
+<style>#kc-social-providers, .kc-login-divider { display: none; }</style>
+</#if>
 <#-- A suspended person cannot use the app, so the page that refuses the sign-in says where to write (ADR-0025). Only when an address is set. -->
 <#if (properties.supportEmail!'')?has_content && message?has_content && message.summary == msg("accountDisabledMessage")>
 <div class="shweeain-appeal">

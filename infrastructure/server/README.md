@@ -69,6 +69,21 @@ bash add-staff.sh person@example.com moderator   # sends an e-mail: password and
 bash add-staff.sh person@example.com moderator   # again, when they are done: gives the role
 ```
 
+## Sign in with Google
+
+Off until the owner has a client at Google. The privacy notice on the website must name Google sign-in first.
+
+1. [Google Cloud console](https://console.cloud.google.com/auth/overview), "Google Auth Platform": app name, support address, home page, privacy notice and terms of the website, authorised domain, audience "External", scopes `openid`, `email`, `profile` only.
+2. Clients, create, type **Web application** (the phone app signs in through the sign-in page, so no Android client), authorised redirect URI `https://login.<domain>/realms/shweeain/broker/google/endpoint`.
+3. `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, then:
+
+```bash
+docker compose up -d --no-deps keycloak   # sign-in is away for about a minute
+bash google-sign-in.sh on                 # "off" switches it off again
+```
+
+An address that has an account already is connected only after a link in an e-mail. Staff need their one-time code with Google as well; the staff portal does not show the button.
+
 ## Update
 
 ```bash

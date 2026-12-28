@@ -262,6 +262,9 @@ services:
       SHWEEAIN_SUPPORT_EMAIL: ${SUPPORT_EMAIL}
       SHWEEAIN_APPEAL_DAYS: "30"
       SHWEEAIN_WEBSITE_URL: https://${DOMAIN}
+      # Read by google-sign-in.sh, which switches "Sign in with Google" on.
+      SHWEEAIN_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-configured}
+      SHWEEAIN_GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-configured}
     volumes:
       - ../keycloak:/opt/keycloak/data/import:ro
       - ../keycloak-themes/shweeain:/opt/keycloak/themes/shweeain:ro

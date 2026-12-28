@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Sign in with Google, prepared and off: `infrastructure/server/google-sign-in.sh`, settings `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, Myanmar texts, a sentence in the privacy notice. Fixed on the way: after Google everybody but staff would have been refused.
 - Sign-in pages look like the app: its colours, logo and town picture, light and dark.
 - App and website: ads without photos say "No photo available" where the photo would be.
 - Staff portal: "Remove photo" takes one photo out of an ad with a reason; the ad stays, the member is told.

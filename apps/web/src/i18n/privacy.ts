@@ -7,7 +7,7 @@ import type { Lang } from '@/lib/languages';
 // scripts/myanmar-review.mjs reads the two objects: plain strings only.
 
 /** The day this wording became valid (Singapore). Change it with every change of meaning. */
-export const PRIVACY_VALID_FROM = '2026-12-27';
+export const PRIVACY_VALID_FROM = '2026-12-28';
 
 const privacyEn = {
   title: 'Privacy notice',
@@ -43,6 +43,8 @@ const privacyEn = {
   receivePublic: 'Anyone can see published ads and requests.',
   receiveCompanies:
     'Companies that work for us: DigitalOcean (our server, in Singapore); Resend (sends confirmation and password emails; keeps your email address and these messages for 30 days in the United States); Cloudflare and our mailbox provider (pass on what you write to our support address); Google (Firebase, passes notifications to your phone if you allow them, also through servers outside Singapore: it receives the random number and the short text, such as "New message" or the title of an ad, never a message or who wrote it).',
+  receiveGoogle:
+    'If you choose "Sign in with Google": Google gives us your name, your email address and your account number there, and Google knows that you sign in to TohEain. We never see your Google password, and we send Google nothing about what you do here.',
   receiveAuthorities: 'Authorities, when the law requires it.',
   keepTitle: 'How long we keep it',
   keepAccountName: 'Account, with the record of what you accepted',
@@ -110,6 +112,8 @@ const privacyMy: PrivacyTexts = {
   receivePublic: 'တင်ထားသော ကြော်ငြာများနှင့် အခန်းရှာကြော်ငြာများကို မည်သူမဆို မြင်နိုင်သည်။',
   receiveCompanies:
     'ကျွန်ုပ်တို့အတွက် လုပ်ဆောင်ပေးသော ကုမ္ပဏီများ - DigitalOcean (စင်ကာပူရှိ ကျွန်ုပ်တို့၏ ဆာဗာ)၊ Resend (အတည်ပြုရန်နှင့် စကားဝှက် အီးမေးလ်များ ပို့သည်။ သင့်အီးမေးလ်လိပ်စာနှင့် ထိုအီးမေးလ်များကို အမေရိကန်တွင် ရက် 30 သိမ်းထားသည်)၊ Cloudflare နှင့် ကျွန်ုပ်တို့၏ အီးမေးလ်ဝန်ဆောင်မှု (အကူအညီလိပ်စာသို့ သင်ရေးသည်များကို လက်ဆင့်ကမ်းသည်)၊ Google (Firebase - သင်ခွင့်ပြုပါက အသိပေးချက်များကို စင်ကာပူပြင်ပရှိ ဆာဗာများမှတစ်ဆင့်လည်း သင့်ဖုန်းသို့ ပို့ပေးသည်။ ကျပန်းနံပါတ်နှင့် "မက်ဆေ့ချ် အသစ်" သို့မဟုတ် ကြော်ငြာခေါင်းစဉ်ကဲ့သို့ စာတိုကိုသာ ရရှိပြီး မက်ဆေ့ချ်စာသားနှင့် ရေးသူကို မရရှိပါ)။',
+  receiveGoogle:
+    '"Google ဖြင့် အကောင့်ဝင်မည်" ကို ရွေးပါက - Google က သင့်အမည်၊ အီးမေးလ်လိပ်စာနှင့် Google အကောင့်နံပါတ်ကို ကျွန်ုပ်တို့အား ပေးသည်။ သင် TohEain သို့ အကောင့်ဝင်သည်ကို Google က သိသည်။ သင့် Google စကားဝှက်ကို ကျွန်ုပ်တို့ မမြင်ရပါ။ ဤနေရာတွင် သင်လုပ်ဆောင်သည်များကို Google သို့ မပို့ပါ။',
   receiveAuthorities: 'ဥပဒေက တောင်းဆိုသည့်အခါ အာဏာပိုင်များ။',
   keepTitle: 'မည်မျှကြာ သိမ်းထားသနည်း',
   keepAccountName: 'အကောင့်နှင့် သင်သဘောတူထားသည်များ၏ မှတ်တမ်း',

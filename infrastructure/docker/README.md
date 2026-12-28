@@ -71,7 +71,7 @@ Core.Api and Search.Api accept Keycloak access tokens of the `shweeain` realm (`
 
 Import the realm only through Compose: the client secret placeholder has no default (K-57).
 
-**Google sign-in** is present in the realm but disabled: stock Keycloak has no Sign in with Apple, which App Store rules require next to Google (K-49). To try Google locally, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` before the first import and enable the provider in the admin console.
+**Google sign-in** is present in the realm but disabled: stock Keycloak has no Sign in with Apple, which App Store rules require next to Google (K-49). To try Google locally, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` before the first import and enable the provider in the admin console. The flows after Google are tested with a second realm in its place (`KeycloakTests`). On the server: `../server/README.md`.
 
 ### Myanmar sign-in pages (Phase 21)
 

@@ -277,7 +277,8 @@
         "clientId": "${SHWEEAIN_GOOGLE_CLIENT_ID:not-configured}",
         "clientSecret": "${SHWEEAIN_GOOGLE_CLIENT_SECRET:not-configured}",
         "syncMode": "IMPORT",
-        "defaultScope": "openid profile email"
+        "defaultScope": "openid profile email",
+        "prompt": "select_account"
       },
       "postBrokerLoginFlowAlias": "after broker sign-in"
     }
@@ -686,7 +687,7 @@
     },
     {
       "alias": "after broker sign-in",
-      "description": "After signing in with an identity provider such as Google: the same staff rules.",
+      "description": "After signing in with an identity provider such as Google: the same staff rules; everybody else passes.",
       "providerId": "basic-flow",
       "topLevel": true,
       "builtIn": false,
@@ -704,6 +705,13 @@
           "flowAlias": "after broker staff refused",
           "userSetupAllowed": false,
           "priority": 20
+        },
+        {
+          "authenticator": "allow-access-authenticator",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "userSetupAllowed": false
         }
       ]
     },
