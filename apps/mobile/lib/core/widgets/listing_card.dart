@@ -107,26 +107,18 @@ class ListingCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (photo != null)
-                  _CardPhotos(
-                    // A card reused for another listing starts at its cover again.
-                    key: ValueKey(photo),
-                    ids: data.photoIds.isEmpty ? [photo] : data.photoIds,
-                    count: data.photoCount,
-                  ),
+                _CardPhotos(
+                  // A card reused for another listing starts at its cover again.
+                  key: ValueKey(photo),
+                  ids: data.photoIds.isEmpty ? [?photo] : data.photoIds,
+                  count: data.photoCount,
+                ),
                 Padding(
                   padding: const EdgeInsets.all(Space.l),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Without a photo the button stands beside the price.
-                      if (photo == null && action != null)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: Sizes.minTouchTarget),
-                          child: price,
-                        )
-                      else
-                        price,
+                      price,
                       const SizedBox(height: Space.xs),
                       Text(
                         data.title,
@@ -201,7 +193,7 @@ class ListingCard extends StatelessWidget {
   }
 }
 
-/// The photos across the card, the cover first, swiped sideways. The corner shows the position ("2 / 5"), or only the
+/// The photos across the card, the cover first, swiped sideways; without any, [NoPhoto] in the same place. The corner shows the position ("2 / 5"), or only the
 /// number of photos when the others are not known. Photos load when they are swiped to.
 class _CardPhotos extends StatefulWidget {
   const _CardPhotos({super.key, required this.ids, required this.count});
@@ -221,7 +213,7 @@ class _CardPhotosState extends State<_CardPhotos> {
     super.didUpdateWidget(old);
     // The advertiser may have removed photos meanwhile.
     if (_page >= widget.ids.length) {
-      _page = widget.ids.length - 1;
+      _page = math.max(0, widget.ids.length - 1);
     }
   }
 
@@ -234,50 +226,53 @@ class _CardPhotosState extends State<_CardPhotos> {
     return LayoutBuilder(
       builder: (context, constraints) => SizedBox(
         height: math.min(constraints.maxWidth / ListingCard.photoAspectRatio, ListingCard.maxPhotoHeight),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // The card is read as its text; the photos add nothing a screen reader could say. The ad's page has them all.
-            ExcludeSemantics(
-              child: several
-                  ? PageView.builder(
-                      itemCount: ids.length,
-                      onPageChanged: (page) => setState(() => _page = page),
-                      itemBuilder: (_, i) => ListingPhoto(id: ids[i], size: PhotoSize.medium),
-                    )
-                  : ListingPhoto(id: ids.first, size: PhotoSize.medium),
-            ),
-            if (count != null && count > 1)
-              PositionedDirectional(
-                end: Space.s,
-                bottom: Space.s,
-                // Swipes and taps on the label belong to the photo.
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: scheme.inverseSurface,
-                      borderRadius: BorderRadius.circular(Radii.s),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: Space.xs,
-                        children: [
-                          Icon(Icons.photo_library_outlined, size: Sizes.iconS, color: scheme.onInverseSurface),
-                          Text(
-                            several ? '${_page + 1} / $count' : '$count',
-                            semanticsLabel: AppLocalizations.of(context).cardPhotoCount(count),
-                            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: scheme.onInverseSurface),
+        child: ids.isEmpty
+            ? const NoPhoto()
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  // The card is read as its text; the photos add nothing a screen reader could say. The ad's page has them all.
+                  ExcludeSemantics(
+                    child: several
+                        ? PageView.builder(
+                            itemCount: ids.length,
+                            onPageChanged: (page) => setState(() => _page = page),
+                            itemBuilder: (_, i) => ListingPhoto(id: ids[i], size: PhotoSize.medium),
+                          )
+                        : ListingPhoto(id: ids.first, size: PhotoSize.medium),
+                  ),
+                  if (count != null && count > 1)
+                    PositionedDirectional(
+                      end: Space.s,
+                      bottom: Space.s,
+                      // Swipes and taps on the label belong to the photo.
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: scheme.inverseSurface,
+                            borderRadius: BorderRadius.circular(Radii.s),
                           ),
-                        ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: Space.xs,
+                              children: [
+                                Icon(Icons.photo_library_outlined, size: Sizes.iconS, color: scheme.onInverseSurface),
+                                Text(
+                                  several ? '${_page + 1} / $count' : '$count',
+                                  semanticsLabel: AppLocalizations.of(context).cardPhotoCount(count),
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(color: scheme.onInverseSurface),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                ],
               ),
-          ],
-        ),
       ),
     );
   }

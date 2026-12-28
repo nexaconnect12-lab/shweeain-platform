@@ -217,13 +217,15 @@ test.describe('listing page', () => {
 });
 
 test.describe('photos', () => {
-  test('a result card shows the photos to go through, and no empty frame without one', async ({ watched: page }) => {
+  test('a result card shows the photos to go through, and says when there is none', async ({ watched: page }) => {
     const asked = new Set<string>();
     page.on('request', (r) => {
       if (r.url().includes('/photos/')) asked.add(new URL(r.url()).pathname);
     });
     await page.goto('/en/search?station=101');
     await expect(page.locator('.photo-strip')).toHaveCount(1);
+    const cards = page.getByRole('article');
+    await expect(cards.filter({ hasText: 'No photo available' })).toHaveCount((await cards.count()) - 1);
     const card = page.getByRole('article').filter({ hasText: 'Synthetic room 3' });
     const photos = card.locator('img');
     await expect(photos).toHaveCount(1);

@@ -1708,5 +1708,6 @@
   "unblockConfirmMessage": "You can message each other again, unless they blocked you too. You will also see their ads in search again.",
   "unblockDone": "Unblocked.",
   "inboxModerationListingPhotoTitle": "A photo was removed from your listing",
+  "noPhoto": "No photo available",
   "historyPhotoRemoved": "A moderator removed a photo"
 }

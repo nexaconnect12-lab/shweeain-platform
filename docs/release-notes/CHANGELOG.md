@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- App and website: ads without photos say "No photo available" where the photo would be.
 - Staff portal: "Remove photo" takes one photo out of an ad with a reason; the ad stays, the member is told.
 - App: "Blocked people" in the Account tab: who is blocked, shown by the conversation, and unblocking (K-134). `GET /profile/v1/me/blocks` has `conversation`.
 - App (Android): links to a room on the website open in the app when it is installed; server setting `ANDROID_CERT_SHA256`.

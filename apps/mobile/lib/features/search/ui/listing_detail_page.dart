@@ -133,7 +133,15 @@ class _Detail extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl),
         children: [
-          if (listing.photoIds.isNotEmpty) ...[_Photos(ids: listing.photoIds), const SizedBox(height: Space.m)],
+          if (listing.photoIds.isNotEmpty)
+            _Photos(ids: listing.photoIds)
+          else
+            // Lower than photos are: there is nothing to look at.
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: const AspectRatio(aspectRatio: 2, child: NoPhoto()),
+            ),
+          const SizedBox(height: Space.m),
           PriceLabel(
             amount: listing.price.amount,
             basis: listing.basis,

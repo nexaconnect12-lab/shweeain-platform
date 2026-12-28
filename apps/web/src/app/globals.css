@@ -141,6 +141,8 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; }
 .photo-strip .controls button { display: none; }
 @media (hover: hover) { .photo-strip:hover .controls button { display: flex; } }
 @media (prefers-reduced-motion: no-preference) { .photo-strip ul, .photo-viewer ul { scroll-behavior: smooth; } }
+.no-photo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; max-width: 40rem; aspect-ratio: 2 / 1; margin: 0.75rem 0; border-radius: var(--radius); background: var(--border); color: var(--text); }
+.card .no-photo { max-width: none; aspect-ratio: 3 / 2; margin: -0.75rem -1rem 0.75rem; border-radius: 0; }
 .photos { max-width: 40rem; margin: 0.75rem 0; border-radius: var(--radius); overflow: hidden; }
 .photos .photo-strip li { aspect-ratio: 4 / 3; }
 /* One size for all photos, whatever their shape; it only gives way to a smaller screen. */

@@ -29,6 +29,7 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) => tester.scrollUntil
   finder,
   300,
   scrollable: find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)).first,
+  maxScrolls: 100,
 );
 
 Future<void> _openPicker(WidgetTester tester) async {
@@ -59,9 +60,7 @@ void main() {
       expect(api.searchBodies.single, {'filterVersion': 1, 'country': 'SG', 'sort': 'best_match'});
     });
 
-    testWidgets('a card shows its cover across the top with the photo count, and no empty frame without one', (
-      tester,
-    ) async {
+    testWidgets('a card shows its cover across the top with the photo count, and one without says so', (tester) async {
       const cover = '00000000-0000-7000-8000-0000000000c1';
       final api = FakeApi(
         listings: [
@@ -74,6 +73,7 @@ void main() {
       final photo = tester.widget<Image>(find.byType(Image));
       expect((photo.image as NetworkImage).url, 'https://api.test/media/v1/photos/$cover/medium');
       expect(find.bySemanticsLabel(RegExp('2 photos')), findsOneWidget);
+      expect(find.text('No photo available'), findsOneWidget);
       expect(find.text('2 rooms'), findsOneWidget);
     });
 
@@ -303,6 +303,8 @@ void main() {
         'maxDistanceM': 2000,
       });
 
+      await tester.ensureVisible(find.byTooltip('Remove Synthetic Harbourside'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Remove Synthetic Harbourside'));
       await tester.pumpAndSettle();
       expect(api.searchBodies.last.containsKey('location'), isFalse);
@@ -937,6 +939,8 @@ void main() {
       await openDetail(tester, locale: _my);
       expect(find.text('ဆင်သက်တစ် အခန်း 1'), findsWidgets);
       expect(find.text('A synthetic description for tests.'), findsOneWidget);
+      expect(find.text(my.noPhoto), findsOneWidget);
+      await tester.scrollUntilVisible(find.text(my.notStated), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text(my.notStated), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

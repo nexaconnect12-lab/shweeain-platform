@@ -3205,5 +3205,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxModerationListingPhotoTitle => 'A photo was removed from your listing';
 
   @override
+  String get noPhoto => 'No photo available';
+
+  @override
   String get historyPhotoRemoved => 'A moderator removed a photo';
 }

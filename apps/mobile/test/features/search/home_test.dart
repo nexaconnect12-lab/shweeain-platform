@@ -31,7 +31,7 @@ void main() {
   group('home page', () {
     testWidgets('shows the five newest rooms, and all of them in that order', (tester) async {
       final api = FakeApi(listings: [for (var i = 1; i <= 8; i++) syntheticItem(i)]);
-      await pumpApp(tester, api: api, start: AppRoutes.search, size: const Size(400, 3000));
+      await pumpApp(tester, api: api, start: AppRoutes.search, size: const Size(400, 4000));
       expect(api.searchBodies.single['sort'], 'latest');
       expect(find.byType(ListingCard), findsNWidgets(HomePage.newestShown));
       expect(find.text('Continue your search'), findsNothing);

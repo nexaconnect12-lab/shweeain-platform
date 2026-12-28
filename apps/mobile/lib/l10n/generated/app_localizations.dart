@@ -5843,6 +5843,12 @@ abstract class AppLocalizations {
   /// **'A photo was removed from your listing'**
   String get inboxModerationListingPhotoTitle;
 
+  /// No description provided for @noPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo available'**
+  String get noPhoto;
+
   /// No description provided for @historyPhotoRemoved.
   ///
   /// In en, this message translates to:

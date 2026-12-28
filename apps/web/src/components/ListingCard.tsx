@@ -6,6 +6,7 @@ import type { Lang } from '@/lib/languages';
 import { cardPhotos } from '@/lib/photos';
 import type { SearchItem } from '@/lib/types';
 import { LineDot } from './LineDot';
+import { NoPhoto } from './NoPhoto';
 import { CardPhotos } from './PhotoStrip';
 
 export function ListingCard({ item, lang, d }: { item: SearchItem; lang: Lang; d: Dictionary }) {
@@ -18,7 +19,7 @@ export function ListingCard({ item, lang, d }: { item: SearchItem; lang: Lang; d
   const photos = cardPhotos(item);
   return (
     <article className="card">
-      {photos.length > 0 && <CardPhotos href={`/${lang}/listings/${item.listingId}`} photos={photos} />}
+      {photos.length > 0 ? <CardPhotos href={`/${lang}/listings/${item.listingId}`} photos={photos} /> : <NoPhoto d={d} />}
       <h3 className="card-title">
         <Link href={`/${lang}/listings/${item.listingId}`}>{title}</Link>
       </h3>

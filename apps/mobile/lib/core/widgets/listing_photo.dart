@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../api/api_config.dart';
+import '../design/tokens.dart';
 
 /// The sizes the API serves (ADR-0013): longest side 320, 800 and 1600 pixels.
 enum PhotoSize { thumb, medium, large }
@@ -35,6 +37,35 @@ class ListingPhoto extends ConsumerWidget {
       fit: fit,
       frameBuilder: (_, child, frame, _) => frame == null ? meanwhile ?? placeholder(Icons.photo_outlined) : child,
       errorBuilder: (_, _, _) => meanwhile ?? placeholder(Icons.broken_image_outlined),
+    );
+  }
+}
+
+/// Stands where the photos of a listing would be when it has none.
+class NoPhoto extends StatelessWidget {
+  const NoPhoto({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return ColoredBox(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s),
+        // The box has a fixed height: very large text shrinks instead of being cut.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Space.s,
+            children: [
+              Icon(Icons.no_photography_outlined, size: 40, color: muted),
+              Text(AppLocalizations.of(context).noPhoto, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
