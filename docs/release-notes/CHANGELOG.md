@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Website: the photos on the ad page can be swiped like on the cards (before: a grid).
 - Website: large photos on the result cards that can be swiped, with arrows for a mouse and the position; up to three cards beside each other. Only the cover is fetched until somebody touches the photos.
 - App: a header picture on the home page, drawn by the app itself: homes along an MRT line, with the search bar on its edge.
 - App: Roboto (Apache 2.0) is part of the app. Android 17 does not offer it by name, so English text appeared in the Myanmar font and stood too high beside icons; letters now stand in the middle of their line in both languages.

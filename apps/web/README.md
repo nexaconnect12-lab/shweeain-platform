@@ -59,8 +59,8 @@ as SVG fills only after a `#RRGGBB` check.
 Photos are read from the API by this server, without any credentials, so only photos of live ads are answered; the API
 address stays private and the CSP keeps `img-src 'self'`. Only `image/jpeg` is passed on. Browsers may keep a photo for at
 most five minutes, and nothing is stored on this server (`next/image` is not used: its optimiser would keep copies after
-an ad is removed). Every photo a browser asks for is therefore one API request. Result cards show the photos of an ad in
-a strip to swipe through (`CardPhotos.tsx`); only the cover is fetched until somebody touches the strip. Swiping works
+an ad is removed). Every photo a browser asks for is therefore one API request. Result cards and the ad page show
+the photos in a strip to swipe through (`PhotoStrip.tsx`); on a card only the cover is fetched until somebody touches it. Swiping works
 without JavaScript; the arrows for a mouse and the position ("2 / 5") need it.
 
 ## Strings

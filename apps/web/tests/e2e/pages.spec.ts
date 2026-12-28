@@ -223,7 +223,7 @@ test.describe('photos', () => {
       if (r.url().includes('/photos/')) asked.add(new URL(r.url()).pathname);
     });
     await page.goto('/en/search?station=101');
-    await expect(page.locator('.card-photos')).toHaveCount(1);
+    await expect(page.locator('.photo-strip')).toHaveCount(1);
     const card = page.getByRole('article').filter({ hasText: 'Synthetic room 3' });
     const photos = card.locator('img');
     await expect(photos).toHaveCount(1);
@@ -255,20 +255,22 @@ test.describe('photos', () => {
     await expect(page).toHaveURL(new RegExp(`/en/listings/${listingId(3)}$`));
   });
 
-  test('the photos of a card can be swiped without JavaScript', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 400, height: 800 } });
-    const page = await context.newPage();
-    await page.goto('/en/search?station=101');
-    const strip = page.locator('.card-photos ul');
-    await strip.scrollIntoViewIfNeeded();
-    await strip.hover();
-    await page.mouse.wheel(300, 0);
-    const second = page.locator('.card-photos li').nth(1);
-    await expect.poll(async () => Math.abs(((await second.boundingBox())?.x ?? 999) - ((await strip.boundingBox())?.x ?? 0))).toBeLessThan(2);
-    await expect(page.locator('.card-photos .position')).toHaveCount(0);
-    await expect(page.locator('.card-photos img')).toHaveCount(3);
-    await context.close();
-  });
+  for (const path of ['/en/search?station=101', `/en/listings/${listingId(3)}`]) {
+    test(`the photos can be swiped without JavaScript on ${path}`, async ({ browser }) => {
+      const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 400, height: 800 } });
+      const page = await context.newPage();
+      await page.goto(path);
+      const strip = page.locator('.photo-strip ul');
+      await strip.scrollIntoViewIfNeeded();
+      await strip.hover();
+      await page.mouse.wheel(300, 0);
+      const second = page.locator('.photo-strip li').nth(1);
+      await expect.poll(async () => Math.abs(((await second.boundingBox())?.x ?? 999) - ((await strip.boundingBox())?.x ?? 0))).toBeLessThan(2);
+      await expect(page.locator('.photo-strip .position')).toHaveCount(0);
+      await expect(page.locator('.photo-strip img')).toHaveCount(3);
+      await context.close();
+    });
+  }
 
   test('the ad page shows every photo in order, each opening larger', async ({ watched: page }) => {
     await page.goto(`/my/listings/${listingId(3)}`);
@@ -282,6 +284,12 @@ test.describe('photos', () => {
     }
 
     await expect(page.locator('.photos a').nth(1)).toHaveAttribute('href', `/photos/${photoId(2)}/large`);
+    // The keyboard goes through the photos, and the strip follows.
+    await photos.nth(1).locator('..').focus();
+    await expect(page.locator('.position')).toHaveText('2 / 3');
+    await photos.nth(1).hover();
+    await page.locator('.next').click();
+    await expect(page.locator('.position')).toHaveText('3 / 3');
     await page.goto(`/my/listings/${listingId(4)}`);
     await expect(page.locator('.photos')).toHaveCount(0);
   });
