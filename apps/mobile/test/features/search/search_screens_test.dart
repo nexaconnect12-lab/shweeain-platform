@@ -10,6 +10,7 @@ import 'package:shweeain_mobile/core/widgets/photo_viewer.dart';
 import 'package:shweeain_mobile/features/search/ui/filters_page.dart';
 import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
 import 'package:shweeain_mobile/features/search/ui/place_page.dart';
+import 'package:shweeain_mobile/features/search/ui/search_widgets.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
@@ -33,7 +34,7 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) => tester.scrollUntil
 );
 
 Future<void> _openPicker(WidgetTester tester) async {
-  await tester.tap(find.text('MRT station, line or area'));
+  await tester.tap(find.text('MRT station, area or postal code'));
   await tester.pumpAndSettle();
 }
 
@@ -266,6 +267,124 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.searchBodies, hasLength(2));
     });
+  });
+
+  group('near a postal code', () {
+    Finder field() => find.byType(TextField);
+    List<String> asked(FakeApi api) => [
+      for (final r in api.requests)
+        if (r.url.path == '/location/v1/search-points') r.body,
+    ];
+
+    Future<void> openTab(WidgetTester tester) async {
+      await _openPicker(tester);
+      await tester.tap(find.text('Postal code'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a complete code is looked up and searched, the nearest rooms first', (tester) async {
+      final api = FakeApi(
+        listings: [
+          syntheticItem(1, changes: {'distanceFromPointM': 900}),
+          syntheticItem(2, changes: {'distanceFromPointM': 1400}),
+        ],
+      );
+      final store = MemoryRecentSearchStore();
+      await pumpApp(tester, api: api, recentSearches: store, size: const Size(400, 2600));
+      await openTab(tester);
+      await _type(tester, field(), '56012');
+      expect(asked(api), isEmpty);
+      await _type(tester, field(), '560123');
+      expect(asked(api), ['{"country":"SG","postalCode":"560123"}']);
+      expect(find.text('Postal code (1)'), findsOneWidget);
+      expect(find.text('Straight-line distance from 560123, approximate'), findsOneWidget);
+      await tester.tap(find.text('Within 3 km'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      await tester.tap(find.byType(ShowRoomsButton));
+      await tester.pumpAndSettle();
+
+      expect(api.refused, isEmpty);
+      expect(api.searchBodies.last['location'], {
+        'point': {'lat': 1.301, 'lng': 103.812, 'radiusM': 3000, 'postalCode': '560123'},
+      });
+      expect(api.searchBodies.last['sort'], 'nearest_point');
+      expect(find.text('Near 560123'), findsOneWidget);
+      expect(find.text('About 900 m from 560123'), findsOneWidget);
+      expect(find.text('About 1.4 km from 560123'), findsOneWidget);
+      expect(find.text('Nearest to the postal code'), findsOneWidget);
+      expect(store.text, contains('560123'));
+
+      await tester.tap(find.text('Within 1 km').last);
+      await tester.pumpAndSettle();
+      expect(((api.searchBodies.last['location']! as Map)['point'] as Map)['radiusM'], 1000);
+      expect(asked(api), hasLength(1));
+
+      await tester.tap(find.byTooltip('Remove Near 560123'));
+      await tester.pumpAndSettle();
+      expect(api.searchBodies.last.containsKey('location'), isFalse);
+      expect(api.searchBodies.last['sort'], 'best_match');
+      expect(find.textContaining('from 560123'), findsNothing);
+    });
+
+    testWidgets('an unknown code and a lookup that is not available say so; it can be tried again', (tester) async {
+      final api = FakeApi();
+      await pumpApp(tester, api: api, size: const Size(400, 1200));
+      await openTab(tester);
+      await _type(tester, field(), '999999');
+      expect(find.text('This postal code was not found. Check it and try again.'), findsOneWidget);
+      await _type(tester, field(), '56012');
+      expect(find.textContaining('was not found'), findsNothing);
+
+      api
+        ..failStatus = 503
+        ..failCode = 'location.address_service_unavailable'
+        ..failTimes = 1;
+      await tester.enterText(field(), '560123');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Postal codes cannot be looked up right now.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('cannot be looked up'), findsNothing);
+      expect(find.text('Within 2 km'), findsOneWidget);
+    });
+
+    testWidgets('the search waits for a code on its way, also from another tab', (tester) async {
+      final api = FakeApi(listings: [syntheticItem(1)])..holdPostal = Completer();
+      await pumpApp(tester, api: api, size: const Size(400, 1200));
+      await openTab(tester);
+      await tester.enterText(field(), '560123');
+      await tester.pump(const Duration(milliseconds: 500));
+      bool enabled() => tester.widget<ShowRoomsButton>(find.byType(ShowRoomsButton)).enabled;
+      expect(enabled(), isFalse);
+      await tester.tap(find.text('Recent'));
+      await tester.pump(const Duration(seconds: 1));
+      api.holdPostal!.complete();
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      expect(enabled(), isTrue);
+      await tester.tap(find.byType(ShowRoomsButton));
+      await tester.pumpAndSettle();
+      expect(api.searchBodies.last['sort'], 'nearest_point');
+    });
+
+    for (final locale in [const Locale('en'), _my]) {
+      testWidgets('fits a small phone at double text size: $locale', (tester) async {
+        final api = FakeApi(
+          listings: [
+            syntheticItem(1, changes: {'distanceFromPointM': 900}),
+          ],
+        );
+        await pumpApp(tester, api: api, locale: locale, size: const Size(320, 640), textScale: 2);
+        await tester.tap(find.byType(PlaceSearchBar));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(Tab).at(2));
+        await tester.pumpAndSettle();
+        await _type(tester, field(), '999999');
+        await _type(tester, field(), '560123');
+        await tester.tap(find.byType(ShowRoomsButton));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('MRT stations and lines', () {

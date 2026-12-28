@@ -55,6 +55,9 @@ class FakeApi {
   /// When set, requests for later pages (with a cursor) wait for it: lets a test change the filter meanwhile.
   Completer<void>? holdLaterPages;
 
+  /// When set, the answer for a postal code waits for it.
+  Completer<void>? holdPostal;
+
   /// When true, every later page repeats the first page with a new cursor (a misbehaving server).
   bool repeatPages = false;
 
@@ -224,6 +227,14 @@ class FakeApi {
       });
     }
 
+    if (path == '/location/v1/search-points' && request.method == 'POST') {
+      final code = (jsonDecode(request.body) as Map)['postalCode'];
+      await holdPostal?.future;
+      return code == '999999'
+          ? _json({'status': 404, 'code': 'location.postal_code_not_found'}, 404)
+          : _json({'countryCode': 'SG', 'postalCode': code, 'latitude': 1.301, 'longitude': 103.812});
+    }
+
     if (path == '/listings/v1/limits') {
       return _json({'maxPhotos': maxPhotos});
     }
@@ -341,6 +352,15 @@ Map<String, List<String>> validateSearch(Map<String, Object?> body, Map<String, 
     add('location.maxDistanceM', 'Only with stations or lines, one of the options.');
   }
 
+  final point = location?['point'] as Map<String, Object?>?;
+  if (point != null && (point['lat'] is! num || point['lng'] is! num)) {
+    add('location.point', 'lat and lng are required.');
+  }
+  final radius = point?['radiusM'];
+  if (point != null && (radius is! int || radius < 150 || radius > 5000)) {
+    add('location.point.radiusM', 'Between 150 and 5000.');
+  }
+
   final price = body['price'] as Map<String, Object?>?;
   if (price != null && price['basis'] == null) {
     add('price.basis', 'A price filter needs a pricing basis.');
@@ -349,6 +369,9 @@ Map<String, List<String>> validateSearch(Map<String, Object?> body, Map<String, 
   final sort = body['sort'] ?? 'best_match';
   if (sort == 'nearest_mrt' && !hasStations) {
     add('sort', 'nearest_mrt needs stations or lines.');
+  }
+  if (sort == 'nearest_point' && point == null) {
+    add('sort', 'nearest_point needs a point.');
   }
   if ((sort == 'price_asc' || sort == 'price_desc') && price?['basis'] == null) {
     add('sort', 'Sorting by price needs price.basis.');

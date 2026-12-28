@@ -33,6 +33,7 @@ All settings are environment variables read on the server at request time (see `
 | `SHWEEAIN_COUNTRY` | `SG` | Market. |
 | `SHWEEAIN_CACHE_SECONDS` | `60` | Server-side cache for search, listing and sitemap answers. |
 | `SHWEEAIN_DIRECTORY_CACHE_SECONDS` | `3600` | Cache for station and line lists. |
+| `SHWEEAIN_POSTAL_CACHE_SECONDS` | `86400` | Cache for the points of postal codes. |
 | `SHWEEAIN_STATION_PAGE_DISTANCE_M` | `1000` | Search distance on MRT pages (one of the search distances). |
 | `SHWEEAIN_PRIVACY_CONTACT` | none | E-mail address on the account deletion page; required before release (K-169). |
 | `SHWEEAIN_OPERATOR_NAME` | none | Who runs the site, shown in the privacy notice. Without it and the contact, `/{lang}/privacy` and `/{lang}/terms` answer 404 and nothing links to them. |

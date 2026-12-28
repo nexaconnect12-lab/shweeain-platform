@@ -22,6 +22,9 @@ const privacyEn = {
     'To show your ad. To find the address, our server sends the postal code, without your name or account, to OneMap of the Singapore Land Authority. The unit number is stored encrypted and never shown. Location and camera details are removed from photos.',
   advertiserName: 'If you post rooms: whether you are the owner, main tenant or property agent, and the CEA number of an agent',
   advertiserText: 'To show it on your ads.',
+  postalName: 'A postal code, if you search near one',
+  postalText:
+    'To find rooms near it. If our server does not know the code yet, it asks OneMap, without anything about you. We do not record who searched for it, unless you save the search.',
   acceptedName: 'Your acceptance of the terms of use and of the advertiser declarations: which version, and when',
   acceptedText: 'To know that you agreed to them, and to ask you again when they change.',
   contactName: 'Phone number or other contact, if you add it',
@@ -92,6 +95,9 @@ const privacyMy: PrivacyTexts = {
     'သင့်ကြော်ငြာကို ပြသရန်။ လိပ်စာကို ရှာရန် ကျွန်ုပ်တို့၏ ဆာဗာက စာတိုက်ကုဒ်ကို Singapore Land Authority ၏ OneMap သို့ ပို့သည်။ သင့်အမည်နှင့် အကောင့်ကို မပို့ပါ။ အခန်းနံပါတ်ကို ကုဒ်ဝှက်၍ သိမ်းထားပြီး မည်သည့်အခါမျှ မပြပါ။ ဓာတ်ပုံများမှ တည်နေရာနှင့် ကင်မရာ အချက်အလက်များကို ဖယ်ရှားသည်။',
   advertiserName: 'အခန်းကြော်ငြာ တင်ပါက - သင်သည် ပိုင်ရှင်၊ အဓိက အိမ်ငှား သို့မဟုတ် အိမ်ခြံမြေ အေးဂျင့် ဖြစ်ကြောင်းနှင့် အေးဂျင့်၏ CEA နံပါတ်',
   advertiserText: 'သင့်ကြော်ငြာများတွင် ဖော်ပြရန်။',
+  postalName: 'စာတိုက်ကုဒ် (၎င်းအနီးတွင် အခန်းရှာပါက)',
+  postalText:
+    'အနီးရှိ အခန်းများကို ရှာပေးရန်။ ကျွန်ုပ်တို့၏ ဆာဗာတွင် မရှိသေးသော စာတိုက်ကုဒ်ဖြစ်ပါက သင့်အကြောင်း မည်သည့်အချက်မျှ မပါဘဲ OneMap ကို မေးမြန်းသည်။ သင်က ရှာဖွေမှုကို မသိမ်းထားလျှင် မည်သူ ရှာဖွေသည်ကို မှတ်တမ်းမတင်ပါ။',
   acceptedName: 'အသုံးပြုမှု စည်းကမ်းချက်များနှင့် ကြော်ငြာသူ၏ ထုတ်ပြန်ချက်များကို သင်သဘောတူထားသည့် မှတ်တမ်း - မည်သည့်ဗားရှင်းကို မည်သည့်အချိန်တွင်',
   acceptedText: 'သင်သဘောတူထားကြောင်း သိရန်နှင့် ပြောင်းလဲသည့်အခါ ထပ်မံမေးမြန်းရန်။',
   contactName: 'ဖုန်းနံပါတ် သို့မဟုတ် အခြား ဆက်သွယ်ရန်အချက်အလက် (သင်ထည့်ပါက)',

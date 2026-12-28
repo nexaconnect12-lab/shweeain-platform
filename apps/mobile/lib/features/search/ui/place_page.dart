@@ -13,10 +13,11 @@ import '../state/recent_searches.dart';
 import '../state/search_state.dart';
 import 'area_picker_page.dart';
 import 'filters_page.dart';
+import 'postal_picker.dart';
 import 'search_widgets.dart';
 import 'station_picker_page.dart';
 
-/// Where to search: MRT stations and lines, areas, or an earlier search. "Show N rooms" applies the choice; closing
+/// Where to search: MRT stations and lines, areas, near a postal code, or an earlier search. "Show N rooms" applies the choice; closing
 /// the page keeps the old one.
 class PlacePage extends ConsumerStatefulWidget {
   const PlacePage({super.key, this.fresh = false});
@@ -32,6 +33,7 @@ class _PlacePageState extends ConsumerState<PlacePage> {
   late SearchFilter _draft = widget.fresh ? const SearchFilter() : ref.read(searchFilterProvider);
   late SearchFilter _counted = _draft;
   Timer? _countTimer;
+  bool _lookingUp = false;
 
   @override
   void dispose() {
@@ -69,16 +71,26 @@ class _PlacePageState extends ConsumerState<PlacePage> {
     String counted(String label, int count) => count == 0 ? label : '$label ($count)';
 
     return DefaultTabController(
-      length: 3,
-      initialIndex: !_draft.hasStations && _draft.areas.isNotEmpty ? 1 : 0,
+      length: 4,
+      initialIndex: _draft.hasStations
+          ? 0
+          : _draft.areas.isNotEmpty
+          ? 1
+          : _draft.near != null
+          ? 2
+          : 0,
       child: Scaffold(
         appBar: AppBar(
           title: FitText(l10n.placePickerTitle),
           bottom: TabBar(
+            // Sideways when needed: four tabs of equal width would make their words too small to read.
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
-              Tab(child: FitText(counted(l10n.searchStationsShort, stations))),
-              Tab(child: FitText(counted(l10n.searchAreasShort, _draft.areas.length))),
-              Tab(child: FitText(l10n.placeRecentTab)),
+              Tab(text: counted(l10n.searchStationsShort, stations)),
+              Tab(text: counted(l10n.searchAreasShort, _draft.areas.length)),
+              Tab(text: counted(l10n.postalCodeLabel, _draft.near == null ? 0 : 1)),
+              Tab(text: l10n.placeRecentTab),
             ],
           ),
         ),
@@ -89,13 +101,24 @@ class _PlacePageState extends ConsumerState<PlacePage> {
               initial: _draft.areas,
               onChanged: (areas) => _change(_draft.copyWith(areas: areas)),
             ),
+            PostalPicker(
+              initial: _draft.near,
+              meters: _draft.nearDistanceM,
+              onChanged: (point, meters) => _change(_draft.withPoint(point, meters)),
+              onLookingUp: (value) => setState(() => _lookingUp = value),
+            ),
             const _EarlierSearches(),
           ],
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(Space.l),
-            child: ShowRoomsButton(filter: _counted, enabled: true, onPressed: () => openResults(context, ref, _draft)),
+            child: ShowRoomsButton(
+              filter: _counted,
+              // Waits for a postal code that is being looked up, which would otherwise be left out unseen.
+              enabled: !_lookingUp,
+              onPressed: () => openResults(context, ref, _draft),
+            ),
           ),
         ),
       ),

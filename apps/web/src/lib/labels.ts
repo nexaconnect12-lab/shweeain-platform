@@ -57,6 +57,7 @@ export const sort = pick({
   price_desc: 'sortPriceDesc',
   lowest_move_in: 'sortLowestMoveIn',
   nearest_mrt: 'sortNearestMrt',
+  nearest_point: 'sortNearestPoint',
   latest: 'sortLatest',
 });
 
@@ -77,6 +78,13 @@ export function distance(d: Dictionary, metres: number): string {
   return metres < 1000
     ? format(d.distanceMeters, { meters: meters(metres) })
     : format(d.distanceKilometres, { kilometres: new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(metres / 1000) });
+}
+
+/** "About 900 m from 560123" or "About 1.4 km from 560123". */
+export function fromPostalCode(d: Dictionary, metres: number, code: string): string {
+  return metres < 1000
+    ? format(d.postalDistanceMeters, { meters: meters(metres), code })
+    : format(d.postalDistanceKilometres, { km: new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(metres / 1000), code });
 }
 
 /** A search distance choice: "Within 800 m", "Within 1.5 km", "Any (up to 2 km)". */

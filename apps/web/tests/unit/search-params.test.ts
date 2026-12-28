@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { POSTAL_DISTANCES } from '@/lib/config';
 import * as P from '@/lib/search-params';
 import { parseSearch, toFilter, toQuery } from '@/lib/search-params';
 
@@ -42,6 +43,8 @@ describe('parseSearch', () => {
       lines: ['EWL', 'NSL'],
       areas: [3, 7],
       distance: 800,
+      postal: null,
+      within: null,
       basis: 'per_room',
       min: 500,
       max: 1200,
@@ -104,6 +107,32 @@ describe('parseSearch', () => {
   it('an area alone is a location without a distance or a nearest-station order', () => {
     const s = parseSearch({ area: '4', distance: '800', sort: 'nearest_mrt' });
     expect(toFilter(s, 'SG')).toEqual({ filterVersion: 1, country: 'SG', location: { areas: [4] }, sort: 'best_match' });
+  });
+
+  it('a postal code is searched near its point, the nearest rooms first unless another order is chosen', () => {
+    const point = { postalCode: '560123', latitude: 1.301, longitude: 103.812 };
+    const s = parseSearch({ postal: '560 123', within: '3000', sort: '' });
+    expect(toQuery(s)).toBe('?postal=560123&within=3000');
+    expect(toFilter(s, 'SG', point)).toEqual({
+      filterVersion: 1,
+      country: 'SG',
+      location: { point: { lat: 1.301, lng: 103.812, radiusM: 3000, postalCode: '560123' } },
+      sort: 'nearest_point',
+    });
+    const plain = parseSearch({ postal: '560123', within: '777', sort: 'best_match' });
+    expect(plain.within).toBeNull();
+    expect(toQuery(plain)).toBe('?postal=560123&sort=best_match');
+    expect(toFilter(plain, 'SG', point)).toMatchObject({ location: { point: { radiusM: P.DEFAULT_POSTAL_DISTANCE } }, sort: 'best_match' });
+    // Not a postal code: no distance and no order that needs one.
+    expect(parseSearch({ postal: '5601', within: '3000', sort: 'nearest_point' })).toMatchObject({ postal: null, within: null, sort: 'best_match' });
+  });
+
+  it('postal distances stay within what the API accepts (contract)', () => {
+    const settings = JSON.parse(
+      readFileSync(fileURLToPath(new URL('../../../../src/Services/Search/ShweEain.Search.Api/appsettings.json', import.meta.url)), 'utf8'),
+    ) as { Search: { Location: { MaxPointRadiusMeters: number } } };
+    expect(Math.max(...POSTAL_DISTANCES)).toBeLessThanOrEqual(settings.Search.Location.MaxPointRadiusMeters);
+    expect(POSTAL_DISTANCES).toContain(P.DEFAULT_POSTAL_DISTANCE);
   });
 
   it('drops people, rules and switches the API would refuse or that were not chosen', () => {

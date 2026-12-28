@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { TtlCache } from './cache';
 import { readConfig } from './config';
 import type { Lang } from './languages';
-import type { AmenityGroup, Area, Listing, SearchPage, SitemapPage, Station, TransitLine } from './types';
+import type { AmenityGroup, Area, Listing, SearchPage, SearchPoint, SitemapPage, Station, TransitLine } from './types';
 
 // Server-side calls to the ShweEain API (through the gateway). Answers are cached in this server's memory (TtlCache:
 // hard expiry, bounded size) for SHWEEAIN_CACHE_SECONDS, so that crawlers and visitors do not each cost an API call:
@@ -132,6 +132,11 @@ export const getAmenities = cache(async (): Promise<ApiResult<AmenityGroup[]>> =
   const result = await call<{ groups: AmenityGroup[] }>('/listings/v1/amenities', { revalidate: readConfig().directoryCacheSeconds });
   return result.ok ? { ok: true, data: result.data.groups } : result;
 });
+
+export function findSearchPoint(postalCode: string): Promise<ApiResult<SearchPoint>> {
+  const config = readConfig();
+  return call<SearchPoint>('/location/v1/search-points', { method: 'POST', body: { country: config.country, postalCode }, revalidate: config.postalCacheSeconds });
+}
 
 export function getSitemapPage(page: number): Promise<ApiResult<SitemapPage>> {
   const config = readConfig();

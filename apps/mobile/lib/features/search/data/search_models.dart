@@ -28,6 +28,10 @@ abstract final class SearchOptions {
   static const distances = [250, 500, 800, 1000, 1500];
   static const anyDistance = 2000;
   static const defaultDistance = 1000;
+
+  /// Straight-line distance choices from a postal code, up to `Search:Location:MaxPointRadiusMeters`.
+  static const pointDistances = [1000, 2000, 3000, 5000];
+  static const defaultPointDistance = 2000;
   static const maxStations = 30;
   static const maxLines = 10;
   static const maxAreas = 20;
@@ -38,7 +42,15 @@ abstract final class SearchOptions {
   /// Station suggestions per request (the API allows 1 to 20).
   static const suggestionLimit = 10;
 
-  static const sorts = ['best_match', 'price_asc', 'price_desc', 'lowest_move_in', 'nearest_mrt', 'latest'];
+  static const sorts = [
+    'best_match',
+    'price_asc',
+    'price_desc',
+    'lowest_move_in',
+    'nearest_mrt',
+    'nearest_point',
+    'latest',
+  ];
 
   /// Sorts the server accepts only with a price basis.
   static const priceSorts = {'price_asc', 'price_desc'};
@@ -181,6 +193,7 @@ class SearchResultItem {
     required this.nearestStation,
     this.photoIds = const [],
     this.listedAt,
+    this.pointMeters,
   });
 
   /// Null when the item cannot be shown honestly: no ID, unreadable price or a price basis this app does not know,
@@ -244,6 +257,7 @@ class SearchResultItem {
           if (photo is String) photo,
       ],
       nearestStation: NearestStation.fromJson(json['nearestStation']),
+      pointMeters: json['distanceFromPointM'] as int?,
     );
   }
 
@@ -277,6 +291,9 @@ class SearchResultItem {
   /// All photos in display order; empty when the response did not name them, even if there is a cover.
   final List<String> photoIds;
   final NearestStation? nearestStation;
+
+  /// Straight line to the searched postal code, rounded by the server; null in other searches.
+  final int? pointMeters;
 }
 
 String _enum(Object? value) => value is String && value.isNotEmpty ? value : 'unknown';

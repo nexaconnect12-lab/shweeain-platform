@@ -245,7 +245,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptySampleMessage => 'Try a longer distance or fewer filters.';
 
   @override
-  String get placeSearchLabel => 'MRT station, line or area';
+  String get placeSearchLabel => 'MRT station, area or postal code';
+
+  @override
+  String get postalSearchHint =>
+      'For example the postal code of your workplace or school. Rooms near it are shown, the nearest first.';
+
+  @override
+  String get postalSearchUnavailable =>
+      'Postal codes cannot be looked up right now. Choose an MRT station or area, or try again later.';
+
+  @override
+  String postalNear(String code) {
+    return 'Near $code';
+  }
+
+  @override
+  String postalDistanceNote(String code) {
+    return 'Straight-line distance from $code, approximate';
+  }
+
+  @override
+  String postalDistanceMeters(String meters, String code) {
+    return 'About $meters m from $code';
+  }
+
+  @override
+  String postalDistanceKilometres(String km, String code) {
+    return 'About $km km from $code';
+  }
+
+  @override
+  String get placeAnyNote => 'Shows rooms that fit any one of the chosen places.';
+
+  @override
+  String get sortNearestPoint => 'Nearest to the postal code';
 
   @override
   String get placePickerTitle => 'Where to search';

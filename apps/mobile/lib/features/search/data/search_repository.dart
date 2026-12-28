@@ -23,6 +23,9 @@ abstract interface class SearchRepository {
 
   Future<List<AreaOption>> areas();
 
+  /// The approximate point of a postal code; null when there is no such code.
+  Future<SelectedPoint?> findPostalCode(String code);
+
   Future<ListingDetail> listing(String id);
 }
 
@@ -100,6 +103,29 @@ class HttpSearchRepository implements SearchRepository {
   Future<List<AreaOption>> areas() async {
     final json = await _api.getJson('/search/v1/areas', query: {'country': country}, language: language);
     return _read(() => [for (final item in json['items']! as List) ?AreaOption.fromJson(item)]);
+  }
+
+  @override
+  Future<SelectedPoint?> findPostalCode(String code) async {
+    try {
+      final json = await _api.postJson('/location/v1/search-points', {
+        'country': country,
+        'postalCode': code,
+      }, language: language);
+      return _read<SelectedPoint>(
+        () => SelectedPoint(
+          code: json['postalCode']! as String,
+          latitude: (json['latitude']! as num).toDouble(),
+          longitude: (json['longitude']! as num).toDouble(),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (e.failure == ApiFailure.notFound || e.failure == ApiFailure.invalid) {
+        return null;
+      }
+
+      rethrow;
+    }
   }
 
   @override

@@ -9,7 +9,8 @@ import { LineDot } from './LineDot';
 import { NoPhoto } from './NoPhoto';
 import { CardPhotos } from './PhotoStrip';
 
-export function ListingCard({ item, lang, d }: { item: SearchItem; lang: Lang; d: Dictionary }) {
+/** `near`: the searched postal code, for the distance from it. */
+export function ListingCard({ item, lang, d, near }: { item: SearchItem; lang: Lang; d: Dictionary; near?: string | null }) {
   const title = localized(item.title, lang) ?? d.detailUntitled;
   const basis = L.basis(d, item.price.basis);
   const details = [L.arrangement(d, item.arrangement), ...item.roomTypes.map((r) => L.roomType(d, r)), L.propertyType(d, item.propertyType)].filter(
@@ -28,6 +29,7 @@ export function ListingCard({ item, lang, d }: { item: SearchItem; lang: Lang; d
         {basis && <span className="basis"> · {basis}</span>}
       </p>
       {details.length > 0 && <p className="muted">{details.join(' · ')}</p>}
+      {near && typeof item.distanceFromPointM === 'number' && <p className="station">{L.fromPostalCode(d, item.distanceFromPointM, near)}</p>}
       {station && (
         <p className="station">
           {station.lineColours.map((c, i) => (

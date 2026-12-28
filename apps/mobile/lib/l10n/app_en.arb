@@ -124,7 +124,49 @@
   "notFoundAction": "Go to search",
   "emptySampleTitle": "No rooms match yet",
   "emptySampleMessage": "Try a longer distance or fewer filters.",
-  "placeSearchLabel": "MRT station, line or area",
+  "placeSearchLabel": "MRT station, area or postal code",
+  "postalSearchHint": "For example the postal code of your workplace or school. Rooms near it are shown, the nearest first.",
+  "postalSearchUnavailable": "Postal codes cannot be looked up right now. Choose an MRT station or area, or try again later.",
+  "postalNear": "Near {code}",
+  "@postalNear": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "postalDistanceNote": "Straight-line distance from {code}, approximate",
+  "@postalDistanceNote": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "postalDistanceMeters": "About {meters} m from {code}",
+  "@postalDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "postalDistanceKilometres": "About {km} km from {code}",
+  "@postalDistanceKilometres": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "placeAnyNote": "Shows rooms that fit any one of the chosen places.",
+  "sortNearestPoint": "Nearest to the postal code",
   "placePickerTitle": "Where to search",
   "placeRecentTab": "Recent",
   "placeRecentEmpty": "Your searches will appear here.",

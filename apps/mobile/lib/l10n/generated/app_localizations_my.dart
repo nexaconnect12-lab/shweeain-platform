@@ -245,7 +245,41 @@ class AppLocalizationsMy extends AppLocalizations {
   String get emptySampleMessage => 'အကွာအဝေးကို ချဲ့ပါ သို့မဟုတ် စစ်ထုတ်မှု လျှော့ပါ။';
 
   @override
-  String get placeSearchLabel => 'MRT ဘူတာ၊ လိုင်း သို့မဟုတ် နေရာဒေသ';
+  String get placeSearchLabel => 'MRT ဘူတာ၊ နေရာဒေသ သို့မဟုတ် စာတိုက်သင်္ကေတ';
+
+  @override
+  String get postalSearchHint =>
+      'ဥပမာ သင့်အလုပ် သို့မဟုတ် ကျောင်း၏ စာတိုက်သင်္ကေတ။ အနီးရှိ အခန်းများကို အနီးဆုံးမှ စ၍ ပြပါမည်။';
+
+  @override
+  String get postalSearchUnavailable =>
+      'စာတိုက်သင်္ကေတကို ယခု ရှာ၍မရသေးပါ။ MRT ဘူတာ သို့မဟုတ် နေရာဒေသကို ရွေးပါ၊ သို့မဟုတ် နောက်မှ ထပ်ကြိုးစားပါ။';
+
+  @override
+  String postalNear(String code) {
+    return '$code အနီး';
+  }
+
+  @override
+  String postalDistanceNote(String code) {
+    return '$code မှ မျဉ်းဖြောင့် အကွာအဝေး (ခန့်မှန်း)';
+  }
+
+  @override
+  String postalDistanceMeters(String meters, String code) {
+    return '$code မှ $meters မီတာခန့်';
+  }
+
+  @override
+  String postalDistanceKilometres(String km, String code) {
+    return '$code မှ $km ကီလိုမီတာခန့်';
+  }
+
+  @override
+  String get placeAnyNote => 'ရွေးထားသော နေရာများအနက် တစ်ခုခုနှင့် ကိုက်ညီသော အခန်းများကို ပြပါသည်။';
+
+  @override
+  String get sortNearestPoint => 'စာတိုက်သင်္ကေတနှင့် အနီးဆုံး';
 
   @override
   String get placePickerTitle => 'ရှာမည့်နေရာ';

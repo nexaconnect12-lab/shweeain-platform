@@ -11,6 +11,13 @@ public enum AddressSourceStatus
     Unavailable,
 }
 
+/// <summary>Who needs the address. People searching may use only a part of the day's limit, so posting ads always goes on (K-156).</summary>
+public enum AddressPurpose
+{
+    Posting,
+    Searching,
+}
+
 public sealed record AddressSourceResult(AddressSourceStatus Status, PostalAddress? Address = null);
 
 /// <summary>
@@ -19,5 +26,5 @@ public sealed record AddressSourceResult(AddressSourceStatus Status, PostalAddre
 /// </summary>
 public interface IAddressSource
 {
-    Task<AddressSourceResult> FindAsync(Country country, string postalCode, CancellationToken cancellationToken);
+    Task<AddressSourceResult> FindAsync(Country country, string postalCode, AddressPurpose purpose, CancellationToken cancellationToken);
 }

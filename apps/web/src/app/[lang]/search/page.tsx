@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { failureMessage, Notice, ResultList } from '@/components/Results';
 import { SearchForm, stationLabel } from '@/components/SearchForm';
-import { dictionary, format } from '@/i18n/dictionary';
-import { getAmenities, getAreas, getStations, searchListings } from '@/lib/api';
+import { type Dictionary, dictionary, format } from '@/i18n/dictionary';
+import { type ApiFailure, type ApiResult, findSearchPoint, getAmenities, getAreas, getStations, searchListings } from '@/lib/api';
 import { readConfig } from '@/lib/config';
 import { showableItems } from '@/lib/price';
-import { isLang } from '@/lib/languages';
-import { parseSearch, type RawParams, toFilter, toQuery } from '@/lib/search-params';
+import { isLang, type Lang } from '@/lib/languages';
+import { parseSearch, type RawParams, toFilter, toQuery, type WebSearch } from '@/lib/search-params';
 import { alternates, robots } from '@/lib/seo';
+import type { SearchPage, SearchPoint, Station } from '@/lib/types';
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<RawParams> };
 
@@ -25,31 +26,52 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
-export default async function SearchPage({ params, searchParams }: Props) {
+/** Near a postal code, its point comes first: without it there is no search (never one that leaves the code out). */
+async function find(search: WebSearch, country: string, lang: Lang): Promise<{ point: ApiResult<SearchPoint | null>; results: ApiResult<SearchPage> }> {
+  const point: ApiResult<SearchPoint | null> = search.postal ? await findSearchPoint(search.postal) : { ok: true, data: null };
+  return { point, results: point.ok ? await searchListings(toFilter(search, country, point.data), lang, search.cursor) : point };
+}
+
+function postalMessage(d: Dictionary, error: ApiFailure): string {
+  return error === 'not_found' || error === 'invalid' ? d.postalNotFound : error === 'unavailable' ? d.postalSearchUnavailable : failureMessage(d, error);
+}
+
+/** The one place searched near, or null: with several, or an area, "near" would not be true. */
+function placeName(search: WebSearch, stations: Station[], lang: Lang): string | null {
+  if (search.lines.length > 0 || search.areas.length > 0 || search.stations.length + (search.postal ? 1 : 0) !== 1) {
+    return null;
+  }
+
+  const station = stations.find((s) => s.stationId === search.stations[0]);
+  return search.postal ?? (station ? stationLabel(station, lang) : null);
+}
+
+export default async function SearchResults({ params, searchParams }: Props) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const d = dictionary(lang);
   const config = readConfig();
   const search = parseSearch(await searchParams);
-  const [stations, areas, amenities, results] = await Promise.all([
+  const [stations, areas, amenities, { point, results }] = await Promise.all([
     getStations(),
     getAreas(),
     getAmenities(),
-    searchListings(toFilter(search, config.country), lang, search.cursor),
+    find(search, config.country, lang),
   ]);
   const list = stations.ok ? stations.data : [];
   const items = results.ok ? showableItems(results.data.items) : [];
-  const only = search.stations.length === 1 && search.lines.length === 0 && search.areas.length === 0 ? list.find((s) => s.stationId === search.stations[0]) : undefined;
-  const heading = only ? format(d.searchHeadingNear, { station: stationLabel(only, lang) }) : d.searchHeading;
+  const heading = placeName(search, list, lang);
   const firstPage = `/${lang}/search${toQuery(search)}`;
   return (
     <div className="container">
-      <h1>{heading}</h1>
+      <h1>{heading ? format(d.searchHeadingNear, { station: heading }) : d.searchHeading}</h1>
+      {/* Above the form, which is long on a phone: the code has to be corrected there. */}
+      {!point.ok && <Notice title={d.postalCodeLabel} message={postalMessage(d, point.error)} />}
       <details className="filters" open={!results.ok || items.length === 0 ? true : undefined}>
         <summary>{d.searchFilters}</summary>
         <SearchForm lang={lang} d={d} stations={list} areas={areas.ok ? areas.data : []} search={search} amenities={amenities} />
       </details>
-      {!results.ok ? (
+      {!point.ok ? null : !results.ok ? (
         <Notice
           title={results.error === 'stale_cursor' ? d.resultsChanged : d.errorServerTitle}
           message={failureMessage(d, results.error)}
@@ -59,7 +81,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
         <Notice title={d.searchEmptyTitle} message={d.searchEmptyMessage} action={{ href: `/${lang}/search`, label: d.searchClearFilters }} />
       ) : (
         <>
-          <ResultList items={items} lang={lang} d={d} />
+          <ResultList items={items} lang={lang} d={d} near={search.postal} />
           <nav className="pager" aria-label={d.searchHeading}>
             {search.cursor && <Link href={firstPage}>{d.searchFirstPage}</Link>}
             {results.data.nextCursor ? (

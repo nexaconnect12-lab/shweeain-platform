@@ -38,7 +38,7 @@ test.describe('search', () => {
     await page.getByLabel('What the price covers').selectOption('per_room');
     await page.getByLabel('Maximum monthly price (S$)').fill('1200');
     await page.getByRole('button', { name: 'Search' }).click();
-    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&area=&basis=per_room&min=&max=1200/);
+    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&area=&postal=&within=2000&basis=per_room&min=&max=1200/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near Synthetic Harbourside (SN1 / SE4)');
     await expect(page.getByRole('article')).toHaveCount(20);
     const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
@@ -125,6 +125,44 @@ test.describe('search', () => {
     await expect(page.getByLabel('Regions and towns')).toHaveValue('2');
     await expect(page.getByLabel('People moving in')).toHaveValue('2');
     await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /area=2.*pets=allowed.*cursor=c2/);
+  });
+
+  test('a postal code on the home page finds the nearest rooms first and stays through the pages', async ({ watched: page, request }) => {
+    await page.goto('/en');
+    await page.getByLabel('Postal code', { exact: true }).fill('560123');
+    await page.getByLabel('Distance from the postal code').selectOption('3000');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near 560123');
+    await expect(page.getByRole('article').first()).toContainText('About 900 m from 560123');
+    await expect(page.getByRole('article').nth(1)).toContainText('About 1.0 km from 560123');
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(
+      expect.objectContaining({
+        filter: { filterVersion: 1, country: 'SG', location: { point: { lat: 1.301, lng: 103.812, radiusM: 3000, postalCode: '560123' } }, sort: 'nearest_point' },
+      }),
+    );
+    await page.getByRole('link', { name: 'More rooms' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?postal=560123&within=3000&cursor=c2$/);
+
+    // Another order can be chosen and is kept.
+    await page.getByText('Filters', { exact: true }).click();
+    await expect(page.getByLabel('Sort')).toHaveValue('');
+    await expect(page.getByLabel('Postal code', { exact: true })).toHaveValue('560123');
+    await page.getByLabel('Sort').selectOption({ label: 'Best match' });
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near 560123');
+    await page.getByText('Filters', { exact: true }).click();
+    await expect(page.getByLabel('Sort')).toHaveValue('best_match');
+  });
+
+  test('an unknown postal code, or one that cannot be looked up, says so and shows no other rooms', async ({ watched: page }) => {
+    await page.goto('/en/search?postal=999999');
+    await expect(page.getByRole('status')).toContainText('This postal code was not found.');
+    await expect(page.getByRole('article')).toHaveCount(0);
+    await expect(page.getByLabel('Postal code', { exact: true })).toBeVisible();
+    await page.goto('/my/search?postal=888888&station=101');
+    await expect(page.getByRole('status')).toContainText('စာတိုက်သင်္ကေတကို ယခု ရှာ၍မရသေးပါ။');
+    await expect(page.getByRole('article')).toHaveCount(0);
   });
 
   test('a station and an area together are not called "near" the station', async ({ watched: page }) => {
@@ -480,7 +518,7 @@ test('a link that is used up, wrong or missing says what to do', async ({ watche
 });
 
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', '/my/search?postal=560123', '/en/search?postal=999999', '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       await openAll(page);

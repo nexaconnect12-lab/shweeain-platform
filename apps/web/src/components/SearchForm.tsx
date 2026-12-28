@@ -2,11 +2,11 @@ import { AmenityFilter } from '@/components/Amenities';
 import { MoreFilters } from '@/components/MoreFilters';
 import { type Dictionary, format } from '@/i18n/dictionary';
 import type { ApiResult } from '@/lib/api';
-import { DISTANCES } from '@/lib/config';
+import { DISTANCES, POSTAL_DISTANCES } from '@/lib/config';
 import { localized } from '@/lib/format';
 import * as L from '@/lib/labels';
 import type { Lang } from '@/lib/languages';
-import { ARRANGEMENTS, DEFAULT_DISTANCE, PRICE_BASES, PROPERTY_TYPES, SORTS, type WebSearch } from '@/lib/search-params';
+import { ARRANGEMENTS, DEFAULT_DISTANCE, DEFAULT_POSTAL_DISTANCE, defaultSort, PRICE_BASES, PROPERTY_TYPES, SORTS, type WebSearch } from '@/lib/search-params';
 import type { AmenityGroup, Area, Station } from '@/lib/types';
 
 export function stationLabel(station: Station, lang: Lang): string {
@@ -31,6 +31,7 @@ export function SearchForm({ lang, d, stations, areas, search, amenities }: {
   const sorted = [...stations].sort((a, b) => stationLabel(a, lang).localeCompare(stationLabel(b, lang), lang));
   const [firstStation, ...otherStations] = search?.stations ?? [];
   const [firstArea, ...otherAreas] = search?.areas ?? [];
+  const usualSort = defaultSort({ postal: search?.postal ?? null });
   return (
     <form action={`/${lang}/search`} method="get" className="search-form">
       <div className="field">
@@ -72,6 +73,33 @@ export function SearchForm({ lang, d, stations, areas, search, amenities }: {
       {otherAreas.map((a) => (
         <input key={a} type="hidden" name="area" value={a} />
       ))}
+      <div className="field-row">
+        <div className="field">
+          <label htmlFor="postal">{d.postalCodeLabel}</label>
+          <input
+            id="postal"
+            name="postal"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]{6}"
+            maxLength={6}
+            autoComplete="off"
+            defaultValue={search?.postal ?? undefined}
+            aria-describedby="postal-note"
+          />
+          <small id="postal-note">{d.postalSearchHint}</small>
+        </div>
+        <div className="field">
+          <label htmlFor="within">{d.formPostalDistance}</label>
+          <select id="within" name="within" defaultValue={String(search?.within ?? DEFAULT_POSTAL_DISTANCE)}>
+            {POSTAL_DISTANCES.map((m) => (
+              <option key={m} value={m}>
+                {format(d.searchDistanceKilometres, { km: m / 1000 })}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
       <fieldset className="field-group">
         <legend>{d.filterPrice}</legend>
         <div className="field">
@@ -124,9 +152,10 @@ export function SearchForm({ lang, d, stations, areas, search, amenities }: {
       <div className="field-row">
         <div className="field">
           <label htmlFor="sort">{d.searchSort}</label>
-          <select id="sort" name="sort" defaultValue={search?.sort ?? 'best_match'}>
-            {SORTS.map((s) => (
-              <option key={s} value={s}>
+          {/* The usual order has no value, so that a postal code typed into this form puts the nearest rooms first. */}
+          <select id="sort" name="sort" defaultValue={search && search.sort !== usualSort ? search.sort : ''}>
+            {SORTS.filter((s) => s !== 'nearest_point' || search?.postal).map((s) => (
+              <option key={s} value={s === usualSort ? '' : s}>
                 {L.sort(d, s)}
               </option>
             ))}
@@ -189,7 +218,7 @@ function AreaField({ lang, d, areas, selected }: { lang: Lang; d: Dictionary; ar
             </optgroup>
           ))}
       </select>
-      <small id="area-note">{d.areaOrStationNote}</small>
+      <small id="area-note">{d.placeAnyNote}</small>
     </div>
   );
 }

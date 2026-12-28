@@ -542,8 +542,56 @@ abstract class AppLocalizations {
   /// No description provided for @placeSearchLabel.
   ///
   /// In en, this message translates to:
-  /// **'MRT station, line or area'**
+  /// **'MRT station, area or postal code'**
   String get placeSearchLabel;
+
+  /// No description provided for @postalSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example the postal code of your workplace or school. Rooms near it are shown, the nearest first.'**
+  String get postalSearchHint;
+
+  /// No description provided for @postalSearchUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Postal codes cannot be looked up right now. Choose an MRT station or area, or try again later.'**
+  String get postalSearchUnavailable;
+
+  /// No description provided for @postalNear.
+  ///
+  /// In en, this message translates to:
+  /// **'Near {code}'**
+  String postalNear(String code);
+
+  /// No description provided for @postalDistanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight-line distance from {code}, approximate'**
+  String postalDistanceNote(String code);
+
+  /// No description provided for @postalDistanceMeters.
+  ///
+  /// In en, this message translates to:
+  /// **'About {meters} m from {code}'**
+  String postalDistanceMeters(String meters, String code);
+
+  /// No description provided for @postalDistanceKilometres.
+  ///
+  /// In en, this message translates to:
+  /// **'About {km} km from {code}'**
+  String postalDistanceKilometres(String km, String code);
+
+  /// No description provided for @placeAnyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows rooms that fit any one of the chosen places.'**
+  String get placeAnyNote;
+
+  /// No description provided for @sortNearestPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest to the postal code'**
+  String get sortNearestPoint;
 
   /// No description provided for @placePickerTitle.
   ///

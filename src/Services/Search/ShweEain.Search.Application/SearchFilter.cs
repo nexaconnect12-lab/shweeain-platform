@@ -79,6 +79,9 @@ public sealed record PointFilter
     public double? Lat { get; init; }
     public double? Lng { get; init; }
     public int? RadiusM { get; init; }
+
+    /// <summary>The postal code the point was taken from: only a name for it, kept with a saved search. It selects nothing.</summary>
+    public string? PostalCode { get; init; }
 }
 
 public sealed record ViewportFilter

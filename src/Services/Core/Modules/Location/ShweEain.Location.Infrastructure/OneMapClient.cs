@@ -40,6 +40,15 @@ public sealed class OneMapOptions : IValidatableObject
     [Range(1, 1_000_000)]
     public int SearchesPerDay { get; set; } = 500;
 
+    /// <summary>
+    /// How much of <see cref="SearchesPerDay"/> people searching by postal code may use, in percent; the rest stays for
+    /// people posting ads. 0: searches know only stored codes.
+    /// </summary>
+    [Range(0, 100)]
+    public int SearchersPercent { get; set; } = 40;
+
+    public int SearchersPerDay => (int)((long)SearchesPerDay * SearchersPercent / 100);
+
     public bool IsEnabled => !string.IsNullOrWhiteSpace(Email) && !string.IsNullOrWhiteSpace(Password);
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

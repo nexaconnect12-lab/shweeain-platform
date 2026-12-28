@@ -188,6 +188,46 @@ public sealed class AddressLookupTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task People_searching_use_only_their_part_of_the_limit_and_posting_goes_on()
+    {
+        // A day of its own, before the others: the stand-in's token is not valid much later.
+        var day = DateOnly.FromDateTime(DatabaseFixture.Now.UtcDateTime).AddDays(-2);
+        var clock = new MovableClock(new DateTimeOffset(day, new TimeOnly(4, 0), TimeSpan.Zero));
+        using var oneMap = new FakeOneMap(
+            [.. Enumerable.Range(31, 6).Select(i => Result("8800" + i, "1", "SHARE ROAD", "NIL", "1.60123", "103.60987"))]);
+        using var log = new CollectingLog();
+        using var first = Host(oneMap, clock, log: log, searchesPerDay: 5); // 40% for searches: 2
+        using var second = Host(oneMap, clock, searchesPerDay: 5);
+
+        var searches = await Task.WhenAll(SearchPointAsync(first, "880031"), SearchPointAsync(second, "880032"), SearchPointAsync(first, "880033"), SearchPointAsync(second, "880034"));
+
+        Assert.Equal(2, searches.Count(r => r.Outcome == PostalLookupOutcome.Found));
+        Assert.Equal(2, searches.Count(r => r.Outcome == PostalLookupOutcome.Unavailable));
+        Assert.Equal(2, oneMap.Searches);
+        var found = searches.First(r => r.Point is not null).Point!;
+        Assert.Equal((1.601, 103.61), (found.Latitude, found.Longitude));
+        Assert.Equal(PostalLookupOutcome.Found, (await SearchPointAsync(first, found.PostalCode)).Outcome); // stored: costs nothing
+
+        // Members posting still have the rest.
+        Assert.Equal(PostalLookupOutcome.Found, (await LookupAsync(first, "880035")).Outcome);
+        Assert.Equal(PostalLookupOutcome.Found, (await LookupAsync(second, "880036")).Outcome);
+        Assert.Equal("4 of 5, 2", await db.ScalarAsync<string>("admin", $"SELECT asked || ' of ' || day_limit || ', ' || asked_by_searchers FROM location.address_lookup_day WHERE day = '{day:yyyy-MM-dd}'"));
+        Assert.True(log.Lines.Count(l => l.Contains("used their 2 new addresses", StringComparison.Ordinal)) <= 1);
+        Assert.DoesNotContain(log.Lines, l => l.Contains("8800", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task With_no_part_for_searches_only_stored_codes_are_found()
+    {
+        using var oneMap = new FakeOneMap(Result("880041", "1", "SHARE ROAD", "NIL", "1.6", "103.6"));
+        using var host = Host(oneMap, searchersPercent: 0);
+
+        Assert.Equal(PostalLookupOutcome.Unavailable, (await SearchPointAsync(host, "880041")).Outcome);
+        Assert.Equal(PostalLookupOutcome.Found, (await SearchPointAsync(host, "990001")).Outcome);
+        Assert.Equal(0, oneMap.Searches);
+    }
+
+    [Fact]
     public async Task Without_an_account_only_stored_codes_are_known()
     {
         using var oneMap = new FakeOneMap(Result("880010", "1", "UNSEEN ROAD", "NIL", "1.6", "103.6"));
@@ -236,7 +276,7 @@ public sealed class AddressLookupTests(DatabaseFixture db)
         ["LATITUDE"] = latitude, ["LONGITUDE"] = longitude,
     };
 
-    private IHost Host(FakeOneMap oneMap, TimeProvider? clock = null, bool account = true, CollectingLog? log = null, int searchesPerDay = 500) => db.CreateModuleHost("shweeain_core", clock: clock, configure: builder =>
+    private IHost Host(FakeOneMap oneMap, TimeProvider? clock = null, bool account = true, CollectingLog? log = null, int searchesPerDay = 500, int searchersPercent = 40) => db.CreateModuleHost("shweeain_core", clock: clock, configure: builder =>
     {
         if (account)
         {
@@ -246,6 +286,7 @@ public sealed class AddressLookupTests(DatabaseFixture db)
                 ["Location:OneMap:Email"] = "owner@example.invalid",
                 ["Location:OneMap:Password"] = "not-a-real-one",
                 ["Location:OneMap:SearchesPerDay"] = searchesPerDay.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["Location:OneMap:SearchersPercent"] = searchersPercent.ToString(System.Globalization.CultureInfo.InvariantCulture),
             });
         }
 
@@ -261,6 +302,12 @@ public sealed class AddressLookupTests(DatabaseFixture db)
     {
         await using var scope = host.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<LocationService>().LookupPostalCodeAsync("SG", postalCode, CancellationToken.None);
+    }
+
+    private static async Task<SearchPointResult> SearchPointAsync(IHost host, string postalCode)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<LocationService>().FindSearchPointAsync("SG", postalCode, CancellationToken.None);
     }
 
     private sealed class CollectingLog : ILoggerProvider, ILogger

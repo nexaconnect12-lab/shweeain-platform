@@ -20,7 +20,7 @@ export function failureMessage(d: Dictionary, error: ApiFailure): string {
   }
 }
 
-export function ResultList({ items, lang, d }: { items: SearchItem[]; lang: Lang; d: Dictionary }) {
+export function ResultList({ items, lang, d, near }: { items: SearchItem[]; lang: Lang; d: Dictionary; near?: string | null }) {
   return (
     <>
       {/* The cards are headings of level 3; without this one, screen readers would meet a gap after the page title. */}
@@ -28,7 +28,7 @@ export function ResultList({ items, lang, d }: { items: SearchItem[]; lang: Lang
       <ol className="results">
         {items.map((item) => (
           <li key={item.listingId}>
-            <ListingCard item={item} lang={lang} d={d} />
+            <ListingCard item={item} lang={lang} d={d} near={near} />
           </li>
         ))}
       </ol>

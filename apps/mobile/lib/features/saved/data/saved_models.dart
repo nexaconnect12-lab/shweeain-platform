@@ -101,6 +101,14 @@ SearchFilter? savedFilterFromJson(Object? json) {
       _ => null,
     };
     final location = json['location'] as Map?;
+    final point = location?['point'] as Map?;
+    final near = point?['postalCode'] is String
+        ? SelectedPoint(
+            code: point!['postalCode'] as String,
+            latitude: (point['lat'] as num).toDouble(),
+            longitude: (point['lng'] as num).toDouble(),
+          )
+        : null;
     final price = json['price'] as Map?;
     final availability = json['availability'] as Map?;
     return SearchFilter(
@@ -114,6 +122,9 @@ SearchFilter? savedFilterFromJson(Object? json) {
           SelectedArea(id: (id as num).toInt(), nameEn: null, nameMy: null),
       },
       maxDistanceM: (location?['maxDistanceM'] as num?)?.toInt(),
+      near: near,
+      nearM: near == null ? null : (point?['radiusM'] as num?)?.toInt(),
+      sort: near == null ? 'best_match' : 'nearest_point',
       priceBasis: price == null ? null : PriceBasis.fromApi('${price['basis']}'),
       priceMin: whole(price?['min']),
       priceMax: whole(price?['max']),

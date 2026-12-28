@@ -145,6 +145,41 @@ public sealed class LocationApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await GetAsync(client, "/location/v1/postal-codes/990001", ShweEain.Testing.TestTokens.Create(Guid.CreateVersion7()))).StatusCode);
     }
 
+    [Fact]
+    public async Task Anyone_gets_the_approximate_point_of_a_postal_code_and_nothing_of_the_address()
+    {
+        using var client = _factory.CreateClient();
+        using var response = await PointAsync(client, """{ "country": "SG", "postalCode": "990 001" }""");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(["countryCode", "postalCode", "latitude", "longitude"], json.RootElement.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("990001", json.RootElement.GetProperty("postalCode").GetString());
+        var latitude = json.RootElement.GetProperty("latitude").GetDecimal();
+        Assert.Equal(Math.Round(latitude, 3), latitude);
+
+        foreach (var (body, status, code) in new[]
+        {
+            ("""{ "postalCode": "12345" }""", HttpStatusCode.BadRequest, "location.postal_code_invalid"),
+            ("{}", HttpStatusCode.BadRequest, "location.postal_code_invalid"),
+            ("""{ "postalCode": "990999" }""", HttpStatusCode.NotFound, "location.postal_code_not_found"),
+        })
+        {
+            using var refused = await PointAsync(client, body);
+            Assert.Equal(status, refused.StatusCode);
+            Assert.Contains(code, await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        // The test host allows 4 a minute.
+        using var limited = await PointAsync(client, """{ "postalCode": "990001" }""");
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> PointAsync(HttpClient client, string body)
+    {
+        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        return await client.PostAsync(new Uri("/location/v1/search-points", UriKind.Relative), content);
+    }
+
     private static async Task<HttpResponseMessage> GetAsync(HttpClient client, string url, string token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(url, UriKind.Relative));
@@ -207,6 +242,7 @@ public sealed class LocationApiTests(DatabaseFixture db) : IDisposable
                 ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,
                 ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
                 ["ListingRateLimits:PostalLookupsPerMinute"] = "3",
+                ["ListingRateLimits:SearchPointsPerMinute"] = "4",
                 // Nothing listens there: the tests never call the real service.
                 ["Location:OneMap:BaseUrl"] = "https://127.0.0.1:1",
                 ["Location:OneMap:Email"] = oneMap ? "owner@example.invalid" : null,

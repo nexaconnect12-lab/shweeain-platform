@@ -61,7 +61,7 @@ void main() {
       final api = FakeApi(listings: [syntheticItem(1)]);
       final store = MemoryRecentSearchStore();
       await pumpApp(tester, api: api, start: AppRoutes.search, recentSearches: store, size: const Size(400, 1600));
-      await tap(tester, find.text('MRT station, line or area'));
+      await tap(tester, find.text('MRT station, area or postal code'));
       await tap(tester, find.text('Synthetic Harbour Line'));
       await tap(tester, find.text('All stations of this line'));
       await tap(tester, find.byType(ShowRoomsButton));
@@ -73,7 +73,7 @@ void main() {
       expect(find.text('SHL line'), findsOneWidget);
       expect(store.text, contains('SHL'));
 
-      await tap(tester, find.text('MRT station, line or area'));
+      await tap(tester, find.text('MRT station, area or postal code'));
       expect(find.text('MRT (1)'), findsNothing);
       await tap(tester, find.byType(CloseButton));
       await tap(tester, find.text('SHL line'));
@@ -146,7 +146,7 @@ void main() {
         ]),
         tokenStore: MemoryTokenStore(refreshToken: 'stored'),
       );
-      await tap(tester, find.text('MRT station, line or area'));
+      await tap(tester, find.text('MRT station, area or postal code'));
       await tap(tester, find.text('Recent'));
       expect(find.text('Synthetic Hillview'), findsOneWidget);
       expect(find.text('West Gate'), findsOneWidget);
@@ -159,7 +159,7 @@ void main() {
 
     testWidgets('areas are found by name, a region with all its towns', (tester) async {
       await pumpApp(tester, start: AppRoutes.search, size: const Size(400, 1600));
-      await tap(tester, find.text('MRT station, line or area'));
+      await tap(tester, find.text('MRT station, area or postal code'));
       await tap(tester, find.text('Areas'));
       await tester.enterText(find.byType(TextField), 'harbour');
       await tester.pump();

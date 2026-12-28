@@ -1,6 +1,10 @@
 namespace ShweEain.Search.Application;
 
-/// <summary>One search result (no contact data, no advertiser ID). Enum values are snake_case; null means unknown.</summary>
+/// <summary>
+/// One search result (no contact data, no advertiser ID). Enum values are snake_case; null means unknown.
+/// <c>DistanceFromPointM</c>: straight line to the searched point in steps of <c>Search:Location:PointDistanceStepMeters</c>,
+/// null without a point.
+/// </summary>
 public sealed record SearchItem(
     Guid ListingId,
     string? TitleMy,
@@ -46,7 +50,8 @@ public sealed record SearchItem(
     decimal? Score,
     NearestStation? NearestStation = null,
     Guid? CoverPhotoId = null,
-    IReadOnlyList<Guid>? PhotoIds = null);
+    IReadOnlyList<Guid>? PhotoIds = null,
+    int? DistanceFromPointM = null);
 
 /// <summary>
 /// The nearest open station (MRT_SEARCH_DESIGN.md §4): among the selected stations when stations or lines are given,

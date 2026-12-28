@@ -94,6 +94,9 @@ public sealed class LocationSearchOptions
 
     [Range(100, 50_000)] public int MaxPointRadiusMeters { get; set; } = 5000;
 
+    /// <summary>The distance to a searched point is shown, and sorted, in steps of this size (T-31).</summary>
+    [Range(50, 1000)] public int PointDistanceStepMeters { get; set; } = 100;
+
     /// <summary>
     /// Smallest map viewport, in degrees of latitude and of longitude. Stops narrowing a viewport down to one listing's
     /// stored point (THREAT_MODEL T-31).

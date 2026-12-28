@@ -142,6 +142,12 @@ const server = createServer((req, res) => {
     if (key === 'GET /search/v1/transit/directory') return url.searchParams.get('country') === 'SG' ? send(res, 200, { items: stations }) : send(res, 400, problem(400, 'search.invalid_query'));
     if (key === 'GET /search/v1/areas') return send(res, 200, { items: areas });
     if (key === 'GET /listings/v1/amenities') return send(res, 200, { groups: amenityGroups });
+    if (key === 'POST /location/v1/search-points') {
+      const { postalCode } = JSON.parse(body);
+      if (postalCode === '999999') return send(res, 404, problem(404, 'location.postal_code_not_found'));
+      if (postalCode === '888888') return send(res, 503, problem(503, 'location.address_service_unavailable'));
+      return send(res, 200, { countryCode: 'SG', postalCode, latitude: 1.301, longitude: 103.812 });
+    }
     if (key === 'GET /search/v1/transit/lines') return send(res, 200, { items: lines });
     if (key === 'GET /search/v1/sitemap/listings') {
       const page = Number(url.searchParams.get('page') ?? 0);
@@ -165,7 +171,10 @@ const server = createServer((req, res) => {
       if (filter?.location?.stations?.includes(105)) return send(res, 200, { items: [], nextCursor: null, sort: filter.sort, asOf: '2026-12-20T00:00:00Z', suggestions: [] });
       if (filter?.location?.stations?.includes(106)) return send(res, 429, problem(429, 'rate_limited'));
       const from = cursor === 'c2' ? 20 : 0;
-      const items = Array.from({ length: Math.min(20, TOTAL - from) }, (_, i) => item(from + i + 1));
+      const items = Array.from({ length: Math.min(20, TOTAL - from) }, (_, i) => ({
+        ...item(from + i + 1),
+        distanceFromPointM: filter?.location?.point ? 900 + (from + i) * 100 : null,
+      }));
       return send(res, 200, { items, nextCursor: cursor === 'c2' ? null : 'c2', sort: filter.sort, asOf: '2026-12-20T00:00:00Z', suggestions: [] });
     }
 

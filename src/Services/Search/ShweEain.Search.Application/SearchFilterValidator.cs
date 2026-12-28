@@ -136,6 +136,10 @@ public static class SearchFilterValidator
         {
             Add("sort", "nearest_mrt needs stations or lines.");
         }
+        else if (sort == SearchValues.NearestPoint && filter.Location?.Point is null)
+        {
+            Add("sort", "nearest_point needs a point.");
+        }
         else if (sort is SearchValues.PriceAsc or SearchValues.PriceDesc && filter.Price?.Basis is null)
         {
             Add("sort", "Sorting by price needs price.basis.");
@@ -212,7 +216,7 @@ public static class SearchFilterValidator
             }
         }
 
-        if (l.PostalCode is { } postal && (NormalizePostalCode(postal).Length is < 3 or > 12 || !postal.All(c => char.IsAsciiLetterOrDigit(c) || c == ' ')))
+        if (l.PostalCode is { } postal && !IsPostalCode(postal))
         {
             add("location.postalCode", "Must be 3–12 letters or digits.");
         }
@@ -227,6 +231,11 @@ public static class SearchFilterValidator
             if (point.RadiusM is not { } radius || radius < o.MinPointRadiusMeters || radius > o.MaxPointRadiusMeters)
             {
                 add("location.point.radiusM", $"Required, between {o.MinPointRadiusMeters} and {o.MaxPointRadiusMeters}.");
+            }
+
+            if (point.PostalCode is { } name && !IsPostalCode(name))
+            {
+                add("location.point.postalCode", "Must be 3–12 letters or digits.");
             }
         }
 
@@ -250,6 +259,9 @@ public static class SearchFilterValidator
             }
         }
     }
+
+    private static bool IsPostalCode(string value) =>
+        NormalizePostalCode(value).Length is >= 3 and <= 12 && value.All(c => char.IsAsciiLetterOrDigit(c) || c == ' ');
 
     /// <summary>The stored form of a postal code: no spaces, upper case.</summary>
     public static string NormalizePostalCode(string postalCode) =>
@@ -307,6 +319,7 @@ public static class SearchFilterValidator
                 MaxDistanceM = stations is null && lines is null ? null : l.MaxDistanceM ?? o.DefaultStationDistanceMeters,
                 Areas = l.Areas is { Count: > 0 } a ? a.Distinct().Order().ToArray() : null,
                 PostalCode = l.PostalCode is { } p ? NormalizePostalCode(p) : null,
+                Point = l.Point is { PostalCode: { } name } point ? point with { PostalCode = NormalizePostalCode(name) } : l.Point,
             };
         }
 

@@ -25,7 +25,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         r.cover_photo_id, r.photo_ids
         """;
 
-    private const int ColumnCount = 43;
+    /// <summary><see cref="Columns"/> and the distance from the searched point, which <see cref="Read"/> expects too.</summary>
+    private const int ColumnCount = 44;
 
     public async Task<ReadModelPage> QueryAsync(ReadModelQuery query, CancellationToken cancellationToken)
     {
@@ -44,7 +45,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             : StationFiltered(query.Filter) ? (joinFilters ? "JOIN " : "LEFT JOIN ") + SelectedStationDistances(query.Filter, query.Location, parameters)
             : NearestLateral(query.Filter, query.Location, "r.listing_id", parameters);
         var sql = new StringBuilder();
-        sql.Append("SELECT * FROM (SELECT ").Append(Columns);
+        sql.Append("SELECT * FROM (SELECT ").Append(Columns).Append(", ").Append(PointDistance(query.Filter, parameters)).Append(" AS point_distance_m");
         for (var i = 0; i < keys.Count; i++)
         {
             sql.Append(", ").Append(keys[i].Sql).Append(" AS k").Append(i);
@@ -295,6 +296,21 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
     private bool StationsOnly(SearchFilter f, ResolvedLocation location) =>
         StationFiltered(f) && f.Location!.Areas is not { Count: > 0 } && !Circles(f, location).Any();
 
+    /// <summary>
+    /// Metres from the searched point to the centre of the listing's grid cell, in coarse steps (T-31) and never 0;
+    /// null without a point.
+    /// </summary>
+    private string PointDistance(SearchFilter f, Parameters p)
+    {
+        if (f.Location?.Point is not { Lat: { } lat, Lng: { } lng })
+        {
+            return "NULL::int";
+        }
+
+        var step = p.Add(options.Location.PointDistanceStepMeters, NpgsqlDbType.Integer);
+        return $"(GREATEST(1, round(ST_Distance(r.location, {PointSql(lat, lng, p)}) / {step})) * {step})::int";
+    }
+
     private static string PointSql(double latitude, double longitude, Parameters p) =>
         $"ST_SetSRID(ST_MakePoint({p.Add(longitude, NpgsqlDbType.Double)}, {p.Add(latitude, NpgsqlDbType.Double)}), 4326)::geography";
 
@@ -498,6 +514,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         {
             SearchValues.BestMatch => [new(Score(p, asOf, Proximity(f, location, p)), KeyType.Decimal, Descending: true)],
             SearchValues.NearestMrt => [new("CASE WHEN ns.distance_m IS NULL THEN 1 ELSE 0 END", KeyType.Int, false), new("COALESCE(ns.distance_m, 0)", KeyType.Int, false)],
+            SearchValues.NearestPoint => [new(PointDistance(f, p), KeyType.Int, false)],
             SearchValues.PriceAsc => [new("r.price_amount", KeyType.Decimal, false)],
             SearchValues.PriceDesc => [new("r.price_amount", KeyType.Decimal, true)],
             SearchValues.LowestMoveIn => [new("CASE WHEN r.cost_estimate_complete THEN 0 ELSE 1 END", KeyType.Int, false), new("COALESCE(r.est_move_in_total, 0)", KeyType.Decimal, false)],
@@ -656,7 +673,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             r.IsDBNull(i) ? null : r.GetFieldValue<DateTimeOffset>(i),
             score,
             CoverPhotoId: r.IsDBNull(i + 1) ? null : r.GetGuid(i + 1),
-            PhotoIds: r.GetFieldValue<Guid[]>(i + 2));
+            PhotoIds: r.GetFieldValue<Guid[]>(i + 2),
+            DistanceFromPointM: r.IsDBNull(i + 3) ? null : r.GetInt32(i + 3));
     }
 
     private static string? NullableString(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
@@ -765,7 +783,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         }
 
         var p = new Parameters();
-        var sql = $"SELECT {Columns} FROM search.room_listing_index r WHERE r.listing_id = ANY({p.Add(ids.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid)}) AND r.expires_at > {p.Add(asOf, NpgsqlDbType.TimestampTz)}";
+        var sql = $"SELECT {Columns}, NULL::int FROM search.room_listing_index r WHERE r.listing_id = ANY({p.Add(ids.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid)}) AND r.expires_at > {p.Add(asOf, NpgsqlDbType.TimestampTz)}";
         var items = new List<SearchItem>(ids.Count);
         await using (var command = dataSource.Value.CreateCommand(sql))
         {

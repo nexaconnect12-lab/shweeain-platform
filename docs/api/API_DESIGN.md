@@ -63,7 +63,8 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Caller | Default |
 |---|---|
 | Anonymous search | 60 req/min per IP |
-| Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); 503 `location.address_service_unavailable` when OneMap does not answer or the shared daily limit on new addresses is reached (`Location:OneMap:SearchesPerDay`, 500; stored codes keep working; ADR-0029) |
+| Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); 503 `location.address_service_unavailable` when OneMap does not answer or the shared daily limit on new addresses is reached (`Location:OneMap:SearchesPerDay`, 500; stored codes keep working; ADR-0029)  |
+| Search points (/location/v1/search-points) | Without sign-in: 20 a minute and 200 a day per address (`ListingRateLimits:SearchPointsPerMinute`, `SearchPointsPerDay`; the website counts as one address, K-85). Searches may use 40% of the shared daily limit on new addresses (`Location:OneMap:SearchersPercent`), the rest stays for ads |
 | Signed-in search | 120 req/min per user |
 | Publish / repost | 20/hour per user |
 | Messages | 30/min per user, new conversations 20/day for new accounts |
@@ -102,6 +103,7 @@ Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. 
 |---|---|---|
 | `POST /search/v1/listings` | Body: `SearchFilter` v1 (`SEARCH_FILTER_SPECIFICATION.md` §2), `application/json`, max 16 KiB. Query: `pageSize` (1–50, default 20), `cursor` (opaque, from `nextCursor`), `counted` (default true; `false` for a page that searches by itself, so it stays out of the statistics, ADR-0024) | 200 `{ items, nextCursor, sort, asOf, suggestions: [] }`; 400 `search.invalid_filter` with `errors` per field (unknown fields, wrong types, values outside the enumerations, rules of §4); 400 `search.invalid_cursor` (tampered, or issued for another filter or sort); 409 `search.stale_cursor` (older than `Search:CursorMaxAgeMinutes`); 413 `search.filter_too_large`; 415 `search.json_required` |
 | `POST /search/v1/listings/count` | Body: `SearchFilter` v1 | 200 `{ count }`; same 400/413/415 |
+| `POST /location/v1/search-points` (2026-12-28) | Body: `{ country, postalCode }`; `POST` so that the code is in no address or log | 200 `{ countryCode, postalCode, latitude, longitude }`, rounded to 3 decimals (about 110 m), nothing of the address; 400 `location.postal_code_invalid`, 404 `location.postal_code_not_found`, 503 `location.address_service_unavailable`, 429. Use the point as `location.point` with `sort = nearest_point` |
 | `GET /search/v1/transit/stations` (Phase 08) | Query: `q` (1–40 characters, required), `country` (default `Search:DefaultCountryCode`), `limit` (1–20, default 10) | 200 `{ items: [{ stationId, name {my, en}, lines [{ lineCode, stationCode, colour }], interchange }] }`, open stations only, ordered: exact code, code prefix, English-name prefix, then English/Myanmar name similarity; 400 `search.invalid_query` |
 | `GET /search/v1/areas` | Query: `country` | 200 `{ items: [{ areaId, type: region \| planning_area, parentId, name {my, en} }] }` by English name, cached like the lines; postal districts are left out; 400 `search.invalid_query` |
 | `GET /search/v1/transit/lines` (Phase 08) | Query: `country` | 200 `{ items: [{ code, transportType, colour, name {my, en} }] }` in line order; 400 `search.invalid_query` |
@@ -125,10 +127,10 @@ Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. 
 ### 8.2 Website notes (Phase 19)
 
 - `apps/web` calls these APIs from its server only (ADR-0012), never from browsers, and caches the answers in
-  memory with a hard expiry (`SHWEEAIN_CACHE_SECONDS`, station lists `SHWEEAIN_DIRECTORY_CACHE_SECONDS`). Every call comes from the web server's
+  memory with a hard expiry (`SHWEEAIN_CACHE_SECONDS`, station lists `SHWEEAIN_DIRECTORY_CACHE_SECONDS`, points of postal codes `SHWEEAIN_POSTAL_CACHE_SECONDS`). Every call comes from the web server's
   address, which the rate limits treat as one client (K-85).
 - Search pages carry the filter in the query string (`station`, `line`, `distance`, `basis`, `min`, `max`,
-  `arrangement`, `type`, `room`, `cooking`, `amenity`, `area`, `maxDeposit`, `bathroom`, `furnishing`, `bed`, `people`, `sharing`, `smoking`, `visitors`, `pets`, `ownerStaying`, `advertiser`, `verified`, `photos`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
+  `arrangement`, `type`, `room`, `cooking`, `amenity`, `area`, `postal`, `within`, `maxDeposit`, `bathroom`, `furnishing`, `bed`, `people`, `sharing`, `smoking`, `visitors`, `pets`, `ownerStaying`, `advertiser`, `verified`, `photos`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
   v1; values the API would refuse are dropped, never guessed. 409 `search.stale_cursor` and 400 `search.invalid_cursor`
   offer a new search from page one; 429 shows a wait message.
 - Deviation from the 410 row of §4: website listing pages answer **404** with `noindex` for listings the API reports

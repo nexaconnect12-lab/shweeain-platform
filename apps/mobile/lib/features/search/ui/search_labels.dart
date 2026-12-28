@@ -10,6 +10,7 @@ abstract final class SearchLabels {
   /// Where a search looks: its first places by name, and how many more. [areas] gives names a saved search lacks.
   static String place(AppLocalizations l10n, SearchFilter filter, String language, List<AreaOption>? areas) {
     final names = [
+      if (filter.near case final point?) l10n.postalNear(point.code),
       for (final line in filter.lines.toList()..sort()) l10n.stationLineLabel(line),
       for (final station in filter.stations) station.label(language),
       for (final area in filter.areas)
@@ -149,6 +150,7 @@ abstract final class SearchLabels {
     'price_desc' => l10n.sortPriceDesc,
     'lowest_move_in' => l10n.sortLowestMoveIn,
     'nearest_mrt' => l10n.sortNearestMrt,
+    'nearest_point' => l10n.sortNearestPoint,
     'latest' => l10n.sortLatest,
     _ => l10n.sortBestMatch,
   };
@@ -158,6 +160,11 @@ abstract final class SearchLabels {
     < 1000 => l10n.searchDistanceMeters(Formatters.meters(meters)),
     _ => l10n.searchDistanceKilometres(Formatters.decimal(meters / 1000)),
   };
+
+  /// How far a room is from the searched postal code.
+  static String fromPostalCode(AppLocalizations l10n, int meters, String code) => meters < 1000
+      ? l10n.postalDistanceMeters(Formatters.meters(meters), code)
+      : l10n.postalDistanceKilometres(Formatters.kilometres(meters), code);
 
   static String money(Money money) => Formatters.money(money.amount, currency: money.currency);
 

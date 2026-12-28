@@ -18,6 +18,7 @@ TohEain is run by [owner's name], Singapore. Questions, or requests about your d
 |---|---|
 | Name, e-mail address, password (stored only in scrambled form), language | Your account and sign-in |
 | Ads: postal code, unit number, room details, price, photos | To show your ad. To find the address, our server sends the postal code, without your name or account, to OneMap of the Singapore Land Authority. The unit number is stored encrypted and never shown. Location and camera details are removed from photos |
+| A postal code, if you search near one | To find rooms near it. If our server does not know the code yet, it asks OneMap, without anything about you. We do not record who searched for it, unless you save the search |
 | If you post rooms: whether you are the owner, main tenant or property agent, and the CEA number of an agent | To show it on your ads |
 | Phone number or other contact, if you add it | People who are signed in can ask to see it on your ads, if you allow it |
 | Room and roommate requests, including habits you choose to state | To show your request to others |

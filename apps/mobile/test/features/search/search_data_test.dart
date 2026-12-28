@@ -292,6 +292,8 @@ void main() {
         },
         lines: {for (var i = 0; i < SearchOptions.maxLines; i++) 'L${String.fromCharCode(65 + i)}'},
         maxDistanceM: SearchOptions.anyDistance,
+        near: const SelectedPoint(code: '560123', latitude: 1.301, longitude: 103.812),
+        nearM: SearchOptions.pointDistances.last,
         priceBasis: PriceBasis.perRoom,
         priceMin: 1,
         priceMax: 2,
@@ -332,6 +334,8 @@ void main() {
       expect(location['DistanceOptionsMeters'], [...SearchOptions.distances, SearchOptions.anyDistance]);
       expect(location['MaxStationDistanceMeters'], SearchOptions.anyDistance);
       expect(location['DefaultStationDistanceMeters'], SearchOptions.defaultDistance);
+      expect(SearchOptions.pointDistances, contains(SearchOptions.defaultPointDistance));
+      expect(SearchOptions.pointDistances.last, lessThanOrEqualTo(location['MaxPointRadiusMeters'] as int));
       expect(location['MaxStations'], SearchOptions.maxStations);
       expect(location['MaxLines'], SearchOptions.maxLines);
       expect(location['MaxAreas'], SearchOptions.maxAreas);
@@ -372,6 +376,24 @@ void main() {
       ).toSearchFilter();
       expect((search(1, null).groupSize, search(1, null).maxSharing), (null, null));
       expect((search(3, 4).groupSize, search(3, 4).maxSharing), (3, 4));
+    });
+
+    test('a postal code sends its point and distance, nearest first, and reads back from a saved search', () {
+      const point = SelectedPoint(code: '560123', latitude: 1.301, longitude: 103.812);
+      final filter = const SearchFilter().withPoint(point, 3000);
+      final json = filter.toJson(country: 'SG');
+      expect(json['location'], {
+        'point': {'lat': 1.301, 'lng': 103.812, 'radiusM': 3000, 'postalCode': '560123'},
+      });
+      expect(json['sort'], 'nearest_point');
+      final saved = savedFilterFromJson(jsonDecode(jsonEncode(json)))!;
+      expect((saved.near, saved.nearM, saved.effectiveSort), (point, 3000, 'nearest_point'));
+
+      // Another order stays; without the postal code the default order is used.
+      expect(const SearchFilter(sort: 'latest').withPoint(point, null).effectiveSort, 'latest');
+      final without = filter.withPoint(null, null);
+      expect((without.nearM, without.effectiveSort, without.hasLocation), (null, 'best_match', false));
+      expect(const SearchFilter().withPoint(point, null).nearDistanceM, SearchOptions.defaultPointDistance);
     });
 
     test('areas alone are a location without a distance or a nearest-station order', () {

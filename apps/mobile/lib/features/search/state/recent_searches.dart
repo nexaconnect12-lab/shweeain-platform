@@ -35,7 +35,10 @@ class RecentSearchesNotifier extends AsyncNotifier<List<SearchFilter>> {
   }
 
   static bool _samePlace(SearchFilter a, SearchFilter b) =>
-      setEquals(a.stations, b.stations) && setEquals(a.lines, b.lines) && setEquals(a.areas, b.areas);
+      setEquals(a.stations, b.stations) &&
+      setEquals(a.lines, b.lines) &&
+      setEquals(a.areas, b.areas) &&
+      a.near == b.near;
 }
 
 final recentSearchesProvider = AsyncNotifierProvider<RecentSearchesNotifier, List<SearchFilter>>(

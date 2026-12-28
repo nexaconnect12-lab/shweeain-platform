@@ -12,6 +12,8 @@ export interface SiteConfig {
   /** Most API answers kept in memory at once. */
   cacheEntries: number;
   directoryCacheSeconds: number;
+  /** How long the point of a postal code is kept: it does not move, and each question counts towards a daily limit. */
+  postalCacheSeconds: number;
   stationPageDistanceM: number;
   https: boolean;
   /** Where people without the app ask for deletion; null until the owner chooses an address. */
@@ -27,6 +29,9 @@ type Env = Record<string, string | undefined>;
 
 /** Search distances the API accepts (Search:Location:DistanceOptionsMeters plus the 2 km maximum, K-65). */
 export const DISTANCES = [250, 500, 800, 1000, 1500, 2000] as const;
+
+/** Distances from a postal code, as in the app; the API accepts up to Search:Location:MaxPointRadiusMeters. */
+export const POSTAL_DISTANCES = [1000, 2000, 3000, 5000] as const;
 
 function origin(value: string | undefined, fallback: string): string {
   try {
@@ -89,6 +94,7 @@ export function readConfig(env: Env = process.env): SiteConfig {
     cacheSeconds: integer(env.SHWEEAIN_CACHE_SECONDS, 60, 0, 86_400),
     cacheEntries: integer(env.SHWEEAIN_CACHE_ENTRIES, 500, 0, 100_000),
     directoryCacheSeconds: integer(env.SHWEEAIN_DIRECTORY_CACHE_SECONDS, 3600, 0, 604_800),
+    postalCacheSeconds: integer(env.SHWEEAIN_POSTAL_CACHE_SECONDS, 86_400, 0, 604_800),
     stationPageDistanceM: (DISTANCES as readonly number[]).includes(distance) ? distance : 1000,
     https,
     privacyContact: /^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$/.test(contact) ? contact : null,

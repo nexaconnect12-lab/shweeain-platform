@@ -17,7 +17,7 @@ internal sealed partial class OneMapAddressSource(
     /// <summary>The boundaries are simplified by about 10 metres, so a point just outside belongs to the nearest town.</summary>
     private const double BoundaryToleranceMeters = 100;
 
-    public async Task<AddressSourceResult> FindAsync(Country country, string postalCode, CancellationToken cancellationToken)
+    public async Task<AddressSourceResult> FindAsync(Country country, string postalCode, AddressPurpose purpose, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(country);
         if (!options.IsEnabled || country.Code != options.CountryCode)
@@ -25,7 +25,7 @@ internal sealed partial class OneMapAddressSource(
             return new AddressSourceResult(AddressSourceStatus.NotFound);
         }
 
-        if (!await CountAsync(country, cancellationToken).ConfigureAwait(false))
+        if (!await CountAsync(country, purpose, cancellationToken).ConfigureAwait(false))
         {
             return new AddressSourceResult(AddressSourceStatus.Unavailable);
         }
@@ -74,22 +74,36 @@ internal sealed partial class OneMapAddressSource(
     }
 
     /// <summary>
-    /// Counts one more address asked for today, or false when the day's limit is reached. In the database, so that it
-    /// holds for every instance and after a restart; check and count are one statement.
+    /// Counts one more address asked for today, or false when the day's limit, or the searchers' part of it, is reached.
+    /// In the database, so that it holds for every instance and after a restart; check and count are one statement.
     /// </summary>
-    private async Task<bool> CountAsync(Country country, CancellationToken cancellationToken)
+    private async Task<bool> CountAsync(Country country, AddressPurpose purpose, CancellationToken cancellationToken)
     {
-        var today = country.Today(clock);
-        var counted = await db.Database.SqlQuery<int>($"""
-            INSERT INTO location.address_lookup_day AS d (country_code, day, asked, day_limit)
-            VALUES ({country.Code}, {today}, 1, {options.SearchesPerDay})
-            ON CONFLICT (country_code, day) DO UPDATE SET asked = d.asked + 1, day_limit = EXCLUDED.day_limit
-            WHERE d.asked < EXCLUDED.day_limit
-            RETURNING asked AS "Value"
-            """).ToListAsync(cancellationToken).ConfigureAwait(false);
-        if (counted is [var asked] && asked == options.SearchesPerDay)
+        var searching = purpose == AddressPurpose.Searching ? 1 : 0;
+        if (searching == 1 && options.SearchersPerDay == 0)
         {
-            LogLimitReached(options.SearchesPerDay);
+            return false;
+        }
+
+        var today = country.Today(clock);
+        var counted = await db.Database.SqlQuery<LookupCount>($"""
+            INSERT INTO location.address_lookup_day AS d (country_code, day, asked, day_limit, asked_by_searchers)
+            VALUES ({country.Code}, {today}, 1, {options.SearchesPerDay}, {searching})
+            ON CONFLICT (country_code, day) DO UPDATE
+            SET asked = d.asked + 1, day_limit = EXCLUDED.day_limit, asked_by_searchers = d.asked_by_searchers + EXCLUDED.asked_by_searchers
+            WHERE d.asked < EXCLUDED.day_limit AND ({searching} = 0 OR d.asked_by_searchers < {options.SearchersPerDay})
+            RETURNING asked AS "Asked", asked_by_searchers AS "BySearchers"
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (counted is [var count])
+        {
+            if (count.Asked == options.SearchesPerDay)
+            {
+                LogLimitReached(options.SearchesPerDay);
+            }
+            else if (searching == 1 && count.BySearchers == options.SearchersPerDay)
+            {
+                LogSearchersLimitReached(options.SearchersPerDay);
+            }
         }
 
         return counted.Count > 0;
@@ -97,4 +111,9 @@ internal sealed partial class OneMapAddressSource(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The limit of {Limit} new addresses a day is reached; only stored postal codes are known until tomorrow")]
     private partial void LogLimitReached(int limit);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Searches used their {Limit} new addresses for today; until tomorrow they know only stored postal codes. Posting ads goes on")]
+    private partial void LogSearchersLimitReached(int limit);
+
+    private sealed record LookupCount(int Asked, int BySearchers);
 }

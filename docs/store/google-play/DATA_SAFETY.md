@@ -8,7 +8,7 @@ Status: **Draft 2026-12-26**, for the first test with AI help **off** and phone 
 | Is all data encrypted in transit? | Yes | Release builds accept only https |
 | Can users create an account? | Yes, with e-mail and password | |
 | Can users request deletion? | Yes, in the app and through the web page | ADR-0020 |
-| Is data shared with third parties? | No | Hosting, e-mail and notification (Google Firebase) providers work for TohEain. What people publish or send to others is their own action. **Check before sending:** the postal code of an offered room goes to OneMap (Singapore Land Authority) without anything that names the member (ADR-0029) |
+| Is data shared with third parties? | No | Hosting, e-mail and notification (Google Firebase) providers work for TohEain. What people publish or send to others is their own action. **Check before sending:** the postal code of an offered room, or one that someone searches near, goes to OneMap (Singapore Land Authority) without anything that names the member (ADR-0029) |
 
 | Data type | Collected | Required? | Purpose |
 |---|---|---|---|

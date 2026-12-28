@@ -35,6 +35,13 @@ public sealed class ListingRateLimitOptions
     [Range(1, 100_000)]
     public int PostalLookupsPerDay { get; set; } = 200;
 
+    /// <summary>Points for a search by postal code, per address (anonymous; the website asks from one address for all its visitors, K-85).</summary>
+    [Range(1, 10_000)]
+    public int SearchPointsPerMinute { get; set; } = 20;
+
+    [Range(1, 100_000)]
+    public int SearchPointsPerDay { get; set; } = 200;
+
     /// <summary>Share taps counted per minute and caller (user, else address), Phase 14 statistics.</summary>
     [Range(1, 10_000)]
     public int SharesPerMinute { get; set; } = 30;
@@ -52,6 +59,7 @@ internal static class DraftEndpoints
     public const string UploadPolicy = "media-upload";
     public const string SharePolicy = "listing-share";
     public const string PostalLookupPolicy = "location-postal-lookup";
+    public const string SearchPointPolicy = "location-search-point";
 
     /// <summary>The document limit plus room for the envelope.</summary>
     private const int MaxBodyBytes = DraftDocuments.MaxBytes + 1024;
@@ -89,7 +97,8 @@ internal static class DraftEndpoints
             limiter.AddPolicy(PublishPolicy, c => PerUser(c, "lp", Limits(c).PublishesPerHour, TimeSpan.FromHours(1)));
             limiter.AddPolicy(UploadPolicy, c => PerUser(c, "mu", Limits(c).UploadsPerHour, TimeSpan.FromHours(1)));
             limiter.AddPolicy(SharePolicy, c => PerUser(c, "ls", Limits(c).SharesPerMinute, TimeSpan.FromMinutes(1)));
-            limiter.AddPolicy(PostalLookupPolicy, PostalLookupPartition);
+            limiter.AddPolicy(PostalLookupPolicy, c => PerMinuteAndDay(c, "pl", Limits(c).PostalLookupsPerMinute, Limits(c).PostalLookupsPerDay));
+            limiter.AddPolicy(SearchPointPolicy, c => PerMinuteAndDay(c, "sp", Limits(c).SearchPointsPerMinute, Limits(c).SearchPointsPerDay));
         });
         return builder;
     }
@@ -102,15 +111,14 @@ internal static class DraftEndpoints
 
     private static ListingRateLimitOptions Limits(HttpContext context) => context.RequestServices.GetRequiredService<IOptions<ListingRateLimitOptions>>().Value;
 
-    /// <summary>A per-minute and a per-day window for the same member: both must have room.</summary>
-    private static RateLimitPartition<string> PostalLookupPartition(HttpContext context)
+    /// <summary>A per-minute and a per-day window for the same member, or address when nobody is signed in: both must have room.</summary>
+    private static RateLimitPartition<string> PerMinuteAndDay(HttpContext context, string policy, int perMinute, int perDay)
     {
-        var limits = Limits(context);
         var subject = context.User.FindFirst(KeycloakClaims.Subject)?.Value;
-        var key = subject is not null ? $"pl:u:{subject}" : $"pl:ip:{context.Connection.RemoteIpAddress}";
+        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{context.Connection.RemoteIpAddress}";
         return RateLimitPartition.Get(key, _ => RateLimiter.CreateChained(
-            new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = limits.PostalLookupsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }),
-            new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = limits.PostalLookupsPerDay, Window = TimeSpan.FromDays(1), QueueLimit = 0 })));
+            new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }),
+            new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = perDay, Window = TimeSpan.FromDays(1), QueueLimit = 0 })));
     }
 
     internal static RateLimitPartition<string> PerUser(HttpContext context, string policy, int permits, TimeSpan window)

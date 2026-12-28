@@ -1,4 +1,5 @@
-import { DISTANCES } from './config';
+import { DISTANCES, POSTAL_DISTANCES } from './config';
+import type { SearchPoint } from './types';
 
 // The website's search URL (`/my/search?station=12&distance=800&basis=per_room&max=1200`) and the SearchFilter v1 body
 // it becomes (SEARCH_FILTER_SPECIFICATION §2). Values the API would refuse are dropped here, never guessed; an
@@ -17,8 +18,9 @@ export const YES_NO = ['yes', 'no'] as const;
 export const ADVERTISER_TYPES = ['owner', 'authorised_tenant', 'agent'] as const;
 /** The largest group size and sharing the API accepts. */
 export const MAX_PEOPLE = 8;
-export const SORTS = ['best_match', 'price_asc', 'price_desc', 'lowest_move_in', 'nearest_mrt', 'latest'] as const;
+export const SORTS = ['best_match', 'price_asc', 'price_desc', 'lowest_move_in', 'nearest_mrt', 'nearest_point', 'latest'] as const;
 export const DEFAULT_DISTANCE = 1000;
+export const DEFAULT_POSTAL_DISTANCE = 2000;
 const MAX_STATIONS = 30;
 const MAX_LINES = 10;
 const MAX_AREAS = 20;
@@ -31,6 +33,9 @@ export interface WebSearch {
   /** Regions and towns: a room near a chosen station or in a chosen area fits. */
   areas: number[];
   distance: number | null;
+  /** A postal code to search near, and how far. */
+  postal: string | null;
+  within: number | null;
   basis: (typeof PRICE_BASES)[number] | null;
   min: number | null;
   max: number | null;
@@ -122,10 +127,15 @@ export function parseSearch(params: RawParams): WebSearch {
     max = null;
   }
 
-  const sortRaw = oneOf(SORTS, first(params, 'sort')) ?? 'best_match';
+  const postalRaw = first(params, 'postal')?.replaceAll(' ', '');
+  const postal = postalRaw !== undefined && /^\d{6}$/.test(postalRaw) ? postalRaw : null;
+  const withinRaw = Number(first(params, 'within'));
+  const sortRaw = oneOf(SORTS, first(params, 'sort')) ?? defaultSort({ postal });
   const sort =
-    (sortRaw === 'nearest_mrt' && !hasStations) || ((sortRaw === 'price_asc' || sortRaw === 'price_desc') && !basis)
-      ? 'best_match'
+    (sortRaw === 'nearest_mrt' && !hasStations) ||
+    (sortRaw === 'nearest_point' && !postal) ||
+    ((sortRaw === 'price_asc' || sortRaw === 'price_desc') && !basis)
+      ? defaultSort({ postal })
       : sortRaw;
   const cursorRaw = first(params, 'cursor');
   return {
@@ -133,6 +143,8 @@ export function parseSearch(params: RawParams): WebSearch {
     lines,
     areas: ids(params, 'area', MAX_AREAS),
     distance,
+    postal,
+    within: postal && (POSTAL_DISTANCES as readonly number[]).includes(withinRaw) ? withinRaw : null,
     basis,
     min,
     max,
@@ -161,18 +173,26 @@ export function parseSearch(params: RawParams): WebSearch {
   };
 }
 
-/** The SearchFilter v1 body for this search. */
-export function toFilter(search: WebSearch, country: string): Record<string, unknown> {
+/** The order when none was chosen: near a postal code, the nearest rooms first. */
+export function defaultSort(search: Pick<WebSearch, 'postal'>): WebSearch['sort'] {
+  return search.postal ? 'nearest_point' : 'best_match';
+}
+
+/** The SearchFilter v1 body for this search. A search near a postal code needs its `point`. */
+export function toFilter(search: WebSearch, country: string, point: SearchPoint | null = null): Record<string, unknown> {
   const hasStations = search.stations.length > 0 || search.lines.length > 0;
   return {
     filterVersion: 1,
     country,
-    ...((hasStations || search.areas.length > 0) && {
+    ...((hasStations || search.areas.length > 0 || point) && {
       location: {
         ...(search.stations.length > 0 && { stations: search.stations }),
         ...(search.lines.length > 0 && { lines: search.lines }),
         ...(hasStations && { maxDistanceM: search.distance ?? DEFAULT_DISTANCE }),
         ...(search.areas.length > 0 && { areas: search.areas }),
+        ...(point && {
+          point: { lat: point.latitude, lng: point.longitude, radiusM: search.within ?? DEFAULT_POSTAL_DISTANCE, postalCode: point.postalCode },
+        }),
       },
     }),
     ...(search.basis && {
@@ -209,6 +229,8 @@ export function toQuery(search: WebSearch, cursor: string | null = null): string
   search.lines.forEach((l) => q.append('line', l));
   search.areas.forEach((a) => q.append('area', String(a)));
   if (search.distance !== null) q.set('distance', String(search.distance));
+  if (search.postal) q.set('postal', search.postal);
+  if (search.within !== null) q.set('within', String(search.within));
   if (search.basis) q.set('basis', search.basis);
   if (search.min !== null) q.set('min', String(search.min));
   if (search.max !== null) q.set('max', String(search.max));
@@ -232,7 +254,7 @@ export function toQuery(search: WebSearch, cursor: string | null = null): string
   search.amenities.forEach((v) => q.append('amenity', String(v)));
   if (search.noAgentFee) q.set('noAgentFee', '1');
   if (search.moveIn) q.set('moveIn', search.moveIn);
-  if (search.sort !== 'best_match') q.set('sort', search.sort);
+  if (search.sort !== defaultSort(search)) q.set('sort', search.sort);
   if (cursor) q.set('cursor', cursor);
   const text = q.toString();
   return text === '' ? '' : `?${text}`;

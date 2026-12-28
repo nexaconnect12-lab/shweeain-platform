@@ -216,7 +216,8 @@ internal sealed record SearchResultItem(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? AvailabilityConfirmedAt,
     string? Score,
-    NearestStationResponse? NearestStation)
+    NearestStationResponse? NearestStation,
+    int? DistanceFromPointM)
 {
     public static SearchResultItem From(SearchItem i) => new(
         i.ListingId,
@@ -246,7 +247,8 @@ internal sealed record SearchResultItem(
         i.UpdatedAt,
         i.AvailabilityConfirmedAt,
         i.Score?.ToString("F4", CultureInfo.InvariantCulture),
-        i.NearestStation is { } s ? new NearestStationResponse(s.StationId, new TitleResponse(s.NameMy, s.NameEn), s.Codes, s.LineColours, s.DistanceM, true) : null);
+        i.NearestStation is { } s ? new NearestStationResponse(s.StationId, new TitleResponse(s.NameMy, s.NameEn), s.Codes, s.LineColours, s.DistanceM, true) : null,
+        i.DistanceFromPointM);
 }
 
 /// <summary>MRT_SEARCH_DESIGN.md §4. <c>straightLine</c> is always true: the UI labels it "approx. straight-line distance" (FR-SRCH-03).</summary>

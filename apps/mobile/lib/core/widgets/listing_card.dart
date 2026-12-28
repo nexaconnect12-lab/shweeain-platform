@@ -32,6 +32,7 @@ class ListingCardData {
     this.stationCodes = const [],
     this.stationColours = const [],
     this.stationMeters,
+    this.pointDistance,
     this.availableFrom,
     this.listedAt,
     this.leaseTermsStated = true,
@@ -60,6 +61,9 @@ class ListingCardData {
   final List<String> stationCodes;
   final List<Color?> stationColours;
   final int? stationMeters;
+
+  /// How far the room is from the searched postal code, in words.
+  final String? pointDistance;
   final DateTime? availableFrom;
 
   /// When the ad was published; left out when not known.
@@ -127,6 +131,16 @@ class ListingCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: Space.s),
+                      if (data.pointDistance != null) ...[
+                        Row(
+                          children: [
+                            Icon(Icons.place_outlined, size: Sizes.iconS, color: theme.colorScheme.primary),
+                            const SizedBox(width: Space.xs),
+                            Flexible(child: Text(data.pointDistance!, style: theme.textTheme.bodyMedium)),
+                          ],
+                        ),
+                        const SizedBox(height: Space.xs),
+                      ],
                       if (data.stationName != null) ...[
                         Wrap(
                           spacing: Space.xs,

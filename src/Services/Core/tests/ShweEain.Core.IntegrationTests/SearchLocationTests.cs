@@ -312,6 +312,44 @@ public sealed class SearchLocationTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task A_point_sorts_the_nearest_first_and_shows_coarse_distances()
+    {
+        using var host = db.CreateSearchHost();
+        const string C = "XP";
+        var documents = new List<ListingIndexDocument>();
+        foreach (var (title, latitude) in new[] { ("far", 1.318), ("next", 1.309), ("here", 1.30), ("outside", 1.35) })
+        {
+            var document = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(C, "Room " + title) with { Location = new PointContract(latitude, 103.80) });
+            await SearchReadModelTests.IndexAsync(host, document);
+            documents.Add(document);
+        }
+
+        var filter = new SearchFilter
+        {
+            Country = C,
+            Location = new LocationFilter { Point = new PointFilter { Lat = 1.30, Lng = 103.80, RadiusM = 3000, PostalCode = "990 001" } },
+            Sort = SearchValues.NearestPoint,
+        };
+        var items = new List<SearchItem>();
+        string? cursor = null;
+        do
+        {
+            var page = await SearchReadModelTests.SearchAsync(host, filter, cursor, pageSize: 1);
+            Assert.Equal(SearchOutcome.Ok, page.Outcome);
+            items.AddRange(page.Page!.Items);
+            cursor = page.Page.NextCursor;
+        }
+        while (cursor is not null);
+
+        Assert.Equal([documents[2].ListingId, documents[1].ListingId, documents[0].ListingId], items.Select(i => i.ListingId));
+        Assert.All(items, i => Assert.Equal(0, i.DistanceFromPointM!.Value % 100));
+        Assert.Equal(100, items[0].DistanceFromPointM);
+        Assert.InRange(items[1].DistanceFromPointM!.Value, 900, 1100);
+        Assert.InRange(items[2].DistanceFromPointM!.Value, 1900, 2100);
+        Assert.All((await OkAsync(host, new SearchFilter { Country = C })).Page!.Items, i => Assert.Null(i.DistanceFromPointM));
+    }
+
+    [Fact]
     public async Task Station_autocomplete_matches_codes_and_names_of_open_stations()
     {
         using var host = db.CreateSearchHost();

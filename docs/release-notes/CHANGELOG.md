@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- App and website: search near a postal code, for example of the workplace or school: within 1, 2, 3 or 5 km, the nearest rooms first, with the approximate distance on each room. New `POST /location/v1/search-points`, sort `nearest_point`, `distanceFromPointM`; settings `Location:OneMap:SearchersPercent`, `ADDRESS_LOOKUPS_SEARCH_PERCENT`. Migration `AddressLookupsBySearchers`.
 - Registrations whose e-mail address nobody confirmed are deleted after 7 days (`Profile:UnconfirmedAccountDays`, 0 = never); the privacy notice says so.
 - Sign in with Google, prepared and off: `infrastructure/server/google-sign-in.sh`, settings `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, Myanmar texts, a sentence in the privacy notice. Fixed on the way: after Google everybody but staff would have been refused.
 - Sign-in pages look like the app: its colours, logo and town picture, light and dark.

@@ -41,6 +41,7 @@ export default async function Privacy({ params }: Props) {
     [t.messagesName, t.messagesText],
     [t.savedName, t.savedText],
     [t.pushName, t.pushText],
+    [t.postalName, t.postalText],
     [t.acceptedName, t.acceptedText],
     [t.reportsName, t.reportsText],
     [t.internetName, t.internetText],
