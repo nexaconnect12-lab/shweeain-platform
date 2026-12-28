@@ -15,6 +15,8 @@ export interface SiteConfig {
   /** How long the point of a postal code is kept: it does not move, and each question counts towards a daily limit. */
   postalCacheSeconds: number;
   stationPageDistanceM: number;
+  /** Reverse proxies in front of the site that add to `X-Forwarded-For`. 0: the header is ignored and visitors stay unknown. */
+  trustedProxyHops: number;
   https: boolean;
   /** Where people without the app ask for deletion; null until the owner chooses an address. */
   privacyContact: string | null;
@@ -96,6 +98,7 @@ export function readConfig(env: Env = process.env): SiteConfig {
     directoryCacheSeconds: integer(env.SHWEEAIN_DIRECTORY_CACHE_SECONDS, 3600, 0, 604_800),
     postalCacheSeconds: integer(env.SHWEEAIN_POSTAL_CACHE_SECONDS, 86_400, 0, 604_800),
     stationPageDistanceM: (DISTANCES as readonly number[]).includes(distance) ? distance : 1000,
+    trustedProxyHops: integer(env.SHWEEAIN_TRUSTED_PROXY_HOPS, 0, 0, 5),
     https,
     privacyContact: /^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$/.test(contact) ? contact : null,
     operatorName: /^[^\p{Cc}<>{}]{2,120}$/u.test(operator) && operator !== 'CHANGE_ME' ? operator : null,

@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Website: the API's request limits count each visitor, no longer the whole website as one (K-85).
 - Public ads of landed houses, shophouses and "Other property" show the town instead of street and building name, in app, website and API (K-33). Staff still see the full address.
 - App and website: search near a postal code, for example of the workplace or school: within 1, 2, 3 or 5 km, the nearest rooms first, with the approximate distance on each room. New `POST /location/v1/search-points`, sort `nearest_point`, `distanceFromPointM`; settings `Location:OneMap:SearchersPercent`, `ADDRESS_LOOKUPS_SEARCH_PERCENT`. Migration `AddressLookupsBySearchers`.
 - Registrations whose e-mail address nobody confirmed are deleted after 7 days (`Profile:UnconfirmedAccountDays`, 0 = never); the privacy notice says so.

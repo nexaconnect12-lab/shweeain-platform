@@ -2,12 +2,13 @@ import { cache } from 'react';
 import { TtlCache } from './cache';
 import { readConfig } from './config';
 import type { Lang } from './languages';
+import { visitorHeaders } from './visitor';
 import type { AmenityGroup, Area, Listing, SearchPage, SearchPoint, SitemapPage, Station, TransitLine } from './types';
 
 // Server-side calls to the ShweEain API (through the gateway). Answers are cached in this server's memory (TtlCache:
-// hard expiry, bounded size) for SHWEEAIN_CACHE_SECONDS, so that crawlers and visitors do not each cost an API call:
-// every request comes from this server's address, which Search.Api rate-limits as one client (K-85). The Next.js fetch
-// cache is not used (it serves stale copies, see cache.ts).
+// hard expiry, bounded size) for SHWEEAIN_CACHE_SECONDS, so that crawlers and visitors do not each cost an API call.
+// Each call names the visitor it is made for, so the API's limits count visitors one by one (visitor.ts, K-85). The
+// Next.js fetch cache is not used (it serves stale copies, see cache.ts).
 
 export type ApiFailure = 'not_found' | 'gone' | 'invalid' | 'stale_cursor' | 'rate_limited' | 'unavailable' | 'not_configured';
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiFailure };
@@ -32,9 +33,16 @@ async function problemCode(response: Response): Promise<string | undefined> {
   return typeof problem?.code === 'string' ? problem.code : undefined;
 }
 
-function call<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unknown; lang?: Lang; revalidate: number }): Promise<ApiResult<T>> {
+async function call<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unknown; lang?: Lang; revalidate: number }): Promise<ApiResult<T>> {
   const key = JSON.stringify([init.method ?? 'GET', path, init.lang ?? null, init.body ?? null]);
-  return apiCache().get(key, init.revalidate, () => send<T>(path, init), keep);
+  let own = false;
+  const load = () => {
+    own = true;
+    return send<T>(path, init);
+  };
+  const result = await apiCache().get(key, init.revalidate, load, keep);
+  // Visitors asking the same at the same moment share one call. If its visitor is over the limit, the others ask themselves.
+  return !own && !result.ok && result.error === 'rate_limited' ? send<T>(path, init) : result;
 }
 
 async function send<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unknown; lang?: Lang }): Promise<ApiResult<T>> {
@@ -43,12 +51,14 @@ async function send<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unk
     return { ok: false, error: 'not_configured' };
   }
 
+  const visitor = await visitorHeaders();
   let response: Response;
   try {
     response = await fetch(`${apiUrl}${path}`, {
       method: init.method ?? 'GET',
       headers: {
         Accept: 'application/json',
+        ...visitor,
         ...(init.lang && { 'Accept-Language': init.lang }),
         ...(init.body !== undefined && { 'Content-Type': 'application/json' }),
       },

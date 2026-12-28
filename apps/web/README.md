@@ -32,6 +32,7 @@ All settings are environment variables read on the server at request time (see `
 | `SHWEEAIN_SITE_INDEXING` | `deny` | `allow` permits indexing, and only with an https, non-local site address. Otherwise every response says `noindex` and robots.txt disallows all (D-02). |
 | `SHWEEAIN_COUNTRY` | `SG` | Market. |
 | `SHWEEAIN_CACHE_SECONDS` | `60` | Server-side cache for search, listing and sitemap answers. |
+| `SHWEEAIN_TRUSTED_PROXY_HOPS` | `0` | Reverse proxies in front of the site that add to `X-Forwarded-For` (0–5). With at least 1, the API's limits count each visitor (K-85); 0: all visitors count as one. |
 | `SHWEEAIN_DIRECTORY_CACHE_SECONDS` | `3600` | Cache for station and line lists. |
 | `SHWEEAIN_POSTAL_CACHE_SECONDS` | `86400` | Cache for the points of postal codes. |
 | `SHWEEAIN_STATION_PAGE_DISTANCE_M` | `1000` | Search distance on MRT pages (one of the search distances). |

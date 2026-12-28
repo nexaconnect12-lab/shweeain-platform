@@ -1,4 +1,5 @@
 import { readConfig } from '@/lib/config';
+import { visitorHeaders } from '@/lib/visitor';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,11 +31,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     return answer(503, 'unavailable');
   }
 
+  const visitor = await visitorHeaders();
   let response: Response;
   try {
     response = await fetch(`${apiUrl}/profile/v1/data-link/${action}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...visitor },
       body: JSON.stringify({ token }),
       redirect: 'error',
       cache: 'no-store',

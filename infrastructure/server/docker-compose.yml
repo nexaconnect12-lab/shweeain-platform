@@ -160,6 +160,7 @@ services:
     environment:
       SHWEEAIN_API_URL: http://gateway:8080
       SHWEEAIN_SITE_URL: https://${DOMAIN}
+      SHWEEAIN_TRUSTED_PROXY_HOPS: "1"   # Caddy names the visitor; the API's limits then count each one
       SHWEEAIN_SITE_INDEXING: deny   # a test server never appears in search engines
       SHWEEAIN_PRIVACY_CONTACT: ${SUPPORT_EMAIL:?set in .env}
       SHWEEAIN_OPERATOR_NAME: ${OPERATOR_NAME:?set in .env}

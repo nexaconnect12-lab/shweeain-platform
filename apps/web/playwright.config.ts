@@ -29,8 +29,9 @@ export default defineConfig({
       command: `${next} --port 3101`,
       url: 'http://localhost:3101/robots.txt',
       reuseExistingServer: false,
+      // One trusted proxy, as on the server: tests name the visitor in X-Forwarded-For.
       // Caching on (2 s), as in production, to check that removed listings do not outlive the cache.
-      env: { SHWEEAIN_API_URL: API, SHWEEAIN_SITE_URL: 'https://shweeain.example', SHWEEAIN_SITE_INDEXING: 'allow', SHWEEAIN_PRIVACY_CONTACT: 'privacy@shweeain.example', SHWEEAIN_OPERATOR_NAME: 'Synthetic Operator', SHWEEAIN_CACHE_SECONDS: '2' },
+      env: { SHWEEAIN_API_URL: API, SHWEEAIN_SITE_URL: 'https://shweeain.example', SHWEEAIN_SITE_INDEXING: 'allow', SHWEEAIN_PRIVACY_CONTACT: 'privacy@shweeain.example', SHWEEAIN_OPERATOR_NAME: 'Synthetic Operator', SHWEEAIN_CACHE_SECONDS: '2', SHWEEAIN_TRUSTED_PROXY_HOPS: '1' },
     },
   ],
 });

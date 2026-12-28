@@ -73,8 +73,8 @@ internal static class ListingEndpoints
 
     /// <summary>
     /// The caller for the per-client view limit: the IPv4 address, or the /64 prefix of an IPv6 address (one home or
-    /// device network). Kept in memory for a minute only. Behind a proxy this is the proxy until forwarded headers are
-    /// configured with hosting (K-85).
+    /// device network). Kept in memory for a minute only. Behind a proxy this is the proxy unless
+    /// <c>Proxy:TrustedNetworks</c> is set; the website names its visitors the same way (K-85).
     /// </summary>
     internal static string? ClientKey(System.Net.IPAddress? address)
     {

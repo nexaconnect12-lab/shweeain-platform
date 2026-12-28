@@ -1,5 +1,6 @@
 import { readConfig } from '@/lib/config';
 import { isPhotoVariant, photoCacheControl, photoPath } from '@/lib/photos';
+import { visitorHeaders } from '@/lib/visitor';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,10 +25,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return refuse(503);
   }
 
+  const visitor = await visitorHeaders();
   let response: Response;
   try {
     response = await fetch(`${apiUrl}/media/v1${path}`, {
-      headers: { Accept: 'image/jpeg' },
+      headers: { Accept: 'image/jpeg', ...visitor },
       redirect: 'error',
       cache: 'no-store',
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)]),

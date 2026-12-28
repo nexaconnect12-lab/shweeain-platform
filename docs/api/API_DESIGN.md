@@ -64,7 +64,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 |---|---|
 | Anonymous search | 60 req/min per IP |
 | Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); 503 `location.address_service_unavailable` when OneMap does not answer or the shared daily limit on new addresses is reached (`Location:OneMap:SearchesPerDay`, 500; stored codes keep working; ADR-0029)  |
-| Search points (/location/v1/search-points) | Without sign-in: 20 a minute and 200 a day per address (`ListingRateLimits:SearchPointsPerMinute`, `SearchPointsPerDay`; the website counts as one address, K-85). Searches may use 40% of the shared daily limit on new addresses (`Location:OneMap:SearchersPercent`), the rest stays for ads |
+| Search points (/location/v1/search-points) | Without sign-in: 20 a minute and 200 a day per address (`ListingRateLimits:SearchPointsPerMinute`, `SearchPointsPerDay`; each website visitor counts by their own address, K-85). Searches may use 40% of the shared daily limit on new addresses (`Location:OneMap:SearchersPercent`), the rest stays for ads |
 | Signed-in search | 120 req/min per user |
 | Publish / repost | 20/hour per user |
 | Messages | 30/min per user, new conversations 20/day for new accounts |
@@ -127,8 +127,8 @@ Phase 19 (K-70, data minimisation): the address is `{ street, building, town }` 
 ### 8.2 Website notes (Phase 19)
 
 - `apps/web` calls these APIs from its server only (ADR-0012), never from browsers, and caches the answers in
-  memory with a hard expiry (`SHWEEAIN_CACHE_SECONDS`, station lists `SHWEEAIN_DIRECTORY_CACHE_SECONDS`, points of postal codes `SHWEEAIN_POSTAL_CACHE_SECONDS`). Every call comes from the web server's
-  address, which the rate limits treat as one client (K-85).
+  memory with a hard expiry (`SHWEEAIN_CACHE_SECONDS`, station lists `SHWEEAIN_DIRECTORY_CACHE_SECONDS`, points of postal codes `SHWEEAIN_POSTAL_CACHE_SECONDS`). Each call names the
+  visitor in `X-Forwarded-For` (`SHWEEAIN_TRUSTED_PROXY_HOPS`), so the rate limits count visitors, not the website (K-85).
 - Search pages carry the filter in the query string (`station`, `line`, `distance`, `basis`, `min`, `max`,
   `arrangement`, `type`, `room`, `cooking`, `amenity`, `area`, `postal`, `within`, `maxDeposit`, `bathroom`, `furnishing`, `bed`, `people`, `sharing`, `smoking`, `visitors`, `pets`, `ownerStaying`, `advertiser`, `verified`, `photos`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
   v1; values the API would refuse are dropped, never guessed. 409 `search.stale_cursor` and 400 `search.invalid_cursor`

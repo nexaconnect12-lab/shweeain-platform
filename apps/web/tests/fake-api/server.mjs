@@ -126,14 +126,21 @@ function send(res, status, body, headers = {}) {
 
 const problem = (status, code) => ({ type: 'about:blank', status, code, title: code });
 
+/** Who each call was made for: the X-Forwarded-For the website sent, or null. */
+const visitors = [];
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${port}`);
   const key = `${req.method} ${url.pathname}`;
   stats[key] = (stats[key] ?? 0) + 1;
+  const visitor = req.headers['x-forwarded-for'] ?? null;
+  if (!url.pathname.startsWith('/__')) visitors.push([key, visitor]);
   let body = '';
   req.on('data', (chunk) => (body += chunk));
   req.on('end', () => {
     if (key === 'GET /__stats') return send(res, 200, stats);
+    if (key === 'GET /__visitors') return send(res, 200, visitors);
+    // A visitor who has used up the limit.
+    if (visitor === '203.0.113.99') return setTimeout(() => send(res, 429, problem(429, 'rate_limited')), 1000);
     if (key === 'GET /__searches') return send(res, 200, searches);
     const remove = /^\/__remove\/([0-9a-f-]{36})$/.exec(url.pathname);
     if (req.method === 'POST' && remove) {
