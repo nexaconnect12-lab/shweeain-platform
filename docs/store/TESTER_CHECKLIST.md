@@ -1,6 +1,6 @@
 # What testers try (draft)
 
-Status: draft of 2026-12-28; the Myanmar text awaits the owner's review (D-20). Send it a day or two after the invitation (`TESTER_INVITATION.md`). It fits build 17 and later (the postal code search is new there). Do not write testers' names or addresses in this file.
+Status: draft of 2026-12-28; the owner read the Myanmar text 2026-12-28 and changed point 8. Send it a day or two after the invitation (`TESTER_INVITATION.md`). It fits build 17 and later (the postal code search is new there). Do not write testers' names or addresses in this file.
 
 ## English
 
@@ -36,7 +36,7 @@ We also like to hear: What was hard to find? Which Myanmar words sound strange?
 5. ရှာဖွေမှုတစ်ခု သိမ်းပြီး အသိပေးချက်များကို ခွင့်ပြုပါ။
 6. ကြော်ငြာရှင်ထံ စာပို့ပါ။ ပြန်စာရောက်လျှင် အသိပေးချက် ရပါသလား။
 7. တကယ် ငှားရန် အခန်းရှိပါက ဓာတ်ပုံများနှင့်အတူ တင်ပါ။ အခန်းရှာနေပါက အခန်းရှာဖွေမှု တင်ပါ။
-8. "အကောင့်" တွင် ဘာသာစကား ပြောင်းကြည့်ပြီး "အမှောင်" ကို စမ်းပါ။
+8. "အကောင့်" တွင် ဘာသာစကား ပြောင်းကြည့်ပြီး dark theme ကို စမ်းပါ။
 
 တစ်ခုခု မှားနေပါက support@toheain.com သို့ အောက်ပါတို့ကို ရေးပို့ပါ -
 - ဘာလုပ်ခဲ့ပြီး ဘာဖြစ်သွားသည်

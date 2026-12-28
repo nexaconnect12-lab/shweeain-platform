@@ -67,10 +67,10 @@ class AppLocalizationsMy extends AppLocalizations {
   String get appearanceSystem => 'ဖုန်း၏ ဆက်တင်အတိုင်း';
 
   @override
-  String get appearanceLight => 'အလင်း';
+  String get appearanceLight => 'Light theme';
 
   @override
-  String get appearanceDark => 'အမှောင်';
+  String get appearanceDark => 'Dark theme';
 
   @override
   String get galleryTitle => 'ဒီဇိုင်းစနစ်';
