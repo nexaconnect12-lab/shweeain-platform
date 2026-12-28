@@ -68,8 +68,13 @@ internal sealed class KeycloakAdminToken : IDisposable
     public void Dispose() => Gate.Dispose();
 }
 
-internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAdminOptions> options, KeycloakAdminToken cache, TimeProvider clock) : IIdentityProviderAdmin, IIdentityAccountSwitch
+internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAdminOptions> options, KeycloakAdminToken cache, TimeProvider clock) : IIdentityProviderAdmin, IIdentityAccountSwitch, IUnconfirmedAccounts
 {
+    private const int PageSize = 100;
+
+    /// <summary>Part of every staff role in the realm file.</summary>
+    private const string StaffRole = "staff";
+
     /// <summary>
     /// Reads the user and writes it back with <c>enabled</c> changed, so a declarative user profile keeps every other
     /// field (a partial representation is not relied on).
@@ -164,6 +169,58 @@ internal sealed class KeycloakIdentityAdmin(HttpClient http, IOptions<KeycloakAd
             EnsureSuccess(response, "end the user's sessions");
         }
     }
+
+    async Task<IReadOnlyList<Guid>> IUnconfirmedAccounts.ListAsync(DateTimeOffset registeredBefore, CancellationToken cancellationToken)
+    {
+        // The whole list before anything is deleted: a deletion would shift the pages.
+        var found = new List<Guid>();
+        for (var first = 0; ; first += PageSize)
+        {
+            using var response = await SendAsync(HttpMethod.Get, $"users?emailVerified=false&enabled=true&briefRepresentation=true&first={first}&max={PageSize}", cancellationToken).ConfigureAwait(false);
+            EnsureSuccess(response, "list unconfirmed users");
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            found.AddRange(json.RootElement.EnumerateArray().Where(u => IsUnconfirmed(u, registeredBefore)).Select(u => u.GetProperty("id").GetGuid()));
+            if (json.RootElement.GetArrayLength() < PageSize)
+            {
+                return found;
+            }
+        }
+    }
+
+    async Task<bool> IUnconfirmedAccounts.DeleteAsync(Guid userId, DateTimeOffset registeredBefore, CancellationToken cancellationToken)
+    {
+        var roles = await RealmRolesAsync(userId, cancellationToken).ConfigureAwait(false);
+        if (roles is null || roles.Contains(StaffRole, StringComparer.Ordinal))
+        {
+            return false;
+        }
+
+        using (var response = await SendAsync(HttpMethod.Get, $"users/{userId}", cancellationToken).ConfigureAwait(false))
+        {
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return false;
+            }
+
+            EnsureSuccess(response, "read the user");
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            if (!IsUnconfirmed(json.RootElement, registeredBefore))
+            {
+                return false;
+            }
+        }
+
+        await DeleteUserAsync(userId, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>Every field must be there and say so; anything missing keeps the account. Service accounts have no address.</summary>
+    private static bool IsUnconfirmed(JsonElement user, DateTimeOffset registeredBefore) =>
+        user.TryGetProperty("emailVerified", out var verified) && verified.ValueKind == JsonValueKind.False
+        && user.TryGetProperty("enabled", out var enabled) && enabled.ValueKind == JsonValueKind.True
+        && user.TryGetProperty("email", out var email) && !string.IsNullOrEmpty(email.GetString())
+        && user.TryGetProperty("createdTimestamp", out var created) && created.TryGetInt64(out var milliseconds) && milliseconds > 0
+        && DateTimeOffset.FromUnixTimeMilliseconds(milliseconds) < registeredBefore;
 
     /// <summary>Sends with the cached admin token, renewing it once on 401; the body is built afresh for each attempt.</summary>
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, CancellationToken cancellationToken, Func<HttpContent>? content = null)

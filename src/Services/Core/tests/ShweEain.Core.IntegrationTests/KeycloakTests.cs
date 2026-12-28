@@ -16,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using ShweEain.BuildingBlocks.Hosting.Security;
+using ShweEain.Profile.Application;
 using ShweEain.Profile.Infrastructure;
 
 namespace ShweEain.Core.IntegrationTests;
@@ -163,6 +164,52 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         await admin.SetEnabledAsync(userId, true, CancellationToken.None);
         Assert.True((await keycloak.UserAsync(userId)).GetProperty("enabled").GetBoolean());
         await admin.SetEnabledAsync(Guid.NewGuid(), false, CancellationToken.None); // unknown users are ignored
+    }
+
+    [Fact]
+    public async Task Only_old_registrations_nobody_confirmed_are_deleted()
+    {
+        var old = DateTimeOffset.UtcNow.AddDays(-8);
+        var unconfirmed = await keycloak.CreateUnconfirmedAsync(old);
+        var recent = await keycloak.CreateUnconfirmedAsync(DateTimeOffset.UtcNow.AddDays(-6));
+        var suspended = await keycloak.CreateUnconfirmedAsync(old, enabled: false);
+        var staff = await keycloak.CreateUnconfirmedAsync(old);
+        await keycloak.AssignRealmRoleAsync(staff, "moderator");
+        var confirmed = await keycloak.CreateUnconfirmedAsync(old, verified: true);
+        IUnconfirmedAccounts accounts = keycloak.IdentityAdmin(keycloak.AccountAdminSecret);
+        var before = DateTimeOffset.UtcNow.AddDays(-7);
+
+        var listed = await accounts.ListAsync(before, CancellationToken.None);
+        Assert.Contains(unconfirmed, listed);
+        Assert.DoesNotContain(recent, listed);
+        Assert.DoesNotContain(suspended, listed);
+        Assert.DoesNotContain(confirmed, listed);
+
+        // Deleting looks again, so somebody who confirmed in the meantime stays.
+        Assert.True(await accounts.DeleteAsync(unconfirmed, before, CancellationToken.None));
+        foreach (var kept in new[] { recent, suspended, staff, confirmed })
+        {
+            Assert.False(await accounts.DeleteAsync(kept, before, CancellationToken.None));
+            Assert.True(await keycloak.UserExistsAsync(kept));
+        }
+
+        Assert.False(await keycloak.UserExistsAsync(unconfirmed));
+        Assert.False(await accounts.DeleteAsync(unconfirmed, before, CancellationToken.None));
+        Assert.NotEmpty(await keycloak.ClientCredentialsTokenAsync()); // the technical account still works
+    }
+
+    [Fact]
+    public async Task Unconfirmed_registrations_are_found_on_every_page()
+    {
+        var made = new List<Guid>();
+        for (var i = 0; i < 105; i++)
+        {
+            made.Add(await keycloak.CreateUnconfirmedAsync(DateTimeOffset.UtcNow.AddDays(-30)));
+        }
+
+        IUnconfirmedAccounts accounts = keycloak.IdentityAdmin(keycloak.AccountAdminSecret);
+        var listed = await accounts.ListAsync(DateTimeOffset.UtcNow.AddDays(-20), CancellationToken.None);
+        Assert.Empty(made.Except(listed));
     }
 
     [Fact]
@@ -1007,6 +1054,16 @@ public sealed class KeycloakFixture : IAsyncLifetime
                 ["syncMode"] = "IMPORT",
             },
         });
+    }
+
+    /// <summary>A registration of another day, by default never confirmed.</summary>
+    public async Task<Guid> CreateUnconfirmedAsync(DateTimeOffset registered, bool enabled = true, bool verified = false)
+    {
+        var email = "registered-" + Guid.NewGuid().ToString("N")[..10] + "@example.test";
+        await PostAsync("/shweeain/users", new { username = email, email, enabled, emailVerified = verified, createdTimestamp = registered.ToUnixTimeMilliseconds() });
+        var user = (await GetAsync($"/shweeain/users?exact=true&username={Uri.EscapeDataString(email)}"))[0];
+        Assert.Equal(registered.ToUnixTimeMilliseconds(), user.GetProperty("createdTimestamp").GetInt64());
+        return user.GetProperty("id").GetGuid();
     }
 
     /// <summary>Somebody with an account at the stand-in for Google. Returns the e-mail address.</summary>

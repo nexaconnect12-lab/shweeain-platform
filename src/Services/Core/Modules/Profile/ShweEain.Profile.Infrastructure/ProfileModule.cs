@@ -81,6 +81,9 @@ public static class ProfileModule
             ? sp.GetRequiredService<KeycloakIdentityAdmin>()
             : new DisabledIdentityProviderAdmin());
         builder.Services.AddHostedService<AccountDeletionWorker>();
+        builder.Services.TryAddTransient<IUnconfirmedAccounts>(sp => sp.GetRequiredService<KeycloakIdentityAdmin>());
+        builder.Services.AddScoped<UnconfirmedAccountCleanup>();
+        builder.Services.AddHostedService<UnconfirmedAccountWorker>();
 
         return builder;
     }
@@ -175,6 +178,53 @@ internal sealed partial class AccountDeletionWorker(IServiceScopeFactory scopes,
     private static partial void LogAccountFailed(ILogger logger, Exception exception, Guid userId, int attempts);
 
     [LoggerMessage(EventId = 1102, Level = LogLevel.Error, Message = "Account deletion run failed")]
+    private static partial void LogRunFailed(ILogger logger, Exception exception);
+}
+
+/// <summary>Deletes registrations nobody confirmed, every <see cref="ProfileOptions.UnconfirmedAccountCheckMinutes"/>.</summary>
+internal sealed partial class UnconfirmedAccountWorker(
+    IServiceScopeFactory scopes, ProfileOptions options, IOptions<KeycloakAdminOptions> keycloak, TimeProvider clock, ILogger<UnconfirmedAccountWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (options.UnconfirmedAccountDays == 0 || !options.DeletionWorkerEnabled || !keycloak.Value.Enabled)
+        {
+            return;
+        }
+
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(options.UnconfirmedAccountCheckMinutes), clock);
+        while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
+        {
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var result = await scope.ServiceProvider.GetRequiredService<UnconfirmedAccountCleanup>()
+                    .RunAsync((user, ex) => LogAccountFailed(logger, ex, user), stoppingToken).ConfigureAwait(false);
+                if (result.Deleted > 0 || result.Failed > 0)
+                {
+                    LogRun(logger, result.Deleted, result.Failed);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+#pragma warning disable CA1031 // The next run retries; the worker must keep running.
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                LogRunFailed(logger, ex);
+            }
+        }
+    }
+
+    [LoggerMessage(EventId = 1110, Level = LogLevel.Information, Message = "Unconfirmed registrations: {Deleted} deleted, {Failed} failed")]
+    private static partial void LogRun(ILogger logger, int deleted, int failed);
+
+    [LoggerMessage(EventId = 1111, Level = LogLevel.Error, Message = "Deleting the unconfirmed registration {UserId} failed; the next run tries again")]
+    private static partial void LogAccountFailed(ILogger logger, Exception exception, Guid userId);
+
+    [LoggerMessage(EventId = 1112, Level = LogLevel.Error, Message = "The clean-up of unconfirmed registrations failed")]
     private static partial void LogRunFailed(ILogger logger, Exception exception);
 }
 

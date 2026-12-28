@@ -39,6 +39,7 @@ Anyone can see published ads and requests. Companies that work for us: DigitalOc
 | What | How long |
 |---|---|
 | Account, with the record of what you accepted | Until you delete it. It is erased 14 days after your request, at the latest after 30 |
+| Registration with an email address that nobody confirmed | 7 days |
 | Drafts | 60 days |
 | Ads | One year after they ended, 90 days after you deleted them |
 | Messages | One year after the last message |

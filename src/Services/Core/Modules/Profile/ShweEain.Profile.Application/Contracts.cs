@@ -40,6 +40,14 @@ public sealed class ProfileOptions
 
     [Range(1, 500)] public int DeletionBatchSize { get; set; } = 50;
 
+    /// <summary>
+    /// Registrations whose e-mail address is not confirmed after this many days are deleted. 0 = never. The privacy
+    /// notice names the number: change both together.
+    /// </summary>
+    [Range(0, 365)] public int UnconfirmedAccountDays { get; set; } = 7;
+
+    [Range(1, 1440)] public int UnconfirmedAccountCheckMinutes { get; set; } = 60;
+
     public Language Default => DefaultLanguage == "en" ? Language.En : Language.My;
 }
 

@@ -69,6 +69,8 @@ bash add-staff.sh person@example.com moderator   # sends an e-mail: password and
 bash add-staff.sh person@example.com moderator   # again, when they are done: gives the role
 ```
 
+Somebody who does not confirm the address within 7 days is deleted like every unconfirmed registration: start again.
+
 ## Sign in with Google
 
 Off until the owner has a client at Google. The privacy notice on the website must name Google sign-in first.

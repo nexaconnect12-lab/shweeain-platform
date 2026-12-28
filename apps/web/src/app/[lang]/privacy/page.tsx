@@ -47,6 +47,7 @@ export default async function Privacy({ params }: Props) {
   ];
   const kept = [
     [t.keepAccountName, format(t.keepAccount, { days: config.deletionGraceDays, max: config.deletionMaxDays })],
+    [t.keepUnconfirmedName, t.keepUnconfirmed],
     [t.keepDraftsName, t.keepDrafts],
     [t.keepAdsName, t.keepAds],
     [t.keepMessagesName, t.keepMessages],
