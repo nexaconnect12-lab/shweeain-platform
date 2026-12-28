@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Website: an icon on the ad page enlarges a photo in a window of a fixed size over the page; a click on the photo itself opens nothing. The arrows stay (pale) at the first and last photo, so one click too many no longer opens the photo or the ad.
 - Website: the photos on the ad page can be swiped like on the cards (before: a grid).
 - Website: large photos on the result cards that can be swiped, with arrows for a mouse and the position; up to three cards beside each other. Only the cover is fetched until somebody touches the photos.
 - App: a header picture on the home page, drawn by the app itself: homes along an MRT line, with the search bar on its edge.

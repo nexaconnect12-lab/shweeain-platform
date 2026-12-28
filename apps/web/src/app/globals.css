@@ -124,21 +124,34 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; }
 .card .station { display: block; } /* the dots stay beside a name that wraps */
 .photo-strip { position: relative; overflow: hidden; background: var(--border); }
 .photo-strip.on-card { margin: -0.75rem -1rem 0.75rem; }
-.photo-strip a:focus-visible { outline-offset: -3px; } /* inside, where the strip does not cut it off */
-.photo-strip ul { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
-.photo-strip li { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
-.photo-strip a, .photo-strip img { display: block; width: 100%; }
-.photo-strip a { aspect-ratio: 3 / 2; } /* keeps its place while the photo is not there yet */
-.photo-strip img { aspect-ratio: 3 / 2; object-fit: cover; }
+.photo-strip ul, .photo-viewer ul { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.photo-strip li, .photo-viewer li { position: relative; flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.photo-strip li { aspect-ratio: 3 / 2; } /* keeps its place while the photo is not there yet */
+.photo-strip li > a:not(.enlarge), .photo-strip img { display: block; width: 100%; height: 100%; }
+.photo-strip img { object-fit: cover; }
 /* White on dark in both colour schemes: they lie on photos. */
-.photo-strip .position { position: absolute; right: 0.5rem; bottom: 0.5rem; padding: 0 0.6rem; border-radius: 8px; background: #1d1b16; color: #fff; font-size: 0.85rem; pointer-events: none; }
-.photo-strip button { display: none; position: absolute; top: calc(50% - 22px); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #1d1b16; color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
-.photo-strip .previous { left: 0.5rem; }
-.photo-strip .next { right: 0.5rem; }
-@media (hover: hover) { .photo-strip:hover button:enabled { display: block; } }
-@media (prefers-reduced-motion: no-preference) { .photo-strip ul { scroll-behavior: smooth; } }
+.controls .position { position: absolute; right: 0.5rem; bottom: 0.5rem; padding: 0 0.6rem; border-radius: 8px; background: #1d1b16; color: #fff; font-size: 0.85rem; pointer-events: none; }
+.controls button, .enlarge, .photo-viewer .close { position: absolute; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #1d1b16; color: #fff; font: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+.controls button { top: calc(50% - 22px); }
+.controls button[aria-disabled='true'] { background: #1d1b1680; color: #ffffff80; cursor: default; }
+.controls .previous { left: 0.5rem; }
+.controls .next { right: 0.5rem; }
+.enlarge { top: 0.5rem; right: 0.5rem; }
+.enlarge:focus-visible, .photo-viewer button:focus-visible, .photo-viewer ul:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+.photo-strip .controls button { display: none; }
+@media (hover: hover) { .photo-strip:hover .controls button { display: flex; } }
+@media (prefers-reduced-motion: no-preference) { .photo-strip ul, .photo-viewer ul { scroll-behavior: smooth; } }
 .photos { max-width: 40rem; margin: 0.75rem 0; border-radius: var(--radius); overflow: hidden; }
-.photos .photo-strip a, .photos .photo-strip img { aspect-ratio: 4 / 3; }
+.photos .photo-strip li { aspect-ratio: 4 / 3; }
+/* One size for all photos, whatever their shape; it only gives way to a smaller screen. */
+/* Whole pixels, or a thin line of the photo beside shows. */
+.photo-viewer { width: min(960px, round(down, 94vw, 2px)); height: min(720px, 86vh, 125vw); max-width: none; max-height: none; padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; background: #1d1b16; }
+.photo-viewer::backdrop { background: rgb(0 0 0 / 0.7); }
+.photo-viewer ul { height: 100%; }
+.photo-viewer li { height: 100%; }
+.photo-viewer img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.photo-viewer .close { top: 0.5rem; right: 0.5rem; }
+html:has(.photo-viewer[open]) { overflow: hidden; }
 .price strong { font-size: 1.1rem; }
 .price.large strong { font-size: 1.4rem; }
 .basis { color: var(--muted); }

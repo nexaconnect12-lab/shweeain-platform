@@ -6,7 +6,7 @@ import type { Lang } from '@/lib/languages';
 import { cardPhotos } from '@/lib/photos';
 import type { SearchItem } from '@/lib/types';
 import { LineDot } from './LineDot';
-import { PhotoStrip } from './PhotoStrip';
+import { CardPhotos } from './PhotoStrip';
 
 export function ListingCard({ item, lang, d }: { item: SearchItem; lang: Lang; d: Dictionary }) {
   const title = localized(item.title, lang) ?? d.detailUntitled;
@@ -15,10 +15,10 @@ export function ListingCard({ item, lang, d }: { item: SearchItem; lang: Lang; d
     (v): v is string => v !== null,
   );
   const station = item.nearestStation;
-  const photos = cardPhotos(item).map((src) => ({ src, href: `/${lang}/listings/${item.listingId}`, alt: '' }));
+  const photos = cardPhotos(item);
   return (
     <article className="card">
-      {photos.length > 0 && <PhotoStrip photos={photos} card />}
+      {photos.length > 0 && <CardPhotos href={`/${lang}/listings/${item.listingId}`} photos={photos} />}
       <h3 className="card-title">
         <Link href={`/${lang}/listings/${item.listingId}`}>{title}</Link>
       </h3>
