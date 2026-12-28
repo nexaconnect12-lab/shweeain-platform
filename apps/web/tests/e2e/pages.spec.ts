@@ -203,6 +203,14 @@ test.describe('search', () => {
 });
 
 test.describe('listing page', () => {
+  test('a landed house shows its town and no street', async ({ watched: page }) => {
+    await page.goto(`/en/listings/${listingId(7)}`);
+    await expect(page.getByRole('region', { name: 'Location' })).toContainText('Synthetic Town');
+    expect(await page.content()).not.toContain('Synthetic Avenue');
+    await page.goto(`/my/listings/${listingId(7)}`);
+    await expect(page.getByText('ဆင်သက်တစ် မြို့')).toBeVisible();
+  });
+
   test('shows the listing with unknowns as "Not stated" and only street and building', async ({ watched: page }) => {
     const response = await page.goto(`/en/listings/${listingId(3)}`);
     expect(response?.status()).toBe(200);

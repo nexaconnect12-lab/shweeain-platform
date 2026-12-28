@@ -2450,7 +2450,7 @@ abstract class AppLocalizations {
   /// No description provided for @postalAddressPrivate.
   ///
   /// In en, this message translates to:
-  /// **'The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.'**
+  /// **'The ad shows the street, the building name and the nearest station. For a landed house, a shophouse or \"Other property\" it shows only the town and the nearest station. It never shows the block, unit number or postal code.'**
   String get postalAddressPrivate;
 
   /// No description provided for @nearbyStationsTitle.

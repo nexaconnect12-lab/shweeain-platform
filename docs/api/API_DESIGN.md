@@ -95,7 +95,7 @@ Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with 
 
 `GET /listings/v1/limits` (anonymous, `Cache-Control: public, max-age=` `AdRules:RefreshSeconds`): 200 `{ maxPhotos }`, the photos one ad may have now (ADR-0023). A draft may hold up to 30 photo IDs; more than `maxPhotos` is the check problem `listing.photos_invalid` on `photoIds`. An edit may keep the photos an ad has, but not go above the limit with new ones.
 
-Phase 19 (K-70, data minimisation): the address is `{ street, building }` only. Block, postal code and the map point are no longer public (Phase 21, K-33/K-42: the public detail carries no coordinates at all, neither exact nor approximate; the advertiser's own My Ads and draft views keep the exact address) (the website indexes these pages); they will come with the contact step. The nearest MRT for a listing comes from search results.
+Phase 19 (K-70, data minimisation): the address is `{ street, building, town }` only. For `landed`, `shophouse` and `other` street and building are `null` and `town { my, en }` (or `null` when not known) stands for them; for other types `town` is `null` (K-33, 2026-12-28). Block, postal code and the map point are no longer public (Phase 21, K-33/K-42: the public detail carries no coordinates at all, neither exact nor approximate; the advertiser's own My Ads and draft views keep the exact address) (the website indexes these pages); they will come with the contact step. The nearest MRT for a listing comes from search results.
 
 ## 8. Search API as built (Phases 07–08)
 

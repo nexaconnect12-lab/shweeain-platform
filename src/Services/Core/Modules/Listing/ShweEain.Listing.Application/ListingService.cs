@@ -40,8 +40,10 @@ public sealed record PublicListingResult(PublicListingOutcome Outcome, PublicLis
 /// <summary>
 /// What anyone may see of an active listing (no advertiser ID, contact details, unit number or review data).
 /// <see cref="Advertiser"/> is null when the advertiser's profile is not known (Phase 12 composes it).
+/// Of a home that may be a single household's own, <see cref="Street"/> and <see cref="Building"/> are null and
+/// <see cref="Town"/> stands for them (K-33); moderators get the full address.
 /// </summary>
-public sealed record PublicListingView(ListingSnapshot Snapshot, string PostalCode, string? Block, string Street, string? Building, string? DescriptionMy, string? DescriptionEn, IReadOnlyList<string> ContactChannels, PublicAdvertiserInfo? Advertiser = null)
+public sealed record PublicListingView(ListingSnapshot Snapshot, string PostalCode, string? Block, string? Street, string? Building, string? DescriptionMy, string? DescriptionEn, IReadOnlyList<string> ContactChannels, PublicAdvertiserInfo? Advertiser = null, TownName? Town = null)
 {
     /// <summary>Photo IDs in display order (the snapshot's list); the first is the cover.</summary>
     public IReadOnlyList<Guid> PhotoIds => Snapshot.PhotoIds ?? [];
@@ -458,6 +460,7 @@ public sealed partial class ListingService(
     public async Task<PublicListingResult> GetPublicListingAsync(Guid listingId, CancellationToken cancellationToken)
     {
         Guid advertiserId = default;
+        var hideAddress = false;
         var result = await unitOfWork.ExecuteAsync(async ct =>
         {
             var listing = await repository.FindListingAsync(listingId, ct).ConfigureAwait(false);
@@ -482,12 +485,24 @@ public sealed partial class ListingService(
                 ?? throw new InvalidOperationException("A listing's property is missing.");
             var view = ViewOf(listing, property);
             advertiserId = listing.AdvertiserId;
+            hideAddress = property.MayBeSingleHome;
             return new PublicListingResult(PublicListingOutcome.Found, view);
         }, cancellationToken).ConfigureAwait(false);
 
         if (result.Listing is not { } found)
         {
             return result;
+        }
+
+        if (hideAddress)
+        {
+            found = found with
+            {
+                Block = null,
+                Street = null,
+                Building = null,
+                Town = await location.FindTownAsync(found.Snapshot.CountryCode, found.PostalCode, cancellationToken).ConfigureAwait(false),
+            };
         }
 
         var advertiser = await advertisers.FindPublicAsync(advertiserId, cancellationToken).ConfigureAwait(false);

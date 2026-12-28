@@ -142,6 +142,12 @@ public sealed class Property : AggregateRoot
 
     public PropertyType PropertyType { get; private set; }
 
+    /// <summary>
+    /// The address may be one household's own home (landed house, shophouse), or it is not known to be a building of many
+    /// homes (<see cref="PropertyType.Other"/>). Street and building name would then lead to that home (K-33, T-23).
+    /// </summary>
+    public bool MayBeSingleHome => PropertyType is not (PropertyType.Hdb or PropertyType.Condo or PropertyType.Apartment);
+
     public FlatType FlatType { get; private set; }
 
     public Known<decimal> FloorAreaSqm => Known.From(FloorAreaSqmValue);

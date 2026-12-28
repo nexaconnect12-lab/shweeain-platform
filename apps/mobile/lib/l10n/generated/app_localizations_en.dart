@@ -1307,7 +1307,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get postalAddressPrivate =>
-      'The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.';
+      'The ad shows the street, the building name and the nearest station. For a landed house, a shophouse or \"Other property\" it shows only the town and the nearest station. It never shows the block, unit number or postal code.';
 
   @override
   String get nearbyStationsTitle => 'Nearby MRT stations';

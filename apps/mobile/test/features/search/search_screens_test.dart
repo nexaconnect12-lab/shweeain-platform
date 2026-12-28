@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
 import 'package:shweeain_mobile/core/widgets/choice_dropdown.dart';
 import 'package:shweeain_mobile/core/widgets/listing_photo.dart';
@@ -1012,6 +1013,37 @@ void main() {
         expect(find.textContaining('1 / 1'), findsNothing);
         expect(find.bySemanticsLabel('Photo 1'), findsOneWidget);
       });
+    });
+
+    testWidgets('of a landed house only the town is shown', (tester) async {
+      for (final (locale, town) in [(const Locale('en'), 'Synthetic Town'), (_my, 'ဆင်သက်တစ် မြို့')]) {
+        final api = FakeApi(
+          listings: [syntheticItem(1)],
+          details: {
+            listingId(1): syntheticDetail(
+              1,
+              changes: {
+                'propertyType': 'landed',
+                'address': {
+                  'street': null,
+                  'building': null,
+                  'town': {'en': 'Synthetic Town', 'my': 'ဆင်သက်တစ် မြို့'},
+                },
+              },
+            ),
+          },
+        );
+        await pumpApp(
+          tester,
+          api: api,
+          locale: locale,
+          start: AppRoutes.listing(listingId(1)),
+          size: const Size(400, 4000),
+        );
+        expect(find.text(town), findsOneWidget);
+        expect(find.textContaining('Synthetic Avenue'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('never shows the block, postal code or coordinates', (tester) async {

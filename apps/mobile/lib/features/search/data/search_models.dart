@@ -467,6 +467,7 @@ class ListingDetail {
     required this.pets,
     required this.street,
     required this.building,
+    this.town,
     required this.availabilityConfirmedAt,
     this.advertiser,
     this.photoIds = const [],
@@ -541,6 +542,7 @@ class ListingDetail {
       pets: _enum(rules['pets']),
       street: address['street'] is String ? address['street']! as String : null,
       building: address['building'] is String ? address['building']! as String : null,
+      town: address['town'] is Map ? LocalizedText.fromJson(address['town']) : null,
       availabilityConfirmedAt: DateTime.tryParse('${json['availabilityConfirmedAt']}'),
       advertiser: ListingAdvertiser.fromJson(json['advertiser']),
       photoIds: [
@@ -601,6 +603,9 @@ class ListingDetail {
   /// Street and building only: the public API returns nothing more (K-70).
   final String? street;
   final String? building;
+
+  /// In place of street and building when the home may be one household's own, such as a landed house (K-33).
+  final LocalizedText? town;
   final DateTime? availabilityConfirmedAt;
 }
 

@@ -137,8 +137,11 @@ internal sealed record LeaseResponse(DateOnly AvailableFrom, int? MinMonths, int
 
 internal sealed record HouseRulesResponse(string Cooking, string Smoking, string Visitors, string Pets);
 
-/// <summary>Street and building name only: block, postal code and the map point are not public (K-70, T-46).</summary>
-internal sealed record AddressResponse(string Street, string? Building);
+/// <summary>
+/// Street and building name only: block, postal code and the map point are not public (K-70, T-46). Of a landed house,
+/// a shophouse or another kind of home both are null and <c>town</c> is given, when known (K-33).
+/// </summary>
+internal sealed record AddressResponse(string? Street, string? Building, TextResponse? Town);
 
 internal sealed record RoomResponse(string RoomType, string BathroomType, string BedType, string Furnishing, int? MaxOccupancy);
 
@@ -199,7 +202,7 @@ internal sealed record PublicListingResponse(
             new LeaseResponse(s.AvailableFrom, s.MinLeaseMonths, s.MaxLeaseMonths),
             new HouseRulesResponse(s.CookingPolicy, s.SmokingPolicy, s.VisitorPolicy, s.PetPolicy),
             s.AmenityIds,
-            new AddressResponse(view.Street, view.Building),
+            new AddressResponse(view.Street, view.Building, view.Town is { } town ? new TextResponse(town.My, town.En) : null),
             view.ContactChannels,
             view.Advertiser is { } a ? ListingAdvertiserResponse.From(a) : null,
             [.. view.PhotoIds.Select(id => new ListingPhotoResponse(id, MediaEndpoints.Urls(id)))],

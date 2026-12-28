@@ -77,6 +77,7 @@ export default async function ListingPage({ params }: Props) {
   const description = localized(l.description, lang);
   const ns = d.notStated;
   const advertiser = l.advertiser;
+  const place = [l.address.building, l.address.street].filter(Boolean).join(', ') || (l.address.town ? localized(l.address.town, lang) : null);
   return (
     <article className="container listing">
       <h1>{title}</h1>
@@ -178,7 +179,7 @@ export default async function ListingPage({ params }: Props) {
 
       <section aria-labelledby="location">
         <h2 id="location">{d.detailLocation}</h2>
-        <p>{[l.address.building, l.address.street].filter(Boolean).join(', ')}</p>
+        {place && <p>{place}</p>}
         <p className="muted">{d.detailLocationNote}</p>
       </section>
 

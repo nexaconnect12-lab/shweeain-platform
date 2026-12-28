@@ -109,7 +109,8 @@ export interface Listing {
   houseRules: { cooking: string; smoking: string; visitors: string; pets: string };
   /** Only what the advertiser ticked; anything else is not stated, never "no". */
   amenityIds: number[];
-  address: { street: string; building: string | null };
+  /** Street and building are null for a home that may be one household's own (landed house, shophouse, other); then the town stands for them (K-33). */
+  address: { street: string | null; building: string | null; town?: Text | null };
   advertiser: { type: string; ceaNumber: string | null; ceaNumberStatus: string | null; contactVerified: boolean } | null;
   publishedAt: string | null;
   availabilityConfirmedAt: string | null;

@@ -26,6 +26,9 @@ internal sealed class LocationDirectory(LocationService location) : ILocationDir
             ? new PostalAddressInfo(a.PostalCode, a.Block, a.Street, a.Building, a.Location.Latitude, a.Location.Longitude)
             : null;
     }
+
+    public async Task<TownName?> FindTownAsync(string countryCode, string postalCode, CancellationToken cancellationToken) =>
+        await location.FindTownAsync(countryCode, postalCode, cancellationToken).ConfigureAwait(false) is { } name ? new TownName(name.My, name.En) : null;
 }
 
 /// <summary>Adapter over the Reference module API (cached in-process by that module).</summary>

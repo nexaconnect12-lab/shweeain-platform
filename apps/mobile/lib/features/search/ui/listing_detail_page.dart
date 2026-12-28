@@ -281,6 +281,7 @@ class _Detail extends ConsumerWidget {
           _Section(l10n.detailLocation),
           if (listing.street != null) Text(listing.street!, style: theme.textTheme.bodyLarge),
           if (listing.building != null) Text(listing.building!, style: theme.textTheme.bodyMedium),
+          if (listing.town?.resolve(language) case final town?) Text(town, style: theme.textTheme.bodyLarge),
           const SizedBox(height: Space.xs),
           Text(
             l10n.detailLocationNote,

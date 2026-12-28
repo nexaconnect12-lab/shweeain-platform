@@ -211,6 +211,9 @@ public sealed class UnknownAdvertiserDirectory : IAdvertiserDirectory
     public Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, CancellationToken cancellationToken) => Task.FromResult<PublicAdvertiserInfo?>(null);
 }
 
+/// <summary>The town an address lies in.</summary>
+public sealed record TownName(string? My, string? En);
+
 /// <summary>Port to the Location module (countries, postal lookup).</summary>
 public interface ILocationDirectory
 {
@@ -218,6 +221,9 @@ public interface ILocationDirectory
 
     /// <summary>Returns <c>null</c> when the code is malformed or unknown for the country.</summary>
     Task<PostalAddressInfo?> FindPostalAddressAsync(string countryCode, string postalCode, CancellationToken cancellationToken);
+
+    /// <summary>The town of a stored postal code; null when either is not known. Never asks the address service.</summary>
+    Task<TownName?> FindTownAsync(string countryCode, string postalCode, CancellationToken cancellationToken);
 }
 
 /// <summary>Port to the Reference module (approved rules in force, amenities).</summary>
