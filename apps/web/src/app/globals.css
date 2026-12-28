@@ -117,14 +117,24 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; }
 .filters { margin: 0.5rem 0 1rem; }
 .filters summary { cursor: pointer; font-weight: 600; padding: 0.5rem 0; min-height: 44px; }
 
-.results { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; }
+.results { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 0.75rem; }
+.card { height: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; overflow: hidden; }
 .card p { margin: 0.25rem 0; }
 .card-title { margin: 0 0 0.25rem; font-size: 1.1rem; }
-.card.with-photo { display: flow-root; }
-.card.with-photo .station { display: block; } /* the dots stay beside a name that wraps */
-.card-photo { float: right; margin: 0 0 0.5rem 0.75rem; border-radius: 8px; overflow: hidden; background: var(--border); }
-.card-photo img { display: block; width: 96px; height: 96px; object-fit: cover; }
+.card .station { display: block; } /* the dots stay beside a name that wraps */
+.card-photos { position: relative; margin: -0.75rem -1rem 0.75rem; background: var(--border); }
+.card-photos ul { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.card-photos li { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.card-photos a, .card-photos img { display: block; width: 100%; }
+.card-photos a { aspect-ratio: 3 / 2; } /* keeps its place while the photo is not there yet */
+.card-photos img { aspect-ratio: 3 / 2; object-fit: cover; }
+/* White on dark in both colour schemes: they lie on photos. */
+.card-photos .position { position: absolute; right: 0.5rem; bottom: 0.5rem; padding: 0 0.6rem; border-radius: 8px; background: #1d1b16; color: #fff; font-size: 0.85rem; pointer-events: none; }
+.card-photos button { display: none; position: absolute; top: calc(50% - 22px); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #1d1b16; color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.card-photos .previous { left: 0.5rem; }
+.card-photos .next { right: 0.5rem; }
+@media (hover: hover) { .card-photos:hover button:enabled { display: block; } }
+@media (prefers-reduced-motion: no-preference) { .card-photos ul { scroll-behavior: smooth; } }
 .photos { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; max-width: 40rem; }
 .photos li:first-child { grid-column: 1 / -1; }
 .photos a { display: block; border-radius: var(--radius); overflow: hidden; background: var(--border); }
@@ -159,10 +169,6 @@ input[type='checkbox'] { width: 1.25rem; height: 1.25rem; }
 @media (min-width: 40rem) {
   h1 { font-size: 2rem; }
   .field-row { grid-template-columns: 1fr 1fr; }
-}
-
-@media (min-width: 64rem) {
-  .results { grid-template-columns: 1fr 1fr; }
 }
 
 /* For screen readers only. */

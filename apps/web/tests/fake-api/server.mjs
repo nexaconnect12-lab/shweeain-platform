@@ -74,6 +74,7 @@ function item(n) {
     contactVerified: n % 2 === 0,
     photoCount: photosOf(n).length,
     coverPhotoId: photosOf(n)[0] ?? null,
+    photoIds: photosOf(n),
     listedAt: '2026-12-01T00:00:00Z',
     updatedAt: '2026-12-01T00:00:00Z',
     availabilityConfirmedAt: null,

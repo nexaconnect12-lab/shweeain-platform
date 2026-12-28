@@ -2,6 +2,9 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Website: large photos on the result cards that can be swiped, with arrows for a mouse and the position; up to three cards beside each other. Only the cover is fetched until somebody touches the photos.
+- App: a header picture on the home page, drawn by the app itself: homes along an MRT line, with the search bar on its edge.
+- App: Roboto (Apache 2.0) is part of the app. Android 17 does not offer it by name, so English text appeared in the Myanmar font and stood too high beside icons; letters now stand in the middle of their line in both languages.
 - Database image `postgis/postgis:17-3.7` (PostgreSQL 17.12, PostGIS 3.7.0) for local services, server, tests and load test; an existing database needs `infrastructure/database/upgrades/postgis-17-3.7.sql` once.
 - App: a room's photos can be swiped on the card in search results, home page and saved rooms, with the position ("2 / 5"). Search results have `photoIds` (migration `ListingPhotoIds`; run `rebuild-search-index` once afterwards).
 - Website: the same search filters as the app, and a choice of region or town.

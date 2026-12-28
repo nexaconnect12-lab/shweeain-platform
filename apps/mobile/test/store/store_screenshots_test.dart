@@ -6,13 +6,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 
 import '../helpers/fake_api.dart';
@@ -23,7 +22,6 @@ import '../helpers/test_app.dart';
 /// room pictures and the public MRT names. No server, no real person or home. Skipped in ordinary test runs.
 const _rooms = String.fromEnvironment('STORE_ROOMS');
 const _out = String.fromEnvironment('STORE_OUT');
-const _robotoFolder = String.fromEnvironment('STORE_ROBOTO');
 
 /// 432 x 768 logical pixels, drawn 2.5 times as large: 1080 x 1920, the 9:16 that Google Play asks for.
 const _size = Size(432, 768);
@@ -258,13 +256,7 @@ Map<String, Object?> _draft(int step) => {
 void main() {
   setUpAll(() async {
     if (_out.isEmpty) return;
-    // On a phone, Latin text is Roboto; other tests stand in the Myanmar font for it.
-    await loadAppFonts(latin: false);
-    final roboto = FontLoader('Roboto');
-    for (final weight in ['regular', 'medium', 'bold']) {
-      roboto.addFont(Future.value(ByteData.sublistView(File('$_robotoFolder/roboto-$weight.ttf').readAsBytesSync())));
-    }
-    await roboto.load();
+    await loadAppFonts();
   });
 
   for (final locale in const [Locale('en'), Locale('my')]) {
@@ -296,19 +288,22 @@ void main() {
         debugDisableShadows = false;
         debugNetworkImageHttpClientProvider = _PhotoClient.new;
         try {
-          final api = _StoreApi(listings: _ads, details: {listingId(1): _detail}, count: 4);
+          // The home page starts with another room than the results, so the first two pictures differ.
+          final ads = name == '1-home' ? [_ads[2], _ads[0], _ads[3], _ads[1]] : _ads;
+          final api = _StoreApi(listings: ads, details: {listingId(1): _detail}, count: 4);
           api.profile
             ..advertiserType = 'owner'
             ..acceptedVersion = 1;
           for (var n = 1; n <= 5; n++) {
             api.post.photos[_photo(n)] = _picture(_photo(n));
           }
-          Future<void> start() async {
+          Future<void> start([String? at]) async {
             await pumpApp(
               tester,
               api: api,
               locale: locale,
               size: _size,
+              start: at ?? AppRoutes.results,
               tokenStore: MemoryTokenStore(refreshToken: 'stored'),
             );
             tester.view
@@ -338,14 +333,16 @@ void main() {
 
     Finder tab(String label) => find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
 
-    screen('1-search', (tester, api, l10n) => _start());
+    screen('1-home', (tester, api, l10n) => _start(AppRoutes.search));
 
-    screen('2-room', (tester, api, l10n) async {
+    screen('2-search', (tester, api, l10n) => _start());
+
+    screen('3-room', (tester, api, l10n) async {
       await _start();
       await tap(tester, find.byType(Card).first);
     });
 
-    screen('3-stations', (tester, api, l10n) async {
+    screen('4-stations', (tester, api, l10n) async {
       await _start();
       await tap(tester, find.text(l10n.placeSearchLabel));
       await tester.enterText(find.byType(TextField).first, 'pa');
@@ -361,12 +358,12 @@ void main() {
       expect(find.byType(InputChip), findsNWidgets(2));
     });
 
-    screen('4-filters', (tester, api, l10n) async {
+    screen('5-filters', (tester, api, l10n) async {
       await _start();
       await tap(tester, find.text(l10n.searchFilters));
     });
 
-    for (final (name, step) in [('5-post', 3), ('6-photos', 6)]) {
+    for (final (name, step) in [('6-post', 3), ('7-photos', 6)]) {
       screen(name, (tester, api, l10n) async {
         const id = '00000000-0000-7000-8000-0000000000e1';
         api.post.drafts[id] = {'id': id, 'version': 1, 'data': _draft(step), 'unit': '05-123'};
@@ -376,7 +373,7 @@ void main() {
       });
     }
 
-    screen('7-chat', (tester, api, l10n) async {
+    screen('8-chat', (tester, api, l10n) async {
       final my = language == 'my';
       final title = _ads.first['title']! as Map;
       final talk = api.messaging.addConversation(
@@ -412,4 +409,4 @@ void main() {
   }
 }
 
-late Future<void> Function() _start;
+late Future<void> Function([String? at]) _start;

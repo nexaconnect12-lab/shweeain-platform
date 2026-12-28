@@ -11,6 +11,7 @@ import '../../notifications/ui/inbox_page.dart';
 import '../data/search_filter.dart';
 import '../state/recent_searches.dart';
 import '../state/search_state.dart';
+import 'home_banner.dart';
 import 'search_page.dart';
 import 'search_widgets.dart';
 
@@ -42,6 +43,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
 
     final l10n = AppLocalizations.of(context);
+    final colours = Theme.of(context).colorScheme;
     final recent = ref.watch(recentSearchesProvider).value ?? const [];
     final List<Widget> newest = switch (ref.watch(newestRoomsProvider)) {
       AsyncData(:final value) when value.isEmpty => [
@@ -77,6 +79,10 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: HomeBanner.sky(colours),
+        foregroundColor: colours.onPrimaryContainer,
+        actionsIconTheme: IconThemeData(color: colours.onPrimaryContainer),
+        scrolledUnderElevation: 0,
         title: FitText(l10n.searchTitle),
         actions: [
           const InboxBell(),
@@ -92,10 +98,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.s),
-              child: PlaceSearchBar(fresh: true),
-            ),
+            const HomeBanner(child: PlaceSearchBar(fresh: true)),
             if (recent.isNotEmpty) ...[
               const RecentHeading(),
               for (final filter in recent.take(HomePage.recentShown)) SearchTile(filter: filter),

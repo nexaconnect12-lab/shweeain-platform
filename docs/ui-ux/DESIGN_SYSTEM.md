@@ -47,13 +47,13 @@ The rendered screens are also checked with Flutter's `textContrastGuideline` in 
 
 ## 3. Typography
 
-- **Latin:** the platform font (Roboto on Android, San Francisco on iOS) with Material 3 sizes.
+- **Latin:** Roboto on Android, San Francisco on iOS, with Material 3 sizes. Roboto (regular, medium, bold; Apache 2.0, `assets/fonts/roboto/`) is in the app, because Android 17 does not offer it by name and text then fell back to the Myanmar font.
 - **Myanmar:** the bundled **Noto Sans Myanmar** (SIL OFL 1.1, `assets/fonts/noto_sans_myanmar/`, ADR-0007) as the
   fallback of every style, so Myanmar renders the same on every device. It is a variable font; each style sets its
   `wght` axis.
 - **Line height:** Myanmar stacks medials and tone marks above and below the base letter, so in Myanmar the app uses
-  taller lines: 1.75 × size up to 19 px, 1.6 × from 20 px, 1.45 × from 28 px, with even leading. English keeps
-  Material's heights. The line heights follow the language actually shown (`AppTheme.forLocale`).
+  taller lines: 1.75 × size up to 19 px, 1.6 × from 20 px, 1.45 × from 28 px, English keeps
+  Material's heights. Leading is even in both, so letters are level with the icons beside them (test). The line heights follow the language actually shown (`AppTheme.forLocale`).
 - **Unicode only** (ADR-0009). No Zawgyi detection or conversion (D-12, owner 2026-12-24). The sign-in pages use the same Noto Sans Myanmar font and taller lines (`infrastructure/keycloak-themes/shweeain`). Website and sign-in pages load it as WOFF2 with normal width and regular to black only (`apps/web/scripts/pack-font.mjs`).
 - **Numbers:** Latin digits in both languages (`S$900`, `450 မီတာခန့်`); Myanmar month names in dates. To be
   confirmed by the native-speaker review (D-20).
@@ -90,6 +90,8 @@ Account holds "Your data" (download a copy, delete the account or keep it; both 
 phone (K-59), and the design-system gallery.
 
 ## 6a. Search screens (Phase 10)
+
+- **Home header:** `HomeBanner`, a drawing of our own (flats, trees, a train on the raised track) in theme colours, light and dark. The app bar has the colour the sky starts with; the search bar lies on the lower edge. No text and no landmarks or logos of others in it; hidden from screen readers.
 
 - **Search tab:** "Add MRT stations or lines", removable station and line chips (tooltip "Remove …"), distance chips
   (250 m to 1.5 km and "Any (up to 2 km)") with the straight-line note, Filters with the number of active filters,

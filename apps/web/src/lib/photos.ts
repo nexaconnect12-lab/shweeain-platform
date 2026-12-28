@@ -12,6 +12,12 @@ export function photoPath(id: string | null | undefined, variant: PhotoVariant):
   return id && UUID.test(id) ? `/photos/${id.toLowerCase()}/${variant}` : null;
 }
 
+/** The photos to swipe through on a result card, cover first; only the cover when the list is not there. */
+export function cardPhotos(item: { coverPhotoId: string | null; photoIds?: string[] }): string[] {
+  const ids = item.photoIds?.length ? item.photoIds : [item.coverPhotoId];
+  return [...new Set(ids.flatMap((id) => photoPath(id, 'medium') ?? []))];
+}
+
 export function isPhotoVariant(value: string): value is PhotoVariant {
   return (PHOTO_VARIANTS as readonly string[]).includes(value);
 }

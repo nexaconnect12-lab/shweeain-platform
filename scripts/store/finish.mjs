@@ -13,5 +13,5 @@ await Promise.all(files.map(async (file) => {
   const { width, height, channels, hasAlpha } = await sharp(target).metadata();
   if (width !== 1080 || height !== 1920 || channels !== 3 || hasAlpha) throw new Error(`${target}: ${width} x ${height}, ${channels} channels`);
 }));
-if (files.length !== 14) throw new Error(`14 pictures expected, ${files.length} found`);
+if (files.length !== 16) throw new Error(`16 pictures expected, ${files.length} found`);
 console.log(`${files.length} pictures of 1080 x 1920 in ${to}`);
