@@ -6,6 +6,7 @@ import '../core/routing/app_routes.dart';
 import '../core/widgets/reload_when_shown.dart';
 import '../features/account/account_data_page.dart';
 import '../features/account/account_page.dart';
+import '../features/account/blocked_people_page.dart';
 import '../features/account/terms_page.dart';
 import '../features/advertiser/ui/advertiser_page.dart';
 import '../features/advertiser/ui/advertiser_type_page.dart';
@@ -234,6 +235,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   if (AppRoutes.galleryAvailable) GoRoute(path: 'gallery', builder: (_, _) => const GalleryPage()),
                   GoRoute(path: 'notifications', builder: (_, _) => const NotificationSettingsPage()),
+                  GoRoute(path: 'blocked', builder: (_, _) => const BlockedPeoplePage()),
                   GoRoute(path: 'data', builder: (_, _) => const AccountDataPage()),
                   GoRoute(
                     path: 'advertiser',

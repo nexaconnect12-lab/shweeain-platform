@@ -2721,7 +2721,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String get messagesBlockConfirmMessage => 'နှစ်ဦးစလုံး အချင်းချင်း စာပို့၍ မရတော့ပါ။';
 
   @override
-  String get messagesBlocked => 'ပိတ်ပြီးပါပြီ။';
+  String get messagesBlocked => 'ပိတ်ပြီးပါပြီ။ ပြန်ဖွင့်လိုပါက အကောင့် ထဲရှိ ပိတ်ထားသူများ သို့ သွားပါ။';
 
   @override
   String get messagesReportSent => 'ကျေးဇူးတင်ပါသည်။ သင့်တိုင်ကြားချက်ကို စိစစ်ပါမည်။';
@@ -3134,4 +3134,57 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get appealErrorAlreadyMade => 'ဤကြော်ငြာအတွက် ထပ်မံစစ်ဆေးရန် တောင်းဆိုပြီးပါပြီ။';
+
+  @override
+  String get blockedTitle => 'ပိတ်ထားသူများ';
+
+  @override
+  String get blockedSubtitle => 'သင်ပိတ်ထားသူများကို ကြည့်ရန် သို့မဟုတ် ပြန်ဖွင့်ရန်';
+
+  @override
+  String get blockedMessage =>
+      'သင်နှင့် ဤသူများ အချင်းချင်း စာပို့၍ မရပါ။ ရှာဖွေမှုတွင် သူတို့၏ ကြော်ငြာများကိုလည်း မမြင်ရပါ။';
+
+  @override
+  String get blockedEmptyTitle => 'သင် မည်သူ့ကိုမျှ မပိတ်ထားပါ';
+
+  @override
+  String get blockedEmptyMessage =>
+      'တစ်ယောက်ယောက်ကို ပိတ်ရန် သူနှင့် စကားပြောမှုကို ဖွင့်ပြီး မီနူးမှ ပိတ်ရန် ကို ရွေးပါ။';
+
+  @override
+  String get blockedUnknown => 'ပိတ်ထားသူ';
+
+  @override
+  String get blockedAdvertiser => 'ဤကြော်ငြာကို တင်ထားသူ';
+
+  @override
+  String get blockedWroteAboutAd => 'ဤကြော်ငြာအကြောင်း သင့်ထံ စာပို့ခဲ့သူ';
+
+  @override
+  String get blockedSeeker => 'အခန်းရှာနေသူ';
+
+  @override
+  String get blockedWroteAboutRequest => 'သင့်အခန်းရှာဖွေမှုအကြောင်း စာပို့ခဲ့သူ';
+
+  @override
+  String blockedOn(String date) {
+    return '$date တွင် ပိတ်ခဲ့သည်';
+  }
+
+  @override
+  String get blockedSeeMessages => 'စာများကို ကြည့်ရန်';
+
+  @override
+  String get unblockButton => 'ပြန်ဖွင့်ရန်';
+
+  @override
+  String get unblockConfirmTitle => 'ဤသူကို ပြန်ဖွင့်မလား။';
+
+  @override
+  String get unblockConfirmMessage =>
+      'အချင်းချင်း ပြန်လည် စာပို့နိုင်ပါမည်။ သူကလည်း သင့်ကို ပိတ်ထားလျှင် စာပို့၍ မရပါ။ ရှာဖွေမှုတွင် သူ၏ ကြော်ငြာများကိုလည်း ပြန်မြင်ရပါမည်။';
+
+  @override
+  String get unblockDone => 'ပြန်ဖွင့်ပြီးပါပြီ။';
 }

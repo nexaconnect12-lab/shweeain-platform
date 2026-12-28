@@ -47,6 +47,9 @@ abstract final class AppRoutes {
   static const inbox = '$search/notifications';
   static const notificationSettings = '$account/notifications';
 
+  /// Whom the user blocked, inside the Account tab.
+  static const blockedPeople = '$account/blocked';
+
   /// Data export and account deletion, inside the Account tab.
   static const accountData = '$account/data';
 

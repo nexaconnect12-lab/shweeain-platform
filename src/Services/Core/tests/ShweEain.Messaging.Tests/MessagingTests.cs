@@ -520,6 +520,11 @@ public sealed class MessagingServiceTests
                 .Where(c => beforeAt is null || c.LastMessageAt < beforeAt || (c.LastMessageAt == beforeAt && c.Id.CompareTo(beforeId!.Value) < 0))
                 .OrderByDescending(c => c.LastMessageAt).ThenByDescending(c => c.Id).Take(limit)]);
 
+        public Task<IReadOnlyList<Conversation>> ListConversationsWithAsync(Guid userId, IReadOnlyCollection<Guid> otherIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Conversation>>([.. Conversations
+                .Where(c => c.Involves(userId) && otherIds.Contains(c.OtherThan(userId)))
+                .OrderByDescending(c => c.LastMessageAt).ThenByDescending(c => c.Id)]);
+
         public Task<IReadOnlyDictionary<Guid, Message>> LastMessagesAsync(IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<Guid, Message>>(Conversations.Where(c => conversationIds.Contains(c.Id))
                 .ToDictionary(c => c.Id, c => Messages.Single(m => m.ConversationId == c.Id && m.Seq == c.LastSeq)));

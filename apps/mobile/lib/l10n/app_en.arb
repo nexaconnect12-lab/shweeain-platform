@@ -1489,7 +1489,7 @@
   "messagesBlock": "Block",
   "messagesBlockConfirmTitle": "Block this person?",
   "messagesBlockConfirmMessage": "Neither of you will be able to message the other.",
-  "messagesBlocked": "Blocked.",
+  "messagesBlocked": "Blocked. To undo this, go to Account, then Blocked people.",
   "messagesReportSent": "Thank you. We will review your report.",
   "messagesReportTitle": "Why are you reporting this?",
   "messagesReportSpam": "Spam",
@@ -1685,5 +1685,26 @@
   "appealDeclined": "Someone else looked again. The ad stays removed. This decision is final.",
   "appealClosed": "Your request is closed.",
   "appealTooLate": "The time to ask for another review is over.",
-  "appealErrorAlreadyMade": "You already asked for another review of this ad."
+  "appealErrorAlreadyMade": "You already asked for another review of this ad.",
+  "blockedTitle": "Blocked people",
+  "blockedSubtitle": "See who you blocked, or unblock them",
+  "blockedMessage": "You and these people cannot message each other, and you do not see their ads in search.",
+  "blockedEmptyTitle": "You have not blocked anyone",
+  "blockedEmptyMessage": "To block someone, open your conversation with them and choose Block from the menu.",
+  "blockedUnknown": "Blocked person",
+  "blockedAdvertiser": "The person who posted this ad",
+  "blockedWroteAboutAd": "A person who wrote to you about this ad",
+  "blockedSeeker": "The person looking for a room",
+  "blockedWroteAboutRequest": "A person who wrote to you about your request",
+  "blockedOn": "Blocked on {date}",
+  "@blockedOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "blockedSeeMessages": "See messages",
+  "unblockButton": "Unblock",
+  "unblockConfirmTitle": "Unblock this person?",
+  "unblockConfirmMessage": "You can message each other again, unless they blocked you too. You will also see their ads in search again.",
+  "unblockDone": "Unblocked."
 }

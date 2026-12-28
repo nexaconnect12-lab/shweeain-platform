@@ -190,6 +190,44 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task The_block_list_names_the_conversation_and_unblocking_lets_both_write_again()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        var otherListing = await PublishAsync(advertiser, ["in_app_chat"]);
+        var tenant = User();
+        var first = (await StartAsync(tenant, "listing", listingId, "About the first")).Body.GetProperty("conversation").GetProperty("id").GetGuid();
+        var latest = (await StartAsync(tenant, "listing", otherListing, "About the second")).Body.GetProperty("conversation").GetProperty("id").GetGuid();
+
+        // The tenant met the advertiser through the first listing: that conversation is shown, also once it is hidden.
+        await SendAsync(HttpMethod.Post, $"{Conversations}/{first}/block", tenant.Token);
+        await SendAsync(HttpMethod.Post, $"{Conversations}/{first}/hide", tenant.Token);
+        var mine = await SendAsync(HttpMethod.Get, "/profile/v1/me/blocks", tenant.Token);
+        var block = Assert.Single(mine.Body.GetProperty("items").EnumerateArray());
+        Assert.Equal(first, block.GetProperty("conversation").GetProperty("id").GetGuid());
+        Assert.Equal("starter", block.GetProperty("conversation").GetProperty("role").GetString());
+        Assert.Equal("listing", block.GetProperty("conversation").GetProperty("subjectKind").GetString());
+        Assert.False(string.IsNullOrEmpty(block.GetProperty("conversation").GetProperty("titleEn").GetString()));
+        Assert.DoesNotContain(advertiser.Subject.ToString(), mine.Raw, StringComparison.OrdinalIgnoreCase);
+
+        // The test clock stands still: make one conversation older.
+        await db.ExecuteAsync("admin", $"UPDATE messaging.conversation SET last_message_at = last_message_at - interval '1 hour' WHERE id = '{first}'");
+
+        // The advertiser learns nothing from it; their own block has no source listing and shows the latest conversation.
+        Assert.Empty((await SendAsync(HttpMethod.Get, "/profile/v1/me/blocks", advertiser.Token)).Body.GetProperty("items").EnumerateArray());
+        await SendAsync(HttpMethod.Post, $"{Conversations}/{latest}/block", advertiser.Token);
+        var theirs = Assert.Single((await SendAsync(HttpMethod.Get, "/profile/v1/me/blocks", advertiser.Token)).Body.GetProperty("items").EnumerateArray());
+        Assert.Equal(latest, theirs.GetProperty("conversation").GetProperty("id").GetGuid());
+        Assert.Equal("owner", theirs.GetProperty("conversation").GetProperty("role").GetString());
+
+        // Writing works again only when neither blocks the other.
+        const string body = """{ "body": "Hello again" }""";
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, $"/profile/v1/me/blocks/{block.GetProperty("blockId").GetGuid()}", tenant.Token)).Status);
+        Assert.Equal("messaging.blocked", (await SendAsync(HttpMethod.Post, $"{Conversations}/{latest}/messages", tenant.Token, body)).Body.GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, $"/profile/v1/me/blocks/{theirs.GetProperty("blockId").GetGuid()}", advertiser.Token)).Status);
+        Assert.True((await SendAsync(HttpMethod.Post, $"{Conversations}/{latest}/messages", tenant.Token, body)).Status is HttpStatusCode.OK or HttpStatusCode.Created);
+    }
+
+    [Fact]
     public async Task Contact_reveal_returns_verified_consented_channels_and_is_counted_per_day()
     {
         var advertiser = User();

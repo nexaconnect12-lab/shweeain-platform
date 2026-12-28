@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -324,7 +323,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String searchResultCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count rooms', one: '1 room');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rooms',
+      one: '1 room',
+    );
     return '$_temp0';
   }
 
@@ -335,7 +339,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cardPhotoCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count photos', one: '1 photo');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
     return '$_temp0';
   }
 
@@ -822,7 +831,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String peopleCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count people', one: '1 person');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
     return '$_temp0';
   }
 
@@ -933,8 +947,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ceaNumberLabel => 'CEA registration number';
 
   @override
-  String get ceaNumberHelp =>
-      'For example R123456A. Your ads show it as declared by you: TohEain does not check it against the CEA register yet.';
+  String get ceaNumberHelp => 'For example R123456A. Your ads show it as declared by you: TohEain does not check it against the CEA register yet.';
 
   @override
   String get ceaNumberInvalid => 'Enter a number like R123456A or L1234567A.';
@@ -978,8 +991,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactsTitle => 'Contact details';
 
   @override
-  String get contactsIntro =>
-      'Tenants can always message you in the app. Add a phone number or messaging account if you also want to be reached there.';
+  String get contactsIntro => 'Tenants can always message you in the app. Add a phone number or messaging account if you also want to be reached there.';
 
   @override
   String get contactAdd => 'Add contact';
@@ -1102,8 +1114,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notReadyDeclarations => 'Accept the declarations.';
 
   @override
-  String get notReadyRestricted =>
-      'Your account cannot post right now. If you asked to delete it, choose Keep my account under Your data.';
+  String get notReadyRestricted => 'Your account cannot post right now. If you asked to delete it, choose Keep my account under Your data.';
 
   @override
   String get contactVerifiedHint => 'Your ads show this badge because your e-mail address or a contact is verified.';
@@ -1136,8 +1147,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardStepAmenities => 'Amenities';
 
   @override
-  String get amenitiesIntro =>
-      'Tick what the home has, or skip this. What you do not tick is shown as not stated, never as missing.';
+  String get amenitiesIntro => 'Tick what the home has, or skip this. What you do not tick is shown as not stated, never as missing.';
 
   @override
   String get amenitiesFilterHelp => 'Only rooms that state everything you choose are shown.';
@@ -1262,8 +1272,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataSourcesTitle => 'Station and address data';
 
   @override
-  String get dataSourcesNotice =>
-      'Contains information from Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary accessed on 26 December 2026 from LTA DataMall and data.gov.sg, and addresses from OneMap (Singapore Land Authority), which is made available under the terms of the Singapore Open Data Licence version 1.0.';
+  String get dataSourcesNotice => 'Contains information from Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary accessed on 26 December 2026 from LTA DataMall and data.gov.sg, and addresses from OneMap (Singapore Land Authority), which is made available under the terms of the Singapore Open Data Licence version 1.0.';
 
   @override
   String get postalUnavailable => 'The address search is not available right now. Try again in a few minutes.';
@@ -1272,8 +1281,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get postalNotFound => 'This postal code was not found. Check it and try again.';
 
   @override
-  String get postalAddressPrivate =>
-      'The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.';
+  String get postalAddressPrivate => 'The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.';
 
   @override
   String get nearbyStationsTitle => 'Nearby MRT stations';
@@ -1419,8 +1427,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photosIntro => 'Add clear photos of the room and shared areas. The first photo is the cover.';
 
   @override
-  String get photosPrivacy =>
-      'Photos are made smaller, and location and camera details are removed before they are stored.';
+  String get photosPrivacy => 'Photos are made smaller, and location and camera details are removed before they are stored.';
 
   @override
   String get photosAdd => 'Add photos';
@@ -1470,12 +1477,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoStorageUnavailable => 'Photos cannot be saved right now. Try again later.';
 
   @override
-  String get textIntro =>
-      'Write a title in Myanmar, English or both. The app can write a first version from your answers.';
+  String get textIntro => 'Write a title in Myanmar, English or both. The app can write a first version from your answers.';
 
   @override
-  String get textNoContactHint =>
-      'Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.';
+  String get textNoContactHint => 'Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.';
 
   @override
   String get templateWrite => 'Write it for me';
@@ -1484,8 +1489,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templateReplaceTitle => 'Replace your text?';
 
   @override
-  String get templateReplaceMessage =>
-      'The titles and descriptions in both languages are written again from your answers.';
+  String get templateReplaceMessage => 'The titles and descriptions in both languages are written again from your answers.';
 
   @override
   String get templateReplaceButton => 'Replace';
@@ -1494,8 +1498,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiTitle => 'AI help';
 
   @override
-  String get aiNotice =>
-      'When you tap a button, your answers about the room and your own text are sent to the AI company Anthropic in the USA. Your name, phone number and address are not sent.';
+  String get aiNotice => 'When you tap a button, your answers about the room and your own text are sent to the AI company Anthropic in the USA. Your name, phone number and address are not sent.';
 
   @override
   String get aiWrite => 'Write with AI';
@@ -1522,8 +1525,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiKeep => 'Keep mine';
 
   @override
-  String get aiErrorDailyLimit =>
-      'You have used all AI requests for today. You can use \"Write it for me\" at any time.';
+  String get aiErrorDailyLimit => 'You have used all AI requests for today. You can use \"Write it for me\" at any time.';
 
   @override
   String get aiErrorUnavailable => 'AI help is not available right now. You can use \"Write it for me\" at any time.';
@@ -1532,8 +1534,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiErrorNotEnoughAnswers => 'Answer a few more questions about the room first.';
 
   @override
-  String get aiErrorPersonalDetails =>
-      'Your text seems to have a phone number, link, name or address in it. Remove it first, so it is not sent.';
+  String get aiErrorPersonalDetails => 'Your text seems to have a phone number, link, name or address in it. Remove it first, so it is not sent.';
 
   @override
   String get aiErrorNoText => 'AI could not write a good text this time. Try again, or use \"Write it for me\".';
@@ -1673,8 +1674,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previewDeclarationsTitle => 'Your declarations';
 
   @override
-  String get previewDeclarationsAccepted =>
-      'By publishing, you confirm the declarations you accepted are true for this ad.';
+  String get previewDeclarationsAccepted => 'By publishing, you confirm the declarations you accepted are true for this ad.';
 
   @override
   String get requiredMark => 'Required';
@@ -1707,8 +1707,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get problemAnswerRefused => 'This answer could not be saved. Please change it.';
 
   @override
-  String get problemPriceBasis =>
-      'A rent per bed is only for a bed space, and a rent for the whole unit only for the whole home.';
+  String get problemPriceBasis => 'A rent per bed is only for a bed space, and a rent for the whole unit only for the whole home.';
 
   @override
   String get problemDeposit => 'Say how many months of rent the deposit is, from 0.5 to 24.';
@@ -1946,13 +1945,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String statsViews(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count views', one: '1 view');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count views',
+      one: '1 view',
+    );
     return '$_temp0';
   }
 
   @override
   String statsShares(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count shares', one: '1 share');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count shares',
+      one: '1 share',
+    );
     return '$_temp0';
   }
 
@@ -2041,8 +2050,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editLockedTitle => 'Fixed after publishing';
 
   @override
-  String get editLockedMessage =>
-      'The address, the property and the rooms cannot change. Post a new ad for another room.';
+  String get editLockedMessage => 'The address, the property and the rooms cannot change. Post a new ad for another room.';
 
   @override
   String get editHeldTitle => 'Waiting for review';
@@ -2087,8 +2095,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wantedBrowseTitle => 'Room requests';
 
   @override
-  String get wantedSignInMessage =>
-      'Sign in to see and post room requests. Requests are shown only to signed-in members.';
+  String get wantedSignInMessage => 'Sign in to see and post room requests. Requests are shown only to signed-in members.';
 
   @override
   String get wantedBrowseEmptyTitle => 'No requests yet';
@@ -2141,8 +2148,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myWantedEmptyTitle => 'Tell people what you need';
 
   @override
-  String get myWantedEmptyMessage =>
-      'Post a room request or look for a roommate. Advertisers with a matching room can find you.';
+  String get myWantedEmptyMessage => 'Post a room request or look for a roommate. Advertisers with a matching room can find you.';
 
   @override
   String get wantedNew => 'New request';
@@ -2175,8 +2181,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wantedKindExistingTenant => 'A flatmate for my place';
 
   @override
-  String get wantedKindExistingTenantHint =>
-      'You already rent and have a room or bed listed. People can open your listing, which shows you as its advertiser.';
+  String get wantedKindExistingTenantHint => 'You already rent and have a room or bed listed. People can open your listing, which shows you as its advertiser.';
 
   @override
   String get wantedKindGroup => 'A place for our group';
@@ -2252,7 +2257,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String wantedFlexibleDays(int days) {
-    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: 'Flexible by $days days');
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Flexible by $days days',
+    );
     return '$_temp0';
   }
 
@@ -2267,7 +2276,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String wantedPeople(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count people', one: '1 person');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
     return '$_temp0';
   }
 
@@ -2285,7 +2299,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String wantedLeaseMonths(int months) {
-    String _temp0 = intl.Intl.pluralLogic(months, locale: localeName, other: '$months months', one: '1 month');
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months months',
+      one: '1 month',
+    );
     return '$_temp0';
   }
 
@@ -2305,15 +2324,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wantedAmenitiesHint => 'Owners see these. Rooms that do not state them are still found for you.';
 
   @override
-  String get wantedLifestyleHint =>
-      'Only everyday habits. Do not ask for or describe race, religion, nationality, gender or age.';
+  String get wantedLifestyleHint => 'Only everyday habits. Do not ask for or describe race, religion, nationality, gender or age.';
 
   @override
   String get wantedDescriptionLabel => 'A few words';
 
   @override
-  String get wantedDescriptionHint =>
-      'Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.';
+  String get wantedDescriptionHint => 'Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.';
 
   @override
   String get wantedDescriptionMy => 'In Myanmar';
@@ -2399,19 +2416,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wantedListingInvalid => 'Choose one of your own live listings.';
 
   @override
-  String get wantedReviewProtectedAttribute =>
-      'The text mentions race, religion, nationality, sex or age. A moderator checks that it describes you and does not exclude people.';
+  String get wantedReviewProtectedAttribute => 'The text mentions race, religion, nationality, sex or age. A moderator checks that it describes you and does not exclude people.';
 
   @override
-  String get wantedDescriptionMyInvalid =>
-      'The Myanmar description has no Myanmar text. Write it in Myanmar, or use the English field.';
+  String get wantedDescriptionMyInvalid => 'The Myanmar description has no Myanmar text. Write it in Myanmar, or use the English field.';
 
   @override
   String get wantedDescriptionTooLong => 'The description is too long. Shorten it a little.';
 
   @override
-  String get wantedDescriptionInvalid =>
-      'The description contains hidden characters. Retype it without copying from elsewhere.';
+  String get wantedDescriptionInvalid => 'The description contains hidden characters. Retype it without copying from elsewhere.';
 
   @override
   String get wantedStationsInvalid => 'Check the stations, lines and distance you chose.';
@@ -2426,8 +2440,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wantedCheckFields => 'Some details could not be saved. Check the form and try again.';
 
   @override
-  String get savedSignInMessage =>
-      'Sign in to save rooms and searches. They are kept with your account on all your phones.';
+  String get savedSignInMessage => 'Sign in to save rooms and searches. They are kept with your account on all your phones.';
 
   @override
   String get savedRoomsTab => 'Rooms';
@@ -2585,8 +2598,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationSettingsIntro => 'Choose which alerts come to your phone. Your inbox keeps all of them.';
 
   @override
-  String get notificationBlocked =>
-      'Your phone does not show notifications from TohEain. Allow them in the phone\'s settings.';
+  String get notificationBlocked => 'Your phone does not show notifications from TohEain. Allow them in the phone\'s settings.';
 
   @override
   String get notificationBlockedButton => 'Open phone settings';
@@ -2595,8 +2607,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationHelpTitle => 'Notifications do not arrive?';
 
   @override
-  String get notificationHelp =>
-      'Some phones, such as vivo, Xiaomi, Redmi and Oppo, stop apps in the background. Then nothing arrives until you open TohEain again. In the phone\'s settings for TohEain, allow Autostart and background battery use.';
+  String get notificationHelp => 'Some phones, such as vivo, Xiaomi, Redmi and Oppo, stop apps in the background. Then nothing arrives until you open TohEain again. In the phone\'s settings for TohEain, allow Autostart and background battery use.';
 
   @override
   String get notificationPushEnabled => 'Phone notifications';
@@ -2698,8 +2709,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesSeen => 'Seen';
 
   @override
-  String get messagesSafety =>
-      'Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.';
+  String get messagesSafety => 'Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.';
 
   @override
   String get messagesComposerHint => 'Write a message';
@@ -2732,7 +2742,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesBlockConfirmMessage => 'Neither of you will be able to message the other.';
 
   @override
-  String get messagesBlocked => 'Blocked.';
+  String get messagesBlocked => 'Blocked. To undo this, go to Account, then Blocked people.';
 
   @override
   String get messagesReportSent => 'Thank you. We will review your report.';
@@ -2759,8 +2769,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesNewTitle => 'New message';
 
   @override
-  String get messagesFirstHint =>
-      'Introduce yourself and ask about the room. Your email and phone number are not shared.';
+  String get messagesFirstHint => 'Introduce yourself and ask about the room. Your email and phone number are not shared.';
 
   @override
   String get messagesFirstHintRequest => 'Tell them about your room. Your email and phone number are not shared.';
@@ -2781,8 +2790,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactNone => 'No contact details are available for this room.';
 
   @override
-  String get contactDetailsNote =>
-      'Shown with the consent of the advertiser. Do not pay before you have seen the room.';
+  String get contactDetailsNote => 'Shown with the consent of the advertiser. Do not pay before you have seen the room.';
 
   @override
   String get contactCopy => 'Copy';
@@ -2809,8 +2817,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wantedMessage => 'Message';
 
   @override
-  String get wantedContactNote =>
-      'Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.';
+  String get wantedContactNote => 'Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.';
 
   @override
   String get notificationMessages => 'New messages';
@@ -2867,8 +2874,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportErrorRestricted => 'Your account cannot send reports right now.';
 
   @override
-  String get reportErrorNotFound =>
-      'This ad is no longer shown. You can report it only if you wrote about it in the app or opened its contact details.';
+  String get reportErrorNotFound => 'This ad is no longer shown. You can report it only if you wrote about it in the app or opened its contact details.';
 
   @override
   String get reportErrorDailyLimit => 'You have sent the most reports allowed today. Try again tomorrow.';
@@ -2952,22 +2958,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termsTitle => 'Terms of use';
 
   @override
-  String get termsIntro =>
-      'Before you post or write for the first time, please read and accept our terms of use. In short:';
+  String get termsIntro => 'Before you post or write for the first time, please read and accept our terms of use. In short:';
 
   @override
   String get termsPointTrue => 'Post only real rooms and requests, with true details and your own photos.';
 
   @override
-  String get termsPointBanned =>
-      'Not allowed: fraud, sexual content, violence or threats, hate, harassment, discrimination, anything illegal, and spam.';
+  String get termsPointBanned => 'Not allowed: fraud, sexual content, violence or threats, hate, harassment, discrimination, anything illegal, and spam.';
 
   @override
   String get termsPointPeople => 'Share other people\'s private details or photos only with their permission.';
 
   @override
-  String get termsPointAction =>
-      'You can report content and block people. We remove what breaks the rules and can suspend accounts.';
+  String get termsPointAction => 'You can report content and block people. We remove what breaks the rules and can suspend accounts.';
 
   @override
   String get termsPointSafe => 'TohEain is not a party to your rental agreement. See the room before you pay.';
@@ -3003,12 +3006,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportTitle => 'Download your data';
 
   @override
-  String get exportMessage =>
-      'You get one ZIP file with your profile, contacts, ads, room requests, saved items, settings, the messages you sent, and the photos of your ads. Ads you deleted are not included.';
+  String get exportMessage => 'You get one ZIP file with your profile, contacts, ads, room requests, saved items, settings, the messages you sent, and the photos of your ads. Ads you deleted are not included.';
 
   @override
-  String get exportPrivate =>
-      'We ask you to sign in again first. The file contains private information: save it somewhere safe.';
+  String get exportPrivate => 'We ask you to sign in again first. The file contains private information: save it somewhere safe.';
 
   @override
   String get exportButton => 'Download my data';
@@ -3020,8 +3021,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAccountTitle => 'Delete your account';
 
   @override
-  String get deleteAccountErased =>
-      'Your ads are hidden and your room requests are closed at once. Later your account is erased for good: profile, contacts, ads, photos, room requests, saved items and conversations.';
+  String get deleteAccountErased => 'Your ads are hidden and your room requests are closed at once. Later your account is erased for good: profile, contacts, ads, photos, room requests, saved items and conversations.';
 
   @override
   String deleteAccountGrace(int days) {
@@ -3036,8 +3036,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deleteAccountKept =>
-      'What we keep: ads and messages that someone reported, and reports you sent, while they are needed; a record of the deletion and of account actions; and, if the account was suspended, the record of it and a scrambled code of the e-mail address.';
+  String get deleteAccountKept => 'What we keep: ads and messages that someone reported, and reports you sent, while they are needed; a record of the deletion and of account actions; and, if the account was suspended, the record of it and a scrambled code of the e-mail address.';
 
   @override
   String deleteAccountDelay(int days) {
@@ -3055,8 +3054,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other:
-          'Your ads are hidden and your room requests are closed now. After $days days your account and data are erased and cannot be restored. You sign in once more to confirm.',
+      other: 'Your ads are hidden and your room requests are closed now. After $days days your account and data are erased and cannot be restored. You sign in once more to confirm.',
       one: 'Your ads are hidden and your room requests are closed now. After 1 day your account and data are erased and cannot be restored. You sign in once more to confirm.',
       zero: 'Your account and data are erased. This cannot be undone. You sign in once more to confirm.',
     );
@@ -3075,8 +3073,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAccountCancel => 'Keep my account';
 
   @override
-  String get deleteAccountCancelled =>
-      'Your account stays. Show your hidden ads again under My ads. Closed room requests must be posted again.';
+  String get deleteAccountCancelled => 'Your account stays. Show your hidden ads again under My ads. Closed room requests must be posted again.';
 
   @override
   String get deleteAccountInProgress => 'The deletion has already started and cannot be stopped.';
@@ -3103,8 +3100,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxModerationRequestDeclinedTitle => 'Your room request stays removed';
 
   @override
-  String get inboxModerationRestoredMessage =>
-      'We looked again and gave it back. It is still hidden; open it to show it again.';
+  String get inboxModerationRestoredMessage => 'We looked again and gave it back. It is still hidden; open it to show it again.';
 
   @override
   String appealRemoved(String date, String reason) {
@@ -3147,4 +3143,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appealErrorAlreadyMade => 'You already asked for another review of this ad.';
+
+  @override
+  String get blockedTitle => 'Blocked people';
+
+  @override
+  String get blockedSubtitle => 'See who you blocked, or unblock them';
+
+  @override
+  String get blockedMessage => 'You and these people cannot message each other, and you do not see their ads in search.';
+
+  @override
+  String get blockedEmptyTitle => 'You have not blocked anyone';
+
+  @override
+  String get blockedEmptyMessage => 'To block someone, open your conversation with them and choose Block from the menu.';
+
+  @override
+  String get blockedUnknown => 'Blocked person';
+
+  @override
+  String get blockedAdvertiser => 'The person who posted this ad';
+
+  @override
+  String get blockedWroteAboutAd => 'A person who wrote to you about this ad';
+
+  @override
+  String get blockedSeeker => 'The person looking for a room';
+
+  @override
+  String get blockedWroteAboutRequest => 'A person who wrote to you about your request';
+
+  @override
+  String blockedOn(String date) {
+    return 'Blocked on $date';
+  }
+
+  @override
+  String get blockedSeeMessages => 'See messages';
+
+  @override
+  String get unblockButton => 'Unblock';
+
+  @override
+  String get unblockConfirmTitle => 'Unblock this person?';
+
+  @override
+  String get unblockConfirmMessage => 'You can message each other again, unless they blocked you too. You will also see their ads in search again.';
+
+  @override
+  String get unblockDone => 'Unblocked.';
 }

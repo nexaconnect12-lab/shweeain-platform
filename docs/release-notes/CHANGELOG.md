@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- App: "Blocked people" in the Account tab: who is blocked, shown by the conversation, and unblocking (K-134). `GET /profile/v1/me/blocks` has `conversation`.
 - App (Android): links to a room on the website open in the app when it is installed; server setting `ANDROID_CERT_SHA256`.
 - App: an icon on a room's photos shows them large over the whole screen: swipe, zoom with two fingers or a double tap, close with × or the phone's back button.
 - Website: an icon on the ad page enlarges a photo in a window of a fixed size over the page; a click on the photo itself opens nothing. The arrows stay (pale) at the first and last photo, so one click too many no longer opens the photo or the ad.

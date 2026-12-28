@@ -564,6 +564,30 @@ class FakeProfileServer {
   int? acceptedVersion;
   bool emailVerified = false;
 
+  /// The user's blocks as the server lists them; undone ones are kept in [unblocked].
+  final List<Map<String, Object?>> blocks = [];
+  final List<String> unblocked = [];
+
+  void addBlock(
+    int n, {
+    String? kind = 'listing',
+    String role = 'starter',
+    String? titleEn = 'Common room near Bishan',
+    String? conversationId,
+  }) => blocks.add({
+    'blockId': '00000000-0000-7000-8000-00000000b${'$n'.padLeft(3, '0')}',
+    'listingId': null,
+    'createdAt': '2026-12-28T02:00:00Z',
+    if (kind != null)
+      'conversation': {
+        'id': conversationId ?? '00000000-0000-7000-8000-00000000c${'$n'.padLeft(3, '0')}',
+        'role': role,
+        'subjectKind': kind,
+        'titleEn': titleEn,
+        'titleMy': null,
+      },
+  });
+
   /// The terms of use (ADR-0031): 0 = none required.
   int termsVersion = 0;
   int? acceptedTerms;
@@ -646,6 +670,27 @@ class FakeProfileServer {
     final recent = int.parse(auth.split('-').last) > staleTokens;
     if (!recent && method == 'POST' && {'/profile/v1/me/deletion', '/profile/v1/me/export'}.contains(path)) {
       return _problem(403, 'auth.recent_sign_in_required');
+    }
+
+    if (path == '/profile/v1/me/blocks' && method == 'GET') {
+      return (
+        200,
+        {
+          'items': [...blocks],
+        },
+      );
+    }
+
+    if (path.startsWith('/profile/v1/me/blocks/') && method == 'DELETE') {
+      final id = path.split('/').last;
+      final before = blocks.length;
+      blocks.removeWhere((b) => b['blockId'] == id);
+      if (blocks.length == before) {
+        return _problem(404, 'profile.block_not_found');
+      }
+
+      unblocked.add(id);
+      return (204, null);
     }
 
     if (path == '/profile/v1/me/deletion') {

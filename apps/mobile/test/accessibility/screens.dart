@@ -59,6 +59,7 @@ Map<String, String> screens(FakeApi api) => {
   'add contact': AppRoutes.advertiserAddContact,
   'verify contact': AppRoutes.advertiserVerifyContact(_contact),
   'notification settings': AppRoutes.notificationSettings,
+  'blocked people': AppRoutes.blockedPeople,
   'account data': AppRoutes.accountData,
   'terms': AppRoutes.terms,
   'not found': '/no-such-page',
@@ -81,6 +82,10 @@ FakeApi filledApi() {
       'verifiedAt': null,
       'codeExpiresAt': null,
     });
+  api.profile
+    ..addBlock(1)
+    ..addBlock(2, kind: 'wanted_request', role: 'owner', titleEn: null)
+    ..addBlock(3, kind: null);
   api.post.ads
     ..add(_ad, title: 'Live room', expiresSoon: true, views: 7)
     ..add(_oldAd, state: 'expired', title: 'Old room')

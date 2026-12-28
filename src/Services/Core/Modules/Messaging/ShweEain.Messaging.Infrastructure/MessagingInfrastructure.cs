@@ -29,6 +29,14 @@ internal sealed class MessagingRepository(MessagingDbContext db) : IMessagingRep
         return await query.OrderByDescending(c => c.LastMessageAt).ThenByDescending(c => c.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<Conversation>> ListConversationsWithAsync(Guid userId, IReadOnlyCollection<Guid> otherIds, CancellationToken cancellationToken) =>
+        otherIds.Count == 0
+            ? []
+            : await db.Conversations.AsNoTracking()
+                .Where(c => (c.StarterId == userId && otherIds.Contains(c.OwnerId)) || (c.OwnerId == userId && otherIds.Contains(c.StarterId)))
+                .OrderByDescending(c => c.LastMessageAt).ThenByDescending(c => c.Id)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyDictionary<Guid, Message>> LastMessagesAsync(IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken)
     {
         if (conversationIds.Count == 0)

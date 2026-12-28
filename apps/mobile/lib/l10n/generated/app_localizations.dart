@@ -5018,7 +5018,7 @@ abstract class AppLocalizations {
   /// No description provided for @messagesBlocked.
   ///
   /// In en, this message translates to:
-  /// **'Blocked.'**
+  /// **'Blocked. To undo this, go to Account, then Blocked people.'**
   String get messagesBlocked;
 
   /// No description provided for @messagesReportSent.
@@ -5740,6 +5740,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You already asked for another review of this ad.'**
   String get appealErrorAlreadyMade;
+
+  /// No description provided for @blockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get blockedTitle;
+
+  /// No description provided for @blockedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See who you blocked, or unblock them'**
+  String get blockedSubtitle;
+
+  /// No description provided for @blockedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You and these people cannot message each other, and you do not see their ads in search.'**
+  String get blockedMessage;
+
+  /// No description provided for @blockedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not blocked anyone'**
+  String get blockedEmptyTitle;
+
+  /// No description provided for @blockedEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'To block someone, open your conversation with them and choose Block from the menu.'**
+  String get blockedEmptyMessage;
+
+  /// No description provided for @blockedUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked person'**
+  String get blockedUnknown;
+
+  /// No description provided for @blockedAdvertiser.
+  ///
+  /// In en, this message translates to:
+  /// **'The person who posted this ad'**
+  String get blockedAdvertiser;
+
+  /// No description provided for @blockedWroteAboutAd.
+  ///
+  /// In en, this message translates to:
+  /// **'A person who wrote to you about this ad'**
+  String get blockedWroteAboutAd;
+
+  /// No description provided for @blockedSeeker.
+  ///
+  /// In en, this message translates to:
+  /// **'The person looking for a room'**
+  String get blockedSeeker;
+
+  /// No description provided for @blockedWroteAboutRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'A person who wrote to you about your request'**
+  String get blockedWroteAboutRequest;
+
+  /// No description provided for @blockedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked on {date}'**
+  String blockedOn(String date);
+
+  /// No description provided for @blockedSeeMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'See messages'**
+  String get blockedSeeMessages;
+
+  /// No description provided for @unblockButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblockButton;
+
+  /// No description provided for @unblockConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock this person?'**
+  String get unblockConfirmTitle;
+
+  /// No description provided for @unblockConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You can message each other again, unless they blocked you too. You will also see their ads in search again.'**
+  String get unblockConfirmMessage;
+
+  /// No description provided for @unblockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblocked.'**
+  String get unblockDone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

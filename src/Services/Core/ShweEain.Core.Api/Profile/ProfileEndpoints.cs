@@ -8,6 +8,8 @@ using Microsoft.Extensions.Options;
 using ShweEain.BuildingBlocks.Hosting;
 using ShweEain.BuildingBlocks.Hosting.Security;
 using ShweEain.BuildingBlocks.Infrastructure.Persistence;
+using ShweEain.Messaging.Application;
+using ShweEain.Messaging.Domain;
 using ShweEain.Profile.Application;
 using ShweEain.Profile.Domain;
 using ShweEain.Profile.Infrastructure;
@@ -114,11 +116,23 @@ internal static class ProfileEndpoints
         return await HandleAsync(async () => TypedResults.Ok(TermsResponse.From(await profiles.AcceptTermsAsync(UserId(user), version, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false);
     }
 
-    private static Task<IResult> ListBlocksAsync(ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken) =>
+    /// <summary>
+    /// The caller's blocks, each with a conversation the two people had, so the caller can tell who it is: there are no
+    /// names in TohEain. It shows only what the caller's own conversation list shows, never an account ID (T-35).
+    /// </summary>
+    private static Task<IResult> ListBlocksAsync(ICurrentUser user, ProfileService profiles, IProfileRepository repository, IMessagingRepository messaging, CancellationToken cancellationToken) =>
         HandleAsync(async () =>
         {
             var blocks = await profiles.ListBlocksAsync(UserId(user), cancellationToken).ConfigureAwait(false);
-            return TypedResults.Ok(new BlockListResponse([.. blocks.Select(BlockResponse.From)]));
+            var others = (await repository.ListBlocksAsync(UserId(user), cancellationToken).ConfigureAwait(false)).ToDictionary(b => b.Id, b => b.BlockedUserId);
+            var conversations = (await messaging.ListConversationsWithAsync(UserId(user), others.Values, cancellationToken).ConfigureAwait(false))
+                .ToLookup(c => c.OtherThan(UserId(user)));
+            return TypedResults.Ok(new BlockListResponse([.. blocks.Select(block =>
+            {
+                var had = others.TryGetValue(block.BlockId, out var other) ? conversations[other] : [];
+                var conversation = had.FirstOrDefault(c => c.SubjectId == block.ListingId) ?? had.FirstOrDefault();
+                return BlockResponse.From(block) with { Conversation = conversation is null ? null : BlockConversationResponse.From(conversation, UserId(user)) };
+            })]));
         });
 
     private static async Task<IResult> BlockAsync(HttpContext http, ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken)
@@ -426,7 +440,20 @@ internal sealed record ProfileResponse(
 
 internal sealed record BlockResponse(Guid BlockId, Guid? ListingId, DateTimeOffset CreatedAt)
 {
+    /// <summary>In the list only: the conversation about the blocked listing, else the latest one; null when none is left.</summary>
+    public BlockConversationResponse? Conversation { get; init; }
+
     public static BlockResponse From(BlockView view) => new(view.BlockId, view.ListingId, view.CreatedAt);
+}
+
+internal sealed record BlockConversationResponse(Guid Id, string Role, string SubjectKind, string? TitleEn, string? TitleMy)
+{
+    public static BlockConversationResponse From(Conversation conversation, Guid userId) => new(
+        conversation.Id,
+        conversation.StarterId == userId ? "starter" : "owner",
+        EnumText.ToText(conversation.SubjectKind),
+        conversation.TitleEn,
+        conversation.TitleMy);
 }
 
 internal sealed record BlockListResponse(IReadOnlyList<BlockResponse> Items);

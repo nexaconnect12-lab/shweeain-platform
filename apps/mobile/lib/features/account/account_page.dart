@@ -179,6 +179,13 @@ class _AccountSection extends ConsumerWidget {
           onTap: () => context.go(AppRoutes.notificationSettings),
         ),
         ListTile(
+          leading: const Icon(Icons.block),
+          title: Text(l10n.blockedTitle),
+          subtitle: Text(l10n.blockedSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.blockedPeople),
+        ),
+        ListTile(
           leading: const Icon(Icons.shield_outlined),
           title: Text(l10n.accountDataTitle),
           subtitle: Text(l10n.accountDataSubtitle),

@@ -147,6 +147,9 @@ public interface IMessagingRepository
     /// <summary>The user's visible conversations, newest message first, before the cursor.</summary>
     Task<IReadOnlyList<Conversation>> ListConversationsAsync(Guid userId, DateTimeOffset? beforeAt, Guid? beforeId, int limit, CancellationToken cancellationToken);
 
+    /// <summary>The user's conversations with any of <paramref name="otherIds"/>, hidden ones too, newest message first.</summary>
+    Task<IReadOnlyList<Conversation>> ListConversationsWithAsync(Guid userId, IReadOnlyCollection<Guid> otherIds, CancellationToken cancellationToken);
+
     /// <summary>The last message of each conversation.</summary>
     Task<IReadOnlyDictionary<Guid, Message>> LastMessagesAsync(IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken);
 
