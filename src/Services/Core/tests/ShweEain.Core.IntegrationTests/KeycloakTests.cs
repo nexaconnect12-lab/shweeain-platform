@@ -497,7 +497,11 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         {
             ["submitAction"] = "linkAccount",
         }));
-        await FollowToPageAsync(browser, asked);
+        var sent = await FollowToPageAsync(browser, asked);
+        Assert.Contains("သင့်အီးမေးလ်ကို စစ်ဆေးပါ", PageText(sent), StringComparison.Ordinal);
+        Assert.Contains(username, PageText(sent), StringComparison.Ordinal);
+        Assert.Contains("id=\"link-continue\"", sent, StringComparison.Ordinal);
+        Assert.Contains("id=\"link-not-yet\"", sent, StringComparison.Ordinal);
         Assert.Equal(0, await keycloak.LinkCountAsync(userId));
 
         using var opened = await browser.GetAsync(new Uri(await keycloak.ActionLinkSentToAsync(username)));
@@ -509,6 +513,32 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         using var later = Browser();
         Assert.Equal(userId.ToString(), new JsonWebToken((await TokensAsync(later, username, string.Empty)).GetProperty("access_token").GetString()).Subject);
         Assert.Equal(userId.ToString(), new JsonWebToken((await SignInAsync(username, password)).GetProperty("access_token").GetString()).Subject);
+    }
+
+    /// <summary>The page about the e-mail has one button for the password; Keycloak's "Try another way" was taken for a failure.</summary>
+    [Fact]
+    public async Task Google_with_the_address_of_an_account_can_be_connected_with_the_password()
+    {
+        var (userId, username, password) = await keycloak.CreateUserAsync();
+        await keycloak.CreateGooglePersonAsync(username);
+        using var browser = Browser();
+        using var answer = await GoogleAsync(browser, MobileAuthorize("&ui_locales=en"), username);
+        async Task<HttpResponseMessage> SendAsync(string page, Dictionary<string, string> fields) => await FollowAsync(browser, await browser.PostAsync(
+            new Uri(new Uri(keycloak.BaseUrl), WebUtility.HtmlDecode(AnyFormAction().Match(page).Groups[1].Value)), new FormUrlEncodedContent(fields)));
+
+        using var asked = await SendAsync(await answer.Content.ReadAsStringAsync(), new() { ["submitAction"] = "linkAccount" });
+        var sent = await asked.Content.ReadAsStringAsync();
+        Assert.Contains("Check your email", PageText(sent), StringComparison.Ordinal);
+        using var chosen = await SendAsync(sent, new() { ["authenticationExecution"] = PasswordWay().Match(sent).Groups[1].Value });
+        var form = await chosen.Content.ReadAsStringAsync();
+
+        using var wrong = await SendAsync(form, new() { ["username"] = username, ["password"] = "wrong-" + password });
+        Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+        Assert.Equal(0, await keycloak.LinkCountAsync(userId));
+
+        using var done = await SendAsync(await wrong.Content.ReadAsStringAsync(), new() { ["username"] = username, ["password"] = password });
+        Assert.StartsWith(RedirectUri, done.Headers.Location?.ToString() ?? PageText(await done.Content.ReadAsStringAsync()), StringComparison.Ordinal);
+        Assert.Equal(1, await keycloak.LinkCountAsync(userId));
     }
 
     [Fact]
@@ -932,6 +962,9 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
 
     [GeneratedRegex("href=\"([^\"]*/broker/google-standin/login[^\"]*)\"")]
     private static partial Regex BrokerLink();
+
+    [GeneratedRegex("name=\"authenticationExecution\" value=\"([^\"]+)\"")]
+    private static partial Regex PasswordWay();
 
     [GeneratedRegex("name=\"totpSecret\"[^>]*value=\"([^\"]+)\"")]
     private static partial Regex TotpSecret();
