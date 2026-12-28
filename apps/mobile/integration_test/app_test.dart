@@ -109,6 +109,12 @@ void main() {
     await app.see(find.text(title));
     expect(find.text('Bed space for working professionals'), findsNothing);
 
+    // Its photos are swiped right on the card, without opening the ad.
+    await app.see(find.text('1 / 2'));
+    await tester.fling(find.byType(PageView).hitTestable(), const Offset(-300, 0), 1000);
+    await app.see(find.text('2 / 2'));
+    expect(find.text(l10n.detailContact), findsNothing);
+
     // What the ad does not state never matches. The server counts, so it knows every one of these filters.
     await app.tap(find.text(l10n.searchFiltersActive(4)));
     await app.filter(l10n.factFurnishing, [l10n.furnishingFull]);
@@ -403,16 +409,18 @@ class _FormAuthenticator extends AppAuthAuthenticator {
   }
 }
 
-/// A made-up photo, painted on the device in other colours each time.
+/// Two made-up photos, painted on the device in other colours each time.
 class _PaintedPhoto implements PhotoPicker {
   @override
-  Future<List<PickedPhoto>> pick({required int max}) async {
+  Future<List<PickedPhoto>> pick({required int max}) async => [await _paint(), await _paint()];
+
+  Future<PickedPhoto> _paint() async {
     final recorder = ui.PictureRecorder();
     ui.Canvas(recorder)
       ..drawRect(const Rect.fromLTWH(0, 0, 800, 600), Paint()..color = Color(0xFF000000 | Random().nextInt(0x1000000)))
       ..drawRect(const Rect.fromLTWH(120, 320, 420, 180), Paint()..color = const Color(0xFF7A5C46));
     final image = await recorder.endRecording().toImage(800, 600);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    return [PickedPhoto(bytes!.buffer.asUint8List(), 'image/png')];
+    return PickedPhoto(bytes!.buffer.asUint8List(), 'image/png');
   }
 }

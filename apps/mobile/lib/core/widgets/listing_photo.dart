@@ -8,17 +8,21 @@ enum PhotoSize { thumb, medium, large }
 
 /// A public photo of a listing, filling its box. One that cannot be loaded shows a placeholder, never an error.
 class ListingPhoto extends ConsumerWidget {
-  const ListingPhoto({super.key, required this.id, required this.size});
+  const ListingPhoto({super.key, required this.id, required this.size, this.fit = BoxFit.cover, this.meanwhile});
 
   final String id;
   final PhotoSize size;
+  final BoxFit fit;
+
+  /// Shown until the photo is there, and instead of one that cannot be loaded.
+  final Widget? meanwhile;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final base = ref.watch(apiConfigProvider).apiBaseUrl;
     final scheme = Theme.of(context).colorScheme;
     Widget placeholder(IconData icon) => ColoredBox(
-      color: scheme.surfaceContainerHighest,
+      color: fit == BoxFit.cover ? scheme.surfaceContainerHighest : Colors.transparent,
       child: Center(child: Icon(icon, color: scheme.onSurfaceVariant)),
     );
     if (base == null) {
@@ -28,9 +32,9 @@ class ListingPhoto extends ConsumerWidget {
     final root = base.path.endsWith('/') ? base : base.replace(path: '${base.path}/');
     return Image.network(
       root.resolve('media/v1/photos/${Uri.encodeComponent(id)}/${size.name}').toString(),
-      fit: BoxFit.cover,
-      frameBuilder: (_, child, frame, _) => frame == null ? placeholder(Icons.photo_outlined) : child,
-      errorBuilder: (_, _, _) => placeholder(Icons.broken_image_outlined),
+      fit: fit,
+      frameBuilder: (_, child, frame, _) => frame == null ? meanwhile ?? placeholder(Icons.photo_outlined) : child,
+      errorBuilder: (_, _, _) => meanwhile ?? placeholder(Icons.broken_image_outlined),
     );
   }
 }

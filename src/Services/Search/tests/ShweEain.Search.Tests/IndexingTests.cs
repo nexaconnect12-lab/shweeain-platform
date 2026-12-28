@@ -91,6 +91,8 @@ public sealed class IndexingTests
         Assert.Null(without.CoverPhotoId);
         Assert.Equal(3, with.PhotoCount);
         Assert.Equal(photos[0], with.CoverPhotoId);
+        Assert.Equal(photos, with.PhotoIds);
+        Assert.Empty(without.PhotoIds!);
         Assert.True(with.CompletenessScore > without.CompletenessScore);
         Assert.Null(ListingIndexProjection.Build(Snapshot() with { PhotoIds = [] }).CoverPhotoId);
     }

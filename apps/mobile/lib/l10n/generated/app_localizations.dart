@@ -2723,6 +2723,12 @@ abstract class AppLocalizations {
   /// **'Photo {number}'**
   String photoNumber(int number);
 
+  /// No description provided for @photoEnlarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Show photo {number} large'**
+  String photoEnlarge(int number);
+
   /// No description provided for @photoMakeCover.
   ///
   /// In en, this message translates to:

@@ -61,6 +61,8 @@ export interface SearchItem {
   contactVerified: boolean;
   /** Null when the ad has no photos. */
   coverPhotoId: string | null;
+  /** All photos, cover first. Missing from a Search service older than migration ListingPhotoIds. */
+  photoIds?: string[];
   nearestStation: {
     stationId: number;
     name: Text;

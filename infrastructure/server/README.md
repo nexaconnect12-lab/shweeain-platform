@@ -69,6 +69,18 @@ docker compose build && docker compose up -d     # "migrate" brings the database
 
 A new required setting stops `docker compose` with "set in .env": add it as in `.env.example`. After changed sign-in pages: `docker compose restart keycloak`.
 
+### Once: database image 17-3.7
+
+The first update after the change of the database image (from 17-3.6). The site is down for a few minutes. After the backup and `git pull`:
+
+```bash
+docker compose stop gateway core search indexer keycloak
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres' < ../database/upgrades/postgis-17-3.7.sql   # shows 3.7.0 and t for every database
+docker compose build && docker compose up -d
+bash check-server.sh --show
+```
+
 ## Backup
 
 `bash backup.sh <folder> <public-key.asc>` makes one encrypted set (databases, photos, key ring). How to create the key and how to restore: `docs/operations/DISASTER_RECOVERY.md`. Restoring *on this server* has not been practised yet (K-196).

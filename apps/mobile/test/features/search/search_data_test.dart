@@ -116,6 +116,7 @@ void main() {
         isNull,
       );
       expect(SearchResultItem.fromJson(syntheticItem(1, changes: {'photoCount': null}))!.photoCount, isNull);
+      expect(SearchResultItem.fromJson(syntheticItem(1))!.photoIds, isEmpty); // an older server
     });
 
     test('a line colour that is not #RRGGBB is left uncoloured', () {

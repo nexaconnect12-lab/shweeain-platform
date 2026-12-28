@@ -217,23 +217,69 @@ test.describe('listing page', () => {
 });
 
 test.describe('photos', () => {
-  test('a result card shows the small cover photo, and no empty frame without one', async ({ watched: page }) => {
+  test('a result card shows the photos to go through, and no empty frame without one', async ({ watched: page }) => {
+    const asked = new Set<string>();
+    page.on('request', (r) => {
+      if (r.url().includes('/photos/')) asked.add(new URL(r.url()).pathname);
+    });
     await page.goto('/en/search?station=101');
-    await expect(page.locator('.card img')).toHaveCount(1);
+    await expect(page.locator('.photo-strip')).toHaveCount(1);
     const card = page.getByRole('article').filter({ hasText: 'Synthetic room 3' });
-    const cover = card.locator('img');
-    await expect(cover).toHaveAttribute('src', `/photos/${photoId(1)}/thumb`);
-    await cover.scrollIntoViewIfNeeded();
-    await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
-    // One link for keyboards and screen readers, the whole photo for the mouse.
+    const photos = card.locator('img');
+    await expect(photos).toHaveCount(1);
+    const loaded = (i: number) => photos.nth(i).evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth);
+    await photos.first().scrollIntoViewIfNeeded();
+    await expect.poll(() => loaded(0)).toBeGreaterThan(0);
+    await expect(card.locator('.position')).toHaveText('1 / 3');
+    // Mobile data: only the cover until somebody goes to the photos.
+    expect([...asked]).toEqual([`/photos/${photoId(1)}/medium`]);
+
+    // Keyboards and screen readers have one link, the title; the photos are for the mouse and fingers.
     await expect(card.getByRole('link')).toHaveCount(1);
-    await cover.click();
+    await expect(card.getByRole('button')).toHaveCount(0);
+    await photos.first().hover();
+    await expect(photos).toHaveCount(2);
+    expect(asked).not.toContain(`/photos/${photoId(3)}/medium`);
+    await expect(card.locator('.previous')).toHaveAttribute('aria-disabled', 'true');
+    for (const position of ['2 / 3', '3 / 3']) {
+      await card.locator('.next').click();
+      await expect(card.locator('.position')).toHaveText(position);
+    }
+    // One click too many at the last photo must not open the ad below the arrow.
+    await card.locator('.next').click({ force: true });
+    await expect(card.locator('.position')).toHaveText('3 / 3');
+    await expect(page).toHaveURL(/\/en\/search/);
+    await expect.poll(() => loaded(2)).toBeGreaterThan(0);
+    expect(asked).toContain(`/photos/${photoId(3)}/medium`);
+    await card.locator('.previous').click();
+    await expect(card.locator('.position')).toHaveText('2 / 3');
+
+    await photos.nth(1).click({ position: { x: 90, y: 30 } });
     await expect(page).toHaveURL(new RegExp(`/en/listings/${listingId(3)}$`));
   });
 
-  test('the ad page shows every photo in order, each opening larger', async ({ watched: page }) => {
-    await page.goto(`/my/listings/${listingId(3)}`);
-    const photos = page.getByRole('region', { name: 'ဓာတ်ပုံများ' }).getByRole('img');
+  for (const path of ['/en/search?station=101', `/en/listings/${listingId(3)}`]) {
+    test(`the photos can be swiped without JavaScript on ${path}`, async ({ browser }) => {
+      const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 400, height: 800 } });
+      const page = await context.newPage();
+      await page.goto(path);
+      const strip = page.locator('.photo-strip ul');
+      await strip.scrollIntoViewIfNeeded();
+      await strip.hover();
+      await page.mouse.wheel(300, 0);
+      const second = page.locator('.photo-strip li').nth(1);
+      await expect.poll(async () => Math.abs(((await second.boundingBox())?.x ?? 999) - ((await strip.boundingBox())?.x ?? 0))).toBeLessThan(2);
+      await expect(page.locator('.photo-strip .position')).toHaveCount(0);
+      await expect(page.locator('.photo-strip img')).toHaveCount(3);
+      await context.close();
+    });
+  }
+
+  test('the ad page shows every photo in order; only the icon enlarges one, in a window of one size', async ({ watched: page }) => {
+    const address = `/my/listings/${listingId(3)}`;
+    await page.goto(address);
+    const region = page.getByRole('region', { name: 'ဓာတ်ပုံများ' });
+    const photos = region.getByRole('img');
     await expect(photos).toHaveCount(3);
     for (let i = 0; i < 3; i += 1) {
       await expect(photos.nth(i)).toHaveAttribute('src', `/photos/${photoId(i + 1)}/medium`);
@@ -242,7 +288,43 @@ test.describe('photos', () => {
       await expect.poll(() => photos.nth(i).evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
     }
 
-    await expect(page.locator('.photos a').nth(1)).toHaveAttribute('href', `/photos/${photoId(2)}/large`);
+    // The keyboard goes through the photos, and the strip follows.
+    const icons = region.getByRole('link');
+    await expect(icons).toHaveCount(3);
+    await expect(icons.nth(1)).toHaveAttribute('href', `/photos/${photoId(2)}/large`);
+    await icons.nth(1).focus();
+    await expect(region.locator('.position')).toHaveText('2 / 3');
+    await photos.nth(1).hover();
+    await region.locator('.next').click();
+    await expect(region.locator('.position')).toHaveText('3 / 3');
+    // Neither one click too many nor a click on the photo opens anything.
+    await region.locator('.next').click({ force: true });
+    await photos.nth(2).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`${address}$`));
+
+    await icons.nth(2).click();
+    const popup = page.getByRole('dialog', { name: 'ဓာတ်ပုံများ' });
+    await expect(popup.locator('.position')).toHaveText('3 / 3');
+    await expect(popup.getByRole('img', { name: 'ဓာတ်ပုံ 3' })).toHaveAttribute('src', `/photos/${photoId(3)}/large`);
+    const size = await popup.boundingBox();
+    await popup.getByRole('button', { name: 'ယခင် ဓာတ်ပုံ' }).click();
+    await expect(popup.locator('.position')).toHaveText('2 / 3');
+    await page.keyboard.press('ArrowLeft');
+    await expect(popup.locator('.position')).toHaveText('1 / 3');
+    expect(await popup.boundingBox()).toEqual(size);
+    expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+    await popup.getByRole('button', { name: 'ပိတ်မည်' }).click();
+    await expect(popup).toHaveCount(0);
+    // The page shows the photo that was last seen large.
+    await expect(region.locator('.position')).toHaveText('1 / 3');
+    await icons.first().click();
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
+    await icons.first().click();
+    await page.mouse.click(5, 5);
+    await expect(popup).toHaveCount(0);
+
     await page.goto(`/my/listings/${listingId(4)}`);
     await expect(page.locator('.photos')).toHaveCount(0);
   });

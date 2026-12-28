@@ -1,30 +1,20 @@
 import { type Dictionary, format } from '@/i18n/dictionary';
 import { photoPath } from '@/lib/photos';
+import { AdPhotos } from './PhotoStrip';
 
-/** All photos of an ad, cover first; each opens larger. Works without JavaScript. */
+/** All photos of an ad to swipe through, cover first; an icon enlarges each. */
 export function Photos({ photos, d }: { photos: { id: string }[]; d: Dictionary }) {
-  const shown = photos.flatMap((p) => {
+  const shown = photos.flatMap((p, i) => {
     const medium = photoPath(p.id, 'medium');
     const large = photoPath(p.id, 'large');
-    return medium && large ? [{ medium, large }] : [];
+    const number = i + 1;
+    return medium && large ? [{ medium, large, alt: format(d.photoNumber, { number }), enlarge: format(d.photoEnlarge, { number }) }] : [];
   });
-  if (shown.length === 0) {
-    return null;
-  }
-
   return (
-    <section aria-label={d.wizardStepPhotos}>
-      <ul className="photos">
-        {shown.map((p, i) => (
-          <li key={p.medium}>
-            <a href={p.large}>
-              {/* Not next/image: its optimiser would keep copies long after an ad is removed (FR-WEB-03). */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.medium} alt={format(d.photoNumber, { number: i + 1 })} loading={i === 0 ? 'eager' : 'lazy'} />
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
+    shown.length > 0 && (
+      <section aria-label={d.wizardStepPhotos} className="photos">
+        <AdPhotos photos={shown} labels={{ title: d.wizardStepPhotos, previous: d.photoPrevious, next: d.photoNext, close: d.photoClose }} />
+      </section>
+    )
   );
 }

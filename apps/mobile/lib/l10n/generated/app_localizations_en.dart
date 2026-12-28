@@ -1444,6 +1444,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String photoEnlarge(int number) {
+    return 'Show photo $number large';
+  }
+
+  @override
   String get photoMakeCover => 'Make cover photo';
 
   @override

@@ -12,7 +12,7 @@ Status: **Draft 2026-12-26.** The Myanmar text needs the owner's review (D-20). 
 | Account deletion | `https://DOMAIN/en/account-deletion` |
 | Target age | 18 and over |
 | Icon, banner | `icon-512.png`, `feature-graphic.png` |
-| Phone screenshots | `screenshots/en` and `screenshots/my`, 7 each, 1080 x 1920, made 2026-12-26 with `bash scripts/store/screenshots.sh`. Real screens of the app; the ads and messages are invented, the rooms are drawn, the MRT names are the public ones. **Owner, 2026-12-26: use all 7, in this order.** The Myanmar texts wait for the review (D-20) |
+| Phone screenshots | `screenshots/en` and `screenshots/my`, 8 each, 1080 x 1920, made 2026-12-28 (home page with header, new cards; build 12) with `bash scripts/store/screenshots.sh`. Real screens of the app; the ads and messages are invented, the rooms are drawn, the MRT names are the public ones. **Owner, 2026-12-28: use all 8, in this order.** The Myanmar texts wait for the review (D-20) |
 
 ## English
 

@@ -80,10 +80,25 @@ flutter:
 
   # Noto Sans Myanmar, SIL Open Font License 1.1 (assets/fonts/noto_sans_myanmar/OFL.txt), ADR-0007.
   # Variable font (wght, wdth); styles set the weight axis (lib/core/design/typography.dart).
+  # Roboto (Google, Apache License 2.0, assets/fonts/roboto/LICENSE.txt) for Latin text on Android: newer Android
+  # versions do not offer it to apps by name any more.
   fonts:
     - family: NotoSansMyanmar
       fonts:
         - asset: assets/fonts/noto_sans_myanmar/NotoSansMyanmar.ttf
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/roboto/Roboto-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/roboto/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/roboto/Roboto-Bold.ttf
+          weight: 700
+
+  # Shown with the licences of the packages.
+  licenses:
+    - assets/fonts/noto_sans_myanmar/OFL.txt
+    - assets/fonts/roboto/LICENSE.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:

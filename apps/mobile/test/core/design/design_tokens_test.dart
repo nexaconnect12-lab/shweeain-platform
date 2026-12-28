@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/design/contrast.dart';
@@ -5,7 +8,11 @@ import 'package:shweeain_mobile/core/design/theme.dart';
 import 'package:shweeain_mobile/core/design/tokens.dart';
 import 'package:shweeain_mobile/core/design/typography.dart';
 
+import '../../helpers/test_app.dart';
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('Contrast (WCAG 2.2 AA, NFR-ACC-01)', () {
     for (final (name, scheme, app) in [
       ('light', lightColorScheme, AppColors.light),
@@ -53,6 +60,8 @@ void main() {
   });
 
   group('Typography', () {
+    setUpAll(loadAppFonts);
+
     final english = AppTheme.light().textTheme;
     final myanmar = AppTheme.forLocale(AppTheme.light(), const Locale('my')).textTheme;
 
@@ -91,7 +100,24 @@ void main() {
         const Locale('en'),
       );
       expect(roundTrip.textTheme.bodyMedium!.height, AppTheme.light().textTheme.bodyMedium!.height);
-      expect(roundTrip.textTheme.bodyMedium!.leadingDistribution, TextLeadingDistribution.proportional);
+      expect(roundTrip.textTheme.bodyMedium!.leadingDistribution, TextLeadingDistribution.even);
+    });
+
+    test('the font of Latin text on Android is in the app, and letters stand in the middle of their line', () async {
+      final families = (json.decode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      expect(families.map((f) => f['family']), contains(english.bodyMedium!.fontFamily));
+      for (final style in all(english)) {
+        final painter = TextPainter(
+          text: TextSpan(text: 'NE9', style: style),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        addTearDown(painter.dispose);
+        final baseline = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+        // Roboto's capitals are 0.711 of the font size high.
+        final middle = baseline - 0.711 * style.fontSize! / 2;
+        expect(middle, closeTo(painter.height / 2, 0.06 * style.fontSize!), reason: '${style.fontSize}');
+      }
     });
 
     test('touch targets are at least 48 dp', () {

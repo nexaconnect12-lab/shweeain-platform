@@ -143,10 +143,9 @@ Future<void> pumpComponent(
 /// The strings of [locale], for assertions.
 Future<AppLocalizations> stringsFor(Locale locale) => AppLocalizations.delegate.load(locale);
 
-/// Loads the app's fonts so that golden images show real glyphs instead of
-/// boxes. Latin text uses the bundled Noto Sans Myanmar (it includes Latin)
-/// under the test platform's default family name, unless [latin] is false.
-Future<void> loadAppFonts({bool latin = true}) async {
+/// Loads the app's fonts (Roboto and Noto Sans Myanmar), so that golden images
+/// show real glyphs instead of boxes, the same ones as on an Android phone.
+Future<void> loadAppFonts() async {
   final manifest = json.decode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>;
   for (final family in manifest.cast<Map<String, dynamic>>()) {
     final loader = FontLoader(family['family'] as String);
@@ -155,8 +154,4 @@ Future<void> loadAppFonts({bool latin = true}) async {
     }
     await loader.load();
   }
-
-  if (!latin) return;
-  final roboto = FontLoader('Roboto')..addFont(rootBundle.load('assets/fonts/noto_sans_myanmar/NotoSansMyanmar.ttf'));
-  await roboto.load();
 }

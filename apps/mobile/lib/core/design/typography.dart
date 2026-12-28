@@ -8,8 +8,9 @@ final _geometry = Typography.material2021().englishLike;
 
 /// Adds the Myanmar font to every style and sets the line heights of a script.
 ///
-/// Latin text keeps the platform font (Roboto, San Francisco). Myanmar glyphs
-/// always come from the bundled font, so they render the same on every device.
+/// Latin text is Roboto on Android, bundled because newer Android versions do
+/// not offer it by name, and San Francisco on iOS. Myanmar glyphs always come
+/// from the bundled Myanmar font, so they render the same on every device.
 /// The bundled font is variable, so each style sets its `wght` axis. Myanmar
 /// stacks medials and tone marks above and below the base letter, so its lines
 /// need more height than Latin ones (NFR-I18N-01). Sizes come from Material's
@@ -27,7 +28,8 @@ TextTheme scriptTextTheme(TextTheme base, {required bool myanmar}) {
       fontFamilyFallback: const [myanmarFontFamily],
       fontVariations: [FontVariation.weight(weight.value.toDouble())],
       height: myanmar ? myanmarLineHeight(size) : geometry?.height,
-      leadingDistribution: myanmar ? TextLeadingDistribution.even : TextLeadingDistribution.proportional,
+      // Letters stand in the middle of their line, level with the icons beside them.
+      leadingDistribution: TextLeadingDistribution.even,
     );
   }
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/photos/[id]/[variant]/route';
-import { photoCacheControl, photoPath } from '@/lib/photos';
+import { cardPhotos, photoCacheControl, photoPath } from '@/lib/photos';
 
 const ID = '00000000-0000-7000-8000-0000000ff001';
 const jpeg = (headers: Record<string, string> = {}) => new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { 'Content-Type': 'image/jpeg', ...headers } });
@@ -9,6 +9,14 @@ describe('photo addresses and caching', () => {
   it('builds an address only from a real ID', () => {
     expect(photoPath(ID.toUpperCase(), 'thumb')).toBe(`/photos/${ID}/thumb`);
     for (const id of [null, undefined, '', '../x', `${ID}/..`]) expect(photoPath(id, 'thumb')).toBeNull();
+  });
+
+  it('gives a card every photo once, or only the cover from an older search service', () => {
+    const other = ID.replace(/1$/, '2');
+    const path = (id: string) => `/photos/${id}/medium`;
+    expect(cardPhotos({ coverPhotoId: ID, photoIds: [ID, other, ID, 'x'] })).toEqual([path(ID), path(other)]);
+    for (const photoIds of [undefined, []]) expect(cardPhotos({ coverPhotoId: ID, photoIds })).toEqual([path(ID)]);
+    expect(cardPhotos({ coverPhotoId: null })).toEqual([]);
   });
 
   it('keeps public photos five minutes at most and nothing else', () => {

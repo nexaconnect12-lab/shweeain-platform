@@ -388,6 +388,13 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("photo_count");
 
+                    b.PrimitiveCollection<Guid[]>("PhotoIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("photo_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
                     b.Property<string>("PostalCode")
                         .IsRequired()
                         .HasMaxLength(20)

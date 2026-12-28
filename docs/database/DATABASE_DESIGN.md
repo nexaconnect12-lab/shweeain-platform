@@ -262,6 +262,7 @@ As built, `search.room_listing_index` differs from the sketch above:
   - The row is written after the files. If writing the row fails, the files are deleted again.
   - Deleting a photo removes the row first, then the files (best effort; an orphaned file carries no metadata).
 - `search.room_listing_index.cover_photo_id uuid NULL`. `photo_count` is now the number of photos in the snapshot.
+- `search.room_listing_index.photo_ids uuid[] NOT NULL DEFAULT '{}'` (Phase 22, migration `ListingPhotoIds`): all photos in display order, for swiping on result cards. The migration grants the column to `shweeain_search_api`. Older rows stay empty until `rebuild-search-index`.
 - Privileges: the runtime role `shweeain_core` cannot TRUNCATE `listing.listing_draft` or any media table, and cannot write `media.__ef_migrations_history`.
 
 ### Phase 14 implementation notes (Listing migration `ListingManagement`)

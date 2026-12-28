@@ -32,8 +32,8 @@ namespace ShweEain.Core.IntegrationTests;
 /// </summary>
 public sealed class DatabaseFixture : IAsyncLifetime
 {
-    // Same image and digest as infrastructure/docker/docker-compose.yml (PostgreSQL 17.11, PostGIS 3.6.4).
-    public const string Image = "postgis/postgis:17-3.6@sha256:1ac10b2551ba84ae05db8e7da477afcd0a3fede99bcb7705da2ee157390cb095";
+    // Same image and digest as infrastructure/docker/docker-compose.yml (PostgreSQL 17.12, PostGIS 3.7.0).
+    public const string Image = "postgis/postgis:17-3.7@sha256:c4c424f996dad4a871e94ec161c8cebe9721e7654d5cef36a3d2b0b94be5d30a";
 
     /// <summary>Fixed "today" (Singapore): the synthetic station opening in 2030 stays a future station.</summary>
     public static readonly DateTimeOffset Now = new(2026, 12, 17, 2, 0, 0, TimeSpan.Zero);
