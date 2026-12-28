@@ -358,6 +358,10 @@ public sealed partial class ListingService(
     internal Task RemoveAsync(Guid listingId, string reasonCode, CancellationToken cancellationToken) =>
         RunAsync(null, listingId, false, (listing, _, now, _) => Sync(() => listing.Remove(reasonCode, now)), cancellationToken);
 
+    /// <summary>Moderation takes one photo out (no advertiser check).</summary>
+    internal Task RemovePhotoAsync(Guid listingId, Guid photoId, CancellationToken cancellationToken) =>
+        RunAsync(null, listingId, false, (listing, _, now, _) => Sync(() => listing.RemovePhotoByModerator(photoId, now)), cancellationToken);
+
     /// <summary>
     /// Expires listings whose validity has elapsed (INV-05), at most one batch per call, each in its own transaction so a
     /// listing being edited at the same time is skipped (and picked up next run) instead of rolling back the batch.
@@ -664,7 +668,7 @@ public sealed partial class ListingService(
 }
 
 /// <summary>
-/// Moderator commands (approve, reject, remove), kept apart from <see cref="ListingService"/> so an advertiser-facing
+/// Moderator commands (approve, reject, remove, remove one photo), kept apart from <see cref="ListingService"/> so an advertiser-facing
 /// endpoint cannot reach a command that skips the ownership check (security review L1). The admin API (Phase 20,
 /// ADR-0018) records each decision in the audit log and tells the advertiser.
 /// </summary>
@@ -720,6 +724,13 @@ public sealed class ListingModerationService(ListingService listings, IAdvertise
     {
         _ = await RequireOthersAsync(listingId, moderatorId, cancellationToken).ConfigureAwait(false);
         await listings.RemoveAsync(listingId, reasonCode, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Takes one photo out of a listing that is live or in review; not the moderator's own (<c>listing.own_listing</c>).</summary>
+    public async Task RemovePhotoAsync(Guid listingId, Guid photoId, Guid moderatorId, CancellationToken cancellationToken)
+    {
+        _ = await RequireOthersAsync(listingId, moderatorId, cancellationToken).ConfigureAwait(false);
+        await listings.RemovePhotoAsync(listingId, photoId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Whose removed listing it is; null when it is not removed or the advertiser deleted it (ADR-0025).</summary>

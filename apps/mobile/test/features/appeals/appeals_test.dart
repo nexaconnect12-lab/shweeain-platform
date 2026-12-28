@@ -131,6 +131,7 @@ void main() {
     final api = FakeApi();
     for (final (kind, decision) in [
       ('listing', 'restored'),
+      ('listing', 'photo_removed'),
       ('wanted_request', 'restored'),
       ('listing', 'appeal_declined'),
       ('wanted_request', 'appeal_declined'),
@@ -148,6 +149,7 @@ void main() {
     await tester.tap(find.byType(InboxBell));
     await tester.pumpAndSettle();
     expect(find.text('Your listing was given back'), findsOneWidget);
+    expect(find.text('A photo was removed from your listing'), findsOneWidget);
     expect(find.text('Your room request was given back'), findsOneWidget);
     expect(find.text('Your listing stays removed'), findsOneWidget);
     expect(find.text('Your room request stays removed'), findsOneWidget);

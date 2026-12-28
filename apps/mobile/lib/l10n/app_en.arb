@@ -1706,5 +1706,7 @@
   "unblockButton": "Unblock",
   "unblockConfirmTitle": "Unblock this person?",
   "unblockConfirmMessage": "You can message each other again, unless they blocked you too. You will also see their ads in search again.",
-  "unblockDone": "Unblocked."
+  "unblockDone": "Unblocked.",
+  "inboxModerationListingPhotoTitle": "A photo was removed from your listing",
+  "historyPhotoRemoved": "A moderator removed a photo"
 }

@@ -113,6 +113,9 @@ public static class ListingChange
 {
     public const string Text = "text";
     public const string Photos = "photos";
+
+    /// <summary>A moderator took one photo out; the advertiser changed nothing.</summary>
+    public const string PhotoRemovedByModerator = "photo_removed";
     public const string Contact = "contact";
     public const string Price = "price";
     public const string Availability = "availability";
@@ -929,6 +932,26 @@ public sealed class Listing : AggregateRoot
         Changed(now);
         Raise(new ListingRemoved(Id, RemovalReason, now));
         Record(ListingAction.Removed, now);
+    }
+
+    /// <summary>
+    /// Takes one photo out of an ad that is live or waiting for review, the states in which moderators see the photos. The
+    /// ad stays as it is, also without any photo; the next photo becomes the cover.
+    /// </summary>
+    public void RemovePhotoByModerator(Guid photoId, DateTimeOffset now)
+    {
+        if (State is not (ListingState.Active or ListingState.PendingReview))
+        {
+            throw InvalidTransition("remove a photo of");
+        }
+
+        if (!_photoIds.Contains(photoId))
+        {
+            throw new ListingDomainException("listing.photo_not_found", "The listing does not show this photo.");
+        }
+
+        SetPhotos([.. _photoIds.Where(p => p != photoId)], now);
+        Record(ListingAction.Edited, now, [ListingChange.PhotoRemovedByModerator]);
     }
 
     /// <summary>

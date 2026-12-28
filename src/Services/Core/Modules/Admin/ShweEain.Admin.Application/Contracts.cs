@@ -226,6 +226,7 @@ public static class AuditActions
     public const string ListingApproved = "listing.approved";
     public const string ListingRejected = "listing.rejected";
     public const string ListingRemoved = "listing.removed";
+    public const string ListingPhotoRemoved = "listing.photo_removed";
     public const string WantedApproved = "wanted.approved";
     public const string WantedRejected = "wanted.rejected";
     public const string WantedRemoved = "wanted.removed";

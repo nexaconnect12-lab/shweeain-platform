@@ -49,6 +49,8 @@ public static class PushTemplates
                     (false, "restored") => ("Your ad was given back", "Open TohEain to show it again."),
                     (true, "appeal_declined") => ("သင့်ကြော်ငြာကို ပြန်စစ်ဆေးပြီးပါပြီ", "ရလဒ်ကို တို့အိမ်တွင် ကြည့်ပါ။"),
                     (false, "appeal_declined") => ("Your ad was reviewed again", "Open TohEain to see the result."),
+                    (true, "photo_removed") => ("သင့်ကြော်ငြာမှ ဓာတ်ပုံတစ်ပုံကို ဖယ်ရှားလိုက်ပါသည်", "အကြောင်းရင်းကို တို့အိမ်တွင် ကြည့်ပါ။"),
+                    (false, "photo_removed") => ("A photo was removed from your ad", "Open TohEain to see why."),
                     (true, "removed") => ("သင့်ကြော်ငြာကို ဖယ်ရှားလိုက်ပါသည်", "အကြောင်းရင်းကို တို့အိမ်တွင် ကြည့်ပါ။"),
                     (true, _) => ("သင့်ကြော်ငြာကို အတည်မပြုပါ", "အကြောင်းရင်းနှင့် ပြင်ဆင်နည်းကို တို့အိမ်တွင် ကြည့်ပါ။"),
                     (false, "removed") => ("Your ad was removed", "Open TohEain to see why."),

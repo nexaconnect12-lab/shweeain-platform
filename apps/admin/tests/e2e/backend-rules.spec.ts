@@ -48,6 +48,23 @@ test('a moderator sees the photos before deciding, whole and in order, and can o
   expect(large.headers()).toMatchObject({ 'content-type': 'image/jpeg', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
 });
 
+test('a moderator removes one photo with a reason; the ad and its other photo stay', async ({ watched: page }) => {
+  await signIn(page, `/listings/${LISTING}`);
+  await page.getByRole('link', { name: 'Remove photo 1 of 2' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Remove a photo');
+  await expect(page.getByRole('img', { name: 'Photo 1 of 2' })).toHaveAttribute('src', `/photos/${PHOTOS[0]}/medium`);
+  await page.getByLabel('Reason').selectOption('prohibited');
+  await page.getByRole('button', { name: 'Remove photo' }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/listings/${LISTING}$`));
+  await expect(page.locator('main').getByRole('status')).toHaveText('Photo removed.');
+  await expect(page.locator('.photos img')).toHaveCount(1);
+  await expect(page.locator('.photos img')).toHaveAttribute('src', `/photos/${PHOTOS[1]}/medium`);
+
+  // The page of a photo that is gone (a second tab, the back button) does not exist any more.
+  expect((await page.request.get(`/listings/${LISTING}/photos/${PHOTOS[0]}`)).status()).toBe(404);
+});
+
 test('photos need a session, and an ad that is not live says why it shows none', async ({ watched: page }) => {
   expect((await page.request.get(`/photos/${PHOTOS[0]}/medium`)).status()).toBe(401);
   expect((await apiCalls(page)).filter((c) => c.path.startsWith('/media/'))).toEqual([]);

@@ -11,7 +11,7 @@ namespace ShweEain.Core.Api.Listings;
 
 /// <summary>
 /// Listing moderation in the admin API (Phase 20, ADR-0018; it replaced the Phase 13 <c>/moderation/v1</c> API, K-98,
-/// K-102): the review queue, any listing as moderators see it, and approve, reject or remove with a reason. Each
+/// K-102): the review queue, any listing as moderators see it, and approve, reject, remove or remove one photo. Each
 /// decision is written to the audit log; rejections and removals notify the advertiser with the reason.
 /// </summary>
 internal static partial class ModerationEndpoints
@@ -28,6 +28,8 @@ internal static partial class ModerationEndpoints
         group.MapPost("/reject", RejectSeveralAsync).RequirePermission(Permissions.ListingModerate).WithName("RejectListings")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
         group.MapPost("/{id:guid}/remove", RemoveAsync).RequirePermission(Permissions.ListingModerate).WithName("RemoveListing")
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
+        group.MapPost("/{id:guid}/photos/{photoId:guid}/remove", RemovePhotoAsync).RequirePermission(Permissions.ListingModerate).WithName("RemoveListingPhoto")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(AdminEndpoints.MaxBodyBytes));
         return app;
     }
@@ -103,6 +105,18 @@ internal static partial class ModerationEndpoints
             await notices.SendAsync(advertiser, ReportSubjectKind.Listing, id, "removed", reason, cancellationToken).ConfigureAwait(false);
         }, user, http));
 
+    /// <summary>The ad stays online. The audit entry names the photo, because the ad no longer does.</summary>
+    private static Task<IResult> RemovePhotoAsync(
+        Guid id, Guid photoId, ModerationDecisionRequest body, ICurrentUser user, HttpContext http, ListingModerationService moderation, AdminService admin, ModerationNotices notices, CancellationToken cancellationToken) =>
+        WithReasonAsync(body, (reason, note) => DecideAsync(async actor =>
+        {
+            var advertiser = await AdvertiserAsync(moderation, id, cancellationToken).ConfigureAwait(false);
+            await moderation.RemovePhotoAsync(id, photoId, actor.Id, cancellationToken).ConfigureAwait(false);
+            var details = note is null ? $"photo {photoId}" : $"photo {photoId}: {note}";
+            await admin.AuditAsync(new AuditRecord(actor.Id, actor.Roles, AuditActions.ListingPhotoRemoved, "listing", id.ToString(), AdminCodes.Of(reason), details, actor.CorrelationId), cancellationToken).ConfigureAwait(false);
+            await notices.SendAsync(advertiser, ReportSubjectKind.Listing, id, "photo_removed", reason, cancellationToken).ConfigureAwait(false);
+        }, user, http));
+
     private static async Task<Guid> AdvertiserAsync(ListingModerationService moderation, Guid id, CancellationToken cancellationToken) =>
         (await moderation.GetAsync(id, cancellationToken).ConfigureAwait(false))?.AdvertiserId
         ?? throw new ListingDomainException("listing.not_found", "Listing not found.");
@@ -134,7 +148,7 @@ internal static partial class ModerationEndpoints
         {
             return ex.Code switch
             {
-                "listing.not_found" => ProfileEndpoints.Problem(StatusCodes.Status404NotFound, ex.Code, ex.Message),
+                "listing.not_found" or "listing.photo_not_found" => ProfileEndpoints.Problem(StatusCodes.Status404NotFound, ex.Code, ex.Message),
                 "listing.own_listing" => ProfileEndpoints.Problem(StatusCodes.Status403Forbidden, ex.Code, ex.Message),
                 "listing.invalid_state" or "listing.concurrent_change" or "listing.offer_already_live" => ProfileEndpoints.Problem(StatusCodes.Status409Conflict, ex.Code, ex.Message),
                 _ => TypedResults.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: ex.Message, extensions: new Dictionary<string, object?>

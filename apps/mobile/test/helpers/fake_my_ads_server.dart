@@ -220,6 +220,13 @@ class FakeMyAdsServer {
           {
             'items': [
               {
+                'at': '2026-12-11T02:00:00Z',
+                'action': 'edited',
+                'stateAfter': 'active',
+                'changes': ['photo_removed'],
+                'priceAmount': null,
+              },
+              {
                 'at': '2026-12-10T02:00:00Z',
                 'action': 'edited',
                 'stateAfter': 'active',

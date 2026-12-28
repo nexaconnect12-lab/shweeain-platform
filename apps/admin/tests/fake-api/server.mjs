@@ -537,6 +537,18 @@ createServer(async (req, res) => {
 
   if ((m = /^\/admin\/v1\/(listings|wanted)\/reject$/.exec(p)) && req.method === 'POST') return rejectSeveral(res, m[1] === 'listings', body, who, corr);
 
+  if ((m = /^\/admin\/v1\/listings\/([0-9a-f-]{36})\/photos\/([0-9a-f-]{36})\/remove$/.exec(p)) && req.method === 'POST') {
+    const item = state.listings.get(m[1]);
+    if (!item) return problem(res, 404, 'listing.not_found', 'Not found.');
+    if (item.advertiserId === who.sub) return problem(res, 403, 'listing.own_listing', 'You cannot moderate your own ad.');
+    if (!MODERATION_REASONS.includes(body?.reason)) return send(res, 400, { title: 'One or more validation errors occurred.', status: 400, errors: { reason: ['reason is misleading, prohibited, …'] } });
+    if (!['active', 'pending_review'].includes(item.state)) return problem(res, 409, 'listing.invalid_state', 'Invalid state.');
+    if (!item.listing.photos.some((x) => x.id === m[2])) return problem(res, 404, 'listing.photo_not_found', 'The listing does not show this photo.');
+    item.listing.photos = item.listing.photos.filter((x) => x.id !== m[2]);
+    audit(who.sub, 'listing.photo_removed', 'listing', m[1], body.reason, `photo ${m[2]}${body.note ? `: ${body.note}` : ''}`, corr);
+    return send(res, 204);
+  }
+
   if ((m = /^\/admin\/v1\/(listings|wanted)\/([0-9a-f-]{36})\/(approve|reject|remove)$/.exec(p)) && req.method === 'POST') {
     const isListing = m[1] === 'listings';
     const item = (isListing ? state.listings : state.wanted).get(m[2]);

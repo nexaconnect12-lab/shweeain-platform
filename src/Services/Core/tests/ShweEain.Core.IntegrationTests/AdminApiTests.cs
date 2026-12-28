@@ -109,6 +109,40 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Removing_one_photo_keeps_the_ad_online_is_audited_and_tells_the_advertiser_why()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        Guid[] photos = [Guid.CreateVersion7(), Guid.CreateVersion7()];
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET photo_ids = ARRAY['{photos[0]}','{photos[1]}']::uuid[] WHERE id = '{listingId}'");
+        var moderator = Guid.CreateVersion7();
+        var token = TestTokens.Admin(moderator, ["moderator"]);
+        var path = $"/admin/v1/listings/{listingId}/photos/{photos[0]}/remove";
+
+        const string body = """{ "reason": "prohibited", "note": "Shows a face." }""";
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Post, path, token, """{ "reason": "because" }""")).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Post, path, TestTokens.Admin(Guid.CreateVersion7(), ["support"]), body)).Status);
+        Assert.Equal("listing.own_listing", (await SendAsync(HttpMethod.Post, path, TestTokens.Admin(advertiser.Subject, ["moderator"]), body)).Body.GetProperty("code").GetString());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, path, token, body)).Status);
+        var again = await SendAsync(HttpMethod.Post, path, token, body);
+        Assert.Equal(HttpStatusCode.NotFound, again.Status);
+        Assert.Equal("listing.photo_not_found", again.Body.GetProperty("code").GetString());
+
+        var shown = await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{listingId}", null);
+        Assert.Equal(HttpStatusCode.OK, shown.Status);
+        Assert.Equal(photos[1], Assert.Single(shown.Body.GetProperty("photos").EnumerateArray()).GetProperty("id").GetGuid());
+
+        Assert.Equal($"prohibited|photo {photos[0]}: Shows a face.", await db.ScalarAsync<string>("admin",
+            $"SELECT reason || '|' || details FROM admin.audit_log WHERE action = 'listing.photo_removed' AND target_id = '{listingId}' AND actor_id = '{moderator}'"));
+        var inbox = await SendAsync(HttpMethod.Get, "/notifications/v1/inbox", advertiser.Token);
+        var notice = inbox.Body.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("kind").GetString() == "moderation_notice");
+        Assert.Equal("photo_removed", notice.GetProperty("data").GetProperty("decision").GetString());
+        Assert.DoesNotContain("face", notice.GetRawText(), StringComparison.Ordinal);
+        var history = await SendAsync(HttpMethod.Get, $"/listings/v1/my-listings/{listingId}/history", advertiser.Token);
+        Assert.Contains("photo_removed", history.Raw, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Members_report_listings_and_requests_once_and_moderators_work_the_queue()
     {
         var (advertiser, listingId) = await PublishedListingAsync();

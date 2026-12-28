@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Staff portal: "Remove photo" takes one photo out of an ad with a reason; the ad stays, the member is told.
 - App: "Blocked people" in the Account tab: who is blocked, shown by the conversation, and unblocking (K-134). `GET /profile/v1/me/blocks` has `conversation`.
 - App (Android): links to a room on the website open in the app when it is installed; server setting `ANDROID_CERT_SHA256`.
 - App: an icon on a room's photos shows them large over the whole screen: swipe, zoom with two fingers or a double tap, close with × or the phone's back button.

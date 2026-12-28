@@ -144,6 +144,7 @@ bool _isRequest(InboxItem item) => item.subjectKind == 'wanted_request';
 /// Any decision this app does not know reads as removed (the strongest outcome), so a newer one is never understated.
 String _moderationTitle(AppLocalizations l10n, InboxItem item) => switch ((_isRequest(item), item.decision)) {
   (false, 'rejected') => l10n.inboxModerationListingRejectedTitle,
+  (false, 'photo_removed') => l10n.inboxModerationListingPhotoTitle,
   (false, 'restored') => l10n.inboxModerationListingRestoredTitle,
   (false, 'appeal_declined') => l10n.inboxModerationListingDeclinedTitle,
   (false, _) => l10n.inboxModerationListingRemovedTitle,

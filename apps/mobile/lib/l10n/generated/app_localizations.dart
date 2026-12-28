@@ -5836,6 +5836,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unblocked.'**
   String get unblockDone;
+
+  /// No description provided for @inboxModerationListingPhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo was removed from your listing'**
+  String get inboxModerationListingPhotoTitle;
+
+  /// No description provided for @historyPhotoRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'A moderator removed a photo'**
+  String get historyPhotoRemoved;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

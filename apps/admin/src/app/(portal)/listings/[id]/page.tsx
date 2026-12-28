@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { AppLink as Link } from '@/components/AppLink';
 import { ModerationForms } from '@/components/ModerationForms';
 import { ErrorNotice, Facts, IdLink, LocalTextView, NoPermission, PageHeader, StateLabel, TableScroll } from '@/components/ui';
 import { isApiError } from '@/lib/api/client';
@@ -50,7 +51,7 @@ function listingFacts(l: PublicListing): [string, string][] {
 const PHOTO_STATES = ['pending_review', 'active'];
 
 /** Shown above the decision: a moderator must see the photos before publishing them. */
-function Photos({ photos, state }: { photos: { id: string }[]; state: string }) {
+function Photos({ listingId, photos, state }: { listingId: string; photos: { id: string }[]; state: string }) {
   return (
     <section aria-labelledby="photos-heading" className="panel">
       <h2 id="photos-heading">{moderationText.photosHeading(photos.length)}</h2>
@@ -65,6 +66,9 @@ function Photos({ photos, state }: { photos: { id: string }[]; state: string }) 
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/photos/${encodeURIComponent(p.id)}/medium`} alt={moderationText.photoAlt(i + 1, photos.length)} />
                 </a>
+                <Link href={`/listings/${listingId}/photos/${p.id}`} aria-label={moderationText.photoRemoveNumber(i + 1, photos.length)}>
+                  {moderationText.photoRemove}
+                </Link>
               </li>
             ))}
           </ul>
@@ -116,7 +120,7 @@ export default async function ListingDetailPage({ params }: Props) {
           ]}
         />
       </PageHeader>
-      {me.permissions.includes('listing.moderate') && l.photos.length > 0 ? <Photos photos={l.photos} state={view.state} /> : null}
+      {me.permissions.includes('listing.moderate') && l.photos.length > 0 ? <Photos listingId={id} photos={l.photos} state={view.state} /> : null}
       {me.permissions.includes('listing.moderate') ? <ModerationForms kind="listings" id={id} state={view.state} csrf={session.csrfToken} /> : null}
       <section aria-labelledby="public-heading" className="panel">
         <h2 id="public-heading">{moderationText.publicView}</h2>

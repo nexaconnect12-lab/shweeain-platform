@@ -100,7 +100,7 @@ internal sealed class AdminAccountClosure(BlockedIdentities blocked) : IAccountC
 }
 
 /// <summary>
-/// Admin → Notification: tells the advertiser that an ad was rejected or removed, or what an appeal changed (<c>restored</c>,
+/// Admin → Notification: tells the advertiser that an ad was rejected or removed, that a photo was taken out (<c>photo_removed</c>), or what an appeal changed (<c>restored</c>,
 /// <c>appeal_declined</c>), with the reason code (the app shows it in the person's language). Best effort: the decision stands even if the notice cannot be recorded.
 /// </summary>
 internal sealed partial class ModerationNotices(NotificationService notifications, TimeProvider clock, ILogger<ModerationNotices> logger)

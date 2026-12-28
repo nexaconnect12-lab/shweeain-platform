@@ -181,6 +181,27 @@ public sealed class DraftTests
     }
 
     [Fact]
+    public void A_moderator_takes_out_one_photo_of_a_live_ad_and_the_history_says_so()
+    {
+        var listing = Build.Active(Build.Property());
+        Guid[] photos = [Guid.CreateVersion7(), Guid.CreateVersion7()];
+        listing.SetPhotos(photos, Build.Now);
+        listing.AcceptChanges();
+        listing.RemovePhotoByModerator(photos[0], Build.Now.AddHours(1));
+        Assert.Equal([photos[1]], listing.PhotoIds);
+        Assert.Equal(ListingState.Active, listing.State);
+        Assert.IsType<ListingUpdated>(Assert.Single(listing.DomainEvents));
+        Assert.Equal([ListingChange.PhotoRemovedByModerator], listing.History[^1].Changes);
+        Assert.Equal("listing.photo_not_found", Assert.Throws<ListingDomainException>(() => listing.RemovePhotoByModerator(photos[0], Build.Now)).Code);
+
+        listing.RemovePhotoByModerator(photos[1], Build.Now.AddHours(2)); // an ad may be without photos
+        Assert.Empty(listing.PhotoIds);
+        listing.SetPhotos(photos, Build.Now);
+        listing.Pause(Build.Now);
+        Assert.Equal("listing.invalid_state", Assert.Throws<ListingDomainException>(() => listing.RemovePhotoByModerator(photos[0], Build.Now)).Code);
+    }
+
+    [Fact]
     public void A_flagged_draft_goes_to_review_with_its_reasons_recorded()
     {
         var property = Build.Property();

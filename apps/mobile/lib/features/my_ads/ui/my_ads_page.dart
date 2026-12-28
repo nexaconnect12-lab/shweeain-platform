@@ -695,6 +695,10 @@ class _HistorySection extends ConsumerWidget {
   }
 
   static String _historyTitle(AppLocalizations l10n, String action, ListingHistoryItem item) {
+    if (item.changes.contains('photo_removed')) {
+      return l10n.historyPhotoRemoved;
+    }
+
     final changes = [for (final c in item.changes) ?MyAdsLabels.change(l10n, c)];
     final price = item.priceAmount;
     return [

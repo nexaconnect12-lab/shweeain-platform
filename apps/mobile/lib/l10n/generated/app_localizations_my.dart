@@ -3187,4 +3187,10 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get unblockDone => 'ပြန်ဖွင့်ပြီးပါပြီ။';
+
+  @override
+  String get inboxModerationListingPhotoTitle => 'သင့်အခန်းကြော်ငြာမှ ဓာတ်ပုံတစ်ပုံကို ဖယ်ရှားလိုက်ပါပြီ';
+
+  @override
+  String get historyPhotoRemoved => 'စစ်ဆေးသူက ဓာတ်ပုံတစ်ပုံကို ဖယ်ရှားခဲ့သည်';
 }

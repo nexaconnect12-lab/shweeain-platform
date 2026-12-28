@@ -219,6 +219,7 @@ void main() {
       expect(find.text('12 views · 3 shares'), findsOneWidget);
       expect(find.text('Your own views are not counted.'), findsOneWidget);
       expect(find.textContaining('Edited · price, text'), findsOneWidget);
+      expect(find.text('A moderator removed a photo'), findsOneWidget);
       expect(find.text('Published'), findsOneWidget);
 
       await tester.tap(find.text('Share'));

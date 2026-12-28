@@ -205,6 +205,7 @@ public sealed class PushTemplateTests
     [Theory]
     [InlineData("rejected", "Your ad was not approved")]
     [InlineData("removed", "Your ad was removed")]
+    [InlineData("photo_removed", "A photo was removed from your ad")]
     [InlineData("restored", "Your ad was given back")]
     [InlineData("appeal_declined", "Your ad was reviewed again")]
     public void A_moderation_push_says_what_happened_but_not_why(string decision, string title)
