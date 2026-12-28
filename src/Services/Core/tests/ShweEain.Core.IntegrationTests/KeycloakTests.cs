@@ -467,7 +467,7 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
 
         Assert.Contains($"lang=\"{language}\"", page, StringComparison.Ordinal);
         Assert.Contains(title, PageText(page), StringComparison.Ordinal);
-        Assert.Contains("css/shweeain.css", page, StringComparison.Ordinal);
+        Assert.Contains("css/toheain.css", page, StringComparison.Ordinal);
         foreach (var name in (string[])["English", "မြန်မာ"])
         {
             Assert.Contains(name, PageText(page), StringComparison.Ordinal);

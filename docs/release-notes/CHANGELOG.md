@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Sign-in pages look like the app: its colours, logo and town picture, light and dark.
 - App and website: ads without photos say "No photo available" where the photo would be.
 - Staff portal: "Remove photo" takes one photo out of an ad with a reason; the ad stays, the member is told.
 - App: "Blocked people" in the Account tab: who is blocked, shown by the conversation, and unblocking (K-134). `GET /profile/v1/me/blocks` has `conversation`.
