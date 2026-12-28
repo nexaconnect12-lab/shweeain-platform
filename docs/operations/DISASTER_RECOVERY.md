@@ -40,6 +40,8 @@ The beta server (ADR-0028) makes a set every night and the owner's computer keep
 
 ## 4. Restore
 
+**The server of ADR-0028:** `infrastructure/server/restore.sh` does steps 2 and 4, and steps 1, 2, 4, 5 and 6 of the next section; commands in `infrastructure/server/README.md`, "Restore onto a new server". Below is the general way.
+
 Write down when it happened, what is broken and who decides. Do not delete the broken server: it may hold newer data.
 
 1. **New stack:** new server or new volumes, same version of the code, secrets from the password manager.
@@ -63,9 +65,10 @@ RabbitMQ and Redis must be **new and empty**. Old messages could be newer than t
 | 2 | `Core.Tools outbox-replay --since <one hour before the backup time>` | Messages that were on their way, for example a report about a scam, are sent again. Known ones are ignored |
 | 3 | `Core.Tools photos-verify --delete-orphans`, only if the old photo storage is still used | Removes photos uploaded after the backup, which no ad knows |
 | 4 | `docker compose up -d`, then start the services with `Profile__DeletionWorkerEnabled=false` | See below |
-| 5 | `Core.Tools reconcile-search` (`--fix` if it reports differences) | Search shows the right ads |
-| 6 | Sign in, search, open an ad with photos, send a message, sign in to the staff portal | Seen by a person |
-| 7 | Tell people which hours are lost | They may have to post or cancel again |
+| 5 | `Core.Tools unit-numbers-verify` | The key ring and its certificate belong to this database |
+| 6 | `Core.Tools reconcile-search` (`--fix` if it reports differences) | Search shows the right ads |
+| 7 | Sign in, search, open an ad with photos, send a message, sign in to the staff portal | Seen by a person |
+| 8 | Tell people which hours are lost | They may have to post or cancel again |
 
 **Things people did after the backup are undone.** Staff must check these by hand:
 - **Cancelled account deletions** are planned again. That is why deletions stay off (step 4). Tell people, wait three days, then remove the setting.
@@ -95,3 +98,4 @@ Run a drill before launch and at each release, and once with the production back
 | 2026-12-24 | Synthetic: 78 tables, 5 ads, 1 photo | Passed: backup 3 s, restore 9 s (tiny data, no statement about real times) |
 | 2026-12-24 | Local stack: 78 + 101 tables, 6 ads, 9 photo files, 4 accounts | Passed: backup 6 s, restore 10 s, Keycloak started on the restored accounts (small data) |
 | 2026-12-26 | Test server's first set (made on the server, copied, opened with the real private key by the owner): 84 + 101 tables, 1 ad, 6 photo files, key ring | Passed: restore 15 s on the owner's computer, Keycloak started on the restored accounts (tiny data; not yet onto a new server) |
+| 2026-12-28 | Invented data in two separate copies of the server setup on the owner's computer (one ad with photo, drafts with unit numbers, a message, two members), the first one stopped, the second restored with `infrastructure/server/restore.sh` in practice mode | Passed: 86 + 101 tables, 3 photo files, 3 unit numbers readable; 44 s without building the programs. Both members signed in with their old passwords, message, photo and unit number were there. Says nothing about the time on a rented server |

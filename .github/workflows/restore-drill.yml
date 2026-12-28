@@ -35,7 +35,7 @@ jobs:
           global-json-file: global.json
 
       - name: Check the scripts
-        run: shellcheck --external-sources --severity=warning scripts/backup/*.sh infrastructure/server/check-server.sh infrastructure/server/check-server-test.sh
+        run: shellcheck --external-sources --severity=warning scripts/backup/*.sh infrastructure/server/check-server.sh infrastructure/server/check-server-test.sh infrastructure/server/restore.sh
 
       - name: Test the server alerts
         run: bash infrastructure/server/check-server-test.sh

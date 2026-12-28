@@ -10,7 +10,7 @@ Owner decisions (2026-12-26): Android first; buys a domain; server prepared now 
 |---|---|---|---|
 | 1 | App icon and store banner | Done, owner may ask for changes | `docs/store/google-play` |
 | 2 | Signed release build | Done: the owner created the upload key 2026-12-26; build 5 (1.0.0) is signed with it and checked (signature, addresses, permissions), installed on the owner's device. Build 7 uploaded to Google Play by the owner 2026-12-27 | `scripts/android` |
-| 3 | Test server | **Running since 2026-12-26** (DigitalOcean, Singapore); backup, second copy and a practice restore done; alerts by e-mail **on since 2026-12-26** (43 checks passed; the test e-mail reached the owner); a restore onto a new server open (K-196) | SESSION_HANDOVER, DISASTER_RECOVERY section 7 |
+| 3 | Test server | **Running since 2026-12-26** (DigitalOcean, Singapore); backup, second copy and a practice restore done; alerts by e-mail **on since 2026-12-26** (43 checks passed; the test e-mail reached the owner); a restore onto a new server is prepared and tried here with invented data (2026-12-28), on a rented server open (K-196) | SESSION_HANDOVER, DISASTER_RECOVERY section 7 |
 | 4 | Limits by the visitor's own address | Done | `TrustedProxyTests` |
 | 5 | Store texts, data safety answers, privacy notice | English texts and data safety answers entered in Play Console by the owner 2026-12-27, not sent for review; Myanmar text: owner's review open | `docs/store` |
 | 6 | Real MRT stations, towns and postal codes | Done, tried in the app with real postal codes 2026-12-26 | `AddressLookupTests`, ADR-0029 |

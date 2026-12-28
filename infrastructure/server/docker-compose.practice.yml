@@ -1,0 +1,21 @@
+# Practises a restore on a rented server (README.md, "Restore onto a new server"). `restore.sh prepare practice` puts it
+# on top of docker-compose.trial.yml: made-up certificates, and https only on 127.0.0.1:58443 of that server.
+# The backup holds real people, so the copy must not reach them or be reached: only Caddy is connected to the outside,
+# and only for that local port. The other containers have no way to the internet: no e-mail, no phone notification.
+
+services:
+  caddy:
+    networks: { edge: {} }
+  core:
+    environment: { Push__Enabled: "false" }
+  mailpit:
+    profiles: ["unused"]
+
+secrets:
+  firebase:
+    file: /dev/null
+
+networks:
+  default:
+    internal: true
+  edge: {}

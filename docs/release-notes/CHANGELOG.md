@@ -2,6 +2,8 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Sign in with Google for an address that already has an account: a clear page "Check your email" with "I opened the link, continue" and "Use my TohEain password instead", in place of Keycloak's page with only "Try Another Way"; it says when nothing was confirmed yet. Sign-in pages opened from an e-mail show their next step as a button.
+- Server: `restore.sh` puts a backup onto a new server, for practice (cut off from the internet, no e-mails) or for real; `Core.Tools unit-numbers-verify`; setting `DELETION_WORKER_ENABLED` (K-196).
 - App in Myanmar: the appearance choices are called "Light theme" and "Dark theme".
 - For testers: a list of what to try (`docs/store/TESTER_CHECKLIST.md`); store pictures renewed; the emulator test searches near a postal code.
 - Website: a limit of 120 pages and 600 photos and background requests a minute for each visitor, with a short page to wait on in both languages (K-85). Long lists of links no longer load every page behind them ahead.

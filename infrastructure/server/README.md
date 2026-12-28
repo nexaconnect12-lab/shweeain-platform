@@ -46,7 +46,7 @@ docker compose restart web   # it remembers the empty station list otherwise
 
 Keycloak restarting again and again with "Unexpected character" in its log: a value in `.env` contains a double quote, which breaks the realm file (seen with a command pasted in place of the SMTP password).
 
-Keep a private copy of `.env` and `secrets/keyring.pfx` outside the server. Without them a backup cannot be used fully.
+Keep a private copy of `.env` and `secrets/keyring.pfx` outside the server. Without them a backup cannot be used fully. Copy `.env` again after every change of it.
 
 **MRT stations and postal codes:** `singapore-v1.json` holds the real stations and towns. Never import `synthetic-location-v2.json` here: its stations are invented. Postal codes are looked up at OneMap when a member types one, with the account in `ONEMAP_EMAIL` and `ONEMAP_PASSWORD`; without it nobody can post an ad. A wrong password shows in `docker compose logs core` as "OneMap refused the sign-in".
 
@@ -110,7 +110,7 @@ bash check-server.sh --show
 
 ## Backup
 
-`bash backup.sh <folder> <public-key.asc>` makes one encrypted set (databases, photos, key ring). How to create the key and how to restore: `docs/operations/DISASTER_RECOVERY.md`. Restoring *on this server* has not been practised yet (K-196).
+`bash backup.sh <folder> <public-key.asc>` makes one encrypted set (databases, photos, key ring). How to create the key and how to restore: `docs/operations/DISASTER_RECOVERY.md`. Restoring onto a new server: "Restore onto a new server" below (tried with invented data only, K-196).
 
 **Every night on the server** (`crontab -e`, 03:00 Singapore time when the server runs on UTC):
 
@@ -142,6 +142,77 @@ By hand, or on another system:
    ```
 
 It ends with an error when the newest copy is older than 26 hours or damaged. On Windows a note on the desktop tells you; elsewhere look at the log every few days.
+
+## Restore onto a new server
+
+`restore.sh` puts the newest backup onto an empty server and starts everything. Two ways:
+
+- **practice**: shows that the backup, your copies of the secrets and the steps work, and how long it takes. The live server is not touched and the DNS records stay as they are. The copy answers only on `127.0.0.1` of the practice server, and only its web server has a way to the internet: no e-mails, no phone notifications (so "Sign in with Google", password e-mails and postal codes nobody has used before do not work there).
+- **real**: the old server is lost and this one takes over, with the real addresses.
+
+The practice server holds a full copy of real people's data and costs money by the hour: **delete it the same day.**
+
+You need: the private copy of `.env` and `keyring.pfx`, the newest folder in `D:\toheain-backups`, `backup-private-key.asc` and its passphrase. **Look at the clock when you start and write the time down.**
+
+**1. New server** (as in "DigitalOcean" above: Singapore, Ubuntu LTS, 4 GB, 2 CPUs, same SSH key), named `toheain-practice`. Below, `NEW_IP` is its address. Check it before every command: it must not be the address of the live server. In PowerShell, in the folder of this repository:
+
+```powershell
+scp -i "$HOME\.ssh\toheain-server" infrastructure/server/prepare-server.sh root@NEW_IP:
+ssh -i "$HOME\.ssh\toheain-server" root@NEW_IP "bash prepare-server.sh setup"
+```
+
+**2. The program**, signed in as `ubuntu` on the new server. Take the branch or commit that the live server runs (`git log -1` there; `commit=` in the set's `backup.txt`):
+
+```bash
+git clone --branch BRANCH https://github.com/nexaconnect12-lab/shweeain-platform.git
+cd shweeain-platform/infrastructure/server
+mkdir -p secrets
+sudo bash prepare-server.sh lock
+```
+
+**3. Your private copies**, in PowerShell. `PRIVATE` is the folder where you keep them:
+
+```powershell
+scp -i "$HOME\.ssh\toheain-server" "PRIVATE\.env" ubuntu@NEW_IP:shweeain-platform/infrastructure/server/.env
+scp -i "$HOME\.ssh\toheain-server" "PRIVATE\keyring.pfx" ubuntu@NEW_IP:shweeain-platform/infrastructure/server/secrets/
+scp -i "$HOME\.ssh\toheain-server" "PRIVATE\backup-private-key.asc" ubuntu@NEW_IP:
+scp -i "$HOME\.ssh\toheain-server" -r "D:\toheain-backups\shweeain-TIME" ubuntu@NEW_IP:
+```
+
+**4. Prepare**, on the new server. Builds the programs, one at a time:
+
+```bash
+bash restore.sh prepare practice
+```
+
+For **real**: write `prepare real`, and first change the four DNS records to `NEW_IP`. The certificates come only after that.
+
+**5. Restore.** gpg asks for the passphrase of the backup key:
+
+```bash
+gpg --import ~/backup-private-key.asc && shred -u ~/backup-private-key.asc
+bash restore.sh run ~/shweeain-TIME
+```
+
+It checks the files, compares the row counts of every table, counts the photos, tries to decrypt every unit number, starts all services and asks the four addresses. The end shows the time of each step and `RESTORED`.
+
+**6. Look at it yourself.** For practice, one PowerShell window makes the way in and stays open:
+
+```powershell
+ssh -i "$HOME\.ssh\toheain-server" -N -L 58443:127.0.0.1:58443 ubuntu@NEW_IP
+```
+
+A second one opens an Edge window of its own, in which `toheain.com` is the practice server. Only in this window; the certificate warning is switched off there too, so use it for nothing else and close it afterwards:
+
+```powershell
+Start-Process msedge -ArgumentList '--user-data-dir="C:\Temp\toheain-practice"', '--ignore-certificate-errors', '--host-resolver-rules="MAP toheain.com 127.0.0.1:58443, MAP *.toheain.com 127.0.0.1:58443"', 'https://toheain.com/en', 'https://staff.toheain.com'
+```
+
+Search a room, open it, look at its photos. Sign in to the staff portal with your password and one-time code, look at an ad. To be sure that it is the practice server: close the first window and reload, the page must fail. Write down the time.
+
+**7. Afterwards.** Practice: delete the droplet ("Destroy", with everything belonging to it), delete `C:\Temp\toheain-practice`, and run `ssh-keygen -R NEW_IP`. Real: `gpg --delete-secret-and-public-key "ShweEain backup"`, then the steps in `docs/operations/DISASTER_RECOVERY.md`, section 5, that need people; backups and alerts (below) must be set up again on the new server.
+
+When `run` stops halfway: read the last lines, repair the cause. Before a second try, `docker compose down -v` empties the **new** server. Never type that on the live one.
 
 ## Alerts
 

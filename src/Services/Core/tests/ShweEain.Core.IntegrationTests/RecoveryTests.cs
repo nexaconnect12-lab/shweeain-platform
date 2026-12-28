@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
 using ShweEain.BuildingBlocks.Infrastructure;
+using ShweEain.Listing.Application;
 using ShweEain.Media.Application;
 using ShweEain.Media.Infrastructure;
 using ShweEain.Search.Infrastructure;
@@ -148,6 +149,33 @@ public sealed class RecoveryTests(DatabaseFixture db, ObjectStorageFixture store
         finally
         {
             await RemoveRowAsync(known);
+        }
+    }
+
+    [Fact]
+    public async Task Unit_numbers_the_key_ring_cannot_decrypt_are_counted()
+    {
+        using var ops = db.CreateModuleHost("shweeain_migrator", "shweeain_owner", configure: b => b.AddSearchMaintenance());
+        await using var scope = ops.Services.CreateAsyncScope();
+        // Other tests leave numbers of their own in this database.
+        var before = await RecoveryOperations.VerifyUnitNumbersAsync(scope.ServiceProvider, CancellationToken.None);
+        var good = Convert.ToHexString(scope.ServiceProvider.GetRequiredService<IUnitNumberProtector>().Protect("05-123"));
+        var (readable, foreign, without) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        await db.ExecuteAsync("admin", $"""
+            INSERT INTO listing.listing_draft (id, advertiser_id, data, photo_ids, unit_number_enc, version, created_at, updated_at)
+            VALUES ('{readable}', gen_random_uuid(), '{"{}"}', '{"{}"}', '\x{good}', 1, now(), now()),
+                   ('{foreign}', gen_random_uuid(), '{"{}"}', '{"{}"}', '\x0102030405', 1, now(), now()),
+                   ('{without}', gen_random_uuid(), '{"{}"}', '{"{}"}', NULL, 1, now(), now())
+            """);
+        try
+        {
+            var after = await RecoveryOperations.VerifyUnitNumbersAsync(scope.ServiceProvider, CancellationToken.None);
+
+            Assert.Equal((before.Stored + 2, before.Unreadable + 1), after);
+        }
+        finally
+        {
+            await db.ExecuteAsync("admin", $"DELETE FROM listing.listing_draft WHERE id IN ('{readable}', '{foreign}', '{without}')");
         }
     }
 

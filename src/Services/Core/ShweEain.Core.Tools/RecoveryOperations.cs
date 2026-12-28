@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ShweEain.BuildingBlocks.Infrastructure.Messaging;
+using ShweEain.Listing.Application;
 using ShweEain.Listing.Infrastructure;
 using ShweEain.Listing.Infrastructure.Persistence;
 using ShweEain.Location.Infrastructure;
@@ -43,5 +44,26 @@ public static class RecoveryOperations
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Tries to decrypt every stored unit number. Only this proves that the key ring, its certificate and its password
+    /// belong to the restored database (K-101). No number is returned.
+    /// </summary>
+    public static async Task<(int Stored, int Unreadable)> VerifyUnitNumbersAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var db = services.GetRequiredService<ListingDbContext>();
+        var protector = services.GetRequiredService<IUnitNumberProtector>();
+        var (stored, unreadable) = (0, 0);
+        foreach (var query in new[] { db.Properties.Select(p => p.UnitNumberProtected), db.Drafts.Select(d => d.UnitNumberProtected) })
+        {
+            await foreach (var value in query.Where(v => v != null).AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
+            {
+                stored++;
+                unreadable += protector.Unprotect(value!) is null ? 1 : 0;
+            }
+        }
+
+        return (stored, unreadable);
     }
 }
