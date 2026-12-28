@@ -53,7 +53,7 @@ export default async function Home({ params }: Props) {
                 const slug = slugFor(slugs, s.stationId);
                 return slug ? (
                   <li key={s.stationId}>
-                    <Link href={`/${lang}/mrt/${slug}`}>
+                    <Link href={`/${lang}/mrt/${slug}`} prefetch={false}>
                       {s.lines.map((l) => (
                         <LineDot key={l.lineCode} colour={l.colour} />
                       ))}{' '}

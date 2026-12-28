@@ -33,6 +33,8 @@ All settings are environment variables read on the server at request time (see `
 | `SHWEEAIN_COUNTRY` | `SG` | Market. |
 | `SHWEEAIN_CACHE_SECONDS` | `60` | Server-side cache for search, listing and sitemap answers. |
 | `SHWEEAIN_TRUSTED_PROXY_HOPS` | `0` | Reverse proxies in front of the site that add to `X-Forwarded-For` (0–5). With at least 1, the API's limits count each visitor (K-85); 0: all visitors count as one. |
+| `SHWEEAIN_PAGES_PER_MINUTE` | `120` | Pages one visitor may open in a minute; more get 429 and a short text (`src/lib/limit.ts`). Counted per IPv4 address or IPv6 /64 network, in the memory of this process. Needs `SHWEEAIN_TRUSTED_PROXY_HOPS`; `0`: no limit. |
+| `SHWEEAIN_BACKGROUND_PER_MINUTE` | `600` | The same for photos and requests a page makes by itself. |
 | `SHWEEAIN_DIRECTORY_CACHE_SECONDS` | `3600` | Cache for station and line lists. |
 | `SHWEEAIN_POSTAL_CACHE_SECONDS` | `86400` | Cache for the points of postal codes. |
 | `SHWEEAIN_STATION_PAGE_DISTANCE_M` | `1000` | Search distance on MRT pages (one of the search distances). |

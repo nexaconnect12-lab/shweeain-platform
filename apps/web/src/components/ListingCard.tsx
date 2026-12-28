@@ -22,7 +22,7 @@ export function ListingCard({ item, lang, d, near }: { item: SearchItem; lang: L
     <article className="card">
       {photos.length > 0 ? <CardPhotos href={`/${lang}/listings/${item.listingId}`} photos={photos} /> : <NoPhoto d={d} />}
       <h3 className="card-title">
-        <Link href={`/${lang}/listings/${item.listingId}`}>{title}</Link>
+        <Link href={`/${lang}/listings/${item.listingId}`} prefetch={false}>{title}</Link>
       </h3>
       <p className="price">
         <strong>{format(d.pricePerMonth, { price: money(item.price.amount, item.price.currency) })}</strong>

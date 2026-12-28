@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Website: a limit of 120 pages and 600 photos and background requests a minute for each visitor, with a short page to wait on in both languages (K-85). Long lists of links no longer load every page behind them ahead.
 - Website: the API's request limits count each visitor, no longer the whole website as one (K-85).
 - Public ads of landed houses, shophouses and "Other property" show the town instead of street and building name, in app, website and API (K-33). Staff still see the full address.
 - App and website: search near a postal code, for example of the workplace or school: within 1, 2, 3 or 5 km, the nearest rooms first, with the approximate distance on each room. New `POST /location/v1/search-points`, sort `nearest_point`, `distanceFromPointM`; settings `Location:OneMap:SearchersPercent`, `ADDRESS_LOOKUPS_SEARCH_PERCENT`. Migration `AddressLookupsBySearchers`.

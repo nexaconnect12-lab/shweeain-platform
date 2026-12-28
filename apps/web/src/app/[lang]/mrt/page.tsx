@@ -53,7 +53,8 @@ export default async function MrtIndex({ params }: Props) {
               const code = line ? s.lines.find((l) => l.lineCode === line.code)?.stationCode : s.lines[0]?.stationCode;
               return slug ? (
                 <li key={s.stationId}>
-                  <Link href={`/${lang}/mrt/${slug}`}>
+                  {/* No loading ahead: that would be about 190 requests for one look at this page. */}
+                  <Link href={`/${lang}/mrt/${slug}`} prefetch={false}>
                     {code && <span className="code">{code}</span>} {localized(s.name, lang)}
                   </Link>
                 </li>

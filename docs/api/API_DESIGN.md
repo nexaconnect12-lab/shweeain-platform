@@ -129,6 +129,7 @@ Phase 19 (K-70, data minimisation): the address is `{ street, building, town }` 
 - `apps/web` calls these APIs from its server only (ADR-0012), never from browsers, and caches the answers in
   memory with a hard expiry (`SHWEEAIN_CACHE_SECONDS`, station lists `SHWEEAIN_DIRECTORY_CACHE_SECONDS`, points of postal codes `SHWEEAIN_POSTAL_CACHE_SECONDS`). Each call names the
   visitor in `X-Forwarded-For` (`SHWEEAIN_TRUSTED_PROXY_HOPS`), so the rate limits count visitors, not the website (K-85).
+  The website has its own limit in front (`SHWEEAIN_PAGES_PER_MINUTE`, `SHWEEAIN_BACKGROUND_PER_MINUTE`): 429 with `Retry-After`.
 - Search pages carry the filter in the query string (`station`, `line`, `distance`, `basis`, `min`, `max`,
   `arrangement`, `type`, `room`, `cooking`, `amenity`, `area`, `postal`, `within`, `maxDeposit`, `bathroom`, `furnishing`, `bed`, `people`, `sharing`, `smoking`, `visitors`, `pets`, `ownerStaying`, `advertiser`, `verified`, `photos`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
   v1; values the API would refuse are dropped, never guessed. 409 `search.stale_cursor` and 400 `search.invalid_cursor`
