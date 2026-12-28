@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
 import 'package:shweeain_mobile/core/widgets/choice_dropdown.dart';
 import 'package:shweeain_mobile/core/widgets/listing_photo.dart';
+import 'package:shweeain_mobile/core/widgets/photo_viewer.dart';
 import 'package:shweeain_mobile/features/search/ui/filters_page.dart';
 import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
 import 'package:shweeain_mobile/features/search/ui/place_page.dart';
@@ -750,6 +751,146 @@ void main() {
       await open(1);
       expect(find.byType(ListingPhoto), findsOneWidget);
       expect(find.textContaining('1 / 1'), findsNothing);
+    });
+
+    group('large photos', () {
+      Future<void> openLarge(WidgetTester tester, {int photos = 3}) async {
+        await pumpApp(
+          tester,
+          api: FakeApi(
+            listings: [syntheticItem(1)],
+            details: {
+              listingId(1): syntheticDetail(
+                1,
+                changes: {
+                  'photos': [
+                    for (var i = 1; i <= photos; i++) {'id': '00000000-0000-7000-8000-0000000000c$i'},
+                  ],
+                },
+              ),
+            },
+          ),
+          size: const Size(400, 900),
+        );
+        await tester.tap(find.byType(Card).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Show photo 1 large'));
+        await tester.pumpAndSettle();
+        expect(find.byType(PhotoViewer), findsOneWidget);
+      }
+
+      Finder zoomed() => find.ancestor(of: find.byType(ListingPhoto).first, matching: find.byType(Transform));
+
+      double scale(WidgetTester tester) => tester.widget<Transform>(zoomed().first).transform.getMaxScaleOnAxis();
+
+      Future<void> doubleTap(WidgetTester tester) async {
+        await tester.tap(find.byType(PageView));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tap(find.byType(PageView));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('only the icon opens them; swiping stops at the last, and closing keeps the photo', (tester) async {
+        await openLarge(tester);
+        for (var i = 0; i < 4; i++) {
+          await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('3 / 3'), findsOneWidget);
+        expect(find.bySemanticsLabel('Photo 3 (3 / 3)'), findsOneWidget);
+        // Until the large photo is there (never in a test), the size that is already on the page.
+        final photos = tester.widgetList<ListingPhoto>(find.byType(ListingPhoto));
+        expect(
+          [for (final photo in photos) (photo.size, photo.fit)],
+          [(PhotoSize.large, BoxFit.contain), (PhotoSize.medium, BoxFit.contain)],
+        );
+
+        await tester.tap(find.byType(CloseButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(PhotoViewer), findsNothing);
+        expect(find.text('3 / 3'), findsOneWidget);
+        expect(find.byTooltip('Show photo 3 large'), findsOneWidget);
+
+        await tester.tap(find.byType(PageView));
+        await tester.pumpAndSettle();
+        expect(find.byType(PhotoViewer), findsNothing);
+      });
+
+      testWidgets('the phone\'s back button closes them and keeps the photo', (tester) async {
+        await openLarge(tester);
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(PhotoViewer), findsNothing);
+        expect(find.text('2 / 3'), findsOneWidget);
+      });
+
+      testWidgets('a double tap zooms in and out; a zoomed photo moves instead of turning the page', (tester) async {
+        await openLarge(tester);
+        await doubleTap(tester);
+        expect(scale(tester), closeTo(2.5, 0.01));
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+        await tester.pumpAndSettle();
+        expect(find.text('1 / 3'), findsOneWidget);
+
+        await doubleTap(tester);
+        expect(scale(tester), closeTo(1, 0.01));
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+        await tester.pumpAndSettle();
+        expect(find.text('2 / 3'), findsOneWidget);
+      });
+
+      testWidgets('a quick swipe with few, large steps turns the page, as on a phone', (tester) async {
+        await openLarge(tester);
+        final finger = await tester.startGesture(tester.getCenter(find.byType(PageView)) + const Offset(120, 0));
+        for (var i = 1; i <= 3; i++) {
+          await finger.moveBy(const Offset(-80, 0), timeStamp: Duration(milliseconds: 16 * i));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await finger.up(timeStamp: const Duration(milliseconds: 50));
+        await tester.pumpAndSettle();
+        expect(find.text('2 / 3'), findsOneWidget);
+      });
+
+      testWidgets('two fingers zoom without turning the page', (tester) async {
+        await openLarge(tester);
+        final middle = tester.getCenter(find.byType(PageView));
+        final one = await tester.startGesture(middle - const Offset(20, 0), pointer: 7);
+        final two = await tester.startGesture(middle + const Offset(20, 0), pointer: 8);
+        await tester.pump();
+        for (var i = 0; i < 6; i++) {
+          await one.moveBy(const Offset(-15, 0));
+          await two.moveBy(const Offset(15, 0));
+          await tester.pump();
+        }
+        await one.up();
+        await two.up();
+        await tester.pumpAndSettle();
+        expect(scale(tester), greaterThan(1.5));
+        expect(find.text('1 / 3'), findsOneWidget);
+      });
+
+      testWidgets('buttons are large enough, named and readable, on the page and on black', (tester) async {
+        await openLarge(tester);
+        Future<void> check() async {
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+        }
+
+        await check();
+        await tester.tap(find.byType(CloseButton));
+        await tester.pumpAndSettle();
+        await check();
+      });
+
+      testWidgets('a single photo has the icon but no counter', (tester) async {
+        await openLarge(tester, photos: 1);
+        expect(find.textContaining('1 / 1'), findsNothing);
+        expect(find.bySemanticsLabel('Photo 1'), findsOneWidget);
+      });
     });
 
     testWidgets('never shows the block, postal code or coordinates', (tester) async {

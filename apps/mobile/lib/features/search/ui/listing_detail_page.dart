@@ -17,6 +17,7 @@ import '../../../core/widgets/fact_row.dart';
 import '../../../core/widgets/key_facts.dart';
 import '../../../core/widgets/listing_photo.dart';
 import '../../../core/widgets/long_text.dart';
+import '../../../core/widgets/photo_viewer.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/station_code.dart';
 import '../../../core/widgets/verification_badge.dart';
@@ -350,7 +351,7 @@ class _Section extends StatelessWidget {
   );
 }
 
-/// The listing's photos, swiped sideways, with the position ("1 / 3") when there are several.
+/// The listing's photos, swiped sideways, with the position ("1 / 3") when there are several and an icon to see one large.
 class _Photos extends StatefulWidget {
   const _Photos({required this.ids});
 
@@ -361,7 +362,22 @@ class _Photos extends StatefulWidget {
 }
 
 class _PhotosState extends State<_Photos> {
+  final _pages = PageController();
   int _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enlarge() async {
+    final last = await showPhotoViewer(context, ids: widget.ids, start: _page);
+    // Back on the page, the photo that was last seen large.
+    if (mounted && last != null && last < widget.ids.length && _pages.hasClients) {
+      _pages.jumpToPage(last);
+    }
+  }
 
   @override
   void didUpdateWidget(_Photos old) {
@@ -385,6 +401,7 @@ class _PhotosState extends State<_Photos> {
           fit: StackFit.expand,
           children: [
             PageView(
+              controller: _pages,
               onPageChanged: (page) => setState(() => _page = page),
               children: [
                 for (var i = 0; i < ids.length; i++)
@@ -396,6 +413,19 @@ class _PhotosState extends State<_Photos> {
                     child: ListingPhoto(id: ids[i], size: PhotoSize.medium),
                   ),
               ],
+            ),
+            PositionedDirectional(
+              end: Space.xs,
+              top: Space.xs,
+              child: IconButton(
+                onPressed: _enlarge,
+                tooltip: l10n.photoEnlarge(_page + 1),
+                style: IconButton.styleFrom(
+                  backgroundColor: theme.colorScheme.inverseSurface,
+                  foregroundColor: theme.colorScheme.onInverseSurface,
+                ),
+                icon: const Icon(Icons.open_in_full, size: 20),
+              ),
             ),
             if (ids.length > 1)
               PositionedDirectional(

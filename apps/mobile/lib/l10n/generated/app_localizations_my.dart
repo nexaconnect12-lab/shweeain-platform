@@ -1436,6 +1436,11 @@ class AppLocalizationsMy extends AppLocalizations {
   }
 
   @override
+  String photoEnlarge(int number) {
+    return 'ဓာတ်ပုံ $number ကို အကြီးချဲ့ ကြည့်မည်';
+  }
+
+  @override
   String get photoMakeCover => 'မျက်နှာဖုံးပုံ လုပ်မည်';
 
   @override

@@ -788,6 +788,14 @@
       }
     }
   },
+  "photoEnlarge": "Show photo {number} large",
+  "@photoEnlarge": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "photoMakeCover": "Make cover photo",
   "photoRemove": "Remove photo",
   "photoLimit": "You have uploaded the most photos allowed. Remove some you do not use.",
