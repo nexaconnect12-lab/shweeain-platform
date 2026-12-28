@@ -94,6 +94,19 @@ void main() {
     await app.tab(l10n.tabSearch);
     await app.refreshUntil(find.text(title));
 
+    // Near a postal code: about 2.4 km away, so not within the 2 km offered first, but within 3 km, with the distance.
+    await app.tap(find.text(l10n.placeSearchLabel));
+    await app.tap(find.widgetWithText(Tab, l10n.postalCodeLabel));
+    await tester.enterText(find.widgetWithText(TextField, l10n.postalCodeLabel), '990001');
+    await app.see(find.text(l10n.filtersShowCount(1)));
+    await app.tap(find.text(l10n.searchDistanceKilometres('3')));
+    await app.tap(find.text(l10n.filtersShowCount(3)));
+    await app.see(find.text(l10n.sortNearestPoint));
+    // The distance first: the title is also on the page before, which is still there while this one slides in.
+    await app.scrollTo(find.textContaining(RegExp(r'^About 2\.\d km from 990001')));
+    await app.scrollTo(find.text(title));
+    await app.back();
+
     // The filters: what the ad states finds it, and leaves out the made-up rooms, which have no photos.
     await app.scrollTo(find.text(l10n.homeSeeAll));
     await app.tap(find.text(l10n.homeSeeAll));

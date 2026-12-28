@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- For testers: a list of what to try (`docs/store/TESTER_CHECKLIST.md`); store pictures renewed; the emulator test searches near a postal code.
 - Website: a limit of 120 pages and 600 photos and background requests a minute for each visitor, with a short page to wait on in both languages (K-85). Long lists of links no longer load every page behind them ahead.
 - Website: the API's request limits count each visitor, no longer the whole website as one (K-85).
 - Public ads of landed houses, shophouses and "Other property" show the town instead of street and building name, in app, website and API (K-33). Staff still see the full address.
