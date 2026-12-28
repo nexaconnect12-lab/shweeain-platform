@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
 
 /// Route paths, shared by features without importing the router itself.
-/// Incoming app links stay switched off (Phase 17, T-39): these are reached only from inside the app. The parser for
-/// listing links is ready in app_links.dart.
+/// They are reached only from inside the app: a website link opens a listing and nothing else (app_links.dart, T-39).
 abstract final class AppRoutes {
   /// The home page of the Search tab, with the results inside it.
   static const search = '/search';

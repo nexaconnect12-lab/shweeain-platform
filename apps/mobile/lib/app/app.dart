@@ -5,6 +5,7 @@ import '../core/design/theme.dart';
 import '../core/settings/app_settings.dart';
 import '../features/account/data/account_data.dart';
 import '../l10n/generated/app_localizations.dart';
+import 'link_opener.dart';
 import 'push_opener.dart';
 import 'router.dart';
 import 'terms_opener.dart';
@@ -17,6 +18,7 @@ class ShweEainApp extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider);
     ref.watch(exportCleanupProvider);
     ref.watch(pushOpenerProvider);
+    ref.watch(linkOpenerProvider);
     ref.watch(termsOpenerProvider);
 
     return MaterialApp.router(

@@ -162,6 +162,9 @@ services:
       SHWEEAIN_SITE_INDEXING: deny   # a test server never appears in search engines
       SHWEEAIN_PRIVACY_CONTACT: ${SUPPORT_EMAIL:?set in .env}
       SHWEEAIN_OPERATOR_NAME: ${OPERATOR_NAME:?set in .env}
+      # Lets Android open room links in the app (/.well-known/assetlinks.json); without fingerprints there is no file.
+      SHWEEAIN_ANDROID_PACKAGE: com.toheain.app
+      SHWEEAIN_ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
 
   admin:
     <<: *service

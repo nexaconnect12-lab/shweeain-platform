@@ -68,6 +68,10 @@ android {
         // shweeain-mobile client in the Keycloak realm. Changes together with the realm and AuthConfig.
         manifestPlaceholders["appAuthRedirectScheme"] =
             providers.gradleProperty("shweeainAuthScheme").getOrElse("com.toheain.app")
+        // The website whose room links open in the app; must be the host of SHWEEAIN_WEB_BASE_URL. Without it no real
+        // link matches (.invalid never exists).
+        manifestPlaceholders["appLinkHost"] =
+            providers.gradleProperty("shweeainAppLinkHost").getOrElse("website.invalid")
         firebaseSettings.forEach { (name, value) -> resValue("string", name, value) }
     }
 

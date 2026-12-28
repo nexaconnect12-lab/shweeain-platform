@@ -1,5 +1,5 @@
 // Android App Links and iOS Universal Links association files (agreement §4 "app links"). Served only when the app's
-// identity is configured; the mobile app does not yet declare these links (K-84).
+// identity is configured. The Android app takes listing pages only (AndroidManifest.xml); iOS follows with its part (K-84).
 
 type Env = Record<string, string | undefined>;
 

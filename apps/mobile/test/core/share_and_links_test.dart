@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shweeain_mobile/core/routing/app_links.dart';
 import 'package:shweeain_mobile/core/share/share_links.dart';
 
-/// Shared links and the (switched-off) app-link parser (FR-SHR-01, T-39; Phase 17).
+/// Shared links and the app-link parser (FR-SHR-01, T-39; Phase 17).
 void main() {
   const id = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
   final site = Uri.parse('https://www.example/');
@@ -21,8 +21,6 @@ void main() {
   });
 
   group('app links', () {
-    test('stay switched off', () => expect(AppLinks.enabled, isFalse));
-
     test('accept only https listing pages on the website host', () {
       expect(AppLinks.listingId(Uri.parse('https://www.example/my/listings/$id'), site), id);
       expect(AppLinks.listingId(Uri.parse('https://WWW.EXAMPLE/en/listings/${id.toUpperCase()}'), site), id);

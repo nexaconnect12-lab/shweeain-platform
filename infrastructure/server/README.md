@@ -52,6 +52,16 @@ Keep a private copy of `.env` and `secrets/keyring.pfx` outside the server. With
 
 The realm file is read only when Keycloak starts with an empty database. Later changes to SMTP values in `.env` do not reach it: use the administration tool `kcadm.sh` in the container, as `add-staff.sh` does.
 
+## Room links in the Android app
+
+Android opens `https://<domain>/en/listings/…` in the app only when the website names the app's signing keys. Put the
+SHA-256 fingerprints into `.env`, with a comma between them, and renew the website (`docker compose up -d --no-deps web`):
+
+- Google Play's key: Play Console, the app, app signing page ("App signing key certificate").
+- The upload key, for builds installed by hand: `apksigner verify --print-certs <file>.apk`.
+
+`https://<domain>/.well-known/assetlinks.json` then shows them. Phones check when the app is installed or updated.
+
 ## Staff
 
 ```bash

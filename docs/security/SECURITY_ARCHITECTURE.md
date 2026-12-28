@@ -153,7 +153,7 @@ Secure token storage; no secrets in the app bundle; certificate validation (no p
 - Abuse: verified email and a daily limit to start; chat only where offered; blocks both ways on start and send; report with copied evidence and optional block (T-08). Moderation of reports comes with Phase 20 (K-130).
 - Contact reveal returns only verified, consented channels the listing offers, one listing per call, with daily and per-minute limits; values are never logged or stored by Messaging (T-80). The app fetches them only after the person taps.
 - Account deletion: closing accounts cannot start or send; deletion removes conversations, messages, reveals and own reports (T-83).
-- Sharing carries only the public website link, title, price and basis (never the address); the QR code holds the same link. App links stay off (T-16, K-84, K-132).
+- Sharing carries only the public website link, title, price and basis (never the address); the QR code holds the same link. Android App Links open listing pages only (T-16, K-84, K-132).
 - On the phone, conversations, unread counts and threads are rebuilt on every sign-out and sign-in, and the live connection closes with the account.
 
 ## 13. Administration and moderation (Phase 20, ADR-0018)

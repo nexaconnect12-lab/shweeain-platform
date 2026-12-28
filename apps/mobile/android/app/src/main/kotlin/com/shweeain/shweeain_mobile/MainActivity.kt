@@ -6,12 +6,32 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    /** A website link that the app has not taken yet (LinkActivity.kt, lib/core/routing/link_source.dart). */
+    private var link: String? = null
+    private var links: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Coming back from the list of recent apps repeats the first intent: an old link must not open again.
+        val again = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!again) link = linkOf(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        link = linkOf(intent) ?: return
+        links?.invokeMethod("arrived", null)
+    }
+
+    private fun linkOf(intent: Intent) = if (intent.action == Intent.ACTION_VIEW) intent.dataString else null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         createNotificationChannel()
@@ -21,6 +41,11 @@ class MainActivity : FlutterActivity() {
                 "openSettings" -> result.success(open(notificationSettings()))
                 "openAppSettings" -> result.success(open(appSettings()))
                 else -> result.notImplemented()
+            }
+        }
+        links = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/links").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "take") result.success(link.also { link = null }) else result.notImplemented()
             }
         }
         // The installed version (lib/core/app_info/app_version.dart).

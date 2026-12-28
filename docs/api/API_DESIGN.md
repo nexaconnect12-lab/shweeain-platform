@@ -400,7 +400,7 @@ Error codes are prefixed `messaging.`.
 
 **Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst and again after `Messaging:NotifyAgainAfterMinutes` (15), becomes a `message_received` push ("New message"), governed by the `messages` preference, outside the daily cap and the inbox.
 
-**Sharing (app):** the website page `<SHWEEAIN_WEB_BASE_URL>/{my|en}/listings/{id}` with a QR code; text only when it is not configured. App links are off (K-84, K-132).
+**Sharing (app):** the website page `<SHWEEAIN_WEB_BASE_URL>/{my|en}/listings/{id}` with a QR code; text only when it is not configured. These links open in the Android app when it is installed (K-84, K-132).
 
 ## 16. Administration, moderation and reports as built (Phase 20)
 
