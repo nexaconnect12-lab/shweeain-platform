@@ -316,12 +316,12 @@ void main() {
 
       await next(tester);
       expect(find.text('The home'), findsOneWidget);
-      // HDB asks for the flat type and explains the owner rule; other types do not.
+      // HDB asks for the flat type and explains what an owner who lives elsewhere needs; other types do not.
       expect(find.text('HDB flat type'), findsNothing);
       await tester.tap(find.text('HDB flat'));
       await tester.pumpAndSettle();
       expect(find.text('HDB flat type'), findsOneWidget);
-      expect(find.textContaining('the owner must live in the flat'), findsOneWidget);
+      expect(find.textContaining('HDB must have approved renting out the whole flat'), findsOneWidget);
       await tester.tap(find.text('Condo'));
       await tester.pumpAndSettle();
       expect(find.text('HDB flat type'), findsNothing);
@@ -671,7 +671,7 @@ void main() {
       await tester.tap(find.text('Write it for me'));
       await autosave(tester);
       final text = (saves(api).last['data']! as Map)['text']! as Map;
-      expect(text['titleEn'], 'Common room in 4-room flat near Test Central');
+      expect(text['titleEn'], 'Common room near Test Central');
       expect(text['titleMy'], isNotNull);
       expect(text['descriptionMy'], contains(RegExp('[\u1000-\u109F]')));
       for (final value in text.values) {
@@ -695,9 +695,9 @@ void main() {
       await tester.tap(find.text('Write it for me'));
       await autosave(tester);
       final text = (saves(api).last['data']! as Map)['text']! as Map;
-      expect(text['titleEn'], 'Common room in 4-room flat near Test Central');
+      expect(text['titleEn'], 'Common room near Test Central');
       expect(text['titleMy'], contains('Test Central'));
-      expect(find.text('Common room in 4-room flat near Test Central', skipOffstage: false), findsOneWidget);
+      expect(find.text('Common room near Test Central', skipOffstage: false), findsOneWidget);
     });
 
     testWidgets('without answers for a title the template says so and keeps the own title', (tester) async {
@@ -785,6 +785,22 @@ void main() {
       );
       expect(some.title, 'Bed space');
       expect(some.description, 'Rent: S\$400 / month');
+    });
+
+    test('a room title has no flat type next to a station, a whole home keeps it', () async {
+      final en = await stringsFor(const Locale('en'));
+      String title(String arrangement, {String? station}) => DescriptionTemplate.write(
+        en,
+        DraftData({
+          'property': {'propertyType': 'hdb', 'flatType': 'five_room'},
+          'offer': {'arrangement': arrangement},
+        }),
+        nearestStation: station,
+      ).title;
+
+      expect(title('shared_room', station: 'Test Central'), 'Shared room near Test Central');
+      expect(title('entire_property', station: 'Test Central'), contains('5-room flat near Test Central'));
+      expect(title('shared_room'), 'Shared room in 5-room flat');
     });
 
     test('Myanmar strings are used for the Myanmar text', () async {

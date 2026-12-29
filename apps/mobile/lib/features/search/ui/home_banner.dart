@@ -10,7 +10,7 @@ class HomeBanner extends StatelessWidget {
 
   final Widget child;
 
-  static const height = 132.0;
+  static const height = 100.0;
 
   /// How far [child] reaches into the picture.
   static const _overlap = 28.0;
@@ -48,7 +48,7 @@ class _TownPainter extends CustomPainter {
   final ColorScheme colours;
   final Color gold;
 
-  static const _ground = 100.0;
+  static const _ground = 68.0;
 
   /// Width of one stretch of the town.
   static const _stretch = 360.0;
@@ -65,7 +65,7 @@ class _TownPainter extends CustomPainter {
           colors: [HomeBanner.sky(colours), colours.tertiaryContainer],
         ).createShader(area),
     );
-    canvas.drawCircle(Offset(size.width * 0.62, 40), 15, Paint()..color = gold);
+    canvas.drawCircle(Offset(size.width * 0.62, 24), 13, Paint()..color = gold);
 
     for (var x = 0.0; x < size.width; x += _stretch) {
       canvas
@@ -84,25 +84,25 @@ class _TownPainter extends CustomPainter {
   void _farHomes(Canvas canvas) {
     final far = _fill(Color.lerp(HomeBanner.sky(colours), colours.primary, 0.28)!);
     for (final (left, width, height) in const [
-      (0.0, 34.0, 58.0),
-      (38.0, 26.0, 76.0),
-      (104.0, 40.0, 50.0),
-      (150.0, 24.0, 68.0),
-      (196.0, 44.0, 44.0),
-      (262.0, 28.0, 72.0),
-      (330.0, 30.0, 60.0),
+      (0.0, 34.0, 40.0),
+      (38.0, 26.0, 54.0),
+      (104.0, 40.0, 34.0),
+      (150.0, 24.0, 47.0),
+      (196.0, 44.0, 30.0),
+      (262.0, 28.0, 50.0),
+      (330.0, 30.0, 42.0),
     ]) {
       canvas.drawRect(Rect.fromLTRB(left, _ground - height, left + width, _ground), far);
     }
   }
 
   void _nearHomes(Canvas canvas) {
-    _block(canvas, left: 14, columns: 5, floors: 5);
+    _block(canvas, left: 14, columns: 5, floors: 3);
     _tree(canvas, 86);
-    _block(canvas, left: 168, columns: 4, floors: 3);
+    _block(canvas, left: 168, columns: 4, floors: 2);
     _tree(canvas, 156);
     _tree(canvas, 232);
-    _block(canvas, left: 278, columns: 5, floors: 6);
+    _block(canvas, left: 278, columns: 5, floors: 4);
     _tree(canvas, 268);
   }
 

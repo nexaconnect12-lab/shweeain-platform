@@ -1375,7 +1375,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String get ownerStayingLabel => 'အိမ်ပိုင်ရှင် နေထိုင်ပါသလား။';
 
   @override
-  String get ownerStayingHdbHint => 'HDB တိုက်ခန်းတွင် အခန်းငှားရန် အိမ်ပိုင်ရှင် နေထိုင်ရပါမည်။';
+  String get ownerStayingHdbHint => 'အိမ်ပိုင်ရှင် မနေပါက HDB ထံမှ တိုက်ခန်းတစ်ခန်းလုံး ငှားရမ်းခွင့် ရထားရပါမည်။';
 
   @override
   String get otherOccupantsLabel => 'နေထိုင်သူ အခြားလူများ';
@@ -1832,7 +1832,7 @@ class AppLocalizationsMy extends AppLocalizations {
       'ကြော်ငြာရှင် ပရိုဖိုင်ကို ပြီးအောင်ဖြည့်ပြီး လက်ရှိ ကတိဝန်ခံချက်များကို အရင်လက်ခံပါ။';
 
   @override
-  String get problemHdbOwnerMustStay => 'HDB တိုက်ခန်းရှိ အခန်းများကို အိမ်ပိုင်ရှင် နေထိုင်မှသာ ငှားနိုင်ပါသည်။';
+  String get problemOwnerStayingRequired => 'အိမ်ပိုင်ရှင် နေထိုင်ခြင်း ရှိ၊ မရှိ ဖြေပါ။';
 
   @override
   String get publishBlocked => 'တင်ခြင်းကို တားဆီးနေသည့်အရာ ရှိနေသေးသည်။ စာရင်းကို စစ်ပြီး ထပ်ကြိုးစားပါ။';

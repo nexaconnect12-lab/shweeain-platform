@@ -2582,7 +2582,7 @@ abstract class AppLocalizations {
   /// No description provided for @ownerStayingHdbHint.
   ///
   /// In en, this message translates to:
-  /// **'To rent out rooms in an HDB flat, the owner must live in the flat.'**
+  /// **'If the owner does not live there, HDB must have approved renting out the whole flat.'**
   String get ownerStayingHdbHint;
 
   /// No description provided for @otherOccupantsLabel.
@@ -3359,11 +3359,11 @@ abstract class AppLocalizations {
   /// **'Finish your advertiser profile and accept the current declarations first.'**
   String get problemAdvertiserNotReady;
 
-  /// No description provided for @problemHdbOwnerMustStay.
+  /// No description provided for @problemOwnerStayingRequired.
   ///
   /// In en, this message translates to:
-  /// **'Rooms in an HDB flat can be rented out only while the owner lives there.'**
-  String get problemHdbOwnerMustStay;
+  /// **'Say whether the owner lives in the flat.'**
+  String get problemOwnerStayingRequired;
 
   /// No description provided for @publishBlocked.
   ///

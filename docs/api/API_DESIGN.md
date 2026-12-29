@@ -210,7 +210,7 @@ Problem codes include:
 - `listing.field_required` (with `field`)
 - `listing.photo_not_found` (a photo that is not the caller's)
 - `listing.postal_code_not_found`
-- the domain's own codes (for example `listing.hdb_owner_must_stay`, `listing.declarations_required`)
+- the domain's own codes (for example `listing.owner_staying_required`, `listing.declarations_required`)
 
 **Review decision** (`Listing:ReviewMode`): `Flagged` (default), `All` or `None`.
 - With `Flagged`, a listing goes live unless a risk reason fires:

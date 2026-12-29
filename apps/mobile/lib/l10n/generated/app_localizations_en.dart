@@ -1385,7 +1385,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownerStayingLabel => 'Does the owner live there?';
 
   @override
-  String get ownerStayingHdbHint => 'To rent out rooms in an HDB flat, the owner must live in the flat.';
+  String get ownerStayingHdbHint =>
+      'If the owner does not live there, HDB must have approved renting out the whole flat.';
 
   @override
   String get otherOccupantsLabel => 'Other people living there';
@@ -1842,7 +1843,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get problemAdvertiserNotReady => 'Finish your advertiser profile and accept the current declarations first.';
 
   @override
-  String get problemHdbOwnerMustStay => 'Rooms in an HDB flat can be rented out only while the owner lives there.';
+  String get problemOwnerStayingRequired => 'Say whether the owner lives in the flat.';
 
   @override
   String get publishBlocked => 'Something still stops publishing. Check the list and try again.';

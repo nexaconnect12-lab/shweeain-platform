@@ -12,7 +12,7 @@ abstract final class RequiredAnswers {
     return {
       'postalCode': data.text('postalCode') != null,
       'property.propertyType': data.text('property.propertyType') != null,
-      // Rooms in an HDB flat are rented out only while the owner lives there.
+      // A room ad in an HDB flat says whether the owner lives there; yes and no both pass.
       if (hdb && !entire) 'property.ownerStaying': data.text('property.ownerStaying') != null,
       'rooms': rooms.isNotEmpty,
       for (var i = 0; i < rooms.length; i++) 'rooms.$i.roomType': rooms[i]['roomType'] != null,

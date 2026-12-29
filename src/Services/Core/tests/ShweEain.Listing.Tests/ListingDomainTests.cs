@@ -597,18 +597,18 @@ public sealed class ComplianceTests
     }
 
     [Fact]
-    public void Inv07_hdb_room_rental_requires_the_owner_to_stay()
+    public void Inv07_hdb_room_rental_says_whether_the_owner_stays()
     {
-        foreach (var staying in new[] { YesNoUnknown.No, YesNoUnknown.Unknown })
+        foreach (var staying in new[] { YesNoUnknown.Yes, YesNoUnknown.No, YesNoUnknown.Unknown })
         {
             var property = Build.Property(Build.Details(PropertyType.Hdb, ownerStaying: staying));
             var result = ListingCompliance.Evaluate(property, Build.Terms(property), [], new ApplicableRules(default, Known.Of(6)));
-            Assert.Contains(result.Violations, v => v.Code == "listing.hdb_owner_must_stay");
+            Assert.Equal(staying == YesNoUnknown.Unknown, result.Violations.Any(v => v.Code == "listing.owner_staying_required"));
         }
 
-        var whole = Build.Property(Build.Details(PropertyType.Hdb, ownerStaying: YesNoUnknown.No));
+        var whole = Build.Property(Build.Details(PropertyType.Hdb, ownerStaying: YesNoUnknown.Unknown));
         var entire = ListingCompliance.Evaluate(whole, Build.Terms(whole, Arrangement.EntireProperty, PriceBasis.PerProperty, max: 4), [], new ApplicableRules(default, Known.Of(6)));
-        Assert.DoesNotContain(entire.Violations, v => v.Code == "listing.hdb_owner_must_stay");
+        Assert.DoesNotContain(entire.Violations, v => v.Code == "listing.owner_staying_required");
     }
 
     [Theory]

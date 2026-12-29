@@ -2,6 +2,11 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- App: the picture at the top of the home page is about a quarter lower (100 instead of 132), so more of the first room shows.
+- Load test for the server with invented ads in a closed copy: `infrastructure/server/load-test.sh` (K-184).
+- Room ads in HDB flats pass when the owner does not live in the flat; the question must still be answered. New problem code `listing.owner_staying_required` in place of `listing.hdb_owner_must_stay` (K-212).
+- App: "Write it for me" leaves the flat type out of a room's title when a station is known: "Common room near Serangoon".
+- A gentle, read-only speed check of a running site (`tests/performance/live-check.mjs`) and the first report from the test server (K-184).
 - Website: a page "Help and safety" (`/{lang}/help`) in both languages: finding and posting rooms, staying safe from scams, what to do after a scam, reporting and blocking, the account, and where to write. Linked in the footer and, from build 20, in the app's Account tab.
 - Tenants can always write to the advertiser of a room ad in the app: the chat is part of every ad and no longer a choice; other contacts are extra (K-211). Existing ads get it with migration `ChatAlwaysOffered` (Listing). Room requests too: migration `WantedChatAlwaysOffered` (Wanted).
 - The badge "Contact verified" is honest: it is now "Contact number confirmed" and only on ads that offer a contact the advertiser confirmed with a code and shows; a confirmed e-mail address no longer earns it. The ad page says that person and room were not checked. Until codes can be sent (D-09) no ad has it, the search filter for it is hidden, and the app says that tenants do not see unconfirmed contacts (K-79, K-211). Migration `ContactChannels` (Search).

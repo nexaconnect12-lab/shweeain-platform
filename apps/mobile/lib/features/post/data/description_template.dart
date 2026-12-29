@@ -24,7 +24,10 @@ abstract final class DescriptionTemplate {
 
     // The kind of offer may still be open; the room then gives the title.
     final what = data.text('offer.arrangement') == 'whole_room' ? roomType ?? arrangement : arrangement ?? roomType;
-    final title = switch ((what, property, nearestStation)) {
+    // A room's title leaves out the flat type when the station says where it is (owner, 2026-12-30): "Common room near
+    // Serangoon". For a whole home the type is what is on offer, so it stays.
+    final home = nearestStation != null && data.text('offer.arrangement') != 'entire_property' ? null : property;
+    final title = switch ((what, home, nearestStation)) {
       (final String w, final String p, final String s) => l10n.templateTitleNear(w, p, s),
       (final String w, final String p, null) => l10n.templateTitle(w, p),
       (final String w, null, final String s) => l10n.templateTitleStation(w, s),

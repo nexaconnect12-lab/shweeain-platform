@@ -128,7 +128,10 @@ public static class ListingCompliance
         }
     }
 
-    /// <summary>INV-07: HDB minimum lease from rule data; HDB room rental needs the owner living there (C-01).</summary>
+    /// <summary>
+    /// INV-07: HDB minimum lease from rule data. A room ad must say whether the owner lives there; both answers pass
+    /// (owner, 2026-12-30): with approval to rent out the whole flat the owner may live elsewhere (C-01).
+    /// </summary>
     private static void CheckHdb(Property property, OfferTerms offer, ApplicableRules rules, List<Violation> violations, HashSet<ReviewReason> flags)
     {
         if (property.PropertyType != PropertyType.Hdb)
@@ -136,9 +139,9 @@ public static class ListingCompliance
             return;
         }
 
-        if (offer.Arrangement != Arrangement.EntireProperty && property.OwnerStaying != YesNoUnknown.Yes)
+        if (offer.Arrangement != Arrangement.EntireProperty && property.OwnerStaying == YesNoUnknown.Unknown)
         {
-            violations.Add(new Violation("listing.hdb_owner_must_stay", "Renting out rooms in an HDB flat requires the owner to live in the flat."));
+            violations.Add(new Violation("listing.owner_staying_required", "Say whether the owner lives in the flat."));
         }
 
         if (!rules.MinLeaseMonths.IsKnown)

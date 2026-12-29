@@ -149,17 +149,18 @@ public sealed class ListingTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Inv07_hdb_rules_owner_must_stay_and_minimum_lease_from_an_approved_rule()
+    public async Task Inv07_hdb_rules_owner_staying_answered_and_minimum_lease_from_an_approved_rule()
     {
         await InsertApprovedRuleAsync("TEST-HDB-3RM-MIN-LEASE", "min_lease_months", "hdb", "three_room", 6);
         using var host = db.CreateModuleHost("shweeain_core");
 
-        var (advertiser, notStaying) = await CreatePropertyAsync(host, "990002", Details(PropertyType.Hdb, FlatType.ThreeRoom, YesNoUnknown.No), rooms: 1);
-        var a = await DraftAsync(host, advertiser, notStaying.PropertyId, Offer(notStaying.RoomIds[0], minLease: 6));
-        var ownerAway = await Assert.ThrowsAsync<ListingDomainException>(() => RunAsync(host, s => s.SubmitAsync(advertiser, a, Owner, CancellationToken.None)));
-        Assert.Contains(ownerAway.Violations, v => v.Code == "listing.hdb_owner_must_stay");
+        var (advertiser, unanswered) = await CreatePropertyAsync(host, "990002", Details(PropertyType.Hdb, FlatType.ThreeRoom, YesNoUnknown.Unknown), rooms: 1);
+        var a = await DraftAsync(host, advertiser, unanswered.PropertyId, Offer(unanswered.RoomIds[0], minLease: 6));
+        var noAnswer = await Assert.ThrowsAsync<ListingDomainException>(() => RunAsync(host, s => s.SubmitAsync(advertiser, a, Owner, CancellationToken.None)));
+        Assert.Contains(noAnswer.Violations, v => v.Code == "listing.owner_staying_required");
 
-        var (_, staying) = await CreatePropertyAsync(host, "990002", Details(PropertyType.Hdb, FlatType.ThreeRoom, YesNoUnknown.Yes), rooms: 1, advertiser: advertiser);
+        // The owner lives elsewhere: allowed (owner, 2026-12-30).
+        var (_, staying) = await CreatePropertyAsync(host, "990002", Details(PropertyType.Hdb, FlatType.ThreeRoom, YesNoUnknown.No), rooms: 1, advertiser: advertiser);
         var shortLease = await DraftAsync(host, advertiser, staying.PropertyId, Offer(staying.RoomIds[0], minLease: 3, maxLease: 12));
         var tooShort = await Assert.ThrowsAsync<ListingDomainException>(() => RunAsync(host, s => s.SubmitAsync(advertiser, shortLease, Owner, CancellationToken.None)));
         Assert.Contains(tooShort.Violations, v => v.Code == "listing.min_lease_too_short");

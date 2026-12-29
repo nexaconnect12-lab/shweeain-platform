@@ -64,7 +64,7 @@ abstract final class PostLabels {
     }
 
     return switch (problem.code) {
-      'listing.hdb_owner_must_stay' => 'property.ownerStaying',
+      'listing.owner_staying_required' => 'property.ownerStaying',
       'listing.other_occupants_invalid' => 'property.otherOccupants',
       'listing.rooms_required' || 'listing.too_many_rooms' => 'rooms',
       'listing.rooms_arrangement_mismatch' => 'offer.roomIndexes',
@@ -157,7 +157,7 @@ abstract final class PostLabels {
     'listing.declarations_required' ||
     'listing.advertiser_suspended' => l10n.problemAdvertiserNotReady,
     'listing.amenities_invalid' => l10n.problemAmenityRetired,
-    'listing.hdb_owner_must_stay' => l10n.problemHdbOwnerMustStay,
+    'listing.owner_staying_required' => l10n.problemOwnerStayingRequired,
     _ => problem.message,
   };
 
