@@ -83,7 +83,8 @@ void main() {
     await app.next();
     await app.type(l10n.titleEnLabel, title);
     await app.next();
-    await app.choose(l10n.contactChannelsLabel, l10n.contactInAppChat);
+    // The chat is always on, so nothing needs to be chosen here.
+    await app.see(find.text(l10n.contactChatAlways));
     await app.next();
     await app.tap(find.widgetWithText(FilledButton, l10n.publishButton));
     await app.see(find.text(l10n.publishedLiveTitle));

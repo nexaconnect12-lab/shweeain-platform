@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ShweEain.Listing.Infrastructure.Persistence.Migrations;
 using ShweEain.Profile.Application;
 using ShweEain.Testing;
 
@@ -228,7 +229,7 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
-    public async Task Contact_reveal_returns_verified_consented_channels_and_is_counted_per_day()
+    public async Task Contact_reveal_returns_verified_consented_offeredand_is_counted_per_day()
     {
         var advertiser = User();
         await BecomeAdvertiserAsync(advertiser);
@@ -295,15 +296,26 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
-    public async Task A_listing_without_in_app_chat_cannot_be_messaged()
+    public async Task A_listing_can_always_be_messaged_also_when_only_a_phone_number_was_chosen()
     {
         var advertiser = User();
         await BecomeAdvertiserAsync(advertiser);
-        await AddContactAsync(advertiser, "phone", "9876 5432", show: true, verify: true);
-        var listingId = await PublishAsync(advertiser, ["phone"]);
-        var refused = await StartAsync(User(), "listing", listingId, "Hi");
-        Assert.Equal(HttpStatusCode.Conflict, refused.Status);
-        Assert.Equal("messaging.chat_not_offered", refused.Body.GetProperty("code").GetString());
+        foreach (var channels in new string[][] { ["phone"], [] })
+        {
+            var listingId = await PublishAsync(advertiser, channels);
+            var started = await StartAsync(User(), "listing", listingId, "Hi");
+            Assert.True(started.Status == HttpStatusCode.Created, started.Raw);
+        }
+
+        // An ad from before the chat was always offered gets it from the migration, first in the list and only once.
+        var old = await PublishAsync(advertiser, ["phone"]);
+        var offered = $"SELECT array_to_string(contact_channels, ',') FROM listing.listing WHERE id = '{old}'";
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET contact_channels = '{{phone,viber}}' WHERE id = '{old}'");
+        Assert.Equal(HttpStatusCode.Conflict, (await StartAsync(User(), "listing", old, "Hi")).Status);
+        await db.ExecuteAsync("admin", ChatAlwaysOffered.AddChat);
+        await db.ExecuteAsync("admin", ChatAlwaysOffered.AddChat);
+        Assert.Equal("in_app_chat,phone,viber", await db.ScalarAsync<string>("admin", offered));
+        Assert.Equal(HttpStatusCode.Created, (await StartAsync(User(), "listing", old, "Hi")).Status);
     }
 
     [Fact]

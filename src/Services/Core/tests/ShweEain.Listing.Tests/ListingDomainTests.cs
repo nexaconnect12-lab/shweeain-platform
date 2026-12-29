@@ -494,6 +494,17 @@ public sealed class EditTests
     }
 
     [Fact]
+    public void The_chat_in_the_app_is_always_offered()
+    {
+        var listing = Build.Active();
+        Assert.True(listing.SetContactChannels([ContactChannel.Viber, ContactChannel.Phone], Build.Now));
+        Assert.Equal([ContactChannel.InAppChat, ContactChannel.Phone, ContactChannel.Viber], listing.ContactChannels);
+        Assert.True(listing.SetContactChannels([], Build.Now));
+        Assert.Equal([ContactChannel.InAppChat], listing.ContactChannels);
+        Assert.False(listing.SetContactChannels([ContactChannel.InAppChat], Build.Now));
+    }
+
+    [Fact]
     public void Edits_while_paused_raise_no_events()
     {
         var property = Build.Property();

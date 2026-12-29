@@ -464,6 +464,5 @@ public sealed partial class ListingService
         Require(d.Offer?.PriceBasis is not null, "offer.priceBasis", "Say what the rent covers (per person, room, bed or whole home).");
         Require(d.Offer?.AvailableFrom is not null, "offer.availableFrom", "Enter the date it is available from.");
         Require(!string.IsNullOrWhiteSpace(d.Text?.TitleMy) || !string.IsNullOrWhiteSpace(d.Text?.TitleEn), "text", "Add a title in Myanmar or English.");
-        Require(d.ContactChannels is { Count: > 0 }, "contactChannels", "Choose at least one way for tenants to contact you.");
     }
 }

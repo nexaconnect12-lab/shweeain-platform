@@ -540,6 +540,19 @@ void main() {
       expect(find.widgetWithText(FilledButton, 'Send for review'), findsOneWidget);
     });
 
+    testWidgets('the chat is always offered; other contacts are added to it', (tester) async {
+      final api = await openAt(tester, 8, {..._complete}..remove('contactChannels'));
+      expect(find.text('Chat in the app: always on'), findsOneWidget);
+      expect(find.widgetWithText(FilterChip, 'Chat in the app'), findsNothing);
+      expect(find.text('Required'), findsNothing);
+      await tester.tap(find.widgetWithText(FilterChip, 'WhatsApp'));
+      await autosave(tester);
+      expect((saves(api).last['data']! as Map)['contactChannels'], ['in_app_chat', 'whatsapp']);
+      await tester.tap(find.widgetWithText(FilterChip, 'WhatsApp'));
+      await autosave(tester);
+      expect((saves(api).last['data']! as Map)['contactChannels'], ['in_app_chat']);
+    });
+
     testWidgets('answers another answer makes necessary are listed at once', (tester) async {
       await openAt(tester, 8, {
         'postalCode': '990002',

@@ -1744,7 +1744,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactChannelsHint =>
-      'Your numbers come from your advertiser profile. Tenants see a number only after you confirmed it with a code, so choose the chat in the app too.';
+      'Tenants can always write to you in the app. You can offer other contacts too. They come from your advertiser profile, and tenants see one only after you confirmed it with a code.';
+
+  @override
+  String get contactChatAlways => 'Chat in the app: always on';
 
   @override
   String get contactInAppChat => 'Chat in the app';

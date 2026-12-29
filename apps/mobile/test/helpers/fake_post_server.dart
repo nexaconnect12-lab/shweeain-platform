@@ -62,8 +62,6 @@ class FakePostServer {
         {'code': 'listing.field_required', 'message': 'Enter the date.', 'field': 'offer.availableFrom'},
       if (text['titleMy'] == null && text['titleEn'] == null)
         {'code': 'listing.field_required', 'message': 'Add a title.', 'field': 'text'},
-      if (data['contactChannels'] == null)
-        {'code': 'listing.field_required', 'message': 'Choose a contact.', 'field': 'contactChannels'},
     ];
   }
 

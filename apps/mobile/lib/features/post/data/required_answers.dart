@@ -29,7 +29,6 @@ abstract final class RequiredAnswers {
       'offer.availableFrom': data.text('offer.availableFrom') != null,
       if (hdb) 'offer.minLeaseMonths': data.number('offer.minLeaseMonths') != null,
       'text': data.text('text.titleMy') != null || data.text('text.titleEn') != null,
-      'contactChannels': data.list('contactChannels').isNotEmpty,
     };
   }
 

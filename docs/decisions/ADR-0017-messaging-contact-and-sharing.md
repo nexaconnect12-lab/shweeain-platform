@@ -14,6 +14,7 @@ The owner answered the scope questions on 2026-12-20:
 - **Conversation** (`messaging.conversation`): one per subject and starter, unique on (subject kind, subject ID, starter).
   - The subject is a live listing (the starter is a tenant, the other participant its advertiser) or an active Room Wanted request (the starter is an advertiser or another seeker, the other participant the request's poster). The starter cannot be the owner.
   - A conversation can start only when the subject offers in-app chat (the listing's or request's contact channels include `in_app_chat`): the advertiser's or poster's choice is respected.
+    - Changed 2026-12-29 (owner, K-211): every room ad offers the chat, because other contacts are shown only once confirmed. For room requests it stays the poster's choice.
   - It keeps a snapshot of the listing title (for the list), each side's read position and last-notified position, and a per-side hidden time (a new message shows it again).
   - Messages keep coming after the listing is rented or the request closes; the history stays.
 - **Message** (`messaging.message`): per-conversation sequence number, sender, text of 1–`Messaging:MaxMessageLength` (2000) characters, screened for control and invisible characters (line breaks, ZWJ and ZWNJ allowed). No attachments in this phase.

@@ -330,6 +330,10 @@ public sealed class Listing : AggregateRoot
         return true;
     }
 
+    /// <summary>
+    /// How tenants may reach the advertiser. The chat in the app is always one of them: other contacts are shown only once
+    /// confirmed, so an ad without the chat could be impossible to answer (K-211).
+    /// </summary>
     public bool SetContactChannels(IReadOnlyCollection<ContactChannel> channels, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(channels);
@@ -339,7 +343,7 @@ public sealed class Listing : AggregateRoot
             throw new ListingDomainException("listing.contact_channel_invalid", "Unknown contact channel.");
         }
 
-        var ordered = channels.Distinct().Order().ToList();
+        var ordered = channels.Append(ContactChannel.InAppChat).Distinct().Order().ToList();
         if (ordered.SequenceEqual(_contactChannels))
         {
             return false;

@@ -3182,8 +3182,14 @@ abstract class AppLocalizations {
   /// No description provided for @contactChannelsHint.
   ///
   /// In en, this message translates to:
-  /// **'Your numbers come from your advertiser profile. Tenants see a number only after you confirmed it with a code, so choose the chat in the app too.'**
+  /// **'Tenants can always write to you in the app. You can offer other contacts too. They come from your advertiser profile, and tenants see one only after you confirmed it with a code.'**
   String get contactChannelsHint;
+
+  /// No description provided for @contactChatAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat in the app: always on'**
+  String get contactChatAlways;
 
   /// No description provided for @contactInAppChat.
   ///

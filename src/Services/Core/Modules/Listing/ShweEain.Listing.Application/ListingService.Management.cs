@@ -126,12 +126,7 @@ public sealed partial class ListingService
                 reasons.UnionWith(ListingContentScreen.Scan(text.TitleMy, text.TitleEn, text.DescriptionMy, text.DescriptionEn));
             }
 
-            if (document.ContactChannels is not { Count: > 0 } channels)
-            {
-                throw new ListingDomainException("listing.contact_required", "Choose at least one way for tenants to contact you.");
-            }
-
-            if (listing.SetContactChannels(channels, now))
+            if (listing.SetContactChannels(document.ContactChannels ?? [], now))
             {
                 changes.Add(ListingChange.Contact);
             }
