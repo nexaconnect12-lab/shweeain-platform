@@ -1022,7 +1022,7 @@ abstract class AppLocalizations {
   /// No description provided for @filterWordsHint.
   ///
   /// In en, this message translates to:
-  /// **'Looks in the title and the town name, for example \"condo\" or \"Clementi\".'**
+  /// **'Looks in the title, the town and the MRT stations near the room, for example \"condo\" or \"Bugis\".'**
   String get filterWordsHint;
 
   /// No description provided for @filterPrice.

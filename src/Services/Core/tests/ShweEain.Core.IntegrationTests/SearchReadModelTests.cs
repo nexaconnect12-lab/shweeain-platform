@@ -250,7 +250,7 @@ public sealed class SearchReadModelTests(DatabaseFixture db)
     }
 
     [Fact]
-    public async Task Every_search_word_must_fit_the_title_or_the_town()
+    public async Task Every_search_word_must_fit_the_title_the_town_or_a_station_near()
     {
         using var host = db.CreateSearchHost();
         const string C = "QW";
@@ -273,6 +273,11 @@ public sealed class SearchReadModelTests(DatabaseFixture db)
               (990102, '{C}', 'qw-bedok', 'planning_area', 990100, 'Bedrock East', NULL, 1);
             UPDATE search.room_listing_index SET area_id = 990101 WHERE listing_id IN ('{common.ListingId}', '{women.ListingId}');
             UPDATE search.room_listing_index SET area_id = 990102 WHERE listing_id = '{bed.ListingId}';
+            INSERT INTO search.transit_station (station_id, country_code, key, name_en, name_my, location, opened_on, closed_on, last_version) VALUES
+              (990201, '{C}', 'qw-near', 'Commonhaven', 'ဘူဂစ်လေး', ST_SetSRID(ST_MakePoint(103.8, 1.3), 4326)::geography, '2020-01-01', NULL, 1),
+              (990202, '{C}', 'qw-future', 'Futuria', NULL, ST_SetSRID(ST_MakePoint(103.8, 1.3), 4326)::geography, '2099-01-01', NULL, 1);
+            INSERT INTO search.listing_station_distance (listing_id, station_id, distance_m) VALUES
+              ('{master.ListingId}', 990201, 1000), ('{women.ListingId}', 990201, 1001), ('{master.ListingId}', 990202, 100);
             """);
 
         async Task Expect(string keywords, params ListingIndexDocument[] expected)
@@ -293,6 +298,16 @@ public sealed class SearchReadModelTests(DatabaseFixture db)
         await Expect("ကလီမင်", common, women);
         await Expect("clemenhill west", common, women);
         await Expect("Westland");
+
+        // An open station within the usual distance, also with a word of the title.
+        await Expect("Commonhaven", master);
+        await Expect("commonhaven lady", master);
+        await Expect("commonhaven park");
+        await Expect("ဘူဂစ်", master);
+        await Expect("Futuria");
+
+        // Similar to a whole word, not to a part of one: "common" is not Commonhaven, near which the master room is.
+        await Expect("common", common);
 
         // A typing mistake in a long English word, never in a short one: "bed" is not "Bedrock", and here not "bad".
         await Expect("clemnhill", common, women);

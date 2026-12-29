@@ -16,7 +16,7 @@ public sealed class SearchOptions
 
     [Range(10, 500)] public int MaxKeywordLength { get; set; } = 100;
 
-    /// <summary>Minimum <c>word_similarity</c> for a trigram keyword match (§3.9).</summary>
+    /// <summary>Minimum <c>strict_word_similarity</c> for a trigram keyword match (§3.9).</summary>
     [Range(0.05, 1.0)] public double KeywordSimilarity { get; set; } = 0.5;
 
     /// <summary>Server-side limit for one search or count query (THREAT_MODEL T-28); a timeout returns 503.</summary>

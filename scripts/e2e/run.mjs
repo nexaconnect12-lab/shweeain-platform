@@ -164,10 +164,15 @@ function adb(...args) {
 function emulator() {
   const found = adb('devices').split('\n').map((line) => line.trim().split(/\s+/)).filter(([id, state]) => id?.startsWith('emulator-') && state === 'device').map(([id]) => id);
   if (found.length === 0) throw new Error('No emulator is running. Start one: flutter emulators --launch Pixel_10a');
-  return found[0];
+  // Another project's emulator may run beside ours: E2E_DEVICE chooses.
+  const wanted = process.env.E2E_DEVICE;
+  if (wanted && !found.includes(wanted)) throw new Error(`${wanted} is not running. Running: ${found.join(', ')}`);
+  if (!wanted && found.length > 1) throw new Error(`Several emulators run (${found.join(', ')}). Choose one: E2E_DEVICE=${found[0]}`);
+  return wanted ?? found[0];
 }
 
 async function test(device) {
+  await until(`Android on ${device}`, () => adb('-s', device, 'shell', 'getprop', 'sys.boot_completed').trim() === '1' && adb('-s', device, 'shell', 'pm', 'list', 'packages', 'android').includes('package:android'), 180);
   const s = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
   const forwarded = [ports.gateway, ports.keycloak];
   for (const port of forwarded) adb('-s', device, 'reverse', `tcp:${port}`, `tcp:${port}`);

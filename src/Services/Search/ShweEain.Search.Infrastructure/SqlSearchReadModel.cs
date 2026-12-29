@@ -483,7 +483,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         {
             foreach (var word in KeywordWords.Split(keywords))
             {
-                clauses.Add(Word(word, p));
+                clauses.Add(Word(word, location.Today, p));
             }
         }
 
@@ -507,29 +507,35 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
     }
 
     /// <summary>
-    /// One word of a keyword search, in the title or the name of the town (§3.9). Each arm can use an index: the text
-    /// index, the trigram index and ix_rli_area_id (the towns are read first).
+    /// One word of a keyword search: in the title, the name of the town, or the name of an open station within the usual
+    /// distance (§3.9). The few towns and stations with that name are read first.
     /// </summary>
-    private static string Word(string word, Parameters p)
+    private string Word(string word, DateOnly today, Parameters p)
     {
+        string Places(string fits) =>
+            $" OR r.area_id = ANY(ARRAY(SELECT n.area_id FROM search.area n WHERE {fits}))"
+            + " OR r.listing_id IN (SELECT d.listing_id FROM search.listing_station_distance d"
+            + $" WHERE d.station_id = ANY(ARRAY(SELECT n.station_id FROM search.transit_station n WHERE {OpenOn("n", today, p)} AND ({fits})))"
+            + $" AND d.distance_m <= {p.Add(options.Location.DefaultStationDistanceMeters, NpgsqlDbType.Integer)})";
+
         if (!KeywordWords.IsLatin(word))
         {
             var pattern = p.Add("%" + word.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%", NpgsqlDbType.Text);
-            return $"(r.search_text_trgm LIKE {pattern} OR r.area_id = ANY(ARRAY(SELECT t.area_id FROM search.area t WHERE t.name_my LIKE {pattern})))";
+            return $"(r.search_text_trgm LIKE {pattern}{Places($"n.name_my LIKE {pattern}")})";
         }
 
         // plainto_tsquery knows no operators, so "-room" is not "without room". A word without a meaning of its own
         // ("the", "for") gives an empty query and narrows nothing.
         var text = p.Add(word, NpgsqlDbType.Text);
         var query = $"plainto_tsquery('english', {text})";
-        // <% (word similarity above pg_trgm.word_similarity_threshold, set per connection from
-        // Search:KeywordSimilarity) can use the trigram GIN index; the function form cannot.
+        // <<% (similarity to whole words above pg_trgm.strict_word_similarity_threshold, set per connection from
+        // Search:KeywordSimilarity) can use the trigram GIN index; the function form cannot. The looser <% compares with
+        // parts of words: "common" would find Commonwealth.
         var typos = word.Length >= KeywordWords.MinLengthForTypos;
         return $"(numnode({query}) = 0 OR r.search_text_en @@ {query}"
-            + (typos ? $" OR {text} <% r.search_text_trgm" : string.Empty)
-            + $" OR r.area_id = ANY(ARRAY(SELECT t.area_id FROM search.area t WHERE to_tsvector('english', coalesce(t.name_en, '')) @@ {query}"
-            + (typos ? $" OR {text} <% lower(t.name_en)" : string.Empty)
-            + ")))";
+            + (typos ? $" OR {text} <<% r.search_text_trgm" : string.Empty)
+            + Places($"to_tsvector('english', coalesce(n.name_en, '')) @@ {query}" + (typos ? $" OR {text} <<% lower(n.name_en)" : string.Empty))
+            + ")";
     }
 
     private List<SortKey> SortKeys(string sort, Parameters p, DateTimeOffset asOf, SearchFilter f, ResolvedLocation location)

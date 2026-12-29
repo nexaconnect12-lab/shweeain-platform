@@ -523,7 +523,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterWords => 'Search words';
 
   @override
-  String get filterWordsHint => 'Looks in the title and the town name, for example \"condo\" or \"Clementi\".';
+  String get filterWordsHint =>
+      'Looks in the title, the town and the MRT stations near the room, for example \"condo\" or \"Bugis\".';
 
   @override
   String get filterPrice => 'Monthly price';

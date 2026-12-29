@@ -101,7 +101,7 @@ class SearchFilter {
   /// Regions and towns; a room in one of them matches even when no chosen station is near (OR, Q-6).
   final Set<SelectedArea> areas;
 
-  /// Words that must all be in the title or the town name; trimmed, never empty ([words]).
+  /// Words that must all be in the title, the town or a station near; trimmed, never empty ([words]).
   final String? keywords;
 
   /// Only with stations or lines; null there means the default distance. "Any" is

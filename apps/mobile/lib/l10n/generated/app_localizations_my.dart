@@ -522,7 +522,8 @@ class AppLocalizationsMy extends AppLocalizations {
   String get filterWords => 'ရှာလိုသော စကားလုံး';
 
   @override
-  String get filterWordsHint => 'ခေါင်းစဉ်နှင့် မြို့နယ်အမည်တွင် ရှာပါသည်။ ဥပမာ \"condo\" သို့မဟုတ် \"Clementi\"။';
+  String get filterWordsHint =>
+      'ခေါင်းစဉ်၊ မြို့နယ်အမည်နှင့် အခန်းအနီးရှိ MRT ဘူတာအမည်များတွင် ရှာပါသည်။ ဥပမာ \"condo\" သို့မဟုတ် \"Bugis\"။';
 
   @override
   String get filterPrice => 'လစဉ် ဈေးနှုန်း';

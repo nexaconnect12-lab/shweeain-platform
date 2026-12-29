@@ -2,7 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
-- App and website: "Search words" in the filters. Every word must be in the title or the town name of an ad; the words are shown above the rooms and removed with one tap (K-71). Server: town names are searched too, one shared word is no longer enough, and similar Myanmar words are no longer mixed up; `Search:KeywordSimilarity` 0.5.
+- App and website: "Search words" in the filters. Every word must be in the title, the town name or the name of an MRT station within 1 km; the words are shown above the rooms and removed with one tap (K-71). Server: town names are searched too, one shared word is no longer enough, and similar Myanmar words are no longer mixed up; `Search:KeywordSimilarity` 0.5.
 - App: "My ads" and "My room requests" are rows with their names on the Post and Account tabs, no longer icons without a name.
 - Sign in with Google for an address that already has an account: a clear page "Check your email" with "I opened the link, continue" and "Use my TohEain password instead", in place of Keycloak's page with only "Try Another Way"; it says when nothing was confirmed yet. Sign-in pages opened from an e-mail show their next step as a button.
 - Server: `restore.sh` puts a backup onto a new server, for practice (cut off from the internet, no e-mails) or for real; `Core.Tools unit-numbers-verify`; setting `DELETION_WORKER_ENABLED` (K-196).

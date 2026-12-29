@@ -33,7 +33,7 @@ export interface WebSearch {
   lines: string[];
   /** Regions and towns: a room near a chosen station or in a chosen area fits. */
   areas: number[];
-  /** Words that must all be in the title or the town name. */
+  /** Words that must all be in the title, the town or a station near. */
   keywords: string | null;
   distance: number | null;
   /** A postal code to search near, and how far. */

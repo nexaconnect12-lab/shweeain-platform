@@ -1,8 +1,8 @@
 namespace ShweEain.Search.Application;
 
 /// <summary>
-/// The words of a keyword search (SEARCH_FILTER_SPECIFICATION §3.9). Every word must fit, each in the title or the
-/// town name of a room.
+/// The words of a keyword search (SEARCH_FILTER_SPECIFICATION §3.9). Every word must fit, each in the title of a
+/// room, its town or an MRT station near it.
 /// </summary>
 public static class KeywordWords
 {
