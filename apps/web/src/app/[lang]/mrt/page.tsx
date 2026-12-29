@@ -7,7 +7,7 @@ import { getLines, getStations } from '@/lib/api';
 import { readConfig } from '@/lib/config';
 import { decimal, localized } from '@/lib/format';
 import { isLang } from '@/lib/languages';
-import { alternates, robots } from '@/lib/seo';
+import { alternates, robots, social } from '@/lib/seo';
 import { slugFor, stationSlugs } from '@/lib/slug';
 import { stationsByLine } from '@/lib/stations';
 
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: d.metaMrtIndexDescription,
     alternates: alternates(lang, '/mrt'),
     robots: robots(readConfig(), 'page'),
-    openGraph: { title: d.mrtIndexTitle, description: d.metaMrtIndexDescription, url: `/${lang}/mrt` },
+    ...social(lang, { title: d.mrtIndexTitle, description: d.metaMrtIndexDescription, path: '/mrt' }),
   };
 }
 

@@ -149,6 +149,28 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task One_listing_is_found_as_a_card_only_while_search_shows_it()
+    {
+        using var host = db.CreateSearchHost();
+        var visible = ListingIndexProjection.Build(Snapshot("QU"));
+        await IndexAsync(host, visible);
+        var expired = ListingIndexProjection.Build(Snapshot("QU") with { ExpiresAt = DatabaseFixture.Now.AddDays(-1) });
+        await IndexAsync(host, expired);
+
+        using var client = _factory.CreateClient();
+        using var found = await client.GetAsync(new Uri($"/search/v1/listings/{visible.ListingId}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+        var card = JsonDocument.Parse(await found.Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal(visible.ListingId, card.GetProperty("listingId").GetGuid());
+        Assert.True(card.TryGetProperty("nearestStation", out _));
+        foreach (var id in new[] { expired.ListingId, Guid.NewGuid() })
+        {
+            using var missing = await client.GetAsync(new Uri($"/search/v1/listings/{id}", UriKind.Relative));
+            Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Cursors_page_through_results_and_tampered_cursors_are_rejected()
     {
         using var host = db.CreateSearchHost();

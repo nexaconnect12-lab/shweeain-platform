@@ -29,7 +29,7 @@ All settings are environment variables read on the server at request time (see `
 |---|---|---|
 | `SHWEEAIN_API_URL` | none | Gateway address. Server-side only. Missing: pages show "not connected". |
 | `SHWEEAIN_SITE_URL` | `http://localhost:3000` | Public address for canonical links, hreflang and sitemaps. |
-| `SHWEEAIN_SITE_INDEXING` | `deny` | `allow` permits indexing, and only with an https, non-local site address. Otherwise every response says `noindex` and robots.txt disallows all (D-02). |
+| `SHWEEAIN_SITE_INDEXING` | `deny` | `allow` permits indexing, and only with an https, non-local site address. Otherwise every response says `noindex` and robots.txt lets in only the preview readers of social media (D-02). |
 | `SHWEEAIN_COUNTRY` | `SG` | Market. |
 | `SHWEEAIN_CACHE_SECONDS` | `60` | Server-side cache for search, listing and sitemap answers. |
 | `SHWEEAIN_TRUSTED_PROXY_HOPS` | `0` | Reverse proxies in front of the site that add to `X-Forwarded-For` (0–5). With at least 1, the API's limits count each visitor (K-85); 0: all visitors count as one. |
@@ -54,6 +54,7 @@ All settings are environment variables read on the server at request time (see `
 | `/{lang}/mrt`, `/{lang}/mrt/{slug}` | Yes. The slug comes from the English station name (`-{code}` added when names repeat). |
 | `/{lang}/account-deletion`, `/{lang}/privacy`, `/{lang}/terms` | Yes. |
 | `/photos/{id}/{thumb\|medium\|large}` | Photos of live ads only (see below); `noindex` until the site is indexable. |
+| `/previews/{lang}/{id}.jpg`, `/previews/{lang}/site.jpg` | The picture for shared links (1200 x 630), of live ads only; `src/lib/preview.ts`. |
 | `/robots.txt`, `/sitemap.xml`, `/sitemaps/pages.xml`, `/sitemaps/listings-{n}.xml` | Sitemaps list only what search shows, both languages with hreflang. |
 
 Security: a per-request nonce Content-Security-Policy (no inline scripts or styles), `X-Frame-Options: DENY`,

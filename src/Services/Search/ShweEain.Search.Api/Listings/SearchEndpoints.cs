@@ -22,6 +22,7 @@ internal static class SearchEndpoints
     {
         var group = app.MapGroup("/search/v1/listings");
         group.MapPost("/", SearchAsync).RequireRateLimiting(SearchPolicy);
+        group.MapGet("/{listingId:guid}", FindAsync).RequireRateLimiting(SearchPolicy);
         group.MapPost("/count", CountAsync).RequireRateLimiting(CountPolicy);
         return app;
     }
@@ -74,6 +75,12 @@ internal static class SearchEndpoints
             _ => Problem(StatusCodes.Status400BadRequest, "search.invalid_cursor", "The cursor is invalid or belongs to another filter."),
         };
     }
+
+    /// <summary>One live listing as a result card, with its nearest station (the picture for shared links).</summary>
+    private static async Task<Results<Ok<SearchResultItem>, ProblemHttpResult>> FindAsync(Guid listingId, IListingLookup listings, CancellationToken cancellationToken) =>
+        await listings.FindAsync(listingId, cancellationToken).ConfigureAwait(false) is { } item
+            ? TypedResults.Ok(SearchResultItem.From(item))
+            : Problem(StatusCodes.Status404NotFound, "search.listing_not_found", "The listing is not live.");
 
     private static async Task<Results<Ok<CountResponse>, ProblemHttpResult>> CountAsync(HttpRequest request, ICurrentUser user, SearchService search, CancellationToken cancellationToken)
     {

@@ -788,7 +788,7 @@ The owner approved Phase 00 without changes, so each recommendation below is the
 | D-15 | Report-handling SLA | 24 h for scam reports |
 | D-16 | Hosting target and region | Singapore region. Single VM or managed Postgres to start |
 | D-17 | Infrastructure budget and availability objective | Decide the budget, then confirm 99.9% |
-| D-18 | Mac availability for iOS builds and signing; Apple and Google developer accounts. Owner 2026-12-26: both accounts as an individual, in the owner's own name; not opened yet. A new personal Google account needs a closed test with at least 12 testers for 14 days in a row before the app can be published | Needed by Phase 22; Mac still open |
+| D-18 | Mac availability for iOS builds and signing; Apple and Google developer accounts. Owner 2026-12-26: both accounts as an individual, in the owner's own name; not opened yet. A new personal Google account needs a closed test with at least 12 testers for 14 days in a row before the app can be published | Owner 2026-12-29: has a MacBook to build on and will open the Apple developer account; model and macOS version not known yet |
 | D-19 | Legal counsel for the compliance checklist | Engage before Phase 23 |
 | D-20 | Bilingual copy review by a native Myanmar speaker | Engage at Phase 04. **The owner reviews the texts (2026-12-24)** in the file made by `scripts/myanmar-review.mjs` |
 

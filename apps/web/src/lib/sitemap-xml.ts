@@ -32,10 +32,13 @@ export function sitemapIndex(siteUrl: string, files: readonly string[]): string 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</sitemapindex>\n`;
 }
 
+/** They read a page because somebody shared it, to show title and picture; none of them builds a search index. */
+const PREVIEW_READERS = ['facebookexternalhit', 'Twitterbot', 'LinkedInBot', 'TelegramBot', 'WhatsApp', 'Viber', 'Discordbot', 'Slackbot'];
+
 export function robotsTxt(siteUrl: string, indexable: boolean): string {
   // Result pages are noindex anyway; keeping crawlers out of every filter and cursor combination saves the shared
   // API rate limit (K-85). MRT pages are the indexable searches.
   return indexable
     ? `User-agent: *\nAllow: /\nDisallow: /my/search\nDisallow: /en/search\n\nSitemap: ${siteUrl}/sitemap.xml\n`
-    : 'User-agent: *\nDisallow: /\n';
+    : `${PREVIEW_READERS.map((name) => `User-agent: ${name}\n`).join('')}Allow: /\n\nUser-agent: *\nDisallow: /\n`;
 }

@@ -8,7 +8,7 @@ import { getAreas, getStations } from '@/lib/api';
 import { readConfig } from '@/lib/config';
 import { localized } from '@/lib/format';
 import { isLang } from '@/lib/languages';
-import { alternates, robots } from '@/lib/seo';
+import { alternates, robots, social } from '@/lib/seo';
 import { slugFor, stationSlugs } from '@/lib/slug';
 
 type Props = { params: Promise<{ lang: string }> };
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: d.metaHomeDescription,
     alternates: alternates(lang, ''),
     robots: robots(readConfig(), 'page'),
-    openGraph: { title: d.metaHomeTitle, description: d.metaHomeDescription, url: `/${lang}` },
+    ...social(lang, { title: d.metaHomeTitle, description: d.metaHomeDescription, path: '' }),
   };
 }
 

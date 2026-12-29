@@ -1,15 +1,39 @@
-import { expect, INDEXABLE, listingId, test } from './fixtures';
+import { expect, GONE_ID, INDEXABLE, listingId, test } from './fixtures';
 
 test.describe('before go-live (no production address)', () => {
   test('everything says noindex and robots.txt disallows all', async ({ request }) => {
     const robots = await request.get('/robots.txt');
-    expect(await robots.text()).toBe('User-agent: *\nDisallow: /\n');
+    expect(await robots.text()).toMatch(/\n\nUser-agent: \*\nDisallow: \/\n$/);
     for (const path of ['/en', `/en/listings/${listingId(1)}`, '/en/mrt/synthetic-harbourside', '/sitemap.xml']) {
       const response = await request.get(path);
       expect(response.headers()['x-robots-tag'], path).toBe('noindex, nofollow');
     }
 
     expect(await (await request.get('/en/mrt')).text()).toContain('<meta name="robots" content="noindex, nofollow"/>');
+  });
+
+  test('a shared page has a picture, the site name and a large card', async ({ request }) => {
+    const listing = await (await request.get(`/en/listings/${listingId(3)}`)).text();
+    const image = /<meta property="og:image" content="([^"]+)"/.exec(listing)?.[1] ?? '';
+    expect(image).toMatch(new RegExp(`/previews/en/${listingId(3)}\\.jpg\\?v=803-per_room-`));
+    expect(listing).toContain('<meta property="og:site_name" content="TohEain"/>');
+    expect(listing).toContain('<meta name="twitter:card" content="summary_large_image"/>');
+    expect(await (await request.get('/my/mrt')).text()).toMatch(/og:image" content="[^"]+\/previews\/my\/site\.jpg"/);
+
+    const { pathname, search } = new URL(image);
+    for (const path of [pathname + search, `/previews/my/${listingId(1)}.jpg`, '/previews/my/site.jpg']) {
+      const picture = await request.get(path);
+      expect(picture.status(), path).toBe(200);
+      expect(picture.headers(), path).toMatchObject({ 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300' });
+      expect((await picture.body()).length, path).toBeGreaterThan(5_000);
+    }
+
+    // No picture of an ad that is gone, has no price basis, or was never one.
+    for (const path of [`/previews/en/${GONE_ID}.jpg`, '/previews/en/nothing.jpg', '/previews/xx/site.jpg', `/previews/en/${listingId(3)}.png`]) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(404);
+      expect(response.headers()['cache-control'], path).toContain('no-store');
+    }
   });
 
   test('security headers are sent', async ({ request }) => {

@@ -382,6 +382,8 @@ test.describe('photos', () => {
     expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
     await popup.getByRole('button', { name: 'ပိတ်မည်' }).click();
     await expect(popup).toHaveCount(0);
+    // Closed windows are hidden at once and taken away a moment later.
+    await expect(page.locator('dialog')).toHaveCount(0);
     // The page shows the photo that was last seen large.
     await expect(region.locator('.position')).toHaveText('1 / 3');
     await icons.first().click();

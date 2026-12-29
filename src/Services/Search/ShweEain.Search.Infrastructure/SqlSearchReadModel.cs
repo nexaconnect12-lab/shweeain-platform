@@ -12,7 +12,7 @@ namespace ShweEain.Search.Infrastructure;
 /// concatenated. The nearest open station per listing comes from <c>listing_station_distance</c> (MRT_SEARCH_DESIGN.md §3).
 /// Every sort ends with <c>listing_id</c> (G-10); nullable sort values sort through a 0/1 "missing" key first.
 /// </summary>
-internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOptions options) : ISearchReadModel
+internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOptions options, TimeProvider clock) : ISearchReadModel, IListingLookup
 {
     private const string Columns = """
         r.listing_id, r.title_my, r.title_en, r.property_type, r.flat_type, r.arrangement, r.room_types,
@@ -828,6 +828,13 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 
         items = await WithStationsAsync(items, new SearchFilter(), new ResolvedLocation(today), cancellationToken).ConfigureAwait(false);
         return items.ToDictionary(i => i.ListingId);
+    }
+
+    public async Task<SearchItem?> FindAsync(Guid listingId, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(options.Location.TimeZoneId)).DateTime);
+        return (await ItemsAsync([listingId], now, today, cancellationToken).ConfigureAwait(false)).GetValueOrDefault(listingId);
     }
 
     private sealed class Parameters

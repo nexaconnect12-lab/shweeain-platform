@@ -86,6 +86,13 @@ public interface ISearchReadModel
     Task<LocationResolution> ResolveLocationAsync(string countryCode, LocationFilter location, DateOnly today, CancellationToken cancellationToken);
 }
 
+/// <summary>One listing as search shows it.</summary>
+public interface IListingLookup
+{
+    /// <summary>Null when search does not show the listing (not live, expired or not indexed yet).</summary>
+    Task<SearchItem?> FindAsync(Guid listingId, CancellationToken cancellationToken);
+}
+
 public enum SearchOutcome
 {
     Ok,

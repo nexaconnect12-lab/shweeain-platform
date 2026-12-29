@@ -6,7 +6,7 @@ import { PRIVACY_VALID_FROM, privacyTexts } from '@/i18n/privacy';
 import { hasPrivacyNotice, readConfig } from '@/lib/config';
 import { date } from '@/lib/format';
 import { isLang } from '@/lib/languages';
-import { alternates, robots } from '@/lib/seo';
+import { alternates, robots, social } from '@/lib/seo';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: t.meta,
     alternates: alternates(lang, PATH),
     robots: robots(readConfig(), 'page'),
-    openGraph: { title: t.title, description: t.meta, url: `/${lang}${PATH}` },
+    ...social(lang, { title: t.title, description: t.meta, path: PATH }),
   };
 }
 

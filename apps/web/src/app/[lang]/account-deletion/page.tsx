@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { dictionary, format } from '@/i18n/dictionary';
 import { readConfig } from '@/lib/config';
 import { isLang } from '@/lib/languages';
-import { alternates, robots } from '@/lib/seo';
+import { alternates, robots, social } from '@/lib/seo';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: d.deletionMeta,
     alternates: alternates(lang, PATH),
     robots: robots(readConfig(), 'page'),
-    openGraph: { title: d.deletionTitle, description: d.deletionMeta, url: `/${lang}${PATH}` },
+    ...social(lang, { title: d.deletionTitle, description: d.deletionMeta, path: PATH }),
   };
 }
 

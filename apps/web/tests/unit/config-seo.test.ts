@@ -71,7 +71,10 @@ describe('robots and alternates', () => {
     expect(robots(on, 'page')).toEqual({ index: true, follow: true });
     expect(robots(on, 'search')).toEqual({ index: false, follow: true });
     expect(robots(on, 'hidden')).toEqual({ index: false, follow: false });
-    expect(robotsTxt('https://shweeain.example', false)).toBe('User-agent: *\nDisallow: /\n');
+    const closed = robotsTxt('https://shweeain.example', false);
+    // Social media may read a shared page; every other robot stays out.
+    expect(closed).toMatch(/^User-agent: facebookexternalhit\n(User-agent: \w+\n)+Allow: \/\n\nUser-agent: \*\nDisallow: \/\n$/);
+    expect(closed).not.toMatch(/google|bing/i);
     expect(robotsTxt('https://shweeain.example', true)).toContain('Sitemap: https://shweeain.example/sitemap.xml');
   });
 

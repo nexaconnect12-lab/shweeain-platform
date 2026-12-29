@@ -166,6 +166,9 @@ const server = createServer((req, res) => {
       return send(res, 200, { items, page, pageCount: 1, pageSize: 10000 });
     }
 
+    const card = /^\/search\/v1\/listings\/00000000-0000-7000-8000-0*(\d+)$/.exec(url.pathname);
+    if (req.method === 'GET' && card) return send(res, 200, item(Number(card[1])));
+
     if (key === 'POST /search/v1/listings') {
       let filter;
       try {

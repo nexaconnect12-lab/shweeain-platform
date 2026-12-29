@@ -71,6 +71,7 @@ public static partial class SearchModule
         builder.Services.AddMetrics();
         builder.Services.AddSingleton<SearchCache>();
         builder.Services.AddSingleton<ISearchReadModel>(sp => ActivatorUtilities.CreateInstance<CachingSearchReadModel>(sp, sp.GetRequiredService<SqlSearchReadModel>()));
+        builder.Services.AddSingleton<IListingLookup>(sp => sp.GetRequiredService<SqlSearchReadModel>());
         builder.Services.AddScoped<SearchService>();
         builder.Services.AddOptions<SearchStatisticsOptions>().Bind(builder.Configuration.GetSection(SearchStatisticsOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<SearchStatisticsOptions>>().Value);

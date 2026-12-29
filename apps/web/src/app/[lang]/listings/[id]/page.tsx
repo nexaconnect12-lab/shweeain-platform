@@ -11,7 +11,7 @@ import { date, decimal, localized, money } from '@/lib/format';
 import * as L from '@/lib/labels';
 import { isLang } from '@/lib/languages';
 import { showablePrice } from '@/lib/price';
-import { alternates, robots } from '@/lib/seo';
+import { alternates, robots, social } from '@/lib/seo';
 
 type Props = { params: Promise<{ lang: string; id: string }> };
 
@@ -35,12 +35,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     date: date(l.lease.availableFrom, lang),
   });
   const path = `/listings/${l.id}`;
+  // A new address when price or cover photo change: social media keep a picture as long as its address stays.
+  const version = [l.price.amount, l.price.basis, l.photos?.[0]?.id.slice(-8)].filter(Boolean).join('-');
   return {
     title,
     description,
     alternates: alternates(lang, path),
     robots: robots(config, 'page'),
-    openGraph: { title, description, url: `/${lang}${path}`, type: 'website' },
+    ...social(lang, { title, description, path, picture: `${l.id}.jpg?v=${encodeURIComponent(version)}` }),
   };
 }
 

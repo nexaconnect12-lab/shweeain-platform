@@ -10,7 +10,7 @@ import { showableItems } from '@/lib/price';
 import { decimal, localized } from '@/lib/format';
 import { isLang, type Lang } from '@/lib/languages';
 import { parseSearch, toFilter, toQuery } from '@/lib/search-params';
-import { alternates, robots } from '@/lib/seo';
+import { alternates, robots, social } from '@/lib/seo';
 import { stationSlugs } from '@/lib/slug';
 import { stationKind } from '@/lib/stations';
 
@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: alternates(lang, `/mrt/${slug}`),
     robots: robots(readConfig(), 'page'),
-    openGraph: { title, description, url: `/${lang}/mrt/${slug}` },
+    ...social(lang, { title, description, path: `/mrt/${slug}` }),
   };
 }
 

@@ -3,7 +3,7 @@ import { TtlCache } from './cache';
 import { readConfig } from './config';
 import type { Lang } from './languages';
 import { visitorHeaders } from './visitor';
-import type { AmenityGroup, Area, Listing, SearchPage, SearchPoint, SitemapPage, Station, TransitLine } from './types';
+import type { AmenityGroup, Area, Listing, SearchItem, SearchPage, SearchPoint, SitemapPage, Station, TransitLine } from './types';
 
 // Server-side calls to the ShweEain API (through the gateway). Answers are cached in this server's memory (TtlCache:
 // hard expiry, bounded size) for SHWEEAIN_CACHE_SECONDS, so that crawlers and visitors do not each cost an API call.
@@ -119,6 +119,11 @@ export const getListing = cache(async (id: string): Promise<ApiResult<Listing>> 
 
   return call<Listing>(`/listings/v1/listings/${id.toLowerCase()}`, { revalidate: readConfig().cacheSeconds });
 });
+
+/** An ad as search shows it, with its nearest station; an ad search does not show (yet) is not found. */
+export function getResultCard(id: string): Promise<ApiResult<SearchItem>> {
+  return call<SearchItem>(`/search/v1/listings/${id}`, { revalidate: readConfig().cacheSeconds });
+}
 
 export const getStations = cache(async (): Promise<ApiResult<Station[]>> => {
   const config = readConfig();
