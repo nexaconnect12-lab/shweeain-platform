@@ -3018,6 +3018,9 @@ class AppLocalizationsMy extends AppLocalizations {
   }
 
   @override
+  String get helpTitle => 'အကူအညီနှင့် ဘေးကင်းရေး';
+
+  @override
   String get privacyNoticeTitle => 'ကိုယ်ရေးအချက်အလက် မူဝါဒ';
 
   @override

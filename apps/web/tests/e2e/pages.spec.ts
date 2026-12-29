@@ -502,6 +502,25 @@ test('the privacy notice names the operator and is linked, and does not exist wi
   expect(await (await request.get('/en')).text()).not.toContain('/en/privacy');
 });
 
+test('the help page explains, warns and says where to write, and does not exist without a contact', async ({ watched: page, request }) => {
+  await page.goto('http://localhost:3101/en');
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Help and safety' })).toHaveAttribute('href', '/en/help');
+  await page.goto('http://localhost:3101/en/help');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Help and safety');
+  await page.getByRole('main').getByRole('link', { name: 'Stay safe from scams' }).click();
+  await expect(page).toHaveURL(/#safety$/);
+  await expect(page.getByRole('heading', { name: 'Stay safe from scams' })).toBeInViewport();
+  await expect(page.getByRole('link', { name: '1799' })).toHaveAttribute('href', 'tel:1799');
+  await expect(page.getByText('TohEain is run by Synthetic Operator, Singapore.')).toBeVisible();
+  await expect(page.getByRole('main').locator('a[href^="mailto:"]')).toHaveCount(1);
+  await expect(page.getByRole('main').getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/en/terms');
+  await page.goto('http://localhost:3101/my/help');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('အကူအညီနှင့် ဘေးကင်းရေး');
+
+  expect((await request.get('/en/help')).status()).toBe(404);
+  expect(await (await request.get('/en')).text()).not.toContain('/en/help');
+});
+
 test('the terms of use say what is not allowed and are linked, and do not exist without a name', async ({ watched: page, request }) => {
   await page.goto('http://localhost:3101/en');
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/en/terms');
@@ -559,7 +578,7 @@ test('a link that is used up, wrong or missing says what to do', async ({ watche
 });
 
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', '/my/search?postal=560123', '/en/search?postal=999999', '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', '/my/search?postal=560123', '/en/search?postal=999999', '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/help', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       await openAll(page);

@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Website: a page "Help and safety" (`/{lang}/help`) in both languages: finding and posting rooms, staying safe from scams, what to do after a scam, reporting and blocking, the account, and where to write. Linked in the footer and, from build 20, in the app's Account tab.
 - Tenants can always write to the advertiser of a room ad in the app: the chat is part of every ad and no longer a choice; other contacts are extra (K-211). Existing ads get it with migration `ChatAlwaysOffered` (Listing). Room requests too: migration `WantedChatAlwaysOffered` (Wanted).
 - The badge "Contact verified" is honest: it is now "Contact number confirmed" and only on ads that offer a contact the advertiser confirmed with a code and shows; a confirmed e-mail address no longer earns it. The ad page says that person and room were not checked. Until codes can be sent (D-09) no ad has it, the search filter for it is hidden, and the app says that tenants do not see unconfirmed contacts (K-79, K-211). Migration `ContactChannels` (Search).
 - Security: the account Core.Api uses at Keycloak can no longer give roles or change staff accounts. Run `infrastructure/keycloak/limit-account-admin.sh` once on every server (`undo` takes it back). `add-staff.sh` protects new staff before they get a role; new `remove-staff.sh`. Role changes are kept in Keycloak's admin events for 90 days (K-54, K-141).

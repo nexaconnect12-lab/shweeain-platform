@@ -5543,6 +5543,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 character left} other{{count} characters left}}'**
   String reportDetailsRemaining(int count);
 
+  /// No description provided for @helpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and safety'**
+  String get helpTitle;
+
   /// No description provided for @privacyNoticeTitle.
   ///
   /// In en, this message translates to:

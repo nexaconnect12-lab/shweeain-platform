@@ -33,6 +33,7 @@ class AccountPage extends ConsumerWidget {
     final language = Localizations.localeOf(context).languageCode;
     final updateReady = ref.watch(appUpdateProvider.select((state) => state.update == AppUpdate.ready));
     final pages = [
+      if (links.help(language) case final page?) (Icons.help_outline, l10n.helpTitle, page),
       if (links.privacy(language) case final page?) (Icons.privacy_tip_outlined, l10n.privacyNoticeTitle, page),
       if (links.terms(language) case final page?) (Icons.gavel_outlined, l10n.termsTitle, page),
     ];

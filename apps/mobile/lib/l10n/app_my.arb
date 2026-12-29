@@ -909,6 +909,7 @@
   "moderationReasonAlreadyRented": "ငှားပြီးသား ဖြစ်ခြင်း",
   "moderationReasonOther": "အခြား",
   "reportDetailsRemaining": "{count, plural, other{စာလုံး {count} လုံး ကျန်ပါသည်}}",
+  "helpTitle": "အကူအညီနှင့် ဘေးကင်းရေး",
   "privacyNoticeTitle": "ကိုယ်ရေးအချက်အလက် မူဝါဒ",
   "privacyNoticeSubtitle": "ကျွန်ုပ်တို့၏ ဝက်ဘ်ဆိုက်ကို ဘရောက်ဇာတွင် ဖွင့်ပါမည်",
   "termsTitle": "အသုံးပြုမှု စည်းကမ်းချက်များ",

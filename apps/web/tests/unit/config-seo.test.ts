@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { androidAssetLinks, appleAppSiteAssociation } from '@/lib/app-links';
 import { privacyTexts } from '@/i18n/privacy';
+import { helpTexts } from '@/i18n/help';
 import { termsTexts } from '@/i18n/terms';
 import { hasPrivacyNotice, readConfig } from '@/lib/config';
 import { contentSecurityPolicy } from '@/lib/csp';
@@ -53,6 +54,7 @@ describe('privacy notice', () => {
   it.each([
     ['privacy notice', privacyTexts],
     ['terms of use', termsTexts],
+    ['help page', helpTexts],
   ])('%s: the same placeholders in both languages', (_, texts) => {
     const [en, my]: [Record<string, string>, Record<string, string>] = [texts('en'), texts('my')];
     const marks = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();

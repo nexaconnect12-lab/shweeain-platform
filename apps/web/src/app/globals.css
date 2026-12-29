@@ -169,6 +169,9 @@ html:has(.photo-viewer[open]) { overflow: hidden; }
 .pager a { min-height: 44px; display: inline-flex; align-items: center; }
 .notice { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; margin: 1rem 0; }
 .notice h2 { margin-top: 0.25rem; }
+.plain-links { list-style: none; padding: 0; }
+.plain-links a { display: inline-block; padding: 0.5rem 0; }
+[id] { scroll-margin-top: 1rem; }
 
 .station-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.25rem 1rem; }
 .station-grid a { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; }

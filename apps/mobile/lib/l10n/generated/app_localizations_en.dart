@@ -3035,6 +3035,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get helpTitle => 'Help and safety';
+
+  @override
   String get privacyNoticeTitle => 'Privacy notice';
 
   @override

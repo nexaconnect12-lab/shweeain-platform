@@ -19,6 +19,9 @@ class ShareLinks {
     webBaseUrl: ApiConfig.parse(const String.fromEnvironment('SHWEEAIN_WEB_BASE_URL'), allowHttp: kDebugMode),
   );
 
+  /// Help, safety and contact in [language]; null when not set up.
+  Uri? help(String language) => webBaseUrl?.resolve('${language == 'my' ? 'my' : 'en'}/help');
+
   /// The privacy notice in [language]; null when not set up.
   Uri? privacy(String language) => webBaseUrl?.resolve('${language == 'my' ? 'my' : 'en'}/privacy');
 
