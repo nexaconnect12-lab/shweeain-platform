@@ -42,8 +42,9 @@ public sealed record PublicListingResult(PublicListingOutcome Outcome, PublicLis
 /// <see cref="Advertiser"/> is null when the advertiser's profile is not known (Phase 12 composes it).
 /// Of a home that may be a single household's own, <see cref="Street"/> and <see cref="Building"/> are null and
 /// <see cref="Town"/> stands for them (K-33); moderators get the full address.
+/// <see cref="Views"/> is null while there are fewer than <see cref="ListingOptions.PublicViewsFrom"/>.
 /// </summary>
-public sealed record PublicListingView(ListingSnapshot Snapshot, string PostalCode, string? Block, string? Street, string? Building, string? DescriptionMy, string? DescriptionEn, IReadOnlyList<string> ContactChannels, PublicAdvertiserInfo? Advertiser = null, TownName? Town = null)
+public sealed record PublicListingView(ListingSnapshot Snapshot, string PostalCode, string? Block, string? Street, string? Building, string? DescriptionMy, string? DescriptionEn, IReadOnlyList<string> ContactChannels, PublicAdvertiserInfo? Advertiser = null, TownName? Town = null, long Number = 0, int? Views = null)
 {
     /// <summary>Photo IDs in display order (the snapshot's list); the first is the cover.</summary>
     public IReadOnlyList<Guid> PhotoIds => Snapshot.PhotoIds ?? [];
@@ -483,7 +484,8 @@ public sealed partial class ListingService(
 
             var property = await repository.FindPropertyAsync(listing.PropertyId, false, ct).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("A listing's property is missing.");
-            var view = ViewOf(listing, property);
+            var views = (await repository.ViewTotalsAsync([listing.Id], StatsToday().AddDays(-options.StatsRetentionDays), ct).ConfigureAwait(false)).GetValueOrDefault(listing.Id);
+            var view = ViewOf(listing, property) with { Views = views >= options.PublicViewsFrom ? views : null };
             advertiserId = listing.AdvertiserId;
             hideAddress = property.MayBeSingleHome;
             return new PublicListingResult(PublicListingOutcome.Found, view);
@@ -517,7 +519,8 @@ public sealed partial class ListingService(
         property.Address.Building,
         listing.Description?.My,
         listing.Description?.En,
-        listing.ContactChannels.Select(WireText.Of).ToList());
+        listing.ContactChannels.Select(WireText.Of).ToList(),
+        Number: listing.Number);
 
     internal Task<(IReadOnlyDictionary<DateOnly, int> Published, IReadOnlyDictionary<DateOnly, int> Rented)> CountPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(ct => repository.CountPerDayAsync(start, until, timeZone, ct), cancellationToken);

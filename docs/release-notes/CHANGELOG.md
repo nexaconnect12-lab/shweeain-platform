@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- App and website: the ad page shows when the ad was posted (or reposted), its ad number and, from 10 on, how often it was viewed (`Listing:PublicViewsFrom`). "My ads" shows the number; the staff portal finds an ad by it. Migration `ListingNumber`.
 - App and website: "Search words" in the filters. Every word must be in the title, the town name or the name of an MRT station within 1 km; the words are shown above the rooms and removed with one tap (K-71). Server: town names are searched too, one shared word is no longer enough, and similar Myanmar words are no longer mixed up; `Search:KeywordSimilarity` 0.5.
 - App: "My ads" and "My room requests" are rows with their names on the Post and Account tabs, no longer icons without a name.
 - Sign in with Google for an address that already has an account: a clear page "Check your email" with "I opened the link, continue" and "Use my TohEain password instead", in place of Keycloak's page with only "Try Another Way"; it says when nothing was confirmed yet. Sign-in pages opened from an e-mail show their next step as a button.
@@ -75,6 +76,7 @@
 
 ## [Unreleased] — 2026-12-26 · Draft list and last typed text in the app
 ### Fixed
+- App: "Write it for me" left both titles empty, without a word, while "What are you renting out?" was not answered. It now takes the title from the kind of room, or says that more answers are needed and keeps the own title.
 - App: text typed right before leaving the ad wizard is saved, and the draft list shows the current title.
 
 ## [Unreleased] — 2026-12-25 · AI help with room ads (Phase 18)

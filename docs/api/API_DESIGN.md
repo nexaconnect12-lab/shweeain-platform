@@ -272,7 +272,7 @@ Group `/listings/v1/my-listings` (ADR-0014):
 | `GET /{id}/stats?days=30` | 200 `{ from, to, totalViews, totalShares, days: [{ day, views, shares }] }`, with every day included (0 when nothing happened) in `Listing:StatsTimeZone` | 400 when `days` is not 1–365; 404 |
 
 **Statistics:** counts only, with no viewer ID, IP address or device (ADR-0014).
-- `GET /listings/v1/listings/{id}` counts a view unless the caller is the listing's advertiser (the app sends its token when signed in). At most `Listing:ViewsPerClientPerMinute` (20) views per IP address (IPv6 per /64) are counted per minute; more are served but not counted.
+- `GET /listings/v1/listings/{id}` counts a view unless the caller is the listing's advertiser (the app sends its token when signed in). At most `Listing:ViewsPerClientPerMinute` (20) views per IP address (IPv6 per /64) are counted per minute; more are served but not counted. The answer has `number` (the ad number) and `views`: all counted views, or `null` while there are fewer than `Listing:PublicViewsFrom` (10). My listings have `number` too.
 - `POST /listings/v1/listings/{id}/shares` (public) counts a share:
   - 204, or 404 when the listing is not active;
   - rate-limited per IP address by `ListingRateLimits:SharesPerMinute` (30).
@@ -413,7 +413,7 @@ ADR-0018. **Admin API** `/admin/v1` on Core.Api: only admin-portal tokens (`azp`
 |---|---|---|---|
 | `GET /me` | `admin.access` | `{ userId, roles, permissions }` | |
 | `GET /dashboard` | `admin.access` | `{ pendingListings, pendingWanted, pendingLimit (200), openCases, urgentCases, overdueCases, activeSuspensions, openAppeals, overdueAppeals }` | |
-| `GET /listings?state=&q=&cursor=` | `listing.moderate` | All ads, newest first: `{ items: [{ listingId, title, state, advertiserId, createdAt, publishedAt, expiresAt }], nextCursor }`, `Admin:QueuePageSize` (50). Without `state`: active and paused. `q` (at most 200): words in the title, the ID or link of an ad (any state), or the ID of its advertiser. No drafts, none the advertiser deleted | 400 state, q, cursor |
+| `GET /listings?state=&q=&cursor=` | `listing.moderate` | All ads, newest first: `{ items: [{ listingId, title, state, advertiserId, createdAt, publishedAt, expiresAt }], nextCursor }`, `Admin:QueuePageSize` (50). Without `state`: active and paused. `q` (at most 200): words in the title, the number, ID or link of an ad (any state), or the ID of its advertiser. No drafts, none the advertiser deleted | 400 state, q, cursor |
 | `GET /wanted?state=&q=&cursor=` | `wanted.moderate` | The same for Room Wanted ads: `{ items: [{ ownerId, request }], nextCursor }`; words in the text | 400 state, q, cursor |
 | `GET /listings/review` | `listing.moderate` | `{ items: [{ listingId, title, reviewReasons, submittedAt }], bulkLimit }`, oldest first, at most 100 | |
 | `GET /listings/{id}` | `reports.view` | `{ state, reviewReasons, advertiserId, listing }` (any state) | 404 `listing.not_found` |

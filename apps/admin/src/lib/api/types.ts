@@ -199,6 +199,7 @@ export interface Room {
 
 export interface PublicListing {
   id: string;
+  number?: number;
   countryCode: string;
   state: string;
   title: LocalText;

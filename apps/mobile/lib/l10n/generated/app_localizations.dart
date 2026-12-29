@@ -1391,6 +1391,24 @@ abstract class AppLocalizations {
   /// **'Contact the advertiser'**
   String get detailContact;
 
+  /// No description provided for @detailPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted {date}'**
+  String detailPosted(String date);
+
+  /// The number people name an ad by, for example to support.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad number {number}'**
+  String adNumber(String number);
+
+  /// How often the ad was opened; shown only from about ten on.
+  ///
+  /// In en, this message translates to:
+  /// **'Views: {count}'**
+  String detailViews(String count);
+
   /// No description provided for @detailCosts.
   ///
   /// In en, this message translates to:

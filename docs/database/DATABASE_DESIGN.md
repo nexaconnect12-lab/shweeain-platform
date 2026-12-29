@@ -274,6 +274,7 @@ As built, `search.room_listing_index` differs from the sketch above:
   - Index `(listing_id, at)`. Reads order by `at` desc, then `seq` desc, because one command can add entries with the same timestamp.
   - No free text, no actor and no personal data.
   - Append-only: the runtime role `shweeain_core` cannot UPDATE, DELETE or TRUNCATE it (tested).
+- `listing.listing.number bigint` (migration `ListingNumber`): identity from 100001, unique; the number people name an ad by. Existing ads got theirs with the migration.
 - `listing.listing_daily_stat (listing_id, day date, views int ≥ 0, shares int ≥ 0)`:
   - PK `(listing_id, day)`, index on `day` for the retention purge.
   - Written by an `INSERT … ON CONFLICT DO UPDATE` upsert of buffered counts, which saturates at the integer maximum (`LEAST(views::bigint + EXCLUDED.views, 2147483647)`).

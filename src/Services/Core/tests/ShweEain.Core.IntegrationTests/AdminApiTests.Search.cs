@@ -31,6 +31,10 @@ public sealed partial class AdminApiTests
         Assert.Equal([held], FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q={held}", token)));
         Assert.Equal([first], FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q={Uri.EscapeDataString($"https://example.test/en/listings/{first}")}", token)));
 
+        // So does its number.
+        var number = await db.ScalarAsync<long>("admin", $"SELECT number FROM listing.listing WHERE id = '{held}'");
+        Assert.Equal([held], FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q={number}", token)));
+
         // Words, in any case; % and _ are ordinary characters.
         Assert.Contains(first, FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q=ROOM%20near", token)));
         Assert.Empty(FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q=Common%25MRT", token)));

@@ -101,6 +101,7 @@ class FakeMyAdsServer {
       'reviewReasons': l['reviewReasons'],
       'commands': commandsOf(l),
       'views30Days': l['views'],
+      'number': 100001,
       'updatedAt': '2026-12-20T02:00:00Z',
     };
   }

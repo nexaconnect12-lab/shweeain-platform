@@ -398,6 +398,32 @@
   "detailUntitled": "Room for rent",
   "detailShare": "Share",
   "detailContact": "Contact the advertiser",
+  "detailPosted": "Posted {date}",
+  "@detailPosted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adNumber": "Ad number {number}",
+  "@adNumber": {
+    "description": "The number people name an ad by, for example to support.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "detailViews": "Views: {count}",
+  "@detailViews": {
+    "description": "How often the ad was opened; shown only from about ten on.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "detailCosts": "Costs",
   "detailPlace": "The place",
   "detailRooms": "Rooms",

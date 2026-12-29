@@ -78,9 +78,16 @@ export default async function ListingPage({ params }: Props) {
   const ns = d.notStated;
   const advertiser = l.advertiser;
   const place = [l.address.building, l.address.street].filter(Boolean).join(', ') || (l.address.town ? localized(l.address.town, lang) : null);
+  const posted = l.repostedAt ?? l.publishedAt;
+  const about = [
+    posted && format(d.detailPosted, { date: date(posted, lang) }),
+    l.number && format(d.adNumber, { number: l.number }),
+    l.views && format(d.detailViews, { count: l.views }),
+  ].filter(Boolean);
   return (
     <article className="container listing">
       <h1>{title}</h1>
+      {about.length > 0 && <p className="muted">{about.join(' · ')}</p>}
       <Photos photos={l.photos ?? []} d={d} />
       <p className="price large">
         <strong>{format(d.pricePerMonth, { price: money(l.price.amount, currency) })}</strong>

@@ -667,6 +667,51 @@ void main() {
         expect(value, isNot(contains('Synthetic Avenue')));
       }
     });
+
+    testWidgets('the template writes a title from the room while the kind of offer is open', (tester) async {
+      final api = FakeApi();
+      final data = DraftData({..._complete, 'text': <String, Object?>{}, 'step': 7}).set('offer.arrangement', null);
+      api.post.drafts['00000000-0000-7000-8000-00000000dddd'] = {
+        'id': '00000000-0000-7000-8000-00000000dddd',
+        'version': 1,
+        'data': data.toJson(),
+      };
+      await openPost(tester, api: api);
+      await tester.tap(find.text('Untitled ad'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Write it for me'));
+      await autosave(tester);
+      final text = (saves(api).last['data']! as Map)['text']! as Map;
+      expect(text['titleEn'], 'Common room in 4-room flat near Test Central');
+      expect(text['titleMy'], contains('Test Central'));
+      expect(find.text('Common room in 4-room flat near Test Central', skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('without answers for a title the template says so and keeps the own title', (tester) async {
+      final api = FakeApi();
+      final data = DraftData({
+        ..._complete,
+        'text': {'titleEn': 'My own title'},
+        'step': 7,
+      }).set('offer.arrangement', null).set('rooms', null);
+      api.post.drafts['00000000-0000-7000-8000-00000000dddd'] = {
+        'id': '00000000-0000-7000-8000-00000000dddd',
+        'version': 1,
+        'data': data.toJson(),
+      };
+      await openPost(tester, api: api);
+      await tester.tap(find.text('My own title'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Write it for me'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Replace'));
+      await tester.pump();
+      expect(find.text('Answer a few more questions about the room first.'), findsOneWidget);
+      await autosave(tester);
+      final text = (saves(api).last['data']! as Map)['text']! as Map;
+      expect(text['titleEn'], 'My own title');
+      expect(text['descriptionEn'], isNotNull);
+    });
   });
 
   group('draft data', () {

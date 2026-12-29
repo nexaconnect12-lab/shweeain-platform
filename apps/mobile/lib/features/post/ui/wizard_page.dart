@@ -1134,13 +1134,14 @@ class _TextStep extends StatelessWidget {
       data,
       nearestStation: station?.nameEn,
     );
-    editor.edit(
-      (d) => d
-          .set('text.titleMy', my.title)
-          .set('text.titleEn', en.title)
-          .set('text.descriptionMy', my.description)
-          .set('text.descriptionEn', en.description),
-    );
+    final hasTitle = my.title.isNotEmpty && en.title.isNotEmpty;
+    editor.edit((d) {
+      final next = d.set('text.descriptionMy', my.description).set('text.descriptionEn', en.description);
+      return hasTitle ? next.set('text.titleMy', my.title).set('text.titleEn', en.title) : next;
+    });
+    if (!hasTitle && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.aiErrorNotEnoughAnswers)));
+    }
   }
 
   @override

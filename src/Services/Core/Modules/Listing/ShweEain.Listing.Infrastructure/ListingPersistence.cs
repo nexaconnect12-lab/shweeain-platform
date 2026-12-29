@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using ShweEain.BuildingBlocks.Infrastructure.Persistence;
@@ -157,11 +158,14 @@ internal sealed class ListingRepository(ListingDbContext db) : IListingRepositor
         var query = db.Listings.AsNoTracking().Where(l => l.State != ListingState.Draft && l.DeletedAt == null);
         query = search.Id is { } id
             ? query.Where(l => l.Id == id || (l.AdvertiserId == id && states.Contains(l.State)))
-            : query.Where(l => states.Contains(l.State));
+            : search.Text is null ? query.Where(l => states.Contains(l.State)) : query;
         if (search.Text is { } text)
         {
+            // Like an ID, an ad number finds the ad in any state; the digits may also be in a title.
             var pattern = LikePattern.Containing(text);
-            query = query.Where(l => EF.Functions.ILike(l.TitleEn!, pattern, LikePattern.Escape) || EF.Functions.ILike(l.TitleMy!, pattern, LikePattern.Escape));
+            var number = long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0;
+            query = query.Where(l => l.Number == number
+                || (states.Contains(l.State) && (EF.Functions.ILike(l.TitleEn!, pattern, LikePattern.Escape) || EF.Functions.ILike(l.TitleMy!, pattern, LikePattern.Escape))));
         }
 
         if (search.Before is { } before)

@@ -152,6 +152,7 @@ internal sealed record RoomResponse(string RoomType, string BathroomType, string
 /// </summary>
 internal sealed record PublicListingResponse(
     Guid Id,
+    long Number,
     string CountryCode,
     string State,
     TextResponse Title,
@@ -177,13 +178,15 @@ internal sealed record PublicListingResponse(
     DateTimeOffset? PublishedAt,
     DateTimeOffset? RepostedAt,
     DateTimeOffset? ExpiresAt,
-    DateTimeOffset? AvailabilityConfirmedAt)
+    DateTimeOffset? AvailabilityConfirmedAt,
+    int? Views)
 {
     public static PublicListingResponse From(PublicListingView view)
     {
         var s = view.Snapshot;
         return new PublicListingResponse(
             s.ListingId,
+            view.Number,
             s.CountryCode,
             s.State,
             new TextResponse(s.TitleMy, s.TitleEn),
@@ -209,7 +212,8 @@ internal sealed record PublicListingResponse(
             s.PublishedAt,
             s.RepostedAt,
             s.ExpiresAt,
-            s.AvailabilityConfirmedAt);
+            s.AvailabilityConfirmedAt,
+            view.Views);
     }
 }
 

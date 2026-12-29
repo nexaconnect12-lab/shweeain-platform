@@ -249,6 +249,7 @@ internal sealed record MyListingPriceResponse(decimal Amount, string Currency, s
 
 internal sealed record MyListingResponse(
     Guid Id,
+    long Number,
     long Version,
     string State,
     string? TitleMy,
@@ -270,6 +271,7 @@ internal sealed record MyListingResponse(
 {
     public static MyListingResponse From(MyListingSummary s) => new(
         s.Id,
+        s.Number,
         s.Version,
         WireText.Of(s.State),
         s.TitleMy,

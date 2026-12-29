@@ -23,6 +23,9 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
     /// <summary>INV-02: at most one live listing per offer.</summary>
     public const string LiveOfferIndex = "ux_listing_live_offer_key";
 
+    /// <summary>Ad numbers start here, so that they all have six digits or more.</summary>
+    internal const long FirstNumber = 100_001;
+
     internal const string LiveStatesSql = "state IN ('pending_review', 'active', 'paused')";
 
     private static readonly ValueConverter<GeoPoint, Point> PointConverter = new(
@@ -148,6 +151,8 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         });
         e.HasKey(x => x.Id).HasName("pk_listing");
         e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        e.Property(x => x.Number).HasColumnName("number").UseIdentityAlwaysColumn().HasIdentityOptions(startValue: FirstNumber);
+        e.HasIndex(x => x.Number).HasDatabaseName("ux_listing_number").IsUnique();
         e.Property(x => x.PropertyId).HasColumnName("property_id");
         e.Property(x => x.AdvertiserId).HasColumnName("advertiser_id");
         e.Property(x => x.CountryCode).HasColumnName("country_code").HasColumnType("char(2)");

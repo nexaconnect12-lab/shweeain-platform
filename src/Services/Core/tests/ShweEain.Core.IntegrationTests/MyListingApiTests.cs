@@ -244,6 +244,27 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task The_public_ad_has_its_number_and_its_views_once_there_are_enough()
+    {
+        var (token, id) = await PublishedAsync();
+        var (_, other) = await PublishedAsync();
+        var number = Assert.Single((await SendAsync(HttpMethod.Get, Mine, token)).Body.GetProperty("items").EnumerateArray()).GetProperty("number").GetInt64();
+        Assert.True(number > 100_000);
+
+        await db.ExecuteAsync("admin", $"INSERT INTO listing.listing_daily_stat (listing_id, day, views, shares) VALUES ('{id}', DATE '{DatabaseFixture.Now.AddDays(-40):yyyy-MM-dd}', 9, 0)");
+        var few = (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body;
+        Assert.Equal(number, few.GetProperty("number").GetInt64());
+        Assert.Equal(JsonValueKind.Null, few.GetProperty("views").ValueKind);
+
+        await FlushStatsAsync();
+        Assert.Equal(10, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body.GetProperty("views").GetInt32());
+
+        var another = (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{other}", null)).Body;
+        Assert.NotEqual(number, another.GetProperty("number").GetInt64());
+        Assert.Equal(JsonValueKind.Null, another.GetProperty("views").ValueKind);
+    }
+
+    [Fact]
     public async Task The_expiry_reminder_is_raised_once_and_shown_in_My_Ads()
     {
         var (token, id) = await PublishedAsync();

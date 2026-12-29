@@ -214,6 +214,7 @@ function listing(n, listingState, advertiserId, reasons, photos = []) {
     advertiserId,
     listing: {
       id: id('00000000', n),
+      number: 100000 + n,
       countryCode: 'SG',
       state: listingState,
       title: { en: `Synthetic room ${n}`, my: `ဆင်သက်တစ် အခန်း ${n}` },

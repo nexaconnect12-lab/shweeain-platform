@@ -720,6 +720,21 @@ class AppLocalizationsMy extends AppLocalizations {
   String get detailContact => 'ကြော်ငြာရှင်ကို ဆက်သွယ်ရန်';
 
   @override
+  String detailPosted(String date) {
+    return '$date တွင် တင်ထားသည်';
+  }
+
+  @override
+  String adNumber(String number) {
+    return 'ကြော်ငြာနံပါတ် $number';
+  }
+
+  @override
+  String detailViews(String count) {
+    return 'ကြည့်ရှုမှု $count ကြိမ်';
+  }
+
+  @override
   String get detailCosts => 'ကုန်ကျစရိတ်';
 
   @override

@@ -213,6 +213,9 @@ public sealed class Listing : AggregateRoot
     private List<ReviewReason> _reviewFlags = [];
     private List<Guid> _photoIds = [];
 
+    /// <summary>The number people name the ad by, for example to support. Given by the database when it is first saved.</summary>
+    public long Number { get; private set; }
+
     private Listing()
     {
         CountryCode = string.Empty;

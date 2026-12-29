@@ -22,7 +22,8 @@ abstract final class DescriptionTemplate {
     final room = _offeredRoom(data);
     final roomType = _label(room?['roomType'] as String?, (v) => SearchLabels.roomType(l10n, v));
 
-    final what = data.text('offer.arrangement') == 'whole_room' && roomType != null ? roomType : arrangement;
+    // The kind of offer may still be open; the room then gives the title.
+    final what = data.text('offer.arrangement') == 'whole_room' ? roomType ?? arrangement : arrangement ?? roomType;
     final title = switch ((what, property, nearestStation)) {
       (final String w, final String p, final String s) => l10n.templateTitleNear(w, p, s),
       (final String w, final String p, null) => l10n.templateTitle(w, p),

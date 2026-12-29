@@ -113,7 +113,12 @@ export interface Listing {
   address: { street: string | null; building: string | null; town?: Text | null };
   advertiser: { type: string; ceaNumber: string | null; ceaNumberStatus: string | null; contactVerified: boolean } | null;
   publishedAt: string | null;
+  repostedAt?: string | null;
   availabilityConfirmedAt: string | null;
+  /** The number people name the ad by. */
+  number?: number;
+  /** Null while there are only a few. */
+  views?: number | null;
   /** In the advertiser's order; the first is the cover. */
   photos: { id: string }[];
 }

@@ -114,6 +114,7 @@ export default async function ListingDetailPage({ params }: Props) {
         <Facts
           items={[
             [common.id, <span className="mono" key="id">{id}</span>],
+            [moderationText.number, l.number ?? common.none],
             [common.state, <StateLabel key="state" state={view.state} />],
             [moderationText.reviewReasons, view.reviewReasons.length > 0 ? view.reviewReasons.map((r) => label('reviewReason', r)).join(', ') : common.none],
             [moderationText.advertiser, me.permissions.includes('users.view') ? <IdLink key="adv" href={`/users/${view.advertiserId}`} id={view.advertiserId} /> : <span className="mono">{view.advertiserId}</span>],

@@ -472,6 +472,9 @@ class ListingDetail {
     required this.building,
     this.town,
     required this.availabilityConfirmedAt,
+    this.number,
+    this.postedAt,
+    this.views,
     this.advertiser,
     this.photoIds = const [],
     this.contactChannels = const [],
@@ -547,6 +550,9 @@ class ListingDetail {
       building: address['building'] is String ? address['building']! as String : null,
       town: address['town'] is Map ? LocalizedText.fromJson(address['town']) : null,
       availabilityConfirmedAt: DateTime.tryParse('${json['availabilityConfirmedAt']}'),
+      number: json['number'] is int ? json['number']! as int : null,
+      postedAt: DateTime.tryParse('${json['repostedAt'] ?? json['publishedAt']}'),
+      views: json['views'] is int ? json['views']! as int : null,
       advertiser: ListingAdvertiser.fromJson(json['advertiser']),
       photoIds: [
         for (final photo in (json['photos'] as List? ?? const []))
@@ -610,6 +616,15 @@ class ListingDetail {
   /// In place of street and building when the home may be one household's own, such as a landed house (K-33).
   final LocalizedText? town;
   final DateTime? availabilityConfirmedAt;
+
+  /// The number people name the ad by.
+  final int? number;
+
+  /// The latest posting or reposting.
+  final DateTime? postedAt;
+
+  /// Null while there are only a few.
+  final int? views;
 }
 
 /// Groups [stations] by line. Within a line the main codes come first (EW1, EW2 before the branch CG1), then by number,

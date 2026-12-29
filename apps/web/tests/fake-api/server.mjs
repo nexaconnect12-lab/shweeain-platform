@@ -86,6 +86,8 @@ function item(n) {
 function detail(n) {
   return {
     id: listingId(n),
+    number: 100000 + n,
+    views: n === 3 ? 25 : null,
     countryCode: 'SG',
     state: 'active',
     title: { en: `Synthetic room ${n}`, my: `ဆင်သက်တစ် အခန်း ${n}` },

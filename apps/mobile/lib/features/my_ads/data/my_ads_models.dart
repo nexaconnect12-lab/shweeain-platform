@@ -24,6 +24,7 @@ class MyListing {
     required this.commands,
     required this.views30Days,
     required this.updatedAt,
+    this.number,
   });
 
   factory MyListing.fromJson(Map<String, Object?> json) {
@@ -52,6 +53,7 @@ class MyListing {
       commands: {for (final c in json['commands']! as List) c as String},
       views30Days: (json['views30Days']! as num).toInt(),
       updatedAt: DateTime.parse(json['updatedAt']! as String),
+      number: json['number'] is int ? json['number']! as int : null,
     );
   }
 
@@ -87,6 +89,9 @@ class MyListing {
   final Set<String> commands;
   final int views30Days;
   final DateTime updatedAt;
+
+  /// The number people name the ad by, for example to support.
+  final int? number;
 
   bool can(String command) => commands.contains(command);
 

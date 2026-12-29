@@ -222,6 +222,8 @@ test.describe('listing page', () => {
     await page.goto(`/en/listings/${listingId(7)}`);
     await expect(page.getByRole('region', { name: 'Location' })).toContainText('Synthetic Town');
     expect(await page.content()).not.toContain('Synthetic Avenue');
+    // Too few views are not shown.
+    await expect(page.getByText('Posted Dec 1, 2026 · Ad number 100007', { exact: true })).toBeVisible();
     await page.goto(`/my/listings/${listingId(7)}`);
     await expect(page.getByText('ဆင်သက်တစ် မြို့')).toBeVisible();
   });
@@ -233,6 +235,7 @@ test.describe('listing page', () => {
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'S$803 a month (whole room). Whole room, HDB flat. Available from Jan 15, 2027.');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://localhost:3100/en/listings/${listingId(3)}`);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Synthetic room 3');
+    await expect(page.getByText('Posted Dec 1, 2026 · Ad number 100003 · Views: 25')).toBeVisible();
     const agentFee = page.locator('.fact').filter({ hasText: 'Agent fee' });
     await expect(agentFee.locator('dd')).toHaveText('Not stated');
     await expect(page.locator('.fact').filter({ hasText: 'Deposit' }).locator('dd')).toHaveText('1 month of rent');

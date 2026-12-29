@@ -73,6 +73,10 @@ public sealed class ListingOptions
     [Range(1, 1000)]
     public int ViewsPerClientPerMinute { get; set; } = 20;
 
+    /// <summary>Anyone sees the number of views from this many on; fewer would make a new ad look unwanted.</summary>
+    [Range(1, 1_000_000)]
+    public int PublicViewsFrom { get; set; } = 10;
+
     /// <summary>Days daily counts are kept.</summary>
     [Range(31, 3650)]
     public int StatsRetentionDays { get; set; } = 400;

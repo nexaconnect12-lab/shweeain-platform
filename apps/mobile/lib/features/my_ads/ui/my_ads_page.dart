@@ -101,6 +101,7 @@ class _MyAdTile extends ConsumerWidget {
                       ),
                     ),
                   if (ad.live) Text(l10n.adViews(ad.views30Days), style: theme.textTheme.bodySmall),
+                  if (ad.number case final number?) Text(l10n.adNumber('$number'), style: theme.textTheme.bodySmall),
                   if (ad.can('repost') && _repostOpen(ad))
                     Align(
                       alignment: AlignmentDirectional.centerStart,

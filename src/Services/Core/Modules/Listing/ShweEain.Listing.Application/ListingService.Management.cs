@@ -25,7 +25,8 @@ public sealed record MyListingSummary(
     IReadOnlyList<ReviewReason> ReviewReasons,
     IReadOnlyList<ListingCommand> Commands,
     int Views,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    long Number);
 
 /// <summary>A listing as its advertiser edits it: the summary and the wizard document (with the decrypted unit number).</summary>
 public sealed record MyListingDetail(MyListingSummary Summary, DraftDocument Document);
@@ -499,7 +500,8 @@ public sealed partial class ListingService
             showReasons ? l.ReviewFlags : [],
             l.AllowedCommands(now, settings),
             views,
-            l.UpdatedAt);
+            l.UpdatedAt,
+            l.Number);
     }
 
     private async Task<MyListingDetail> DetailAsync(ListingAggregate listing, Property property, CancellationToken ct)

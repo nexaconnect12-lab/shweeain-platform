@@ -721,6 +721,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailContact => 'Contact the advertiser';
 
   @override
+  String detailPosted(String date) {
+    return 'Posted $date';
+  }
+
+  @override
+  String adNumber(String number) {
+    return 'Ad number $number';
+  }
+
+  @override
+  String detailViews(String count) {
+    return 'Views: $count';
+  }
+
+  @override
   String get detailCosts => 'Costs';
 
   @override

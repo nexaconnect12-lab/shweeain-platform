@@ -151,6 +151,16 @@ void main() {
       expect(detail.photoIds, isEmpty);
     });
 
+    test('has the number, the latest posting and the views, or nothing where the server says nothing', () {
+      final detail = ListingDetail.fromJson(syntheticDetail(2, changes: {'repostedAt': '2026-12-10T00:00:00Z'}))!;
+      expect((detail.number, detail.postedAt, detail.views), (100002, DateTime.utc(2026, 12, 10), 25));
+
+      final old = ListingDetail.fromJson(
+        syntheticDetail(2, changes: {'number': null, 'publishedAt': null, 'views': null}),
+      )!;
+      expect((old.number, old.postedAt, old.views), (null, null, null));
+    });
+
     test('keeps the photo order and drops photo IDs it cannot trust (Phase 13)', () {
       final detail = ListingDetail.fromJson(
         syntheticDetail(

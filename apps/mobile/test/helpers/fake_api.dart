@@ -572,6 +572,8 @@ Map<String, Object?> syntheticDetail(int n, {Map<String, Object?> changes = cons
   'repostedAt': null,
   'expiresAt': '2027-01-01T00:00:00Z',
   'availabilityConfirmedAt': null,
+  'number': 100000 + n,
+  'views': 25,
   ...changes,
 };
 

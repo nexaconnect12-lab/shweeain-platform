@@ -106,6 +106,7 @@ export const dashboardText = {
 } as const;
 
 export const moderationText = {
+  number: 'Ad number',
   listingsTitle: 'Listing review queue',
   wantedTitle: 'Room Wanted review queue',
   listingTitle: 'Listing',
@@ -189,7 +190,7 @@ export const adsText = {
   kinds: { listings: 'Room ads', wanted: 'Room Wanted ads' },
   published: 'Published (active or paused)',
   search: 'Search',
-  searchHint: 'Words from the title of a room ad or the text of a Room Wanted ad, an ad’s link or ID, or an account ID.',
+  searchHint: 'Words from the title of a room ad or the text of a Room Wanted ad, a room ad’s number, an ad’s link or ID, or an account ID.',
   submit: 'Search',
   empty: 'No ads match.',
   ad: 'Ad',

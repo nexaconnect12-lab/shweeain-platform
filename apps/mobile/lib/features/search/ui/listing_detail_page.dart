@@ -98,6 +98,11 @@ class _Detail extends ConsumerWidget {
     final title = listing.title.resolve(language) ?? l10n.detailUntitled;
     final description = listing.description.resolve(language);
     final station = this.station;
+    final about = [
+      if (listing.postedAt case final posted?) l10n.detailPosted(Formatters.date(posted.toLocal(), localeName)),
+      if (listing.number case final number?) l10n.adNumber('$number'),
+      if (listing.views case final views?) l10n.detailViews('$views'),
+    ].join(' · ');
     // The facts of an only room stand in the panel on top; several rooms each have their own below.
     final single = listing.rooms.length == 1 ? listing.rooms.single : null;
     // With large text a bar with both buttons would cover the page (K-146), so they stand below the price instead.
@@ -150,6 +155,10 @@ class _Detail extends ConsumerWidget {
           ),
           const SizedBox(height: Space.s),
           Semantics(header: true, child: Text(title, style: theme.textTheme.titleLarge)),
+          if (about.isNotEmpty) ...[
+            const SizedBox(height: Space.xs),
+            Text(about, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ],
           if (large) ...[
             const SizedBox(height: Space.m),
             SizedBox(width: double.infinity, child: contact),

@@ -60,6 +60,7 @@ void main() {
       expect(find.text('Live'), findsOneWidget);
       expect(find.textContaining('Repost to keep it visible.'), findsOneWidget);
       expect(find.text('7 views in 30 days'), findsOneWidget);
+      expect(find.text('Ad number 100001'), findsWidgets);
       expect(find.text('Old room'), findsOneWidget);
       expect(find.text('Expired'), findsOneWidget);
       expect(find.text('This ad has expired. Repost it to show it again.'), findsOneWidget);

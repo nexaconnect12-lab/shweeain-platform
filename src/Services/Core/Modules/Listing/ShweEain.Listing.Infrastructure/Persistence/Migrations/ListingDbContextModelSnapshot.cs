@@ -195,6 +195,14 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expiry_reminder_at");
 
+                    b.Property<long>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("number");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Number"));
+                    NpgsqlPropertyBuilderExtensions.HasIdentityOptions(b.Property<long>("Number"), 100001L, null, null, null, null, null);
+
                     b.Property<string>("OfferKey")
                         .IsRequired()
                         .HasColumnType("char(64)")
@@ -268,6 +276,10 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                     b.HasIndex("ExpiresAt")
                         .HasDatabaseName("ix_listing_expires_at_live")
                         .HasFilter("state IN ('active', 'paused')");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ux_listing_number");
 
                     b.HasIndex("OfferKey")
                         .IsUnique()
