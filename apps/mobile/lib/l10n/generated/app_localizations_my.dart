@@ -1306,6 +1306,28 @@ class AppLocalizationsMy extends AppLocalizations {
   String get appVersionTitle => 'အက်ပ် ဗားရှင်း';
 
   @override
+  String get updateReadyTitle => 'ဗားရှင်းအသစ် ရပါပြီ';
+
+  @override
+  String get updateReadyMessage => 'ပိုမိုကောင်းမွန်သော အပြောင်းအလဲများ ရရှိရန် တို့အိမ်ကို အပ်ဒိတ်လုပ်ပါ။';
+
+  @override
+  String get updateAction => 'အပ်ဒိတ်လုပ်မည်';
+
+  @override
+  String get updateNotNow => 'ယခု မလုပ်သေးပါ';
+
+  @override
+  String get updateNeededTitle => 'တို့အိမ်ကို အပ်ဒိတ်လုပ်ပေးပါ';
+
+  @override
+  String get updateNeededMessage =>
+      'ဤဗားရှင်းကို ဆက်လက် အသုံးပြု၍ မရတော့ပါ။ ဆက်လက်အသုံးပြုရန် Google Play တွင် အပ်ဒိတ်လုပ်ပါ။ သင့်ကြော်ငြာများ၊ မက်ဆေ့ချ်များနှင့် သိမ်းထားသော အခန်းများ မပျောက်ပါ။';
+
+  @override
+  String get updateStoreClosed => 'Google Play မပွင့်ပါ။ Google Play ကို ဖွင့်ပြီး TohEain ကို ရှာပါ။';
+
+  @override
   String get dataSourcesTitle => 'ဘူတာနှင့် လိပ်စာ အချက်အလက်';
 
   @override

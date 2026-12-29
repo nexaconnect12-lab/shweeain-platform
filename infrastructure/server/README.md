@@ -42,6 +42,7 @@ docker compose ps        # "healthy" or "Up"; "migrate" is not listed because it
 docker compose run --rm migrate import-reference /seed/reference/reference-v3.json
 docker compose run --rm migrate import-location /seed/location/singapore-v1.json
 docker compose restart web   # it remembers the empty station list otherwise
+docker compose exec -T keycloak bash /opt/keycloak/data/import/limit-account-admin.sh   # fewer rights for Core.Api, see "Staff"
 ```
 
 Keycloak restarting again and again with "Unexpected character" in its log: a value in `.env` contains a double quote, which breaks the realm file (seen with a command pasted in place of the SMTP password).
@@ -67,7 +68,12 @@ SHA-256 fingerprints into `.env`, with a comma between them, and renew the websi
 ```bash
 bash add-staff.sh person@example.com moderator   # sends an e-mail: password and one-time codes
 bash add-staff.sh person@example.com moderator   # again, when they are done: gives the role
+bash remove-staff.sh person@example.com          # takes every staff role away and signs the person out
 ```
+
+`limit-account-admin.sh` (see "Set up") has to run once before the second step. It takes from the account Core.Api uses at Keycloak the right to give roles and to change staff accounts, which are in the group `staff-accounts`. It can be run again at any time; with `undo` at the end it gives the old right back. Give and remove staff roles with these scripts only: a role given in the Keycloak console is protected only after `limit-account-admin.sh` ran again.
+
+Suspending a staff member in the portal closes the portal to them at once. To end their sign-in as well: `remove-staff.sh`, then suspend them again.
 
 Somebody who does not confirm the address within 7 days is deleted like every unconfirmed registration: start again.
 
@@ -87,6 +93,19 @@ bash google-sign-in.sh on                 # "off" switches it off again
 4. For everybody: "Audience", "Publish app" (a project in "Testing" is meant for its test users). Google shows the name and logo of the app only after its brand verification, which needs the domain confirmed in Google Search Console (a TXT record in the DNS that must stay). Start it on the page "Branding", icon ⓘ at the top right; after "unknown error" reload and try again. Logo: `docs/store/google-sign-in-logo-120.png`.
 
 An address that has an account already is connected only after a link in an e-mail. Staff need their one-time code with Google as well; the staff portal does not show the button.
+
+## App versions
+
+The app asks the server which versions are current (`GET /profile/v1/app-versions`). Numbers are build numbers, as in Google Play and in brackets under "App version" in the app. Builds before 20 do not ask.
+
+```bash
+bash app-version.sh show
+bash app-version.sh newest 21    # older apps show a notice with "Update" and "Not now"
+bash app-version.sh oldest 20    # apps older than 20 show only a page that asks for the update
+bash app-version.sh off
+```
+
+Set `newest` only when Google Play offers that version to **everybody** (not during a review or a staged rollout). Use `oldest` only for a serious fault: people with an older version cannot use the app until they update. The script refuses an oldest version above the newest. It restarts the core service; phones notice within about an hour of use, or at the next start.
 
 ## Update
 

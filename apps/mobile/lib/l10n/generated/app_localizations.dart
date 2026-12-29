@@ -2453,6 +2453,48 @@ abstract class AppLocalizations {
   /// **'App version'**
   String get appVersionTitle;
 
+  /// No description provided for @updateReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is ready'**
+  String get updateReadyTitle;
+
+  /// No description provided for @updateReadyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Update TohEain to get the latest improvements and fixes.'**
+  String get updateReadyMessage;
+
+  /// No description provided for @updateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateAction;
+
+  /// No description provided for @updateNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get updateNotNow;
+
+  /// No description provided for @updateNeededTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please update TohEain'**
+  String get updateNeededTitle;
+
+  /// No description provided for @updateNeededMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This version can no longer be used. Update it in Google Play to continue. Your ads, messages and saved rooms are kept.'**
+  String get updateNeededMessage;
+
+  /// No description provided for @updateStoreClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play did not open. Open it and look for TohEain.'**
+  String get updateStoreClosed;
+
   /// No description provided for @dataSourcesTitle.
   ///
   /// In en, this message translates to:

@@ -306,6 +306,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Post, $"/admin/v1/users/{moderatorId}/suspend", admin, """{ "reason": "other", "extra": 1 }""")).Status);
 
         // A staff account without a profile can be suspended by a super admin; it is refused at once, not after its token lapses.
+        // Keycloak lets nobody switch its sign-in off from here (T-90), which must not look like a failed suspension.
         var root = TestTokens.Admin(Guid.CreateVersion7(), ["super_admin"]);
         Assert.Equal(HttpStatusCode.Created, (await SendAsync(HttpMethod.Post, $"/admin/v1/users/{moderatorId}/suspend", root, """{ "reason": "other", "note": "Account compromised." }""")).Status);
         Assert.Equal("admin.actor_suspended", (await SendAsync(HttpMethod.Get, "/admin/v1/me", moderator)).Body.GetProperty("code").GetString());
@@ -480,6 +481,11 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
 
         public Task SetEnabledAsync(Guid userId, bool enabled, CancellationToken cancellationToken)
         {
+            if (!enabled && Roles.TryGetValue(userId, out var held) && held.Contains("moderator"))
+            {
+                throw new ShweEain.Profile.Infrastructure.StaffAccountProtectedException("As Keycloak does after limit-account-admin.sh.");
+            }
+
             Check();
             lock (Switched)
             {

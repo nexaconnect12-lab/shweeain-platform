@@ -50,6 +50,10 @@ class FakeApi {
   /// Photos per ad (`GET /listings/v1/limits`).
   int maxPhotos = 12;
 
+  /// Android builds of `GET /profile/v1/app-versions`; 0: the server says nothing.
+  int newestBuild = 0;
+  int oldestBuild = 0;
+
   final List<http.Request> requests = [];
 
   /// When set, requests for later pages (with a cursor) wait for it: lets a test change the filter meanwhile.
@@ -164,6 +168,12 @@ class FakeApi {
       final (status, body) = reports.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
       // The API answers 202 Accepted without a body.
       return status == 202 ? http.Response('', 202) : _json(body ?? const {}, status);
+    }
+
+    if (path == '/profile/v1/app-versions') {
+      return _json({
+        'android': {'newestBuild': newestBuild, 'oldestBuild': oldestBuild},
+      });
     }
 
     if (path.startsWith('/profile/v1/')) {

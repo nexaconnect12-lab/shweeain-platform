@@ -136,6 +136,58 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         await admin.DeleteUserAsync(userId, CancellationToken.None);
     }
 
+    private static readonly string[] PasswordAction = ["UPDATE_PASSWORD"];
+    private static readonly string[] HighestRole = ["super_admin"];
+
+    /// <summary>What a stolen secret of the account service is worth (T-38, T-90), with the real scripts of the server.</summary>
+    [Fact]
+    public async Task The_account_admin_client_gives_no_roles_and_leaves_staff_alone_until_they_are_removed()
+    {
+        var (memberId, _, _) = await keycloak.CreateUserAsync();
+        var (staffId, staffEmail, _) = await keycloak.CreateUserAsync();
+        Assert.Contains("No role was given", await keycloak.ServerScriptAsync("add-staff.sh", expectedExit: 1, staffEmail, "moderator"));
+        await keycloak.SetUpCodeAsync(staffId);
+        Assert.Contains("Step 2 done", await keycloak.ServerScriptAsync("add-staff.sh", 0, staffEmail, "moderator"));
+        var admin = keycloak.IdentityAdmin(keycloak.AccountAdminSecret);
+        Assert.Contains("moderator", (await admin.RealmRolesAsync(staffId, CancellationToken.None))!);
+        await Assert.ThrowsAsync<StaffAccountProtectedException>(() => admin.SetEnabledAsync(staffId, false, CancellationToken.None));
+        await Assert.ThrowsAsync<StaffAccountProtectedException>(() => admin.SignOutEverywhereAsync(staffId, CancellationToken.None));
+        await Assert.ThrowsAsync<StaffAccountProtectedException>(() => admin.DeleteUserAsync(staffId, CancellationToken.None));
+
+        var role = await keycloak.RoleAsync("moderator");
+        var group = await keycloak.GroupAsync("staff-accounts");
+        async Task RefusedAsync(HttpMethod method, string path, object? body = null) =>
+            Assert.Equal(HttpStatusCode.Forbidden, await keycloak.AsAccountServiceAsync(method, path, body));
+        await RefusedAsync(HttpMethod.Post, $"/users/{memberId}/role-mappings/realm", new[] { role });
+        await RefusedAsync(HttpMethod.Post, $"/users/{staffId}/role-mappings/realm", new[] { role });
+        await RefusedAsync(HttpMethod.Delete, $"/users/{staffId}/groups/{group}");
+        await RefusedAsync(HttpMethod.Put, $"/users/{memberId}/groups/{group}", new { });
+        await RefusedAsync(HttpMethod.Put, $"/users/{staffId}/reset-password", new { type = "password", value = "Synthetic-only-1", temporary = false });
+        await RefusedAsync(HttpMethod.Put, $"/users/{staffId}/execute-actions-email", PasswordAction);
+        await RefusedAsync(HttpMethod.Post, $"/users/{staffId}/federated-identity/google", new { userId = "x", userName = "x" });
+        foreach (var credential in (await keycloak.CredentialsAsync(staffId)).EnumerateArray())
+        {
+            await RefusedAsync(HttpMethod.Delete, $"/users/{staffId}/credentials/{credential.GetProperty("id").GetString()}");
+        }
+
+        await RefusedAsync(HttpMethod.Put, "", new { registrationAllowed = false });
+        await RefusedAsync(HttpMethod.Get, "/clients");
+
+        // An account it makes itself gets no role either, whatever it asks for.
+        var made = "made-" + Guid.NewGuid().ToString("N")[..8] + "@example.test";
+        await keycloak.AsAccountServiceAsync(HttpMethod.Post, "/users", new { username = made, email = made, enabled = true, realmRoles = HighestRole });
+        if (await admin.FindByEmailAsync(made, CancellationToken.None) is { } madeId)
+        {
+            Assert.DoesNotContain("staff", (await admin.RealmRolesAsync(madeId, CancellationToken.None))!);
+        }
+
+        Assert.Contains("ordinary member", await keycloak.ServerScriptAsync("remove-staff.sh", 0, staffEmail));
+        Assert.DoesNotContain("staff", (await admin.RealmRolesAsync(staffId, CancellationToken.None))!);
+        await admin.SetEnabledAsync(staffId, false, CancellationToken.None);
+        await admin.DeleteUserAsync(staffId, CancellationToken.None);
+        Assert.False(await keycloak.UserExistsAsync(staffId));
+    }
+
     [Fact]
     public async Task The_account_admin_client_reads_roles_and_disables_and_enables_a_user_keeping_their_details()
     {
@@ -1046,7 +1098,62 @@ public sealed class KeycloakFixture : IAsyncLifetime
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(HttpPort).ForPath("/realms/shweeain/.well-known/openid-configuration")))
             .Build();
         await _container.StartAsync();
+        await RunInsideAsync(await File.ReadAllTextAsync(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak", "limit-account-admin.sh")), 0);
         await AddGoogleStandInAsync();
+    }
+
+    /// <summary>The part of a server script that runs inside the Keycloak container.</summary>
+    public async Task<string> ServerScriptAsync(string name, int expectedExit, params string[] arguments)
+    {
+        var text = await File.ReadAllTextAsync(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "server", name));
+        return await RunInsideAsync(text.Split("<<'INSIDE'\n")[1].Split("\nINSIDE")[0], expectedExit, arguments);
+    }
+
+    private async Task<string> RunInsideAsync(string script, int expectedExit, params string[] arguments)
+    {
+        var result = await _container!.ExecAsync(["bash", "-c", script, "script", .. arguments]);
+        Assert.True(result.ExitCode == expectedExit, $"{result.ExitCode}: {result.Stdout}{result.Stderr}");
+        return result.Stdout + result.Stderr;
+    }
+
+    public Task<JsonElement> CredentialsAsync(Guid userId) => GetAsync($"/shweeain/users/{userId}/credentials");
+
+    public Task<JsonElement> RoleAsync(string name) => GetAsync("/shweeain/roles/" + name);
+
+    public async Task<string> GroupAsync(string name) => (await GetAsync($"/shweeain/groups?exact=true&search={name}"))[0].GetProperty("id").GetString()!;
+
+    /// <summary>Gives the account a one-time code generator, as if its owner had set one up.</summary>
+    public async Task SetUpCodeAsync(Guid userId)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, new Uri($"{BaseUrl}/admin/realms/shweeain/users/{userId}"))
+        {
+            Content = JsonContent.Create(new
+            {
+                credentials = new[]
+                {
+                    new
+                    {
+                        type = "otp",
+                        userLabel = "synthetic",
+                        secretData = """{"value":"synthetic-only-secret"}""",
+                        credentialData = """{"subType":"totp","digits":6,"counter":0,"period":30,"algorithm":"HmacSHA1"}""",
+                    },
+                },
+            }),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await MasterAdminTokenAsync());
+        using var response = await Http.SendAsync(request);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    /// <summary>A call to the admin API with the token of the account service.</summary>
+    public async Task<HttpStatusCode> AsAccountServiceAsync(HttpMethod method, string path, object? body)
+    {
+        using var request = new HttpRequestMessage(method, new Uri($"{BaseUrl}/admin/realms/shweeain{path}"));
+        request.Content = body is null ? null : JsonContent.Create(body);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await ClientCredentialsTokenAsync());
+        using var response = await Http.SendAsync(request);
+        return response.StatusCode;
     }
 
     public const string GooglePassword = "Synthetic-only-12345";

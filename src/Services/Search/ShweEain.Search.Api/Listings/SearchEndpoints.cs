@@ -29,6 +29,7 @@ internal static class SearchEndpoints
 
     public const string SearchPolicy = "search";
     public const string CountPolicy = "search-count";
+    public const string SitemapPolicy = "search-sitemap";
 
     /// <summary>Fixed-window limits per client IP (behind the gateway, the forwarded client address; K-38).</summary>
     public static IServiceCollection AddSearchRateLimits(this IServiceCollection services) =>
@@ -38,6 +39,7 @@ internal static class SearchEndpoints
             // Limits come from the validated SearchOptions at request time, so test and environment overrides apply.
             limiter.AddPolicy(SearchPolicy, context => Window(context, context.RequestServices.GetRequiredService<SearchOptions>().SearchRequestsPerMinute));
             limiter.AddPolicy(CountPolicy, context => Window(context, context.RequestServices.GetRequiredService<SearchOptions>().CountRequestsPerMinute));
+            limiter.AddPolicy(SitemapPolicy, context => Window(context, context.RequestServices.GetRequiredService<SearchOptions>().SitemapRequestsPerMinute));
         });
 
     private static RateLimitPartition<string> Window(HttpContext context, int permits) =>

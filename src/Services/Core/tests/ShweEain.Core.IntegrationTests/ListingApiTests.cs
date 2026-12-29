@@ -104,6 +104,30 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Opening_many_ads_is_limited_per_address_and_per_member()
+    {
+        using var limited = _factory.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ListingRateLimits:DetailsPerMinute"] = "100",
+            ["ListingRateLimits:DetailsPerDay"] = "2",
+        })));
+        using var client = limited.CreateClient();
+        async Task<HttpStatusCode> OpenAsync()
+        {
+            using var response = await client.GetAsync(new Uri($"/listings/v1/listings/{Guid.CreateVersion7()}", UriKind.Relative));
+            return response.StatusCode;
+        }
+
+        Assert.Equal([HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.TooManyRequests], [await OpenAsync(), await OpenAsync(), await OpenAsync()]);
+        using var other = await client.GetAsync(new Uri("/listings/v1/amenities", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, other.StatusCode);
+
+        // A signed-in member has an allowance of their own, also behind the same address.
+        client.DefaultRequestHeaders.Authorization = new("Bearer", ShweEain.Testing.TestTokens.Create(Guid.CreateVersion7()));
+        Assert.Equal([HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.TooManyRequests], [await OpenAsync(), await OpenAsync(), await OpenAsync()]);
+    }
+
+    [Fact]
     public async Task Amenities_are_public_grouped_named_in_both_languages_and_cacheable()
     {
         using var client = _factory.CreateClient();
@@ -186,7 +210,11 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
                 ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,
                 ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
             }));
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now)));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now));
+                ShweEain.Testing.TestTokens.UseTestKeys(services);
+            });
         }
     }
 }

@@ -149,6 +149,30 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Sitemap_pages_are_reused_for_a_while_and_have_their_own_limit()
+    {
+        using var host = db.CreateSearchHost();
+        await IndexAsync(host, ListingIndexProjection.Build(Snapshot("QV")));
+        using var factory = new ApiFactory(db, new Dictionary<string, string?> { ["Search:SitemapRequestsPerMinute"] = "3" });
+        using var client = factory.CreateClient();
+        async Task<int> CountAsync(string country)
+        {
+            using var response = await client.GetAsync(new Uri("/search/v1/sitemap/listings?country=" + country, UriKind.Relative));
+            return response.IsSuccessStatusCode
+                ? JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("items").GetArrayLength()
+                : -(int)response.StatusCode;
+        }
+
+        Assert.Equal(1, await CountAsync("QV"));
+        await IndexAsync(host, ListingIndexProjection.Build(Snapshot("QV")));
+        Assert.Equal(1, await CountAsync("QV"));
+        Assert.Equal(0, await CountAsync("QX"));
+        Assert.Equal(-429, await CountAsync("QV"));
+        using var search = await client.GetAsync(new Uri("/search/v1/areas?country=QV", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, search.StatusCode);
+    }
+
+    [Fact]
     public async Task One_listing_is_found_as_a_card_only_while_search_shows_it()
     {
         using var host = db.CreateSearchHost();

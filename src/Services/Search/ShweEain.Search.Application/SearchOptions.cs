@@ -31,6 +31,11 @@ public sealed class SearchOptions
     /// protocol allows at most 50,000 URLs per file, so at most 25,000.</summary>
     [Range(100, 25_000)] public int SitemapPageSize { get; set; } = 10_000;
 
+    /// <summary>Sitemap pages per minute and client IP, and how long one is reused (K-87); 0 seconds disables the reuse.</summary>
+    [Range(1, 100_000)] public int SitemapRequestsPerMinute { get; set; } = 20;
+
+    [Range(0, 3600)] public int SitemapCacheSeconds { get; set; } = 300;
+
     /// <summary>Seconds a result count is reused for the same filter (SEARCH_PERFORMANCE_PLAN §4); 0 disables.</summary>
     [Range(0, 300)] public int CountCacheSeconds { get; set; } = 30;
 

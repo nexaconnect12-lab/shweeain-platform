@@ -9,6 +9,7 @@ import 'package:shweeain_mobile/app/app.dart';
 import 'package:shweeain_mobile/app/router.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/api/api_config.dart';
+import 'package:shweeain_mobile/core/app_info/app_update.dart';
 import 'package:shweeain_mobile/core/auth/auth_config.dart';
 import 'package:shweeain_mobile/core/auth/authenticator.dart';
 import 'package:shweeain_mobile/core/design/theme.dart';
@@ -61,6 +62,17 @@ class MemoryAppSettingsStore implements AppSettingsStore {
   Future<void> write(AppSettings settings) async => text = AppSettingsCodec.encode(settings);
 }
 
+/// The version whose update notice was put away.
+class MemoryNoticeStore implements UpdateNoticeStore {
+  int build = 0;
+
+  @override
+  Future<int> read() async => build;
+
+  @override
+  Future<void> write(int value) async => build = value;
+}
+
 /// Sets the test surface (logical pixels) and the text scale; resets both.
 void setSurface(WidgetTester tester, Size size, {double textScale = 1}) {
   tester.view
@@ -92,6 +104,7 @@ Future<void> pumpApp(
   ExportFiles? exportFiles,
   RecentSearchStore? recentSearches,
   AppSettingsStore? settingsStore,
+  UpdateNoticeStore? updateNotice,
   String start = AppRoutes.results,
   List<Override> overrides = const [],
 }) async {
@@ -111,6 +124,7 @@ Future<void> pumpApp(
         exportFilesProvider.overrideWithValue(exportFiles ?? NoExportFiles()),
         startLocationProvider.overrideWithValue(start),
         recentSearchStoreProvider.overrideWithValue(recentSearches ?? MemoryRecentSearchStore()),
+        updateNoticeStoreProvider.overrideWithValue(updateNotice ?? MemoryNoticeStore()),
         liveSocketFactoryProvider.overrideWithValue(fake.live),
         ...overrides,
       ],

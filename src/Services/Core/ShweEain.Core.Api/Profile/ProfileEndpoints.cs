@@ -183,6 +183,10 @@ internal static class ProfileEndpoints
             await AuditOwnAsync(admin, user, http, AuditActions.SessionsRevoked, cancellationToken).ConfigureAwait(false);
             return TypedResults.NoContent();
         }
+        catch (StaffAccountProtectedException)
+        {
+            return Problem(StatusCodes.Status409Conflict, "profile.staff_account", "Staff accounts are signed out by an administrator on the server.");
+        }
         catch (Exception ex) when (ex is IdentityProviderException or HttpRequestException
                                    || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {

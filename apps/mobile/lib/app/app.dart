@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_info/app_update.dart';
 import '../core/design/theme.dart';
 import '../core/settings/app_settings.dart';
 import '../features/account/data/account_data.dart';
+import '../features/update/update_views.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'link_opener.dart';
 import 'push_opener.dart';
@@ -20,6 +22,7 @@ class ShweEainApp extends ConsumerWidget {
     ref.watch(pushOpenerProvider);
     ref.watch(linkOpenerProvider);
     ref.watch(termsOpenerProvider);
+    final tooOld = ref.watch(appUpdateProvider.select((state) => state.update == AppUpdate.needed));
 
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
@@ -32,8 +35,10 @@ class ShweEainApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: ref.watch(routerProvider),
       // Line heights follow the language actually shown (phone or chosen).
-      builder: (context, child) =>
-          Theme(data: AppTheme.forLocale(Theme.of(context), Localizations.localeOf(context)), child: child!),
+      builder: (context, child) => Theme(
+        data: AppTheme.forLocale(Theme.of(context), Localizations.localeOf(context)),
+        child: tooOld ? const UpdateNeededPage() : child!,
+      ),
     );
   }
 }

@@ -1315,6 +1315,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appVersionTitle => 'App version';
 
   @override
+  String get updateReadyTitle => 'A new version is ready';
+
+  @override
+  String get updateReadyMessage => 'Update TohEain to get the latest improvements and fixes.';
+
+  @override
+  String get updateAction => 'Update';
+
+  @override
+  String get updateNotNow => 'Not now';
+
+  @override
+  String get updateNeededTitle => 'Please update TohEain';
+
+  @override
+  String get updateNeededMessage =>
+      'This version can no longer be used. Update it in Google Play to continue. Your ads, messages and saved rooms are kept.';
+
+  @override
+  String get updateStoreClosed => 'Google Play did not open. Open it and look for TohEain.';
+
+  @override
   String get dataSourcesTitle => 'Station and address data';
 
   @override

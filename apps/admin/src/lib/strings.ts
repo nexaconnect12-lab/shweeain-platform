@@ -341,7 +341,7 @@ export const userText = {
   appeals: 'Appeals by this account',
   suspend: 'Suspend account',
   suspendTitle: 'Suspend this account',
-  suspendBody: 'A suspended member is signed out everywhere and cannot sign in, post or message. Their ads are hidden.',
+  suspendBody: 'A suspended member is signed out everywhere and cannot sign in, post or message. Their ads are hidden. A staff member loses the portal at once; to end their sign-in as well, their role must be removed on the server.',
   confirm: 'I have checked the evidence and want to suspend this account.',
   confirmRequired: 'Tick the confirmation box to suspend the account.',
   suspendButton: 'Suspend',

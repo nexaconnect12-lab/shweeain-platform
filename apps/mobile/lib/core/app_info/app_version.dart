@@ -14,3 +14,6 @@ final appVersionProvider = FutureProvider<String?>((ref) async {
     return null;
   }
 }, retry: (_, _) => null);
+
+/// The number in brackets, which counts up with every build; null when it cannot be read.
+int? buildNumberOf(String? version) => int.tryParse(RegExp(r'\((\d+)\)$').firstMatch(version ?? '')?.group(1) ?? '');

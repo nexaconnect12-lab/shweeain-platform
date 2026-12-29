@@ -21,7 +21,7 @@ internal static class ListingEndpoints
     public static IEndpointRouteBuilder MapListingEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/listings/v1").WithTags("Listings");
-        group.MapGet("/listings/{id:guid}", GetListingAsync).WithName("GetListing");
+        group.MapGet("/listings/{id:guid}", GetListingAsync).WithName("GetListing").RequireRateLimiting(DraftEndpoints.DetailPolicy);
         group.MapPost("/listings/{id:guid}/shares", ShareAsync).WithName("CountListingShare").RequireRateLimiting(DraftEndpoints.SharePolicy);
         // Reference data: not personal, the same for everyone, answered from memory.
         group.MapGet("/amenities", AmenitiesAsync).WithName("ListAmenities");

@@ -50,7 +50,15 @@ class MainActivity : FlutterActivity() {
         }
         // The installed version (lib/core/app_info/app_version.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/app_info").setMethodCallHandler { call, result ->
-            if (call.method == "version") result.success(version()) else result.notImplemented()
+            when (call.method) {
+                "version" -> result.success(version())
+                // Our page in Google Play (app_update.dart); its website where the Play app is missing.
+                "openStore" -> result.success(
+                    open(store("market://details?id=$packageName")) ||
+                        open(store("https://play.google.com/store/apps/details?id=$packageName")),
+                )
+                else -> result.notImplemented()
+            }
         }
         // Opens a page of our website in the browser (lib/core/share/web_page.dart). Answers false when nothing can.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/web_page").setMethodCallHandler { call, result ->
@@ -71,6 +79,8 @@ class MainActivity : FlutterActivity() {
             }
         }
     }
+
+    private fun store(page: String) = Intent(Intent.ACTION_VIEW, Uri.parse(page))
 
     private fun version(): String {
         val info = packageManager.getPackageInfo(packageName, 0)

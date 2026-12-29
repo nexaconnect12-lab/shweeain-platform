@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_info/app_update.dart';
 import '../../core/app_info/app_version.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/auth/authenticator.dart';
@@ -14,6 +15,7 @@ import '../../core/share/web_page.dart';
 import '../../core/widgets/fit_text.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../notifications/state/notification_state.dart';
+import '../update/update_views.dart';
 
 /// The Singapore Open Data Licence (docs/compliance/LOCATION_DATA_SOURCES.md).
 const openDataLicence = 'https://data.gov.sg/open-data-licence';
@@ -29,6 +31,7 @@ class AccountPage extends ConsumerWidget {
     final notifier = ref.read(appSettingsProvider.notifier);
     final links = ref.watch(shareLinksProvider);
     final language = Localizations.localeOf(context).languageCode;
+    final updateReady = ref.watch(appUpdateProvider.select((state) => state.update == AppUpdate.ready));
     final pages = [
       if (links.privacy(language) case final page?) (Icons.privacy_tip_outlined, l10n.privacyNoticeTitle, page),
       if (links.terms(language) case final page?) (Icons.gavel_outlined, l10n.termsTitle, page),
@@ -94,7 +97,9 @@ class AccountPage extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.info_outline),
               title: Text(l10n.appVersionTitle),
-              subtitle: Text(version),
+              subtitle: Text(updateReady ? '$version\n${l10n.updateReadyTitle}' : version),
+              trailing: updateReady ? const Icon(Icons.open_in_new) : null,
+              onTap: updateReady ? () => openStoreOrSayHow(context, ref) : null,
             ),
           ],
         ],

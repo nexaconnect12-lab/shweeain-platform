@@ -85,7 +85,8 @@ public static partial class SearchModule
             .AddCheck<StationDistanceRadiusHealthCheck>("search-station-radius", tags: [HealthCheckTags.Ready])
             .AddCheck<PublicPointGridHealthCheck>("search-public-point-grid", tags: [HealthCheckTags.Ready]);
         builder.Services.AddScoped<TransitService>();
-        builder.Services.AddSingleton<ISitemapSource, SqlSitemapSource>();
+        builder.Services.AddSingleton<SqlSitemapSource>();
+        builder.Services.AddSingleton<ISitemapSource>(sp => ActivatorUtilities.CreateInstance<CachingSitemapSource>(sp, sp.GetRequiredService<SqlSitemapSource>()));
         builder.Services.AddScoped<SitemapService>();
         return builder;
     }

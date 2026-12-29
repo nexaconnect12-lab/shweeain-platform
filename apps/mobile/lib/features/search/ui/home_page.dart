@@ -8,6 +8,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../notifications/ui/inbox_page.dart';
+import '../../update/update_views.dart';
 import '../data/search_filter.dart';
 import '../state/recent_searches.dart';
 import '../state/search_state.dart';
@@ -99,6 +100,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             const HomeBanner(child: PlaceSearchBar(fresh: true)),
+            const UpdateNotice(),
             if (recent.isNotEmpty) ...[
               const RecentHeading(),
               for (final filter in recent.take(HomePage.recentShown)) SearchTile(filter: filter),
