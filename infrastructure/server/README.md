@@ -84,6 +84,8 @@ docker compose up -d --no-deps keycloak   # sign-in is away for about a minute
 bash google-sign-in.sh on                 # "off" switches it off again
 ```
 
+4. For everybody: "Audience", "Publish app" (a project in "Testing" is meant for its test users). Google shows the name and logo of the app only after its brand verification, which needs the domain confirmed in Google Search Console (a TXT record in the DNS that must stay). Start it on the page "Branding", icon ⓘ at the top right; after "unknown error" reload and try again. Logo: `docs/store/google-sign-in-logo-120.png`.
+
 An address that has an account already is connected only after a link in an e-mail. Staff need their one-time code with Google as well; the staff portal does not show the button.
 
 ## Update

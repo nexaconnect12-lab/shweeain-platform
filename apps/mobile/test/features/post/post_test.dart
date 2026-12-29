@@ -54,6 +54,9 @@ Map<String, Object?> get _complete => {
   'contactChannels': ['in_app_chat'],
 };
 
+/// The rows of the Post tab begin with "My ads" and "My room requests"; only drafts can be deleted there.
+final _firstDraft = find.ancestor(of: find.byTooltip('Delete draft'), matching: find.byType(ListTile)).first;
+
 void main() {
   /// Opens the Post tab signed in, with a ready advertiser profile unless [ready] is false.
   Future<FakeApi> openPost(
@@ -119,7 +122,7 @@ void main() {
         'unit': '05-123',
       };
       await openPost(tester, api: api);
-      await tester.tap(find.byType(ListTile).first);
+      await tester.tap(_firstDraft);
       await tester.pumpAndSettle();
       expect(find.text('Title and description'), findsOneWidget);
       return api;
@@ -489,7 +492,7 @@ void main() {
         'unit': null,
       };
       await openPost(tester, api: api);
-      await tester.tap(find.byType(ListTile).first);
+      await tester.tap(_firstDraft);
       await tester.pumpAndSettle();
       return api;
     }

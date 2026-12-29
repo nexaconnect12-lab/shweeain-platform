@@ -520,6 +520,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filtersUnknownNote => 'When you choose a value, listings that do not state it are not shown.';
 
   @override
+  String get filterWords => 'Search words';
+
+  @override
+  String get filterWordsHint => 'Looks in the title and the town name, for example \"condo\" or \"Clementi\".';
+
+  @override
   String get filterPrice => 'Monthly price';
 
   @override

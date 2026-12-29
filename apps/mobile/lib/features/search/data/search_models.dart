@@ -19,6 +19,9 @@ abstract final class SearchOptions {
   /// The largest group size and sharing the server accepts.
   static const maxPeople = 8;
 
+  /// Letters in the search words.
+  static const maxKeywordLength = 100;
+
   /// Straight-line distance choices in metres (agreement §6), plus "any", which is the largest distance the server
   /// precomputes ([anyDistance], 2 km): the server has no unlimited distance, so "any" says "up to 2 km".
   ///

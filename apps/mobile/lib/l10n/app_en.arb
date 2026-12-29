@@ -321,6 +321,8 @@
     }
   },
   "filtersUnknownNote": "When you choose a value, listings that do not state it are not shown.",
+  "filterWords": "Search words",
+  "filterWordsHint": "Looks in the title and the town name, for example \"condo\" or \"Clementi\".",
   "filterPrice": "Monthly price",
   "filterPriceBasisHelp": "Prices are only compared with the same basis. Choose what the price covers.",
   "filterPriceAny": "Any price",

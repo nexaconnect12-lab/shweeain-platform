@@ -26,12 +26,15 @@ const MAX_LINES = 10;
 const MAX_AREAS = 20;
 export const MAX_AMENITIES = 20;
 const MAX_PRICE = 100_000;
+export const MAX_KEYWORD_LENGTH = 100;
 
 export interface WebSearch {
   stations: number[];
   lines: string[];
   /** Regions and towns: a room near a chosen station or in a chosen area fits. */
   areas: number[];
+  /** Words that must all be in the title or the town name. */
+  keywords: string | null;
   distance: number | null;
   /** A postal code to search near, and how far. */
   postal: string | null;
@@ -93,6 +96,12 @@ function amount(value: string | undefined): number | null {
   return n <= MAX_PRICE ? n : null;
 }
 
+/** Typed words. The API refuses control characters and more than 100 characters. */
+function words(value: string | undefined): string | null {
+  const clean = (value ?? '').replace(/\p{Cc}/gu, ' ').trim().slice(0, MAX_KEYWORD_LENGTH).trim();
+  return clean === '' ? null : clean;
+}
+
 function people(value: string | undefined): number | null {
   return value !== undefined && /^[1-9]$/.test(value) && Number(value) <= MAX_PEOPLE ? Number(value) : null;
 }
@@ -142,6 +151,7 @@ export function parseSearch(params: RawParams): WebSearch {
     stations,
     lines,
     areas: ids(params, 'area', MAX_AREAS),
+    keywords: words(first(params, 'q')),
     distance,
     postal,
     within: postal && (POSTAL_DISTANCES as readonly number[]).includes(withinRaw) ? withinRaw : null,
@@ -195,6 +205,7 @@ export function toFilter(search: WebSearch, country: string, point: SearchPoint 
         }),
       },
     }),
+    ...(search.keywords && { keywords: search.keywords }),
     ...(search.basis && {
       price: { basis: search.basis, ...(search.min !== null && { min: search.min }), ...(search.max !== null && { max: search.max }) },
     }),
@@ -228,6 +239,7 @@ export function toQuery(search: WebSearch, cursor: string | null = null): string
   search.stations.forEach((s) => q.append('station', String(s)));
   search.lines.forEach((l) => q.append('line', l));
   search.areas.forEach((a) => q.append('area', String(a)));
+  if (search.keywords) q.set('q', search.keywords);
   if (search.distance !== null) q.set('distance', String(search.distance));
   if (search.postal) q.set('postal', search.postal);
   if (search.within !== null) q.set('within', String(search.within));

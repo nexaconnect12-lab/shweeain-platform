@@ -219,6 +219,7 @@ void main() {
         hasPhotos: true,
         amenities: {7, 3},
         moveIn: DateTime(2027, 2, 3),
+        keywords: 'condo pool',
         sort: 'price_asc',
       );
       expect(filter.toJson(country: 'SG'), {
@@ -229,6 +230,7 @@ void main() {
           'lines': ['SHL'],
           'maxDistanceM': 800,
         },
+        'keywords': 'condo pool',
         'price': {'basis': 'per_person', 'min': 500, 'max': 900},
         'maxDeposit': 1000,
         'noAgentFee': true,
@@ -252,7 +254,7 @@ void main() {
         'availability': {'moveIn': '2027-02-03'},
         'sort': 'price_asc',
       });
-      expect(filter.activeFilterCount, 21);
+      expect(filter.activeFilterCount, 22);
 
       // A saved search comes back with every filter it was saved with (orders and names are not stored).
       expect(savedFilterFromJson(filter.toJson(country: 'SG')), filter.copyWith(sort: 'best_match'));
@@ -270,6 +272,13 @@ void main() {
         'maxDistanceM': 1000,
       });
       expect(json['price'], {'basis': 'per_bed'});
+    });
+
+    test('search words are trimmed, without control characters; blank text is no filter', () {
+      expect(SearchFilter.words('  condo\u0000pool\n'), 'condo pool');
+      expect(SearchFilter.words(' \t '), isNull);
+      expect(SearchFilter.words('ကလီမန်တီ '), 'ကလီမန်တီ');
+      expect(const SearchFilter().toJson(country: 'SG').containsKey('keywords'), isFalse);
     });
 
     test('nearest MRT without a station falls back to the default order', () {
@@ -340,6 +349,7 @@ void main() {
       expect(location['MaxLines'], SearchOptions.maxLines);
       expect(location['MaxAreas'], SearchOptions.maxAreas);
       expect((settings['Search'] as Map)['MaxRequiredAmenities'], SearchOptions.maxAmenities);
+      expect((settings['Search'] as Map)['MaxKeywordLength'], SearchOptions.maxKeywordLength);
     });
 
     test('the choices are exactly the values the server accepts (contract)', () {

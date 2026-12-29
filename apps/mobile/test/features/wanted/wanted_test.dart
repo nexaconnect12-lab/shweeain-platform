@@ -30,7 +30,7 @@ void main() {
   Future<void> openMyRequests(WidgetTester tester) async {
     await tester.tap(find.text('Post').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('My room requests'));
+    await tester.tap(find.widgetWithText(ListTile, 'My room requests'));
     await tester.pumpAndSettle();
   }
 
@@ -320,7 +320,7 @@ void main() {
       await signedIn(tester, api, advertiser: true);
       await tester.tap(find.text('Post').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('My ads'));
+      await tester.tap(find.widgetWithText(ListTile, 'My ads'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Live room'));
       await tester.pumpAndSettle();

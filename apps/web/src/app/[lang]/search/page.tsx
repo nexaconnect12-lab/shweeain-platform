@@ -65,6 +65,18 @@ export default async function SearchResults({ params, searchParams }: Props) {
   return (
     <div className="container">
       <h1>{heading ? format(d.searchHeadingNear, { station: heading }) : d.searchHeading}</h1>
+      {/* The filters are closed: without this line nobody would see that only rooms with these words are shown. */}
+      {search.keywords && (
+        <p>
+          <Link
+            className="tag words"
+            href={`/${lang}/search${toQuery({ ...search, keywords: null })}`}
+            aria-label={format(d.searchRemoveLocation, { name: `“${search.keywords}”` })}
+          >
+            “{search.keywords}” <span aria-hidden="true">✕</span>
+          </Link>
+        </p>
+      )}
       {/* Above the form, which is long on a phone: the code has to be corrected there. */}
       {!point.ok && <Notice title={d.postalCodeLabel} message={postalMessage(d, point.error)} />}
       <details className="filters" open={!results.ok || items.length === 0 ? true : undefined}>

@@ -135,7 +135,7 @@ Exception: unknown minimum or maximum lease is treated as "no constraint" becaus
 
 ### 3.9 Keywords
 
-`keywords` (max 100 characters) matches `search_text_en @@ websearch_to_tsquery('english', :q)` **or** `search_text_trgm % :q` (trigram similarity ≥ configured threshold). Keywords **narrow** results (AND with all other filters). They never replace structured filters, and they search title and area names only, not free-text descriptions (structured-first principle).
+`keywords` (max 100 characters) is split into words at spaces, commas, brackets, quotes and Myanmar punctuation (`KeywordWords`). **Every word** must fit, each in the title or the name of the listing's town (not the region above it, not MRT stations). A word in Latin letters fits by full text (`plainto_tsquery('english', :word)`, no operators) or, from 5 letters on, by word similarity (`<%`, at least `Search:KeywordSimilarity`, 0.5) for typing mistakes. A word in another script (Myanmar) must appear exactly: similar letters make other words there ("အမျိုးသား" and "အမျိုးသမီး"). English words without a meaning of their own ("the") narrow nothing. Keywords **narrow** results (AND with all other filters). They never replace structured filters, and they search title and area names only, not free-text descriptions (structured-first principle).
 
 ## 4. Validation
 

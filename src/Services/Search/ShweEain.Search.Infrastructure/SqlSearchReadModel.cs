@@ -481,11 +481,10 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 
         if (f.Keywords is { } keywords)
         {
-            var text = p.Add(keywords, NpgsqlDbType.Text);
-            var lower = p.Add(keywords.ToLowerInvariant(), NpgsqlDbType.Text);
-            // <% (word similarity above pg_trgm.word_similarity_threshold, set per connection from
-            // Search:KeywordSimilarity) can use the trigram GIN index; the function form cannot.
-            clauses.Add($"(r.search_text_en @@ websearch_to_tsquery('english', {text}) OR {lower} <% r.search_text_trgm)");
+            foreach (var word in KeywordWords.Split(keywords))
+            {
+                clauses.Add(Word(word, p));
+            }
         }
 
         return string.Join(" AND ", clauses);
@@ -505,6 +504,32 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
                 clauses.Add($"{column} && {p.Add(values.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text)}");
             }
         }
+    }
+
+    /// <summary>
+    /// One word of a keyword search, in the title or the name of the town (§3.9). Each arm can use an index: the text
+    /// index, the trigram index and ix_rli_area_id (the towns are read first).
+    /// </summary>
+    private static string Word(string word, Parameters p)
+    {
+        if (!KeywordWords.IsLatin(word))
+        {
+            var pattern = p.Add("%" + word.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%", NpgsqlDbType.Text);
+            return $"(r.search_text_trgm LIKE {pattern} OR r.area_id = ANY(ARRAY(SELECT t.area_id FROM search.area t WHERE t.name_my LIKE {pattern})))";
+        }
+
+        // plainto_tsquery knows no operators, so "-room" is not "without room". A word without a meaning of its own
+        // ("the", "for") gives an empty query and narrows nothing.
+        var text = p.Add(word, NpgsqlDbType.Text);
+        var query = $"plainto_tsquery('english', {text})";
+        // <% (word similarity above pg_trgm.word_similarity_threshold, set per connection from
+        // Search:KeywordSimilarity) can use the trigram GIN index; the function form cannot.
+        var typos = word.Length >= KeywordWords.MinLengthForTypos;
+        return $"(numnode({query}) = 0 OR r.search_text_en @@ {query}"
+            + (typos ? $" OR {text} <% r.search_text_trgm" : string.Empty)
+            + $" OR r.area_id = ANY(ARRAY(SELECT t.area_id FROM search.area t WHERE to_tsvector('english', coalesce(t.name_en, '')) @@ {query}"
+            + (typos ? $" OR {text} <% lower(t.name_en)" : string.Empty)
+            + ")))";
     }
 
     private List<SortKey> SortKeys(string sort, Parameters p, DateTimeOffset asOf, SearchFilter f, ResolvedLocation location)

@@ -519,6 +519,12 @@ class AppLocalizationsMy extends AppLocalizations {
   String get filtersUnknownNote => 'တန်ဖိုးတစ်ခု ရွေးလျှင် ထိုအချက်ကို မဖော်ပြထားသော ကြော်ငြာများ မပြပါ။';
 
   @override
+  String get filterWords => 'ရှာလိုသော စကားလုံး';
+
+  @override
+  String get filterWordsHint => 'ခေါင်းစဉ်နှင့် မြို့နယ်အမည်တွင် ရှာပါသည်။ ဥပမာ \"condo\" သို့မဟုတ် \"Clementi\"။';
+
+  @override
   String get filterPrice => 'လစဉ် ဈေးနှုန်း';
 
   @override

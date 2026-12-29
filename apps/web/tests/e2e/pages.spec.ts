@@ -38,7 +38,7 @@ test.describe('search', () => {
     await page.getByLabel('What the price covers').selectOption('per_room');
     await page.getByLabel('Maximum monthly price (S$)').fill('1200');
     await page.getByRole('button', { name: 'Search' }).click();
-    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&area=&postal=&within=2000&basis=per_room&min=&max=1200/);
+    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&area=&postal=&within=2000&q=&basis=per_room&min=&max=1200/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near Synthetic Harbourside (SN1 / SE4)');
     await expect(page.getByRole('article')).toHaveCount(20);
     const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
@@ -125,6 +125,21 @@ test.describe('search', () => {
     await expect(page.getByLabel('Regions and towns')).toHaveValue('2');
     await expect(page.getByLabel('People moving in')).toHaveValue('2');
     await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /area=2.*pets=allowed.*cursor=c2/);
+  });
+
+  test('search words are sent, shown above the rooms and removed with one tap', async ({ watched: page, request }) => {
+    await page.goto('/en');
+    await page.getByLabel('Search words').fill('condo <pool>');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page).toHaveURL(/q=condo/);
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(
+      expect.objectContaining({ filter: { filterVersion: 1, country: 'SG', keywords: 'condo <pool>', sort: 'best_match' } }),
+    );
+    await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /q=condo.*cursor=c2/);
+    await page.getByRole('link', { name: 'Remove “condo <pool>”' }).click();
+    await expect(page).toHaveURL(/\/en\/search$/);
+    await expect(page.getByRole('link', { name: 'Remove “condo <pool>”' })).toHaveCount(0);
   });
 
   test('a postal code on the home page finds the nearest rooms first and stays through the pages', async ({ watched: page, request }) => {

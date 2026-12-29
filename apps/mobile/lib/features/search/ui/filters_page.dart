@@ -36,6 +36,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
   late SearchFilter _draft;
   late SearchFilter _counted;
   Timer? _countTimer;
+  late final TextEditingController _words;
   late final TextEditingController _min;
   late final TextEditingController _max;
   late final TextEditingController _deposit;
@@ -45,6 +46,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
     super.initState();
     _draft = ref.read(searchFilterProvider);
     _counted = _draft;
+    _words = TextEditingController(text: _draft.keywords ?? '');
     _min = TextEditingController(text: _draft.priceMin?.toString() ?? '');
     _max = TextEditingController(text: _draft.priceMax?.toString() ?? '');
     _deposit = TextEditingController(text: _draft.maxDeposit?.toString() ?? '');
@@ -53,6 +55,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
   @override
   void dispose() {
     _countTimer?.cancel();
+    _words.dispose();
     _min.dispose();
     _max.dispose();
     _deposit.dispose();
@@ -72,6 +75,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
   static int? _amount(String text) => text.isEmpty ? null : int.tryParse(text);
 
   void _reset() {
+    _words.clear();
     _min.clear();
     _max.clear();
     _deposit.clear();
@@ -125,6 +129,21 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
             Padding(
               padding: const EdgeInsets.all(Space.l),
               child: Text(l10n.filtersUnknownNote, style: theme.textTheme.bodyMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l),
+              child: TextField(
+                controller: _words,
+                textInputAction: TextInputAction.search,
+                inputFormatters: [LengthLimitingTextInputFormatter(SearchOptions.maxKeywordLength)],
+                decoration: InputDecoration(
+                  label: FitText(l10n.filterWords),
+                  prefixIcon: const Icon(Icons.search),
+                  helperText: l10n.filterWordsHint,
+                  helperMaxLines: 8,
+                ),
+                onChanged: (text) => _change((d) => d.copyWith(keywords: () => SearchFilter.words(text))),
+              ),
             ),
             _Group(
               title: l10n.filterPrice,

@@ -41,7 +41,7 @@ erDiagram
 | amenity_ids | int[] (GIN) | Configurable master data |
 | advertiser_type, contact_verified, identity_verified, has_photos, photo_count | | |
 | published_at, updated_at, availability_confirmed_at, reposted_at | timestamptz | |
-| title_tsv, keywords_trgm | tsvector, text | `en` full-text + trigram; Myanmar via trigram (known limitation) |
+| title_tsv, keywords_trgm | tsvector, text | `en` full-text + trigram; Myanmar exactly as written (no typing mistakes, no word forms) |
 
 `search.listing_station_distance(listing_id, station_id, distance_m)` is precomputed at index time for every station within the configured maximum (2 km), using `ST_Distance(geography)`.
 

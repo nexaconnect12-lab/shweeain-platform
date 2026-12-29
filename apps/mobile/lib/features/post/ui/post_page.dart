@@ -81,26 +81,24 @@ class _PostPageState extends ConsumerState<PostPage> {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
     Widget scaffold(Widget body, {Widget? button}) => Scaffold(
-      appBar: AppBar(
-        title: FitText(l10n.postTitle),
-        actions: [
-          if (auth.signedIn)
-            IconButton(
-              onPressed: () => context.push(AppRoutes.myWanted),
-              tooltip: l10n.myWantedTitle,
-              icon: const Icon(Icons.person_search_outlined),
-            ),
-          if (auth.signedIn)
-            IconButton(
-              onPressed: () => context.push(AppRoutes.myAds),
-              tooltip: l10n.myAdsTitle,
-              icon: const Icon(Icons.list_alt_outlined),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: FitText(l10n.postTitle)),
       body: body,
       floatingActionButton: button,
     );
+
+    // With their names: as icons at the top nobody found them.
+    final own = [
+      for (final (icon, title, page) in [
+        (Icons.list_alt_outlined, l10n.myAdsTitle, AppRoutes.myAds),
+        (Icons.person_search_outlined, l10n.myWantedTitle, AppRoutes.myWanted),
+      ])
+        ListTile(
+          leading: Icon(icon),
+          title: Text(title),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(page),
+        ),
+    ];
 
     if (!auth.signedIn) {
       return scaffold(
@@ -129,6 +127,8 @@ class _PostPageState extends ConsumerState<PostPage> {
               FilledButton(onPressed: () => context.go(AppRoutes.advertiser), child: Text(l10n.postAdvertiserButton)),
               const SizedBox(height: Space.s),
               TextButton(onPressed: () => context.push(AppRoutes.myWanted), child: Text(l10n.wantedPostInstead)),
+              const SizedBox(height: Space.s),
+              ...own,
             ],
           ),
         ),
@@ -152,7 +152,12 @@ class _PostPageState extends ConsumerState<PostPage> {
 
     return switch (drafts) {
       AsyncData(:final value) when value.isEmpty => scaffold(
-        EmptyState(icon: Icons.add_home_outlined, title: l10n.postEmptyTitle, message: l10n.postEmptyMessage),
+        EmptyState(
+          icon: Icons.add_home_outlined,
+          title: l10n.postEmptyTitle,
+          message: l10n.postEmptyMessage,
+          action: Column(children: own),
+        ),
         button: button,
       ),
       AsyncData(:final value) => scaffold(
@@ -161,6 +166,8 @@ class _PostPageState extends ConsumerState<PostPage> {
           child: ListView(
             padding: const EdgeInsets.only(bottom: Space.xxxl * 2),
             children: [
+              ...own,
+              const Divider(height: 1),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.s),
                 child: Text(l10n.draftsTitle, style: Theme.of(context).textTheme.titleMedium),

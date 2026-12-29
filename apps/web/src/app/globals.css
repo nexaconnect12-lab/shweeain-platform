@@ -161,6 +161,7 @@ html:has(.photo-viewer[open]) { overflow: hidden; }
 .line-dot { display: inline-block; vertical-align: middle; margin-right: 2px; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .tag { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 0.6rem; font-size: 0.9rem; }
+.tag.words { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
 .tag.verified { color: var(--ok); border-color: currentColor; }
 .code { font-weight: 600; font-variant-numeric: tabular-nums; }
 

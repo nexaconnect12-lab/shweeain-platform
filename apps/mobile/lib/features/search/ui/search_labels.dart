@@ -52,6 +52,7 @@ abstract final class SearchLabels {
     }
 
     final named = [
+      if (filter.keywords case final words?) quoted(words),
       ?price(l10n, filter),
       if (filter.roomTypes.isNotEmpty) [for (final v in filter.roomTypes) ?roomType(l10n, v)].join(' / '),
       if (filter.arrangements.isNotEmpty) [for (final v in filter.arrangements) ?arrangement(l10n, v)].join(' / '),
@@ -61,6 +62,9 @@ abstract final class SearchLabels {
       if (named.length < count) l10n.searchFiltersActive(count),
     ].join(language == 'my' ? '\u104A ' : ', ');
   }
+
+  /// Search words as they were typed, told apart from the filters.
+  static String quoted(String words) => '\u201C$words\u201D';
 
   static String? roomType(AppLocalizations l10n, String value) => switch (value) {
     'master' => l10n.roomTypeMaster,

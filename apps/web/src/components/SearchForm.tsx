@@ -6,7 +6,7 @@ import { DISTANCES, POSTAL_DISTANCES } from '@/lib/config';
 import { localized } from '@/lib/format';
 import * as L from '@/lib/labels';
 import type { Lang } from '@/lib/languages';
-import { ARRANGEMENTS, DEFAULT_DISTANCE, DEFAULT_POSTAL_DISTANCE, defaultSort, PRICE_BASES, PROPERTY_TYPES, SORTS, type WebSearch } from '@/lib/search-params';
+import { ARRANGEMENTS, DEFAULT_DISTANCE, DEFAULT_POSTAL_DISTANCE, defaultSort, MAX_KEYWORD_LENGTH, PRICE_BASES, PROPERTY_TYPES, SORTS, type WebSearch } from '@/lib/search-params';
 import type { AmenityGroup, Area, Station } from '@/lib/types';
 
 export function stationLabel(station: Station, lang: Lang): string {
@@ -99,6 +99,11 @@ export function SearchForm({ lang, d, stations, areas, search, amenities }: {
             ))}
           </select>
         </div>
+      </div>
+      <div className="field">
+        <label htmlFor="q">{d.filterWords}</label>
+        <input id="q" name="q" type="text" maxLength={MAX_KEYWORD_LENGTH} autoComplete="off" defaultValue={search?.keywords ?? undefined} aria-describedby="q-note" />
+        <small id="q-note">{d.filterWordsHint}</small>
       </div>
       <fieldset className="field-group">
         <legend>{d.filterPrice}</legend>

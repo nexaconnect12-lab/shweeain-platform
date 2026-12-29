@@ -56,6 +56,19 @@ void main() {
     expect(find.text('1.0.0 (9)'), findsOneWidget);
   });
 
+  testWidgets('leads to the ads and room requests of this account', (tester) async {
+    await openAccount(tester);
+    expect(find.text('My room requests'), findsOneWidget);
+    await tester.tap(find.text('My ads'));
+    await tester.pumpAndSettle();
+    expect(find.text('No ads yet'), findsOneWidget);
+  });
+
+  testWidgets('signed out, "My ads" is not offered', (tester) async {
+    await openAccount(tester, signedIn: false);
+    expect(find.text('My ads'), findsNothing);
+  });
+
   testWidgets('leaves out what is not known', (tester) async {
     await openAccount(tester, token: 'unreadable');
     expect(find.text('You are signed in'), findsOneWidget);

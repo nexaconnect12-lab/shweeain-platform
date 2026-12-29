@@ -42,6 +42,7 @@ describe('parseSearch', () => {
       stations: [3, 12],
       lines: ['EWL', 'NSL'],
       areas: [3, 7],
+      keywords: null,
       distance: 800,
       postal: null,
       within: null,
@@ -102,6 +103,15 @@ describe('parseSearch', () => {
       hasPhotos: true,
       sort: 'best_match',
     });
+  });
+
+  it('search words are cleaned, sent and kept in the URL', () => {
+    const s = parseSearch({ q: '  condo\u0000 ကလီမန်တီ ' });
+    expect(s.keywords).toBe('condo  ကလီမန်တီ');
+    expect(toFilter(s, 'SG')).toEqual({ filterVersion: 1, country: 'SG', keywords: 'condo  ကလီမန်တီ', sort: 'best_match' });
+    expect(new URLSearchParams(toQuery(s)).get('q')).toBe('condo  ကလီမန်တီ');
+    expect(parseSearch({ q: ' \n ' }).keywords).toBeNull();
+    expect(parseSearch({ q: 'a'.repeat(500) }).keywords).toHaveLength(P.MAX_KEYWORD_LENGTH);
   });
 
   it('an area alone is a location without a distance or a nearest-station order', () => {

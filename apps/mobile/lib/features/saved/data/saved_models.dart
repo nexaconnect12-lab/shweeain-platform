@@ -121,6 +121,7 @@ SearchFilter? savedFilterFromJson(Object? json) {
         for (final id in (location?['areas'] as List?) ?? const [])
           SelectedArea(id: (id as num).toInt(), nameEn: null, nameMy: null),
       },
+      keywords: SearchFilter.words(json['keywords'] as String? ?? ''),
       maxDistanceM: (location?['maxDistanceM'] as num?)?.toInt(),
       near: near,
       nearM: near == null ? null : (point?['radiusM'] as num?)?.toInt(),

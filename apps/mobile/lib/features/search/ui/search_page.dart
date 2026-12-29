@@ -92,12 +92,17 @@ class _SearchControls extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const PlaceSearchBar(),
-          if (filter.hasLocation) ...[
+          if (filter.hasLocation || filter.keywords != null) ...[
             const SizedBox(height: Space.s),
             Wrap(
               spacing: Space.s,
               runSpacing: Space.s,
               children: [
+                if (filter.keywords case final words?)
+                  _RemovableChip(
+                    label: SearchLabels.quoted(words),
+                    onRemove: () => notifier.update((f) => f.copyWith(keywords: () => null)),
+                  ),
                 if (filter.near case final point?)
                   _RemovableChip(
                     label: l10n.postalNear(point.code),

@@ -140,6 +140,13 @@ public sealed class FilterTests
         Assert.Contains("keywords", errors.Keys);
     }
 
+    [Theory]
+    [InlineData("  Master  ROOM,room ", "master|room")]
+    [InlineData("အခန်း၊ ကလီမန်တီ။", "အခန်း|ကလီမန်တီ")]
+    [InlineData(", ()", "")]
+    public void Keywords_are_split_into_different_words(string keywords, string expected) =>
+        Assert.Equal(expected, string.Join('|', KeywordWords.Split(keywords)));
+
     [Fact]
     public void Blank_keywords_are_not_applied()
     {

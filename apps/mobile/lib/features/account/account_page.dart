@@ -165,6 +165,18 @@ class _AccountSection extends ConsumerWidget {
           subtitle: auth.email == null ? null : Text(auth.email!),
         ),
         ListTile(
+          leading: const Icon(Icons.list_alt_outlined),
+          title: Text(l10n.myAdsTitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.myAds),
+        ),
+        ListTile(
+          leading: const Icon(Icons.person_search_outlined),
+          title: Text(l10n.myWantedTitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.myWanted),
+        ),
+        ListTile(
           leading: const Icon(Icons.storefront_outlined),
           title: Text(l10n.advertiserProfileTitle),
           subtitle: Text(l10n.advertiserProfileSubtitle),

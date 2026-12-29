@@ -65,6 +65,7 @@ class SearchFilter {
     this.stations = const {},
     this.lines = const {},
     this.areas = const {},
+    this.keywords,
     this.maxDistanceM,
     this.near,
     this.nearM,
@@ -99,6 +100,9 @@ class SearchFilter {
 
   /// Regions and towns; a room in one of them matches even when no chosen station is near (OR, Q-6).
   final Set<SelectedArea> areas;
+
+  /// Words that must all be in the title or the town name; trimmed, never empty ([words]).
+  final String? keywords;
 
   /// Only with stations or lines; null there means the default distance. "Any" is
   /// [SearchOptions.anyDistance] (2 km), the largest distance the server knows.
@@ -161,6 +165,7 @@ class SearchFilter {
 
   /// Filters set on the filter screen (location and sort are shown elsewhere).
   int get activeFilterCount =>
+      (keywords != null ? 1 : 0) +
       (priceBasis != null ? 1 : 0) +
       (maxDeposit != null ? 1 : 0) +
       (noAgentFee ? 1 : 0) +
@@ -182,6 +187,12 @@ class SearchFilter {
       (hasPhotos ? 1 : 0) +
       (amenities.isNotEmpty ? 1 : 0) +
       (moveIn != null ? 1 : 0);
+
+  /// Typed text as [keywords]: null when nothing is left. The server refuses control characters.
+  static String? words(String text) {
+    final clean = text.replaceAll(RegExp(r'[\x00-\x1F\x7F-\x9F]'), ' ').trim();
+    return clean.isEmpty ? null : clean;
+  }
 
   /// The distance sent with stations or lines (never left to the server's default unseen).
   int get distanceM => maxDistanceM ?? SearchOptions.defaultDistance;
@@ -218,6 +229,7 @@ class SearchFilter {
               'postalCode': point.code,
             },
         },
+      'keywords': ?keywords,
       if (priceBasis != null) 'price': {'basis': priceBasis!.apiValue, 'min': ?priceMin, 'max': ?priceMax},
       'maxDeposit': ?maxDeposit,
       if (noAgentFee) 'noAgentFee': true,
@@ -250,6 +262,7 @@ class SearchFilter {
     Set<SelectedStation>? stations,
     Set<String>? lines,
     Set<SelectedArea>? areas,
+    ValueGetter<String?>? keywords,
     ValueGetter<int?>? maxDistanceM,
     ValueGetter<SelectedPoint?>? near,
     ValueGetter<int?>? nearM,
@@ -281,6 +294,7 @@ class SearchFilter {
     stations: stations ?? this.stations,
     lines: lines ?? this.lines,
     areas: areas ?? this.areas,
+    keywords: keywords != null ? keywords() : this.keywords,
     maxDistanceM: maxDistanceM != null ? maxDistanceM() : this.maxDistanceM,
     near: near != null ? near() : this.near,
     nearM: nearM != null ? nearM() : this.nearM,
@@ -334,6 +348,7 @@ class SearchFilter {
       setEquals(other.stations, stations) &&
       setEquals(other.lines, lines) &&
       setEquals(other.areas, areas) &&
+      other.keywords == keywords &&
       other.maxDistanceM == maxDistanceM &&
       other.near == near &&
       other.nearM == nearM &&
@@ -367,6 +382,7 @@ class SearchFilter {
     Object.hashAllUnordered(stations),
     Object.hashAllUnordered(lines),
     Object.hashAllUnordered(areas),
+    keywords,
     maxDistanceM,
     near,
     nearM,

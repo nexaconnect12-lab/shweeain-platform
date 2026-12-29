@@ -25,7 +25,7 @@ import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 /// Two things are replaced, because no test can tap them: the browser of the sign-in (the real Keycloak pages are filled
 /// in over HTTP, [_FormAuthenticator]) and Android's photo chooser. Everything else is the app as people use it.
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final l10n = lookupAppLocalizations(const Locale('en'));
 
   testWidgets('a member posts a room, another finds it and writes, and gets an answer', (tester) async {
@@ -130,6 +130,15 @@ void main() {
 
     // What the ad does not state never matches. The server counts, so it knows every one of these filters.
     await app.tap(find.text(l10n.searchFiltersActive(4)));
+
+    // Search words: every one must be in the title or the town name.
+    final words = find.widgetWithText(TextField, l10n.filterWords);
+    for (final (text, rooms) in [('$number xylophone', 0), ('synthetic $number', 1), ('xylophone', 0), ('', 1)]) {
+      await tester.ensureVisible(words);
+      await tester.enterText(words, text);
+      await app.see(find.text(l10n.filtersShowCount(rooms)));
+    }
+
     await app.filter(l10n.factFurnishing, [l10n.furnishingFull]);
     await app.filter(l10n.factBed, [l10n.bedQueen]);
     await app.filter(l10n.detailRules, [l10n.valueNotAllowed, l10n.valueNo]);
@@ -157,6 +166,9 @@ void main() {
     await app.tab(l10n.tabMessages);
     await app.tap(find.text(title));
     await app.see(find.text(answer));
+
+    // Without this the computer's side does not call the run passed: Flutter reports a timeout as a success.
+    binding.reportData = {'finished': true};
   }, timeout: const Timeout(Duration(minutes: 8)));
 }
 

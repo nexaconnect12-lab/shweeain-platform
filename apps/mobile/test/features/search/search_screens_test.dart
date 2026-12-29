@@ -641,6 +641,37 @@ void main() {
       expect(api.refused, isEmpty);
     });
 
+    testWidgets('search words are sent, shown above the results, found again in the filters and removed', (
+      tester,
+    ) async {
+      final api = FakeApi(listings: [syntheticItem(1)], count: 1);
+      await pumpApp(tester, api: api, size: const Size(400, 2200));
+      await openFilters(tester);
+      await _type(tester, find.widgetWithText(TextField, 'Search words'), '  condo pool ');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ShowRoomsButton));
+      await tester.pumpAndSettle();
+      expect(api.searchBodies.last['keywords'], 'condo pool');
+      expect(find.text('Filters (1)'), findsOneWidget);
+      expect(find.text('\u201Ccondo pool\u201D'), findsOneWidget);
+
+      await tester.tap(find.text('Filters (1)'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'condo pool'), findsOneWidget);
+      await tester.tap(find.text('Reset'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'condo pool'), findsNothing);
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Remove \u201Ccondo pool\u201D'));
+      await tester.pumpAndSettle();
+      expect(api.searchBodies.last.containsKey('keywords'), isFalse);
+      expect(find.text('Filters'), findsOneWidget);
+      expect(api.refused, isEmpty);
+    });
+
     testWidgets('a minimum above the maximum is explained and cannot be applied', (tester) async {
       await pumpApp(tester, api: FakeApi(), size: const Size(400, 1600));
       await openFilters(tester);
@@ -694,7 +725,7 @@ void main() {
       testWidgets('every group and an open line fit a small phone at double text size: $locale', (tester) async {
         final l10n = await stringsFor(locale);
         final handle = tester.ensureSemantics();
-        await pumpApp(tester, api: FakeApi(), locale: locale, size: const Size(360, 9000), textScale: 2);
+        await pumpApp(tester, api: FakeApi(), locale: locale, size: const Size(360, 10000), textScale: 2);
         await tester.tap(find.text(l10n.searchFilters));
         await tester.pumpAndSettle();
         for (final title in [

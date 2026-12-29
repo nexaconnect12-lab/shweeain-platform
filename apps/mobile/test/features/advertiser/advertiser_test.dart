@@ -209,6 +209,8 @@ void main() {
       );
       await tester.tap(find.text('အကောင့်').last);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('ကြော်ငြာရှင် ပရိုဖိုင်'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('ကြော်ငြာရှင် ပရိုဖိုင်'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

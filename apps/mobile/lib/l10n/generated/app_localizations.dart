@@ -1013,6 +1013,18 @@ abstract class AppLocalizations {
   /// **'When you choose a value, listings that do not state it are not shown.'**
   String get filtersUnknownNote;
 
+  /// No description provided for @filterWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Search words'**
+  String get filterWords;
+
+  /// No description provided for @filterWordsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks in the title and the town name, for example \"condo\" or \"Clementi\".'**
+  String get filterWordsHint;
+
   /// No description provided for @filterPrice.
   ///
   /// In en, this message translates to:

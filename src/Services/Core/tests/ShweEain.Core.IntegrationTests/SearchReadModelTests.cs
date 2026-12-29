@@ -250,6 +250,70 @@ public sealed class SearchReadModelTests(DatabaseFixture db)
     }
 
     [Fact]
+    public async Task Every_search_word_must_fit_the_title_or_the_town()
+    {
+        using var host = db.CreateSearchHost();
+        const string C = "QW";
+        ListingIndexDocument Titled(string? en, string? my = null) => ListingIndexProjection.Build(Snapshot(C) with { TitleEn = en, TitleMy = my });
+        var master = Titled("Master room for one lady");
+        var common = Titled("Common room, near the park");
+        var women = Titled(null, "အမျိုးသမီး တစ်ဦးတည်း နေရန်");
+        var men = Titled(null, "အမျိုးသား အခန်းငှားရန်");
+        var bed = Titled("Bed space 100% new");
+        foreach (var d in new[] { master, common, women, men, bed })
+        {
+            await IndexAsync(host, d);
+        }
+
+        // Made-up towns: the common room and the women's room are in one, the bed space in the other.
+        await db.ExecuteAsync("admin", $"""
+            INSERT INTO search.area (area_id, country_code, key, type, parent_id, name_en, name_my, last_version) VALUES
+              (990100, '{C}', 'qw-region', 'region', NULL, 'Westland Region', 'အနောက်ပိုင်း', 1),
+              (990101, '{C}', 'qw-harbour', 'planning_area', 990100, 'Clemenhill West', 'ကလီမင်', 1),
+              (990102, '{C}', 'qw-bedok', 'planning_area', 990100, 'Bedrock East', NULL, 1);
+            UPDATE search.room_listing_index SET area_id = 990101 WHERE listing_id IN ('{common.ListingId}', '{women.ListingId}');
+            UPDATE search.room_listing_index SET area_id = 990102 WHERE listing_id = '{bed.ListingId}';
+            """);
+
+        async Task Expect(string keywords, params ListingIndexDocument[] expected)
+        {
+            var ids = await IdsAsync(host, new SearchFilter { Country = C, Keywords = keywords });
+            Assert.True(expected.Select(e => e.ListingId).Order().SequenceEqual(ids.Order()), $"'{keywords}' found {ids.Count} rooms, not the {expected.Length} expected.");
+        }
+
+        // Every word counts; one shared word is not enough.
+        await Expect("master room", master);
+        await Expect("room", master, common);
+        await Expect("ROOM, lady", master);
+        await Expect("master bed");
+
+        // The town, in both languages, also together with a word of the title; not the region above it.
+        await Expect("Clemenhill", common, women);
+        await Expect("Clemenhill common", common);
+        await Expect("ကလီမင်", common, women);
+        await Expect("clemenhill west", common, women);
+        await Expect("Westland");
+
+        // A typing mistake in a long English word, never in a short one: "bed" is not "Bedrock", and here not "bad".
+        await Expect("clemnhill", common, women);
+        await Expect("comon", common);
+        await Expect("bed", bed);
+        await Expect("bad");
+
+        // Myanmar words as they are written: men are not women.
+        await Expect("အမျိုးသား", men);
+        await Expect("အမျိုးသမီး", women);
+        await Expect("အခန်း", men);
+
+        // Signs are text, not commands or wildcards; words without a meaning of their own narrow nothing.
+        await Expect("-room", master, common);
+        await Expect("%အခန်း");
+        await Expect("အမျိုး_ား");
+        await Expect("the park", common);
+        await Expect("lady' OR 1=1 --");
+    }
+
+    [Fact]
     public async Task Concurrent_index_writes_for_one_listing_end_in_the_newest_version()
     {
         using var host = db.CreateSearchHost();

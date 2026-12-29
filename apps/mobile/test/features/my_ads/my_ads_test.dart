@@ -33,7 +33,7 @@ void main() {
     );
     await tester.tap(find.text('Post').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('My ads'));
+    await tester.tap(find.widgetWithText(ListTile, 'My ads'));
     await tester.pumpAndSettle();
     return api;
   }
@@ -368,7 +368,9 @@ void main() {
     final strings = await stringsFor(my);
     await tester.tap(find.text(strings.tabPost).last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(strings.myAdsTitle));
+    await tester.ensureVisible(find.widgetWithText(ListTile, strings.myAdsTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, strings.myAdsTitle));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text(strings.adStateActive), findsOneWidget);
