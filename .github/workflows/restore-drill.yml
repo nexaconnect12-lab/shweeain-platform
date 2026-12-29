@@ -35,7 +35,7 @@ jobs:
           global-json-file: global.json
 
       - name: Check the scripts
-        run: shellcheck --external-sources --severity=warning scripts/backup/*.sh infrastructure/server/check-server.sh infrastructure/server/check-server-test.sh infrastructure/server/restore.sh infrastructure/server/app-version.sh infrastructure/server/app-version-test.sh infrastructure/server/add-staff.sh infrastructure/server/remove-staff.sh infrastructure/keycloak/limit-account-admin.sh
+        run: shellcheck --external-sources --severity=warning scripts/backup/*.sh infrastructure/server/check-server.sh infrastructure/server/check-server-test.sh infrastructure/server/restore.sh infrastructure/server/app-version.sh infrastructure/server/app-version-test.sh infrastructure/server/load-test.sh infrastructure/server/add-staff.sh infrastructure/server/remove-staff.sh infrastructure/keycloak/limit-account-admin.sh
 
       - name: Test the server alerts
         run: bash infrastructure/server/check-server-test.sh

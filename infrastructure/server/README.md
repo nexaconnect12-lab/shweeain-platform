@@ -258,6 +258,23 @@ It writes to `ALERT_EMAIL`, or to `SUPPORT_EMAIL` when that is not set, through 
 
 Limits: alerts use the same e-mail provider as the sign-in e-mails; when it is down, they wait and `~/alerts.log` holds them. Test of the script: `bash check-server-test.sh`.
 
+## Load test
+
+How many visitors at once the server takes (K-184). `load-test.sh` starts a second, closed copy of the database, search,
+gateway and website with 100,000 invented ads, sends it more and more visitors and removes everything at the end. It
+never reads `.env` and does not touch the site's data. Start it at a quiet time: the site can be slower meanwhile, and
+`check-server.sh` may send an e-mail about little free memory. It needs 1.5 GB of free memory and 6 GB of disk, and
+downloads the test program k6 (about 110 MB) once.
+
+```bash
+bash load-test.sh            # 10 to 20 minutes; Ctrl+C stops it and cleans up
+bash load-test.sh --clean    # after an interrupted test; also removes its images
+```
+
+It stops by itself when the site needs 5 seconds twice in a row, or when the test copy becomes slow (95 of 100 searches
+over 300 ms, pages over 1 second, or 1% failed). The table is saved in the home folder. Not part of it: opening ads,
+photos, chat, posting, sign-in. The test program runs on the same server, so the real limit is a little higher.
+
 ## Look and stop
 
 ```bash

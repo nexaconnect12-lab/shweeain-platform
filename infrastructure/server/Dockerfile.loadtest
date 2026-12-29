@@ -1,0 +1,11 @@
+# The tool that writes invented ads for load-test.sh. Build context: repository root. Never part of the running site.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /repo
+COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
+COPY src src
+RUN dotnet publish src/Services/Search/ShweEain.Search.Bench/ShweEain.Search.Bench.csproj -c Release -o /out --nologo -v quiet
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /out .
+ENTRYPOINT ["dotnet", "ShweEain.Search.Bench.dll"]

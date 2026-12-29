@@ -1,0 +1,64 @@
+# Phase 22 — speed of the real test server, from outside (2026-12-29)
+
+Status: **one visitor at a time, with the few ads of the beta.** It shows how fast the pages are, not how many visitors
+the server can take (K-184). Server: 2 CPUs, 4 GB, Singapore (ADR-0028), version `d3ad2e0` for the website. Measured from
+one place in Singapore, 4 ms from the server.
+
+## Server time
+
+`node tests/performance/live-check.mjs https://toheain.com https://api.toheain.com 15`: 15 rounds, one request at a
+time, open connection, network time taken off. No failed requests.
+
+| What | Median | Slowest of 14–15 |
+|---|---|---|
+| Home page | 42 ms | 157 ms |
+| Search page | 46 ms | 152 ms |
+| MRT list | 67 ms | 158 ms |
+| Search, newest | 10 ms | 13 ms |
+| Search near a station | 9 ms | 12 ms |
+| Count | 3 ms | 8 ms |
+| Station suggestions | 3 ms | 11 ms |
+| Ad that does not exist | 9 ms | 146 ms |
+| Photo (medium, 43 KB) | 38 ms | 1050 ms |
+
+The slow photo did not come back: 40 more loads, one every 0.6 s, took 23–51 ms. Its cause is not known; the website had
+been restarted shortly before.
+
+## As a mid-range phone on a slow connection
+
+`apps/web/scripts/measure-pages.mjs`: Chromium, 1.6 Mbit/s, 150 ms, CPU 4x slower, empty cache, median of 3.
+
+| Page | Largest content (target 2.5 s) | Layout shift (target 0.1) | Myanmar font ready | Downloaded |
+|---|---|---|---|---|
+| Home (my) | 0.7 s | 0 | 2.2 s | 341 KB |
+| Search, with photos | 2.5 s, again 2.3 s | 0.001 | 3.3 s | 567 KB (photos 219) |
+| Ad without photos | 2.0 s, again 0.6 s | 0 | 2.2–3.6 s | 336 KB |
+| Two ads with photos | 1.7 s, 1.9 s | 0.033, 0 | 2.7–2.8 s | 442–462 KB |
+| MRT list | 0.6 s | 0 | 2.1 s | 338 KB |
+| Help | 0.7 s | 0 | 2.1 s | 336 KB |
+
+A second visit downloads 17–29 KB and shows the page in about 0.5 s.
+
+**The search page is right at its target**, because of its photos: 40–75 KB each at "medium" size.
+
+## Many visitors at once: trial on the development computer
+
+`infrastructure/server/load-test.sh` with all test containers held to 2 processors, 100,000 invented ads (written in
+190 s), 45 s for each step. **Not the server:** its processors are slower. One action every 10 seconds for each
+visitor, half in the app, half on the website.
+
+| Visitors at once | Search, 95% within | Page, 95% within | Failed | Busiest |
+|---|---|---|---|---|
+| 50 | 104 ms | 48 ms | 0% | website 9% |
+| 100 | 62 ms | 45 ms | 0% | database 26% |
+| 200 | 69 ms | 47 ms | 0% | website 23% |
+| 400 | 119 ms | 59 ms | 0% | database 73% |
+| 800 | **1078 ms** | 326 ms | 0.1% | database 110% |
+
+Quick up to 400; the database is the limit.
+
+## Not measured
+
+- Many visitors at once on the server itself: the owner starts `load-test.sh` at a quiet time.
+- Sending messages, posting ads and uploading photos on the server.
+- The app on a real phone.
