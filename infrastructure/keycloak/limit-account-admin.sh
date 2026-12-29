@@ -6,7 +6,7 @@
 set -euo pipefail
 realm=shweeain
 client=shweeain-account-admin
-group=staff-accounts
+group="staff-accounts"
 config="$(mktemp)"
 own="$(mktemp)"
 trap 'rm -f "$config" "$own"' EXIT
