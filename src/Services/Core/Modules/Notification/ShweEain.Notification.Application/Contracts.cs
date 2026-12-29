@@ -65,8 +65,24 @@ public sealed record IncomingNotification(Guid SourceEventId, Guid UserId, Notif
 
 public sealed record InboxPage(IReadOnlyList<InboxNotification> Items, string? NextCursor, int UnreadCount);
 
-/// <summary>A push to one device.</summary>
-public sealed record PushMessage(string Token, DevicePlatform Platform, string Title, string Body, IReadOnlyDictionary<string, string> Data);
+/// <summary>A push to one device. <paramref name="Picture"/> is a public https address the phone loads by itself.</summary>
+public sealed record PushMessage(string Token, DevicePlatform Platform, string Title, string Body, IReadOnlyDictionary<string, string> Data, string? Picture = null);
+
+/// <summary>A monthly price; <paramref name="Basis"/> is the wire text (<c>per_person</c>, …).</summary>
+public sealed record PushPrice(decimal Amount, string Currency, string Basis);
+
+/// <summary>
+/// What a push may say about an ad: only what the public sees. Price, station and pictures are there only while the ad is
+/// <paramref name="Live"/>; the title of any other ad is for its advertiser alone.
+/// </summary>
+public sealed record PushListing(Guid Id, Guid AdvertiserId, bool Live, string? TitleEn, string? TitleMy, PushPrice? Price = null, string? Station = null, string? PictureEn = null, string? PictureMy = null);
+
+/// <summary>Ads owned by Listing and Search (adapter in Core.Api).</summary>
+public interface INotificationListingDirectory
+{
+    /// <summary>Null when the ad is unknown or cannot be read now: the push then goes out without its details.</summary>
+    Task<PushListing?> FindAsync(Guid listingId, bool withStation, CancellationToken cancellationToken);
+}
 
 public enum PushResult
 {

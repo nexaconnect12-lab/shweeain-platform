@@ -99,7 +99,7 @@ internal sealed partial class FcmPushSender : IPushSender, IDisposable
                     {
                         // The app registers by Firebase installation ID; FCM's registration tokens are deprecated.
                         fid = message.Token,
-                        notification = new { title = message.Title, body = message.Body },
+                        notification = Shown(message),
                         data = message.Data,
                         android = new { priority = "high" },
                         apns = new { payload = new { aps = new { sound = "default" } } },
@@ -127,6 +127,18 @@ internal sealed partial class FcmPushSender : IPushSender, IDisposable
             LogUnreachable(_logger, ex);
             return PushResult.Failed;
         }
+    }
+
+    /// <summary>The phone loads the picture itself; without one it shows the text alone.</summary>
+    private static Dictionary<string, string> Shown(PushMessage message)
+    {
+        var shown = new Dictionary<string, string>(StringComparer.Ordinal) { ["title"] = message.Title, ["body"] = message.Body };
+        if (message.Picture is { } picture)
+        {
+            shown["image"] = picture;
+        }
+
+        return shown;
     }
 
     /// <summary>

@@ -1,6 +1,6 @@
 # Phone notifications (push): set up
 
-Status: **switched on for the test server on 2026-12-26, seen on two devices on 2026-12-27.** Google's Firebase Cloud Messaging carries the notifications (ADR-0016); it costs nothing. Google receives a random number of the app installation and a short text ("New message", an ad's title), never a message or who wrote it.
+Status: **switched on for the test server on 2026-12-26, seen on two devices on 2026-12-27.** Google's Firebase Cloud Messaging carries the notifications (ADR-0016); it costs nothing. Google receives a random number of the app installation and a short text ("New message", or an ad's title, price and nearest MRT) and the address of the ad's picture, never a message or who wrote it.
 
 Order matters: the new privacy notice must be online before step 4.
 
@@ -38,7 +38,7 @@ Then `docker compose up -d core`. Switch off with `PUSH_ENABLED=false` and the s
 Between 08:00 and 22:00 Singapore time (none are sent at night):
 
 - Sign in on a phone: Android asks for permission. Allow it, then close the app.
-- From another account send a message to the first one. The notification appears without the text or the sender; tapping it opens the conversation.
+- From another account send a message to the first one. The notification names the ad and shows its picture (unfold it), without the text or the sender; tapping it opens the conversation.
 - Sign out on the phone and send another message: nothing arrives.
 
 If nothing arrives:

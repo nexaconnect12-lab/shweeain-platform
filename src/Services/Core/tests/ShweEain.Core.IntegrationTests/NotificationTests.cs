@@ -37,6 +37,8 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
 
     private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock);
 
+    private readonly Ads _ads = new();
+
     public void Dispose() => _factory?.Dispose();
 
     private static (Guid Subject, string Token) User()
@@ -68,6 +70,7 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
         builder.AddRabbitMq();
         builder.AddNotificationModule();
         builder.Services.AddSingleton<INotificationMemberDirectory>(new Members());
+        builder.Services.AddSingleton<INotificationListingDirectory>(_ads);
         if (sender is not null)
         {
             builder.Services.Replace(ServiceDescriptor.Singleton<IPushSender>(sender));
@@ -349,6 +352,47 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
     }
 
     [Fact]
+    public async Task A_push_shows_the_ad_and_its_picture_only_to_those_who_may_see_it()
+    {
+        _clock.Now = DatabaseFixture.Now;
+        var sender = new FakePushSender();
+        using var host = NotificationHost(sender);
+        var (user, _) = User();
+        await WithAsync<NotificationService, bool>(host, async s =>
+        {
+            await s.RegisterDeviceAsync(user, $"push-{user:N}", DevicePlatform.Android, NotificationLanguage.My, CancellationToken.None);
+            return true;
+        });
+        PushListing Ad(bool live, Guid? owner = null)
+        {
+            var ad = new PushListing(Guid.CreateVersion7(), owner ?? Guid.CreateVersion7(), live, live ? "Bright room" : "Hidden room", null,
+                live ? new PushPrice(650, "SGD", "per_person") : null, live ? "Synthetic Hill" : null, live ? "https://web.example/en.jpg" : null, live ? "https://web.example/my.jpg" : null);
+            return _ads.Known[ad.Id] = ad;
+        }
+
+        async Task<PushMessage> PushAsync(NotificationKind kind, object data)
+        {
+            await WithAsync<NotificationService, bool>(host, s => s.RecordAsync(new IncomingNotification(Guid.CreateVersion7(), user, kind, JsonSerializer.Serialize(data), Daily: false), CancellationToken.None));
+            await DispatchAllAsync(host);
+            return sender.Sent.Last(m => m.Token == $"push-{user:N}");
+        }
+
+        var match = await PushAsync(NotificationKind.SavedSearchMatch, new { savedSearchName = "Near work", listingId = Ad(live: true).Id, titleEn = "Bright room" });
+        Assert.Equal(("တစ်လလျှင် S$650 (တစ်ဦးချင်း)", "အခန်းအသစ် · MRT: Synthetic Hill · Bright room", "https://web.example/my.jpg"), (match.Title, match.Body, match.Picture));
+
+        var message = await PushAsync(NotificationKind.MessageReceived, new { conversationId = Guid.CreateVersion7(), subjectKind = "listing", subjectId = Ad(live: true).Id });
+        Assert.Contains("Bright room", message.Body, StringComparison.Ordinal);
+        Assert.NotNull(message.Picture);
+
+        // An ad that is not online: its title is for its advertiser alone, and it has no picture.
+        var hidden = await PushAsync(NotificationKind.MessageReceived, new { conversationId = Guid.CreateVersion7(), subjectKind = "listing", subjectId = Ad(live: false).Id });
+        Assert.DoesNotContain("Hidden", hidden.Body, StringComparison.Ordinal);
+        var own = await PushAsync(NotificationKind.ModerationNotice, new { subjectKind = "listing", listingId = Ad(live: false, user).Id, decision = "removed", reason = "scam" });
+        Assert.StartsWith("Hidden room - ", own.Body, StringComparison.Ordinal);
+        Assert.Null(own.Picture);
+    }
+
+    [Fact]
     public async Task With_push_off_pushes_are_settled_as_off()
     {
         using var host = NotificationHost();
@@ -458,6 +502,14 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
         public static readonly Guid Closing = Guid.CreateVersion7();
 
         public Task<bool> IsClosingAccountAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(userId == Closing);
+    }
+
+    private sealed class Ads : INotificationListingDirectory
+    {
+        public ConcurrentDictionary<Guid, PushListing> Known { get; } = new();
+
+        public Task<PushListing?> FindAsync(Guid listingId, bool withStation, CancellationToken cancellationToken) =>
+            Task.FromResult(Known.TryGetValue(listingId, out var ad) ? withStation ? ad : ad with { Station = null } : null);
     }
 
     private sealed class FakePushSender : IPushSender

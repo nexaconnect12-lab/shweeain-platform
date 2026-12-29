@@ -376,7 +376,7 @@ ADR-0016. Served by Core.Api through the gateway. Group `/notifications/v1`: `al
 | `PUT /devices` | `{ token, platform: android \| ios, language: my \| en }` → 204. Registers or refreshes an FCM token (20–`MaxTokenLength` (512) letters, digits, `-`, `_` or `:`). At most `MaxDevicesPerUser` (10); the one seen longest ago is dropped | 400; 409 `notification.account_closing` |
 | `POST /devices/unregister` | `{ token }` → 204, only the caller's own token | 400 |
 
-**Workers (Core.Api):** a RabbitMQ consumer on `Notifications:Queue` takes `alert.matched` and `listing.expiry_reminder_due`, records one inbox item per source event, retries with `RetryDelaySeconds` up to `MaxDeliveryAttempts`, then dead-letters. The push dispatcher (every `DispatchIntervalSeconds`) honours preferences, quiet hours (22:00–08:00 Asia/Singapore), the daily cap (`MaxPushesPerDay`, 10) and the daily digest (`DigestTime`, 19:00); it claims, sends and settles in separate steps, and a push shows a generic title and the listing title, never the saved search's name. With `Push:Enabled` false (the default) nothing is sent and items are marked `off` (K-122).
+**Workers (Core.Api):** a RabbitMQ consumer on `Notifications:Queue` takes `alert.matched` and `listing.expiry_reminder_due`, records one inbox item per source event, retries with `RetryDelaySeconds` up to `MaxDeliveryAttempts`, then dead-letters. The push dispatcher (every `DispatchIntervalSeconds`) honours preferences, quiet hours (22:00–08:00 Asia/Singapore), the daily cap (`MaxPushesPerDay`, 10) and the daily digest (`DigestTime`, 19:00); it claims, sends and settles in separate steps, and a push shows the ad's price with basis, nearest MRT, title and preview picture (`DataLink:WebBaseUrl`, https only), never the saved search's name (ADR-0016, amended 2026-12-29). With `Push:Enabled` false (the default) nothing is sent and items are marked `off` (K-122).
 
 ## 15. Messaging, contact reveal and sharing as built (Phase 17)
 
@@ -402,7 +402,7 @@ Error codes are prefixed `messaging.`.
 
 **Hub** `/messaging/v1/hub`: SignalR JSON protocol, WebSockets only, no negotiation; the token in the `Authorization` header; closed when the token expires; at most `HubMaxReceiveBytes` (4096) a message. After each commit the server sends `message` (a `Message` as each participant sees it) and `read` (`{ conversationId, seq }`); clients only listen.
 
-**Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst and again after `Messaging:NotifyAgainAfterMinutes` (15), becomes a `message_received` push ("New message"), governed by the `messages` preference, outside the daily cap and the inbox.
+**Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst and again after `Messaging:NotifyAgainAfterMinutes` (15), becomes a `message_received` push ("New message", "About: {ad title}"), governed by the `messages` preference, outside the daily cap and the inbox.
 
 **Sharing (app):** the website page `<SHWEEAIN_WEB_BASE_URL>/{my|en}/listings/{id}` with a QR code; text only when it is not configured. These links open in the Android app when it is installed (K-84, K-132).
 

@@ -19,10 +19,16 @@ public sealed class PushDispatcher(
     INotificationRepository repository,
     INotificationUnitOfWork unitOfWork,
     IPushSender sender,
+    INotificationListingDirectory listings,
     NotificationOptions options,
     TimeProvider clock)
 {
-    private sealed record Outgoing(Guid PushId, IReadOnlyList<Guid> NotificationIds, IReadOnlyList<(string Token, DevicePlatform Platform, string Title, string Body)> Messages, IReadOnlyDictionary<string, string> Data);
+    private sealed record Device(string Token, DevicePlatform Platform, NotificationLanguage Language);
+
+    private sealed record Outgoing(Guid PushId, IReadOnlyList<InboxNotification> Notifications, IReadOnlyList<Device> Devices, bool Digest);
+
+    private static readonly IReadOnlyDictionary<string, string> DigestData = new Dictionary<string, string>(StringComparer.Ordinal) { ["kind"] = "saved_search_digest" };
+    private readonly TimeZoneInfo _zone = TimeZoneInfo.FindSystemTimeZoneById(options.TimeZone);
 
     public async Task<DispatchResult> DispatchOnceAsync(CancellationToken cancellationToken)
     {
@@ -34,16 +40,26 @@ public sealed class PushDispatcher(
 
         var delivered = new HashSet<Guid>();
         var invalidTokens = new HashSet<string>(StringComparer.Ordinal);
+        var known = new Dictionary<(Guid, bool), PushListing?>();
         foreach (var push in outgoing)
         {
-            foreach (var (token, platform, title, body) in push.Messages)
+            // Read now, with no transaction open: price and picture are those of the moment it is sent.
+            var ads = await ListingsAsync(push, known, cancellationToken).ConfigureAwait(false);
+            var latest = push.Notifications[^1];
+            var ad = ads.Count > 0 ? ads[0] : null;
+            var data = push.Digest ? DigestData : PushTemplates.Data(latest);
+            foreach (var (token, platform, language) in push.Devices)
             {
                 if (invalidTokens.Contains(token))
                 {
                     continue;
                 }
 
-                var result = await sender.SendAsync(new PushMessage(token, platform, title, body, push.Data), cancellationToken).ConfigureAwait(false);
+                var (title, body) = push.Digest
+                    ? PushTemplates.Digest(push.Notifications.Select(PushTemplates.ListingId).Distinct().Count(), ads, language)
+                    : PushTemplates.For(latest, language, ad, _zone);
+                var picture = push.Digest ? null : language == NotificationLanguage.My ? ad?.PictureMy : ad?.PictureEn;
+                var result = await sender.SendAsync(new PushMessage(token, platform, title, body, data, picture), cancellationToken).ConfigureAwait(false);
                 if (result == PushResult.InvalidToken)
                 {
                     invalidTokens.Add(token);
@@ -59,11 +75,11 @@ public sealed class PushDispatcher(
         await unitOfWork.ExecuteAsync(async ct =>
         {
             var now = clock.GetUtcNow();
-            var rows = (await repository.ClaimedAsync([.. outgoing.SelectMany(p => p.NotificationIds)], ct).ConfigureAwait(false)).ToDictionary(n => n.Id);
+            var rows = (await repository.ClaimedAsync([.. outgoing.SelectMany(p => p.Notifications).Select(n => n.Id)], ct).ConfigureAwait(false)).ToDictionary(n => n.Id);
             foreach (var push in outgoing)
             {
                 var ok = delivered.Contains(push.PushId);
-                foreach (var id in push.NotificationIds)
+                foreach (var id in push.Notifications.Select(n => n.Id))
                 {
                     if (rows.TryGetValue(id, out var row))
                     {
@@ -127,7 +143,7 @@ public sealed class PushDispatcher(
                 continue;
             }
 
-            var devices = await repository.DevicesAsync(group.Key, ct).ConfigureAwait(false);
+            var devices = (await repository.DevicesAsync(group.Key, ct).ConfigureAwait(false)).Select(d => new Device(d.Token, d.Platform, d.Language)).ToList();
             if (devices.Count == 0)
             {
                 allowed.ForEach(n => n.SettlePush(PushStatus.NoDevice, now));
@@ -153,11 +169,7 @@ public sealed class PushDispatcher(
                     continue;
                 }
 
-                outgoing.Add(new Outgoing(
-                    Guid.CreateVersion7(now),
-                    [.. together.Select(n => n.Id)],
-                    [.. devices.Select(d => Message(d, PushTemplates.For(notification, d.Language)))],
-                    PushTemplates.Data(notification)));
+                outgoing.Add(new Outgoing(Guid.CreateVersion7(now), [.. together], devices, Digest: false));
             }
 
             var digest = allowed.Where(n => n.PushStatus == PushStatus.Digest).ToList();
@@ -169,11 +181,7 @@ public sealed class PushDispatcher(
                     continue;
                 }
 
-                outgoing.Add(new Outgoing(
-                    Guid.CreateVersion7(now),
-                    [.. digest.Select(n => n.Id)],
-                    [.. devices.Select(d => Message(d, PushTemplates.Digest(digest.Count, d.Language)))],
-                    new Dictionary<string, string>(StringComparer.Ordinal) { ["kind"] = "saved_search_digest" }));
+                outgoing.Add(new Outgoing(Guid.CreateVersion7(now), digest, devices, Digest: true));
             }
         }
 
@@ -186,8 +194,33 @@ public sealed class PushDispatcher(
             ? conversation
             : notification.Id.ToString();
 
-    private static (string, DevicePlatform, string, string) Message(PushDevice device, (string Title, string Body) text) =>
-        (device.Token, device.Platform, text.Title, text.Body);
+    /// <summary>The ads a push is about that its reader may be told of; for a digest the first few that are live.</summary>
+    private async Task<IReadOnlyList<PushListing>> ListingsAsync(Outgoing push, Dictionary<(Guid, bool), PushListing?> known, CancellationToken cancellationToken)
+    {
+        var found = new List<PushListing>();
+        var ids = push.Digest ? push.Notifications.Select(PushTemplates.ListingId).Distinct() : [PushTemplates.ListingId(push.Notifications[^1])];
+        foreach (var id in ids.OfType<Guid>())
+        {
+            var withStation = !push.Digest && push.Notifications[^1].Kind == NotificationKind.SavedSearchMatch;
+            if (!known.TryGetValue((id, withStation), out var listing))
+            {
+                listing = await listings.FindAsync(id, withStation, cancellationToken).ConfigureAwait(false);
+                known[(id, withStation)] = listing;
+            }
+
+            if (listing is not null && (listing.Live || (!push.Digest && listing.AdvertiserId == push.Notifications[^1].UserId)))
+            {
+                found.Add(listing);
+            }
+
+            if (found.Count == PushTemplates.DigestRooms)
+            {
+                break;
+            }
+        }
+
+        return found;
+    }
 
     /// <summary>Deletes inbox items older than <see cref="NotificationOptions.RetentionDays"/>.</summary>
     public Task<int> CleanUpAsync(CancellationToken cancellationToken) =>

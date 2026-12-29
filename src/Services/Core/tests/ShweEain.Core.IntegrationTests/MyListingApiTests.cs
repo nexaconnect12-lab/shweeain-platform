@@ -8,7 +8,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using ShweEain.Core.Api.Notifications;
 using ShweEain.Listing.Application;
+using ShweEain.Profile.Application;
 using ShweEain.Testing;
 
 namespace ShweEain.Core.IntegrationTests;
@@ -262,6 +265,50 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
         var another = (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{other}", null)).Body;
         Assert.NotEqual(number, another.GetProperty("number").GetInt64());
         Assert.Equal(JsonValueKind.Null, another.GetProperty("views").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_push_may_say_of_an_ad_what_the_public_sees()
+    {
+        var (_, id) = await PublishedAsync();
+        await using var scope = Factory.Services.CreateAsyncScope();
+        using var answers = new SearchAnswer();
+        using var http = new HttpClient(answers) { BaseAddress = new Uri("http://search.test/") };
+        NotificationListingDirectory Directory(string web) => new(
+            scope.ServiceProvider.GetRequiredService<ListingService>(), http, new DataLinkOptions { WebBaseUrl = web }, NullLogger<NotificationListingDirectory>.Instance);
+
+        var ad = (await Directory("https://web.example.test/").FindAsync(id, withStation: true, CancellationToken.None))!;
+        Assert.True(ad.Live);
+        Assert.NotNull(ad.Price);
+        Assert.Equal("Synthetic Hill", ad.Station);
+        Assert.StartsWith($"https://web.example.test/previews/my/{id}.jpg?v=", ad.PictureMy, StringComparison.Ordinal);
+        Assert.Equal($"/search/v1/listings/{id}", answers.Path);
+
+        // Without the search service or a public website the push has fewer details, but it goes out.
+        answers.Down = true;
+        var plain = (await Directory("http://localhost:3000").FindAsync(id, withStation: true, CancellationToken.None))!;
+        Assert.Equal((ad.TitleEn, null, null), (plain.TitleEn, plain.Station, plain.PictureEn));
+
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET state = 'removed' WHERE id = '{id}'");
+        var removed = (await Directory("https://web.example.test").FindAsync(id, withStation: true, CancellationToken.None))!;
+        Assert.False(removed.Live);
+        Assert.Equal((null, null, null), (removed.Price, removed.Station, removed.PictureEn));
+        Assert.Null(await Directory("https://web.example.test").FindAsync(Guid.CreateVersion7(), withStation: true, CancellationToken.None));
+    }
+
+    private sealed class SearchAnswer : HttpMessageHandler
+    {
+        public string? Path { get; private set; }
+
+        public bool Down { get; set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Path = request.RequestUri!.AbsolutePath;
+            return Down
+                ? throw new HttpRequestException("down")
+                : Task.FromResult(new HttpResponseMessage { Content = new StringContent("""{ "nearestStation": { "name": { "en": "Synthetic Hill", "my": null } } }""") });
+        }
     }
 
     [Fact]

@@ -37,6 +37,9 @@ public enum PublicListingOutcome
 
 public sealed record PublicListingResult(PublicListingOutcome Outcome, PublicListingView? Listing = null);
 
+/// <summary><c>Live</c>: online now, so everybody may see it.</summary>
+public sealed record ListingSummary(Guid Id, Guid AdvertiserId, bool Live, string? TitleEn, string? TitleMy, PricePayload Price, DateTimeOffset UpdatedAt);
+
 /// <summary>
 /// What anyone may see of an active listing (no advertiser ID, contact details, unit number or review data).
 /// <see cref="Advertiser"/> is null when the advertiser's profile is not known (Phase 12 composes it).
@@ -455,6 +458,20 @@ public sealed partial class ListingService(
 
     /// <summary>Listings republished per transaction.</summary>
     public const int RepublishBatchSize = 100;
+
+    /// <summary>Title, price and state of one listing in any state but draft, for texts about it; null when there is none.</summary>
+    public Task<ListingSummary?> FindSummaryAsync(Guid listingId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+            await repository.FindListingAsync(listingId, ct).ConfigureAwait(false) is { } listing && listing.State != ListingState.Draft
+                ? new ListingSummary(
+                    listing.Id,
+                    listing.AdvertiserId,
+                    listing.State == ListingState.Active && listing.ExpiresAt > clock.GetUtcNow(),
+                    listing.Title?.En,
+                    listing.Title?.My,
+                    new PricePayload(listing.Offer.Price.Money.Amount, listing.Offer.Price.Money.Currency, WireText.Of(listing.Offer.Price.Basis), WireText.Of(listing.Offer.Price.Period)),
+                    listing.UpdatedAt)
+                : null, cancellationToken);
 
     /// <summary>Public detail: active listings only; 404 for drafts and hidden ones, 410 once no longer available.</summary>
     /// <summary>The listing as anyone may see it, with what is public about its advertiser (read after the listing transaction).</summary>

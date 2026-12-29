@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Phone notifications say more: price with its basis, nearest MRT, title and picture of the room; which ad a message, reminder or decision is about and the day an ad expires; the daily summary names the first three rooms. Never who wrote a message or what it says. No app update needed. Privacy notice changed.
 - Website: a picture for shared links (`/previews/{lang}/{id}.jpg`): cover photo, price with its basis, nearest MRT and logo; one of our own for ads without photos and for the other pages. The site name is in the preview. `robots.txt` lets the preview readers of social media in while search engines stay out. New `GET /search/v1/listings/{id}`; `sharp` is now a direct dependency of the website.
 - App and website: the ad page shows when the ad was posted (or reposted), its ad number and, from 10 on, how often it was viewed (`Listing:PublicViewsFrom`). "My ads" shows the number; the staff portal finds an ad by it. Migration `ListingNumber`.
 - App and website: "Search words" in the filters. Every word must be in the title, the town name or the name of an MRT station within 1 km; the words are shown above the rooms and removed with one tap (K-71). Server: town names are searched too, one shared word is no longer enough, and similar Myanmar words are no longer mixed up; `Search:KeywordSimilarity` 0.5.
