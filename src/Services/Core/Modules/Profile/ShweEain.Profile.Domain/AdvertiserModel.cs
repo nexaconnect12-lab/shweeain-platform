@@ -226,6 +226,12 @@ public sealed class ContactMethod
     /// <summary>Telegram has no code channel yet (a bot would be needed), so it stays unverified.</summary>
     public bool CanVerify => Kind != ContactKind.Telegram;
 
+    /// <summary>
+    /// Whether tenants may see this contact on an ad that offers its kind: confirmed with a code, and shown with the
+    /// advertiser's consent. The one rule for revealing contacts and for the "contact verified" badge (K-79).
+    /// </summary>
+    public bool VisibleToTenants => ShowOnListings && IsVerified;
+
     public static ContactMethod Create(Guid id, Guid userId, ContactKind kind, string value, bool showOnListings, string defaultCallingCode, DateTimeOffset now)
     {
         if (id == Guid.Empty || userId == Guid.Empty)

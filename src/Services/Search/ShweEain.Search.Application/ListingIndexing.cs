@@ -65,7 +65,8 @@ public sealed record ListingSnapshotContract(
     int RepostCount,
     DateTimeOffset? AvailabilityConfirmedAt,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<Guid>? PhotoIds = null);
+    IReadOnlyList<Guid>? PhotoIds = null,
+    IReadOnlyList<string>? ContactChannels = null);
 
 internal sealed record SnapshotEventData(ListingSnapshotContract Snapshot, JsonElement? Extras);
 
@@ -123,7 +124,8 @@ public sealed record ListingIndexDocument(
     string? TitleMy,
     string? TitleEn,
     Guid? CoverPhotoId = null,
-    IReadOnlyList<Guid>? PhotoIds = null);
+    IReadOnlyList<Guid>? PhotoIds = null,
+    IReadOnlyList<string>? ContactChannels = null);
 
 public static class ListingIndexProjection
 {
@@ -218,7 +220,8 @@ public static class ListingIndexProjection
             s.TitleMy,
             s.TitleEn,
             s.PhotoIds is { Count: > 0 } photos ? photos[0] : null,
-            s.PhotoIds ?? []);
+            s.PhotoIds ?? [],
+            [.. (s.ContactChannels ?? []).Distinct().Order()]);
     }
 
     /// <summary>

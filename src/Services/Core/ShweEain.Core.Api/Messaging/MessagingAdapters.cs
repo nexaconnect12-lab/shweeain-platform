@@ -72,7 +72,7 @@ internal sealed class MessagingContacts(IAdvertiserRepository advertisers) : IMe
 {
     public async Task<IReadOnlyList<ShownContact>> ShownContactsAsync(Guid advertiserId, CancellationToken cancellationToken) =>
         [.. (await advertisers.ListContactsAsync(advertiserId, cancellationToken).ConfigureAwait(false))
-            .Where(c => c.ShowOnListings && c.VerifiedAt is not null)
+            .Where(c => c.VisibleToTenants)
             .OrderBy(c => c.Kind)
             .Select(c => new ShownContact(EnumText.ToText(c.Kind), c.Value))];
 }

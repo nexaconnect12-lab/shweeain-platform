@@ -116,7 +116,11 @@ class _Overview extends ConsumerWidget {
                 children: [
                   if (profile.contactVerified) const VerificationBadge(kind: VerificationKind.contact),
                   Text(
-                    profile.contactVerified ? l10n.contactVerifiedHint : l10n.contactUnverifiedHint,
+                    profile.contactVerified
+                        ? l10n.contactVerifiedHint
+                        : profile.contactChecksAvailable
+                        ? l10n.contactUnverifiedHint
+                        : l10n.contactChecksUnavailable,
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                   if (profile.emailVerified) const VerificationBadge(kind: VerificationKind.email),

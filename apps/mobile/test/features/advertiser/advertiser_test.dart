@@ -16,6 +16,15 @@ import '../../helpers/fake_api.dart';
 import '../../helpers/fake_auth.dart';
 import '../../helpers/test_app.dart';
 
+Map<String, Object?> _phone({bool verified = false, bool show = true, bool canVerify = true}) => {
+  'id': '00000000-0000-7000-8000-000000000099',
+  'kind': 'phone',
+  'value': '+6591234567',
+  'showOnListings': show,
+  'verified': verified,
+  'canVerify': canVerify,
+};
+
 void main() {
   /// Opens the Account tab, signed in (a stored session) unless [signedIn] is false.
   Future<FakeApi> openAccount(
@@ -169,8 +178,37 @@ void main() {
       await tester.tap(find.text('Confirm'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Contact verified'), findsWidgets);
+      expect(find.text('Contact number confirmed'), findsWidgets);
+      expect(
+        find.text('Your ads show this badge when they offer a contact that you confirmed and show.'),
+        findsOneWidget,
+      );
       expect(find.byType(VerificationBadge), findsWidgets);
+      expect(find.text('Verify'), findsNothing);
+    });
+
+    testWidgets('a confirmed e-mail address or a hidden contact earns no badge for the ads', (tester) async {
+      final api = await openAccount(tester);
+      api.profile
+        ..advertiserType = 'owner'
+        ..emailVerified = true
+        ..contacts.add(_phone(verified: true, show: false));
+      await openAdvertiser(tester);
+
+      expect(find.text('Email verified'), findsOneWidget);
+      expect(find.text('Contact number confirmed'), findsNothing);
+      expect(find.textContaining('Tenants see a contact only after you confirm it'), findsOneWidget);
+    });
+
+    testWidgets('while numbers cannot be checked the page says that tenants do not see them', (tester) async {
+      final api = await openAccount(tester);
+      api.profile
+        ..advertiserType = 'owner'
+        ..codesUnavailable = true
+        ..contacts.add(_phone(canVerify: false));
+      await openAdvertiser(tester);
+
+      expect(find.textContaining('We cannot check phone numbers yet'), findsOneWidget);
       expect(find.text('Verify'), findsNothing);
     });
 
@@ -179,14 +217,7 @@ void main() {
       api.profile
         ..advertiserType = 'owner'
         ..codesUnavailable = true
-        ..contacts.add({
-          'id': '00000000-0000-7000-8000-000000000099',
-          'kind': 'phone',
-          'value': '+6591234567',
-          'showOnListings': true,
-          'verified': false,
-          'canVerify': true,
-        });
+        ..contacts.add(_phone());
       await openAdvertiser(tester);
       await tester.tap(find.text('Verify'));
       await tester.pumpAndSettle();
@@ -298,6 +329,8 @@ void main() {
       expect(find.byType(ListingDetailPage), findsOneWidget);
       expect(find.text('Property agent'), findsOneWidget);
       expect(find.text('CEA R123456A (declared by the agent)'), findsOneWidget);
+      expect(find.text('Contact number confirmed'), findsOneWidget);
+      expect(find.textContaining('We did not check the person or the room.'), findsOneWidget);
     });
 
     test('an owner never shows a CEA number, and unknown advertiser data is left out', () {

@@ -80,8 +80,8 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock,
     }
 
     /// <summary>
-    /// Takes the advertiser's type and "contact verified" state from the replica (<c>profile.advertiser_changed</c>),
-    /// not from the listing event. The replica row is created as "unknown" when missing and share-locked, so an
+    /// Takes the advertiser's type and confirmed contacts from the replica (<c>profile.advertiser_changed</c>),
+    /// not from the listing event: the listing is "contact verified" when it offers one of those contacts (K-79). The replica row is created as "unknown" when missing and share-locked, so an
     /// advertiser event running at the same time waits for this transaction and then updates this row too.
     /// </summary>
     private async Task ApplyAdvertiserAsync(IndexedListing row, CancellationToken cancellationToken)
@@ -95,13 +95,13 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock,
             ON CONFLICT (user_id) DO NOTHING
             """, cancellationToken).ConfigureAwait(false);
         var advertiser = await db.Database.SqlQuery<AdvertiserValues>($"""
-            SELECT advertiser_type AS "Type", contact_verified AS "Verified" FROM search.advertiser WHERE user_id = {row.AdvertiserId} FOR SHARE
+            SELECT advertiser_type AS "Type", verified_channels AS "Verified" FROM search.advertiser WHERE user_id = {row.AdvertiserId} FOR SHARE
             """).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         row.AdvertiserType = advertiser?.Type ?? "unknown";
-        row.ContactVerified = advertiser?.Verified ?? false;
+        row.ContactVerified = advertiser is not null && row.ContactChannels.Intersect(advertiser.Verified).Any();
     }
 
-    private sealed record AdvertiserValues(string Type, bool Verified);
+    private sealed record AdvertiserValues(string Type, string[] Verified);
 
     private static void Copy(ListingIndexDocument d, long version, IndexedListing r, DateTimeOffset now, int cellMeters)
     {
@@ -150,6 +150,7 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock,
         r.PhotoCount = checked((short)d.PhotoCount);
         r.CoverPhotoId = d.CoverPhotoId;
         r.PhotoIds = [.. d.PhotoIds ?? []];
+        r.ContactChannels = [.. d.ContactChannels ?? []];
         r.CompletenessScore = d.CompletenessScore;
         r.PublishedAt = d.PublishedAt;
         r.ListedAt = d.ListedAt;

@@ -229,6 +229,8 @@ class _Detail extends ConsumerWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: VerificationBadge(kind: VerificationKind.contact),
               ),
+              const SizedBox(height: Space.xs),
+              Text(l10n.badgeContactVerifiedNote, style: theme.textTheme.bodySmall),
             ],
           ],
           _Section(l10n.detailAbout),

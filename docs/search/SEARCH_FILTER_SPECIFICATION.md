@@ -131,7 +131,7 @@ Exception: unknown minimum or maximum lease is treated as "no constraint" becaus
 
 ### 3.8 Advertiser and trust (FR-SRCH-11)
 
-`advertiserTypes` (OR), `contactVerified = true`, `hasPhotos = true` (`photo_count > 0`). `excludeViewed` requires sign-in and excludes listings in `search.user_viewed` for the caller (written by the listing-detail endpoint; capped and expiring, `DATABASE_DESIGN.md` §4). Blocked advertisers are always excluded for the caller (G-9).
+`advertiserTypes` (OR), `contactVerified = true` (the ad offers a contact the advertiser confirmed with a code and shows, K-79; not offered in app and website until codes can be sent, D-09), `hasPhotos = true` (`photo_count > 0`). `excludeViewed` requires sign-in and excludes listings in `search.user_viewed` for the caller (written by the listing-detail endpoint; capped and expiring, `DATABASE_DESIGN.md` §4). Blocked advertisers are always excluded for the caller (G-9).
 
 ### 3.9 Keywords
 

@@ -447,12 +447,15 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                   labelOf: (value) => SearchLabels.advertiserType(l10n, value),
                   onChanged: (values) => _change((d) => d.copyWith(advertiserTypes: values)),
                 ),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.badgeContactVerified),
-                  value: _draft.contactVerified,
-                  onChanged: (value) => _change((d) => d.copyWith(contactVerified: value)),
-                ),
+                // Offered again when numbers can be checked (D-09, K-79); until then only to switch it off, for
+                // filters saved earlier.
+                if (_draft.contactVerified)
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.badgeContactVerified),
+                    value: _draft.contactVerified,
+                    onChanged: (value) => _change((d) => d.copyWith(contactVerified: value)),
+                  ),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.filterHasPhotos),

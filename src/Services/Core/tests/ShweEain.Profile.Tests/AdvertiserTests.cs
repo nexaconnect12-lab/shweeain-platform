@@ -206,17 +206,64 @@ public sealed class AdvertiserServiceTests
     }
 
     [Fact]
-    public async Task A_verified_email_earns_the_badge_once_and_publishes_it()
+    public async Task A_verified_email_earns_no_badge_and_publishes_nothing()
     {
         await Service().SetupAsync(User, AdvertiserKind.Agent, "R123456A", false, null, default);
         var view = (await Service().GetAsync(User, true, default))!;
-        Assert.True(view.ContactVerified);
+        Assert.False(view.ContactVerified);
         Assert.True(view.EmailVerified);
-        Assert.Equal(2, _store.Outbox.Count(m => m.EventType == ProfileEvents.AdvertiserChanged));
-
-        await Service().GetAsync(User, true, default);
-        Assert.Equal(2, _store.Outbox.Count(m => m.EventType == ProfileEvents.AdvertiserChanged));
+        Assert.Single(_store.Outbox, m => m.EventType == ProfileEvents.AdvertiserChanged);
     }
+
+    [Fact]
+    public async Task The_badge_follows_only_contacts_that_are_confirmed_and_shown()
+    {
+        await Service().SetupAsync(User, AdvertiserKind.Owner, null, false, null, default);
+        var phone = await ConfirmedAsync(ContactKind.Phone, "91234567", show: false);
+        Assert.False((await Service().GetAsync(User, false, default))!.ContactVerified);
+        Assert.Single(_store.Outbox);
+
+        // Shown but not confirmed: tenants never see it, so it earns nothing.
+        await Service().AddContactAsync(User, ContactKind.Viber, "91234567", true, false, default);
+        Assert.Empty((await Service().GetPublicAsync(User, default))!.VisibleContacts);
+
+        await Service().UpdateContactAsync(User, phone, true, false, default);
+        Assert.True((await Service().GetAsync(User, false, default))!.ContactVerified);
+        Assert.Equal([ContactKind.Phone], (await Service().GetPublicAsync(User, default))!.VisibleContacts);
+        Assert.Equal(["phone"], LastChannels());
+
+        // A second kind is a change for Search too: an ad may offer only that one.
+        await ConfirmedAsync(ContactKind.Whatsapp, "91234567", show: true);
+        Assert.Equal(["phone", "whatsapp"], LastChannels());
+
+        await Service().UpdateContactAsync(User, phone, false, false, default);
+        Assert.Equal(["whatsapp"], LastChannels());
+        Assert.Equal(4, _store.Outbox.Count);
+    }
+
+    [Fact]
+    public async Task Without_a_code_provider_no_check_is_offered()
+    {
+        await Service().SetupAsync(User, AdvertiserKind.Owner, null, false, null, default);
+        Assert.True((await Service().AddContactAsync(User, ContactKind.Phone, "91234567", true, false, default)).CanVerify);
+        Assert.True((await Service().GetAsync(User, false, default))!.ContactChecksAvailable);
+
+        _sender.Available = false;
+        var view = (await Service().GetAsync(User, false, default))!;
+        Assert.False(view.ContactChecksAvailable);
+        Assert.False(Assert.Single(view.Contacts).CanVerify);
+    }
+
+    private async Task<Guid> ConfirmedAsync(ContactKind kind, string value, bool show)
+    {
+        var contact = await Service().AddContactAsync(User, kind, value, show, false, default);
+        await Service().StartVerificationAsync(User, contact.Id, false, default);
+        await Service().ConfirmVerificationAsync(User, contact.Id, _sender.Sent.Last().Code, false, null, default);
+        return contact.Id;
+    }
+
+    private List<string?> LastChannels() =>
+        [.. JsonDocument.Parse(_store.Outbox.Last().Payload).RootElement.GetProperty("data").GetProperty("verifiedChannels").EnumerateArray().Select(c => c.GetString())];
 
     [Fact]
     public async Task Event_versions_share_the_per_user_counter()
@@ -367,6 +414,7 @@ public sealed class AdvertiserServiceTests
     public async Task The_republisher_also_writes_the_advertiser_snapshot()
     {
         await Service().SetupAsync(User, AdvertiserKind.Agent, "R123456A", true, null, default);
+        await ConfirmedAsync(ContactKind.Phone, "91234567", show: true);
         _store.Outbox.Clear();
 
         await new ProfileBlockRepublisher(_store, _store, _store, _clock).RepublishAllAsync(10, default);
@@ -375,6 +423,7 @@ public sealed class AdvertiserServiceTests
         var data = JsonDocument.Parse(advertiser.Payload).RootElement.GetProperty("data");
         Assert.Equal("agent", data.GetProperty("advertiserType").GetString());
         Assert.True(data.GetProperty("contactVerified").GetBoolean());
+        Assert.Equal(["phone"], LastChannels());
         var blocks = Assert.Single(_store.Outbox, m => m.EventType == ProfileEvents.BlocksChanged);
         Assert.True(advertiser.AggregateVersion > blocks.AggregateVersion);
     }

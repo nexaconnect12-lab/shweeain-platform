@@ -52,6 +52,13 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.PrimitiveCollection<string[]>("VerifiedChannels")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("verified_channels")
+                        .HasDefaultValueSql("'{}'::text[]");
+
                     b.HasKey("UserId")
                         .HasName("pk_advertiser");
 
@@ -270,6 +277,13 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                     b.Property<double>("CompletenessScore")
                         .HasColumnType("double precision")
                         .HasColumnName("completeness_score");
+
+                    b.PrimitiveCollection<string[]>("ContactChannels")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("contact_channels")
+                        .HasDefaultValueSql("'{}'::text[]");
 
                     b.Property<bool>("ContactVerified")
                         .HasColumnType("boolean")

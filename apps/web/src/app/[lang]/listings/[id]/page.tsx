@@ -199,7 +199,12 @@ export default async function ListingPage({ params }: Props) {
             {L.advertiserType(d, advertiser.type) ?? d.notStated}
             {advertiser.type === 'agent' && advertiser.ceaNumber && <> · {format(d.ceaNumberDeclared, { number: advertiser.ceaNumber })}</>}
           </p>
-          {advertiser.contactVerified && <p className="tag verified">✓ {d.badgeContactVerified}</p>}
+          {advertiser.contactVerified && (
+            <>
+              <p className="tag verified">✓ {d.badgeContactVerified}</p>
+              <p className="muted">{d.badgeContactVerifiedNote}</p>
+            </>
+          )}
         </section>
       )}
 

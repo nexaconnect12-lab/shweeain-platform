@@ -1364,8 +1364,14 @@ abstract class AppLocalizations {
   /// No description provided for @badgeContactVerified.
   ///
   /// In en, this message translates to:
-  /// **'Contact verified'**
+  /// **'Contact number confirmed'**
   String get badgeContactVerified;
+
+  /// No description provided for @badgeContactVerifiedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The advertiser confirmed a contact number of this ad with a code. We did not check the person or the room.'**
+  String get badgeContactVerifiedNote;
 
   /// No description provided for @leaseTermsNotStated.
   ///
@@ -1976,7 +1982,7 @@ abstract class AppLocalizations {
   /// No description provided for @contactShowOnListingsHint.
   ///
   /// In en, this message translates to:
-  /// **'Tenants see this contact on your ads. You can change this at any time.'**
+  /// **'Tenants see this contact on your ads once it is confirmed. You can change this at any time.'**
   String get contactShowOnListingsHint;
 
   /// No description provided for @contactHidden.
@@ -2168,14 +2174,20 @@ abstract class AppLocalizations {
   /// No description provided for @contactVerifiedHint.
   ///
   /// In en, this message translates to:
-  /// **'Your ads show this badge because your e-mail address or a contact is verified.'**
+  /// **'Your ads show this badge when they offer a contact that you confirmed and show.'**
   String get contactVerifiedHint;
 
   /// No description provided for @contactUnverifiedHint.
   ///
   /// In en, this message translates to:
-  /// **'Verify a contact to show the contact verified badge on your ads.'**
+  /// **'Tenants see a contact only after you confirm it with a code. Ads that offer it then also show a badge.'**
   String get contactUnverifiedHint;
+
+  /// No description provided for @contactChecksUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'We cannot check phone numbers yet, so tenants do not see these contacts. They can message you in the app.'**
+  String get contactChecksUnavailable;
 
   /// No description provided for @actionFailed.
   ///
@@ -3170,7 +3182,7 @@ abstract class AppLocalizations {
   /// No description provided for @contactChannelsHint.
   ///
   /// In en, this message translates to:
-  /// **'Your numbers come from your advertiser profile; verified contacts earn a badge.'**
+  /// **'Your numbers come from your advertiser profile. Tenants see a number only after you confirmed it with a code, so choose the chat in the app too.'**
   String get contactChannelsHint;
 
   /// No description provided for @contactInAppChat.

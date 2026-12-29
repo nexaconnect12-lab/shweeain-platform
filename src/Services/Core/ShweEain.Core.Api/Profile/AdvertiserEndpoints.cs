@@ -284,7 +284,8 @@ internal sealed record AdvertiserResponse(
     bool EmailVerified,
     bool ContactVerified,
     IReadOnlyList<ContactResponse> Contacts,
-    bool ReadyToPublish)
+    bool ReadyToPublish,
+    bool ContactChecksAvailable)
 {
     public static AdvertiserResponse From(AdvertiserView view) => new(
         EnumText.ToText(view.Kind),
@@ -294,7 +295,8 @@ internal sealed record AdvertiserResponse(
         view.EmailVerified,
         view.ContactVerified,
         [.. view.Contacts.Select(ContactResponse.From)],
-        view.ReadyToPublish);
+        view.ReadyToPublish,
+        view.ContactChecksAvailable);
 }
 
 internal sealed record VerificationResponse(DateTimeOffset ExpiresAt, DateTimeOffset ResendAfter);

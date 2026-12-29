@@ -1,13 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
 import 'package:shweeain_mobile/core/widgets/choice_dropdown.dart';
+import 'package:shweeain_mobile/core/widgets/listing_card.dart';
 import 'package:shweeain_mobile/core/widgets/listing_photo.dart';
 import 'package:shweeain_mobile/core/widgets/photo_viewer.dart';
+import 'package:shweeain_mobile/features/search/data/search_filter.dart';
+import 'package:shweeain_mobile/features/search/state/search_state.dart';
 import 'package:shweeain_mobile/features/search/ui/filters_page.dart';
 import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
 import 'package:shweeain_mobile/features/search/ui/place_page.dart';
@@ -58,7 +62,7 @@ void main() {
       expect(find.text('Nearest MRT: Synthetic Harbourside'), findsWidgets);
       expect(find.text('About 450 m (straight line)'), findsWidgets);
       expect(find.text('SH1'), findsWidgets);
-      expect(find.text('Contact verified'), findsWidgets);
+      expect(find.text('Contact number confirmed'), findsWidgets);
       expect(api.searchBodies.single, {'filterVersion': 1, 'country': 'SG', 'sort': 'best_match'});
     });
 
@@ -597,11 +601,13 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      for (final choice in ['Attached bathroom', 'Fully furnished', 'Queen bed', 'Owner', 'Contact verified']) {
+      for (final choice in ['Attached bathroom', 'Fully furnished', 'Queen bed', 'Owner']) {
         await tester.tap(find.text(choice));
         await tester.pump();
       }
 
+      // Nobody's number can be checked yet (D-09), so this filter would find nothing.
+      expect(find.text('Contact number confirmed'), findsNothing);
       await tester.tap(find.text('Only rooms with photos'));
       await tester.pump();
       // Smoking, visitors and pets have the same three answers, in this order.
@@ -619,7 +625,7 @@ void main() {
 
       expect(find.text('Smoking: Not allowed, Pets: Allowed, Owner lives there: No'), findsOneWidget);
       expect(find.text('People moving in: 2 people'), findsOneWidget);
-      expect(find.text('Owner, Contact verified, Only rooms with photos'), findsOneWidget);
+      expect(find.text('Owner, Only rooms with photos'), findsOneWidget);
       await tester.tap(find.byType(ShowRoomsButton));
       await tester.pumpAndSettle();
       expect(api.searchBodies.last, {
@@ -633,12 +639,31 @@ void main() {
         'advertiserTypes': ['owner'],
         'groupSize': 2,
         'ownerStaying': 'no',
-        'contactVerified': true,
         'hasPhotos': true,
         'sort': 'best_match',
       });
-      expect(find.text('Filters (10)'), findsOneWidget);
+      expect(find.text('Filters (9)'), findsOneWidget);
       expect(api.refused, isEmpty);
+    });
+
+    testWidgets('a filter saved earlier that asks for confirmed contacts can still be switched off', (tester) async {
+      final api = FakeApi(listings: [syntheticItem(1)], count: 1);
+      await pumpApp(tester, api: api, size: const Size(400, 3000));
+      ProviderScope.containerOf(tester.element(find.byType(ListingCard).first))
+          .read(searchFilterProvider.notifier)
+          .apply(const SearchFilter(contactVerified: true));
+      await tester.pumpAndSettle();
+      expect(api.searchBodies.last['contactVerified'], isTrue);
+      await tester.tap(find.text('Filters (1)'));
+      await tester.pumpAndSettle();
+      // A group in use is open.
+      await tester.ensureVisible(find.widgetWithText(SwitchListTile, 'Contact number confirmed'));
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Contact number confirmed'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ShowRoomsButton));
+      await tester.pumpAndSettle();
+      expect(api.searchBodies.last.containsKey('contactVerified'), isFalse);
     });
 
     testWidgets('search words are sent, shown above the results, found again in the filters and removed', (

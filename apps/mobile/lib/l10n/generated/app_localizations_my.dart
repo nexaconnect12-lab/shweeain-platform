@@ -705,7 +705,11 @@ class AppLocalizationsMy extends AppLocalizations {
   String get flatJumbo => 'ဂျမ်ဘို တိုက်ခန်း';
 
   @override
-  String get badgeContactVerified => 'ဆက်သွယ်ရန် အတည်ပြုပြီး';
+  String get badgeContactVerified => 'ဆက်သွယ်ရန်နံပါတ် အတည်ပြုပြီး';
+
+  @override
+  String get badgeContactVerifiedNote =>
+      'ကြော်ငြာရှင်သည် ဤကြော်ငြာ၏ ဆက်သွယ်ရန်နံပါတ်တစ်ခုကို ကုဒ်ဖြင့် အတည်ပြုထားသည်။ ကြော်ငြာရှင်ကိုယ်တိုင်နှင့် အခန်းကိုမူ ကျွန်ုပ်တို့ မစစ်ဆေးထားပါ။';
 
   @override
   String get leaseTermsNotStated => 'ငှားရမ်းကာလ ဖော်ပြမထားပါ';
@@ -1047,7 +1051,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get contactShowOnListingsHint =>
-      'အိမ်ငှားများ သင့်ကြော်ငြာများတွင် ဤဆက်သွယ်ရန်ကို မြင်ရမည်။ အချိန်မရွေး ပြောင်းနိုင်သည်။';
+      'အတည်ပြုပြီးပါက အိမ်ငှားများ သင့်ကြော်ငြာများတွင် ဤဆက်သွယ်ရန်ကို မြင်ရမည်။ အချိန်မရွေး ပြောင်းနိုင်သည်။';
 
   @override
   String get contactHidden => 'ကြော်ငြာများတွင် မပြပါ';
@@ -1152,10 +1156,15 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get contactVerifiedHint =>
-      'သင့်အီးမေးလ် သို့မဟုတ် ဆက်သွယ်ရန်တစ်ခု အတည်ပြုပြီးသဖြင့် ကြော်ငြာများတွင် ဤတံဆိပ်ကို ပြပါသည်။';
+      'သင်အတည်ပြုပြီး ပြထားသော ဆက်သွယ်ရန်ကို ထည့်ထားသည့် ကြော်ငြာများတွင် ဤတံဆိပ်ကို ပြပါသည်။';
 
   @override
-  String get contactUnverifiedHint => 'ကြော်ငြာများတွင် အတည်ပြုတံဆိပ် ပြရန် ဆက်သွယ်ရန်တစ်ခုကို အတည်ပြုပါ။';
+  String get contactUnverifiedHint =>
+      'ဆက်သွယ်ရန်တစ်ခုကို ကုဒ်ဖြင့် အတည်ပြုပြီးမှသာ အိမ်ငှားများ မြင်ရမည်။ ထိုဆက်သွယ်ရန်ပါသော ကြော်ငြာများတွင် တံဆိပ်လည်း ပြပါမည်။';
+
+  @override
+  String get contactChecksUnavailable =>
+      'ဖုန်းနံပါတ်များကို မစစ်ဆေးနိုင်သေးသဖြင့် အိမ်ငှားများသည် ဤဆက်သွယ်ရန်များကို မမြင်ရသေးပါ။ အက်ပ်ထဲတွင် သင့်ထံ စာပို့နိုင်ပါသည်။';
 
   @override
   String get actionFailed => 'မအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။';
@@ -1721,7 +1730,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get contactChannelsHint =>
-      'နံပါတ်များကို ကြော်ငြာရှင် ပရိုဖိုင်မှ ယူပါသည်။ အတည်ပြုထားသော ဆက်သွယ်ရန်များသည် တံဆိပ် ရရှိပါသည်။';
+      'နံပါတ်များကို ကြော်ငြာရှင် ပရိုဖိုင်မှ ယူပါသည်။ ကုဒ်ဖြင့် အတည်ပြုပြီးသော နံပါတ်ကိုသာ အိမ်ငှားများ မြင်ရသဖြင့် အက်ပ်ထဲတွင် စကားပြောခြင်းကိုလည်း ရွေးပါ။';
 
   @override
   String get contactInAppChat => 'အက်ပ်ထဲတွင် စကားပြော';

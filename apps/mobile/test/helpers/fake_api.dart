@@ -663,7 +663,7 @@ class FakeProfileServer {
     },
   ];
 
-  bool get _contactVerified => emailVerified || contacts.any((c) => c['verified'] == true);
+  bool get _contactVerified => contacts.any((c) => c['verified'] == true && c['showOnListings'] == true);
 
   Map<String, Object?> get _view => {
     'advertiserType': advertiserType,
@@ -677,6 +677,7 @@ class FakeProfileServer {
     },
     'emailVerified': emailVerified,
     'contactVerified': _contactVerified,
+    'contactChecksAvailable': !codesUnavailable,
     'contacts': contacts,
     // As the server: a planned deletion stops publishing.
     'readyToPublish': acceptedVersion == declarationsVersion && deletionScheduledFor == null,
@@ -807,7 +808,7 @@ class FakeProfileServer {
         'showOnListings': body['showOnListings'],
         'verified': false,
         'verifiedAt': null,
-        'canVerify': kind != 'telegram',
+        'canVerify': kind != 'telegram' && !codesUnavailable,
         'codeExpiresAt': null,
       };
       contacts.add(contact);

@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- The badge "Contact verified" is honest: it is now "Contact number confirmed" and only on ads that offer a contact the advertiser confirmed with a code and shows; a confirmed e-mail address no longer earns it. The ad page says that person and room were not checked. Until codes can be sent (D-09) no ad has it, the search filter for it is hidden, and the app says that tenants do not see unconfirmed contacts (K-79, K-211). Migration `ContactChannels` (Search).
 - Security: the account Core.Api uses at Keycloak can no longer give roles or change staff accounts. Run `infrastructure/keycloak/limit-account-admin.sh` once on every server (`undo` takes it back). `add-staff.sh` protects new staff before they get a role; new `remove-staff.sh`. Role changes are kept in Keycloak's admin events for 90 days (K-54, K-141).
 - Limit on opening ads (120 a minute, 3,000 a day per member or address) and on sitemap pages, which are now reused for 5 minutes; settings `ListingRateLimits:DetailsPerMinute`, `DetailsPerDay`, `Search:SitemapRequestsPerMinute`, `SitemapCacheSeconds` (K-87).
 - App (from build 20): a notice when a newer version is in Google Play, with "Update" and "Not now", and a page in place of the whole app when a version is too old to be used. Anonymous `GET /profile/v1/app-versions`; settings `AppVersions:Android:NewestBuild` and `OldestBuild` (0 = say nothing), changed on the server with `infrastructure/server/app-version.sh`.

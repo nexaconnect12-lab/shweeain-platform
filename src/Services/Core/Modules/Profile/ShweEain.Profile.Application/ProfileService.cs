@@ -410,7 +410,7 @@ public sealed class ProfileBlockRepublisher(IProfileRepository repository, IAdve
                     {
                         var contacts = await advertisers.ListContactsAsync(userId, ct).ConfigureAwait(false);
                         repository.AddOutbox(ProfileEvents.ForAdvertiser(
-                            userId, profile.NextBlocksVersion(), advertiser.Kind, AdvertiserService.ContactVerified(advertiser, contacts), now, correlationId: null));
+                            userId, profile.NextBlocksVersion(), advertiser.Kind, AdvertiserService.VisibleContacts(contacts), now, correlationId: null));
                     }
 
                     return true;

@@ -108,7 +108,7 @@ Location events (Phase 08) use `aggregateId` = `area:{id}`, `line:{CC}:{code}`, 
 | `profile.blocks_changed` v1 | Profile | userId, blockedUserIds (the **whole** list, a snapshot, sorted; replaces the planned `user_blocked` / `user_unblocked` pair) | normal |
 | `profile.account_deleted` v1 | Profile | userId — consumers delete what they hold for the user; the relay never parks it | normal |
 | `profile.verification_changed` v1 | Profile | userId, kinds verified | normal |
-| `profile.advertiser_changed` v1 (built Phase 12; replaces the planned `advertiser_type_changed`) | Profile | userId, advertiserType, contactVerified — written only when one of them changes; shares the user's profile version counter; the republisher sends a snapshot. Search keeps it in `search.advertiser` | normal |
+| `profile.advertiser_changed` v1 (built Phase 12; replaces the planned `advertiser_type_changed`) | Profile | userId, advertiserType, contactVerified, verifiedChannels (kinds of confirmed contact tenants can see, named like a listing's contact channels; since 2026-12-29, K-79; events without it earn no badge) — written only when one of them changes; shares the user's profile version counter; the republisher sends a snapshot. Search keeps it in `search.advertiser` | normal |
 | `location.area_changed` v1 | Location | areaId, key, type, parentId, name {en, my} | normal |
 | `location.transit_line_changed` v1 | Location | lineId, code, transportType, colour, name, sortOrder | normal |
 | `location.transit_station_changed` v1 | Location | stationId, key, name, point, openedOn, closedOn, lines [{lineCode, stationCode, sequence}] | normal |

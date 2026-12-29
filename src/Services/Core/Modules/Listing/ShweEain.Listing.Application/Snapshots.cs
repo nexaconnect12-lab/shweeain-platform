@@ -60,7 +60,8 @@ public sealed record ListingSnapshot(
     int RepostCount,
     DateTimeOffset? AvailabilityConfirmedAt,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<Guid>? PhotoIds = null)
+    IReadOnlyList<Guid>? PhotoIds = null,
+    IReadOnlyList<string>? ContactChannels = null)
 {
     public static ListingSnapshot From(ListingAggregate listing, Property property)
     {
@@ -114,7 +115,8 @@ public sealed record ListingSnapshot(
             listing.RepostCount,
             listing.AvailabilityConfirmedAt,
             listing.UpdatedAt,
-            listing.PhotoIds);
+            listing.PhotoIds,
+            [.. listing.ContactChannels.Select(WireText.Of)]);
     }
 }
 

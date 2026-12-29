@@ -706,7 +706,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flatJumbo => 'Jumbo flat';
 
   @override
-  String get badgeContactVerified => 'Contact verified';
+  String get badgeContactVerified => 'Contact number confirmed';
+
+  @override
+  String get badgeContactVerifiedNote =>
+      'The advertiser confirmed a contact number of this ad with a code. We did not check the person or the room.';
 
   @override
   String get leaseTermsNotStated => 'Lease terms not stated';
@@ -1059,7 +1063,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactShowOnListings => 'Show on my listings';
 
   @override
-  String get contactShowOnListingsHint => 'Tenants see this contact on your ads. You can change this at any time.';
+  String get contactShowOnListingsHint =>
+      'Tenants see this contact on your ads once it is confirmed. You can change this at any time.';
 
   @override
   String get contactHidden => 'Not shown on listings';
@@ -1162,10 +1167,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your account cannot post right now. If you asked to delete it, choose Keep my account under Your data.';
 
   @override
-  String get contactVerifiedHint => 'Your ads show this badge because your e-mail address or a contact is verified.';
+  String get contactVerifiedHint => 'Your ads show this badge when they offer a contact that you confirmed and show.';
 
   @override
-  String get contactUnverifiedHint => 'Verify a contact to show the contact verified badge on your ads.';
+  String get contactUnverifiedHint =>
+      'Tenants see a contact only after you confirm it with a code. Ads that offer it then also show a badge.';
+
+  @override
+  String get contactChecksUnavailable =>
+      'We cannot check phone numbers yet, so tenants do not see these contacts. They can message you in the app.';
 
   @override
   String get actionFailed => 'That did not work. Try again.';
@@ -1733,7 +1743,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactChannelsLabel => 'How can tenants contact you?';
 
   @override
-  String get contactChannelsHint => 'Your numbers come from your advertiser profile; verified contacts earn a badge.';
+  String get contactChannelsHint =>
+      'Your numbers come from your advertiser profile. Tenants see a number only after you confirmed it with a code, so choose the chat in the app too.';
 
   @override
   String get contactInAppChat => 'Chat in the app';

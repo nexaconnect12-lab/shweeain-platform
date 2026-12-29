@@ -88,6 +88,7 @@ class AdvertiserProfile {
     required this.contactVerified,
     required this.contacts,
     required this.readyToPublish,
+    this.contactChecksAvailable = true,
   });
 
   factory AdvertiserProfile.fromJson(Map<String, Object?> json) {
@@ -104,6 +105,7 @@ class AdvertiserProfile {
       contactVerified: json['contactVerified']! as bool,
       contacts: [for (final c in json['contacts']! as List) ContactChannel.fromJson(c as Map<String, Object?>)],
       readyToPublish: json['readyToPublish']! as bool,
+      contactChecksAvailable: json['contactChecksAvailable'] != false,
     );
   }
 
@@ -113,9 +115,14 @@ class AdvertiserProfile {
   final String? ceaNumber;
   final DeclarationStatus declarations;
   final bool emailVerified;
+
+  /// At least one contact is confirmed and shown, so ads that offer it carry the badge.
   final bool contactVerified;
   final List<ContactChannel> contacts;
   final bool readyToPublish;
+
+  /// False while the server cannot send codes: then tenants see no contact that is not confirmed yet.
+  final bool contactChecksAvailable;
 }
 
 class DeclarationItem {

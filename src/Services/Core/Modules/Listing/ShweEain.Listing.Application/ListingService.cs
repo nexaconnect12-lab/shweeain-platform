@@ -524,7 +524,7 @@ public sealed partial class ListingService(
             };
         }
 
-        var advertiser = await advertisers.FindPublicAsync(advertiserId, cancellationToken).ConfigureAwait(false);
+        var advertiser = await advertisers.FindPublicAsync(advertiserId, found.ContactChannels, cancellationToken).ConfigureAwait(false);
         return result with { Listing = found with { Advertiser = advertiser } };
     }
 

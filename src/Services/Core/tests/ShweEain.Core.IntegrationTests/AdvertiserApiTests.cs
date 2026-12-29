@@ -83,10 +83,11 @@ public sealed class AdvertiserApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(1, body.GetProperty("declarations").GetProperty("acceptedVersion").GetInt32());
         Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM profile.declaration_acceptance WHERE user_id = '{user}' AND version = 1"));
 
-        // A verified e-mail address in the token earns the badge (Keycloak verified it).
+        // A verified e-mail address earns no badge: every account has one and tenants never see it (K-79).
         (_, body, _) = await SendAsync(HttpMethod.Get, "/profile/v1/me/advertiser", TestTokens.Create(user, emailVerified: true));
-        Assert.True(body.GetProperty("contactVerified").GetBoolean());
-        Assert.Equal(2L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM profile.outbox WHERE aggregate_id = '{user}' AND event_type = 'profile.advertiser_changed'"));
+        Assert.True(body.GetProperty("emailVerified").GetBoolean());
+        Assert.False(body.GetProperty("contactVerified").GetBoolean());
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM profile.outbox WHERE aggregate_id = '{user}' AND event_type = 'profile.advertiser_changed'"));
     }
 
     [Fact]
@@ -130,6 +131,7 @@ public sealed class AdvertiserApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM profile.contact_channel WHERE id = '{id}' AND code_hash IS NULL AND verified_at IS NOT NULL"));
 
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Patch, $"/profile/v1/me/contacts/{id}", token, """{ "showOnListings": false }""")).Status);
+        Assert.False((await SendAsync(HttpMethod.Get, "/profile/v1/me/advertiser", token)).Body.GetProperty("contactVerified").GetBoolean());
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, $"/profile/v1/me/contacts/{id}", token)).Status);
         Assert.False((await SendAsync(HttpMethod.Get, "/profile/v1/me/advertiser", token)).Body.GetProperty("contactVerified").GetBoolean());
     }
@@ -143,6 +145,8 @@ public sealed class AdvertiserApiTests(DatabaseFixture db) : IDisposable
         await SendAsync(HttpMethod.Put, "/profile/v1/me/advertiser", token, """{ "advertiserType": "owner" }""", _noProvider);
         var (_, contact, _) = await SendAsync(HttpMethod.Post, "/profile/v1/me/contacts", token, """{ "kind": "phone", "value": "91234567", "showOnListings": true }""", _noProvider);
         var id = contact.GetProperty("id").GetGuid();
+        Assert.False(contact.GetProperty("canVerify").GetBoolean());
+        Assert.False((await SendAsync(HttpMethod.Get, "/profile/v1/me/advertiser", token, factory: _noProvider)).Body.GetProperty("contactChecksAvailable").GetBoolean());
 
         var (status, body, _) = await SendAsync(HttpMethod.Post, $"/profile/v1/me/contacts/{id}/verification", token, factory: _noProvider);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
@@ -164,8 +168,33 @@ public sealed class AdvertiserApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal("agent", shown.GetProperty("type").GetString());
         Assert.Equal("L1234567B", shown.GetProperty("ceaNumber").GetString());
         Assert.Equal("declared", shown.GetProperty("ceaNumberStatus").GetString());
-        Assert.True(shown.GetProperty("contactVerified").GetBoolean());
+        Assert.False(shown.GetProperty("contactVerified").GetBoolean());
         Assert.DoesNotContain(advertiser.ToString(), raw, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task An_ad_has_the_badge_only_when_it_offers_a_confirmed_and_shown_contact()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        var token = TestTokens.Create(advertiser, emailVerified: true);
+        await SendAsync(HttpMethod.Put, "/profile/v1/me/advertiser", token, """{ "advertiserType": "owner" }""");
+        var (_, contact, _) = await SendAsync(HttpMethod.Post, "/profile/v1/me/contacts", token, """{ "kind": "whatsapp", "value": "91234567", "showOnListings": true }""");
+        var id = contact.GetProperty("id").GetGuid();
+        await SendAsync(HttpMethod.Post, $"/profile/v1/me/contacts/{id}/verification", token);
+        var code = _sender.Sent.Last().Code;
+        await SendAsync(HttpMethod.Post, $"/profile/v1/me/contacts/{id}/verification/confirm", token, $$"""{ "code": "{{code}}" }""");
+
+        async Task<bool> BadgeAsync(string channels)
+        {
+            await db.ScalarAsync<long>("admin", $"WITH u AS (UPDATE listing.listing SET contact_channels = '{channels}' WHERE id = '{listingId}' RETURNING 1) SELECT count(*) FROM u");
+            return (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{listingId}", null)).Body.GetProperty("advertiser").GetProperty("contactVerified").GetBoolean();
+        }
+
+        Assert.True(await BadgeAsync("{in_app_chat,whatsapp}"));
+        Assert.False(await BadgeAsync("{in_app_chat,phone}")); // the confirmed contact is not offered here
+        Assert.False(await BadgeAsync("{in_app_chat}"));
+        await SendAsync(HttpMethod.Patch, $"/profile/v1/me/contacts/{id}", token, """{ "showOnListings": false }""");
+        Assert.False(await BadgeAsync("{in_app_chat,whatsapp}"));
     }
 
     [Fact]

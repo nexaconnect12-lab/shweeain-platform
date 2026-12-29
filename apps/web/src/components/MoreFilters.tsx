@@ -61,10 +61,13 @@ export function MoreFilters({ d, search: s }: { d: Dictionary; search: WebSearch
       <Group title={d.filterAdvertiser} used={s.advertiserTypes.length > 0 || s.contactVerified || s.hasPhotos}>
         <Choices name="advertiser" legend={d.filterAdvertiser} hideLegend values={ADVERTISER_TYPES} selected={s.advertiserTypes} label={(v) => L.advertiserType(d, v)} />
         <div className="choices">
-          <label>
-            <input type="checkbox" name="verified" value="1" defaultChecked={s.contactVerified} />
-            {d.badgeContactVerified}
-          </label>
+          {/* Offered again when numbers can be checked (D-09, K-79); until then only for links that already use it. */}
+          {s.contactVerified && (
+            <label>
+              <input type="checkbox" name="verified" value="1" defaultChecked />
+              {d.badgeContactVerified}
+            </label>
+          )}
           <label>
             <input type="checkbox" name="photos" value="1" defaultChecked={s.hasPhotos} />
             {d.filterHasPhotos}

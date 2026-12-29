@@ -146,7 +146,7 @@ export const moderationText = {
   contactChannels: 'Contact channels offered',
   advertiserType: 'Advertiser type',
   ceaNumber: 'CEA number (declared, not checked)',
-  contactVerified: 'Contact verified',
+  contactVerified: 'Confirmed contact on this ad',
   photos: 'Photos',
   photosHeading: (count: number) => `Photos (${count})`,
   photosHint: 'The first photo is the cover. Select a photo to open it larger in a new tab.',

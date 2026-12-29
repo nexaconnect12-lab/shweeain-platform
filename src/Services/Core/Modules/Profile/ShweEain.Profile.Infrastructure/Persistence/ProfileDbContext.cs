@@ -115,6 +115,7 @@ public sealed class ProfileDbContext(DbContextOptions<ProfileDbContext> options)
         e.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         e.Ignore(x => x.IsVerified);
         e.Ignore(x => x.CanVerify);
+        e.Ignore(x => x.VisibleToTenants);
         e.HasIndex(x => new { x.UserId, x.Kind, x.Value }).IsUnique().HasDatabaseName(ContactValueIndex);
     }
 

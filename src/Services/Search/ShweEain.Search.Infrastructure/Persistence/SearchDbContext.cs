@@ -39,7 +39,7 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
 
     public DbSet<UserBlockState> UserBlockStates => Set<UserBlockState>();
 
-    /// <summary>Each advertiser's type and "contact verified" state (replicated from <c>profile.advertiser_changed</c>, K-38).</summary>
+    /// <summary>Each advertiser's type and the kinds of confirmed contact tenants can see (replicated from <c>profile.advertiser_changed</c>, K-38).</summary>
     public DbSet<AdvertiserReplica> Advertisers => Set<AdvertiserReplica>();
 
     /// <summary>Schema of the Saved Search &amp; Alerts context, hosted by the Search service (ADR-0016).</summary>
@@ -112,6 +112,7 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
             });
             e.HasKey(x => x.UserId).HasName("pk_advertiser");
             e.Property(x => x.AdvertiserType).HasMaxLength(30);
+            e.Property(x => x.VerifiedChannels).HasDefaultValueSql("'{}'::text[]");
         });
 
         ConfigureAlerts(modelBuilder);
@@ -245,6 +246,7 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
         e.HasIndex(x => x.AreaId).HasDatabaseName("ix_rli_area_id");
         e.HasIndex(x => new { x.CountryCode, x.PostalCode }).HasDatabaseName("ix_rli_postal_code");
         e.Property(x => x.PhotoIds).HasDefaultValueSql("'{}'::uuid[]");
+        e.Property(x => x.ContactChannels).HasDefaultValueSql("'{}'::text[]");
         e.HasIndex(x => x.AmenityIds).HasDatabaseName("ix_rli_amenities").HasMethod("gin");
         e.HasIndex(x => x.RoomTypes).HasDatabaseName("ix_rli_room_types").HasMethod("gin");
         e.HasIndex(x => x.SearchTextTrgm).HasDatabaseName("ix_rli_trgm").HasMethod("gin").HasOperators("gin_trgm_ops");
@@ -398,6 +400,7 @@ public sealed class IndexedListing
 
     /// <summary>All photos in display order, the cover first. Empty in rows written before the column existed, until they are indexed again.</summary>
     public Guid[] PhotoIds { get; set; } = [];
+    public string[] ContactChannels { get; set; } = [];
 
     public double CompletenessScore { get; set; }
     public DateTimeOffset PublishedAt { get; set; }
@@ -552,6 +555,7 @@ public sealed class AdvertiserReplica
     public Guid UserId { get; set; }
     public string AdvertiserType { get; set; } = string.Empty;
     public bool ContactVerified { get; set; }
+    public string[] VerifiedChannels { get; set; } = [];
     public long LastVersion { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

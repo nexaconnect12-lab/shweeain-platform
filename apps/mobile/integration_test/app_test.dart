@@ -112,11 +112,7 @@ void main() {
     await app.tap(find.text(l10n.homeSeeAll));
     await app.tap(find.text(l10n.searchFilters));
     await app.filter(l10n.factBathroom, [l10n.bathroomShared]);
-    await app.filter(l10n.filterAdvertiser, [
-      l10n.advertiserTypeOwner,
-      l10n.badgeContactVerified,
-      l10n.filterHasPhotos,
-    ]);
+    await app.filter(l10n.filterAdvertiser, [l10n.advertiserTypeOwner, l10n.filterHasPhotos]);
     await app.see(find.textContaining(RegExp(r'^Show \d+ room')));
     await app.tap(find.byType(ShowRoomsButton));
     await app.see(find.text(title));
@@ -129,7 +125,7 @@ void main() {
     expect(find.text(l10n.detailContact), findsNothing);
 
     // What the ad does not state never matches. The server counts, so it knows every one of these filters.
-    await app.tap(find.text(l10n.searchFiltersActive(4)));
+    await app.tap(find.text(l10n.searchFiltersActive(3)));
 
     // Search words: every one must be in the title or the town name.
     final words = find.widgetWithText(TextField, l10n.filterWords);

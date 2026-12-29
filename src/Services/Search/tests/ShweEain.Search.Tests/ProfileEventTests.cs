@@ -36,14 +36,26 @@ public sealed class ProfileEventTests
         Assert.Equal(("delete", User, 4L, 0), writer.Calls.Single());
     }
 
+    private static readonly string[] Channels = ["whatsapp", "phone", "phone"];
+
     [Fact]
     public async Task An_advertiser_change_is_passed_on()
     {
         var writer = new RecordingWriter();
         var outcome = await new ProfileEventProcessor(writer).HandleAsync(
-            Envelope("profile.advertiser_changed", User, 5, new { userId = User, advertiserType = "agent", contactVerified = true }), default);
+            Envelope("profile.advertiser_changed", User, 5, new { userId = User, advertiserType = "agent", contactVerified = true, verifiedChannels = Channels }), default);
         Assert.Equal(IndexOutcome.Applied, outcome);
-        Assert.Equal(("advertiser:agent:True", User, 5L, 0), writer.Calls.Single());
+        Assert.Equal(("advertiser:agent:phone,whatsapp", User, 5L, 0), writer.Calls.Single());
+    }
+
+    [Fact]
+    public async Task An_older_event_that_only_says_contact_verified_earns_no_badge()
+    {
+        // Written before K-79, when a confirmed e-mail address was enough.
+        var writer = new RecordingWriter();
+        await new ProfileEventProcessor(writer).HandleAsync(
+            Envelope("profile.advertiser_changed", User, 5, new { userId = User, advertiserType = "owner", contactVerified = true }), default);
+        Assert.Equal(("advertiser:owner:", User, 5L, 0), writer.Calls.Single());
     }
 
     [Fact]
@@ -111,9 +123,9 @@ public sealed class ProfileEventTests
             return Task.FromResult(IndexOutcome.Applied);
         }
 
-        public Task<IndexOutcome> ApplyAdvertiserAsync(Guid userId, long version, string advertiserType, bool contactVerified, CancellationToken cancellationToken)
+        public Task<IndexOutcome> ApplyAdvertiserAsync(Guid userId, long version, string advertiserType, IReadOnlyCollection<string> verifiedChannels, CancellationToken cancellationToken)
         {
-            Calls.Add(($"advertiser:{advertiserType}:{contactVerified}", userId, version, 0));
+            Calls.Add(($"advertiser:{advertiserType}:{string.Join(',', verifiedChannels)}", userId, version, 0));
             return Task.FromResult(IndexOutcome.Applied);
         }
     }

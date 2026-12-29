@@ -48,8 +48,11 @@ internal sealed class UserBlockWriter(SearchDbContext db, TimeProvider clock) : 
     /// <see cref="ListingIndexWriter"/> (advertiser row before its listing row), so the two cannot deadlock and a listing
     /// indexed meanwhile either sees the new values or is updated here.
     /// </summary>
-    public async Task<IndexOutcome> ApplyAdvertiserAsync(Guid userId, long version, string advertiserType, bool contactVerified, CancellationToken cancellationToken)
+    public async Task<IndexOutcome> ApplyAdvertiserAsync(Guid userId, long version, string advertiserType, IReadOnlyCollection<string> verifiedChannels, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(verifiedChannels);
+        string[] channels = [.. verifiedChannels];
+        var contactVerified = channels.Length > 0;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var now = clock.GetUtcNow();
         await db.Database.ExecuteSqlAsync(
@@ -59,9 +62,10 @@ internal sealed class UserBlockWriter(SearchDbContext db, TimeProvider clock) : 
             $"SELECT deleted AS \"Value\" FROM search.user_block_state WHERE user_id = {userId} FOR SHARE")
             .SingleAsync(cancellationToken).ConfigureAwait(false);
         var applied = !deleted && await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO search.advertiser (user_id, advertiser_type, contact_verified, last_version, updated_at)
-            VALUES ({userId}, {advertiserType}, {contactVerified}, {version}, {now})
+            INSERT INTO search.advertiser (user_id, advertiser_type, contact_verified, verified_channels, last_version, updated_at)
+            VALUES ({userId}, {advertiserType}, {contactVerified}, {channels}, {version}, {now})
             ON CONFLICT (user_id) DO UPDATE SET advertiser_type = EXCLUDED.advertiser_type, contact_verified = EXCLUDED.contact_verified,
+                verified_channels = EXCLUDED.verified_channels,
                 last_version = EXCLUDED.last_version, updated_at = EXCLUDED.updated_at
             WHERE search.advertiser.last_version < EXCLUDED.last_version
             """, cancellationToken).ConfigureAwait(false) == 1;
@@ -72,8 +76,8 @@ internal sealed class UserBlockWriter(SearchDbContext db, TimeProvider clock) : 
         }
 
         await db.Database.ExecuteSqlAsync($"""
-            UPDATE search.room_listing_index SET advertiser_type = {advertiserType}, contact_verified = {contactVerified}
-            WHERE advertiser_id = {userId} AND (advertiser_type <> {advertiserType} OR contact_verified <> {contactVerified})
+            UPDATE search.room_listing_index SET advertiser_type = {advertiserType}, contact_verified = contact_channels && {channels}
+            WHERE advertiser_id = {userId} AND (advertiser_type <> {advertiserType} OR contact_verified <> (contact_channels && {channels}))
             """, cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return IndexOutcome.Applied;

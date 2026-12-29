@@ -82,7 +82,9 @@ test.describe('search', () => {
     for (const group of ['Room type', 'Bathroom', 'Furnishing', 'Bed', 'People', 'Cooking', 'House rules', 'Advertiser and photos']) {
       await page.locator('summary').getByText(group, { exact: true }).click();
     }
-    for (const choice of ['Master room', 'Attached bathroom', 'Fully furnished', 'Queen bed', 'Light cooking', 'Owner', 'Contact verified', 'Only rooms with photos']) {
+    // Nobody's number can be checked yet (D-09), so this choice is only there for links that already use it.
+    await expect(page.getByLabel('Contact number confirmed')).toHaveCount(0);
+    for (const choice of ['Master room', 'Attached bathroom', 'Fully furnished', 'Queen bed', 'Light cooking', 'Owner', 'Only rooms with photos']) {
       await page.getByLabel(choice, { exact: true }).check();
     }
     await page.getByLabel('People moving in').selectOption('2');
@@ -111,7 +113,6 @@ test.describe('search', () => {
           groupSize: 2,
           maxSharing: 3,
           ownerStaying: 'no',
-          contactVerified: true,
           hasPhotos: true,
           availability: { moveIn: '2027-02-01' },
           sort: 'best_match',
@@ -125,6 +126,16 @@ test.describe('search', () => {
     await expect(page.getByLabel('Regions and towns')).toHaveValue('2');
     await expect(page.getByLabel('People moving in')).toHaveValue('2');
     await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /area=2.*pets=allowed.*cursor=c2/);
+  });
+
+  test('an older link that asks for confirmed contacts can still switch that off', async ({ watched: page }) => {
+    await page.goto('/en/search?verified=1');
+    await page.getByText('Filters', { exact: true }).click();
+    const choice = page.getByLabel('Contact number confirmed', { exact: true });
+    await expect(choice).toBeChecked();
+    await choice.uncheck();
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page).not.toHaveURL(/verified/);
   });
 
   test('search words are sent, shown above the rooms and removed with one tap', async ({ watched: page, request }) => {
@@ -241,6 +252,8 @@ test.describe('listing page', () => {
     await expect(page.locator('.fact').filter({ hasText: 'Deposit' }).locator('dd')).toHaveText('1 month of rent');
     await expect(page.getByText('Synthetic Court, Synthetic Avenue 1')).toBeVisible();
     await expect(page.getByText('CEA R000000Z (declared by the agent)')).toBeVisible();
+    await expect(page.getByText('Contact number confirmed')).toBeVisible();
+    await expect(page.getByText('We did not check the person or the room.', { exact: false })).toBeVisible();
     // Description markup is text, never HTML.
     await expect(page.getByText('<script>window.__xss = 1</script>', { exact: false })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();

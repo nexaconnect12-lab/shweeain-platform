@@ -191,7 +191,7 @@ public sealed record CountryInfo(string Code, string CurrencyCode, string TimeZo
 
 public sealed record PostalAddressInfo(string PostalCode, string? Block, string Street, string? Building, double Latitude, double Longitude);
 
-/// <summary>What tenants may see about the advertiser of a listing (Phase 12): the type, an agent's declared CEA number, the badge.</summary>
+/// <summary>What tenants may see about the advertiser of a listing (Phase 12): the type, an agent's declared CEA number, and whether this listing offers a contact the advertiser confirmed (the badge, K-79).</summary>
 public sealed record PublicAdvertiserInfo(AdvertiserType Type, string? CeaNumber, bool ContactVerified);
 
 /// <summary>
@@ -203,8 +203,11 @@ public interface IAdvertiserDirectory
     /// <summary>The advertiser's standing for INV-01, INV-09 and INV-11; null when the user is not an advertiser.</summary>
     Task<AdvertiserStanding?> GetStandingAsync(Guid advertiserId, CancellationToken cancellationToken);
 
-    /// <summary>Null when the user is not (or no longer) an advertiser.</summary>
-    Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Null when the user is not (or no longer) an advertiser. <paramref name="offeredChannels"/> are the contact channels
+    /// of the listing shown: only a confirmed contact among them earns the badge.
+    /// </summary>
+    Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, IReadOnlyCollection<string> offeredChannels, CancellationToken cancellationToken);
 }
 
 /// <summary>Used where no Profile module runs: every advertiser is unknown.</summary>
@@ -212,7 +215,7 @@ public sealed class UnknownAdvertiserDirectory : IAdvertiserDirectory
 {
     public Task<AdvertiserStanding?> GetStandingAsync(Guid advertiserId, CancellationToken cancellationToken) => Task.FromResult<AdvertiserStanding?>(null);
 
-    public Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, CancellationToken cancellationToken) => Task.FromResult<PublicAdvertiserInfo?>(null);
+    public Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, IReadOnlyCollection<string> offeredChannels, CancellationToken cancellationToken) => Task.FromResult<PublicAdvertiserInfo?>(null);
 }
 
 /// <summary>The town an address lies in.</summary>
