@@ -2902,7 +2902,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wantedContactNote =>
-      'Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.';
+      'Your name and contact details are never shown on a request. Members can message you in the app.';
 
   @override
   String get notificationMessages => 'New messages';

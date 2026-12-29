@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ShweEain.Listing.Infrastructure.Persistence.Migrations;
 using ShweEain.Profile.Application;
 using ShweEain.Testing;
+using ShweEain.Wanted.Infrastructure.Persistence.Migrations;
 
 namespace ShweEain.Core.IntegrationTests;
 
@@ -293,6 +294,26 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
         var refused = await SendAsync(limited, HttpMethod.Post, Conversations, tenant.Token, Start("listing", second, "2"));
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.Status);
         Assert.Equal("messaging.daily_limit", refused.Body.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task A_room_request_can_always_be_messaged_also_when_the_chat_was_not_chosen()
+    {
+        var (advertiser, _) = await PublishedListingAsync();
+        var json = WantedRequest();
+        Assert.Contains("\"in_app_chat\"", json, StringComparison.Ordinal);
+        var posted = await SendAsync(HttpMethod.Post, "/wanted/v1/my-requests", User().Token, json.Replace("\"in_app_chat\"", "\"viber\"", StringComparison.Ordinal));
+        Assert.True(posted.Status == HttpStatusCode.Created, posted.Raw);
+        var id = posted.Body.GetProperty("ad").GetProperty("id").GetGuid();
+        Assert.Equal(["in_app_chat", "viber"], posted.Body.GetProperty("ad").GetProperty("contactChannels").EnumerateArray().Select(c => c.GetString()));
+
+        // A request from before the chat was always offered gets it from the migration, first in the list and only once.
+        await db.ExecuteAsync("admin", $"UPDATE wanted.wanted_ad SET contact_channels = '{{phone,viber}}' WHERE id = '{id}'");
+        Assert.Equal(HttpStatusCode.Conflict, (await StartAsync(advertiser, "wanted_request", id, "Hi")).Status);
+        await db.ExecuteAsync("admin", WantedChatAlwaysOffered.AddChat);
+        await db.ExecuteAsync("admin", WantedChatAlwaysOffered.AddChat);
+        Assert.Equal("in_app_chat,phone,viber", await db.ScalarAsync<string>("admin", $"SELECT array_to_string(contact_channels, ',') FROM wanted.wanted_ad WHERE id = '{id}'"));
+        Assert.Equal(HttpStatusCode.Created, (await StartAsync(advertiser, "wanted_request", id, "Hi")).Status);
     }
 
     [Fact]

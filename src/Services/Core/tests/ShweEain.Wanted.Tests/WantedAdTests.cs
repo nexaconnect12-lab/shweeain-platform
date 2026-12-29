@@ -62,9 +62,18 @@ public sealed class WantedAdTests
             WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.GroupSeeking, Content(Criteria(1)), Clean, Now, Flagged));
         Assert.Equal("wanted.group_size_invalid", smallGroup.Code);
 
-        var noChannel = Assert.Throws<WantedDomainException>(() =>
-            WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.RoomWanted, Content() with { ContactChannels = [] }, Clean, Now, Flagged));
-        Assert.Equal("wanted.contact_required", noChannel.Code);
+        var unknown = Assert.Throws<WantedDomainException>(() =>
+            WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.RoomWanted, Content() with { ContactChannels = [(ContactChannel)99] }, Clean, Now, Flagged));
+        Assert.Equal("wanted.contact_channel_invalid", unknown.Code);
+    }
+
+    [Theory]
+    [InlineData(new ContactChannel[0], new[] { ContactChannel.InAppChat })]
+    [InlineData(new[] { ContactChannel.Viber, ContactChannel.Phone }, new[] { ContactChannel.InAppChat, ContactChannel.Phone, ContactChannel.Viber })]
+    public void The_chat_in_the_app_is_always_offered(ContactChannel[] chosen, ContactChannel[] offered)
+    {
+        var ad = WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.RoomWanted, Content() with { ContactChannels = chosen }, Clean, Now, Flagged);
+        Assert.Equal(offered, ad.ContactChannels);
     }
 
     [Fact]

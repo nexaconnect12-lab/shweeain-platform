@@ -9,8 +9,8 @@ import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
+import '../../../core/widgets/contact_channels_picker.dart';
 import '../../../core/widgets/fit_text.dart';
-import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
 import '../../amenities/amenity_widgets.dart';
@@ -1219,51 +1219,19 @@ class _TextStep extends StatelessWidget {
 class _ContactStep extends StatelessWidget {
   const _ContactStep({required this.data, required this.editor});
 
-  static const _others = ['phone', 'whatsapp', 'telegram', 'viber'];
-
   final DraftData data;
   final DraftEditor editor;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final selected = {
-      for (final c in data.list('contactChannels'))
-        if (c is String && _others.contains(c)) c,
-    };
     return Question(
       label: l10n.contactChannelsLabel,
       field: 'contactChannels',
       hint: l10n.contactChannelsHint,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Not a choice: without the chat, an ad could be impossible to answer (K-211).
-          Row(
-            children: [
-              Icon(Icons.check_circle, color: scheme.primary),
-              const SizedBox(width: Space.s),
-              Expanded(child: Text(l10n.contactChatAlways, style: Theme.of(context).textTheme.bodyLarge)),
-            ],
-          ),
-          const SizedBox(height: Space.m),
-          SelectableChips<String>(
-            options: _others,
-            selected: selected,
-            labelOf: (c) => switch (c) {
-              'phone' => l10n.contactKindPhone,
-              'whatsapp' => 'WhatsApp',
-              'telegram' => 'Telegram',
-              _ => 'Viber',
-            },
-            onChanged: (s) => editor.set('contactChannels', [
-              'in_app_chat',
-              for (final c in _others)
-                if (s.contains(c)) c,
-            ]),
-          ),
-        ],
+      child: ContactChannelsPicker(
+        selected: data.list('contactChannels'),
+        onChanged: (channels) => editor.set('contactChannels', channels),
       ),
     );
   }

@@ -519,10 +519,10 @@ public sealed class WantedAd
                 : throw new WantedDomainException("wanted.listing_required", "Choose the listing of the room you are filling.");
         }
 
-        var channels = (content.ContactChannels ?? []).Distinct().Order().ToList();
-        if (channels.Count == 0 || channels.Any(c => !Enum.IsDefined(c)))
+        var channels = WithChat(content.ContactChannels);
+        if (channels.Any(c => !Enum.IsDefined(c)))
         {
-            throw new WantedDomainException("wanted.contact_required", "Choose how people may contact you.");
+            throw new WantedDomainException("wanted.contact_channel_invalid", "Unknown contact channel.");
         }
 
         _aboutMe = [.. content.Lifestyle.AboutMe];
@@ -559,7 +559,13 @@ public sealed class WantedAd
         && content.LinkedListingId == LinkedListingId
         && content.Lifestyle.SameAs(Lifestyle)
         && content.Text.My == DescriptionMy && content.Text.En == DescriptionEn
-        && (content.ContactChannels ?? []).Distinct().Order().SequenceEqual(ContactChannels);
+        && WithChat(content.ContactChannels).SequenceEqual(ContactChannels);
+
+    /// <summary>
+    /// The chat in the app is always offered: a request never shows a number, so without the chat nobody could answer it (K-211).
+    /// </summary>
+    private static List<ContactChannel> WithChat(IReadOnlyList<ContactChannel>? channels) =>
+        [.. (channels ?? []).Append(ContactChannel.InAppChat).Distinct().Order()];
 
     private void SetFlags(IEnumerable<WantedReviewReason> reasons) => _reviewFlags = [.. reasons.Distinct().Order().Select(Wire.Of)];
 

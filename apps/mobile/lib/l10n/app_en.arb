@@ -1594,7 +1594,7 @@
   "shareQrHint": "Someone nearby can scan this to open the room.",
   "shareSheetLink": "Share link",
   "wantedMessage": "Message",
-  "wantedContactNote": "Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.",
+  "wantedContactNote": "Your name and contact details are never shown on a request. Members can message you in the app.",
   "notificationMessages": "New messages",
   "messagesErrorTooLong": "The message is too long. Shorten it and try again.",
   "reportAction": "Report this ad",
