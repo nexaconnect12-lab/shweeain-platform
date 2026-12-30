@@ -2,7 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
-- Sign in with Apple, prepared and switched off: Keycloak add-on `apple-identity-provider` 1.18.0, button in both languages, `apple-sign-in.sh on|off`, privacy notice (K-49).
+- Sign in with Apple: Keycloak add-on `apple-identity-provider` 1.18.0, button in both languages, `apple-sign-in.sh on|off`, privacy notice (K-49).
 - Website: English pages no longer load the Myanmar font (165 KB) for the one word in the language link; the word is drawn. The font still loads as soon as a page shows Myanmar text.
 - Website: room cards get their photos as WebP (`/photos/{id}/card`), the same pixels in about half the bytes; browsers without WebP get the JPEG. Measured on a phone-sized search page with the live rooms: photos 175 KB instead of 356 KB.
 - App and website: in its first seven days an ad says how long ago it was posted, after the date ("Listed Dec 29, 2026 (18h ago)"); a repost starts the count again. The website's cards now show the listing date like the app's.

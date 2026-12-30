@@ -102,11 +102,14 @@ Off until the owner has set it up at Apple. Keycloak has no Apple sign-in of its
 2. Identifiers, +, **Services IDs**: such as `com.toheain.signin`. Then open it, tick "Sign in with Apple", Configure: primary App ID `com.toheain.app`, domain `login.<domain>`, return URL `https://login.<domain>/realms/shweeain/broker/apple/endpoint`.
 3. Keys, +: "Sign in with Apple", Configure with the same App ID. The `.p8` file can be downloaded **once**: keep it with the other private files, never in the repository or a chat.
 4. Services, **Sign in with Apple for Email Communication**: add the sender address of `SMTP_FROM` and its domain. Without it no e-mail reaches people who hide their address.
-5. In `.env`: `APPLE_SERVICES_ID`, `APPLE_TEAM_ID` (top right on Apple's page), `APPLE_KEY_ID`, and `APPLE_PRIVATE_KEY`: the text of the `.p8` file in one line, without its first and last line. On Windows this copies it to the clipboard:
+5. In `.env`: `APPLE_SERVICES_ID`, `APPLE_TEAM_ID` (under "Membership details") and `APPLE_KEY_ID` (also in the name of the `.p8` file).
+6. `APPLE_PRIVATE_KEY` is the text of the `.p8` file in one line, without its first and last line. Pasting it into a hidden prompt failed once, so send it straight from the PC. The line must not be in `.env` yet, not even empty:
 
 ```powershell
-(Get-Content AuthKey_XXXXXXXXXX.p8 | Where-Object { $_ -notmatch '-----' }) -join '' | Set-Clipboard
+(Get-Content AuthKey_XXXXXXXXXX.p8 | Where-Object { $_ -notmatch '-----' }) -join '' | ssh -i <key> ubuntu@<server> 'cd shweeain-platform/infrastructure/server && K=$(tr -cd A-Za-z0-9+/=) && if grep -q ^APPLE_PRIVATE_KEY= .env; then echo ALREADY THERE; elif [ ${#K} -gt 150 ] && [ ${K:0:2} = MI ]; then { echo; echo APPLE_PRIVATE_KEY=$K; } >> .env && echo SAVED; else echo WRONG KEY, nothing saved; fi'
 ```
+
+Before switching on, open `https://appleid.apple.com/auth/authorize?response_mode=form_post&scope=name%20email&response_type=code&state=x&client_id=<Services ID>&redirect_uri=<return URL>`: "Invalid client" means that the Services ID is missing or not saved, "Invalid web redirect url" that the address differs.
 
 ```bash
 docker compose up -d --no-deps --wait keycloak   # sign-in is away for a minute or two
