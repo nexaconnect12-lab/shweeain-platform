@@ -471,6 +471,7 @@ class ListingDetail {
     required this.availableFrom,
     required this.minLeaseMonths,
     required this.maxLeaseMonths,
+    this.forGender = 'unknown',
     required this.cooking,
     required this.smoking,
     required this.visitors,
@@ -549,6 +550,7 @@ class ListingDetail {
       availableFrom: availableFrom,
       minLeaseMonths: lease['minMonths'] as int?,
       maxLeaseMonths: lease['maxMonths'] as int?,
+      forGender: _enum(rules['forGender']),
       cooking: _enum(rules['cooking']),
       smoking: _enum(rules['smoking']),
       visitors: _enum(rules['visitors']),
@@ -611,6 +613,9 @@ class ListingDetail {
   final DateTime availableFrom;
   final int? minLeaseMonths;
   final int? maxLeaseMonths;
+
+  /// Whom the room is for (`male`, `female`, `both`); `unknown` when the ad does not say.
+  final String forGender;
   final String cooking;
   final String smoking;
   final String visitors;

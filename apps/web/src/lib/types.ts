@@ -108,7 +108,7 @@ export interface Listing {
   utilities: { status: string; amount: number | null };
   occupancy: { max: number | null; current: number | null; available: number | null };
   lease: { availableFrom: string; minMonths: number | null; maxMonths: number | null };
-  houseRules: { cooking: string; smoking: string; visitors: string; pets: string };
+  houseRules: { cooking: string; smoking: string; visitors: string; pets: string; /** Missing or "unknown" when the ad does not say. */ forGender?: string };
   /** Only what the advertiser ticked; anything else is not stated, never "no". */
   amenityIds: number[];
   /** Street and building are null for a home that may be one household's own (landed house, shophouse, other); then the town stands for them (K-33). */

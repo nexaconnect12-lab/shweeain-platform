@@ -310,6 +310,13 @@ test.describe('listing page', () => {
     await expect(page.getByRole('region', { name: 'ပါဝင်သည့် အရာများ' })).toContainText('ဝိုင်ဖိုင် (Wi-Fi)');
   });
 
+  test('an ad says whom the room is for only when the advertiser did', async ({ watched: page }) => {
+    await page.goto(`/en/listings/${listingId(1)}`);
+    await expect(page.getByRole('region', { name: 'House rules' })).toContainText('For genderFemale');
+    await page.goto(`/en/listings/${listingId(2)}`);
+    await expect(page.getByRole('region', { name: 'House rules' })).not.toContainText('gender');
+  });
+
   test('Myanmar page falls back to the English description', async ({ watched: page }) => {
     await page.goto(`/my/listings/${listingId(3)}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ဆင်သက်တစ် အခန်း 3');

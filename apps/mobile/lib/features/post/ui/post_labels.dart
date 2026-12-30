@@ -30,6 +30,7 @@ extension WizardStepLabels on WizardStep {
         f.startsWith('offer.maxLease') ||
         f.startsWith('offer.maxOccupancy') ||
         f.startsWith('offer.currentOccupants') ||
+        f.startsWith('offer.forGender') ||
         f.startsWith('offer.cooking') ||
         f.startsWith('offer.smoking') ||
         f.startsWith('offer.visitors') ||

@@ -91,6 +91,8 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 
 The public listing response never contains: unit number (unless opted in), exact coordinates (block-level only), email, phone, or Keycloak IDs. Contact channels are revealed by a separate, authenticated, rate-limited call (`POST …/listings/{id}/contact-reveal`) that is logged — this limits scraping (THREAT_MODEL T-05).
 
+`houseRules.forGender` is `male`, `female`, `both` or `unknown`; the draft field is `offer.forGender` (optional, K-216).
+
 Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs); for rented and expired ones the problem also has `areaId`, the town, so the website can offer other rooms there. The projection has no advertiser ID, review flags or removal reason; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
 
 `GET /listings/v1/amenities` (anonymous, `Cache-Control: public, max-age=` `Reference:CacheSeconds`): 200 `{ groups: [{ key, name: { en, my }, amenities: [{ id, name: { en, my }, active }] }] }` in display order. Hidden amenities (`active: false`) are listed so ads that carry them stay readable; they are not offered. An ad's `amenityIds` holds only what the advertiser ticked: anything else is "not stated". The draft check names an amenity that is unknown or hidden as `listing.amenities_invalid` on `offer.amenityIds`.

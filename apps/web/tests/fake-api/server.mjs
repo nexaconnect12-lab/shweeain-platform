@@ -104,7 +104,7 @@ function detail(n) {
     utilities: { status: 'separate', amount: 60 },
     occupancy: { max: 3, current: 2, available: 1 },
     lease: { availableFrom: n === 2 ? '2026-01-15' : '2040-01-15', minMonths: 6, maxMonths: 12 },
-    houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'not_allowed' },
+    houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'not_allowed', forGender: n === 1 ? 'female' : 'unknown' },
     amenityIds: n === 1 ? [6, 9] : [],
     // Item 7 is a landed house: the API gives only its town.
     address: n === 7 ? { street: null, building: null, town: { en: 'Synthetic Town', my: 'ဆင်သက်တစ် မြို့' } } : { street: 'Synthetic Avenue 1', building: 'Synthetic Court', town: null },

@@ -644,6 +644,12 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("deposit_status");
 
+                    b.Property<string>("ForGender")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("for_gender");
+
                     b.Property<int?>("MaxLeaseMonths")
                         .HasColumnType("integer")
                         .HasColumnName("max_lease_months");
@@ -727,6 +733,8 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_rental_offer_deposit", "(deposit_status = 'required') = (deposit_amount IS NOT NULL OR deposit_months IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_rental_offer_deposit_status", "deposit_status IN ('unknown', 'required', 'none')");
+
+                            t.HasCheckConstraint("ck_rental_offer_for_gender", "for_gender IN ('unknown', 'male', 'female', 'both')");
 
                             t.HasCheckConstraint("ck_rental_offer_lease", "(min_lease_months IS NULL OR min_lease_months >= 1) AND (max_lease_months IS NULL OR max_lease_months >= 1) AND (min_lease_months IS NULL OR max_lease_months IS NULL OR min_lease_months <= max_lease_months)");
 

@@ -145,7 +145,7 @@ internal sealed record OccupancyResponse(int? Max, int? Current, int? Available)
 
 internal sealed record LeaseResponse(DateOnly AvailableFrom, int? MinMonths, int? MaxMonths);
 
-internal sealed record HouseRulesResponse(string Cooking, string Smoking, string Visitors, string Pets);
+internal sealed record HouseRulesResponse(string Cooking, string Smoking, string Visitors, string Pets, string ForGender);
 
 /// <summary>
 /// Street and building name only: block, postal code and the map point are not public (K-70, T-46). Of a landed house,
@@ -213,7 +213,7 @@ internal sealed record PublicListingResponse(
             new AmountTermsResponse(s.UtilitiesStatus, s.UtilitiesAmount),
             new OccupancyResponse(s.MaxOccupancy, s.CurrentOccupants, s.AvailableSpaces),
             new LeaseResponse(s.AvailableFrom, s.MinLeaseMonths, s.MaxLeaseMonths),
-            new HouseRulesResponse(s.CookingPolicy, s.SmokingPolicy, s.VisitorPolicy, s.PetPolicy),
+            new HouseRulesResponse(s.CookingPolicy, s.SmokingPolicy, s.VisitorPolicy, s.PetPolicy, s.ForGender ?? "unknown"),
             s.AmenityIds,
             new AddressResponse(view.Street, view.Building, view.Town is { } town ? new TextResponse(town.My, town.En) : null),
             view.ContactChannels,

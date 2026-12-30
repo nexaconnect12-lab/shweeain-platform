@@ -86,6 +86,7 @@ CREATE TABLE listing.rental_offer (
   smoking_policy text NOT NULL DEFAULT 'unknown',
   visitor_policy text NOT NULL DEFAULT 'unknown',
   pet_policy text NOT NULL DEFAULT 'unknown',
+  for_gender varchar(30) NOT NULL DEFAULT 'unknown',   -- male, female, both; not in the search index (migration OfferForGender)
   CHECK (current_occupants IS NULL OR max_occupancy IS NULL OR current_occupants <= max_occupancy)
 );
 

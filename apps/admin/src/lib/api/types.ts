@@ -235,7 +235,7 @@ export interface PublicListing {
   utilities: { status: string; amount: number | null };
   occupancy: { max: number | null; current: number | null; available: number | null };
   lease: { availableFrom: string; minMonths: number | null; maxMonths: number | null };
-  houseRules: { cooking: string; smoking: string; visitors: string; pets: string };
+  houseRules: { cooking: string; smoking: string; visitors: string; pets: string; forGender?: string };
   amenityIds: number[];
   address: { street: string; building: string | null };
   contactChannels: string[];

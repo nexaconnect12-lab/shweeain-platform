@@ -148,6 +148,30 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Whom_the_room_is_for_is_unknown_until_said_and_can_be_changed_and_taken_back()
+    {
+        var (token, id) = await PublishedAsync();
+        async Task<string?> PublicAsync() =>
+            (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body.GetProperty("houseRules").GetProperty("forGender").GetString();
+
+        Assert.Equal("unknown", await PublicAsync());
+        foreach (var value in new[] { "male", "both", "female", null })
+        {
+            var (version, data) = await LoadAsync(token, id);
+            data["offer"]!["forGender"] = value;
+            var edited = await EditAsync(token, id, version, data);
+            Assert.True(edited.Status == HttpStatusCode.OK, edited.Raw);
+            Assert.False(edited.Body.GetProperty("heldForReview").GetBoolean());
+            Assert.Equal(value ?? "unknown", await PublicAsync());
+            Assert.Equal(value ?? "unknown", (string?)(await LoadAsync(token, id)).Data["offer"]!["forGender"]);
+        }
+
+        var (last, wrong) = await LoadAsync(token, id);
+        wrong["offer"]!["forGender"] = "anyone";
+        Assert.Equal(HttpStatusCode.BadRequest, (await EditAsync(token, id, last, wrong)).Status);
+    }
+
+    [Fact]
     public async Task Pause_resume_rented_and_repost_with_confirmed_price_and_cooldown()
     {
         var (token, id) = await PublishedAsync();

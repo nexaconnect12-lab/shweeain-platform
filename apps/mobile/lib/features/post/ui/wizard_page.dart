@@ -837,7 +837,7 @@ class _OfferStep extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// 5. Move-in and house rules: date, lease, occupancy, cooking, smoking, visitors, pets.
+// 5. Move-in and house rules: date, lease, occupancy, for whom, cooking, smoking, visitors, pets.
 
 class _MoveInStep extends StatelessWidget {
   const _MoveInStep({required this.data, required this.editor});
@@ -939,6 +939,16 @@ class _MoveInStep extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+        Question(
+          label: l10n.forGenderLabel,
+          field: 'offer.forGender',
+          child: SingleChoice(
+            options: const ['male', 'female', 'both'],
+            value: data.text('offer.forGender'),
+            labelOf: (v) => SearchLabels.gender(l10n, v) ?? v,
+            onChanged: (v) => editor.set('offer.forGender', v),
           ),
         ),
         Question(

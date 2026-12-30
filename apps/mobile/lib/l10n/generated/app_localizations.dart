@@ -2813,6 +2813,30 @@ abstract class AppLocalizations {
   /// **'Already living'**
   String get occupancyCurrentLabel;
 
+  /// No description provided for @forGenderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'For gender'**
+  String get forGenderLabel;
+
+  /// No description provided for @genderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get genderMale;
+
+  /// No description provided for @genderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get genderFemale;
+
+  /// No description provided for @genderBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get genderBoth;
+
   /// No description provided for @cookingLabel.
   ///
   /// In en, this message translates to:
@@ -3107,6 +3131,18 @@ abstract class AppLocalizations {
   /// **'{what} in {home} near {station}'**
   String templateTitleNear(String what, String home, String station);
 
+  /// No description provided for @templateTitleForMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a male roommate in {room}'**
+  String templateTitleForMale(String room);
+
+  /// No description provided for @templateTitleForFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a female roommate in {room}'**
+  String templateTitleForFemale(String room);
+
   /// No description provided for @templateTitleStation.
   ///
   /// In en, this message translates to:
@@ -3160,6 +3196,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lease: {value}'**
   String templateLease(String value);
+
+  /// No description provided for @templateForGender.
+  ///
+  /// In en, this message translates to:
+  /// **'For gender: {value}'**
+  String templateForGender(String value);
 
   /// No description provided for @templateCooking.
   ///

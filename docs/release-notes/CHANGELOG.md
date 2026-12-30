@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Post: "For gender" with Male, Female or Both (one choice, optional), shown on the ad page in the app, on the website and in the staff portal. "Write it for me" begins the title with "Looking for a male / female roommate in …" for Male or Female, not for Both. Terms of use version 2 allow this one statement; members accept again. Migration `OfferForGender` (Listing). Needs the server first, then app version 22.
 - Chat in the app: pin up to five conversations to the top of the list, and mark messages with a star to find them again under "Starred messages" (star at the top of the Messages tab); a tap opens the chat at that message. Only the person sees their pins and stars; both are in the data download. Migration `ChatPinsAndStars` (Messaging); settings `Messaging:MaxPinnedConversations`, `StarredPageSize`. Needs app version 22.
 - Sign in with Apple: Keycloak add-on `apple-identity-provider` 1.18.0, button in both languages, `apple-sign-in.sh on|off`, privacy notice (K-49).
 - Website: English pages no longer load the Myanmar font (165 KB) for the one word in the language link; the word is drawn. The font still loads as soon as a page shows Myanmar text.

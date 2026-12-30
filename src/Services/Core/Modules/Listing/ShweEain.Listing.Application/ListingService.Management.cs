@@ -511,7 +511,7 @@ public sealed partial class ListingService
             new UtilitiesTerms(o.Utilities?.Status ?? UtilitiesStatus.Unknown, o.Utilities?.Amount),
             new Occupancy(Known.From(o.MaxOccupancy), Known.From(o.CurrentOccupants)),
             new LeaseTerms(availableFrom, Known.From(o.MinLeaseMonths), Known.From(o.MaxLeaseMonths)),
-            new HouseRules(o.Cooking ?? CookingPolicy.Unknown, o.Smoking ?? HouseRulePolicy.Unknown, o.Visitors ?? HouseRulePolicy.Unknown, o.Pets ?? HouseRulePolicy.Unknown),
+            new HouseRules(o.Cooking ?? CookingPolicy.Unknown, o.Smoking ?? HouseRulePolicy.Unknown, o.Visitors ?? HouseRulePolicy.Unknown, o.Pets ?? HouseRulePolicy.Unknown, o.ForGender ?? OfferGender.Unknown),
             o.AmenityIds ?? []);
     }
 
@@ -599,6 +599,7 @@ public sealed partial class ListingService
                 Smoking = offer.Rules.Smoking,
                 Visitors = offer.Rules.Visitors,
                 Pets = offer.Rules.Pets,
+                ForGender = offer.Rules.ForGender,
                 AmenityIds = [.. offer.AmenityIds],
             },
             Text = new DraftText

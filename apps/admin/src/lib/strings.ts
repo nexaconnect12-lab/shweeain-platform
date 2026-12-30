@@ -180,6 +180,7 @@ export const moderationText = {
   maxOccupancyCol: 'Max occupancy',
   occupancyText: (max: string, current: string, available: string) => `Max ${max} · current ${current} · available ${available}`,
   leaseText: (min: string, max: string) => `Min ${min} · max ${max} months`,
+  forGender: 'For gender',
   houseRulesText: (cooking: string, smoking: string, visitors: string, pets: string) => `Cooking: ${cooking} · smoking: ${smoking} · visitors: ${visitors} · pets: ${pets}`,
   depositMonths: (status: string, months: number) => `${status} (${months} month(s))`,
   floorAreaText: (sqm: number) => `${sqm} m²`,
@@ -650,6 +651,7 @@ export const labels: Record<string, Record<string, string>> = {
   appealChannel: { app: 'In the app', email: 'By email' },
   caseStatus: { open: 'Open', resolved: 'Resolved', dismissed: 'Dismissed' },
   subjectKind: { listing: 'Listing', wanted_request: 'Room Wanted ad', conversation: 'Conversation' },
+  gender: { male: 'Male', female: 'Female', both: 'Both', unknown: 'Not stated' },
   reportReason: {
     scam: 'Scam',
     wrong_information: 'Wrong information',

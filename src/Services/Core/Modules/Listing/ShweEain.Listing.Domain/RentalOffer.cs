@@ -57,6 +57,15 @@ public enum HouseRulePolicy
     NotAllowed = 3,
 }
 
+/// <summary>Whom the offer is for, as the advertiser states it; <see cref="Unknown"/> is shown as nothing, never as "both".</summary>
+public enum OfferGender
+{
+    Unknown = 0,
+    Male = 1,
+    Female = 2,
+    Both = 3,
+}
+
 /// <summary>A monthly price with its basis (never a bare number).</summary>
 public sealed record Price
 {
@@ -195,13 +204,13 @@ public sealed record LeaseTerms(DateOnly AvailableFrom, Known<int> MinMonths, Kn
     }
 }
 
-public sealed record HouseRules(CookingPolicy Cooking, HouseRulePolicy Smoking, HouseRulePolicy Visitors, HouseRulePolicy Pets)
+public sealed record HouseRules(CookingPolicy Cooking, HouseRulePolicy Smoking, HouseRulePolicy Visitors, HouseRulePolicy Pets, OfferGender ForGender = OfferGender.Unknown)
 {
     public static readonly HouseRules Unknown = new(CookingPolicy.Unknown, HouseRulePolicy.Unknown, HouseRulePolicy.Unknown, HouseRulePolicy.Unknown);
 
     internal void Validate()
     {
-        if (!Enum.IsDefined(Cooking) || !Enum.IsDefined(Smoking) || !Enum.IsDefined(Visitors) || !Enum.IsDefined(Pets))
+        if (!Enum.IsDefined(Cooking) || !Enum.IsDefined(Smoking) || !Enum.IsDefined(Visitors) || !Enum.IsDefined(Pets) || !Enum.IsDefined(ForGender))
         {
             throw new ListingDomainException("listing.house_rules_invalid", "Unknown house rule value.");
         }
@@ -322,7 +331,7 @@ public sealed class RentalOffer
 
     public LeaseTerms Lease => new(AvailableFrom, Known.From(MinLeaseMonths), Known.From(MaxLeaseMonths));
 
-    public HouseRules Rules => new(CookingPolicy, SmokingPolicy, VisitorPolicy, PetPolicy);
+    public HouseRules Rules => new(CookingPolicy, SmokingPolicy, VisitorPolicy, PetPolicy, ForGender);
 
     public IReadOnlyList<int> AmenityIds => _amenityIds;
 
@@ -367,6 +376,8 @@ public sealed class RentalOffer
 
     internal HouseRulePolicy PetPolicy { get; private set; }
 
+    internal OfferGender ForGender { get; private set; }
+
     internal static RentalOffer Create(Guid listingId, OfferTerms terms)
     {
         var offer = new RentalOffer { ListingId = listingId };
@@ -388,6 +399,7 @@ public sealed class RentalOffer
         (MaxOccupancy, CurrentOccupants) = (terms.Occupancy.Max.AsNullable(), terms.Occupancy.Current.AsNullable());
         (AvailableFrom, MinLeaseMonths, MaxLeaseMonths) = (terms.Lease.AvailableFrom, terms.Lease.MinMonths.AsNullable(), terms.Lease.MaxMonths.AsNullable());
         (CookingPolicy, SmokingPolicy, VisitorPolicy, PetPolicy) = (terms.Rules.Cooking, terms.Rules.Smoking, terms.Rules.Visitors, terms.Rules.Pets);
+        ForGender = terms.Rules.ForGender;
         _amenityIds = [.. terms.AmenityIds.Order()];
     }
 

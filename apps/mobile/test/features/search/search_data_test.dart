@@ -151,6 +151,19 @@ void main() {
       expect(detail.photoIds, isEmpty);
     });
 
+    test('says whom the room is for only when the ad does', () {
+      expect(ListingDetail.fromJson(syntheticDetail(2))!.forGender, 'unknown');
+      final said = ListingDetail.fromJson(
+        syntheticDetail(
+          2,
+          changes: {
+            'houseRules': {'forGender': 'female'},
+          },
+        ),
+      )!;
+      expect(said.forGender, 'female');
+    });
+
     test('has the number, the latest posting and the views, or nothing where the server says nothing', () {
       final detail = ListingDetail.fromJson(syntheticDetail(2, changes: {'repostedAt': '2026-12-10T00:00:00Z'}))!;
       expect((detail.number, detail.postedAt, detail.views), (100002, DateTime.utc(2026, 12, 10), 25));

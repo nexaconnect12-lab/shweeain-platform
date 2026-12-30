@@ -850,6 +850,10 @@
   "occupancyHint": "How many may stay, and how many already stay.",
   "occupancyMaxLabel": "Most",
   "occupancyCurrentLabel": "Already living",
+  "forGenderLabel": "For gender",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderBoth": "Both",
   "cookingLabel": "Cooking",
   "smokingLabel": "Smoking",
   "visitorsLabel": "Visitors",
@@ -960,6 +964,22 @@
       }
     }
   },
+  "templateTitleForMale": "Looking for a male roommate in {room}",
+  "@templateTitleForMale": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "templateTitleForFemale": "Looking for a female roommate in {room}",
+  "@templateTitleForFemale": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "templateTitleStation": "{what} near {station}",
   "@templateTitleStation": {
     "placeholders": {
@@ -1029,6 +1049,14 @@
   },
   "templateLease": "Lease: {value}",
   "@templateLease": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateForGender": "For gender: {value}",
+  "@templateForGender": {
     "placeholders": {
       "value": {
         "type": "String"

@@ -1498,6 +1498,18 @@ class AppLocalizationsMy extends AppLocalizations {
   String get occupancyCurrentLabel => 'လက်ရှိ နေထိုင်သူ';
 
   @override
+  String get forGenderLabel => 'ကျား/မ';
+
+  @override
+  String get genderMale => 'အမျိုးသား';
+
+  @override
+  String get genderFemale => 'အမျိုးသမီး';
+
+  @override
+  String get genderBoth => 'နှစ်မျိုးလုံး';
+
+  @override
   String get cookingLabel => 'ချက်ပြုတ်ခြင်း';
 
   @override
@@ -1669,6 +1681,16 @@ class AppLocalizationsMy extends AppLocalizations {
   }
 
   @override
+  String templateTitleForMale(String room) {
+    return '$room တွင် အတူနေရန် အမျိုးသား ရှာနေပါသည်';
+  }
+
+  @override
+  String templateTitleForFemale(String room) {
+    return '$room တွင် အတူနေရန် အမျိုးသမီး ရှာနေပါသည်';
+  }
+
+  @override
   String templateTitleStation(String what, String station) {
     return '$station အနီး $what';
   }
@@ -1711,6 +1733,11 @@ class AppLocalizationsMy extends AppLocalizations {
   @override
   String templateLease(String value) {
     return 'ငှားရမ်းကာလ - $value';
+  }
+
+  @override
+  String templateForGender(String value) {
+    return 'ကျား/မ - $value';
   }
 
   @override

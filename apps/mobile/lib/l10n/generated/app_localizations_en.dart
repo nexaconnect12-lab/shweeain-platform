@@ -1509,6 +1509,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get occupancyCurrentLabel => 'Already living';
 
   @override
+  String get forGenderLabel => 'For gender';
+
+  @override
+  String get genderMale => 'Male';
+
+  @override
+  String get genderFemale => 'Female';
+
+  @override
+  String get genderBoth => 'Both';
+
+  @override
   String get cookingLabel => 'Cooking';
 
   @override
@@ -1684,6 +1696,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String templateTitleForMale(String room) {
+    return 'Looking for a male roommate in $room';
+  }
+
+  @override
+  String templateTitleForFemale(String room) {
+    return 'Looking for a female roommate in $room';
+  }
+
+  @override
   String templateTitleStation(String what, String station) {
     return '$what near $station';
   }
@@ -1726,6 +1748,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String templateLease(String value) {
     return 'Lease: $value';
+  }
+
+  @override
+  String templateForGender(String value) {
+    return 'For gender: $value';
   }
 
   @override

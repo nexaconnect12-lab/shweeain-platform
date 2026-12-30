@@ -1,12 +1,12 @@
 import type { Lang } from '@/lib/languages';
 
-// The terms of use (ADR-0031). Both languages approved by the owner 2026-12-27; a
+// The terms of use (ADR-0031). Both languages approved by the owner 2026-12-27, the exception in banned6 2026-12-31; a
 // lawyer has not checked them (C-06). When the meaning changes: change the date here and raise Profile:TermsVersion in
 // Core.Api's appsettings.json, so members are asked again. The app shows a summary (termsPoint… in app_en.arb).
 // scripts/myanmar-review.mjs reads the two objects: plain strings only.
 
 /** The day this wording became valid (Singapore). */
-export const TERMS_VALID_FROM = '2026-12-27';
+export const TERMS_VALID_FROM = '2026-12-31';
 
 const termsEn = {
   title: 'Terms of use',
@@ -34,7 +34,7 @@ const termsEn = {
   banned3: 'Anything that harms or exploits children. We report it to the authorities',
   banned4: 'Violence, threats, or encouraging someone to hurt themselves or others',
   banned5: 'Insults, harassment and bullying, or writing again to someone who does not want it',
-  banned6: 'Hate or discrimination, for example insulting or refusing people because of race, religion, nationality, sex, age or disability',
+  banned6: 'Hate or discrimination, for example insulting or refusing people because of race, religion, nationality, sex, age or disability (only allowed: a room ad may say whether the room is for men, women or both)',
   banned7: 'Drugs, weapons, and anything else that is against the law in Singapore',
   banned8: "Other people's private details or photos without their permission, or pretending to be someone else",
   banned9: 'Spam, repeated ads, advertising for other things, and harmful links',
@@ -87,7 +87,7 @@ const termsMy: TermsTexts = {
   banned3: 'ကလေးများကို ထိခိုက်စေသော သို့မဟုတ် အမြတ်ထုတ်သော မည်သည့်အရာမဆို။ ၎င်းကို အာဏာပိုင်များထံ တိုင်ကြားပါမည်',
   banned4: 'အကြမ်းဖက်မှု၊ ခြိမ်းခြောက်မှု သို့မဟုတ် မိမိကိုယ်ကို ဖြစ်စေ အခြားသူကို ဖြစ်စေ ထိခိုက်စေရန် အားပေးခြင်း',
   banned5: 'စော်ကားခြင်း၊ နှောင့်ယှက်ခြင်း၊ အနိုင်ကျင့်ခြင်း သို့မဟုတ် မလိုလားသူထံ ထပ်ခါထပ်ခါ စာရေးခြင်း',
-  banned6: 'မုန်းတီးမှု သို့မဟုတ် ခွဲခြားဆက်ဆံမှု၊ ဥပမာ - လူမျိုး၊ ဘာသာ၊ နိုင်ငံသား၊ လိင်၊ အသက် သို့မဟုတ် မသန်စွမ်းမှုကြောင့် စော်ကားခြင်း သို့မဟုတ် ငြင်းပယ်ခြင်း',
+  banned6: 'မုန်းတီးမှု သို့မဟုတ် ခွဲခြားဆက်ဆံမှု၊ ဥပမာ - လူမျိုး၊ ဘာသာ၊ နိုင်ငံသား၊ လိင်၊ အသက် သို့မဟုတ် မသန်စွမ်းမှုကြောင့် စော်ကားခြင်း သို့မဟုတ် ငြင်းပယ်ခြင်း (အခန်းကြော်ငြာတွင် အခန်းသည် အမျိုးသား၊ အမျိုးသမီး သို့မဟုတ် နှစ်မျိုးစလုံးအတွက် ဖြစ်ကြောင်း ဖော်ပြခြင်းကိုသာ ခွင့်ပြုသည်)',
   banned7: 'မူးယစ်ဆေးဝါး၊ လက်နက်နှင့် စင်ကာပူဥပဒေနှင့် ဆန့်ကျင်သော အခြား မည်သည့်အရာမဆို',
   banned8: 'အခြားသူများ၏ ကိုယ်ရေးအချက်အလက် သို့မဟုတ် ဓာတ်ပုံများကို ခွင့်ပြုချက်မရှိဘဲ တင်ခြင်း သို့မဟုတ် အခြားသူအဖြစ် ဟန်ဆောင်ခြင်း',
   banned9: 'စပမ်၊ ထပ်နေသော ကြော်ငြာများ၊ အခြားအရာများအတွက် ကြော်ငြာများနှင့် အန္တရာယ်ရှိသော လင့်ခ်များ',

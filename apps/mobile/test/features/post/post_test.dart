@@ -540,6 +540,34 @@ void main() {
       expect(find.widgetWithText(FilledButton, 'Send for review'), findsOneWidget);
     });
 
+    testWidgets('for gender: Male, Female or Both, one at a time, and a second tap takes it back', (tester) async {
+      final api = await openAt(tester, 4, {..._complete});
+      Object? saved() => ((saves(api).last['data']! as Map)['offer']! as Map)['forGender'];
+      Future<void> tap(String choice) async {
+        final chip = find.widgetWithText(ChoiceChip, choice);
+        await tester.ensureVisible(chip);
+        await tester.pumpAndSettle();
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        await autosave(tester);
+      }
+
+      List<String> chosen() => [
+        for (final chip in ['Male', 'Female', 'Both'])
+          if (tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, chip)).selected) chip,
+      ];
+
+      expect(chosen(), isEmpty);
+      for (final (choice, value) in [('Male', 'male'), ('Both', 'both'), ('Female', 'female')]) {
+        await tap(choice);
+        expect(saved(), value);
+        expect(chosen(), [choice]);
+      }
+      await tap('Female');
+      expect(saved(), isNull);
+      expect(chosen(), isEmpty);
+    });
+
     testWidgets('the chat is always offered; other contacts are added to it', (tester) async {
       final api = await openAt(tester, 8, {..._complete}..remove('contactChannels'));
       expect(find.text('Chat in the app: always on'), findsOneWidget);
@@ -801,6 +829,39 @@ void main() {
       expect(title('shared_room', station: 'Test Central'), 'Shared room near Test Central');
       expect(title('entire_property', station: 'Test Central'), contains('5-room flat near Test Central'));
       expect(title('shared_room'), 'Shared room in 5-room flat');
+    });
+
+    test('male only or female only is said in the title and the text, both only in the text', () async {
+      final en = await stringsFor(const Locale('en'));
+      DraftText write(String? gender, {String arrangement = 'whole_room'}) => DescriptionTemplate.write(
+        en,
+        DraftData({
+          'rooms': [
+            {'roomType': 'common'},
+          ],
+          'offer': {
+            'arrangement': arrangement,
+            'roomIndexes': [0],
+            'forGender': ?gender,
+          },
+        }),
+        nearestStation: 'Serangoon',
+      );
+
+      expect(write('male').title, 'Looking for a male roommate in Common room near Serangoon');
+      expect(write('female').title, 'Looking for a female roommate in Common room near Serangoon');
+      expect(write('female').description, contains('For gender: Female'));
+      expect(write('both').title, 'Common room near Serangoon');
+      expect(write('both').description, contains('For gender: Both'));
+      for (final open in [null, 'unknown']) {
+        expect(write(open).title, 'Common room near Serangoon');
+        expect(write(open).description, isNot(contains('gender')));
+      }
+      expect(write('male', arrangement: 'entire_property').title, isNot(contains('roommate')));
+
+      final my = await stringsFor(const Locale('my'));
+      expect(my.templateTitleForMale('X'), allOf(contains('X'), contains(my.genderMale)));
+      expect(my.templateTitleForFemale('X'), allOf(contains('X'), contains(my.genderFemale)));
     });
 
     test('Myanmar strings are used for the Myanmar text', () async {
