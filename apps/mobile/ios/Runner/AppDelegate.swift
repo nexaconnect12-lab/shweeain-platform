@@ -29,6 +29,16 @@ import UIKit
           result(FlutterMethodNotImplemented)
         }
       }
+    // The installed version (lib/core/app_info/app_version.dart). "openStore" follows with the App Store page.
+    FlutterMethodChannel(name: "shweeain/app_info", binaryMessenger: registrar.messenger())
+      .setMethodCallHandler { call, result in
+        guard call.method == "version" else { return result(FlutterMethodNotImplemented) }
+        let info = Bundle.main.infoDictionary
+        guard let version = info?["CFBundleShortVersionString"] as? String,
+          let build = info?["CFBundleVersion"] as? String
+        else { return result(nil) }
+        result("\(version) (\(build))")
+      }
     // Opens a page of our website in the browser, or a chat link in WhatsApp (lib/core/share/web_page.dart).
     FlutterMethodChannel(name: "shweeain/web_page", binaryMessenger: registrar.messenger())
       .setMethodCallHandler { call, result in

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -115,7 +116,9 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
       }
 
       _answered = now;
-      final (newest, oldest) = switch (json['android']) {
+      // Each store counts its own builds: an iPhone must never follow the numbers for Android.
+      final platform = defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
+      final (newest, oldest) = switch (json[platform]) {
         {'newestBuild': final int newest, 'oldestBuild': final int oldest} => (newest, oldest),
         _ => (0, 0),
       };
@@ -138,7 +141,7 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
 
 final appUpdateProvider = NotifierProvider<AppUpdateNotifier, AppUpdateState>(AppUpdateNotifier.new);
 
-/// Our page in the phone's app store (MainActivity.kt); false when nothing can open it.
+/// Our page in the phone's app store (MainActivity.kt; not on iOS yet); false when nothing can open it.
 Future<bool> openAppStore() async {
   try {
     return await appInfoChannel.invokeMethod<bool>('openStore') ?? false;

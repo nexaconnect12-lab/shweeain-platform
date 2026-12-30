@@ -183,6 +183,31 @@ void main() {
     expect(find.text(needed), findsOneWidget);
   });
 
+  testWidgets('an iPhone follows its own numbers, never those for Android', (tester) async {
+    api
+      ..newestBuild = 30
+      ..oldestBuild = 30;
+    for (final (ios, notice, page) in [
+      (null, false, false),
+      ((20, 20), false, false),
+      ((21, 0), true, false),
+      ((21, 21), false, true),
+    ]) {
+      api.iosBuilds = ios;
+      await tester.pumpWidget(const SizedBox());
+      await start(tester);
+      expect(find.text(ready), notice ? findsOneWidget : findsNothing, reason: '$ios');
+      expect(find.text(needed), page ? findsOneWidget : findsNothing, reason: '$ios');
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('an Android phone does not follow the numbers for the iPhone', (tester) async {
+    api.iosBuilds = (30, 30);
+    await start(tester);
+    expect(find.text(ready), findsNothing);
+    expect(find.text(needed), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('asks again when the app comes back after an hour, and lets people in again', (tester) async {
     await start(tester);
     api
