@@ -12,5 +12,28 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ShweEainPhone") else { return }
+    // Our page in the phone's settings (lib/features/notifications/data/push_registrar.dart).
+    FlutterMethodChannel(name: "shweeain/notifications", binaryMessenger: registrar.messenger())
+      .setMethodCallHandler { call, result in
+        switch call.method {
+        case "openSettings":
+          if #available(iOS 16.0, *) {
+            AppDelegate.open(UIApplication.openNotificationSettingsURLString, result)
+          } else {
+            AppDelegate.open(UIApplication.openSettingsURLString, result)
+          }
+        case "openAppSettings":
+          AppDelegate.open(UIApplication.openSettingsURLString, result)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+  }
+
+  /// Answers false when the phone cannot open it.
+  private static func open(_ address: String, _ result: @escaping FlutterResult) {
+    guard let url = URL(string: address) else { return result(false) }
+    UIApplication.shared.open(url) { result($0) }
   }
 }
