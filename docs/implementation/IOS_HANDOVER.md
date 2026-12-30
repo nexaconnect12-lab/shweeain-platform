@@ -38,7 +38,7 @@ Missing or unknown:
 1. **First build.** Done 2026-12-30 for the simulator (debug), without errors and without CocoaPods. Release build and a real iPhone: open.
 2. **Firebase settings.** There is no `GoogleService-Info.plist` (git-ignored), and `Firebase.initializeApp()` runs at start (`lib/features/notifications/data/firebase_push_source.dart`). On Android a missing file means "no push"; the iPhone app starts without it too (simulator, 2026-12-30; Firebase logs that the file is missing). Push itself: see 6.
 3. **Sign-in.** Done in the simulator 2026-12-30: `CFBundleURLTypes` added for `com.toheain.app:/oauthredirect`; sign-in and sign-out worked for the owner. Open: which ways to sign in were tried (password, Google, Apple) is not noted; a real iPhone.
-4. **Icon and launch screen**: check that they are TohEain's (`apps/mobile/assets/icon`), not Flutter's.
+4. **Icon and launch screen.** Done 2026-12-30: both were still Flutter's, now TohEain's (`scripts/ios/make-icons.swift`). Look approved by the owner the same day. Open: dark and tinted icon versions (optional).
 5. **Signing**: no team is set. Needed for a real iPhone, not for the simulator.
 6. **Push**: key for Apple's push service in Firebase, capability, permission question, picture in the notification. A real iPhone is needed for a reliable check.
 7. **Room links** (K-132): associated domains; the website serves `apple-app-site-association` once `SHWEEAIN_APPLE_APP_ID` is set on the server (K-84).
@@ -75,6 +75,14 @@ On the PC 887 tests pass and 16 are skipped. `scripts/check-repo.ps1` needs Powe
 ## Log of the MacBook (newest first)
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
+
+### 2026-12-30: icon and launch screen
+
+- **Done:** all icon sizes drawn from the design in `assets/icon/app_icon.svg`, without transparency (an App Store rule); launch screen with the golden house on the icon's green instead of an empty white page. New script `scripts/ios/make-icons.swift`; run it again after a change of the design.
+- **Tested** in the simulator: icon on the home screen and app start on the iPhone 18 Pro (light and dark) and on a clean iPhone 17e (light).
+- **Good to know:** where an earlier build was installed, iOS showed its stored launch picture (green without the house) for a moment. On the clean iPhone 17e the house is there from the start.
+- **Not tested:** iPad, real iPhone.
+- **Shared files changed:** none. **For the PC to do:** nothing.
 
 ### 2026-12-30: sign-in
 
