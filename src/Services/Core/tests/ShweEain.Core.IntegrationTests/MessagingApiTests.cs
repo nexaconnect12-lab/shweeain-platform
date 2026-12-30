@@ -282,6 +282,119 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Messages_can_be_answered_reacted_to_and_deleted_for_oneself()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        var tenant = User();
+        var started = await StartAsync(tenant, "listing", listingId, "Is it free?");
+        var id = started.Body.GetProperty("conversation").GetProperty("id").GetGuid();
+        var first = started.Body.GetProperty("message").GetProperty("id").GetGuid();
+        using var socket = await ConnectHubAsync(tenant.Token);
+
+        var reply = await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", advertiser.Token, JsonSerializer.Serialize(new { body = "Yes", replyToId = first }));
+        Assert.True(reply.Status == HttpStatusCode.Created, reply.Raw);
+        Assert.Equal("Is it free?", reply.Body.GetProperty("message").GetProperty("replyTo").GetProperty("body").GetString());
+        Assert.True((await ReceiveInvocationAsync(socket, "message")).GetProperty("replyTo").GetProperty("mine").GetBoolean());
+
+        var reaction = $"{Conversations}/{id}/messages/{first}/reaction";
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Put, reaction, advertiser.Token, """{ "reaction": "like" }""")).Status);
+        var live = await ReceiveInvocationAsync(socket, "reaction");
+        Assert.Equal(first, live.GetProperty("messageId").GetGuid());
+        Assert.Equal("like", live.GetProperty("otherReaction").GetString());
+        Assert.Equal(JsonValueKind.Null, live.GetProperty("myReaction").ValueKind);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Put, reaction, advertiser.Token, """{ "reaction": "<b>" }""")).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, reaction, User().Token, """{ "reaction": "like" }""")).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Put, reaction, null, """{ "reaction": "like" }""")).Status);
+
+        // The service itself cannot change what was written.
+        var changed = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.ExecuteAsync("shweeain_core", $"UPDATE messaging.message SET body = 'x' WHERE id = '{first}'"));
+        Assert.Equal("42501", changed.SqlState);
+
+        // Their own reactions are in the advertiser's data.
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            var sources = scope.ServiceProvider.GetServices<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataSource>().Single(s => s.GetType().Name == "MessagingPersonalData");
+            var sections = await sources.ReadAsync(new(advertiser.Subject, DatabaseFixture.Now), CancellationToken.None);
+            Assert.Contains(sections, s => s.ToString()!.Contains("chatReactions", StringComparison.Ordinal) && s.ToString()!.Contains("like", StringComparison.Ordinal));
+        }
+
+        // The newest message, deleted by the tenant: gone from their page, list and quotes; the advertiser keeps it.
+        var second = reply.Body.GetProperty("message").GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages/{second}/hide", User().Token)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages/{second}/hide", tenant.Token)).Status);
+        Assert.Equal(second, (await ReceiveInvocationAsync(socket, "hidden")).GetProperty("messageId").GetGuid());
+        var mine = Assert.Single((await SendAsync(HttpMethod.Get, $"{Conversations}/{id}/messages", tenant.Token)).Body.GetProperty("items").EnumerateArray());
+        Assert.Equal("like", mine.GetProperty("otherReaction").GetString());
+        Assert.Equal("Is it free?", (await SendAsync(HttpMethod.Get, Conversations, tenant.Token)).Body.GetProperty("items")[0].GetProperty("lastMessage").GetString());
+        Assert.Equal(2, (await SendAsync(HttpMethod.Get, $"{Conversations}/{id}/messages", advertiser.Token)).Body.GetProperty("items").GetArrayLength());
+        Assert.Equal("Yes", (await SendAsync(HttpMethod.Get, Conversations, advertiser.Token)).Body.GetProperty("items")[0].GetProperty("lastMessage").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", tenant.Token, JsonSerializer.Serialize(new { body = "?", replyToId = second }))).Status);
+    }
+
+    [Fact]
+    public async Task Messages_can_be_edited_and_deleted_for_everyone_and_every_version_stays_for_reports()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        var tenant = User();
+        var started = await StartAsync(tenant, "listing", listingId, "Hello");
+        var id = started.Body.GetProperty("conversation").GetProperty("id").GetGuid();
+        using var socket = await ConnectHubAsync(tenant.Token);
+        var sent = await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", advertiser.Token, JsonSerializer.Serialize(new { body = "Pay first" }));
+        var message = sent.Body.GetProperty("message").GetProperty("id").GetGuid();
+        Assert.Equal(JsonValueKind.String, sent.Body.GetProperty("message").GetProperty("editableUntil").ValueKind);
+        Assert.Equal(JsonValueKind.Null, (await ReceiveInvocationAsync(socket, "message")).GetProperty("editableUntil").ValueKind);
+        var url = $"{Conversations}/{id}/messages/{message}";
+
+        foreach (var text in new[] { "Pay soon", "See it first" })
+        {
+            var edited = await SendAsync(HttpMethod.Put, url, advertiser.Token, JsonSerializer.Serialize(new { body = text }));
+            Assert.True(edited.Status == HttpStatusCode.OK, edited.Raw);
+            var live = await ReceiveInvocationAsync(socket, "changed");
+            Assert.Equal((text, true, false), (live.GetProperty("body").GetString(), live.GetProperty("edited").GetBoolean(), live.GetProperty("mine").GetBoolean()));
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, url, tenant.Token, """{ "body": "x" }""")).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Put, url, null, """{ "body": "x" }""")).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Put, url, advertiser.Token, """{ "body": " " }""")).Status);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Delete, url, tenant.Token)).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Delete, url, null)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, url, advertiser.Token)).Status);
+        Assert.True((await ReceiveInvocationAsync(socket, "changed")).GetProperty("deleted").GetBoolean());
+        var page = await SendAsync(HttpMethod.Get, $"{Conversations}/{id}/messages", tenant.Token);
+        Assert.DoesNotContain("Pay", page.Raw, StringComparison.Ordinal);
+        Assert.DoesNotContain("See it", page.Raw, StringComparison.Ordinal);
+        Assert.True((await SendAsync(HttpMethod.Get, Conversations, tenant.Token)).Body.GetProperty("items")[0].GetProperty("lastMessageDeleted").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/report", tenant.Token, """{ "reason": "scam" }""")).Status);
+        Assert.Equal("Pay first\n[edited] Pay soon\n[edited] See it first\n[deleted by the sender]",
+            await db.ScalarAsync<string>("admin", $"SELECT evidence FROM messaging.report WHERE conversation_id = '{id}'"));
+
+        // The service can neither change nor remove an old version.
+        foreach (var sql in new[] { $"UPDATE messaging.message_edit SET body = 'x' WHERE message_id = '{message}'", $"DELETE FROM messaging.message_edit WHERE message_id = '{message}'" })
+        {
+            Assert.Equal("42501", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.ExecuteAsync("shweeain_core", sql))).SqlState);
+        }
+
+        // Everything the sender wrote is in their data, also what they deleted.
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            var source = scope.ServiceProvider.GetServices<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataPages>().Single(p => p.FileName == "messages.json");
+            var pages = new List<string>();
+            await foreach (var part in source.ReadAsync(advertiser.Subject, CancellationToken.None))
+            {
+                pages.Add(part);
+            }
+
+            Assert.All(["Pay first", "Pay soon", "See it first"], text => Assert.Contains(text, string.Concat(pages), StringComparison.Ordinal));
+        }
+
+        // The conversation goes with the account, with every version.
+        await db.ExecuteAsync("shweeain_core", $"DELETE FROM messaging.conversation WHERE id = '{id}'");
+        Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM messaging.message_edit WHERE message_id = '{message}'"));
+    }
+
+    [Fact]
     public async Task New_conversations_are_limited_per_day()
     {
         var advertiser = User();

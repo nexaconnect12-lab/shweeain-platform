@@ -485,6 +485,9 @@ public sealed class ProfileServiceTests
 
         public Task<AdvertiserProfile?> FindAdvertiserAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(Advertisers.FirstOrDefault(a => a.UserId == userId));
 
+        public Task<IReadOnlyList<Guid>> FindMessageCheckUsersAsync(string number, DateTimeOffset now, DateTimeOffset confirmedAfter, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("Tested against the database.");
+
         public Task<IReadOnlyList<ContactMethod>> ListContactsAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ContactMethod>>([.. Contacts.Where(c => c.UserId == userId)]);
 
         public void AddAdvertiser(AdvertiserProfile advertiser) => Advertisers.Add(advertiser);

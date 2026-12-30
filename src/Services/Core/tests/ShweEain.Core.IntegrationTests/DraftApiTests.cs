@@ -614,7 +614,7 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
         return (response.StatusCode, body, raw);
     }
 
-    private static byte[] Jpeg(int width, int height)
+    internal static byte[] Jpeg(int width, int height)
     {
         using var surface = SKSurface.Create(new SKImageInfo(width, height));
         surface.Canvas.Clear(new SKColor((byte)(width % 251), (byte)(height % 241), 120));

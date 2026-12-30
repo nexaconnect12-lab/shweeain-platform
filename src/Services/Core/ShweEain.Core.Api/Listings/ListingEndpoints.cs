@@ -117,9 +117,10 @@ internal sealed record ListingPhotoResponse(Guid Id, PhotoUrls Urls);
 
 /// <summary>
 /// The advertiser as tenants see it (Phase 12): type, an agent's CEA number with <c>ceaNumberStatus: declared</c>
-/// (format-checked only, not checked against the CEA register, K-76) and the "contact verified" badge. No ID or name.
+/// (format-checked only, not checked against the CEA register, K-76) and the "contact verified" badge. <c>contacts</c> are the kinds
+/// (never the values) that signed-in people can open. No ID or name.
 /// </summary>
-internal sealed record ListingAdvertiserResponse(string Type, string? CeaNumber, string? CeaNumberStatus, bool ContactVerified)
+internal sealed record ListingAdvertiserResponse(string Type, string? CeaNumber, string? CeaNumberStatus, bool ContactVerified, IReadOnlyList<string> Contacts)
 {
     public static ListingAdvertiserResponse From(PublicAdvertiserInfo info) => new(
         info.Type switch
@@ -130,7 +131,8 @@ internal sealed record ListingAdvertiserResponse(string Type, string? CeaNumber,
         },
         info.CeaNumber,
         info.CeaNumber is null ? null : "declared",
-        info.ContactVerified);
+        info.ContactVerified,
+        info.Contacts);
 }
 
 internal sealed record PriceResponse(decimal Amount, string Currency, string Basis, string Period);

@@ -2,6 +2,12 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Website: our own banner "Post it free in the TohEain app" on the home page and after the rooms of the search page; it leads to the help page and counts nothing.
+- Website: a feedback form in both languages (`/{lang}/feedback`, linked at the bottom of every page; topic, text, optional screenshot and e-mail address, no account), and a page "Feedback" in the staff portal to read it and mark it as done. Erased after 180 days with the screenshot. Migration `Feedback` (Admin), gateway route `core-feedback`, settings `Feedback:*` and `Retention:FeedbackDays` (K-215).
+- Advertisers confirm a WhatsApp number by sending us a WhatsApp message, and ads that offer it get a WhatsApp button in the app; the website says that the advertiser answers there too. Off until the owner's Meta account is ready: settings `WhatsApp:*`, `docs/operations/WHATSAPP_SETUP.md` (ADR-0033, K-214).
+- Chat in the app: a long press on a message offers six emoji reactions, reply (with the quoted message), copy, and "Delete for me" (the other person still sees it). Reactions appear live and send no notification. Your reactions are in the data download.
+- Chat in the app: your own message can be edited for 15 minutes (marked "Edited") or deleted for everyone ("This message was deleted" stays). A report still shows staff every version; the privacy notice says so.
+- Website: header and search like the app: its colours, logo and town picture, one search bar for station, area, postal code or words, and all other filters behind a button that says how many are in use. The home page shows the newest rooms.
 - Ads and room requests end 30 days after posting or 7 days after the move-in date, whichever is later, at most 90 days after posting. Settings `DaysAfterMoveIn`, `MaxValidityDays` (K-213).
 - Advertisers are asked every 14 days and on the move-in date whether the room is still available; without an answer in 7 days the ad is paused, and one tap brings it back. Migration `AvailabilityCheck`; settings `Listing:AvailabilityCheckDays`, `AvailabilityAnswerDays`, `AvailabilityCheckMinDays`. Buttons in the app from build 20.
 - App and website show "Available now" once the move-in date has come. The website's page for an ended ad offers other rooms in the same town.

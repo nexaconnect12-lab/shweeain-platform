@@ -22,18 +22,19 @@ TohEain is run by [owner's name], Singapore. Questions, or requests about your d
 | If you post rooms: whether you are the owner, main tenant or property agent, and the CEA number of an agent | To show it on your ads |
 | Phone number or other contact, if you add it | People who are signed in can ask to see it on your ads, if you allow it |
 | Room and roommate requests, including habits you choose to state | To show your request to others |
-| Messages in the app | To deliver them. Staff see messages only when someone reports a conversation |
+| Messages in the app | To deliver them. Staff see messages only when someone reports a conversation, then also what was edited or deleted |
 | Saved rooms and searches, blocked people, notices | To provide these functions |
 | A random number of your app installation, if you allow phone notifications | To send notifications to your phone. We delete it when you sign out |
 | Your acceptance of the terms of use and of the advertiser declarations: which version, and when | To know that you agreed to them, and to ask you again when they change |
 | Reports and staff decisions | To keep people safe |
+| Feedback you send on the website: your message, and a screenshot and email address if you add them | To improve TohEain and to answer you. Only our staff see it. Location and other hidden details are removed from the screenshot. |
 | Internet address and times of sign-ins and requests | Security and limits against misuse |
 
 We count searches without knowing who made them. We do not read your device's location, contacts or files, show third-party ads, or sell data.
 
 **Who receives it**
 
-Anyone can see published ads and requests. Companies that work for us: DigitalOcean (our server, in Singapore); Resend (sends confirmation and password e-mails; keeps your e-mail address and these messages for 30 days in the United States); Cloudflare and our mailbox provider (pass on what you write to our support address); Google (Firebase, passes notifications to your phone if you allow them, also through servers outside Singapore: it receives the random number, the short text, such as "New message" or the title, price and nearest MRT of an ad, and the address of the ad's picture, never a message or who wrote it). If you choose "Sign in with Google": Google gives us your name, your e-mail address and your account number there, and Google knows that you sign in to TohEain; we never see your Google password, and we send Google nothing about what you do here. Authorities, when the law requires it.
+Anyone can see published ads and requests. Companies that work for us: DigitalOcean (our server, in Singapore); Resend (sends confirmation and password e-mails; keeps your e-mail address and these messages for 30 days in the United States); Cloudflare and our mailbox provider (pass on what you write to our support address); Google (Firebase, passes notifications to your phone if you allow them, also through servers outside Singapore: it receives the random number, the short text, such as "New message" or the title, price and nearest MRT of an ad, and the address of the ad's picture, never a message or who wrote it). If you choose "Sign in with Google": Google gives us your name, your e-mail address and your account number there, and Google knows that you sign in to TohEain; we never see your Google password, and we send Google nothing about what you do here. If you confirm a WhatsApp number: you send us a WhatsApp message, so Meta (WhatsApp), also with servers outside Singapore, knows that this number wrote to TohEain. We use the number and the code in the message to confirm your contact and do not keep the message. If you tap WhatsApp in an ad, you leave TohEain, and the advertiser sees your number. Authorities, when the law requires it.
 
 **How long we keep it**
 
@@ -45,6 +46,7 @@ Anyone can see published ads and requests. Companies that work for us: DigitalOc
 | Ads | One year after they ended, 90 days after you deleted them |
 | Messages | One year after the last message |
 | Reports with the reported content | Two years after the case is closed |
+| Feedback from the website, with the screenshot | 180 days |
 | Suspended accounts: record, and a scrambled code of the e-mail address | Two years |
 | Security log of account actions (account number, no name) | Seven years |
 | Backups | Up to 14 days |

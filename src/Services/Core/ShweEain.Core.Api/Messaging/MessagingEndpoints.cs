@@ -58,6 +58,24 @@ internal static class MessagingEndpoints
         group.MapGet("/conversations/{id:guid}/messages", MessagesAsync).WithName("ListMessages").RequireRateLimiting(ReadPolicy);
         group.MapPost("/conversations/{id:guid}/messages", SendAsync).WithName("SendMessage").RequireTerms().RequireRateLimiting(SendPolicy)
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+        group.MapPut("/conversations/{id:guid}/messages/{messageId:guid}", EditAsync).WithName("EditMessage").RequireTerms().RequireRateLimiting(SendPolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+        group.MapDelete("/conversations/{id:guid}/messages/{messageId:guid}", (Guid id, Guid messageId, ICurrentUser user, MessagingService s, CancellationToken ct) =>
+            HandleAsync(async () =>
+            {
+                await s.DeleteMessageAsync(ProfileEndpoints.UserId(user), id, messageId, ct).ConfigureAwait(false);
+                return TypedResults.NoContent();
+            }))
+            .WithName("DeleteMessage").RequireRateLimiting(WritePolicy);
+        group.MapPut("/conversations/{id:guid}/messages/{messageId:guid}/reaction", ReactAsync).WithName("ReactToMessage").RequireTerms().RequireRateLimiting(WritePolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+        group.MapPost("/conversations/{id:guid}/messages/{messageId:guid}/hide", (Guid id, Guid messageId, ICurrentUser user, MessagingService s, CancellationToken ct) =>
+            HandleAsync(async () =>
+            {
+                await s.HideMessageAsync(ProfileEndpoints.UserId(user), id, messageId, ct).ConfigureAwait(false);
+                return TypedResults.NoContent();
+            }))
+            .WithName("HideMessage").RequireRateLimiting(WritePolicy);
         group.MapPost("/conversations/{id:guid}/read", MarkReadAsync).WithName("MarkConversationRead").RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
         group.MapPost("/conversations/{id:guid}/hide", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, ICurrentUser user, MessagingService s, CancellationToken ct) =>
@@ -149,8 +167,41 @@ internal static class MessagingEndpoints
 
         return await HandleAsync(async () =>
         {
-            var (conversation, message) = await messaging.SendAsync(ProfileEndpoints.UserId(user), id, body!.Body, cancellationToken).ConfigureAwait(false);
+            var (conversation, message) = await messaging.SendAsync(ProfileEndpoints.UserId(user), id, body!.Body, body.ReplyToId, cancellationToken).ConfigureAwait(false);
             return TypedResults.Created($"/messaging/v1/conversations/{id}/messages", new SendResponse(ConversationResponse.From(conversation), MessageResponse.From(message)));
+        }).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> EditAsync(Guid id, Guid messageId, HttpRequest http, ICurrentUser user, MessagingService messaging, CancellationToken cancellationToken)
+    {
+        var (body, problem) = await ReadAsync<EditBody>(http, cancellationToken).ConfigureAwait(false);
+        return problem ?? await HandleAsync(async () =>
+            TypedResults.Ok(MessageResponse.From(await messaging.EditAsync(ProfileEndpoints.UserId(user), id, messageId, body!.Body, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> ReactAsync(Guid id, Guid messageId, HttpRequest http, ICurrentUser user, MessagingService messaging, CancellationToken cancellationToken)
+    {
+        var (body, problem) = await ReadAsync<ReactionBody>(http, cancellationToken).ConfigureAwait(false);
+        if (problem is not null)
+        {
+            return problem;
+        }
+
+        MessageReaction? reaction = null;
+        if (body!.Reaction is { } text)
+        {
+            if (!EnumText.TryParse<MessageReaction>(text, out var parsed))
+            {
+                return Invalid("messaging.validation_failed", "reaction", "like, love, laugh, wow, sad, thanks, or null to remove it.");
+            }
+
+            reaction = parsed;
+        }
+
+        return await HandleAsync(async () =>
+        {
+            await messaging.ReactAsync(ProfileEndpoints.UserId(user), id, messageId, reaction, cancellationToken).ConfigureAwait(false);
+            return TypedResults.NoContent();
         }).ConfigureAwait(false);
     }
 
@@ -209,10 +260,10 @@ internal static class MessagingEndpoints
         {
             return e.Code switch
             {
-                "messaging.not_found" or "messaging.subject_unavailable" => ProfileEndpoints.Problem(StatusCodes.Status404NotFound, e.Code, e.Message),
+                "messaging.not_found" or "messaging.message_not_found" or "messaging.subject_unavailable" => ProfileEndpoints.Problem(StatusCodes.Status404NotFound, e.Code, e.Message),
                 "messaging.blocked" or "messaging.account_closing" or "messaging.email_unverified" => ProfileEndpoints.Problem(StatusCodes.Status403Forbidden, e.Code, e.Message),
                 "messaging.daily_limit" => ProfileEndpoints.Problem(StatusCodes.Status429TooManyRequests, e.Code, e.Message),
-                "messaging.chat_not_offered" or "messaging.own_subject" or "messaging.conflict" or "messaging.block_limit" => ProfileEndpoints.Problem(StatusCodes.Status409Conflict, e.Code, e.Message),
+                "messaging.chat_not_offered" or "messaging.own_subject" or "messaging.conflict" or "messaging.block_limit" or "messaging.edit_closed" => ProfileEndpoints.Problem(StatusCodes.Status409Conflict, e.Code, e.Message),
                 "messaging.invalid_cursor" => Invalid(e.Code, "cursor", e.Message),
                 _ => Invalid(e.Code, e.Code.StartsWith("messaging.message", StringComparison.Ordinal) ? "body" : "details", e.Message),
             };
@@ -263,7 +314,11 @@ internal static class MessagingEndpoints
 
     private sealed record StartBody(string? SubjectKind, Guid? SubjectId, string? Body);
 
-    private sealed record SendBody(string? Body);
+    private sealed record SendBody(string? Body, Guid? ReplyToId);
+
+    private sealed record EditBody(string? Body);
+
+    private sealed record ReactionBody(string? Reaction);
 
     private sealed record ReadBody(long? Seq);
 
@@ -286,6 +341,7 @@ internal sealed record ConversationResponse(
     DateTimeOffset LastMessageAt,
     string? LastMessage,
     bool LastMessageMine,
+    bool LastMessageDeleted,
     long Unread,
     long LastSeq,
     long OtherReadSeq,
@@ -294,16 +350,38 @@ internal sealed record ConversationResponse(
     public static ConversationResponse From(ConversationView c)
     {
         ArgumentNullException.ThrowIfNull(c);
-        return new(c.Id, EnumText.ToText(c.SubjectKind), c.SubjectId, c.Role, c.TitleEn, c.TitleMy, c.LastMessageAt, c.LastMessage, c.LastMessageMine, c.Unread, c.LastSeq, c.OtherReadSeq, c.CanSend);
+        return new(c.Id, EnumText.ToText(c.SubjectKind), c.SubjectId, c.Role, c.TitleEn, c.TitleMy, c.LastMessageAt, c.LastMessage, c.LastMessageMine, c.LastMessageDeleted, c.Unread, c.LastSeq, c.OtherReadSeq, c.CanSend);
     }
 }
 
-internal sealed record MessageResponse(Guid Id, Guid ConversationId, long Seq, bool Mine, string Body, DateTimeOffset SentAt)
+/// <summary>
+/// The answered message; <c>body</c> is its beginning, null when the caller deleted it for themselves or
+/// (<c>deleted</c>) its sender for everyone.
+/// </summary>
+internal sealed record QuoteResponse(Guid Id, bool Mine, string? Body, bool Deleted);
+
+/// <summary><c>body</c> is empty when <c>deleted</c>: a text, because apps from before this expect one.</summary>
+internal sealed record MessageResponse(
+    Guid Id,
+    Guid ConversationId,
+    long Seq,
+    bool Mine,
+    string Body,
+    DateTimeOffset SentAt,
+    QuoteResponse? ReplyTo,
+    string? MyReaction,
+    string? OtherReaction,
+    bool Edited,
+    bool Deleted,
+    DateTimeOffset? EditableUntil)
 {
+    public static string? Text(MessageReaction? reaction) => reaction is { } r ? EnumText.ToText(r) : null;
+
     public static MessageResponse From(MessageView m)
     {
         ArgumentNullException.ThrowIfNull(m);
-        return new(m.Id, m.ConversationId, m.Seq, m.Mine, m.Body, m.SentAt);
+        return new(m.Id, m.ConversationId, m.Seq, m.Mine, m.Body, m.SentAt, m.ReplyTo is { } q ? new QuoteResponse(q.Id, q.Mine, q.Body, q.Deleted) : null,
+            Text(m.MyReaction), Text(m.OtherReaction), m.Edited, m.Deleted, m.EditableUntil);
     }
 }
 

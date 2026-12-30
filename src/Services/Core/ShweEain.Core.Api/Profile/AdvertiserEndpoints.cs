@@ -11,7 +11,7 @@ namespace ShweEain.Core.Api.Profile;
 /// Advertiser onboarding of the signed-in user (API_DESIGN.md §9, Phase 12): advertiser type and CEA number,
 /// declarations, and contacts with one-time-code verification. Same rules as <see cref="ProfileEndpoints"/>: a valid
 /// token with <c>profile.manage</c>, the user is the token's subject, bodies are read strictly. Responses never contain
-/// a verification code. The current declarations are public, so they can be read before signing in.
+/// a code that was sent somewhere (only the one the person sends to us, <see cref="StartWhatsAppCheckAsync"/>). The current declarations are public, so they can be read before signing in.
 /// </summary>
 internal static class AdvertiserEndpoints
 {
@@ -28,6 +28,7 @@ internal static class AdvertiserEndpoints
         me.MapDelete("/contacts/{contactId:guid}", RemoveContactAsync).WithName("RemoveContact").RequireRateLimiting(ProfileEndpoints.WritePolicy);
         me.MapPost("/contacts/{contactId:guid}/verification", StartVerificationAsync).WithName("SendVerificationCode").RequireRateLimiting(ProfileEndpoints.CodePolicy);
         me.MapPost("/contacts/{contactId:guid}/verification/confirm", ConfirmAsync).WithName("ConfirmVerificationCode").RequireRateLimiting(ProfileEndpoints.CodePolicy);
+        me.MapPost("/contacts/{contactId:guid}/whatsapp-check", StartWhatsAppCheckAsync).WithName("StartWhatsAppCheck").RequireRateLimiting(ProfileEndpoints.CodePolicy);
         return app;
     }
 
@@ -120,6 +121,11 @@ internal static class AdvertiserEndpoints
             var started = await advertisers.StartVerificationAsync(ProfileEndpoints.UserId(user), contactId, user.EmailVerified, cancellationToken).ConfigureAwait(false);
             return TypedResults.Accepted((string?)null, new VerificationResponse(started.ExpiresAt, started.ResendAfter));
         });
+
+    /// <summary>The number to write to and the code for the message (ADR-0033); the message from the number confirms it.</summary>
+    private static Task<IResult> StartWhatsAppCheckAsync(Guid contactId, ICurrentUser user, AdvertiserService advertisers, CancellationToken cancellationToken) =>
+        ProfileEndpoints.HandleAsync(async () => TypedResults.Ok(
+            await advertisers.StartWhatsAppCheckAsync(ProfileEndpoints.UserId(user), contactId, user.EmailVerified, cancellationToken).ConfigureAwait(false)));
 
     private static async Task<IResult> ConfirmAsync(Guid contactId, HttpContext http, ICurrentUser user, AdvertiserService advertisers, CancellationToken cancellationToken)
     {
@@ -264,10 +270,10 @@ internal sealed record DeclarationsResponse(int Version, DateOnly EffectiveFrom,
 }
 
 /// <summary>A contact of the caller. <c>codeExpiresAt</c> is set while a sent code can still be entered.</summary>
-internal sealed record ContactResponse(Guid Id, string Kind, string Value, bool ShowOnListings, bool Verified, DateTimeOffset? VerifiedAt, bool CanVerify, DateTimeOffset? CodeExpiresAt)
+internal sealed record ContactResponse(Guid Id, string Kind, string Value, bool ShowOnListings, bool Verified, DateTimeOffset? VerifiedAt, bool CanVerify, DateTimeOffset? CodeExpiresAt, bool CanVerifyByWhatsApp)
 {
     public static ContactResponse From(ContactView view) =>
-        new(view.Id, EnumText.ToText(view.Kind), view.Value, view.ShowOnListings, view.VerifiedAt is not null, view.VerifiedAt, view.CanVerify, view.CodeExpiresAt);
+        new(view.Id, EnumText.ToText(view.Kind), view.Value, view.ShowOnListings, view.VerifiedAt is not null, view.VerifiedAt, view.CanVerify, view.CodeExpiresAt, view.CanVerifyByWhatsApp);
 }
 
 internal sealed record DeclarationStatusResponse(int CurrentVersion, int? AcceptedVersion, DateTimeOffset? AcceptedAt, bool UpToDate);
@@ -285,7 +291,8 @@ internal sealed record AdvertiserResponse(
     bool ContactVerified,
     IReadOnlyList<ContactResponse> Contacts,
     bool ReadyToPublish,
-    bool ContactChecksAvailable)
+    bool ContactChecksAvailable,
+    bool WhatsAppChecksAvailable)
 {
     public static AdvertiserResponse From(AdvertiserView view) => new(
         EnumText.ToText(view.Kind),
@@ -296,7 +303,8 @@ internal sealed record AdvertiserResponse(
         view.ContactVerified,
         [.. view.Contacts.Select(ContactResponse.From)],
         view.ReadyToPublish,
-        view.ContactChecksAvailable);
+        view.ContactChecksAvailable,
+        view.WhatsAppChecksAvailable);
 }
 
 internal sealed record VerificationResponse(DateTimeOffset ExpiresAt, DateTimeOffset ResendAfter);

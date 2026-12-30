@@ -19,6 +19,12 @@ public sealed class MessagingOptions
     /// <summary>Minutes after a notification until a new message in the still unread conversation notifies again.</summary>
     [Range(1, 1440)] public int NotifyAgainAfterMinutes { get; set; } = 15;
 
+    /// <summary>Minutes after sending in which a person can edit their message.</summary>
+    [Range(0, 1440)] public int EditMinutes { get; set; } = 15;
+
+    /// <summary>How often one message can be edited (every version is kept for reports).</summary>
+    [Range(0, 100)] public int MaxEditsPerMessage { get; set; } = 10;
+
     [Range(1, 100)] public int ConversationPageSize { get; set; } = 30;
 
     [Range(1, 200)] public int MessagePageSize { get; set; } = 50;
@@ -92,8 +98,17 @@ public interface IMessagingContacts
 /// <summary>Pushes changes to connected apps (the SignalR hub); called after the change is committed.</summary>
 public interface IMessagingLiveNotifier
 {
-    /// <summary>A new message, to both participants (each sees it from their side). Never throws.</summary>
-    Task MessageAsync(Guid senderId, Guid recipientId, Message message, CancellationToken cancellationToken);
+    /// <summary>A new message, with the one it answers, to both participants (each sees it from their side). Never throws.</summary>
+    Task MessageAsync(Guid senderId, Guid recipientId, Message message, Message? replyTo, CancellationToken cancellationToken);
+
+    /// <summary>A reaction was set or removed; to both participants. Never throws.</summary>
+    Task ReactionAsync(Guid userId, Guid otherId, Message message, CancellationToken cancellationToken);
+
+    /// <summary>The sender edited a message or deleted it for everyone; to both participants. Never throws.</summary>
+    Task ChangedAsync(Guid senderId, Guid recipientId, Message message, Message? replyTo, CancellationToken cancellationToken);
+
+    /// <summary>The person deleted a message for themselves; to their own apps only. Never throws.</summary>
+    Task HiddenAsync(Guid userId, Guid conversationId, Guid messageId, CancellationToken cancellationToken);
 
     /// <summary>The other participant has read <paramref name="conversationId"/> up to <paramref name="seq"/>. Never throws.</summary>
     Task ReadAsync(Guid recipientId, Guid conversationId, long seq, CancellationToken cancellationToken);
@@ -150,13 +165,17 @@ public interface IMessagingRepository
     /// <summary>The user's conversations with any of <paramref name="otherIds"/>, hidden ones too, newest message first.</summary>
     Task<IReadOnlyList<Conversation>> ListConversationsWithAsync(Guid userId, IReadOnlyCollection<Guid> otherIds, CancellationToken cancellationToken);
 
-    /// <summary>The last message of each conversation.</summary>
-    Task<IReadOnlyDictionary<Guid, Message>> LastMessagesAsync(IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken);
+    /// <summary>The last message of each conversation that the viewer has not deleted for themselves.</summary>
+    Task<IReadOnlyDictionary<Guid, Message>> LastMessagesAsync(Guid viewerId, IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken);
 
-    /// <summary>Messages before <paramref name="beforeSeq"/>, newest first.</summary>
-    Task<IReadOnlyList<Message>> MessagesAsync(Guid conversationId, long? beforeSeq, int limit, CancellationToken cancellationToken);
+    /// <summary>Messages before <paramref name="beforeSeq"/>, newest first, without those the viewer deleted for themselves.</summary>
+    Task<IReadOnlyList<Message>> MessagesAsync(Guid viewerId, Guid conversationId, long? beforeSeq, int limit, CancellationToken cancellationToken);
 
-    Task<Message?> FindMessageAsync(Guid conversationId, Guid messageId, CancellationToken cancellationToken);
+    /// <summary>Messages by their position, also those someone deleted for themselves (for quotes).</summary>
+    Task<IReadOnlyDictionary<long, Message>> MessagesAtAsync(Guid conversationId, IReadOnlyCollection<long> seqs, CancellationToken cancellationToken);
+
+    /// <summary>The message; changes to it are saved when <paramref name="forUpdate"/> (lock the conversation first).</summary>
+    Task<Message?> FindMessageAsync(Guid conversationId, Guid messageId, bool forUpdate, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Message>> LatestFromAsync(Guid conversationId, Guid senderId, int limit, CancellationToken cancellationToken);
 
@@ -183,6 +202,11 @@ public interface IMessagingRepository
 
     void AddMessage(Message message);
 
+    void AddEdit(MessageEdit edit);
+
+    /// <summary>Every edit of the messages, oldest first, by message ID (evidence for reports).</summary>
+    Task<ILookup<Guid, MessageEdit>> EditsAsync(IReadOnlyCollection<Guid> messageIds, CancellationToken cancellationToken);
+
     void AddReport(ConversationReport report);
 
     void AddReveal(ContactReveal reveal);
@@ -199,12 +223,71 @@ public interface IMessagingUnitOfWork
     Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken);
 }
 
-public sealed record MessageView(Guid Id, Guid ConversationId, long Seq, bool Mine, string Body, DateTimeOffset SentAt)
+/// <summary>
+/// The message another one answers; <see cref="Body"/> is its beginning, or null when the viewer deleted it for themselves
+/// or (<see cref="Deleted"/>) its sender for everyone.
+/// </summary>
+public sealed record QuoteView(Guid Id, bool Mine, string? Body, bool Deleted);
+
+/// <summary>
+/// A message as one participant sees it, with both participants' reactions. When its sender deleted it for everyone, the
+/// text is empty and there are no reactions or quote. <see cref="EditableUntil"/> is set for the viewer's own messages.
+/// </summary>
+public sealed record MessageView(
+    Guid Id,
+    Guid ConversationId,
+    long Seq,
+    bool Mine,
+    string Body,
+    DateTimeOffset SentAt,
+    QuoteView? ReplyTo,
+    MessageReaction? MyReaction,
+    MessageReaction? OtherReaction,
+    bool Edited,
+    bool Deleted,
+    DateTimeOffset? EditableUntil)
 {
-    public static MessageView From(Message message, Guid viewerId)
+    /// <summary>Length of the quoted text.</summary>
+    public const int QuoteLength = 120;
+
+    public static MessageView From(Message message, Guid viewerId, Message? replyTo, MessagingOptions options)
     {
         ArgumentNullException.ThrowIfNull(message);
-        return new MessageView(message.Id, message.ConversationId, message.Seq, message.SenderId == viewerId, message.Body, message.SentAt);
+        ArgumentNullException.ThrowIfNull(options);
+        var mine = message.SenderId == viewerId;
+        if (message.IsDeleted)
+        {
+            return new MessageView(message.Id, message.ConversationId, message.Seq, mine, string.Empty, message.SentAt, null, null, null, Edited: false, Deleted: true, null);
+        }
+
+        return new MessageView(
+            message.Id,
+            message.ConversationId,
+            message.Seq,
+            mine,
+            message.CurrentBody,
+            message.SentAt,
+            replyTo is null ? null : Quote(replyTo, viewerId),
+            message.ReactionOf(viewerId),
+            message.ReactionOfOtherThan(viewerId),
+            Edited: message.EditedAt is not null,
+            Deleted: false,
+            mine ? message.EditableUntil(TimeSpan.FromMinutes(options.EditMinutes), options.MaxEditsPerMessage) : null);
+    }
+
+    private static QuoteView Quote(Message quoted, Guid viewerId) =>
+        new(quoted.Id, quoted.SenderId == viewerId, quoted.IsHiddenFor(viewerId) || quoted.IsDeleted ? null : Beginning(quoted.CurrentBody, QuoteLength), quoted.IsDeleted);
+
+    /// <summary>At most <paramref name="length"/> characters, never half an emoji.</summary>
+    public static string Beginning(string text, int length)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (text.Length <= length)
+        {
+            return text;
+        }
+
+        return text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
     }
 }
 
@@ -223,6 +306,7 @@ public sealed record ConversationView(
     DateTimeOffset LastMessageAt,
     string? LastMessage,
     bool LastMessageMine,
+    bool LastMessageDeleted,
     long Unread,
     long LastSeq,
     long OtherReadSeq,

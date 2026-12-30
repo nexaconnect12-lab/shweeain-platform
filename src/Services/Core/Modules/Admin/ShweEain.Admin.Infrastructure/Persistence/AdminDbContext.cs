@@ -31,6 +31,10 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
 
     public DbSet<Appeal> Appeals => Set<Appeal>();
 
+    public DbSet<Feedback> Feedback => Set<Feedback>();
+
+    public DbSet<FeedbackScreenshot> FeedbackScreenshots => Set<FeedbackScreenshot>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -189,6 +193,36 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
         a.HasIndex(x => x.Hash).IsUnique().HasDatabaseName("ux_audit_log_hash");
         a.HasIndex(x => new { x.ActorId, x.Sequence }).HasDatabaseName("ix_audit_log_actor");
         a.HasIndex(x => new { x.TargetId, x.Sequence }).HasDatabaseName("ix_audit_log_target");
+
+        // Feedback from the website: nobody's account is attached.
+        var f = modelBuilder.Entity<Feedback>();
+        f.ToTable("feedback", t =>
+        {
+            t.HasCheckConstraint("ck_feedback_topic", EnumText.CheckSql<FeedbackTopic>("topic"));
+            t.HasCheckConstraint("ck_feedback_status", EnumText.CheckSql<FeedbackStatus>("status"));
+            t.HasCheckConstraint("ck_feedback_language", "language IN ('my', 'en')");
+            t.HasCheckConstraint("ck_feedback_done", "(status = 'done') = (done_at IS NOT NULL) AND (status = 'done') = (done_by IS NOT NULL)");
+        });
+        f.HasKey(x => x.Id).HasName("pk_feedback");
+        f.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        f.Property(x => x.Topic).HasColumnName("topic").HasMaxLength(20).HasConversion(EnumText.Converter<FeedbackTopic>());
+        f.Property(x => x.Text).HasColumnName("text").HasMaxLength(Domain.Feedback.MaxTextLength);
+        f.Property(x => x.Email).HasColumnName("email").HasMaxLength(Domain.Feedback.MaxEmailLength);
+        f.Property(x => x.Language).HasColumnName("language").HasMaxLength(2);
+        f.Property(x => x.HasScreenshot).HasColumnName("has_screenshot");
+        f.Property(x => x.CreatedAt).HasColumnName("created_at");
+        f.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).HasConversion(EnumText.Converter<FeedbackStatus>());
+        f.Property(x => x.DoneBy).HasColumnName("done_by");
+        f.Property(x => x.DoneAt).HasColumnName("done_at");
+        f.HasIndex(x => new { x.Status, x.CreatedAt, x.Id }).HasDatabaseName("ix_feedback_queue");
+        f.HasIndex(x => x.CreatedAt).HasDatabaseName("ix_feedback_created");
+
+        var g = modelBuilder.Entity<FeedbackScreenshot>();
+        g.ToTable("feedback_screenshot");
+        g.HasKey(x => x.FeedbackId).HasName("pk_feedback_screenshot");
+        g.Property(x => x.FeedbackId).HasColumnName("feedback_id").ValueGeneratedNever();
+        g.Property(x => x.Jpeg).HasColumnName("jpeg");
+        g.HasOne<Feedback>().WithOne().HasForeignKey<FeedbackScreenshot>(x => x.FeedbackId).HasConstraintName("fk_feedback_screenshot").OnDelete(DeleteBehavior.Cascade);
 
         // AI help (ADR-0027): the same pattern as the ad rules below.
         var h = modelBuilder.Entity<AiSettingsVersion>();

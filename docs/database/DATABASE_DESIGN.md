@@ -335,7 +335,8 @@ ADR-0017. Messaging migration `MessagingConversations`; `shweeain_core` gets DML
 
 **Schema `messaging`** (Core):
 - `conversation (id PK, subject_kind, subject_id, starter_id, owner_id, title_en, title_my, created_at, last_message_at, last_seq, starter_read_seq, owner_read_seq, starter_notified_seq, owner_notified_seq, starter_notified_at NULL, owner_notified_at NULL, starter_hidden_at NULL, owner_hidden_at NULL)`: unique `(subject_kind, subject_id, starter_id)`; checks for the kind, `starter_id <> owner_id` and every position between 0 and `last_seq`. Indexes `(starter_id, last_message_at DESC, id DESC)` and the same for `owner_id` (list keyset), and `(starter_id, created_at)` (daily limit). Sends lock the row (`FOR UPDATE`); starts and reveals take a per-user advisory lock (class 1701).
-- `message (id PK, conversation_id FK → conversation ON DELETE CASCADE, seq, sender_id, body, sent_at)`: unique `(conversation_id, seq)`, `seq >= 1`, body 1–10000 characters (the service limit is lower).
+- `message (id PK, conversation_id FK → conversation ON DELETE CASCADE, seq, sender_id, body, sent_at, reply_to_seq NULL, sender_reaction NULL, recipient_reaction NULL, hidden_for_sender, hidden_for_recipient, edited_body NULL, edited_at NULL, edit_count, deleted_at NULL)`: unique `(conversation_id, seq)`, `seq >= 1`, body 1–10000 characters (the service limit is lower), `reply_to_seq` below `seq`, reactions from a fixed list. `body` is what was sent first; `edited_body` is what people see. `shweeain_core` may update only the reactions, the hidden flags and the edit and delete columns (migrations `MessageActions`, `MessageEditing`), never `body`.
+- `message_edit (message_id FK → message ON DELETE CASCADE, number) PK, body, edited_at`: the text of every edit; `shweeain_core` may only add and read.
 - `report (id PK, conversation_id, message_id NULL, reporter_id, reported_user_id, reason, details NULL, evidence, created_at)`: no foreign key, so a report outlives the conversation; indexes on the reporter and `(reported_user_id, created_at)`.
 - `contact_reveal (user_id, listing_id) PK, advertiser_id, revealed_at`: for the daily limit (index `(user_id, revealed_at)`); never holds contact values.
 - `outbox` (`messaging.message_received` v1), like the other outboxes.
@@ -345,7 +346,7 @@ ADR-0017. Messaging migration `MessagingConversations`; `shweeain_core` gets DML
 
 ADR-0018. Admin migration `AdminInitial`; Profile `ProfileSuspension` adds `profile.user_profile.suspended_at`; Notification `NotificationModerationNotice` adds the `moderation_notice` kind.
 
-**Schema `admin`** (Core). `shweeain_core` gets USAGE, SELECT and INSERT on every table and UPDATE on `report_case`, `user_report`, `suspension` and `appeal` (granted in the migration); no DELETE or TRUNCATE anywhere, and no access to `__ef_migrations_history`.
+**Schema `admin`** (Core). `shweeain_core` gets USAGE, SELECT and INSERT on every table and UPDATE on `report_case`, `user_report`, `suspension` and `appeal` (granted in the migration); no DELETE (except the feedback tables) or TRUNCATE anywhere, and no access to `__ef_migrations_history`.
 - `report_case (id PK, subject_kind, subject_id, reported_user_id, status, priority, opened_at, last_report_at, report_count, due_at, closed_at NULL, closed_by NULL, outcome NULL, note NULL)`: one open case per `(subject_kind, subject_id, reported_user_id)` (partial unique index); checks for the kinds, `priority IN (0, 1)` and that closed fields match the status. Index `(status, priority, opened_at, id)` for the queue keyset, and `(reported_user_id, opened_at)`.
 - `user_report (id PK, case_id, subject_kind, subject_id, reporter_id NULL, reported_user_id, reason, details NULL, source_report_id NULL, created_at)`: `source_report_id` (Messaging's report) is set exactly for conversation reports and unique; indexes for the reporter's daily count and per-subject duplicates. `reporter_id` is cleared when the reporter's account is deleted.
 - `suspension (id PK, user_id, reason, note NULL, suspended_by, suspended_at, lifted_by NULL, lifted_at NULL, lift_note NULL)`: one active (`lifted_at IS NULL`) per user.
@@ -370,6 +371,7 @@ One job in Core.Api (`Retention` section, hourly) erases what is past its period
 | Contact reveals | 1 year | `ContactRevealDays` |
 | Report cases, their reports and the copied message text | 2 years after closing (minimum 1 year) | `ClosedCaseDays` |
 | Appeals | 2 years after closing (minimum 1 year); the explanation is erased with the account | `ClosedAppealDays` |
+| Feedback from the website, with its screenshot | 180 days after it was sent, done or not | `FeedbackDays` |
 | Suspensions | 2 years after lifting or account deletion (minimum 1 year) | `SuspensionDays` |
 | Code of a suspended person's e-mail address | 2 years | `BlockedIdentity:RetentionDays` |
 | Published outbox rows | 7 days | `PublishedRetentionDays` |
@@ -386,6 +388,7 @@ Migrations:
 - `AiSettings` (ADR-0027): `ai_settings`, versions as in `ad_rules`; SELECT and INSERT only. `AiRequests` (schema `ai`): `request`. The migrator may not create schemas, so `init/03-ai-schema.sh` creates `ai` once.
 - `SearchDailyStat` (ADR-0024, schema `search`): `search_daily_stat (day, country_code, kind, place, searches)`, PK on the first four; kinds `total`, `no_result` (empty place), `station`, `line`, `area`. No person, text or time of day. Written, read and deleted by Search.Api's role; Search.Indexer's role has no rights on it. Rows older than the current and the 12 previous months are deleted.
 - `AdminAppeals` (ADR-0025): `appeal (id PK, subject_kind, subject_id, user_id, decision_reason, decision_by, decision_at, channel, recorded_by, explanation, created_at, due_at, status, closed_at, closed_by, note)`; one per decision (`ux_appeal_decision`), and `ck_appeal_decider` refuses a decision by the person who made the first one. Function `admin.erase_closed_appeals` never erases an appeal closed less than 365 days ago.
+- `Feedback`: `feedback (id PK, topic, text, email, language, has_screenshot, created_at, status new|done, done_by, done_at)` and `feedback_screenshot (feedback_id PK/FK cascade, jpeg)`. The picture is in the database, not in object storage, so that both go together. No link to an account. `shweeain_core` may read, add and delete both, and update only `status`, `done_by`, `done_at`.
 - `WantedAreas`: `wanted.wanted_ad.area_ids`, empty for existing requests, at most 20 (`ck_wanted_ad_sets`).
 - `WantedPreferredAmenities`: `wanted.wanted_ad.preferred_amenity_ids`, empty for existing requests, at most 20 (`ck_wanted_ad_sets`).
 - `WantedRemovedAt`: `wanted.wanted_ad.removed_at`, set when a moderator removes a request. `ListingRestored`: the history action `restored`.

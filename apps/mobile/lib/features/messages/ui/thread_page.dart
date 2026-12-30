@@ -19,6 +19,7 @@ import '../../reports/ui/report_sheet.dart';
 import '../data/messaging_models.dart';
 import '../data/messaging_repository.dart';
 import '../state/messaging_state.dart';
+import 'message_actions.dart';
 import 'conversations_page.dart';
 
 /// The longest message the API accepts by default (Messaging:MaxMessageLength), counted like the server counts: in
@@ -46,6 +47,8 @@ String messagingError(AppLocalizations l10n, Object error) => switch (error) {
   ApiException(code: 'messaging.subject_unavailable') => l10n.messagesErrorUnavailable,
   ApiException(code: 'messaging.account_closing') => l10n.messagesErrorClosing,
   ApiException(code: 'messaging.message_invalid_characters') => l10n.messagesErrorCharacters,
+  ApiException(code: 'messaging.message_not_found') => l10n.messagesErrorGone,
+  ApiException(code: 'messaging.edit_closed') => l10n.messagesErrorEditClosed,
   ApiException(code: 'messaging.message_too_long') => l10n.messagesErrorTooLong,
   ApiException(failure: ApiFailure.rateLimited) => l10n.messagesErrorTooFast,
   _ => l10n.messagesSendFailed,
@@ -63,6 +66,13 @@ class ThreadPage extends ConsumerStatefulWidget {
 
 class _ThreadPageState extends ConsumerState<ThreadPage> {
   Timer? _poll;
+
+  /// The message the next one answers.
+  ChatMessage? _replyTo;
+
+  /// The message being edited; never together with [_replyTo].
+  ChatMessage? _editing;
+
   // Back from the background: catch up (a live connection may have missed events meanwhile).
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
     onResume: () => unawaited(ref.read(threadProvider(widget.id).notifier).refresh().whenComplete(_markSeen)),
@@ -123,11 +133,50 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
           children: [
             if (!isLargeText(context)) const SafetyNotice(),
             Expanded(
-              child: _Messages(id: widget.id, state: value),
+              child: _Messages(
+                id: widget.id,
+                state: value,
+                onReply: (m) => setState(() {
+                  _replyTo = m;
+                  _editing = null;
+                }),
+                onEdit: (m) => setState(() {
+                  _editing = m;
+                  _replyTo = null;
+                }),
+                onDeleted: (m) => setState(() {
+                  _replyTo = _replyTo?.id == m.id ? null : _replyTo;
+                  _editing = _editing?.id == m.id ? null : _editing;
+                }),
+              ),
             ),
             value.conversation.canSend == false
                 ? _CannotSend(text: l10n.messagesCannotSend)
-                : Composer(onSend: (text) => ref.read(threadProvider(widget.id).notifier).send(text)),
+                : Composer(
+                    replyTo: _replyTo,
+                    editing: _editing,
+                    onCancel: () => setState(() => _replyTo = _editing = null),
+                    onSend: (text) async {
+                      final notifier = ref.read(threadProvider(widget.id).notifier);
+                      if (_editing case final editing?) {
+                        if (text != editing.body) {
+                          await notifier.edit(editing, text);
+                        }
+
+                        if (mounted && identical(_editing, editing)) {
+                          setState(() => _editing = null);
+                        }
+
+                        return;
+                      }
+
+                      final replyTo = _replyTo;
+                      await notifier.send(text, replyTo: replyTo);
+                      if (mounted && identical(_replyTo, replyTo)) {
+                        setState(() => _replyTo = null);
+                      }
+                    },
+                  ),
           ],
         ),
         AsyncError(:final error) => ApiErrorView(
@@ -141,10 +190,19 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
 }
 
 class _Messages extends ConsumerWidget {
-  const _Messages({required this.id, required this.state});
+  const _Messages({
+    required this.id,
+    required this.state,
+    required this.onReply,
+    required this.onEdit,
+    required this.onDeleted,
+  });
 
   final String id;
   final ThreadState state;
+  final ValueChanged<ChatMessage> onReply;
+  final ValueChanged<ChatMessage> onEdit;
+  final ValueChanged<ChatMessage> onDeleted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -174,17 +232,30 @@ class _Messages extends ConsumerWidget {
         }
 
         final m = messages[index];
-        return _Bubble(message: m, seen: m.seq == seen);
+        return _Bubble(
+          message: m,
+          seen: m.seq == seen,
+          onActions: () => showMessageActions(
+            context,
+            ref,
+            m,
+            canSend: state.conversation.canSend != false,
+            onReply: onReply,
+            onEdit: onEdit,
+            onDeleted: onDeleted,
+          ),
+        );
       },
     );
   }
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.seen});
+  const _Bubble({required this.message, required this.seen, required this.onActions});
 
   final ChatMessage message;
   final bool seen;
+  final VoidCallback onActions;
 
   @override
   Widget build(BuildContext context) {
@@ -195,7 +266,7 @@ class _Bubble extends StatelessWidget {
     final at = message.sentAt.toLocal();
     final colors = theme.colorScheme;
     final date = '${Formatters.date(at, localeName)} ${Formatters.time(at, localeName)}';
-    final when = seen ? '$date · ${l10n.messagesSeen}' : date;
+    final when = [date, if (message.edited) l10n.messagesEdited, if (seen) l10n.messagesSeen].join(' · ');
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
@@ -205,21 +276,52 @@ class _Bubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: mine ? colors.primaryContainer : colors.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(Radii.m),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
-                  child: SelectableText(
-                    message.body,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: mine ? colors.onPrimaryContainer : colors.onSurface,
+              Semantics(
+                container: true,
+                onLongPressHint: l10n.messagesOptions,
+                child: Material(
+                  color: message.deleted
+                      ? colors.surface
+                      : (mine ? colors.primaryContainer : colors.surfaceContainerHighest),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(Radii.m),
+                    side: message.deleted ? BorderSide(color: colors.outlineVariant) : BorderSide.none,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onLongPress: onActions,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (message.replyTo case final quoted?)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: Space.xs),
+                              child: MessageQuote(mine: quoted.mine, body: quoted.body, deleted: quoted.deleted),
+                            ),
+                          if (message.deleted)
+                            Text(
+                              l10n.messagesDeleted,
+                              style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                            )
+                          else
+                            Text(
+                              message.body,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: mine ? colors.onPrimaryContainer : colors.onSurface,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
+              if (message.myReaction != null || message.otherReaction != null) MessageReactions(message: message),
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
@@ -283,10 +385,19 @@ class SafetyNotice extends StatelessWidget {
 
 /// A text field and Send button. The text stays when sending fails.
 class Composer extends StatefulWidget {
-  const Composer({super.key, required this.onSend, this.hint});
+  const Composer({super.key, required this.onSend, this.hint, this.replyTo, this.editing, this.onCancel});
 
   final Future<void> Function(String text) onSend;
   final String? hint;
+
+  /// The message being answered, shown above the field.
+  final ChatMessage? replyTo;
+
+  /// The message being edited: its text is in the field, and what was written before comes back afterwards.
+  final ChatMessage? editing;
+
+  /// Stops answering or editing.
+  final VoidCallback? onCancel;
 
   @override
   State<Composer> createState() => _ComposerState();
@@ -294,10 +405,39 @@ class Composer extends StatefulWidget {
 
 class _ComposerState extends State<Composer> {
   final _controller = TextEditingController();
+  final _focus = FocusNode();
   bool _sending = false;
+
+  /// What was being written when editing began.
+  String _draft = '';
+
+  @override
+  void didUpdateWidget(Composer old) {
+    super.didUpdateWidget(old);
+    final editing = widget.editing;
+    if (editing?.id != old.editing?.id) {
+      if (old.editing == null) {
+        _draft = _controller.text;
+      }
+
+      final text = editing?.body ?? _draft;
+      _controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      if (editing != null) {
+        _focus.requestFocus();
+      }
+    }
+
+    if (widget.replyTo != null && widget.replyTo?.id != old.replyTo?.id) {
+      _focus.requestFocus();
+    }
+  }
 
   @override
   void dispose() {
+    _focus.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -309,9 +449,12 @@ class _ComposerState extends State<Composer> {
     }
 
     setState(() => _sending = true);
+    final editing = widget.editing != null;
     try {
       await widget.onSend(text);
-      _controller.clear();
+      if (!editing) {
+        _controller.clear(); // after editing, what was written before is back
+      }
     } on Exception catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context);
@@ -333,25 +476,48 @@ class _ComposerState extends State<Composer> {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.s, Space.s),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                minLines: 1,
-                maxLines: isLargeText(context) ? 3 : 5,
-                inputFormatters: const [_CodeUnitLimit()],
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(hintText: widget.hint ?? l10n.messagesComposerHint),
+            if (widget.editing ?? widget.replyTo case final about?)
+              Row(
+                children: [
+                  Expanded(
+                    child: MessageQuote(
+                      mine: about.mine,
+                      body: about.body,
+                      title: widget.editing == null ? null : l10n.messagesEditing,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: widget.editing == null ? l10n.messagesCancelReply : l10n.messagesCancelEdit,
+                    onPressed: _sending ? null : widget.onCancel,
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
               ),
-            ),
-            IconButton(
-              tooltip: l10n.messagesSend,
-              onPressed: _sending ? null : _send,
-              icon: _sending
-                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.send),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _focus,
+                    minLines: 1,
+                    maxLines: isLargeText(context) ? 3 : 5,
+                    inputFormatters: const [_CodeUnitLimit()],
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(hintText: widget.hint ?? l10n.messagesComposerHint),
+                  ),
+                ),
+                IconButton(
+                  tooltip: widget.editing == null ? l10n.messagesSend : l10n.saveButton,
+                  onPressed: _sending ? null : _send,
+                  icon: _sending
+                      ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Icon(widget.editing == null ? Icons.send : Icons.check),
+                ),
+              ],
             ),
           ],
         ),

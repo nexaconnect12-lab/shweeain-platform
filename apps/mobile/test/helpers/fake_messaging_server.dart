@@ -56,6 +56,9 @@ class FakeMessagingServer {
           'mine': mine?[i] ?? false,
           'body': texts[i],
           'sentAt': at,
+          // Real time: the app compares it with the clock.
+          if (mine?[i] ?? false)
+            'editableUntil': DateTime.now().toUtc().add(const Duration(minutes: 15)).toIso8601String(),
         },
     ];
     messages[id] = list;
@@ -87,8 +90,9 @@ class FakeMessagingServer {
     if (!withCanSend) 'canSend': null,
   };
 
-  Map<String, Object?> _append(Map<String, Object?> c, String body) {
+  Map<String, Object?> _append(Map<String, Object?> c, String body, {Object? replyToId}) {
     final list = messages[c['id']]!;
+    final quoted = list.where((m) => m['id'] == replyToId).firstOrNull;
     final message = {
       'id': _id(8100),
       'conversationId': c['id'],
@@ -96,6 +100,7 @@ class FakeMessagingServer {
       'mine': true,
       'body': body,
       'sentAt': '2026-12-20T03:00:00Z',
+      'replyTo': quoted == null ? null : {'id': quoted['id'], 'mine': quoted['mine'], 'body': quoted['body']},
     };
     list.add(message);
     c
@@ -134,7 +139,7 @@ class FakeMessagingServer {
     final path = request.url.path;
     final method = request.method;
     final body = request.body.isEmpty ? const <String, Object?>{} : jsonDecode(request.body) as Map<String, Object?>;
-    if (method == 'POST') {
+    if (method == 'POST' || method == 'PUT') {
       sent.add((path, body));
     }
 
@@ -213,7 +218,7 @@ class FakeMessagingServer {
             return (403, {'status': 403, 'code': 'messaging.blocked'});
           }
 
-          final message = _append(c, body['body']! as String);
+          final message = _append(c, body['body']! as String, replyToId: body['replyToId']);
           return (201, {'conversation': _view(c, withCanSend: true), 'message': message});
         case ('read', 'POST'):
           c['unread'] = 0;
@@ -233,6 +238,55 @@ class FakeMessagingServer {
 
           return (204, null);
       }
+    }
+
+    final own = RegExp(r'^/messaging/v1/conversations/([0-9a-f-]{36})/messages/([0-9a-f-]{36})$').firstMatch(path);
+    if (own != null) {
+      if (_refusal() case final refusal?) {
+        return refusal;
+      }
+
+      final list = messages[own[1]]!;
+      final message = list.firstWhere((m) => m['id'] == own[2]);
+      final c = conversations.firstWhere((c) => c['id'] == own[1]);
+      if (method == 'DELETE') {
+        sent.add((path, {'method': 'DELETE'}));
+        message
+          ..['body'] = ''
+          ..['deleted'] = true
+          ..['editableUntil'] = null;
+      } else {
+        message
+          ..['body'] = body['body']
+          ..['edited'] = true;
+      }
+
+      if (list.last == message) {
+        c
+          ..['lastMessage'] = method == 'DELETE' ? null : body['body']
+          ..['lastMessageDeleted'] = method == 'DELETE';
+      }
+
+      return method == 'DELETE' ? (204, null) : (200, message);
+    }
+
+    final one = RegExp(r'^/messaging/v1/conversations/([0-9a-f-]{36})/messages/([0-9a-f-]{36})/(reaction|hide)$')
+        .firstMatch(path);
+    if (one != null) {
+      if (_refusal() case final refusal?) {
+        return refusal;
+      }
+
+      final list = messages[one[1]]!;
+      final message = list.firstWhere((m) => m['id'] == one[2]);
+      if (one[3] == 'reaction') {
+        message['myReaction'] = body['reaction'];
+      } else {
+        list.remove(message);
+        conversations.firstWhere((c) => c['id'] == one[1])['lastMessage'] = list.lastOrNull?['body'];
+      }
+
+      return (204, null);
     }
 
     final reveal = RegExp(r'^/messaging/v1/listings/([0-9a-f-]{36})/contact$').firstMatch(path);

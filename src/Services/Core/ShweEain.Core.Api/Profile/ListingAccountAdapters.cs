@@ -35,7 +35,7 @@ internal sealed class ProfileAdvertiserDirectory(AdvertiserService advertisers) 
 
     public async Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, IReadOnlyCollection<string> offeredChannels, CancellationToken cancellationToken) =>
         await advertisers.GetPublicAsync(advertiserId, cancellationToken).ConfigureAwait(false) is { } p
-            ? new PublicAdvertiserInfo(Map(p.Kind), p.CeaNumber, p.VisibleContacts.Any(c => offeredChannels.Contains(EnumText.ToText(c))))
+            ? new PublicAdvertiserInfo(Map(p.Kind), p.CeaNumber, [.. p.VisibleContacts.Select(EnumText.ToText).Where(offeredChannels.Contains)])
             : null;
 
     internal static AdvertiserType Map(ShweEain.Profile.Domain.AdvertiserKind kind) => kind switch

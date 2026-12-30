@@ -5141,6 +5141,120 @@ abstract class AppLocalizations {
   /// **'Seen'**
   String get messagesSeen;
 
+  /// No description provided for @messagesOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Message options'**
+  String get messagesOptions;
+
+  /// No description provided for @messagesReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get messagesReply;
+
+  /// No description provided for @messagesCancelReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the reply'**
+  String get messagesCancelReply;
+
+  /// No description provided for @messagesReactWith.
+  ///
+  /// In en, this message translates to:
+  /// **'React with {emoji}'**
+  String messagesReactWith(String emoji);
+
+  /// No description provided for @messagesDeleteForMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for me'**
+  String get messagesDeleteForMe;
+
+  /// No description provided for @messagesDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message for you?'**
+  String get messagesDeleteTitle;
+
+  /// No description provided for @messagesDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not see it any more. The other person still can.'**
+  String get messagesDeleteMessage;
+
+  /// No description provided for @messagesQuoteDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'You deleted this message'**
+  String get messagesQuoteDeleted;
+
+  /// No description provided for @messagesActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get messagesActionFailed;
+
+  /// No description provided for @messagesErrorGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This message is no longer here.'**
+  String get messagesErrorGone;
+
+  /// No description provided for @messagesEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get messagesEdit;
+
+  /// No description provided for @messagesEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit message'**
+  String get messagesEditing;
+
+  /// No description provided for @messagesCancelEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop editing'**
+  String get messagesCancelEdit;
+
+  /// No description provided for @messagesEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get messagesEdited;
+
+  /// No description provided for @messagesDeleteForAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for everyone'**
+  String get messagesDeleteForAll;
+
+  /// No description provided for @messagesDeleteAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message for both of you?'**
+  String get messagesDeleteAllTitle;
+
+  /// No description provided for @messagesDeleteAllMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You will both see \"This message was deleted\". If the other person reports this chat, our staff can still read it.'**
+  String get messagesDeleteAllMessage;
+
+  /// No description provided for @messagesDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This message was deleted'**
+  String get messagesDeleted;
+
+  /// No description provided for @messagesErrorEditClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This message can no longer be edited.'**
+  String get messagesErrorEditClosed;
+
   /// No description provided for @messagesSafety.
   ///
   /// In en, this message translates to:
@@ -5296,6 +5410,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show contact details'**
   String get contactShowDetails;
+
+  /// No description provided for @whatsAppCheckButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm on WhatsApp'**
+  String get whatsAppCheckButton;
+
+  /// No description provided for @whatsAppCheckIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Send us a WhatsApp message from {value}, so that we know the number is yours. The message is written for you: just press Send, then come back here.'**
+  String whatsAppCheckIntro(String value);
+
+  /// No description provided for @whatsAppCheckWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your message...'**
+  String get whatsAppCheckWaiting;
+
+  /// No description provided for @whatsAppCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'I have sent it'**
+  String get whatsAppCheckAgain;
+
+  /// No description provided for @whatsAppCheckNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your message has not arrived yet. Send it from this number, without changing the text.'**
+  String get whatsAppCheckNotYet;
+
+  /// No description provided for @whatsAppCheckText.
+  ///
+  /// In en, this message translates to:
+  /// **'I want to confirm this WhatsApp number for my TohEain account. Code: {code}'**
+  String whatsAppCheckText(String code);
+
+  /// No description provided for @contactWhatsAppHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenants see a WhatsApp number after you confirm it with a message to us. We cannot check other numbers yet, so tenants do not see them.'**
+  String get contactWhatsAppHint;
+
+  /// No description provided for @whatsAppAdText.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, I saw your ad on TohEain: {title}'**
+  String whatsAppAdText(String title);
 
   /// No description provided for @contactNone.
   ///

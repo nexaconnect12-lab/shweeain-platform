@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import type { Dictionary } from '@/i18n/dictionary';
+import { feedbackTexts } from '@/i18n/feedback';
 import { helpTexts } from '@/i18n/help';
 import { privacyTexts } from '@/i18n/privacy';
 import { termsTexts } from '@/i18n/terms';
@@ -14,6 +15,14 @@ export function SiteHeader({ lang, d }: { lang: Lang; d: Dictionary }) {
     <header className="site-header">
       <div className="container header-row">
         <Link href={`/${lang}`} className="brand">
+          <svg viewBox="18 18 72 72" width="36" height="36" aria-hidden="true">
+            <rect x="18" y="18" width="72" height="72" rx="16" fill="#0f5e63" />
+            <path
+              fill="#f2c14e"
+              fillRule="evenodd"
+              d="M54,30 L79,52 L75,56.5 L72,53.9 V76 H36 V53.9 L33,56.5 L29,52 Z M48,76 V65 A6,6 0 0 1 60,65 V76 Z"
+            />
+          </svg>
           {d.appTitle}
         </Link>
         <nav aria-label={d.appTitle} className="site-nav">
@@ -46,7 +55,7 @@ export function SiteFooter({ lang, d }: { lang: Lang; d: Dictionary }) {
           {hasPrivacyNotice(readConfig()) && (
             <>
               {' '}
-              · <Link href={`/${lang}/help`}>{helpTexts(lang).title}</Link> · <Link href={`/${lang}/privacy`}>{privacyTexts(lang).title}</Link> · <Link href={`/${lang}/terms`}>{termsTexts(lang).title}</Link>
+              · <Link href={`/${lang}/help`}>{helpTexts(lang).title}</Link> · <Link href={`/${lang}/feedback`}>{feedbackTexts(lang).title}</Link> · <Link href={`/${lang}/privacy`}>{privacyTexts(lang).title}</Link> · <Link href={`/${lang}/terms`}>{termsTexts(lang).title}</Link>
             </>
           )}
         </p>

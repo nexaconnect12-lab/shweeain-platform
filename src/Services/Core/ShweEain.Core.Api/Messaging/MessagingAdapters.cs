@@ -98,30 +98,46 @@ internal sealed class MessagingAccountClosure(IMessagingRepository repository, I
 /// Sends committed changes to the participants' connected apps through the hub. Failures are logged only, and the
 /// request's cancellation is not passed on: the change is already saved, so the caller must still get its answer.
 /// </summary>
-internal sealed partial class HubLiveNotifier(IHubContext<MessagingHub> hub, ILogger<HubLiveNotifier> logger) : IMessagingLiveNotifier
+internal sealed partial class HubLiveNotifier(IHubContext<MessagingHub> hub, MessagingOptions options, ILogger<HubLiveNotifier> logger) : IMessagingLiveNotifier
 {
-    public async Task MessageAsync(Guid senderId, Guid recipientId, Message message, CancellationToken cancellationToken)
+    public async Task MessageAsync(Guid senderId, Guid recipientId, Message message, Message? replyTo, CancellationToken cancellationToken)
     {
-        try
+        await SendAsync(senderId, "message", MessageResponse.From(MessageView.From(message, senderId, replyTo, options))).ConfigureAwait(false);
+        await SendAsync(recipientId, "message", MessageResponse.From(MessageView.From(message, recipientId, replyTo, options))).ConfigureAwait(false);
+    }
+
+    public Task ReadAsync(Guid recipientId, Guid conversationId, long seq, CancellationToken cancellationToken) =>
+        SendAsync(recipientId, "read", new ReadEvent(conversationId, seq));
+
+    public async Task ReactionAsync(Guid userId, Guid otherId, Message message, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        foreach (var viewer in new[] { userId, otherId })
         {
-            await hub.Clients.User(senderId.ToString()).SendAsync("message", MessageResponse.From(MessageView.From(message, senderId)), CancellationToken.None).ConfigureAwait(false);
-            await hub.Clients.User(recipientId.ToString()).SendAsync("message", MessageResponse.From(MessageView.From(message, recipientId)), CancellationToken.None).ConfigureAwait(false);
-        }
-#pragma warning disable CA1031 // The message is saved; a lost live update is recovered by refreshing.
-        catch (Exception ex)
-#pragma warning restore CA1031
-        {
-            LogSendFailed(logger, ex);
+            await SendAsync(viewer, "reaction", new ReactionEvent(
+                message.ConversationId, message.Id, MessageResponse.Text(message.ReactionOf(viewer)), MessageResponse.Text(message.ReactionOfOtherThan(viewer)))).ConfigureAwait(false);
         }
     }
 
-    public async Task ReadAsync(Guid recipientId, Guid conversationId, long seq, CancellationToken cancellationToken)
+    public async Task ChangedAsync(Guid senderId, Guid recipientId, Message message, Message? replyTo, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        foreach (var viewer in new[] { senderId, recipientId }.Where(v => !message.IsHiddenFor(v)))
+        {
+            await SendAsync(viewer, "changed", MessageResponse.From(MessageView.From(message, viewer, replyTo, options))).ConfigureAwait(false);
+        }
+    }
+
+    public Task HiddenAsync(Guid userId, Guid conversationId, Guid messageId, CancellationToken cancellationToken) =>
+        SendAsync(userId, "hidden", new HiddenEvent(conversationId, messageId));
+
+    private async Task SendAsync(Guid userId, string target, object update)
     {
         try
         {
-            await hub.Clients.User(recipientId.ToString()).SendAsync("read", new ReadEvent(conversationId, seq), CancellationToken.None).ConfigureAwait(false);
+            await hub.Clients.User(userId.ToString()).SendAsync(target, update, CancellationToken.None).ConfigureAwait(false);
         }
-#pragma warning disable CA1031 // The read position is saved; a lost live update is recovered by refreshing.
+#pragma warning disable CA1031 // The change is saved; a lost live update is recovered by refreshing.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
@@ -134,3 +150,7 @@ internal sealed partial class HubLiveNotifier(IHubContext<MessagingHub> hub, ILo
 }
 
 internal sealed record ReadEvent(Guid ConversationId, long Seq);
+
+internal sealed record ReactionEvent(Guid ConversationId, Guid MessageId, string? MyReaction, string? OtherReaction);
+
+internal sealed record HiddenEvent(Guid ConversationId, Guid MessageId);

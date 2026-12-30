@@ -24,7 +24,7 @@ public sealed class TermsApiTests(DatabaseFixture db)
     private static readonly string[] Gated =
     [
         "CreateDraft", "PublishDraft", "EditMyListing", "ResubmitMyListing", "RepostMyListing", "UploadPhoto",
-        "PostWantedAd", "EditMyWantedAd", "ResubmitMyWantedAd", "RepostMyWantedAd", "StartConversation", "SendMessage",
+        "PostWantedAd", "EditMyWantedAd", "ResubmitMyWantedAd", "RepostMyWantedAd", "StartConversation", "SendMessage", "EditMessage", "ReactToMessage",
     ];
 
     /// <summary>Changes that need no terms: saving a private draft (starting and publishing one do), settings, one's own rights, safety (report, block), hiding and deleting.</summary>
@@ -32,11 +32,11 @@ public sealed class TermsApiTests(DatabaseFixture db)
     [
         "CountListingShare", "SaveDraft", "CheckDraft", "DeleteDraft", "DeletePhoto", "DeleteMyListing", "PauseMyListing", "ResumeMyListing", "MarkMyListingRented",
         "ConfirmMyListingAvailability", "ArchiveMyListing", "DeleteMyWantedAd", "PauseMyWantedAd", "ResumeMyWantedAd", "MarkMyWantedAdFound", "ArchiveMyWantedAd",
-        "MarkConversationRead", "HideConversation", "BlockConversationParticipant", "ReportConversation", "RevealListingContact", "ReportListing", "ReportWantedRequest",
+        "MarkConversationRead", "HideConversation", "HideMessage", "DeleteMessage", "BlockConversationParticipant", "ReportConversation", "RevealListingContact", "ReportListing", "ReportWantedRequest",
         "UpdateMyProfile", "AcceptTerms", "BlockAdvertiser", "Unblock", "RequestAccountDeletion", "CancelAccountDeletion", "SignOutEverywhere", "ExportMyData",
         "CheckDataLink", "ExportByDataLink", "RequestDeletionByDataLink", "CancelDeletionByDataLink",
-        "SetUpAdvertiserProfile", "AcceptDeclarations", "AddContact", "UpdateContact", "RemoveContact", "SendVerificationCode", "ConfirmVerificationCode",
-        "GenerateListingText", "FindSearchPoint",
+        "SetUpAdvertiserProfile", "AcceptDeclarations", "AddContact", "UpdateContact", "RemoveContact", "SendVerificationCode", "ConfirmVerificationCode", "StartWhatsAppCheck", "ReceiveWhatsAppMessages",
+        "GenerateListingText", "FindSearchPoint", "SendFeedback",
     ];
 
     [Fact]

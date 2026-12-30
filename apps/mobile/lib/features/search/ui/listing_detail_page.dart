@@ -5,12 +5,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error_view.dart';
+import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/share/share_links.dart';
 import '../../../core/share/share_sheet.dart';
 import '../../../core/share/sharer.dart';
+import '../../../core/share/web_page.dart';
+import '../../../core/share/whatsapp.dart';
 import '../../../core/widgets/distance_label.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fact_row.dart';
@@ -23,6 +26,7 @@ import '../../../core/widgets/station_code.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../amenities/amenity_widgets.dart';
+import '../../messages/data/messaging_repository.dart';
 import '../../messages/ui/contact_sheet.dart';
 import '../../my_ads/data/my_ads_repository.dart';
 import '../../reports/data/report_repository.dart';
@@ -114,12 +118,20 @@ class _Detail extends ConsumerWidget {
         label: Text(l10n.detailShare),
       ),
     );
+    // Only contacts that are really shown; an older server does not say which these are.
+    final channels = switch (listing.advertiser?.contacts) {
+      final kinds? => [if (listing.contactChannels.contains('in_app_chat')) 'in_app_chat', ...kinds],
+      null => listing.contactChannels,
+    };
+    final whatsApp = listing.advertiser?.contacts?.contains('whatsapp') ?? false;
+    void openContact() => showContactSheet(context, listingId: listing.id, title: title, channels: channels);
     final contact = FilledButton.icon(
-      onPressed: () =>
-          showContactSheet(context, listingId: listing.id, title: title, channels: listing.contactChannels),
+      onPressed: openContact,
       icon: const Icon(Icons.chat_bubble_outline),
-      label: Text(l10n.detailContact),
+      // Beside the WhatsApp button there is only room for a short word.
+      label: Text(whatsApp && !large ? l10n.wantedMessage : l10n.detailContact),
     );
+    final whatsAppButton = _WhatsAppButton(listing: listing, title: title, signedOut: openContact);
 
     return Scaffold(
       appBar: AppBar(
@@ -162,6 +174,7 @@ class _Detail extends ConsumerWidget {
           if (large) ...[
             const SizedBox(height: Space.m),
             SizedBox(width: double.infinity, child: contact),
+            if (whatsApp) ...[const SizedBox(height: Space.s), SizedBox(width: double.infinity, child: whatsAppButton)],
             const SizedBox(height: Space.s),
             SizedBox(width: double.infinity, child: share),
           ],
@@ -317,7 +330,17 @@ class _Detail extends ConsumerWidget {
                 child: Row(
                   spacing: Space.m,
                   children: [
-                    share,
+                    if (whatsApp) ...[
+                      Builder(
+                        builder: (button) => IconButton.outlined(
+                          tooltip: l10n.detailShare,
+                          onPressed: () => _share(button, ref, title),
+                          icon: const Icon(Icons.share_outlined),
+                        ),
+                      ),
+                      Expanded(child: whatsAppButton),
+                    ] else
+                      share,
                     Expanded(child: contact),
                   ],
                 ),
@@ -352,6 +375,58 @@ class _Detail extends ConsumerWidget {
       await showShareSheet(button, link: link, shareLink: shareNow);
     }
   }
+}
+
+/// Opens a WhatsApp chat with the advertiser, with a first message that names the ad. The number comes from the server
+/// on tap and counts towards the person's daily limit, as in the contact sheet; signed out, [signedOut] asks to sign in.
+class _WhatsAppButton extends ConsumerStatefulWidget {
+  const _WhatsAppButton({required this.listing, required this.title, required this.signedOut});
+
+  final ListingDetail listing;
+  final String title;
+  final VoidCallback signedOut;
+
+  @override
+  ConsumerState<_WhatsAppButton> createState() => _WhatsAppButtonState();
+}
+
+class _WhatsAppButtonState extends ConsumerState<_WhatsAppButton> {
+  bool _busy = false;
+
+  Future<void> _open() async {
+    if (!ref.read(authControllerProvider).signedIn) {
+      widget.signedOut();
+      return;
+    }
+
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final link = ref.read(shareLinksProvider).listing(widget.listing.id, Localizations.localeOf(context).languageCode);
+    setState(() => _busy = true);
+    try {
+      final shown = await ref.read(messagingRepositoryProvider).revealContact(widget.listing.id);
+      final number = shown.where((c) => c.kind == 'whatsapp').firstOrNull?.value;
+      if (number == null) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.contactNone))); // hidden since the page was loaded
+      } else if (mounted) {
+        final text = [l10n.whatsAppAdText(widget.title), if (link != null) '$link'].join('\n');
+        await openPageOrShowAddress(context, ref, whatsAppLink(number, text));
+      }
+    } on Exception catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(contactRevealError(l10n, e))));
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: _busy ? null : _open,
+    icon: const Icon(Icons.chat_outlined),
+    label: const Text('WhatsApp'),
+  );
 }
 
 class _Section extends StatelessWidget {

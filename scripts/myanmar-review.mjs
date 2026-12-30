@@ -26,7 +26,7 @@ areas.push({
 
 // 2. Website: only its own texts, the others come from the app.
 const web = {};
-for (const [file, name] of [['dictionary', 'webEn'], ['dictionary', 'webMy'], ['privacy', 'privacyEn'], ['privacy', 'privacyMy'], ['terms', 'termsEn'], ['terms', 'termsMy'], ['help', 'helpEn'], ['help', 'helpMy']]) {
+for (const [file, name] of [['dictionary', 'webEn'], ['dictionary', 'webMy'], ['privacy', 'privacyEn'], ['privacy', 'privacyMy'], ['terms', 'termsEn'], ['terms', 'termsMy'], ['help', 'helpEn'], ['help', 'helpMy'], ['feedback', 'feedbackEn'], ['feedback', 'feedbackMy']]) {
   const block = read(`apps/web/src/i18n/${file}.ts`).match(new RegExp(`const ${name}[^=]*= (\\{[\\s\\S]*?\\n\\});`))[1];
   web[name] = (await import(`data:text/javascript,${encodeURIComponent(`export default ${block}`)}`)).default;
 }
@@ -50,6 +50,11 @@ areas.push({
 areas.push({
   name: 'Help page',
   rows: Object.keys(web.helpEn).map((k) => ({ key: k, en: web.helpEn[k], my: web.helpMy[k], note: '' })),
+});
+
+areas.push({
+  name: 'Feedback form',
+  rows: Object.keys(web.feedbackEn).map((k) => ({ key: k, en: web.feedbackEn[k], my: web.feedbackMy[k], note: '' })),
 });
 
 // 3. Sign-in pages and account e-mails. The English text is Keycloak's own; the translation file names the keys.

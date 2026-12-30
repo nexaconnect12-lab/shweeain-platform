@@ -275,6 +275,7 @@ function reset() {
   verifications = [];
   state = {
     appeals: appealSeed(),
+    feedback: feedbackSeed(),
     listings: new Map([
       [LISTING, listing(1, 'pending_review', USER, ['first_listing', 'contact_details_in_text'], PHOTOS)],
       [LISTING_2, listing(2, 'pending_review', USER, ['duplicate_suspected'])],
@@ -397,6 +398,37 @@ async function readJson(req) {
 
 const MODERATION_REASONS = ['misleading', 'prohibited', 'duplicate', 'discriminatory', 'scam', 'poor_quality', 'already_rented', 'other'];
 
+/** Feedback from the website (FeedbackEndpoints.cs): a page of one. */
+function feedbackSeed() {
+  const base = { email: null, language: 'my', hasScreenshot: false, createdAt: '2026-12-21T01:00:00Z', status: 'new', doneBy: null, doneAt: null };
+  return [
+    { ...base, id: id('00000009', 1), topic: 'problem', text: 'Synthetic: the map is empty.\n<b>မြေပုံ မပေါ်ပါ။</b>', email: 'someone@example.test', hasScreenshot: true },
+    { ...base, id: id('00000009', 2), topic: 'idea', text: 'Synthetic: show the lift.', language: 'en' },
+  ];
+}
+function feedback(req, res, url, rest, who, corr) {
+  if (req.method === 'GET' && rest === '') {
+    const all = state.feedback.filter((f) => f.status === (url.searchParams.get('status') ?? 'new'));
+    const start = Number((url.searchParams.get('cursor') ?? 'page-0').replace('page-', ''));
+    return send(res, 200, { items: all.slice(start, start + 1), nextCursor: start + 1 < all.length ? `page-${start + 1}` : null });
+  }
+
+  const m = /^\/([0-9a-f-]{36})(?:\/(screenshot|done))?$/.exec(rest);
+  const found = m && state.feedback.find((f) => f.id === m[1]);
+  if (!found || (m[2] === 'screenshot' && !found.hasScreenshot)) return problem(res, 404, 'feedback.not_found', 'Feedback not found.');
+  if (req.method === 'GET' && m[2] === 'screenshot') {
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+    return res.end(JPEG);
+  }
+
+  if (req.method === 'POST' && m[2] === 'done' && found.status === 'new') {
+    Object.assign(found, { status: 'done', doneBy: who.sub, doneAt: new Date().toISOString() });
+    audit(who.sub, 'feedback.done', 'feedback', m[1], null, null, corr);
+  }
+
+  return send(res, 200, found);
+}
+
 /** Appeals (AppealEndpoints.cs): a page of one, and nobody decides about their own decision. */
 function appealSeed() {
   const base = { userId: USER, decisionReason: 'scam', decisionAt: '2026-12-20T01:00:00Z', channel: 'app', createdAt: '2026-12-21T01:00:00Z', dueAt: '2026-12-28T01:00:00Z', overdue: false, status: 'open', closedAt: null };
@@ -507,6 +539,7 @@ createServer(async (req, res) => {
       urgentCases: open.filter((c) => c.urgent).length,
       overdueCases: open.filter((c) => c.overdue).length,
       openAppeals: state.appeals.filter((a) => a.appeal.status === 'open').length,
+      newFeedback: state.feedback.filter((f) => f.status === 'new').length,
       overdueAppeals: state.appeals.filter((a) => a.appeal.overdue).length,
       activeSuspensions: state.suspensions.filter((s) => s.active).length,
     });
@@ -574,6 +607,7 @@ createServer(async (req, res) => {
     return send(res, 204);
   }
 
+  if (p === '/admin/v1/feedback' || p.startsWith('/admin/v1/feedback/')) return feedback(req, res, url, p.slice('/admin/v1/feedback'.length), who, corr);
   if (p === '/admin/v1/appeals' || p.startsWith('/admin/v1/appeals/')) return appeals(req, res, url, p.slice('/admin/v1/appeals'.length), body, who, corr);
   if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})\/appeals$/.exec(p)) && req.method === 'POST') {
     const active = state.suspensions.find((s) => s.userId === m[1] && s.active);

@@ -72,6 +72,12 @@ internal sealed class ProfileRepository(ProfileDbContext db) : IProfileRepositor
     public async Task<IReadOnlyList<ContactMethod>> ListContactsAsync(Guid userId, CancellationToken cancellationToken) =>
         await db.Contacts.Where(c => c.UserId == userId).OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Guid>> FindMessageCheckUsersAsync(string number, DateTimeOffset now, DateTimeOffset confirmedAfter, CancellationToken cancellationToken) =>
+        await db.Contacts.AsNoTracking()
+            .Where(c => c.Kind == ContactKind.Whatsapp && c.Value == number && (c.CodeExpiresAt > now || c.VerifiedAt > confirmedAfter))
+            .OrderByDescending(c => c.CodeSentAt).Select(c => c.UserId).Take(10)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public void AddAdvertiser(AdvertiserProfile advertiser) => db.Advertisers.Add(advertiser);
 
     public void AddContact(ContactMethod contact) => db.Contacts.Add(contact);

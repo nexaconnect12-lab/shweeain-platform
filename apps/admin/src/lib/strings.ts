@@ -18,6 +18,7 @@ export const nav = {
   ads: 'Find ads',
   reports: 'Reports',
   appeals: 'Appeals',
+  feedback: 'Feedback',
   users: 'Users',
   masterData: 'MRT and amenities',
   settings: 'Settings',
@@ -101,6 +102,7 @@ export const dashboardText = {
   overdueCases: 'Overdue cases',
   openAppeals: 'Open appeals',
   overdueAppeals: 'Overdue appeals',
+  newFeedback: 'New feedback',
   activeSuspensions: 'Active suspensions',
   openQueue: 'Open queue',
 } as const;
@@ -254,6 +256,28 @@ export const reportText = {
   dismissed: 'Case dismissed.',
   empty: 'No cases match.',
   noPage: 'No page for conversations',
+} as const;
+
+export const feedbackText = {
+  title: 'Feedback',
+  intro: 'What visitors wrote on the website. Anybody can write, and the email address is not checked. Everything is deleted after 180 days.',
+  one: 'Feedback',
+  status: 'Status',
+  topic: 'Topic',
+  message: 'Message',
+  received: 'Received',
+  language: 'Language of the page',
+  myanmar: 'Myanmar',
+  english: 'English',
+  email: 'Email for a reply',
+  screenshot: 'Screenshot',
+  screenshotAlt: 'Screenshot sent with this feedback',
+  yes: 'Yes',
+  doneAt: 'Done on',
+  doneBy: 'Done by',
+  markDone: 'Mark as done',
+  markedDone: 'Feedback marked as done.',
+  empty: 'No feedback here.',
 } as const;
 
 export const appealText = {
@@ -570,6 +594,7 @@ export const errorText = {
     'data_link.not_set_up': 'Sending email is not set up on this server.',
     'data_link.mail_failed': 'The email could not be sent. Try again.',
     'admin.account_not_found': 'No such account, or it was deleted.',
+    'feedback.not_found': 'This feedback no longer exists.',
     'appeal.closed': 'This appeal is already decided.',
     'appeal.same_decider': 'You made the decision this appeal is about. Somebody else has to answer it.',
     'appeal.not_permitted': 'Your role cannot decide this appeal.',
@@ -618,6 +643,8 @@ export const labels: Record<string, Record<string, string>> = {
     fake_listings: 'Fake listings',
     other: 'Other',
   },
+  feedbackStatus: { new: 'New', done: 'Done' },
+  feedbackTopic: { problem: 'A problem', idea: 'An idea', other: 'Something else' },
   appealStatus: { open: 'Open', accepted: 'Accepted', declined: 'Declined', closed: 'Closed without a decision' },
   appealSubject: { listing: 'Removed listing', wanted_request: 'Removed Room Wanted ad', suspension: 'Suspended account' },
   appealChannel: { app: 'In the app', email: 'By email' },
@@ -680,5 +707,6 @@ export const MODERATION_REASONS = ['misleading', 'prohibited', 'duplicate', 'dis
 export const OUTCOMES = ['content_removed', 'account_suspended', 'advertiser_contacted', 'other_action'] as const;
 export const SUSPENSION_REASONS = ['scam', 'spam', 'harassment', 'discrimination', 'fake_listings', 'other'] as const;
 export const CASE_STATUSES = ['open', 'resolved', 'dismissed'] as const;
+export const FEEDBACK_STATUSES = ['new', 'done'] as const;
 export const APPEAL_STATUSES = ['open', 'accepted', 'declined', 'closed'] as const;
 export const SUBJECT_KINDS = ['listing', 'wanted_request', 'conversation'] as const;

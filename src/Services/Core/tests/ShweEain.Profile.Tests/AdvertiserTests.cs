@@ -48,6 +48,79 @@ public sealed class ContactValueTests
         Assert.Equal("profile.contact_value_invalid", Assert.Throws<ProfileDomainException>(() => ContactValues.Normalize(kind, input, "65")).Code);
 }
 
+public sealed class WhatsAppCheckTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 30, 2, 0, 0, TimeSpan.Zero);
+    private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
+
+    private static ContactMethod Contact(ContactKind kind = ContactKind.Whatsapp) =>
+        ContactMethod.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), kind, "91234567", true, "65", Now);
+
+    [Fact]
+    public void The_code_shown_to_the_person_works_only_in_a_message_from_the_number()
+    {
+        var contact = Contact();
+        contact.StartMessageCheck("123456", Now, Lifetime, 20);
+        var rules = new AdvertiserOptions().Rules;
+        Assert.Equal(CodeCheck.Wrong, contact.Confirm("123456", Now, rules));
+        Assert.Equal(CodeCheck.Wrong, contact.Confirm("message:123456", Now, rules));
+        Assert.False(contact.ConfirmByMessage("123457", Now));
+        Assert.False(contact.ConfirmByMessage("123456", Now + Lifetime));
+        Assert.True(contact.ConfirmByMessage("123456", Now + TimeSpan.FromMinutes(9)));
+        Assert.True(contact.VisibleToTenants);
+        Assert.False(contact.ConfirmByMessage("123456", Now + TimeSpan.FromMinutes(9)));
+    }
+
+    [Fact]
+    public void A_code_sent_to_the_number_does_not_work_in_a_message()
+    {
+        var contact = Contact();
+        contact.StartVerification("123456", Now, new AdvertiserOptions().Rules);
+        Assert.False(contact.ConfirmByMessage("123456", Now));
+    }
+
+    [Fact]
+    public void A_new_code_is_possible_at_once_but_not_without_end()
+    {
+        var contact = Contact();
+        contact.StartMessageCheck("111111", Now, Lifetime, 2);
+        contact.StartMessageCheck("222222", Now, Lifetime, 2);
+        Assert.False(contact.ConfirmByMessage("111111", Now));
+        Assert.Equal("profile.code_limit", Assert.Throws<ProfileDomainException>(() => contact.StartMessageCheck("333333", Now, Lifetime, 2)).Code);
+        contact.StartMessageCheck("333333", Now.AddDays(1), Lifetime, 2);
+        Assert.Equal("profile.contact_not_verifiable", Assert.Throws<ProfileDomainException>(() => Contact(ContactKind.Phone).StartMessageCheck("1", Now, Lifetime, 2)).Code);
+    }
+
+    [Theory]
+    [InlineData("6591234567", "1234", "0123456789abcdef", "0123456789abcdef", true)]
+    [InlineData("+6591234567", "1234", "0123456789abcdef", "0123456789abcdef", false)]
+    [InlineData("6591234567", "", "0123456789abcdef", "0123456789abcdef", false)]
+    [InlineData("6591234567", "1234", "", "0123456789abcdef", false)]
+    [InlineData("6591234567", "1234", "0123456789abcdef", "short", false)]
+    public void Switched_on_it_needs_the_number_and_the_secrets(string number, string id, string secret, string token, bool valid)
+    {
+        var options = new WhatsAppOptions { Enabled = true, Number = number, PhoneNumberId = id, AppSecret = secret, VerifyToken = token };
+        Assert.Equal(valid, !options.Validate(new System.ComponentModel.DataAnnotations.ValidationContext(options)).Any());
+        Assert.Empty(new WhatsAppOptions().Validate(new System.ComponentModel.DataAnnotations.ValidationContext(options)));
+    }
+
+    [Fact]
+    public void Answers_stop_at_the_daily_limit_and_a_hidden_senders_code_is_kept_once_and_for_minutes()
+    {
+        var memory = new WhatsAppMemory();
+        Assert.True(memory.MayReply(Now, 1));
+        Assert.False(memory.MayReply(Now, 1));
+        Assert.True(memory.MayReply(Now.AddDays(1), 1));
+
+        memory.Remember("SG.1", "123456", Now, Lifetime);
+        Assert.Null(memory.Take("SG.2", Now));
+        Assert.Equal("123456", memory.Take("SG.1", Now));
+        Assert.Null(memory.Take("SG.1", Now));
+        memory.Remember("SG.1", "123456", Now, Lifetime);
+        Assert.Null(memory.Take("SG.1", Now + Lifetime));
+    }
+}
+
 public sealed class AdvertiserProfileTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 19, 2, 0, 0, TimeSpan.Zero);
@@ -173,7 +246,7 @@ public sealed class AdvertiserServiceTests
     private readonly FakeCatalog _catalog = new();
 
     private AdvertiserService Service(AdvertiserOptions? options = null) =>
-        new(_store, _store, _store, _catalog, _sender, new ProfileOptions(), options ?? new AdvertiserOptions(), _clock);
+        new(_store, _store, _store, _catalog, _sender, new ProfileOptions(), options ?? new AdvertiserOptions(), new WhatsAppOptions(), _clock);
 
     [Fact]
     public async Task Nothing_is_known_until_the_user_becomes_an_advertiser()

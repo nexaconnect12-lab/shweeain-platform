@@ -91,6 +91,12 @@ services:
       Push__Enabled: ${PUSH_ENABLED:-false}   # docs/operations/PUSH_SETUP.md
       Push__Fcm__ProjectId: ${FIREBASE_PROJECT_ID:-}
       Push__Fcm__CredentialsFile: /run/secrets/firebase
+      WhatsApp__Enabled: ${WHATSAPP_ENABLED:-false}   # docs/operations/WHATSAPP_SETUP.md
+      WhatsApp__Number: ${WHATSAPP_NUMBER:-}
+      WhatsApp__PhoneNumberId: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WhatsApp__AppSecret: ${WHATSAPP_APP_SECRET:-}
+      WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
+      WhatsApp__AccessToken: ${WHATSAPP_ACCESS_TOKEN:-}
       Ai__Enabled: "false"   # owner, 2026-12-26: off for the first test
     secrets: [keyring, firebase]
     volumes: ["core-keys:/keys"]

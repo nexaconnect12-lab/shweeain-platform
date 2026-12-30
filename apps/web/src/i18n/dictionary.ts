@@ -4,7 +4,6 @@ import { sharedEn, sharedMy } from './shared';
 // Website-only strings. The Myanmar text is a draft awaiting native-speaker review (K-61, D-20).
 const webEn = {
   siteTagline: 'Rooms and shared rooms near MRT in Singapore',
-  homeIntro: 'Search rooms by MRT station. Every price says what it covers.',
   homeBrowseMrt: 'Browse by MRT station',
   homeInterchanges: 'Interchange stations',
   homeAllStations: 'All stations',
@@ -12,11 +11,10 @@ const webEn = {
   navMrt: 'MRT stations',
   navLanguageOther: 'မြန်မာ',
   skipToContent: 'Skip to main content',
-  formStation: 'MRT station',
-  formStationAny: 'Any station',
   formDistance: 'Distance from the station',
   formPostalDistance: 'Distance from the postal code',
   formAreaWhole: 'All of {region}',
+  formAreaTown: '{area} (area)',
   formBasis: 'What the price covers',
   formAny: 'Any',
   formMaxPrice: 'Maximum monthly price (S$)',
@@ -57,6 +55,9 @@ const webEn = {
   errorNotConfigured: 'The website is not connected to the TohEain service yet.',
   footerAbout: 'TohEain is a room marketplace for the Myanmar community in Singapore.',
   footerApp: 'Contact advertisers in the TohEain app.',
+  bannerPost: 'Have a room to rent? Post it free in the TohEain app.',
+  bannerPostHow: 'How to post',
+  contactWhatsApp: 'This advertiser also answers on WhatsApp: open the ad in the app and sign in.',
   footerDeletion: 'Delete your account',
   footerData:
     'Contains information from Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary accessed on 26 December 2026 from LTA DataMall and data.gov.sg, and addresses from OneMap (Singapore Land Authority), which is made available under the terms of the Singapore Open Data Licence version 1.0.',
@@ -111,7 +112,6 @@ const webEn = {
 
 const webMy: Record<keyof typeof webEn, string> = {
   siteTagline: 'စင်ကာပူရှိ MRT အနီး အခန်းနှင့် အတူနေအခန်းများ',
-  homeIntro: 'MRT ဘူတာအလိုက် အခန်းရှာပါ။ ဈေးနှုန်းတိုင်းတွင် ဘာပါဝင်သည်ကို ဖော်ပြထားပါသည်။',
   homeBrowseMrt: 'MRT ဘူတာအလိုက် ကြည့်ရန်',
   homeInterchanges: 'လိုင်းပြောင်းဘူတာများ',
   homeAllStations: 'ဘူတာအားလုံး',
@@ -119,11 +119,10 @@ const webMy: Record<keyof typeof webEn, string> = {
   navMrt: 'MRT ဘူတာများ',
   navLanguageOther: 'English',
   skipToContent: 'အဓိက အကြောင်းအရာသို့ ကျော်ရန်',
-  formStation: 'MRT ဘူတာ',
-  formStationAny: 'ဘူတာ မရွေး',
   formDistance: 'ဘူတာမှ အကွာအဝေး',
   formPostalDistance: 'စာတိုက်သင်္ကေတမှ အကွာအဝေး',
   formAreaWhole: '{region} တစ်ခုလုံး',
+  formAreaTown: '{area} (ဧရိယာ)',
   formBasis: 'ဈေးနှုန်းတွင် ပါဝင်သည်',
   formAny: 'မရွေး',
   formMaxPrice: 'လစဉ် အများဆုံး ဈေးနှုန်း (S$)',
@@ -164,6 +163,9 @@ const webMy: Record<keyof typeof webEn, string> = {
   errorNotConfigured: 'ဝက်ဘ်ဆိုက်ကို တို့အိမ် ဝန်ဆောင်မှုနှင့် မချိတ်ဆက်ရသေးပါ။',
   footerAbout: 'တို့အိမ်သည် စင်ကာပူရှိ မြန်မာအသိုင်းအဝိုင်းအတွက် အခန်းငှားဈေးကွက် ဖြစ်ပါသည်။',
   footerApp: 'ကြော်ငြာရှင်များကို တို့အိမ် အက်ပ်တွင် ဆက်သွယ်ပါ။',
+  bannerPost: 'ငှားရန် အခန်းရှိပါသလား။ တို့အိမ် အက်ပ်တွင် အခမဲ့ ကြော်ငြာတင်ပါ။',
+  bannerPostHow: 'တင်နည်း ကြည့်ရန်',
+  contactWhatsApp: 'ဤကြော်ငြာရှင်ကို WhatsApp တွင်လည်း ဆက်သွယ်နိုင်ပါသည် - အက်ပ်တွင် ကြော်ငြာကိုဖွင့်ပြီး အကောင့်ဝင်ပါ။',
   footerDeletion: 'အကောင့်ဖျက်ရန်',
   footerData:
     'LTA DataMall နှင့် data.gov.sg မှ 2026 ခုနှစ် ဒီဇင်ဘာ 26 ရက်တွင် ရယူထားသော Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary အချက်အလက်များနှင့် OneMap (Singapore Land Authority) မှ လိပ်စာများ ပါဝင်သည်။ ၎င်းတို့ကို Singapore Open Data Licence version 1.0 ၏ စည်းကမ်းချက်များအရ ထုတ်ပြန်ထားသည်။',

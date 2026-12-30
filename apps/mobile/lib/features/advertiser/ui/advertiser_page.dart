@@ -120,6 +120,8 @@ class _Overview extends ConsumerWidget {
                         ? l10n.contactVerifiedHint
                         : profile.contactChecksAvailable
                         ? l10n.contactUnverifiedHint
+                        : profile.whatsAppChecksAvailable
+                        ? l10n.contactWhatsAppHint
                         : l10n.contactChecksUnavailable,
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
@@ -249,7 +251,7 @@ class _ContactTile extends ConsumerWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!contact.verified && contact.canVerify)
+          if (!contact.verified && (contact.canVerify || contact.canVerifyByWhatsApp))
             TextButton(
               onPressed: () => context.push(AppRoutes.advertiserVerifyContact(contact.id)),
               child: Text(l10n.contactVerify),

@@ -122,9 +122,22 @@ class LiveConnection extends Notifier<bool> {
         if (ref.read(threadProvider(message.conversationId).exists)) {
           ref.read(threadProvider(message.conversationId).notifier).receive(message);
         }
+      case LiveChanged(:final message):
+        if (ref.read(threadProvider(message.conversationId).exists)) {
+          ref.read(threadProvider(message.conversationId).notifier).changed(message);
+        }
       case LiveRead(:final conversationId, :final seq):
         if (ref.read(threadProvider(conversationId).exists)) {
           ref.read(threadProvider(conversationId).notifier).otherRead(seq);
+        }
+      case LiveReaction(:final conversationId, :final messageId, :final mine, :final other):
+        if (ref.read(threadProvider(conversationId).exists)) {
+          ref.read(threadProvider(conversationId).notifier).reacted(messageId, mine: mine, other: other);
+        }
+        return; // changes nothing in the list or the counts
+      case LiveHidden(:final conversationId, :final messageId):
+        if (ref.read(threadProvider(conversationId).exists)) {
+          ref.read(threadProvider(conversationId).notifier).removed(messageId);
         }
     }
 
@@ -254,6 +267,7 @@ class ConversationsNotifier extends AsyncNotifier<ConversationPage> {
             lastSeq: message.seq,
             lastMessage: message.body,
             lastMessageMine: message.mine,
+            lastMessageDeleted: message.deleted,
             lastMessageAt: message.sentAt,
             unread: message.mine ? 0 : known.unread + 1,
           ),
@@ -263,6 +277,10 @@ class ConversationsNotifier extends AsyncNotifier<ConversationPage> {
         if (known != null) {
           upsert(known.copyWith(otherReadSeq: seq));
         }
+      case LiveHidden() || LiveChanged():
+        unawaited(refresh()); // the preview may be another message now
+      case LiveReaction():
+        break;
     }
   }
 
@@ -310,6 +328,9 @@ class ThreadNotifier extends AsyncNotifier<ThreadState> {
 
   final String conversationId;
   bool _loadingOlder = false;
+
+  /// Messages the person deleted while the page is open: an answer that was on its way must not bring them back.
+  final Set<String> _removed = {};
 
   MessagingRepository get _repository => ref.read(messagingRepositoryProvider);
 
@@ -368,13 +389,105 @@ class ThreadNotifier extends AsyncNotifier<ThreadState> {
   }
 
   /// Sends a message; throws on failure (the composer keeps the text).
-  Future<void> send(String body) async {
-    final sent = await _repository.send(conversationId, body);
+  Future<void> send(String body, {ChatMessage? replyTo}) async {
+    final sent = await _repository.send(conversationId, body, replyToId: replyTo?.id);
     final latest = state.value;
     if (ref.mounted && latest != null) {
       final conversation = _newer(latest.conversation, sent.conversation.copyWith(canSend: true));
       state = AsyncData(latest.copyWith(conversation: conversation, messages: _merge(latest.messages, [sent.message])));
       _changed(conversation);
+    }
+  }
+
+  /// Sets or (null) removes the person's reaction, shown at once and put back when it fails; throws on failure.
+  Future<void> react(ChatMessage message, MessageReaction? reaction) async {
+    reacted(message.id, mine: reaction, other: message.otherReaction);
+    try {
+      await _repository.react(conversationId, message.id, reaction);
+    } on Exception {
+      if (ref.mounted) {
+        final other = state.value?.messages.where((m) => m.id == message.id).firstOrNull?.otherReaction;
+        reacted(message.id, mine: message.myReaction, other: other);
+      }
+
+      rethrow;
+    }
+  }
+
+  void reacted(String messageId, {required MessageReaction? mine, required MessageReaction? other}) {
+    final current = state.value;
+    if (current != null) {
+      state = AsyncData(
+        current.copyWith(
+          messages: [
+            for (final m in current.messages) m.id == messageId ? m.withReactions(mine: mine, other: other) : m,
+          ],
+        ),
+      );
+    }
+  }
+
+  /// Changes the text of the person's own message; throws on failure (the composer keeps the text).
+  Future<void> edit(ChatMessage message, String body) async {
+    final edited = await _repository.edit(conversationId, message.id, body);
+    if (ref.mounted) {
+      changed(edited);
+      _previewChanged();
+    }
+  }
+
+  /// Deletes the person's own message for both people; throws on failure.
+  Future<void> deleteMessage(ChatMessage message) async {
+    await _repository.deleteMessage(conversationId, message.id);
+    if (ref.mounted) {
+      changed(message.asDeleted());
+      _previewChanged();
+    }
+  }
+
+  /// Shows a message as it is now, also where it is quoted.
+  void changed(ChatMessage message) {
+    final current = state.value;
+    if (current == null) {
+      return;
+    }
+
+    final quote = QuotedMessage(
+      id: message.id,
+      mine: message.mine,
+      body: message.deleted ? null : message.body,
+      deleted: message.deleted,
+    );
+    state = AsyncData(
+      current.copyWith(
+        messages: [
+          for (final m in current.messages)
+            if (m.id == message.id) message else if (m.replyTo?.id == message.id) m.withQuote(quote) else m,
+        ],
+      ),
+    );
+  }
+
+  /// Deletes a message for this person only; throws on failure.
+  Future<void> hideMessage(ChatMessage message) async {
+    await _repository.hideMessage(conversationId, message.id);
+    if (ref.mounted) {
+      removed(message.id);
+      _previewChanged();
+    }
+  }
+
+  void _previewChanged() {
+    if (ref.read(conversationsProvider.exists)) {
+      unawaited(ref.read(conversationsProvider.notifier).refresh());
+    }
+  }
+
+  void removed(String messageId) {
+    _removed.add(messageId);
+    final current = state.value;
+    if (current != null) {
+      state = AsyncData(current.copyWith(messages: _merge(current.messages, const [])));
     }
   }
 
@@ -421,6 +534,7 @@ class ThreadNotifier extends AsyncNotifier<ThreadState> {
       lastSeq: message.seq > current.conversation.lastSeq ? message.seq : current.conversation.lastSeq,
       lastMessage: message.body,
       lastMessageMine: message.mine,
+      lastMessageDeleted: message.deleted,
       lastMessageAt: message.sentAt,
       unread: message.mine ? 0 : current.conversation.unread + 1,
     );
@@ -459,9 +573,9 @@ class ThreadNotifier extends AsyncNotifier<ThreadState> {
         )
       : shown;
 
-  static List<ChatMessage> _merge(List<ChatMessage> a, List<ChatMessage> b) {
+  List<ChatMessage> _merge(List<ChatMessage> a, List<ChatMessage> b) {
     final bySeq = {for (final m in a) m.seq: m, for (final m in b) m.seq: m};
-    return bySeq.values.toList()..sort((x, y) => y.seq.compareTo(x.seq));
+    return bySeq.values.where((m) => !_removed.contains(m.id)).toList()..sort((x, y) => y.seq.compareTo(x.seq));
   }
 }
 

@@ -111,7 +111,7 @@ export interface Listing {
   amenityIds: number[];
   /** Street and building are null for a home that may be one household's own (landed house, shophouse, other); then the town stands for them (K-33). */
   address: { street: string | null; building: string | null; town?: Text | null };
-  advertiser: { type: string; ceaNumber: string | null; ceaNumberStatus: string | null; contactVerified: boolean } | null;
+  advertiser: { type: string; ceaNumber: string | null; ceaNumberStatus: string | null; contactVerified: boolean; /** Kinds the ad really shows in the app. */ contacts?: string[] } | null;
   publishedAt: string | null;
   repostedAt?: string | null;
   availabilityConfirmedAt: string | null;

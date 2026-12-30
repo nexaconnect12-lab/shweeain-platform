@@ -418,7 +418,7 @@ class ListingRoom {
 /// What a listing shows about its advertiser: the type, an agent's CEA number (declared by the agent, not checked
 /// against the register) and the "contact verified" badge. Never an ID or a name.
 class ListingAdvertiser {
-  const ListingAdvertiser({required this.type, required this.ceaNumber, required this.contactVerified});
+  const ListingAdvertiser({required this.type, required this.ceaNumber, required this.contactVerified, this.contacts});
 
   static const types = {'owner', 'authorised_tenant', 'agent'};
 
@@ -427,6 +427,10 @@ class ListingAdvertiser {
       type: type,
       ceaNumber: type == 'agent' && json['ceaNumber'] is String ? json['ceaNumber']! as String : null,
       contactVerified: verified,
+      contacts: switch (json['contacts']) {
+        final List<Object?> kinds => [...kinds.whereType<String>()],
+        _ => null,
+      },
     ),
     _ => null,
   };
@@ -434,6 +438,9 @@ class ListingAdvertiser {
   final String type;
   final String? ceaNumber;
   final bool contactVerified;
+
+  /// The kinds of contact this ad really shows to signed-in people (confirmed and allowed); null from an older server.
+  final List<String>? contacts;
 }
 
 /// The public listing (API_DESIGN §7). It has no contact details and no unit number.

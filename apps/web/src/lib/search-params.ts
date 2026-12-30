@@ -233,6 +233,20 @@ export function toFilter(search: WebSearch, country: string, point: SearchPoint 
   };
 }
 
+/** The same places and order, without any filter. */
+export function placesOnly(search: WebSearch): WebSearch {
+  const { stations, lines, areas, distance, postal, within, sort } = search;
+  const byPrice = sort === 'price_asc' || sort === 'price_desc'; // needs a price basis, which is a filter
+  return { ...parseSearch({}), stations, lines, areas, distance, postal, within, sort: byPrice ? defaultSort({ postal }) : sort };
+}
+
+/** How many filters are in use, for the button that opens them; places, distances and order are not filters. */
+export function filtersUsed(search: WebSearch): number {
+  const { min, max, ...filters } = { ...search, stations: [], lines: [], areas: [], distance: null, postal: null, within: null, sort: null, cursor: null };
+  // Lowest and highest price are one filter with what the price covers.
+  return Object.values({ ...filters, basis: filters.basis ?? min ?? max }).filter((v) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== false)).length;
+}
+
 /** The canonical query string (stable order, defaults left out), with an optional cursor. */
 export function toQuery(search: WebSearch, cursor: string | null = null): string {
   const q = new URLSearchParams();

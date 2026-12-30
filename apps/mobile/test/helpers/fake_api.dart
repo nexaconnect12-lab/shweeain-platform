@@ -648,6 +648,17 @@ class FakeProfileServer {
 
   /// When true, sending a code answers 503 (no provider).
   bool codesUnavailable = false;
+
+  /// When true, WhatsApp numbers are confirmed by a message to us; [whatsAppArrives] is Meta delivering it.
+  bool whatsAppChecks = false;
+  void whatsAppArrives() {
+    for (final c in contacts.where((c) => c['kind'] == 'whatsapp')) {
+      c
+        ..['verified'] = true
+        ..['canVerifyByWhatsApp'] = false;
+    }
+  }
+
   String? lastCode;
   int _attempts = 0;
   int _ids = 0;
@@ -678,6 +689,7 @@ class FakeProfileServer {
     'emailVerified': emailVerified,
     'contactVerified': _contactVerified,
     'contactChecksAvailable': !codesUnavailable,
+    'whatsAppChecksAvailable': whatsAppChecks,
     'contacts': contacts,
     // As the server: a planned deletion stops publishing.
     'readyToPublish': acceptedVersion == declarationsVersion && deletionScheduledFor == null,
@@ -810,12 +822,14 @@ class FakeProfileServer {
         'verifiedAt': null,
         'canVerify': kind != 'telegram' && !codesUnavailable,
         'codeExpiresAt': null,
+        'canVerifyByWhatsApp': kind == 'whatsapp' && whatsAppChecks,
       };
       contacts.add(contact);
       return (201, contact);
     }
 
-    final match = RegExp(r'^/profile/v1/me/contacts/([0-9a-f-]{36})(/verification(/confirm)?)?$').firstMatch(path);
+    final match = RegExp(r'^/profile/v1/me/contacts/([0-9a-f-]{36})(/verification(/confirm)?|/whatsapp-check)?$')
+        .firstMatch(path);
     final contact = match == null ? null : contacts.where((c) => c['id'] == match.group(1)).firstOrNull;
     if (match == null || contact == null) {
       return _problem(404, 'profile.contact_not_found');
@@ -829,6 +843,10 @@ class FakeProfileServer {
     if (match.group(2) == null && method == 'DELETE') {
       contacts.remove(contact);
       return (204, null);
+    }
+
+    if (match.group(2) == '/whatsapp-check' && method == 'POST') {
+      return (200, {'number': '6580000000', 'code': '135790', 'expiresAt': '2026-12-19T02:10:00Z'});
     }
 
     if (match.group(3) == null && method == 'POST') {

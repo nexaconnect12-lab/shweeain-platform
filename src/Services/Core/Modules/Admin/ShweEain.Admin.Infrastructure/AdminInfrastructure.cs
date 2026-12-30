@@ -204,6 +204,55 @@ internal sealed class AppealRepository(AdminDbContext db) : IAppealRepository
         db.Audit.AsNoTracking().Where(a => a.TargetId == targetId && a.Action == action).OrderByDescending(a => a.Sequence).FirstOrDefaultAsync(cancellationToken);
 }
 
+internal sealed class FeedbackRepository(AdminDbContext db) : IFeedbackRepository
+{
+    public void Add(Feedback feedback) => db.Feedback.Add(feedback);
+
+    public void Add(FeedbackScreenshot screenshot) => db.FeedbackScreenshots.Add(screenshot);
+
+    public Task<Feedback?> FindAsync(Guid id, bool lockForUpdate, CancellationToken cancellationToken) =>
+        lockForUpdate
+            ? db.Feedback.FromSql($"SELECT * FROM admin.feedback WHERE id = {id} FOR UPDATE").FirstOrDefaultAsync(cancellationToken)
+            : db.Feedback.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
+
+    public Task<byte[]?> FindScreenshotAsync(Guid id, CancellationToken cancellationToken) =>
+        db.FeedbackScreenshots.Where(s => s.FeedbackId == id).Select(s => s.Jpeg).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Feedback>> ListAsync(FeedbackStatus status, AppealCursor? after, int limit, CancellationToken cancellationToken)
+    {
+        var query = db.Feedback.AsNoTracking().Where(f => f.Status == status);
+        if (status == FeedbackStatus.New)
+        {
+            if (after is { } a)
+            {
+                query = query.Where(x => x.CreatedAt > a.CreatedAt || (x.CreatedAt == a.CreatedAt && x.Id.CompareTo(a.Id) > 0));
+            }
+
+            query = query.OrderBy(x => x.CreatedAt).ThenBy(x => x.Id);
+        }
+        else
+        {
+            if (after is { } b)
+            {
+                query = query.Where(x => x.CreatedAt < b.CreatedAt || (x.CreatedAt == b.CreatedAt && x.Id.CompareTo(b.Id) < 0));
+            }
+
+            query = query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id);
+        }
+
+        return await query.Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<(int All, int Screenshots)> CountSinceAsync(DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        var counted = await db.Feedback.Where(f => f.CreatedAt > since).GroupBy(_ => 1)
+            .Select(g => new { All = g.Count(), Screenshots = g.Count(f => f.HasScreenshot) }).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return (counted?.All ?? 0, counted?.Screenshots ?? 0);
+    }
+
+    public Task<int> CountNewAsync(CancellationToken cancellationToken) => db.Feedback.CountAsync(f => f.Status == FeedbackStatus.New, cancellationToken);
+}
+
 internal sealed class AdminUnitOfWork(AdminDbContext db) : IAdminUnitOfWork
 {
     public async Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)

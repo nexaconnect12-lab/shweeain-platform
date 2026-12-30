@@ -19,6 +19,17 @@ public enum ReportReason
     Other,
 }
 
+/// <summary>A participant's answer to a message with one emoji; a fixed set, so it cannot carry text.</summary>
+public enum MessageReaction
+{
+    Like,
+    Love,
+    Laugh,
+    Wow,
+    Sad,
+    Thanks,
+}
+
 public sealed class MessagingDomainException(string code, string message) : Exception(message)
 {
     public string Code { get; } = code;
@@ -116,14 +127,19 @@ public sealed class Conversation
     /// Adds a message from <paramref name="senderId"/>: the sender has read everything, both sides see the conversation
     /// again. Returns the message and whether the recipient should be notified: for their first unread message since they
     /// last read the conversation, and again when the last notification is at least <paramref name="notifyAgainAfter"/>
-    /// old, so one missed notification does not silence the conversation.
+    /// old, so one missed notification does not silence the conversation. <paramref name="replyTo"/> is the message it answers.
     /// </summary>
-    public (Message Message, bool Notify) Append(Guid messageId, Guid senderId, MessageText text, DateTimeOffset now, TimeSpan notifyAgainAfter)
+    public (Message Message, bool Notify) Append(Guid messageId, Guid senderId, MessageText text, DateTimeOffset now, TimeSpan notifyAgainAfter, Message? replyTo = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (!Involves(senderId))
         {
             throw new MessagingDomainException("messaging.not_participant", "Only the two participants can write here.");
+        }
+
+        if (replyTo is not null && (replyTo.ConversationId != Id || replyTo.IsHiddenFor(senderId)))
+        {
+            throw new MessagingDomainException("messaging.message_not_found", "The message you answer is not here any more.");
         }
 
         LastSeq++;
@@ -152,7 +168,7 @@ public sealed class Conversation
             }
         }
 
-        return (Message.Create(messageId, Id, LastSeq, senderId, text, now), notify);
+        return (Message.Create(messageId, Id, LastSeq, senderId, text, replyTo?.Seq, now), notify);
 
         bool IsDue(DateTimeOffset? notifiedAt) => notifiedAt is null || now - notifiedAt >= notifyAgainAfter;
     }
@@ -202,6 +218,10 @@ public sealed class Conversation
     }
 }
 
+/// <summary>
+/// One message. What each participant did with it (a reaction, "delete for me") is kept for the sender and the recipient
+/// separately; deleting it for oneself changes nothing for the other person.
+/// </summary>
 public sealed class Message
 {
     private Message()
@@ -221,8 +241,129 @@ public sealed class Message
 
     public DateTimeOffset SentAt { get; private set; }
 
-    internal static Message Create(Guid id, Guid conversationId, long seq, Guid senderId, MessageText text, DateTimeOffset now) =>
-        new() { Id = id, ConversationId = conversationId, Seq = seq, SenderId = senderId, Body = text.Value, SentAt = now };
+    /// <summary>The message of the same conversation that this one answers.</summary>
+    public long? ReplyToSeq { get; private set; }
+
+    public MessageReaction? SenderReaction { get; private set; }
+
+    public MessageReaction? RecipientReaction { get; private set; }
+
+    public bool HiddenForSender { get; private set; }
+
+    public bool HiddenForRecipient { get; private set; }
+
+    /// <summary>The text after the last edit; <see cref="Body"/> always stays what was sent first (evidence for reports).</summary>
+    public string? EditedBody { get; private set; }
+
+    public DateTimeOffset? EditedAt { get; private set; }
+
+    public int EditCount { get; private set; }
+
+    /// <summary>When the sender deleted it for everyone: both participants see only that there was a message.</summary>
+    public DateTimeOffset? DeletedAt { get; private set; }
+
+    public bool IsDeleted => DeletedAt is not null;
+
+    /// <summary>What the participants see (unless it is deleted).</summary>
+    public string CurrentBody => EditedBody ?? Body;
+
+    /// <summary>Until when its sender can edit it; null when that is over for another reason than time.</summary>
+    public DateTimeOffset? EditableUntil(TimeSpan editTime, int maxEdits) => IsDeleted || EditCount >= maxEdits ? null : SentAt + editTime;
+
+    /// <summary>Replaces the text the participants see; the returned version is to be stored. Null when nothing changed.</summary>
+    public MessageEdit? Edit(MessageText text, DateTimeOffset now, TimeSpan editTime, int maxEdits)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (EditableUntil(editTime, maxEdits) is not { } until || now > until)
+        {
+            throw new MessagingDomainException("messaging.edit_closed", "The message can no longer be edited.");
+        }
+
+        if (text.Value == CurrentBody)
+        {
+            return null;
+        }
+
+        EditedBody = text.Value;
+        EditedAt = now;
+        EditCount++;
+        return MessageEdit.Create(Id, EditCount, text, now);
+    }
+
+    /// <summary>"Delete for everyone"; true when it was not deleted before.</summary>
+    public bool Delete(DateTimeOffset now)
+    {
+        if (IsDeleted)
+        {
+            return false;
+        }
+
+        DeletedAt = now;
+        return true;
+    }
+
+    public bool IsHiddenFor(Guid userId) => userId == SenderId ? HiddenForSender : HiddenForRecipient;
+
+    public MessageReaction? ReactionOf(Guid userId) => userId == SenderId ? SenderReaction : RecipientReaction;
+
+    public MessageReaction? ReactionOfOtherThan(Guid userId) => userId == SenderId ? RecipientReaction : SenderReaction;
+
+    /// <summary>Sets, changes or (null) removes a participant's reaction; true when something changed.</summary>
+    public bool React(Guid userId, MessageReaction? reaction)
+    {
+        if (ReactionOf(userId) == reaction)
+        {
+            return false;
+        }
+
+        if (userId == SenderId)
+        {
+            SenderReaction = reaction;
+        }
+        else
+        {
+            RecipientReaction = reaction;
+        }
+
+        return true;
+    }
+
+    /// <summary>"Delete for me": the participant no longer sees it, the other one still does.</summary>
+    public void HideFor(Guid userId)
+    {
+        if (userId == SenderId)
+        {
+            HiddenForSender = true;
+        }
+        else
+        {
+            HiddenForRecipient = true;
+        }
+    }
+
+    internal static Message Create(Guid id, Guid conversationId, long seq, Guid senderId, MessageText text, long? replyToSeq, DateTimeOffset now) =>
+        new() { Id = id, ConversationId = conversationId, Seq = seq, SenderId = senderId, Body = text.Value, ReplyToSeq = replyToSeq, SentAt = now };
+}
+
+/// <summary>One edit of a message with its new text; never changed afterwards, so a report shows every version.</summary>
+public sealed class MessageEdit
+{
+    private MessageEdit()
+    {
+        Body = string.Empty;
+    }
+
+    public Guid MessageId { get; private set; }
+
+    /// <summary>1 for the first edit.</summary>
+    public int Number { get; private set; }
+
+    public string Body { get; private set; }
+
+    public DateTimeOffset EditedAt { get; private set; }
+
+    internal static MessageEdit Create(Guid messageId, int number, MessageText text, DateTimeOffset now) =>
+        new() { MessageId = messageId, Number = number, Body = text.Value, EditedAt = now };
 }
 
 /// <summary>

@@ -101,7 +101,7 @@ internal static partial class AdminEndpoints
     private static Ok<AdminMeResponse> Me(ICurrentUser user) =>
         TypedResults.Ok(new AdminMeResponse(ProfileEndpoints.UserId(user), [.. user.Roles.Order(StringComparer.Ordinal)], [.. Permissions.All.Where(user.Has).Order(StringComparer.Ordinal)]));
 
-    private static async Task<IResult> DashboardAsync(AdminService admin, AppealService appeals, AdminOptions options, ListingModerationService listings, WantedService wanted, CancellationToken cancellationToken)
+    private static async Task<IResult> DashboardAsync(AdminService admin, AppealService appeals, FeedbackService feedback, AdminOptions options, ListingModerationService listings, WantedService wanted, CancellationToken cancellationToken)
     {
         var pendingListings = await listings.ListPendingReviewAsync(options.PendingCountLimit, cancellationToken).ConfigureAwait(false);
         var pendingWanted = await wanted.ListPendingReviewAsync(cancellationToken, options.PendingCountLimit).ConfigureAwait(false);
@@ -109,7 +109,8 @@ internal static partial class AdminEndpoints
         var suspended = await admin.CountActiveSuspensionsAsync(cancellationToken).ConfigureAwait(false);
         var openAppeals = await appeals.CountOpenAsync(cancellationToken).ConfigureAwait(false);
         return TypedResults.Ok(new AdminDashboardResponse(
-            pendingListings.Count, pendingWanted.Count, options.PendingCountLimit, cases.Open, cases.Urgent, cases.Overdue, suspended, openAppeals.Open, openAppeals.Overdue));
+            pendingListings.Count, pendingWanted.Count, options.PendingCountLimit, cases.Open, cases.Urgent, cases.Overdue, suspended, openAppeals.Open, openAppeals.Overdue,
+            await feedback.CountNewAsync(cancellationToken).ConfigureAwait(false)));
     }
 
     private static Task<IResult> ListCasesAsync(AdminService admin, TimeProvider clock, string? status, string? kind, string? cursor, CancellationToken cancellationToken) =>
@@ -278,7 +279,7 @@ internal static partial class AdminEndpoints
                 "report.subject_not_found" or "admin.case_not_found" or "admin.account_not_found" or "appeal.subject_not_found" => StatusCodes.Status404NotFound,
                 "report.own_content" or "report.account_restricted" or "admin.own_case" or "admin.self" or "admin.target_protected"
                     or "appeal.account_restricted" or "appeal.not_permitted" or "appeal.same_decider" => StatusCodes.Status403Forbidden,
-                "report.daily_limit" => StatusCodes.Status429TooManyRequests,
+                "report.daily_limit" or "feedback.daily_limit" or "feedback.screenshot_limit" => StatusCodes.Status429TooManyRequests,
                 "admin.case_closed" or "admin.not_suspended" or "admin.conflict" or "settings.changed"
                     or "appeal.already_made" or "appeal.window_closed" or "appeal.closed" => StatusCodes.Status409Conflict,
                 "admin.invalid_cursor" => StatusCodes.Status400BadRequest,
@@ -321,7 +322,7 @@ internal sealed record ModerationDecisionRequest(string? Reason, string? Note);
 internal sealed record AdminMeResponse(Guid UserId, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
 
 /// <summary>Pending counts stop at <see cref="PendingLimit"/> (the portal shows "200+").</summary>
-internal sealed record AdminDashboardResponse(int PendingListings, int PendingWanted, int PendingLimit, int OpenCases, int UrgentCases, int OverdueCases, int ActiveSuspensions, int OpenAppeals, int OverdueAppeals);
+internal sealed record AdminDashboardResponse(int PendingListings, int PendingWanted, int PendingLimit, int OpenCases, int UrgentCases, int OverdueCases, int ActiveSuspensions, int OpenAppeals, int OverdueAppeals, int NewFeedback);
 
 internal sealed record CaseResponse(
     Guid Id,

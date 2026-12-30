@@ -1574,6 +1574,32 @@
   "messagesCannotSend": "You can no longer send messages in this conversation.",
   "messagesLoadOlder": "Show earlier messages",
   "messagesSeen": "Seen",
+  "messagesOptions": "Message options",
+  "messagesReply": "Reply",
+  "messagesCancelReply": "Cancel the reply",
+  "messagesReactWith": "React with {emoji}",
+  "@messagesReactWith": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesDeleteForMe": "Delete for me",
+  "messagesDeleteTitle": "Delete this message for you?",
+  "messagesDeleteMessage": "You will not see it any more. The other person still can.",
+  "messagesQuoteDeleted": "You deleted this message",
+  "messagesActionFailed": "That did not work. Try again.",
+  "messagesErrorGone": "This message is no longer here.",
+  "messagesEdit": "Edit",
+  "messagesEditing": "Edit message",
+  "messagesCancelEdit": "Stop editing",
+  "messagesEdited": "Edited",
+  "messagesDeleteForAll": "Delete for everyone",
+  "messagesDeleteAllTitle": "Delete this message for both of you?",
+  "messagesDeleteAllMessage": "You will both see \"This message was deleted\". If the other person reports this chat, our staff can still read it.",
+  "messagesDeleted": "This message was deleted",
+  "messagesErrorEditClosed": "This message can no longer be edited.",
   "messagesSafety": "Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.",
   "messagesComposerHint": "Write a message",
   "messagesSend": "Send",
@@ -1600,6 +1626,35 @@
   "contactSignIn": "Sign in to message the advertiser or see their contact details.",
   "contactMessage": "Message in the app",
   "contactShowDetails": "Show contact details",
+  "whatsAppCheckButton": "Confirm on WhatsApp",
+  "whatsAppCheckIntro": "Send us a WhatsApp message from {value}, so that we know the number is yours. The message is written for you: just press Send, then come back here.",
+  "@whatsAppCheckIntro": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "whatsAppCheckWaiting": "Waiting for your message...",
+  "whatsAppCheckAgain": "I have sent it",
+  "whatsAppCheckNotYet": "Your message has not arrived yet. Send it from this number, without changing the text.",
+  "whatsAppCheckText": "I want to confirm this WhatsApp number for my TohEain account. Code: {code}",
+  "@whatsAppCheckText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "contactWhatsAppHint": "Tenants see a WhatsApp number after you confirm it with a message to us. We cannot check other numbers yet, so tenants do not see them.",
+  "whatsAppAdText": "Hello, I saw your ad on TohEain: {title}",
+  "@whatsAppAdText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "contactNone": "No contact details are available for this room.",
   "contactDetailsNote": "Shown with the consent of the advertiser. Do not pay before you have seen the room.",
   "contactCopy": "Copy",

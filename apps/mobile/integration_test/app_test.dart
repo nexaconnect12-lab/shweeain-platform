@@ -155,14 +155,58 @@ void main() {
     await app.tab(l10n.tabMessages);
     await app.tap(find.text(title));
     await app.see(find.text(question));
+
+    // With a reaction and a reply that quotes the question.
+    final liked = find.byWidgetPredicate((w) => w is Text && w.semanticsLabel == l10n.messagesYou('👍'));
+    await app.hold(find.text(question));
+    await app.tap(find.text('👍'));
+    await app.see(liked);
+    await app.hold(find.text(question));
+    await app.tap(find.text(l10n.messagesReply));
     await app.send(answer);
     await app.see(find.text(answer));
+    await app.see(find.text(l10n.messagesOther(question)));
 
     // Closed and opened again: still signed in, with a renewed token, and the messages are there.
     await app.start();
     await app.tab(l10n.tabMessages);
     await app.tap(find.text(title));
     await app.see(find.text(answer));
+    await app.see(find.text(l10n.messagesOther(question)));
+    await app.see(liked);
+
+    // Edited: the new text is there with a note.
+    final edited = '$answer It has a window.';
+    await app.hold(find.text(answer));
+    await app.tap(find.text(l10n.messagesEdit));
+    await tester.enterText(find.byType(TextField), edited);
+    await app.tap(find.byTooltip(l10n.saveButton));
+    await app.see(find.text(edited));
+    await app.see(find.textContaining(l10n.messagesEdited));
+
+    // Deleted for this person: gone, also after loading it again.
+    await app.hold(find.text(edited));
+    await app.tap(find.text(l10n.messagesDeleteForMe));
+    await app.tap(find.widgetWithText(FilledButton, l10n.messagesDeleteForMe));
+    await app.gone(find.text(edited));
+    await app.start();
+    await app.tab(l10n.tabMessages);
+    await app.tap(find.text(title));
+    await app.see(find.text(question));
+    expect(find.text(edited), findsNothing);
+
+    // Deleted for everyone: a note stays, also after loading it again.
+    await app.send('A mistake $number');
+    await app.see(find.text('A mistake $number'));
+    await app.hold(find.text('A mistake $number'));
+    await app.tap(find.text(l10n.messagesDeleteForAll));
+    await app.tap(find.widgetWithText(FilledButton, l10n.messagesDeleteForAll));
+    await app.see(find.text(l10n.messagesDeleted));
+    await app.start();
+    await app.tab(l10n.tabMessages);
+    await app.tap(find.text(title));
+    await app.see(find.text(l10n.messagesDeleted));
+    expect(find.text('A mistake $number'), findsNothing);
 
     // Without this the computer's side does not call the run passed: Flutter reports a timeout as a success.
     binding.reportData = {'finished': true};
@@ -208,7 +252,29 @@ class _App {
   }
 
   /// Waits for [finder], scrolls to it, waits until nothing covers or moves it, and taps it.
-  Future<void> tap(Finder finder) async {
+  Future<void> tap(Finder finder) => _press(finder, tester.tap);
+
+  /// The same with a long press.
+  Future<void> hold(Finder finder) => _press(finder, (target) async {
+    // The opened sheet cancels the touch, which the test tool drops as if it came from the emulator's screen; the
+    // message would then wait for the end of that touch and ignore the next one.
+    final binding = IntegrationTestWidgetsFlutterBinding.instance..shouldPropagateDevicePointerEvents = true;
+    await tester.longPress(target);
+    binding.shouldPropagateDevicePointerEvents = false;
+  });
+
+  Future<void> gone(Finder finder) async {
+    final end = DateTime.now().add(const Duration(seconds: 15));
+    while (finder.evaluate().isNotEmpty) {
+      if (DateTime.now().isAfter(end)) {
+        fail('Still on the screen: $finder');
+      }
+
+      await wait();
+    }
+  }
+
+  Future<void> _press(Finder finder, Future<void> Function(FinderBase<Element>) press) async {
     await see(finder);
     final end = DateTime.now().add(const Duration(seconds: 15));
     Offset? before;
@@ -220,7 +286,7 @@ class _App {
         final free = target.hitTestable().evaluate().isNotEmpty;
         final at = target.evaluate().isEmpty ? null : tester.getCenter(target);
         if (free && at != null && at == before) {
-          await tester.tap(target);
+          await press(target);
           await wait(300);
           return;
         }

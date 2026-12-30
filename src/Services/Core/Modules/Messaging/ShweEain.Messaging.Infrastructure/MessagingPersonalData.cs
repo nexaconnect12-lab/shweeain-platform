@@ -14,6 +14,13 @@ internal sealed class MessagingPersonalData(MessagingDbContext db) : IPersonalDa
               'startedByMe', c.starter_id = {request.UserId}, 'createdAt', c.created_at, 'lastMessageAt', c.last_message_at) ORDER BY c.created_at), '[]')::text AS "Value"
             FROM messaging.conversation c WHERE c.starter_id = {request.UserId} OR c.owner_id = {request.UserId}
             """, cancellationToken).ConfigureAwait(false),
+        await db.ReadPersonalDataAsync("chatReactions", $"""
+            SELECT COALESCE(jsonb_agg(jsonb_build_object('conversationId', m.conversation_id, 'messageSentAt', m.sent_at, 'toMyOwnMessage', m.sender_id = {request.UserId},
+              'reaction', CASE WHEN m.sender_id = {request.UserId} THEN m.sender_reaction ELSE m.recipient_reaction END) ORDER BY m.conversation_id, m.seq), '[]')::text AS "Value"
+            FROM messaging.conversation c JOIN messaging.message m ON m.conversation_id = c.id
+            WHERE (c.starter_id = {request.UserId} OR c.owner_id = {request.UserId})
+              AND CASE WHEN m.sender_id = {request.UserId} THEN m.sender_reaction ELSE m.recipient_reaction END IS NOT NULL
+            """, cancellationToken).ConfigureAwait(false),
         await db.ReadPersonalDataAsync("contactsRevealed", $"""
             SELECT COALESCE(jsonb_agg(jsonb_build_object('listingId', listing_id, 'revealedAt', revealed_at) ORDER BY revealed_at), '[]')::text AS "Value"
             FROM messaging.contact_reveal WHERE user_id = {request.UserId}
@@ -42,7 +49,8 @@ internal sealed class SentMessagesPersonalData(MessagingDbContext db) : IPersona
             while (after is not null)
             {
                 var page = await db.Database.SqlQuery<Page>($"""
-                    SELECT jsonb_agg(jsonb_build_object('conversationId', m.conversation_id, 'sentAt', m.sent_at, 'body', m.body) ORDER BY m.seq)::text AS "Json", max(m.seq)::bigint AS "LastSeq"
+                    SELECT jsonb_agg(jsonb_build_object('conversationId', m.conversation_id, 'sentAt', m.sent_at, 'body', m.body, 'deletedAt', m.deleted_at,
+                      'edits', (SELECT COALESCE(jsonb_agg(jsonb_build_object('editedAt', e.edited_at, 'body', e.body) ORDER BY e.number), '[]') FROM messaging.message_edit e WHERE e.message_id = m.id)) ORDER BY m.seq)::text AS "Json", max(m.seq)::bigint AS "LastSeq"
                     FROM (SELECT * FROM messaging.message WHERE conversation_id = {conversation} AND sender_id = {userId} AND seq > {after} ORDER BY seq LIMIT {PageSize}) m
                     """).SingleAsync(cancellationToken).ConfigureAwait(false);
                 if (page.Json is not null)

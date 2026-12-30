@@ -132,7 +132,9 @@ class _ConversationTile extends ConsumerWidget {
     final localeName = Localizations.localeOf(context).toLanguageTag();
     final c = conversation;
     final unread = c.unread > 0;
-    final preview = c.lastMessage == null
+    final preview = c.lastMessageDeleted
+        ? l10n.messagesDeleted
+        : c.lastMessage == null
         ? ''
         : (c.lastMessageMine ? l10n.messagesYou(c.lastMessage!) : c.lastMessage!);
     final at = c.lastMessageAt.toLocal();

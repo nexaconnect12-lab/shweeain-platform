@@ -2807,6 +2807,66 @@ class AppLocalizationsMy extends AppLocalizations {
   String get messagesSeen => 'ဖတ်ပြီး';
 
   @override
+  String get messagesOptions => 'မက်ဆေ့ချ် ရွေးချယ်စရာများ ဖွင့်ရန်';
+
+  @override
+  String get messagesReply => 'ပြန်စာရေးရန်';
+
+  @override
+  String get messagesCancelReply => 'ပြန်စာ မရေးတော့ပါ';
+
+  @override
+  String messagesReactWith(String emoji) {
+    return '$emoji ဖြင့် တုံ့ပြန်ရန်';
+  }
+
+  @override
+  String get messagesDeleteForMe => 'ကျွန်ုပ်အတွက်သာ ဖျက်ရန်';
+
+  @override
+  String get messagesDeleteTitle => 'ဤမက်ဆေ့ချ်ကို သင့်အတွက်သာ ဖျက်မလား။';
+
+  @override
+  String get messagesDeleteMessage => 'သင် ထပ်မမြင်ရတော့ပါ။ တစ်ဖက်လူက ဆက်မြင်ရပါမည်။';
+
+  @override
+  String get messagesQuoteDeleted => 'ဤမက်ဆေ့ချ်ကို သင် ဖျက်ထားသည်';
+
+  @override
+  String get messagesActionFailed => 'မအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။';
+
+  @override
+  String get messagesErrorGone => 'ဤမက်ဆေ့ချ် မရှိတော့ပါ။';
+
+  @override
+  String get messagesEdit => 'ပြင်ရန်';
+
+  @override
+  String get messagesEditing => 'မက်ဆေ့ချ် ပြင်ခြင်း';
+
+  @override
+  String get messagesCancelEdit => 'မပြင်တော့ပါ';
+
+  @override
+  String get messagesEdited => 'ပြင်ထားသည်';
+
+  @override
+  String get messagesDeleteForAll => 'နှစ်ဖက်လုံးအတွက် ဖျက်ရန်';
+
+  @override
+  String get messagesDeleteAllTitle => 'ဤမက်ဆေ့ချ်ကို နှစ်ဖက်လုံးအတွက် ဖျက်မလား။';
+
+  @override
+  String get messagesDeleteAllMessage =>
+      'နှစ်ဖက်လုံးတွင် \"ဤမက်ဆေ့ချ်ကို ဖျက်လိုက်ပါပြီ\" ဟု မြင်ရပါမည်။ တစ်ဖက်လူက ဤစကားပြောကို တိုင်ကြားပါက ဝန်ထမ်းများက ဖတ်နိုင်ပါသေးသည်။';
+
+  @override
+  String get messagesDeleted => 'ဤမက်ဆေ့ချ်ကို ဖျက်လိုက်ပါပြီ';
+
+  @override
+  String get messagesErrorEditClosed => 'ဤမက်ဆေ့ချ်ကို ပြင်၍ မရတော့ပါ။';
+
+  @override
   String get messagesSafety =>
       'အခန်းကို မကြည့်ရ၊ ကြော်ငြာရှင်ကို မတွေ့ရသေးမီ စရံငွေ သို့မဟုတ် အခန်းခ ဘယ်တော့မှ မပေးပါနှင့်။ တောင်းဆိုသူကို တိုင်ကြားပါ။';
 
@@ -2885,6 +2945,37 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get contactShowDetails => 'ဆက်သွယ်ရန် အချက်အလက် ပြရန်';
+
+  @override
+  String get whatsAppCheckButton => 'WhatsApp ဖြင့် အတည်ပြုရန်';
+
+  @override
+  String whatsAppCheckIntro(String value) {
+    return 'ဤနံပါတ်သည် သင့်နံပါတ်ဖြစ်ကြောင်း သိနိုင်ရန် $value မှ ကျွန်ုပ်တို့ထံ WhatsApp မက်ဆေ့ချ် ပို့ပါ။ စာကို ရေးပေးထားပြီးဖြစ်၍ ပို့ရန်ခလုတ်ကိုသာ နှိပ်ပြီး ဤနေရာသို့ ပြန်လာပါ။';
+  }
+
+  @override
+  String get whatsAppCheckWaiting => 'သင့်မက်ဆေ့ချ်ကို စောင့်နေသည်...';
+
+  @override
+  String get whatsAppCheckAgain => 'ပို့ပြီးပါပြီ';
+
+  @override
+  String get whatsAppCheckNotYet => 'သင့်မက်ဆေ့ချ် မရောက်သေးပါ။ စာကို မပြင်ဘဲ ဤနံပါတ်မှ ပို့ပါ။';
+
+  @override
+  String whatsAppCheckText(String code) {
+    return 'ကျွန်ုပ်၏ တို့အိမ် အကောင့်အတွက် ဤ WhatsApp နံပါတ်ကို အတည်ပြုလိုပါသည်။ ကုဒ် - $code';
+  }
+
+  @override
+  String get contactWhatsAppHint =>
+      'ကျွန်ုပ်တို့ထံ မက်ဆေ့ချ်ပို့၍ အတည်ပြုပြီးမှ အိမ်ငှားများက သင့် WhatsApp နံပါတ်ကို မြင်ရမည်။ အခြားနံပါတ်များကို မစစ်ဆေးနိုင်သေးသဖြင့် အိမ်ငှားများ မမြင်ရပါ။';
+
+  @override
+  String whatsAppAdText(String title) {
+    return 'မင်္ဂလာပါ၊ တို့အိမ်တွင် သင့်ကြော်ငြာကို တွေ့ပါသည် - $title';
+  }
 
   @override
   String get contactNone => 'ဤအခန်းအတွက် ဆက်သွယ်ရန် အချက်အလက် မရှိပါ။';

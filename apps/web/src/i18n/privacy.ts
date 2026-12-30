@@ -7,7 +7,7 @@ import type { Lang } from '@/lib/languages';
 // scripts/myanmar-review.mjs reads the two objects: plain strings only.
 
 /** The day this wording became valid (Singapore). Change it with every change of meaning. */
-export const PRIVACY_VALID_FROM = '2026-12-29';
+export const PRIVACY_VALID_FROM = '2026-12-30';
 
 const privacyEn = {
   title: 'Privacy notice',
@@ -32,13 +32,15 @@ const privacyEn = {
   requestsName: 'Room and roommate requests, including habits you choose to state',
   requestsText: 'To show your request to others.',
   messagesName: 'Messages in the app',
-  messagesText: 'To deliver them. Staff see messages only when someone reports a conversation.',
+  messagesText: 'To deliver them. Staff see messages only when someone reports a conversation, then also what was edited or deleted.',
   savedName: 'Saved rooms and searches, blocked people, notices',
   savedText: 'To provide these functions.',
   pushName: 'A random number of your app installation, if you allow phone notifications',
   pushText: 'To send notifications to your phone. We delete it when you sign out.',
   reportsName: 'Reports and staff decisions',
   reportsText: 'To keep people safe.',
+  feedbackName: 'Feedback you send on the website: your message, and a screenshot and email address if you add them',
+  feedbackText: 'To improve TohEain and to answer you. Only our staff see it. Location and other hidden details are removed from the screenshot.',
   internetName: 'Internet address and times of sign-ins and requests',
   internetText: 'Security and limits against misuse.',
   notCollected: "We count searches without knowing who made them. We do not read your device's location, contacts or files, show third-party ads, or sell data.",
@@ -48,6 +50,8 @@ const privacyEn = {
     'Companies that work for us: DigitalOcean (our server, in Singapore); Resend (sends confirmation and password emails; keeps your email address and these messages for 30 days in the United States); Cloudflare and our mailbox provider (pass on what you write to our support address); Google (Firebase, passes notifications to your phone if you allow them, also through servers outside Singapore: it receives the random number, the short text, such as "New message" or the title, price and nearest MRT of an ad, and the address of the ad\'s picture, never a message or who wrote it).',
   receiveGoogle:
     'If you choose "Sign in with Google": Google gives us your name, your email address and your account number there, and Google knows that you sign in to TohEain. We never see your Google password, and we send Google nothing about what you do here.',
+  receiveWhatsApp:
+    'If you confirm a WhatsApp number: you send us a WhatsApp message, so Meta (WhatsApp), also with servers outside Singapore, knows that this number wrote to TohEain. We use the number and the code in the message to confirm your contact and do not keep the message. If you tap WhatsApp in an ad, you leave TohEain, and the advertiser sees your number.',
   receiveAuthorities: 'Authorities, when the law requires it.',
   keepTitle: 'How long we keep it',
   keepAccountName: 'Account, with the record of what you accepted',
@@ -59,11 +63,13 @@ const privacyEn = {
   keepAdsName: 'Ads and requests',
   keepAds: 'One year after they ended, 90 days after you deleted them',
   keepMessagesName: 'Messages, and the record of who opened a contact',
-  keepMessages: 'One year (messages: after the last message of the conversation)',
+  keepMessages: 'One year (messages, also edited and deleted ones: after the last message of the conversation)',
   keepNoticesName: 'Notices in the app',
   keepNotices: '90 days',
   keepReportsName: 'Reports with the reported content',
   keepReports: 'Two years after the case is closed',
+  keepFeedbackName: 'Feedback from the website, with the screenshot',
+  keepFeedback: '180 days',
   keepSuspendedName: 'Suspended accounts: record, and a scrambled code of the email address',
   keepSuspended: 'Two years',
   keepLogName: 'Security log of account actions (account number, no name)',
@@ -105,13 +111,15 @@ const privacyMy: PrivacyTexts = {
   requestsName: 'အခန်းရှာနှင့် အခန်းဖော်ရှာ ကြော်ငြာများ၊ သင်ဖော်ပြရန် ရွေးထားသော နေထိုင်မှုအလေ့အထများ အပါအဝင်',
   requestsText: 'သင့်တောင်းဆိုချက်ကို အခြားသူများအား ပြသရန်။',
   messagesName: 'အက်ပ်ထဲရှိ မက်ဆေ့ချ်များ',
-  messagesText: 'ပေးပို့ရန်။ တစ်စုံတစ်ယောက်က စကားပြောကို တိုင်ကြားမှသာ ဝန်ထမ်းများက မက်ဆေ့ချ်များကို မြင်ရသည်။',
+  messagesText: 'ပေးပို့ရန်။ တစ်စုံတစ်ယောက်က စကားပြောကို တိုင်ကြားမှသာ ဝန်ထမ်းများက မက်ဆေ့ချ်များကို မြင်ရသည်။ ထိုအခါ ပြင်ထားသည် သို့မဟုတ် ဖျက်ထားသည်များကိုလည်း မြင်ရသည်။',
   savedName: 'သိမ်းထားသော အခန်းနှင့် ရှာဖွေမှုများ၊ ပိတ်ထားသူများ၊ အသိပေးချက်များ',
   savedText: 'ဤလုပ်ဆောင်ချက်များကို ပေးရန်။',
   pushName: 'ဖုန်းအသိပေးချက်များကို ခွင့်ပြုပါက သင့်အက်ပ်၏ ကျပန်းနံပါတ်',
   pushText: 'သင့်ဖုန်းသို့ အသိပေးချက်များ ပို့ရန်။ အကောင့်မှ ထွက်သည့်အခါ ဖျက်သည်။',
   reportsName: 'တိုင်ကြားချက်များနှင့် ဝန်ထမ်းများ၏ ဆုံးဖြတ်ချက်များ',
   reportsText: 'အသုံးပြုသူများ ဘေးကင်းစေရန်။',
+  feedbackName: 'ဝဘ်ဆိုက်တွင် သင်ပို့သော အကြံပြုချက်များ - သင့်စာ၊ သင်ထည့်ပါက မျက်နှာပြင်ဓာတ်ပုံနှင့် အီးမေးလ်လိပ်စာ',
+  feedbackText: 'တို့အိမ်ကို ပိုကောင်းအောင် ပြုလုပ်ရန်နှင့် သင့်ကို အကြောင်းပြန်ရန်။ ကျွန်ုပ်တို့၏ ဝန်ထမ်းများသာ မြင်နိုင်သည်။ ဓာတ်ပုံမှ တည်နေရာနှင့် အခြား ဝှက်ထားသော အချက်အလက်များကို ဖယ်ရှားသည်။',
   internetName: 'အင်တာနက်လိပ်စာ (IP) နှင့် အကောင့်ဝင်ချိန်၊ တောင်းဆိုချိန်များ',
   internetText: 'လုံခြုံရေးနှင့် အလွဲသုံးမှုကို ကန့်သတ်ရန်။',
   notCollected:
@@ -122,6 +130,8 @@ const privacyMy: PrivacyTexts = {
     'ကျွန်ုပ်တို့အတွက် လုပ်ဆောင်ပေးသော ကုမ္ပဏီများ - DigitalOcean (စင်ကာပူရှိ ကျွန်ုပ်တို့၏ ဆာဗာ)၊ Resend (အတည်ပြုရန်နှင့် စကားဝှက် အီးမေးလ်များ ပို့သည်။ သင့်အီးမေးလ်လိပ်စာနှင့် ထိုအီးမေးလ်များကို အမေရိကန်တွင် ရက် 30 သိမ်းထားသည်)၊ Cloudflare နှင့် ကျွန်ုပ်တို့၏ အီးမေးလ်ဝန်ဆောင်မှု (အကူအညီလိပ်စာသို့ သင်ရေးသည်များကို လက်ဆင့်ကမ်းသည်)၊ Google (Firebase - သင်ခွင့်ပြုပါက အသိပေးချက်များကို စင်ကာပူပြင်ပရှိ ဆာဗာများမှတစ်ဆင့်လည်း သင့်ဖုန်းသို့ ပို့ပေးသည်။ ကျပန်းနံပါတ်နှင့် "မက်ဆေ့ချ် အသစ်" သို့မဟုတ် ကြော်ငြာ၏ ခေါင်းစဉ်၊ ဈေးနှုန်း၊ အနီးဆုံး MRT ကဲ့သို့ စာတိုနှင့် ကြော်ငြာပုံ၏ လိပ်စာကိုသာ ရရှိပြီး မက်ဆေ့ချ်စာသားနှင့် ရေးသူကို မရရှိပါ)။',
   receiveGoogle:
     '"Google ဖြင့် အကောင့်ဝင်မည်" ကို ရွေးပါက - Google က သင့်အမည်၊ အီးမေးလ်လိပ်စာနှင့် Google အကောင့်နံပါတ်ကို ကျွန်ုပ်တို့အား ပေးသည်။ သင် TohEain သို့ အကောင့်ဝင်သည်ကို Google က သိသည်။ သင့် Google စကားဝှက်ကို ကျွန်ုပ်တို့ မမြင်ရပါ။ ဤနေရာတွင် သင်လုပ်ဆောင်သည်များကို Google သို့ မပို့ပါ။',
+  receiveWhatsApp:
+    'WhatsApp နံပါတ်ကို အတည်ပြုပါက - သင်သည် ကျွန်ုပ်တို့ထံ WhatsApp မက်ဆေ့ချ် ပို့ရသဖြင့် စင်ကာပူပြင်ပတွင်လည်း ဆာဗာများရှိသော Meta (WhatsApp) က ဤနံပါတ်မှ TohEain သို့ စာပို့သည်ကို သိသည်။ သင့်ဆက်သွယ်ရန်နံပါတ်ကို အတည်ပြုရန် မက်ဆေ့ချ်ပါ နံပါတ်နှင့် ကုဒ်ကိုသာ အသုံးပြုပြီး မက်ဆေ့ချ်ကို မသိမ်းပါ။ ကြော်ငြာတွင် WhatsApp ကို နှိပ်ပါက သင်သည် TohEain မှ ထွက်သွားပြီး ကြော်ငြာရှင်က သင့်နံပါတ်ကို မြင်ရမည်။',
   receiveAuthorities: 'ဥပဒေက တောင်းဆိုသည့်အခါ အာဏာပိုင်များ။',
   keepTitle: 'မည်မျှကြာ သိမ်းထားသနည်း',
   keepAccountName: 'အကောင့်နှင့် သင်သဘောတူထားသည်များ၏ မှတ်တမ်း',
@@ -133,11 +143,13 @@ const privacyMy: PrivacyTexts = {
   keepAdsName: 'ကြော်ငြာများနှင့် အခန်းရှာကြော်ငြာများ',
   keepAds: 'ပြီးဆုံးပြီးနောက် တစ်နှစ်၊ သင်ဖျက်ပြီးနောက် ရက် 90',
   keepMessagesName: 'မက်ဆေ့ချ်များနှင့် ဆက်သွယ်ရန်အချက်အလက်ကို မည်သူကြည့်ခဲ့သည့် မှတ်တမ်း',
-  keepMessages: 'တစ်နှစ် (မက်ဆေ့ချ်များ - စကားပြော၏ နောက်ဆုံးမက်ဆေ့ချ်ပြီးနောက်)',
+  keepMessages: 'တစ်နှစ် (ပြင်ထားသော၊ ဖျက်ထားသော မက်ဆေ့ချ်များ အပါအဝင် မက်ဆေ့ချ်များ - စကားပြော၏ နောက်ဆုံးမက်ဆေ့ချ်ပြီးနောက်)',
   keepNoticesName: 'အက်ပ်ထဲရှိ အသိပေးချက်များ',
   keepNotices: 'ရက် 90',
   keepReportsName: 'တိုင်ကြားချက်များနှင့် တိုင်ကြားခံရသော အကြောင်းအရာ',
   keepReports: 'ကိစ္စ ပိတ်ပြီးနောက် နှစ်နှစ်',
+  keepFeedbackName: 'ဝဘ်ဆိုက်မှ ပို့သော အကြံပြုချက်များနှင့် ပူးတွဲဓာတ်ပုံ',
+  keepFeedback: 'ရက် 180',
   keepSuspendedName: 'ဆိုင်းငံ့ခံရသော အကောင့်များ - မှတ်တမ်းနှင့် အီးမေးလ်လိပ်စာ၏ ပြန်ဖတ်၍မရသော ကုဒ်',
   keepSuspended: 'နှစ်နှစ်',
   keepLogName: 'အကောင့်လုပ်ဆောင်ချက် လုံခြုံရေးမှတ်တမ်း (အကောင့်နံပါတ်သာ ပါပြီး အမည် မပါ)',

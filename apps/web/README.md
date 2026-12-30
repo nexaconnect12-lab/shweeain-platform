@@ -48,11 +48,12 @@ All settings are environment variables read on the server at request time (see `
 | Path | Indexed (when the site is indexable) |
 |---|---|
 | `/` | Redirects to `/my` or `/en` from `Accept-Language` (Myanmar when neither is asked for). |
-| `/{lang}` | Yes. Search form and interchange stations. |
-| `/{lang}/search?station=…&distance=…&basis=…&min=…&max=…&arrangement=…&type=…&room=…&cooking=…&amenity=…&area=…&noAgentFee=1&moveIn=…&sort=…&cursor=…` | No (`noindex, follow`). All parameters: API_DESIGN §8.2. |
+| `/{lang}` | Yes. Search bar, newest rooms and interchange stations. |
+| `/{lang}/search?station=…&distance=…&basis=…&min=…&max=…&arrangement=…&type=…&room=…&cooking=…&amenity=…&area=…&noAgentFee=1&moveIn=…&sort=…&cursor=…` | No (`noindex, follow`). All parameters: API_DESIGN §8.2. `place=` comes from the search bar only: the page finds out whether it is a station, area, postal code or words (`src/lib/place.ts`) and redirects to that search. |
 | `/{lang}/listings/{id}` | Yes. Removed, rented, expired, hidden and unknown listings answer 404 with `noindex` (FR-WEB-03). |
 | `/{lang}/mrt`, `/{lang}/mrt/{slug}` | Yes. The slug comes from the English station name (`-{code}` added when names repeat). |
 | `/{lang}/account-deletion`, `/{lang}/privacy`, `/{lang}/terms` | Yes. |
+| `/{lang}/feedback` | Yes. The form goes to `/feedback/send`, which passes it on to the API. Exists only with a privacy notice. |
 | `/photos/{id}/{thumb\|medium\|large}` | Photos of live ads only (see below); `noindex` until the site is indexable. |
 | `/previews/{lang}/{id}.jpg`, `/previews/{lang}/site.jpg` | The picture for shared links (1200 x 630), of live ads only; `src/lib/preview.ts`. |
 | `/robots.txt`, `/sitemap.xml`, `/sitemaps/pages.xml`, `/sitemaps/listings-{n}.xml` | Sitemaps list only what search shows, both languages with hreflang. |

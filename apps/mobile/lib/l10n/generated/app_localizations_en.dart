@@ -2821,6 +2821,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesSeen => 'Seen';
 
   @override
+  String get messagesOptions => 'Message options';
+
+  @override
+  String get messagesReply => 'Reply';
+
+  @override
+  String get messagesCancelReply => 'Cancel the reply';
+
+  @override
+  String messagesReactWith(String emoji) {
+    return 'React with $emoji';
+  }
+
+  @override
+  String get messagesDeleteForMe => 'Delete for me';
+
+  @override
+  String get messagesDeleteTitle => 'Delete this message for you?';
+
+  @override
+  String get messagesDeleteMessage => 'You will not see it any more. The other person still can.';
+
+  @override
+  String get messagesQuoteDeleted => 'You deleted this message';
+
+  @override
+  String get messagesActionFailed => 'That did not work. Try again.';
+
+  @override
+  String get messagesErrorGone => 'This message is no longer here.';
+
+  @override
+  String get messagesEdit => 'Edit';
+
+  @override
+  String get messagesEditing => 'Edit message';
+
+  @override
+  String get messagesCancelEdit => 'Stop editing';
+
+  @override
+  String get messagesEdited => 'Edited';
+
+  @override
+  String get messagesDeleteForAll => 'Delete for everyone';
+
+  @override
+  String get messagesDeleteAllTitle => 'Delete this message for both of you?';
+
+  @override
+  String get messagesDeleteAllMessage =>
+      'You will both see \"This message was deleted\". If the other person reports this chat, our staff can still read it.';
+
+  @override
+  String get messagesDeleted => 'This message was deleted';
+
+  @override
+  String get messagesErrorEditClosed => 'This message can no longer be edited.';
+
+  @override
   String get messagesSafety =>
       'Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.';
 
@@ -2899,6 +2959,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactShowDetails => 'Show contact details';
+
+  @override
+  String get whatsAppCheckButton => 'Confirm on WhatsApp';
+
+  @override
+  String whatsAppCheckIntro(String value) {
+    return 'Send us a WhatsApp message from $value, so that we know the number is yours. The message is written for you: just press Send, then come back here.';
+  }
+
+  @override
+  String get whatsAppCheckWaiting => 'Waiting for your message...';
+
+  @override
+  String get whatsAppCheckAgain => 'I have sent it';
+
+  @override
+  String get whatsAppCheckNotYet =>
+      'Your message has not arrived yet. Send it from this number, without changing the text.';
+
+  @override
+  String whatsAppCheckText(String code) {
+    return 'I want to confirm this WhatsApp number for my TohEain account. Code: $code';
+  }
+
+  @override
+  String get contactWhatsAppHint =>
+      'Tenants see a WhatsApp number after you confirm it with a message to us. We cannot check other numbers yet, so tenants do not see them.';
+
+  @override
+  String whatsAppAdText(String title) {
+    return 'Hello, I saw your ad on TohEain: $title';
+  }
 
   @override
   String get contactNone => 'No contact details are available for this room.';

@@ -17,7 +17,20 @@ abstract interface class MessagingRepository {
 
   Future<MessagePage> messages(String conversationId, {int? beforeSeq});
 
-  Future<SentMessage> send(String conversationId, String body);
+  /// [replyToId] is the message it answers.
+  Future<SentMessage> send(String conversationId, String body, {String? replyToId});
+
+  /// Sets the person's reaction to a message; null removes it.
+  Future<void> react(String conversationId, String messageId, MessageReaction? reaction);
+
+  /// Changes the text of the person's own message.
+  Future<ChatMessage> edit(String conversationId, String messageId, String body);
+
+  /// Deletes the person's own message for both people.
+  Future<void> deleteMessage(String conversationId, String messageId);
+
+  /// Deletes a message for this person only.
+  Future<void> hideMessage(String conversationId, String messageId);
 
   Future<void> markRead(String conversationId, int seq);
 
@@ -101,12 +114,39 @@ class HttpMessagingRepository implements MessagingRepository {
   }
 
   @override
-  Future<SentMessage> send(String conversationId, String body) async {
+  Future<SentMessage> send(String conversationId, String body, {String? replyToId}) async {
     final json = await _api.postJson('$_base/conversations/${_id(conversationId)}/messages', {
       'body': body,
+      if (replyToId != null) 'replyToId': _id(replyToId),
     }, authenticated: true);
     return _sent(json);
   }
+
+  @override
+  Future<void> react(String conversationId, String messageId, MessageReaction? reaction) => _api.putJson(
+    '$_base/conversations/${_id(conversationId)}/messages/${_id(messageId)}/reaction',
+    {'reaction': reaction?.name},
+    authenticated: true,
+  );
+
+  @override
+  Future<ChatMessage> edit(String conversationId, String messageId, String body) async {
+    final json = await _api.putJson('$_base/conversations/${_id(conversationId)}/messages/${_id(messageId)}', {
+      'body': body,
+    }, authenticated: true);
+    return _parse(() => ChatMessage.fromJson(json) ?? (throw const FormatException()));
+  }
+
+  @override
+  Future<void> deleteMessage(String conversationId, String messageId) =>
+      _api.delete('$_base/conversations/${_id(conversationId)}/messages/${_id(messageId)}', authenticated: true);
+
+  @override
+  Future<void> hideMessage(String conversationId, String messageId) => _api.postJson(
+    '$_base/conversations/${_id(conversationId)}/messages/${_id(messageId)}/hide',
+    null,
+    authenticated: true,
+  );
 
   @override
   Future<void> markRead(String conversationId, int seq) =>

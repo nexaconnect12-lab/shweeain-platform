@@ -96,8 +96,8 @@ export function waitPage(pathname: string, acceptLanguage: string | null, nonce:
 <meta name="robots" content="noindex">
 <title>${d.tooManyTitle} · ${d.appTitle}</title>
 <style nonce="${nonce}">
-:root { color-scheme: light dark; --bg: #fffdf8; --text: #1d1b16; --brand: #7a4f00; --on-brand: #fff; }
-@media (prefers-color-scheme: dark) { :root { --bg: #15130f; --text: #f2ede3; --brand: #ffd36b; --on-brand: #241a00; } }
+:root { color-scheme: light dark; --bg: #f8faf9; --text: #191c1c; --brand: #0f5e63; --on-brand: #fff; }
+@media (prefers-color-scheme: dark) { :root { --bg: #101415; --text: #e0e3e3; --brand: #82d3d0; --on-brand: #003739; } }
 body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.9 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Myanmar', 'Myanmar Text', sans-serif; }
 main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
 h1 { font-size: 1.6rem; line-height: 1.5; }

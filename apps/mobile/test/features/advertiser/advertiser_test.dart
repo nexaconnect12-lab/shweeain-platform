@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/api/api_config.dart';
 import 'package:shweeain_mobile/core/auth/authenticator.dart';
+import 'package:shweeain_mobile/core/share/web_page.dart';
 import 'package:shweeain_mobile/core/widgets/verification_badge.dart';
 import 'package:shweeain_mobile/features/advertiser/data/advertiser_models.dart';
 import 'package:shweeain_mobile/features/advertiser/data/advertiser_repository.dart';
@@ -32,6 +34,7 @@ void main() {
     bool signedIn = true,
     FakeAuthenticator? authenticator,
     Locale locale = const Locale('en'),
+    List<Override> overrides = const [],
   }) async {
     final api = FakeApi();
     await pumpApp(
@@ -41,6 +44,7 @@ void main() {
       size: const Size(400, 1600),
       tokenStore: MemoryTokenStore(refreshToken: signedIn ? 'stored' : null),
       authenticator: authenticator,
+      overrides: overrides,
     );
     await tester.tap(find.text('Account').last);
     await tester.pumpAndSettle();
@@ -184,6 +188,51 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(VerificationBadge), findsWidgets);
+      expect(find.text('Verify'), findsNothing);
+    });
+
+    testWidgets('a WhatsApp number is confirmed by a message to us', (tester) async {
+      final opened = <Uri>[];
+      final api = await openAccount(
+        tester,
+        overrides: [
+          openWebPageProvider.overrideWithValue((page) async {
+            opened.add(page);
+            return true;
+          }),
+        ],
+      );
+      api.profile
+        ..advertiserType = 'owner'
+        ..codesUnavailable = true
+        ..whatsAppChecks = true;
+      await openAdvertiser(tester);
+      expect(find.textContaining('after you confirm it with a message to us'), findsOneWidget);
+      await tester.tap(find.text('Add contact'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('WhatsApp'));
+      await tester.enterText(find.byType(TextField), '9123 4567');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      // Straight on to confirming it.
+      expect(find.textContaining('Send us a WhatsApp message from +6591234567'), findsOneWidget);
+      await tester.tap(find.text('Confirm on WhatsApp'));
+      await tester.pumpAndSettle();
+      expect(opened.single.path, '/6580000000');
+      expect(opened.single.queryParameters['text'], contains('135790'));
+      expect(find.text('Waiting for your message...'), findsOneWidget);
+
+      await tester.tap(find.text('I have sent it'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('has not arrived yet'), findsOneWidget);
+
+      api.profile.whatsAppArrives();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.text('Contact verified'), findsOneWidget);
+      expect(find.text('Contact number confirmed'), findsWidgets);
       expect(find.text('Verify'), findsNothing);
     });
 

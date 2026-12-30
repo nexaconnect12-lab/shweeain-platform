@@ -45,6 +45,12 @@ public interface IAdvertiserRepository
 
     Task<IReadOnlyList<ContactMethod>> ListContactsAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Who has this WhatsApp number (<c>+</c> and digits) with a code that still runs or a confirmation after
+    /// <paramref name="confirmedAfter"/>; the newest codes first, only a few.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> FindMessageCheckUsersAsync(string number, DateTimeOffset now, DateTimeOffset confirmedAfter, CancellationToken cancellationToken);
+
     void AddAdvertiser(AdvertiserProfile advertiser);
 
     void AddContact(ContactMethod contact);
@@ -109,10 +115,11 @@ public sealed record ContactView(
     bool ShowOnListings,
     DateTimeOffset? VerifiedAt,
     bool CanVerify,
-    DateTimeOffset? CodeExpiresAt)
+    DateTimeOffset? CodeExpiresAt,
+    bool CanVerifyByWhatsApp)
 {
-    /// <summary><see cref="CanVerify"/> is also false while no code can be sent (D-09), so the app offers no check that must fail.</summary>
-    public static ContactView From(ContactMethod contact, DateTimeOffset now, bool codesAvailable)
+    /// <summary><see cref="CanVerify"/> is also false while no code can be sent (D-09), so the app offers no check that must fail. <see cref="CanVerifyByWhatsApp"/>: by sending us a message (ADR-0033).</summary>
+    public static ContactView From(ContactMethod contact, DateTimeOffset now, bool codesAvailable, bool whatsApp)
     {
         ArgumentNullException.ThrowIfNull(contact);
         return new ContactView(
@@ -122,7 +129,8 @@ public sealed record ContactView(
             contact.ShowOnListings,
             contact.VerifiedAt,
             contact.CanVerify && codesAvailable,
-            contact.CodeExpiresAt is { } expires && expires > now ? expires : null);
+            contact.CodeExpiresAt is { } expires && expires > now ? expires : null,
+            whatsApp && contact is { Kind: ContactKind.Whatsapp, IsVerified: false });
     }
 }
 
@@ -145,7 +153,8 @@ public sealed record AdvertiserView(
     bool ContactVerified,
     IReadOnlyList<ContactView> Contacts,
     bool ReadyToPublish,
-    bool ContactChecksAvailable);
+    bool ContactChecksAvailable,
+    bool WhatsAppChecksAvailable);
 
 public sealed record VerificationStarted(DateTimeOffset ExpiresAt, DateTimeOffset ResendAfter);
 

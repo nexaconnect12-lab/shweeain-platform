@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { PostBanner } from '@/components/PostBanner';
 import { failureMessage, Notice, ResultList } from '@/components/Results';
 import { SearchForm } from '@/components/SearchForm';
 import { stationLabel } from '@/lib/choices';
@@ -10,6 +11,7 @@ import { readConfig } from '@/lib/config';
 import { showableItems } from '@/lib/price';
 import { isLang, type Lang } from '@/lib/languages';
 import { parseSearch, type RawParams, toFilter, toQuery, type WebSearch } from '@/lib/search-params';
+import { resolvePlace, withPlace } from '@/lib/place';
 import { alternates, robots } from '@/lib/seo';
 import type { SearchPage, SearchPoint, Station } from '@/lib/types';
 
@@ -52,7 +54,16 @@ export default async function SearchResults({ params, searchParams }: Props) {
   if (!isLang(lang)) notFound();
   const d = dictionary(lang);
   const config = readConfig();
-  const search = parseSearch(await searchParams);
+  const raw = await searchParams;
+  const typed = [raw.place ?? []].flat()[0];
+  if (typed !== undefined) {
+    // From the search bar: to the address of that search, so that links, pages and languages need only one form of it.
+    const [stations, areas] = await Promise.all([getStations(), getAreas()]);
+    const place = resolvePlace(typed, stations.ok ? stations.data : [], areas.ok ? areas.data : [], { my: dictionary('my'), en: dictionary('en') });
+    redirect(`/${lang}/search${toQuery(parseSearch(withPlace(raw, place)))}`);
+  }
+
+  const search = parseSearch(raw);
   const [stations, areas, amenities, { point, results }] = await Promise.all([
     getStations(),
     getAreas(),
@@ -64,49 +75,52 @@ export default async function SearchResults({ params, searchParams }: Props) {
   const heading = placeName(search, list, lang);
   const firstPage = `/${lang}/search${toQuery(search)}`;
   return (
-    <div className="container">
-      <h1>{heading ? format(d.searchHeadingNear, { station: heading }) : d.searchHeading}</h1>
-      {/* The filters are closed: without this line nobody would see that only rooms with these words are shown. */}
-      {search.keywords && (
-        <p>
-          <Link
-            className="tag words"
-            href={`/${lang}/search${toQuery({ ...search, keywords: null })}`}
-            aria-label={format(d.searchRemoveLocation, { name: `“${search.keywords}”` })}
-          >
-            “{search.keywords}” <span aria-hidden="true">✕</span>
-          </Link>
-        </p>
-      )}
-      {/* Above the form, which is long on a phone: the code has to be corrected there. */}
-      {!point.ok && <Notice title={d.postalCodeLabel} message={postalMessage(d, point.error)} />}
-      <details className="filters" open={!results.ok || items.length === 0 ? true : undefined}>
-        <summary>{d.searchFilters}</summary>
-        <SearchForm lang={lang} d={d} stations={list} areas={areas.ok ? areas.data : []} search={search} amenities={amenities} />
-      </details>
-      {!point.ok ? null : !results.ok ? (
-        <Notice
-          title={results.error === 'stale_cursor' ? d.resultsChanged : d.errorServerTitle}
-          message={failureMessage(d, results.error)}
-          action={results.error === 'stale_cursor' ? { href: firstPage, label: d.searchAgain } : undefined}
-        />
-      ) : items.length === 0 && !results.data.nextCursor ? (
-        <Notice title={d.searchEmptyTitle} message={d.searchEmptyMessage} action={{ href: `/${lang}/search`, label: d.searchClearFilters }} />
-      ) : (
-        <>
-          <ResultList items={items} lang={lang} d={d} near={search.postal} />
-          <nav className="pager" aria-label={d.searchHeading}>
-            {search.cursor && <Link href={firstPage}>{d.searchFirstPage}</Link>}
-            {results.data.nextCursor ? (
-              <Link href={`/${lang}/search${toQuery(search, results.data.nextCursor)}`} rel="next nofollow">
-                {d.searchMore} →
-              </Link>
-            ) : (
-              <p className="muted">{d.resultsEnd}</p>
-            )}
-          </nav>
-        </>
-      )}
-    </div>
+    <>
+      <div className="search-top">
+        <div className="container">
+          <SearchForm key={firstPage} lang={lang} d={d} stations={list} areas={areas.ok ? areas.data : []} search={search} amenities={amenities} />
+        </div>
+      </div>
+      <div className="container">
+        <h1>{heading ? format(d.searchHeadingNear, { station: heading }) : d.searchHeading}</h1>
+        {/* The filters are closed: without this line nobody would see that only rooms with these words are shown. */}
+        {search.keywords && (
+          <p>
+            <Link
+              className="tag words"
+              href={`/${lang}/search${toQuery({ ...search, keywords: null })}`}
+              aria-label={format(d.searchRemoveLocation, { name: `“${search.keywords}”` })}
+            >
+              “{search.keywords}” <span aria-hidden="true">✕</span>
+            </Link>
+          </p>
+        )}
+        {!point.ok && <Notice title={d.postalCodeLabel} message={postalMessage(d, point.error)} />}
+        {!point.ok ? null : !results.ok ? (
+          <Notice
+            title={results.error === 'stale_cursor' ? d.resultsChanged : d.errorServerTitle}
+            message={failureMessage(d, results.error)}
+            action={results.error === 'stale_cursor' ? { href: firstPage, label: d.searchAgain } : undefined}
+          />
+        ) : items.length === 0 && !results.data.nextCursor ? (
+          <Notice title={d.searchEmptyTitle} message={d.searchEmptyMessage} action={{ href: `/${lang}/search`, label: d.searchClearFilters }} />
+        ) : (
+          <>
+            <ResultList items={items} lang={lang} d={d} near={search.postal} />
+            <PostBanner lang={lang} d={d} />
+            <nav className="pager" aria-label={d.searchHeading}>
+              {search.cursor && <Link href={firstPage}>{d.searchFirstPage}</Link>}
+              {results.data.nextCursor ? (
+                <Link href={`/${lang}/search${toQuery(search, results.data.nextCursor)}`} rel="next nofollow">
+                  {d.searchMore} →
+                </Link>
+              ) : (
+                <p className="muted">{d.resultsEnd}</p>
+              )}
+            </nav>
+          </>
+        )}
+      </div>
+    </>
   );
 }

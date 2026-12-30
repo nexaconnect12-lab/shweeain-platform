@@ -60,7 +60,7 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-        // Opens a page of our website in the browser (lib/core/share/web_page.dart). Answers false when nothing can.
+        // Opens a page of our website in the browser, or a chat link in WhatsApp (lib/core/share/web_page.dart). Answers false when nothing can.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/web_page").setMethodCallHandler { call, result ->
             if (call.method != "open") {
                 result.notImplemented()

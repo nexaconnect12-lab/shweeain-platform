@@ -18,6 +18,8 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
 
     public DbSet<Message> Messages => Set<Message>();
 
+    public DbSet<MessageEdit> MessageEdits => Set<MessageEdit>();
+
     public DbSet<ConversationReport> Reports => Set<ConversationReport>();
 
     public DbSet<ContactReveal> Reveals => Set<ContactReveal>();
@@ -82,6 +84,10 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
         {
             t.HasCheckConstraint("ck_message_seq", "seq >= 1");
             t.HasCheckConstraint("ck_message_body", "char_length(body) BETWEEN 1 AND 10000");
+            t.HasCheckConstraint("ck_message_edited", "(edit_count = 0 AND edited_body IS NULL AND edited_at IS NULL) OR (edit_count > 0 AND char_length(edited_body) BETWEEN 1 AND 10000 AND edited_at IS NOT NULL)");
+            t.HasCheckConstraint("ck_message_reply_to", "reply_to_seq BETWEEN 1 AND seq - 1");
+            t.HasCheckConstraint("ck_message_sender_reaction", EnumText.CheckSql<MessageReaction>("sender_reaction"));
+            t.HasCheckConstraint("ck_message_recipient_reaction", EnumText.CheckSql<MessageReaction>("recipient_reaction"));
         });
         m.HasKey(x => x.Id).HasName("pk_message");
         m.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
@@ -90,8 +96,30 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
         m.Property(x => x.SenderId).HasColumnName("sender_id");
         m.Property(x => x.Body).HasColumnName("body");
         m.Property(x => x.SentAt).HasColumnName("sent_at");
+        m.Property(x => x.ReplyToSeq).HasColumnName("reply_to_seq");
+        m.Property(x => x.SenderReaction).HasColumnName("sender_reaction").HasMaxLength(20).HasConversion(EnumText.Converter<MessageReaction>());
+        m.Property(x => x.RecipientReaction).HasColumnName("recipient_reaction").HasMaxLength(20).HasConversion(EnumText.Converter<MessageReaction>());
+        m.Property(x => x.HiddenForSender).HasColumnName("hidden_for_sender").HasDefaultValue(false);
+        m.Property(x => x.HiddenForRecipient).HasColumnName("hidden_for_recipient").HasDefaultValue(false);
+        m.Property(x => x.EditedBody).HasColumnName("edited_body");
+        m.Property(x => x.EditedAt).HasColumnName("edited_at");
+        m.Property(x => x.EditCount).HasColumnName("edit_count").HasDefaultValue(0);
+        m.Property(x => x.DeletedAt).HasColumnName("deleted_at");
         m.HasIndex(x => new { x.ConversationId, x.Seq }).IsUnique().HasDatabaseName("ux_message_conversation_seq");
         m.HasOne<Conversation>().WithMany().HasForeignKey(x => x.ConversationId).HasConstraintName("fk_message_conversation").OnDelete(DeleteBehavior.Cascade);
+
+        var e = modelBuilder.Entity<MessageEdit>();
+        e.ToTable("message_edit", t =>
+        {
+            t.HasCheckConstraint("ck_message_edit_number", "number >= 1");
+            t.HasCheckConstraint("ck_message_edit_body", "char_length(body) BETWEEN 1 AND 10000");
+        });
+        e.HasKey(x => new { x.MessageId, x.Number }).HasName("pk_message_edit");
+        e.Property(x => x.MessageId).HasColumnName("message_id");
+        e.Property(x => x.Number).HasColumnName("number").ValueGeneratedNever();
+        e.Property(x => x.Body).HasColumnName("body");
+        e.Property(x => x.EditedAt).HasColumnName("edited_at");
+        e.HasOne<Message>().WithMany().HasForeignKey(x => x.MessageId).HasConstraintName("fk_message_edit_message").OnDelete(DeleteBehavior.Cascade);
 
         // Reports outlive the conversation (evidence for moderation, Phase 20): no foreign key.
         var r = modelBuilder.Entity<ConversationReport>();

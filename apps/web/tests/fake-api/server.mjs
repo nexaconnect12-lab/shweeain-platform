@@ -108,9 +108,9 @@ function detail(n) {
     amenityIds: n === 1 ? [6, 9] : [],
     // Item 7 is a landed house: the API gives only its town.
     address: n === 7 ? { street: null, building: null, town: { en: 'Synthetic Town', my: 'ဆင်သက်တစ် မြို့' } } : { street: 'Synthetic Avenue 1', building: 'Synthetic Court', town: null },
-    contactChannels: ['in_app_chat'],
+    contactChannels: n === 3 ? ['in_app_chat', 'whatsapp'] : ['in_app_chat'],
     photos: photosOf(n).map((id) => ({ id })),
-    advertiser: { type: 'agent', ceaNumber: 'R000000Z', ceaNumberStatus: 'declared', contactVerified: true },
+    advertiser: { type: 'agent', ceaNumber: 'R000000Z', ceaNumberStatus: 'declared', contactVerified: true, ...(n === 3 && { contacts: ['whatsapp'] }) },
     publishedAt: '2026-12-01T00:00:00Z',
     repostedAt: null,
     expiresAt: '2027-01-01T00:00:00Z',
@@ -130,6 +130,9 @@ const problem = (status, code) => ({ type: 'about:blank', status, code, title: c
 
 /** Who each call was made for: the X-Forwarded-For the website sent, or null. */
 const visitors = [];
+/** What the feedback form sent. */
+const feedback = [];
+
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${port}`);
   const key = `${req.method} ${url.pathname}`;
@@ -144,6 +147,14 @@ const server = createServer((req, res) => {
     // A visitor who has used up the limit.
     if (visitor === '203.0.113.99') return setTimeout(() => send(res, 429, problem(429, 'rate_limited')), 1000);
     if (key === 'GET /__searches') return send(res, 200, searches);
+    if (key === 'POST /feedback/v1') {
+      const field = (name) => new RegExp(`name="${name}"(?:; filename="([^"]*)")?[^\\r]*(?:\\r\\n[^\\r]+)*\\r\\n\\r\\n([\\s\\S]*?)\\r\\n--`).exec(body);
+      const text = field('text')?.[2];
+      if (text === 'fail') return send(res, 429, problem(429, 'feedback.daily_limit'));
+      feedback.push({ topic: field('topic')?.[2], text, email: field('email')?.[2], language: field('language')?.[2], screenshot: field('screenshot')?.[1] ?? null, website: field('website') !== null });
+      return send(res, 201, {});
+    }
+    if (key === 'GET /__feedback') return send(res, 200, feedback);
     const remove = /^\/__remove\/([0-9a-f-]{36})$/.exec(url.pathname);
     if (req.method === 'POST' && remove) {
       removed.add(remove[1]);

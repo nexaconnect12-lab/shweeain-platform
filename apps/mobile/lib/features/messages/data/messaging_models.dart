@@ -42,6 +42,7 @@ class Conversation {
     this.titleMy,
     this.lastMessage,
     this.lastMessageMine = false,
+    this.lastMessageDeleted = false,
     this.canSend,
   });
 
@@ -56,6 +57,9 @@ class Conversation {
   final DateTime lastMessageAt;
   final String? lastMessage;
   final bool lastMessageMine;
+
+  /// The last message was deleted for everyone, so it has no text.
+  final bool lastMessageDeleted;
   final int unread;
   final int lastSeq;
 
@@ -76,6 +80,7 @@ class Conversation {
     DateTime? lastMessageAt,
     String? lastMessage,
     bool? lastMessageMine,
+    bool? lastMessageDeleted,
     bool? canSend,
   }) => Conversation(
     id: id,
@@ -87,6 +92,7 @@ class Conversation {
     lastMessageAt: lastMessageAt ?? this.lastMessageAt,
     lastMessage: lastMessage ?? this.lastMessage,
     lastMessageMine: lastMessageMine ?? this.lastMessageMine,
+    lastMessageDeleted: lastMessageDeleted ?? this.lastMessageDeleted,
     unread: unread ?? this.unread,
     lastSeq: lastSeq ?? this.lastSeq,
     otherReadSeq: otherReadSeq ?? this.otherReadSeq,
@@ -127,12 +133,51 @@ class Conversation {
       lastMessageAt: at,
       lastMessage: json['lastMessage'] as String?,
       lastMessageMine: json['lastMessageMine'] == true,
+      lastMessageDeleted: json['lastMessageDeleted'] == true,
       unread: unread.toInt(),
       lastSeq: lastSeq.toInt(),
       otherReadSeq: otherReadSeq.toInt(),
       canSend: json['canSend'] as bool?,
     );
   }
+}
+
+/// The emoji a message can be answered with; a fixed set, the same as the server's.
+enum MessageReaction {
+  like('👍'),
+  love('❤️'),
+  laugh('😂'),
+  wow('😮'),
+  sad('😢'),
+  thanks('🙏');
+
+  const MessageReaction(this.emoji);
+
+  final String emoji;
+
+  /// Null for none, and for one this version of the app does not know.
+  static MessageReaction? parse(Object? value) => values.where((r) => r.name == value).firstOrNull;
+}
+
+/// The message another one answers: its beginning, or null when the person deleted it for themselves.
+class QuotedMessage {
+  const QuotedMessage({required this.id, required this.mine, this.body, this.deleted = false});
+
+  final String? id;
+  final bool mine;
+
+  /// Null when the person deleted it for themselves, or its sender for everyone ([deleted]).
+  final String? body;
+  final bool deleted;
+
+  static QuotedMessage? fromJson(Object? json) => json is Map
+      ? QuotedMessage(
+          id: json['id'] as String?,
+          mine: json['mine'] == true,
+          body: json['body'] as String?,
+          deleted: json['deleted'] == true,
+        )
+      : null;
 }
 
 class ChatMessage {
@@ -143,6 +188,12 @@ class ChatMessage {
     required this.mine,
     required this.body,
     required this.sentAt,
+    this.replyTo,
+    this.myReaction,
+    this.otherReaction,
+    this.edited = false,
+    this.deleted = false,
+    this.editableUntil,
   });
 
   final String id;
@@ -151,6 +202,54 @@ class ChatMessage {
   final bool mine;
   final String body;
   final DateTime sentAt;
+  final QuotedMessage? replyTo;
+  final MessageReaction? myReaction;
+  final MessageReaction? otherReaction;
+  final bool edited;
+
+  /// Its sender deleted it for everyone: there is no text any more.
+  final bool deleted;
+
+  /// Until when the person can edit it, by the server's clock and rules; null when they cannot.
+  final DateTime? editableUntil;
+
+  bool canEdit(DateTime now) => editableUntil?.isAfter(now) ?? false;
+
+  ChatMessage withReactions({required MessageReaction? mine, required MessageReaction? other}) =>
+      _with(replyTo: replyTo, myReaction: mine, otherReaction: other);
+
+  ChatMessage withQuote(QuotedMessage quote) =>
+      _with(replyTo: quote, myReaction: myReaction, otherReaction: otherReaction);
+
+  ChatMessage _with({
+    required QuotedMessage? replyTo,
+    required MessageReaction? myReaction,
+    required MessageReaction? otherReaction,
+  }) => ChatMessage(
+    id: id,
+    conversationId: conversationId,
+    seq: seq,
+    mine: mine,
+    body: body,
+    sentAt: sentAt,
+    replyTo: replyTo,
+    myReaction: myReaction,
+    otherReaction: otherReaction,
+    edited: edited,
+    deleted: deleted,
+    editableUntil: editableUntil,
+  );
+
+  /// What stays of it when its sender deletes it for everyone.
+  ChatMessage asDeleted() => ChatMessage(
+    id: id,
+    conversationId: conversationId,
+    seq: seq,
+    mine: mine,
+    body: '',
+    sentAt: sentAt,
+    deleted: true,
+  );
 
   static ChatMessage? fromJson(Object? json) {
     if (json is! Map) {
@@ -173,6 +272,12 @@ class ChatMessage {
       mine: json['mine'] == true,
       body: body,
       sentAt: at,
+      replyTo: QuotedMessage.fromJson(json['replyTo']),
+      myReaction: MessageReaction.parse(json['myReaction']),
+      otherReaction: MessageReaction.parse(json['otherReaction']),
+      edited: json['edited'] == true,
+      deleted: json['deleted'] == true,
+      editableUntil: DateTime.tryParse('${json['editableUntil']}'),
     );
   }
 }

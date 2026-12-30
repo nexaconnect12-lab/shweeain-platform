@@ -63,6 +63,17 @@ public static class ProfileModule
             builder.Services.TryAddSingleton<IVerificationCodeSender, UnavailableCodeSender>();
         }
 
+        // ADR-0033: confirming a WhatsApp number by a message from it. Off until the owner has set up the number.
+        builder.Services.AddOptions<WhatsAppOptions>()
+            .Bind(builder.Configuration.GetSection(WhatsAppOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<WhatsAppOptions>>().Value);
+        builder.Services.AddSingleton<WhatsAppMemory>();
+        builder.Services.AddHttpClient<IWhatsAppReplies, CloudApiWhatsAppReplies>((sp, http) =>
+            http.Timeout = TimeSpan.FromSeconds(sp.GetRequiredService<WhatsAppOptions>().TimeoutSeconds));
+        builder.Services.AddScoped<WhatsAppCheckService>();
+
         builder.Services.AddScoped<AdvertiserService>();
 
         var development = builder.Environment.IsDevelopment();

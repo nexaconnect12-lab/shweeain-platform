@@ -225,7 +225,10 @@ public sealed record CountryInfo(string Code, string CurrencyCode, string TimeZo
 public sealed record PostalAddressInfo(string PostalCode, string? Block, string Street, string? Building, double Latitude, double Longitude);
 
 /// <summary>What tenants may see about the advertiser of a listing (Phase 12): the type, an agent's declared CEA number, and whether this listing offers a contact the advertiser confirmed (the badge, K-79).</summary>
-public sealed record PublicAdvertiserInfo(AdvertiserType Type, string? CeaNumber, bool ContactVerified);
+public sealed record PublicAdvertiserInfo(AdvertiserType Type, string? CeaNumber, IReadOnlyList<string> Contacts)
+{
+    public bool ContactVerified => Contacts.Count > 0;
+}
 
 /// <summary>
 /// Port to the advertiser data of the Profile module, implemented in Core.Api (ADR-0011); Listing does not know

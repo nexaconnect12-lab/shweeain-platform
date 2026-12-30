@@ -124,7 +124,7 @@ internal static class DraftEndpoints
     private static ListingRateLimitOptions Limits(HttpContext context) => context.RequestServices.GetRequiredService<IOptions<ListingRateLimitOptions>>().Value;
 
     /// <summary>A per-minute and a per-day window for the same member, or address when nobody is signed in: both must have room.</summary>
-    private static RateLimitPartition<string> PerMinuteAndDay(HttpContext context, string policy, int perMinute, int perDay)
+    internal static RateLimitPartition<string> PerMinuteAndDay(HttpContext context, string policy, int perMinute, int perDay)
     {
         var subject = context.User.FindFirst(KeycloakClaims.Subject)?.Value;
         var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{ListingEndpoints.ClientKey(context.Connection.RemoteIpAddress)}";

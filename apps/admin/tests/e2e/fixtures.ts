@@ -15,6 +15,7 @@ export const CASE_CONVERSATION = id('00000002', 2);
 export const CASE_OWN = id('00000002', 4);
 export const APPEAL = id('00000008', 1);
 export const APPEAL_SAME_DECIDER = id('00000008', 2);
+export const FEEDBACK = id('00000009', 1);
 export const PHOTOS = [id('00000005', 1), id('00000005', 2)];
 export const PHOTO_HIDDEN = id('00000005', 9);
 export const USER = id('00000003', 1);

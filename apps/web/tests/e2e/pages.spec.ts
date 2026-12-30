@@ -33,12 +33,20 @@ test.describe('language', () => {
 test.describe('search', () => {
   test('home page form searches by station and keeps the filters in the URL', async ({ watched: page, request }) => {
     await page.goto('/en');
-    await page.getByLabel('MRT station', { exact: true }).selectOption({ label: 'Synthetic Harbourside (SN1 / SE4)' });
+    await expect(page.getByRole('heading', { name: 'Newest rooms' })).toBeVisible();
+    await expect(page.getByRole('article')).not.toHaveCount(0);
+    const bar = page.getByLabel('MRT station, area or postal code');
+    await bar.fill('synthetic harbourside');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=101$/);
+    await expect(bar).toHaveValue('Synthetic Harbourside (SN1 / SE4)');
+    await page.getByText('Filters', { exact: true }).click();
     await page.getByLabel('Distance from the station').selectOption('800');
     await page.getByLabel('What the price covers').selectOption('per_room');
     await page.getByLabel('Maximum monthly price (S$)').fill('1200');
-    await page.getByRole('button', { name: 'Search' }).click();
-    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&area=&postal=&within=2000&q=&basis=per_room&min=&max=1200/);
+    await page.getByRole('button', { name: 'Show rooms' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&basis=per_room&max=1200$/);
+    await expect(page.locator('summary').first()).toHaveText('Filters1');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near Synthetic Harbourside (SN1 / SE4)');
     await expect(page.getByRole('article')).toHaveCount(20);
     const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
@@ -49,6 +57,26 @@ test.describe('search', () => {
         language: 'en',
       }),
     );
+  });
+
+  test('another place in the bar replaces the one chosen and keeps the filters; several places can be taken away', async ({ watched: page }) => {
+    await page.goto('/en/search?station=101&photos=1');
+    const bar = page.getByLabel('MRT station, area or postal code');
+    await bar.fill('Central Town (area)');
+    await bar.press('Enter');
+    await expect(page).toHaveURL(/\/en\/search\?area=2&distance=1000&photos=1$|\/en\/search\?area=2&photos=1$/);
+    // Two stations have this name: both are searched, and shown below the bar.
+    await bar.fill('Synthetic Garden');
+    await bar.press('Enter');
+    await expect(page).toHaveURL(/station=102&station=103/);
+    await expect(bar).toHaveValue('');
+    await page.getByRole('link', { name: 'Remove Synthetic Garden (SN2)' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=103/);
+    await expect(bar).toHaveValue('Synthetic Garden (SE2)');
+    await page.getByText('Filters', { exact: true }).click();
+    await page.getByRole('link', { name: 'Clear filters' }).click();
+    await expect(page).not.toHaveURL(/photos/);
+    await expect(bar).toHaveValue('Synthetic Garden (SE2)');
   });
 
   test('rooms can be filtered by amenities, which stay chosen on the next pages', async ({ watched: page, request }) => {
@@ -76,7 +104,7 @@ test.describe('search', () => {
   test('every filter of the app is offered, sent and kept', async ({ watched: page, request }) => {
     await page.goto('/en/search');
     await page.getByText('Filters', { exact: true }).click();
-    await page.getByLabel('Regions and towns').selectOption({ label: 'Central Town' });
+    await page.getByLabel('MRT station, area or postal code').fill('Central Town (area)');
     await page.getByLabel('Maximum deposit (S$)').fill('900');
     await page.getByLabel('Move in by').fill('2027-02-01');
     for (const group of ['Room type', 'Bathroom', 'Furnishing', 'Bed', 'People', 'Cooking', 'House rules', 'Advertiser and photos']) {
@@ -123,7 +151,7 @@ test.describe('search', () => {
     // The groups in use are open again, and the next page keeps the filters.
     await page.getByText('Filters', { exact: true }).click();
     await expect(page.getByRole('group', { name: 'Smoking' }).getByLabel('Not allowed')).toBeChecked();
-    await expect(page.getByLabel('Regions and towns')).toHaveValue('2');
+    await expect(page.getByLabel('MRT station, area or postal code')).toHaveValue('Central Town (area)');
     await expect(page.getByLabel('People moving in')).toHaveValue('2');
     await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /area=2.*pets=allowed.*cursor=c2/);
   });
@@ -140,7 +168,8 @@ test.describe('search', () => {
 
   test('search words are sent, shown above the rooms and removed with one tap', async ({ watched: page, request }) => {
     await page.goto('/en');
-    await page.getByLabel('Search words').fill('condo <pool>');
+    // Words that are no place are searched for.
+    await page.getByLabel('MRT station, area or postal code').fill('condo <pool>');
     await page.getByRole('button', { name: 'Search' }).click();
     await expect(page).toHaveURL(/q=condo/);
     const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
@@ -155,9 +184,13 @@ test.describe('search', () => {
 
   test('a postal code on the home page finds the nearest rooms first and stays through the pages', async ({ watched: page, request }) => {
     await page.goto('/en');
-    await page.getByLabel('Postal code', { exact: true }).fill('560123');
-    await page.getByLabel('Distance from the postal code').selectOption('3000');
+    const bar = page.getByLabel('MRT station, area or postal code');
+    await bar.fill('560123');
     await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByText('Filters', { exact: true }).click();
+    await page.getByLabel('Distance from the postal code').selectOption('3000');
+    await page.getByRole('button', { name: 'Show rooms' }).click();
+    await expect(page).toHaveURL(/within=3000/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near 560123');
     await expect(page.getByRole('article').first()).toContainText('About 900 m from 560123');
     await expect(page.getByRole('article').nth(1)).toContainText('About 1.0 km from 560123');
@@ -173,7 +206,7 @@ test.describe('search', () => {
     // Another order can be chosen and is kept.
     await page.getByText('Filters', { exact: true }).click();
     await expect(page.getByLabel('Sort')).toHaveValue('');
-    await expect(page.getByLabel('Postal code', { exact: true })).toHaveValue('560123');
+    await expect(bar).toHaveValue('560123');
     await page.getByLabel('Sort').selectOption({ label: 'Best match' });
     await page.getByRole('button', { name: 'Search' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near 560123');
@@ -185,7 +218,7 @@ test.describe('search', () => {
     await page.goto('/en/search?postal=999999');
     await expect(page.getByRole('status')).toContainText('This postal code was not found.');
     await expect(page.getByRole('article')).toHaveCount(0);
-    await expect(page.getByLabel('Postal code', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('MRT station, area or postal code')).toHaveValue('999999');
     await page.goto('/my/search?postal=888888&station=101');
     await expect(page.getByRole('status')).toContainText('စာတိုက်သင်္ကေတကို ယခု ရှာ၍မရသေးပါ။');
     await expect(page.getByRole('article')).toHaveCount(0);
@@ -252,6 +285,7 @@ test.describe('listing page', () => {
     await expect(page.locator('.fact').filter({ hasText: 'Deposit' }).locator('dd')).toHaveText('1 month of rent');
     await expect(page.getByText('Synthetic Court, Synthetic Avenue 1')).toBeVisible();
     await expect(page.getByText('CEA R000000Z (declared by the agent)')).toBeVisible();
+    await expect(page.getByText('This advertiser also answers on WhatsApp')).toBeVisible();
     await expect(page.getByText('Contact number confirmed')).toBeVisible();
     await expect(page.getByText('We did not check the person or the room.', { exact: false })).toBeVisible();
     // Description markup is text, never HTML.
@@ -578,7 +612,7 @@ test('a link that is used up, wrong or missing says what to do', async ({ watche
 });
 
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', '/my/search?postal=560123', '/en/search?postal=999999', '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/help', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', '/my/search?postal=560123', '/en/search?postal=999999', '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my', 'http://localhost:3101/en/search', 'http://localhost:3101/my/help', 'http://localhost:3101/en/feedback?error=x', 'http://localhost:3101/my/feedback', 'http://localhost:3101/my/feedback?sent=1', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       await openAll(page);

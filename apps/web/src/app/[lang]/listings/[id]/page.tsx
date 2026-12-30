@@ -211,6 +211,7 @@ export default async function ListingPage({ params }: Props) {
       <section aria-labelledby="contact" className="notice">
         <h2 id="contact">{d.detailContact}</h2>
         <p>{d.footerApp}</p>
+        {advertiser?.contacts?.includes('whatsapp') && <p>{d.contactWhatsApp}</p>}
       </section>
     </article>
   );

@@ -16,7 +16,7 @@ const one = (value: string | string[] | undefined) => (typeof value === 'string'
 
 /** Links an audit target to its page when the portal has one. */
 function targetLink(kind: string, id: string) {
-  const page = kind === 'listing' ? 'listings' : kind === 'wanted_request' ? 'wanted' : kind === 'account' ? 'users' : kind === 'case' ? 'reports' : null;
+  const page = kind === 'listing' ? 'listings' : kind === 'wanted_request' ? 'wanted' : kind === 'account' ? 'users' : kind === 'case' ? 'reports' : kind === 'feedback' ? 'feedback' : null;
   return page && UUID.test(id) ? <IdLink href={`/${page}/${id}`} id={id} /> : <span className="mono">{id}</span>;
 }
 

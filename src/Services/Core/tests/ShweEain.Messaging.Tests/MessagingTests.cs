@@ -251,11 +251,11 @@ public sealed class MessagingServiceTests
         var s = Service();
         var id = (await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "Hi", CancellationToken.None)).Conversation.Id;
 
-        Assert.Equal("messaging.not_found", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.SendAsync(Guid.NewGuid(), id, "Hi", CancellationToken.None))).Code);
+        Assert.Equal("messaging.not_found", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.SendAsync(Guid.NewGuid(), id, "Hi", null, CancellationToken.None))).Code);
         Assert.Null(await s.GetMessagesAsync(Guid.NewGuid(), id, null, CancellationToken.None));
 
         _ports.Blocks.Add((Tenant, Advertiser));
-        Assert.Equal("messaging.blocked", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.SendAsync(Advertiser, id, "Hi", CancellationToken.None))).Code);
+        Assert.Equal("messaging.blocked", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.SendAsync(Advertiser, id, "Hi", null, CancellationToken.None))).Code);
         var page = await s.GetMessagesAsync(Advertiser, id, null, CancellationToken.None);
         Assert.False(page!.Conversation.CanSend);
         Assert.Single(page.Items); // the history stays readable
@@ -266,8 +266,8 @@ public sealed class MessagingServiceTests
     {
         var s = Service();
         var id = (await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "1", CancellationToken.None)).Conversation.Id;
-        await s.SendAsync(Tenant, id, "2", CancellationToken.None);
-        await s.SendAsync(Tenant, id, "3", CancellationToken.None);
+        await s.SendAsync(Tenant, id, "2", null, CancellationToken.None);
+        await s.SendAsync(Tenant, id, "3", null, CancellationToken.None);
 
         var page = await s.GetMessagesAsync(Advertiser, id, null, CancellationToken.None);
         Assert.Equal(["3", "2"], page!.Items.Select(m => m.Body));
@@ -313,7 +313,7 @@ public sealed class MessagingServiceTests
     {
         var s = Service();
         var id = (await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "Hi", CancellationToken.None)).Conversation.Id;
-        var (_, scam) = await s.SendAsync(Advertiser, id, "Pay the deposit by transfer first", CancellationToken.None);
+        var (_, scam) = await s.SendAsync(Advertiser, id, "Pay the deposit by transfer first", null, CancellationToken.None);
 
         Assert.True(await s.ReportAsync(Tenant, id, scam.Id, ReportReason.Scam, null, block: true, CancellationToken.None));
         var report = Assert.Single(_store.Reports);
@@ -360,8 +360,8 @@ public sealed class MessagingServiceTests
     {
         var s = Service();
         var id = (await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "Hi", CancellationToken.None)).Conversation.Id;
-        var (_, m1) = await s.SendAsync(Advertiser, id, "one", CancellationToken.None);
-        var (_, m2) = await s.SendAsync(Advertiser, id, "two", CancellationToken.None);
+        var (_, m1) = await s.SendAsync(Advertiser, id, "one", null, CancellationToken.None);
+        var (_, m2) = await s.SendAsync(Advertiser, id, "two", null, CancellationToken.None);
         _options.ReportsPerDay = 2;
 
         Assert.True(await s.ReportAsync(Tenant, id, null, ReportReason.Spam, null, false, CancellationToken.None));
@@ -415,6 +415,171 @@ public sealed class MessagingServiceTests
         Assert.Empty(_store.Reveals);
     }
 
+    [Fact]
+    public async Task A_reply_quotes_the_beginning_of_the_message_and_only_one_the_writer_can_see()
+    {
+        var s = Service();
+        var start = await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, new string('a', 119) + "👍 and more", CancellationToken.None);
+        var id = start.Conversation.Id;
+        Assert.Null(start.Message.ReplyTo);
+
+        var (_, reply) = await s.SendAsync(Advertiser, id, "Yes", start.Message.Id, CancellationToken.None);
+        Assert.Equal(new QuoteView(start.Message.Id, false, new string('a', 119), false), reply.ReplyTo);
+        var page = await s.GetMessagesAsync(Tenant, id, null, CancellationToken.None);
+        Assert.True(page!.Items[0].ReplyTo!.Mine);
+
+        // Deleted for the tenant: they no longer see the text in the quote, the advertiser still does.
+        await s.HideMessageAsync(Tenant, id, start.Message.Id, CancellationToken.None);
+        var mine = Assert.Single((await s.GetMessagesAsync(Tenant, id, null, CancellationToken.None))!.Items);
+        Assert.Null(mine.ReplyTo!.Body);
+        Assert.NotNull((await s.GetMessagesAsync(Advertiser, id, null, CancellationToken.None))!.Items[0].ReplyTo!.Body);
+
+        foreach (var gone in new[] { start.Message.Id, Guid.NewGuid() })
+        {
+            Assert.Equal("messaging.message_not_found", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.SendAsync(Tenant, id, "Hi", gone, CancellationToken.None))).Code);
+        }
+    }
+
+    [Fact]
+    public async Task Reactions_belong_to_each_side_notify_nobody_and_stop_at_a_block()
+    {
+        var s = Service();
+        var start = await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "Hello", CancellationToken.None);
+        var (id, message, events) = (start.Conversation.Id, start.Message.Id, _store.Outbox.Count);
+        await s.ReactAsync(Advertiser, id, message, MessageReaction.Like, CancellationToken.None);
+        await s.ReactAsync(Advertiser, id, message, MessageReaction.Like, CancellationToken.None); // again: nothing changes
+        await s.ReactAsync(Tenant, id, message, MessageReaction.Thanks, CancellationToken.None);
+        Assert.Equal([(Advertiser, Tenant, MessageReaction.Like), (Tenant, Advertiser, MessageReaction.Thanks)], _ports.LiveReactions);
+        Assert.Equal(events, _store.Outbox.Count);
+        var seen = Assert.Single((await s.GetMessagesAsync(Advertiser, id, null, CancellationToken.None))!.Items);
+        Assert.Equal((MessageReaction.Like, MessageReaction.Thanks), (seen.MyReaction, seen.OtherReaction));
+
+        Assert.Equal("messaging.not_found", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.ReactAsync(Guid.NewGuid(), id, message, MessageReaction.Like, CancellationToken.None))).Code);
+        _ports.Blocks.Add((Tenant, Advertiser));
+        Assert.Equal("messaging.blocked", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.ReactAsync(Advertiser, id, message, MessageReaction.Sad, CancellationToken.None))).Code);
+        await s.ReactAsync(Advertiser, id, message, null, CancellationToken.None);
+        Assert.Null(_store.Messages.Single().RecipientReaction);
+    }
+
+    [Fact]
+    public async Task Deleting_for_me_hides_a_message_from_me_only_and_it_stays_evidence()
+    {
+        var s = Service();
+        var start = await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "Hello", CancellationToken.None);
+        var id = start.Conversation.Id;
+        var (_, scam) = await s.SendAsync(Advertiser, id, "Pay first", null, CancellationToken.None);
+        await s.HideMessageAsync(Tenant, id, scam.Id, CancellationToken.None);
+
+        Assert.Equal([(Tenant, scam.Id)], _ports.LiveHidden);
+        Assert.Equal("Hello", (await s.ListAsync(Tenant, null, CancellationToken.None)).Items.Single().LastMessage);
+        Assert.Equal(0, await s.UnreadTotalAsync(Tenant, CancellationToken.None));
+        Assert.Equal("Pay first", (await s.ListAsync(Advertiser, null, CancellationToken.None)).Items.Single().LastMessage);
+        Assert.Equal("messaging.message_not_found", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.HideMessageAsync(Tenant, id, scam.Id, CancellationToken.None))).Code);
+
+        Assert.True(await s.ReportAsync(Tenant, id, null, ReportReason.Scam, null, false, CancellationToken.None));
+        Assert.Equal("Pay first", _store.Reports.Single().Evidence);
+
+        // Everything deleted: the conversation stays, without a preview.
+        await s.HideMessageAsync(Tenant, id, start.Message.Id, CancellationToken.None);
+        Assert.Null((await s.ListAsync(Tenant, null, CancellationToken.None)).Items.Single().LastMessage);
+        Assert.Empty((await s.GetMessagesAsync(Tenant, id, null, CancellationToken.None))!.Items);
+    }
+
+    [Fact]
+    public async Task A_message_can_be_edited_for_a_while_by_its_sender_and_a_report_shows_every_version()
+    {
+        var s = Service();
+        var start = await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "Hello", CancellationToken.None);
+        var id = start.Conversation.Id;
+        var (_, sent) = await s.SendAsync(Advertiser, id, "Pay S$500 first", null, CancellationToken.None);
+        Assert.Equal(_clock.Now.AddMinutes(15), sent.EditableUntil);
+        var events = _store.Outbox.Count;
+
+        _clock.Now = _clock.Now.AddMinutes(15);
+        var edited = await s.EditAsync(Advertiser, id, sent.Id, " See the room first ", CancellationToken.None);
+        Assert.Equal(("See the room first", true), (edited.Body, edited.Edited));
+        await s.EditAsync(Advertiser, id, sent.Id, "See the room first", CancellationToken.None); // the same text: nothing changes
+        Assert.Equal([(Advertiser, Tenant, sent.Id)], _ports.LiveChanges);
+        Assert.Equal(events, _store.Outbox.Count);
+        var seen = (await s.GetMessagesAsync(Tenant, id, null, CancellationToken.None))!.Items[0];
+        Assert.Equal(("See the room first", true, null), (seen.Body, seen.Edited, seen.EditableUntil));
+        Assert.Equal("See the room first", (await s.ListAsync(Tenant, null, CancellationToken.None)).Items.Single().LastMessage);
+        Assert.Equal("See the room first", (await s.SendAsync(Tenant, id, "Ok", sent.Id, CancellationToken.None)).Message.ReplyTo!.Body);
+
+        // Only the sender, only with a text, not across a block and not later.
+        Assert.Equal("messaging.message_not_found", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.EditAsync(Tenant, id, sent.Id, "x", CancellationToken.None))).Code);
+        Assert.Equal("messaging.message_empty", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.EditAsync(Advertiser, id, sent.Id, " ", CancellationToken.None))).Code);
+        _ports.Blocks.Add((Tenant, Advertiser));
+        Assert.Equal("messaging.blocked", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.EditAsync(Advertiser, id, sent.Id, "x", CancellationToken.None))).Code);
+        _ports.Blocks.Clear();
+        _clock.Now = _clock.Now.AddSeconds(1);
+        Assert.Equal("messaging.edit_closed", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.EditAsync(Advertiser, id, sent.Id, "x", CancellationToken.None))).Code);
+
+        Assert.True(await s.ReportAsync(Tenant, id, sent.Id, ReportReason.Scam, null, false, CancellationToken.None));
+        Assert.Equal("Pay S$500 first\n[edited] See the room first", _store.Reports.Single().Evidence);
+    }
+
+    [Fact]
+    public async Task One_message_can_be_edited_only_so_often()
+    {
+        var s = Service();
+        var start = await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "0", CancellationToken.None);
+        MessageView? last = null;
+        for (var i = 1; i <= 10; i++)
+        {
+            last = await s.EditAsync(Tenant, start.Conversation.Id, start.Message.Id, $"{i}", CancellationToken.None);
+        }
+
+        Assert.Null(last!.EditableUntil);
+        Assert.Equal("messaging.edit_closed", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.EditAsync(Tenant, start.Conversation.Id, start.Message.Id, "11", CancellationToken.None))).Code);
+    }
+
+    [Fact]
+    public async Task Deleting_for_everyone_leaves_a_placeholder_for_both_and_the_text_only_for_a_report()
+    {
+        var s = Service();
+        var start = await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "Hello", CancellationToken.None);
+        var id = start.Conversation.Id;
+        var (_, scam) = await s.SendAsync(Advertiser, id, "Pay first", start.Message.Id, CancellationToken.None);
+        var (_, reply) = await s.SendAsync(Tenant, id, "Why?", scam.Id, CancellationToken.None);
+        await s.ReactAsync(Tenant, id, scam.Id, MessageReaction.Sad, CancellationToken.None);
+
+        Assert.Equal("messaging.message_not_found", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.DeleteMessageAsync(Tenant, id, scam.Id, CancellationToken.None))).Code);
+        _clock.Now = _clock.Now.AddDays(3);
+        _ports.Blocks.Add((Tenant, Advertiser)); // also after being blocked
+        await s.DeleteMessageAsync(Advertiser, id, scam.Id, CancellationToken.None);
+        await s.DeleteMessageAsync(Advertiser, id, scam.Id, CancellationToken.None); // again: nothing changes
+        _ports.Blocks.Clear();
+        Assert.Equal([(Advertiser, Tenant, scam.Id)], _ports.LiveChanges);
+
+        foreach (var viewer in new[] { Tenant, Advertiser })
+        {
+            var items = (await s.GetMessagesAsync(viewer, id, null, CancellationToken.None))!.Items;
+            var gone = items[1];
+            Assert.Equal((true, string.Empty, false), (gone.Deleted, gone.Body, gone.Edited));
+            Assert.Null(gone.ReplyTo);
+            Assert.Null(gone.MyReaction ?? gone.OtherReaction);
+            Assert.Equal((null, true), (items[0].ReplyTo!.Body, items[0].ReplyTo!.Deleted));
+        }
+
+        await s.DeleteMessageAsync(Tenant, id, reply.Id, CancellationToken.None);
+        var listed = (await s.ListAsync(Advertiser, null, CancellationToken.None)).Items.Single();
+        Assert.Equal((null, true, false), (listed.LastMessage, listed.LastMessageDeleted, listed.LastMessageMine));
+
+        foreach (var act in new Func<Task>[]
+        {
+            () => s.EditAsync(Advertiser, id, scam.Id, "x", CancellationToken.None),
+            () => s.ReactAsync(Tenant, id, scam.Id, MessageReaction.Like, CancellationToken.None),
+            () => s.SendAsync(Tenant, id, "x", scam.Id, CancellationToken.None),
+        })
+        {
+            Assert.Equal("messaging.message_not_found", (await Assert.ThrowsAsync<MessagingDomainException>(act)).Code);
+        }
+
+        Assert.True(await s.ReportAsync(Tenant, id, null, ReportReason.Scam, null, false, CancellationToken.None));
+        Assert.Equal("Pay first\n[deleted by the sender]", _store.Reports.Single().Evidence);
+    }
+
     private sealed class MutableClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;
@@ -460,9 +625,33 @@ public sealed class MessagingServiceTests
         public Task<IReadOnlyList<ShownContact>> ShownContactsAsync(Guid advertiserId, CancellationToken cancellationToken) =>
             Task.FromResult(Contacts.GetValueOrDefault(advertiserId) ?? []);
 
-        public Task MessageAsync(Guid senderId, Guid recipientId, Message message, CancellationToken cancellationToken)
+        public Task MessageAsync(Guid senderId, Guid recipientId, Message message, Message? replyTo, CancellationToken cancellationToken)
         {
             LiveMessages.Add((senderId, recipientId));
+            return Task.CompletedTask;
+        }
+
+        public List<(Guid, Guid, MessageReaction?)> LiveReactions { get; } = [];
+
+        public List<(Guid, Guid)> LiveHidden { get; } = [];
+
+        public List<(Guid, Guid, Guid)> LiveChanges { get; } = [];
+
+        public Task ChangedAsync(Guid senderId, Guid recipientId, Message message, Message? replyTo, CancellationToken cancellationToken)
+        {
+            LiveChanges.Add((senderId, recipientId, message.Id));
+            return Task.CompletedTask;
+        }
+
+        public Task ReactionAsync(Guid userId, Guid otherId, Message message, CancellationToken cancellationToken)
+        {
+            LiveReactions.Add((userId, otherId, message.ReactionOf(userId)));
+            return Task.CompletedTask;
+        }
+
+        public Task HiddenAsync(Guid userId, Guid conversationId, Guid messageId, CancellationToken cancellationToken)
+        {
+            LiveHidden.Add((userId, messageId));
             return Task.CompletedTask;
         }
 
@@ -479,6 +668,8 @@ public sealed class MessagingServiceTests
         public List<Conversation> Conversations { get; } = [];
 
         public List<Message> Messages { get; } = [];
+
+        public List<MessageEdit> Edits { get; } = [];
 
         public List<ConversationReport> Reports { get; } = [];
 
@@ -498,6 +689,7 @@ public sealed class MessagingServiceTests
                 {
                     case Conversation c: Conversations.Add(c); break;
                     case Message m: Messages.Add(m); break;
+                    case MessageEdit e: Edits.Add(e); break;
                     case ConversationReport r: Reports.Add(r); break;
                     case ContactReveal v: Reveals.Add(v); break;
                     case MessagingOutboxMessage o: Outbox.Add(o); break;
@@ -525,14 +717,17 @@ public sealed class MessagingServiceTests
                 .Where(c => c.Involves(userId) && otherIds.Contains(c.OtherThan(userId)))
                 .OrderByDescending(c => c.LastMessageAt).ThenByDescending(c => c.Id)]);
 
-        public Task<IReadOnlyDictionary<Guid, Message>> LastMessagesAsync(IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyDictionary<Guid, Message>>(Conversations.Where(c => conversationIds.Contains(c.Id))
-                .ToDictionary(c => c.Id, c => Messages.Single(m => m.ConversationId == c.Id && m.Seq == c.LastSeq)));
+        public Task<IReadOnlyDictionary<Guid, Message>> LastMessagesAsync(Guid viewerId, IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, Message>>(Messages.Where(m => conversationIds.Contains(m.ConversationId) && !m.IsHiddenFor(viewerId))
+                .GroupBy(m => m.ConversationId).ToDictionary(g => g.Key, g => g.MaxBy(m => m.Seq)!));
 
-        public Task<IReadOnlyList<Message>> MessagesAsync(Guid conversationId, long? beforeSeq, int limit, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<Message>>([.. Messages.Where(m => m.ConversationId == conversationId && (beforeSeq is null || m.Seq < beforeSeq)).OrderByDescending(m => m.Seq).Take(limit)]);
+        public Task<IReadOnlyDictionary<long, Message>> MessagesAtAsync(Guid conversationId, IReadOnlyCollection<long> seqs, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<long, Message>>(Messages.Where(m => m.ConversationId == conversationId && seqs.Contains(m.Seq)).ToDictionary(m => m.Seq));
 
-        public Task<Message?> FindMessageAsync(Guid conversationId, Guid messageId, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<Message>> MessagesAsync(Guid viewerId, Guid conversationId, long? beforeSeq, int limit, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Message>>([.. Messages.Where(m => m.ConversationId == conversationId && !m.IsHiddenFor(viewerId) && (beforeSeq is null || m.Seq < beforeSeq)).OrderByDescending(m => m.Seq).Take(limit)]);
+
+        public Task<Message?> FindMessageAsync(Guid conversationId, Guid messageId, bool forUpdate, CancellationToken cancellationToken) =>
             Task.FromResult(Messages.SingleOrDefault(m => m.ConversationId == conversationId && m.Id == messageId));
 
         public Task<IReadOnlyList<Message>> LatestFromAsync(Guid conversationId, Guid senderId, int limit, CancellationToken cancellationToken) =>
@@ -568,6 +763,11 @@ public sealed class MessagingServiceTests
         public void AddConversation(Conversation conversation) => _pending.Add(conversation);
 
         public void AddMessage(Message message) => _pending.Add(message);
+
+        public void AddEdit(MessageEdit edit) => _pending.Add(edit);
+
+        public Task<ILookup<Guid, MessageEdit>> EditsAsync(IReadOnlyCollection<Guid> messageIds, CancellationToken cancellationToken) =>
+            Task.FromResult(Edits.Where(e => messageIds.Contains(e.MessageId)).OrderBy(e => e.Number).ToLookup(e => e.MessageId));
 
         public void AddReport(ConversationReport report) => _pending.Add(report);
 

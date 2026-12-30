@@ -17,6 +17,7 @@ export interface Dashboard {
   activeSuspensions: number;
   openAppeals: number;
   overdueAppeals: number;
+  newFeedback: number;
 }
 
 export interface LocalText {
@@ -117,6 +118,24 @@ export interface Appeal {
   overdue: boolean;
   status: string;
   closedAt: string | null;
+}
+
+export interface Feedback {
+  id: string;
+  topic: string;
+  text: string;
+  email: string | null;
+  language: string;
+  hasScreenshot: boolean;
+  createdAt: string;
+  status: string;
+  doneBy: string | null;
+  doneAt: string | null;
+}
+
+export interface FeedbackPage {
+  items: Feedback[];
+  nextCursor: string | null;
 }
 
 export interface AppealPage {
