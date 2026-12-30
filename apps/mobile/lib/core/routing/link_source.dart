@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const linkChannel = MethodChannel('shweeain/links');
 
-/// Links to our website that the phone opened with the app (LinkActivity.kt, MainActivity.kt), the one that started the
-/// app included. Each comes once. iOS has no code for it yet, so nothing comes there.
+/// Links to our website that the phone opened with the app (LinkActivity.kt, MainActivity.kt; SceneDelegate.swift),
+/// the one that started the app included. Each comes once.
 Stream<Uri> openedLinks() {
   late final StreamController<Uri> links;
 

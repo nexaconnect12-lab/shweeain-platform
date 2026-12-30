@@ -13,6 +13,7 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ShweEainPhone") else { return }
+    SceneDelegate.registerLinks(registrar.messenger())
     // Our page in the phone's settings (lib/features/notifications/data/push_registrar.dart).
     FlutterMethodChannel(name: "shweeain/notifications", binaryMessenger: registrar.messenger())
       .setMethodCallHandler { call, result in
