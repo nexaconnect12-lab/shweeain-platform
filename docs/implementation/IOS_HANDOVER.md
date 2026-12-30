@@ -41,10 +41,31 @@ Missing or unknown:
 4. **Icon and launch screen.** Done 2026-12-30: both were still Flutter's, now TohEain's (`scripts/ios/make-icons.swift`). Look approved by the owner the same day. Open: dark and tinted icon versions (optional).
 5. **Signing.** Development signing works since 2026-12-30 (automatic, by Xcode). The team ID is only in `ios/Flutter/Signing.xcconfig`, git-ignored; do not choose a team in the Xcode project, that writes it into a public file. Open: signing for TestFlight and the App Store.
 6. **Push**: key for Apple's push service in Firebase, capability, permission question, picture in the notification. A real iPhone is needed for a reliable check.
-7. **Room links** (K-132): associated domains; the website serves `apple-app-site-association` once `SHWEEAIN_APPLE_APP_ID` is set on the server (K-84).
-8. **Update message** (K-210): no version is read on the iPhone and no store address is set.
+7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. They work once the website serves `apple-app-site-association`; for that `SHWEEAIN_APPLE_APP_ID` must be set on the server (K-84).
+8. **Update message** (K-210): the version is read since 2026-12-31. Open: the server's entry for the iPhone, the store address and the texts, see the log.
 9. **App Store rules**: end the Apple sign-in when an account is deleted, Apple's own logo on the button (both K-49), privacy manifest, export compliance answer, privacy answers, screenshots, a reviewer account.
 10. **VoiceOver** (K-179) and the iPad share sheet (K-75).
+
+## Push on the iPhone (app part built 2026-12-30, no notification seen yet)
+
+**Owner's steps** (done 2026-12-30; a Production key may still be needed before TestFlight)
+
+1. **Firebase, app:** console.firebase.google.com, the project already used for Android, Project settings, General, Add app, Apple. Bundle ID `com.toheain.app`. Download `GoogleService-Info.plist` into `apps/mobile/ios/Runner/` (Git ignores it) and skip the page's other steps. Analytics stays off.
+2. **Apple, key:** developer.apple.com/account, Certificates, Identifiers & Profiles, Keys, +. Name such as "TohEain push", tick Apple Push Notifications service (APNs), Configure: environment and type (Team Scoped). If one key for sandbox and production is offered, take it; otherwise Sandbox now (apps installed from Xcode use it) and a Production key before TestFlight. Download the `.p8` file: **only possible once**, it is a secret. Note the Key ID.
+3. **Firebase, key:** Project settings, Cloud Messaging, the Apple app, APNs authentication key: upload the `.p8` with Key ID and team ID (development for sandbox, production for production; a key for both goes in both places). Then keep the file in a password manager, not in Downloads.
+
+**Work on the MacBook** (all built 2026-12-30)
+
+- `Info.plist`: `FirebaseMessagingAutoInitEnabled` false (no contact with Google before sign-in and permission, as on Android) and `FirebaseMessagingInstallationIdEnabled` true (without it `register()` fails on iOS).
+- Entitlement `aps-environment`; Xcode then adds Push Notifications to the app ID at Apple.
+- Copy `GoogleService-Info.plist` into the app only when it exists, so that builds without it keep working.
+- **Apple's token:** with automatic start off, `firebase_messaging` 17.2.0 neither asks Apple for a token nor passes one on. `FirebasePushSource` switches it on in `register()`, waits for Apple's token, and switches it off in `forget()`, on iOS only.
+- "Open phone settings" (channel `shweeain/notifications`): `AppDelegate.swift`.
+
+**For the PC**
+
+- **Picture:** the server sends the ad's picture only in the general part of the message. The iPhone needs `mutable-content` and `fcm_options.image` in the `apns` part of `PushSenders.cs`, and an extension in the app. Not confirmed in Google's documents yet. Text works without it.
+- **Privacy notice:** it names Google for notifications. On an iPhone they also pass through Apple; the owner decides on the wording.
 
 ## First goal
 
@@ -75,6 +96,49 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 ## Log of the MacBook (newest first)
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
+
+### 2026-12-31: font of small text, button above the keyboard
+
+- **Font, cause:** Material names Apple's font `CupertinoSystemText` for small text, but Flutter's engine (`platform_mac.mm`) registers only `CupertinoSystemDisplay`. The next font in our list was the Myanmar one, which has Latin letters too. **Fix:** on iOS only, `.AppleSystemUIFont` comes before the Myanmar font (`typography.dart`). Android: unchanged.
+- **Keyboard, cause:** Flutter leaves a `bottomNavigationBar` behind the keyboard, on Android too. **Fix, on both systems** (owner's yes): new `AboveKeyboard` around the "Show … rooms" bar in `place_page.dart` and `filters_page.dart`. The steps of an ad did not need it: the frame of the tabs already makes the room (now covered by a test).
+- **Tested:** format and analyze clean; 891 tests passed without the picture tests (11 new). Simulator: small text in Apple's font on the home page; "Show 12 rooms" right above the keyboard while typing a station. Myanmar text was compared in a small trial page only: same letters as before. Not tried by hand: the filter page.
+- **Shared files changed:** `lib/core/design/typography.dart`, new `lib/core/widgets/above_keyboard.dart`, `place_page.dart`, `filters_page.dart`; tests `above_keyboard_test.dart` (new), `design_tokens_test.dart`, `app_shell_test.dart`.
+- **For the PC to do:** after the merge, run the picture tests (not possible on the Mac) and try once on an Android phone: type a station and a price, the button stays above the keyboard.
+
+### 2026-12-31: room links
+
+- **Done:** `SceneDelegate.swift` keeps a website link that iOS opens with the app and hands it over on channel `shweeain/links`; entitlement `applinks:toheain.com`. Xcode switched on Associated Domains for the app ID at Apple. Which links open what is decided by the shared code, as on Android.
+- **Tested:** in the simulator a link to a live room, given to the running app by a temporary test, opened that room; new test in `ios/RunnerTests` (the link arrives once, other activities are ignored); format and analyze clean, 880 app tests passed without the picture tests; signed release build contains the entitlement (not installed).
+- **Not tested:** a real tap on a link, and a link that starts the closed app. Both need the server setting: the website's file answers 404 (2026-12-31).
+- **Run the iPhone test** in `ios`: `xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination 'id=<simulator>' -derivedDataPath ../build/ios-test`. GitHub does not run it.
+- **Shared files changed:** comments only, in `link_source.dart` and `app_links.dart`.
+- **For the PC to do, in this order:** (1) `apps/web/src/lib/app-links.ts`: the Apple file also lists `/my/mrt/*` and `/en/mrt/*`, which the app does not open; leave only the listing pages, otherwise a tapped MRT link opens the app and shows nothing. (2) `infrastructure/server/docker-compose.yml` does not pass `SHWEEAIN_APPLE_APP_ID` to the website yet; the value is `<team ID>.com.toheain.app`, and the team ID is already in the server's `.env` (`APPLE_TEAM_ID`). (3) Update the server with the owner's yes. Then install the app again on the iPhone and tap a link.
+
+### 2026-12-31: app version and update message
+
+- **Done:** channel `shweeain/app_info`, method `version`, in `AppDelegate.swift`. The app compared every phone with the server's numbers for Android; an iPhone now reads only an entry `ios` and, while there is none, shows no message.
+- **Tested:** the account tab in the simulator shows "1.0.0 (1)"; format and analyze clean; 880 tests passed without the picture tests (2 new in `app_update_test.dart`: each phone follows only its own numbers). The message itself was seen in tests only.
+- **Open:** `openStore` has no iPhone code until the App Store page exists; "Update" would only say that the store did not open. Every iPhone build so far is number 1: from TestFlight on, count up with `--build-number`.
+- **Shared files changed:** `lib/core/app_info/app_update.dart`, `app_version.dart` (comment), `test/helpers/fake_api.dart`, `test/features/update/app_update_test.dart`.
+- **For the PC to do:** `GET /profile/v1/app-versions` needs an `ios` entry like `android` (`AppVersionEndpoints.cs`, settings); keep it 0 until the app is in the App Store. The texts `updateNeededMessage` and `updateStoreClosed` name Google Play: the iPhone needs its own, English and Myanmar, approved by the owner.
+
+### 2026-12-30: website pages and WhatsApp
+
+- **Done:** channel `shweeain/web_page` in `AppDelegate.swift`; it opens web addresses only (`https`, `http`).
+- **Tested** in the simulator: "Terms of use" opens in Safari, with the way back to the app. Help and the privacy notice use the same code, not tapped. **Open:** WhatsApp on the real iPhone. The button cannot be seen yet: WhatsApp confirmation is not switched on on the server (`WHATSAPP_SETUP.md`; its address answers 404, checked 2026-12-30), so no ad has a confirmed number. Try it once it is on.
+- **Shared files changed:** none. The comment in `lib/core/share/web_page.dart` still says that iOS has no code for it; correct it with the next change there.
+
+### 2026-12-30: push, app part
+
+- **Tested:** format and analyze clean; 878 tests passed without the picture tests (7 new in `firebase_push_source_test.dart`); signed release build with the push entitlement and the Firebase file, installed and started on the iPhone 15 Pro Max.
+- **Owner, same evening:** the iPhone asked for permission after sign-in; the Apple key is uploaded to Firebase (the owner's word; sandbox only or both is not noted).
+- **Open, after 08:00 on 2026-12-31** (no notifications from 22:00 to 08:00): with the app closed, a message from the owner's other account arrives; a tap opens the conversation; nothing arrives after signing out. Also "Open phone settings".
+- **Shared files changed:** `lib/features/notifications/data/firebase_push_source.dart`. **For the PC to do:** after the merge, try push on an Android phone once (no change expected; a test covers it).
+
+### 2026-12-30: code read for push
+
+- See the push section above.
+- **Also found:** the website pages and WhatsApp did not open from the iPhone app (fixed the same day, above). Still without iPhone code: the app version (`shweeain/app_info`, K-210) and room links (`shweeain/links`, K-132); both added 2026-12-31.
 
 ### 2026-12-30: first start on a real iPhone
 
@@ -112,6 +176,6 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 - **Not tested:** Myanmar, dark mode, iPad, real iPhone, release build.
 - **New files:** two identical `Package.resolved` (in `Runner.xcodeproj` and `Runner.xcworkspace`), made by Xcode. They fix the versions of the Swift packages, so they belong in Git.
 - **Seen, not fixed:**
-  - Small text looks like the bundled Noto font, while titles are in Apple's font. `lib/core/design/typography.dart` expects Apple's font for all Latin text. Cause not checked.
-  - While typing a station, the keyboard covers the button "Show … rooms"; the search key closes the keyboard and the button is back. Whether Android does the same is not known.
+  - (Fixed 2026-12-31.) Small text looks like the bundled Noto font, while titles are in Apple's font. `lib/core/design/typography.dart` expects Apple's font for all Latin text. Cause not checked.
+  - (Fixed 2026-12-31.) While typing a station, the keyboard covers the button "Show … rooms"; the search key closes the keyboard and the button is back. Whether Android does the same is not known.
 - **Shared files changed:** none. **For the PC to do:** nothing.
