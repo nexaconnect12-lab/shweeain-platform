@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/widgets/above_keyboard.dart';
 import '../../../core/widgets/choice_dropdown.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/price_label.dart';
@@ -467,10 +468,12 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.l),
-          child: ShowRoomsButton(filter: _counted, enabled: !_rangeInvalid, onPressed: _apply),
+      bottomNavigationBar: AboveKeyboard(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(Space.l),
+            child: ShowRoomsButton(filter: _counted, enabled: !_rangeInvalid, onPressed: _apply),
+          ),
         ),
       ),
     );

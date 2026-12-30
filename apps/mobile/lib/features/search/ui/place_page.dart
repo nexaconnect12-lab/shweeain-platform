@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
+import '../../../core/widgets/above_keyboard.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../saved/state/saved_state.dart';
@@ -110,14 +111,16 @@ class _PlacePageState extends ConsumerState<PlacePage> {
             const _EarlierSearches(),
           ],
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(Space.l),
-            child: ShowRoomsButton(
-              filter: _counted,
-              // Waits for a postal code that is being looked up, which would otherwise be left out unseen.
-              enabled: !_lookingUp,
-              onPressed: () => openResults(context, ref, _draft),
+        bottomNavigationBar: AboveKeyboard(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(Space.l),
+              child: ShowRoomsButton(
+                filter: _counted,
+                // Waits for a postal code that is being looked up, which would otherwise be left out unseen.
+                enabled: !_lookingUp,
+                onPressed: () => openResults(context, ref, _draft),
+              ),
             ),
           ),
         ),

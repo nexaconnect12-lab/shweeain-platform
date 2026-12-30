@@ -220,7 +220,7 @@ void main() {
               .widget<Text>(find.descendant(of: find.byType(CupertinoAlertDialog), matching: find.text(text)))
               .style!;
           expect(style.inherit, isFalse, reason: text);
-          expect(style.fontFamilyFallback, [myanmarFontFamily], reason: text);
+          expect(style.fontFamilyFallback, [appleFontFamily, myanmarFontFamily], reason: text);
           expect(style.height, greaterThanOrEqualTo(1.6), reason: text);
           expect(style.letterSpacing, 0, reason: text);
         }
