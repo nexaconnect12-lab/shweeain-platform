@@ -44,7 +44,7 @@ Missing or unknown:
 7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. They work once the website serves `apple-app-site-association`; for that `SHWEEAIN_APPLE_APP_ID` must be set on the server (K-84).
 8. **Update message** (K-210): the version is read since 2026-12-31. Open: the server's entry for the iPhone, the store address and the texts, see the log.
 9. **App Store rules**: end the Apple sign-in when an account is deleted, Apple's own logo on the button (both K-49), export compliance answer and privacy answers (prepared 2026-12-31, see the log; the privacy manifest is in the app), screenshots, a reviewer account.
-10. **VoiceOver** (K-179): first check in the simulator 2026-12-31, see the log; nobody has listened to it yet. iPad share sheet (K-75).
+10. **VoiceOver** (K-179): first check in the simulator 2026-12-31, see the log; the owner tried it on the iPhone the same day and it works. iPad share sheet (K-75): only when iPad is added; the first version is for iPhone only (owner, 2026-12-31).
 
 ## Push on the iPhone (app part built 2026-12-30, no notification seen yet)
 
@@ -97,11 +97,19 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: iPhone only
+
+- **Decided by the owner:** the first version is for iPhone only. iPad can be added later; after a release for iPad, Apple does not allow taking it away.
+- **Changed:** `TARGETED_DEVICE_FAMILY = 1` in the Xcode project (three places). The iPad entries for rotation and icons stay, they do no harm. iPads can still install the app and show it in iPhone format.
+- **Tested:** signed release build, the finished app names only the iPhone (`UIDeviceFamily` = 1), signature valid. Not installed on the phone, not tried on an iPad.
+- **To add iPad later:** set it back to `"1,2"`, check every page and the share sheet (K-75) on an iPad, and make iPad pictures for the App Store.
+
 ### 2026-12-31: VoiceOver and large text
 
 - **Checked** in the simulator, signed out: home, station search, results, filters, an ad, account. Read as text what VoiceOver is given (not heard), and looked at the pages with Apple's largest text (about three times), the station search also in Myanmar. Good: names on all buttons, prices with their basis, "Not stated", pages that grow and scroll.
 - **Fixed, on Android too:** the words of tabs were cut off with large text, because Flutter's tab bar has a fixed height (`tabHeight` in `large_text.dart`, used by `place_page.dart` and `saved_page.dart`; there the tabs also scroll sideways with large text). Cards of rooms, room requests and own ads now say that they are buttons. Pages and lists that load now say "Loading" to screen readers (new `core/widgets/loading.dart`, used in 33 places; nothing new to see).
 - **Tested:** format and analyze clean; 902 tests passed without the picture tests (11 new; the 7 for tabs and cards were seen failing without the fixes). Simulator: tab words whole at the largest English size and in Myanmar with large text; cards are buttons. "Loading" is proven by the tests only: the server answered too fast to read it in the simulator.
+- **On the owner's iPhone 15 Pro Max** (release build of `e4bcc07`, installed over the older one): still signed in after the update; the owner reports that search and VoiceOver work. Not reported separately: how Myanmar sounds, and whether "Loading" was heard.
 - **New text, approved by the owner, added on the Mac as an exception:** `loading` = "Loading" / "ဖွင့်နေပါသည်", one line in each `.arb` file, after `tryAgain`.
 - **Open:** the thin loading bars inside a page and the small wheels in buttons still say nothing. A long title on a card ends in "…" at the largest size: stays, the ad page shows it in full (owner). Not checked: pages behind the sign-in, how Myanmar sounds in VoiceOver.
 - **Shared files changed:** the files named above, `listing_card.dart`, `my_ads_page.dart`, `wanted_widgets.dart`, the pages that show the loading wheel (one line and one import each), the generated text files, `accessibility_test.dart`, new `loading_test.dart`.
