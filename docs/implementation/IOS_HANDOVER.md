@@ -35,11 +35,11 @@ Exists: app ID, name, both languages, photo and camera texts, iOS 15.0 as the ol
 
 Missing or unknown:
 
-1. **First build.** Done 2026-12-30 for the simulator (debug), without errors and without CocoaPods. Release build and a real iPhone: open.
+1. **First build.** Done 2026-12-30 for the simulator (debug), without errors and without CocoaPods. Signed release build on a real iPhone: same day, see the log.
 2. **Firebase settings.** There is no `GoogleService-Info.plist` (git-ignored), and `Firebase.initializeApp()` runs at start (`lib/features/notifications/data/firebase_push_source.dart`). On Android a missing file means "no push"; the iPhone app starts without it too (simulator, 2026-12-30; Firebase logs that the file is missing). Push itself: see 6.
-3. **Sign-in.** Done in the simulator 2026-12-30: `CFBundleURLTypes` added for `com.toheain.app:/oauthredirect`; sign-in and sign-out worked for the owner. Open: which ways to sign in were tried (password, Google, Apple) is not noted; a real iPhone.
+3. **Sign-in.** Done in the simulator 2026-12-30: `CFBundleURLTypes` added for `com.toheain.app:/oauthredirect`; sign-in and sign-out worked for the owner. Open: which ways to sign in were tried (password, Google, Apple) is not noted. Real iPhone: password sign-in and sign-out worked for the owner the same day.
 4. **Icon and launch screen.** Done 2026-12-30: both were still Flutter's, now TohEain's (`scripts/ios/make-icons.swift`). Look approved by the owner the same day. Open: dark and tinted icon versions (optional).
-5. **Signing**: no team is set. Needed for a real iPhone, not for the simulator.
+5. **Signing.** Development signing works since 2026-12-30 (automatic, by Xcode). The team ID is only in `ios/Flutter/Signing.xcconfig`, git-ignored; do not choose a team in the Xcode project, that writes it into a public file. Open: signing for TestFlight and the App Store.
 6. **Push**: key for Apple's push service in Firebase, capability, permission question, picture in the notification. A real iPhone is needed for a reliable check.
 7. **Room links** (K-132): associated domains; the website serves `apple-app-site-association` once `SHWEEAIN_APPLE_APP_ID` is set on the server (K-84).
 8. **Update message** (K-210): no version is read on the iPhone and no store address is set.
@@ -76,6 +76,14 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-30: first start on a real iPhone
+
+- **Done:** `Debug.xcconfig` and `Release.xcconfig` read the optional `Signing.xcconfig`. Xcode made the development certificate and profile for `com.toheain.app` and registered the phone.
+- **Tested:** signed release build without errors; installed on an iPhone 15 Pro Max (iOS 27.3), started and still running after 8 seconds. The owner then tried a list on the phone and reported "Everything worked": icon and launch screen, search and opening a room with photos, sign-in with password, still signed in after closing the app, sign-out, Myanmar. Google and Apple sign-in were optional on that list and not named in the answer.
+- **How to repeat**, from `apps/mobile`, phone connected and unlocked: `flutter build ios --release --config-only` with the three `--dart-define` of "First goal"; then in `ios` `xcodebuild build -workspace Runner.xcworkspace -scheme Runner -configuration Release -destination 'id=<phone>' -derivedDataPath ../build/ios-device -allowProvisioningUpdates -allowProvisioningDeviceRegistration`; then `xcrun devicectl device install app --device <phone> <Runner.app>`.
+- **Good to know:** a debug build does not start by itself from the home screen of a real iPhone, so use release.
+- **Shared files changed:** none. **For the PC to do:** nothing.
+
 ### 2026-12-30: checks on the Mac
 
 - Formatting and `flutter analyze`: clean. Tests: 871 passed, 16 skipped, 16 failed. All 16 are picture tests (`golden_test.dart`); two pairs compared by eye show the same content and layout, with slightly bolder letters on the Mac. No Dart code was changed on this branch.
@@ -94,7 +102,7 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 - **Done** in `ios/Runner/Info.plist`: return address for sign-in and sign-out; `CFBundleName` is now "TohEain" (Apple's question before sign-in said "shweeain_mobile").
 - **Tested** in the simulator against the live server: the owner signed in and out by hand, both worked. After a restart the app was still signed out. Apple's question shows "TohEain"; Cancel returns to the app.
 - **Token cache checked:** the README of `flutter_appauth` warns that iOS may keep the access token in `Cache.db`. After the owner's sign-in and sign-out that file had no entries, and no file of the app held a token. Keycloak answers with `no-store`, so no code was added. Check again if that header ever changes.
-- **Not tested:** staying signed in after a restart, renewing the sign-in after a longer time.
+- **Not tested:** renewing the sign-in after a longer time. (Staying signed in after a restart: worked on the real iPhone, see above.)
 - **Shared files changed:** none. **For the PC to do:** nothing.
 
 ### 2026-12-30: first goal reached
