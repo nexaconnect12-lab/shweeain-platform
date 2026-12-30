@@ -730,7 +730,7 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
 
         Assert.Contains($"lang=\"{language}\"", page, StringComparison.Ordinal);
         Assert.Contains(title, PageText(page), StringComparison.Ordinal);
-        Assert.Contains("css/toheain.css", page, StringComparison.Ordinal);
+        Assert.Contains("css/toheain-2.css", page, StringComparison.Ordinal);
         foreach (var name in (string[])["English", "မြန်မာ"])
         {
             Assert.Contains(name, PageText(page), StringComparison.Ordinal);
@@ -1040,6 +1040,8 @@ public sealed class KeycloakFixture : IAsyncLifetime
     private IContainer? _container;
     private IContainer? _mailpit;
 
+    public FakeApple Apple { get; } = new();
+
     public string AccountAdminSecret { get; } = "secret-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
 
     public string AdminPortalSecret { get; } = "portal-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
@@ -1094,6 +1096,17 @@ public sealed class KeycloakFixture : IAsyncLifetime
                 File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak", "shweeain-realm.json")),
                 FilePath.Of("/opt/keycloak/data/import/shweeain-realm.json"))
             .WithResourceMapping(DirectoryPath.Of(ThemeDirectory), DirectoryPath.Of("/opt/keycloak/themes/shweeain"))
+            .WithResourceMapping(
+                File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak-providers", "apple-identity-provider-1.18.0.jar")),
+                FilePath.Of("/opt/keycloak/providers/apple-identity-provider.jar"))
+            .WithEnvironment("SHWEEAIN_APPLE_SERVICES_ID", FakeApple.ServicesId)
+            .WithEnvironment("SHWEEAIN_APPLE_TEAM_ID", FakeApple.TeamId)
+            .WithEnvironment("SHWEEAIN_APPLE_KEY_ID", FakeApple.KeyId)
+            .WithEnvironment("SHWEEAIN_APPLE_PRIVATE_KEY", Apple.PrivateKey)
+            // Keycloak's calls to Apple end at the stand-in.
+            .WithResourceMapping(Encoding.ASCII.GetBytes(Apple.CertificatePem), FilePath.Of("/opt/keycloak/conf/truststores/fake-apple.pem"))
+            .WithExtraHost("fake-apple", "host-gateway")
+            .WithEnvironment("KC_SPI_CONNECTIONS_HTTP_CLIENT__DEFAULT__PROXY_MAPPINGS", $@"appleid\.apple\.com;http://fake-apple:{Apple.Port}")
             .WithPortBinding(HttpPort, true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(HttpPort).ForPath("/realms/shweeain/.well-known/openid-configuration")))
             .Build();
@@ -1266,6 +1279,8 @@ public sealed class KeycloakFixture : IAsyncLifetime
         {
             await _network.DisposeAsync();
         }
+
+        await Apple.DisposeAsync();
     }
 
     internal KeycloakIdentityAdmin IdentityAdmin(string secret) => new(

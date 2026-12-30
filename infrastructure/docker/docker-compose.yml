@@ -112,6 +112,7 @@ services:
     volumes:
       - ../keycloak:/opt/keycloak/data/import:ro
       - ../keycloak-themes/shweeain:/opt/keycloak/themes/shweeain:ro   # Myanmar sign-in pages and e-mails
+      - ../keycloak-providers/apple-identity-provider-1.18.0.jar:/opt/keycloak/providers/apple-identity-provider.jar:ro   # K-49
     depends_on:
       postgres:
         condition: service_healthy

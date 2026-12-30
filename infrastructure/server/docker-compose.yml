@@ -280,9 +280,15 @@ services:
       # Read by google-sign-in.sh, which switches "Sign in with Google" on.
       SHWEEAIN_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-configured}
       SHWEEAIN_GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-configured}
+      # Read by apple-sign-in.sh, which switches "Sign in with Apple" on.
+      SHWEEAIN_APPLE_SERVICES_ID: ${APPLE_SERVICES_ID:-}
+      SHWEEAIN_APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      SHWEEAIN_APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      SHWEEAIN_APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
     volumes:
       - ../keycloak:/opt/keycloak/data/import:ro
       - ../keycloak-themes/shweeain:/opt/keycloak/themes/shweeain:ro
+      - ../keycloak-providers/apple-identity-provider-1.18.0.jar:/opt/keycloak/providers/apple-identity-provider.jar:ro
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:

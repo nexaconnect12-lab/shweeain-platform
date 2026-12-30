@@ -94,6 +94,27 @@ bash google-sign-in.sh on                 # "off" switches it off again
 
 An address that has an account already is connected only after a link in an e-mail. Staff need their one-time code with Google as well; the staff portal does not show the button.
 
+## Sign in with Apple
+
+Off until the owner has set it up at Apple. Keycloak has no Apple sign-in of its own; the add-on is described in `../keycloak-providers/README.md`. Everything below is at [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources). The privacy notice on the website must name Apple sign-in first.
+
+1. Identifiers, +, **App IDs**, App: bundle ID `com.toheain.app` (explicit), capability "Sign in with Apple".
+2. Identifiers, +, **Services IDs**: such as `com.toheain.signin`. Then open it, tick "Sign in with Apple", Configure: primary App ID `com.toheain.app`, domain `login.<domain>`, return URL `https://login.<domain>/realms/shweeain/broker/apple/endpoint`.
+3. Keys, +: "Sign in with Apple", Configure with the same App ID. The `.p8` file can be downloaded **once**: keep it with the other private files, never in the repository or a chat.
+4. Services, **Sign in with Apple for Email Communication**: add the sender address of `SMTP_FROM` and its domain. Without it no e-mail reaches people who hide their address.
+5. In `.env`: `APPLE_SERVICES_ID`, `APPLE_TEAM_ID` (top right on Apple's page), `APPLE_KEY_ID`, and `APPLE_PRIVATE_KEY`: the text of the `.p8` file in one line, without its first and last line. On Windows this copies it to the clipboard:
+
+```powershell
+(Get-Content AuthKey_XXXXXXXXXX.p8 | Where-Object { $_ -notmatch '-----' }) -join '' | Set-Clipboard
+```
+
+```bash
+docker compose up -d --no-deps --wait keycloak   # sign-in is away for a minute or two
+bash apple-sign-in.sh on                         # "off" switches it off again
+```
+
+Apple tells the name only the first time. Somebody who deleted the account here and comes back is asked to type it. The add-on does not check for which app an answer of Apple was made; on the sign-in page the answer comes from Apple itself, so this is safe. **Never switch on "token exchange" for other providers in Keycloak**: it would let answers for foreign apps in (`KeycloakTests` checks that it is closed).
+
 ## App versions
 
 The app asks the server which versions are current (`GET /profile/v1/app-versions`). Numbers are build numbers, as in Google Play and in brackets under "App version" in the app. Builds before 20 do not ask.

@@ -260,6 +260,24 @@ html.login-pf, .login-pf body {
   --pf-v5-c-button--after--BorderColor: var(--te-action);
 }
 
+/* The add-on for Apple names an icon of a font that these pages do not load: our own logo, in line with Google's. */
+.login-pf #social-apple::before {
+  content: '';
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: currentColor;
+  -webkit-mask: url('../img/apple.svg') center / contain no-repeat;
+  mask: url('../img/apple.svg') center / contain no-repeat;
+}
+
+.login-pf #social-apple .fa {
+  margin: auto;
+  font: inherit;
+}
+
+.login-pf #social-apple .fa::before { content: none; }
+
 .login-pf .pf-v5-c-button:focus-visible, .login-pf a:focus-visible, .login-pf input:focus-visible, .login-pf select:focus-visible {
   outline: 3px solid var(--te-action);
   outline-offset: 2px;

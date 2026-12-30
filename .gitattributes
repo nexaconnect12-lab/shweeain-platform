@@ -8,6 +8,7 @@
 *.sln   text eol=crlf
 
 # Binary
+*.jar   binary
 *.png   binary
 *.jpg   binary
 *.jpeg  binary
