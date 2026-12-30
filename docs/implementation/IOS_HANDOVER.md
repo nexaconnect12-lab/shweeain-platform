@@ -70,11 +70,16 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-On the PC 887 tests pass and 16 are skipped. `scripts/check-repo.ps1` needs PowerShell; GitHub runs it, and the app's checks, after each push.
+On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags golden` to the test command, as GitHub does: the 16 picture tests are made on Windows and always fail here (K-63). Never run `--update-goldens` on the Mac. `scripts/check-repo.ps1` needs PowerShell; GitHub runs it, and the app's checks, after each push.
 
 ## Log of the MacBook (newest first)
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
+
+### 2026-12-30: checks on the Mac
+
+- Formatting and `flutter analyze`: clean. Tests: 871 passed, 16 skipped, 16 failed. All 16 are picture tests (`golden_test.dart`); two pairs compared by eye show the same content and layout, with slightly bolder letters on the Mac. No Dart code was changed on this branch.
+- `scripts/check-repo.ps1` not run: no PowerShell on the Mac; GitHub runs it after the push.
 
 ### 2026-12-30: icon and launch screen
 
@@ -96,7 +101,7 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 
 - **Done:** Dart packages from the lock file, Swift packages from GitHub, first debug build for the simulator, with no change to app code or iOS settings.
 - **Tested** by hand on the iPhone 18 Pro simulator (iOS 27.3) against the live server, signed out, in English: start, newest rooms with photos, station search "Serangoon" (6 rooms within 1 km), one ad opened. Nothing was posted or sent.
-- **Not tested:** Myanmar, dark mode, iPad, real iPhone, release build. `flutter analyze` and `flutter test` were not run on the MacBook, as no Dart code changed.
+- **Not tested:** Myanmar, dark mode, iPad, real iPhone, release build.
 - **New files:** two identical `Package.resolved` (in `Runner.xcodeproj` and `Runner.xcworkspace`), made by Xcode. They fix the versions of the Swift packages, so they belong in Git.
 - **Seen, not fixed:**
   - Small text looks like the bundled Noto font, while titles are in Apple's font. `lib/core/design/typography.dart` expects Apple's font for all Latin text. Cause not checked.
