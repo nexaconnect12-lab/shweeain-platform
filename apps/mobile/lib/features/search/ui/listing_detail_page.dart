@@ -8,6 +8,7 @@ import '../../../core/api/api_error_view.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/format/age.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/share/share_links.dart';
 import '../../../core/share/share_sheet.dart';
@@ -103,7 +104,8 @@ class _Detail extends ConsumerWidget {
     final description = listing.description.resolve(language);
     final station = this.station;
     final about = [
-      if (listing.postedAt case final posted?) l10n.detailPosted(Formatters.date(posted.toLocal(), localeName)),
+      if (listing.postedAt case final posted?)
+        withAge(l10n, l10n.detailPosted(Formatters.date(posted.toLocal(), localeName)), posted),
       if (listing.number case final number?) l10n.adNumber('$number'),
       if (listing.views case final views?) l10n.detailViews('$views'),
     ].join(' · ');

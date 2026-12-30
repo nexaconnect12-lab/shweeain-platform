@@ -400,6 +400,23 @@
   "detailUntitled": "Room for rent",
   "detailShare": "Share",
   "detailContact": "Contact the advertiser",
+  "agoNow": "just now",
+  "agoHours": "{count}h ago",
+  "@agoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agoDays": "{count}d ago",
+  "@agoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "detailPosted": "Posted {date}",
   "@detailPosted": {
     "placeholders": {

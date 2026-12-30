@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { type Dictionary, format } from '@/i18n/dictionary';
-import { localized, money } from '@/lib/format';
+import { date, localized, money } from '@/lib/format';
 import * as L from '@/lib/labels';
 import type { Lang } from '@/lib/languages';
 import { cardPhotos } from '@/lib/photos';
@@ -40,6 +40,7 @@ export function ListingCard({ item, lang, d, near }: { item: SearchItem; lang: L
         </p>
       )}
       <p className="muted">{L.available(d, lang, item.lease.availableFrom)}</p>
+      {item.listedAt && <p className="muted">{L.withAge(d, format(d.cardListedOn, { date: date(item.listedAt, lang) }), item.listedAt)}</p>}
       <p className="tags">
         {L.advertiserType(d, item.advertiserType) && <span className="tag">{L.advertiserType(d, item.advertiserType)}</span>}
         {item.contactVerified && <span className="tag verified">✓ {d.badgeContactVerified}</span>}

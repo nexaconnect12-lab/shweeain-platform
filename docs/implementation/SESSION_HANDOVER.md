@@ -46,6 +46,8 @@
 
 **Apple Developer account ready (2026-12-30, the owner's word).** The iPhone part still needs the owner's MacBook: first the output of `sw_vers; uname -m; sysctl -n hw.memsize; df -h /; xcodebuild -version`.
 
+**How long ago an ad was posted (2026-12-30), not on the server yet:** `withAge` in `core/format/age.dart` (app) and `lib/labels.ts` (website), counted from the last repost, or from posting; needs a new `web` on the server and app version 21. Next from the same list: smaller photos on the search page, then one server update.
+
 **Ready-made chat questions and narrower website header (2026-12-30), emulator test passed, not on the server yet:** `_Starters` in `thread_page.dart` (own button instead of `FilterChip`, which cut off wrapped Myanmar text at double size); `.site-header, .hero, .search-top` at most 64rem wide in `globals.css`. Questions come with app version 21; the header needs a new `web` on the server.
 
 **Build 20 (2026-12-30, from `3d54e3d`):** `build/phone-test/toheain-test-20.apk`, `build/play/toheain-20.aab`, `symbols-20`; installs over build 19, starts on the emulator and shows live rooms and an ad (signed out; the chat actions were not tried in this build against the live server). The owner 2026-12-30: works on both phones. Not uploaded (build 9 is still with Google). Next number: 21.

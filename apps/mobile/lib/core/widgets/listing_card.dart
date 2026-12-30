@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../design/tokens.dart';
+import '../format/age.dart';
 import '../format/formatters.dart';
 import 'distance_label.dart';
 import 'listing_photo.dart';
@@ -187,7 +188,11 @@ class ListingCard extends StatelessWidget {
                       if (data.listedAt != null) ...[
                         const SizedBox(height: Space.xs),
                         Text(
-                          l10n.cardListedOn(Formatters.date(data.listedAt!.toLocal(), localeName)),
+                          withAge(
+                            l10n,
+                            l10n.cardListedOn(Formatters.date(data.listedAt!.toLocal(), localeName)),
+                            data.listedAt!,
+                          ),
                           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                         ),
                       ],

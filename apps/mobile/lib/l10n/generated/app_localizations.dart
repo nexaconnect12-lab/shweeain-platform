@@ -1403,6 +1403,24 @@ abstract class AppLocalizations {
   /// **'Contact the advertiser'**
   String get detailContact;
 
+  /// No description provided for @agoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get agoNow;
+
+  /// No description provided for @agoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h ago'**
+  String agoHours(int count);
+
+  /// No description provided for @agoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d ago'**
+  String agoDays(int count);
+
   /// No description provided for @detailPosted.
   ///
   /// In en, this message translates to:

@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- App and website: in its first seven days an ad says how long ago it was posted, after the date ("Listed Dec 29, 2026 (18h ago)"); a repost starts the count again. The website's cards now show the listing date like the app's.
 - App: ready-made first questions on the "New message" page (five about a room, three for a room request, in both languages). A tap puts one into the message, a second tap takes it out; the person can change it and sends it themselves.
 - Website: on wide screens the coloured header, the town picture and the search band are as wide as the content, not the whole window.
 - Website: our own banner "Post it free in the TohEain app" on the home page and after the rooms of the search page; it leads to the help page and counts nothing.

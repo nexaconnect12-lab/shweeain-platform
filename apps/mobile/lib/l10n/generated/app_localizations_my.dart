@@ -727,6 +727,19 @@ class AppLocalizationsMy extends AppLocalizations {
   String get detailContact => 'ကြော်ငြာရှင်ကို ဆက်သွယ်ရန်';
 
   @override
+  String get agoNow => 'ယခုလေးတင်';
+
+  @override
+  String agoHours(int count) {
+    return '$count နာရီက';
+  }
+
+  @override
+  String agoDays(int count) {
+    return '$count ရက်က';
+  }
+
+  @override
   String detailPosted(String date) {
     return '$date တွင် တင်ထားသည်';
   }

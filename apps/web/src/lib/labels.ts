@@ -128,3 +128,14 @@ export function lease(d: Dictionary, lang: 'my' | 'en', min: number | null, max:
   if (min === null) return upTo(max);
   return min === max ? atLeast(min) : format(d.leaseRange, { min, max });
 }
+
+/** `text`, a sentence with the date of `at`, with how long ago that was in its first seven days; older ads show the date alone. */
+export function withAge(d: Dictionary, text: string, at: string, now = Date.now()): string {
+  const hours = Math.floor((now - Date.parse(at)) / 3_600_000);
+  if (!(hours >= 0 && hours < 7 * 24)) {
+    return text;
+  }
+
+  const ago = hours === 0 ? d.agoNow : hours < 24 ? format(d.agoHours, { count: hours }) : format(d.agoDays, { count: Math.floor(hours / 24) });
+  return `${text} (${ago})`;
+}

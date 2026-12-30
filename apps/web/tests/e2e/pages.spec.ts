@@ -261,6 +261,11 @@ test.describe('search', () => {
   });
 });
 
+test('the cards say when a room was listed; an older one without how long ago', async ({ watched: page }) => {
+  await page.goto('/en/search');
+  await expect(page.getByRole('article').first().getByText('Listed Dec 1, 2026', { exact: true })).toBeVisible();
+});
+
 test.describe('listing page', () => {
   test('a landed house shows its town and no street', async ({ watched: page }) => {
     await page.goto(`/en/listings/${listingId(7)}`);

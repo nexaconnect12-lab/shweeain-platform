@@ -73,6 +73,8 @@ export interface SearchItem {
   } | null;
   /** Straight line to the searched postal code, rounded by the API; missing or null in other searches. */
   distanceFromPointM?: number | null;
+  /** When it was posted, or posted again. */
+  listedAt?: string | null;
 }
 
 /** The approximate point of a postal code. */

@@ -728,6 +728,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailContact => 'Contact the advertiser';
 
   @override
+  String get agoNow => 'just now';
+
+  @override
+  String agoHours(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String agoDays(int count) {
+    return '${count}d ago';
+  }
+
+  @override
   String detailPosted(String date) {
     return 'Posted $date';
   }
