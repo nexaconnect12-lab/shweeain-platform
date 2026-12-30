@@ -2,6 +2,8 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- App: ready-made first questions on the "New message" page (five about a room, three for a room request, in both languages). A tap puts one into the message, a second tap takes it out; the person can change it and sends it themselves.
+- Website: on wide screens the coloured header, the town picture and the search band are as wide as the content, not the whole window.
 - Website: our own banner "Post it free in the TohEain app" on the home page and after the rooms of the search page; it leads to the help page and counts nothing.
 - Website: a feedback form in both languages (`/{lang}/feedback`, linked at the bottom of every page; topic, text, optional screenshot and e-mail address, no account), and a page "Feedback" in the staff portal to read it and mark it as done. Erased after 180 days with the screenshot. Migration `Feedback` (Admin), gateway route `core-feedback`, settings `Feedback:*` and `Retention:FeedbackDays` (K-215).
 - Advertisers confirm a WhatsApp number by sending us a WhatsApp message, and ads that offer it get a WhatsApp button in the app; the website says that the advertiser answers there too. Off until the owner's Meta account is ready: settings `WhatsApp:*`, `docs/operations/WHATSAPP_SETUP.md` (ADR-0033, K-214).

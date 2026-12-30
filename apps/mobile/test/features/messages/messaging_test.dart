@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -5,6 +7,7 @@ import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/auth/auth_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/share/share_links.dart';
@@ -645,6 +648,48 @@ void main() {
       expect(find.text('Is it still available?'), findsOneWidget);
     });
 
+    testWidgets(
+      'a tap puts a ready-made question into the message, a second tap takes it out; nothing is sent by itself',
+      (tester) async {
+        final api = await openDetail(tester);
+        await tapAndSettle(tester, find.text('Contact the advertiser').first);
+        await tapAndSettle(tester, find.text('Message in the app'));
+        String written() => tester.widget<TextField>(find.byType(TextField)).controller!.text;
+        const available = 'Is the room still available?';
+        const cooking = 'Can I cook at home?';
+
+        await tester.enterText(find.byType(TextField), 'Hello.');
+        await tapAndSettle(tester, find.text(available));
+        await tapAndSettle(tester, find.text(cooking));
+        expect(written(), 'Hello. $available $cooking');
+        expect(find.byIcon(Icons.check), findsNWidgets(2));
+
+        await tapAndSettle(tester, find.text(available));
+        expect(written(), 'Hello. $cooking');
+        expect(find.byIcon(Icons.check), findsOneWidget);
+
+        // Changing the sentence in the field makes it the person's own text.
+        await tester.enterText(find.byType(TextField), 'Can I cook at home in the evening?');
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.check), findsNothing);
+        expect(api.messaging.sent, isEmpty);
+
+        await tapAndSettle(tester, find.byTooltip('Send'));
+        expect(api.messaging.sent.first.$2['body'], 'Can I cook at home in the evening?');
+        expect(find.text(available), findsNothing);
+      },
+    );
+
+    testWidgets('a ready-made question that would make the message too long is not added', (tester) async {
+      await openDetail(tester);
+      await tapAndSettle(tester, find.text('Contact the advertiser').first);
+      await tapAndSettle(tester, find.text('Message in the app'));
+      final long = 'a' * maxMessageLength;
+      await tester.enterText(find.byType(TextField), long);
+      await tapAndSettle(tester, find.text('Can I cook at home?'));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, long);
+    });
+
     testWidgets('Message opens the conversation already started, with its messages; Back returns to the ad', (
       tester,
     ) async {
@@ -788,6 +833,9 @@ void main() {
       await tapAndSettle(tester, find.byTooltip('Room requests'));
       await tapAndSettle(tester, find.text('Quiet nurse looking for a common room.').first);
       await tapAndSettle(tester, find.text('Message'));
+      expect(find.text('Is the room still available?'), findsNothing);
+      await tapAndSettle(tester, find.text('Would you like to come and see the room?'));
+      expect(find.widgetWithText(TextField, 'Would you like to come and see the room?'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'I have a room near you.');
       await tapAndSettle(tester, find.byTooltip('Send'));
       expect(api.messaging.sent.first.$2, {
@@ -819,6 +867,17 @@ void main() {
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           await expectLater(tester, meetsGuideline(textContrastGuideline));
           await tapAndSettle(tester, find.byType(ListTile).first);
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+          // The first message, with a ready-made question chosen.
+          unawaited(GoRouter.of(tester.element(find.byType(ThreadPage))).push('/compose/listing/${listingId(1)}'));
+          await tester.pumpAndSettle();
+          await tapAndSettle(
+            tester,
+            find.text(AppLocalizations.of(tester.element(find.byType(TextField))).messagesAskAvailable),
+          );
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           await expectLater(tester, meetsGuideline(textContrastGuideline));

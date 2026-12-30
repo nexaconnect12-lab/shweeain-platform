@@ -385,9 +385,20 @@ class SafetyNotice extends StatelessWidget {
 
 /// A text field and Send button. The text stays when sending fails.
 class Composer extends StatefulWidget {
-  const Composer({super.key, required this.onSend, this.hint, this.replyTo, this.editing, this.onCancel});
+  const Composer({
+    super.key,
+    required this.onSend,
+    this.controller,
+    this.hint,
+    this.replyTo,
+    this.editing,
+    this.onCancel,
+  });
 
   final Future<void> Function(String text) onSend;
+
+  /// For a page that also writes into the field; its owner disposes it.
+  final TextEditingController? controller;
   final String? hint;
 
   /// The message being answered, shown above the field.
@@ -404,7 +415,7 @@ class Composer extends StatefulWidget {
 }
 
 class _ComposerState extends State<Composer> {
-  final _controller = TextEditingController();
+  late final _controller = widget.controller ?? TextEditingController();
   final _focus = FocusNode();
   bool _sending = false;
 
@@ -438,7 +449,10 @@ class _ComposerState extends State<Composer> {
   @override
   void dispose() {
     _focus.dispose();
-    _controller.dispose();
+    if (widget.controller == null) {
+      _controller.dispose();
+    }
+
     super.dispose();
   }
 
@@ -654,9 +668,115 @@ class _ReportDialogState extends State<_ReportDialog> {
   }
 }
 
+/// Ready-made sentences for a first message. A tap puts one into the message, a second tap takes it out again; the
+/// person can change the text and sends it themselves.
+class _Starters extends StatelessWidget {
+  const _Starters({required this.kind, required this.text});
+
+  final SubjectKind kind;
+  final TextEditingController text;
+
+  void _toggle(String sentence) {
+    final written = text.text;
+    final next = written.contains(sentence)
+        ? written.replaceFirst(RegExp(' ?${RegExp.escape(sentence)}'), '').trimLeft()
+        : [written.trimRight(), sentence].where((part) => part.isNotEmpty).join(' ');
+    if (next.length <= maxMessageLength) {
+      text.value = TextEditingValue(
+        text: next,
+        selection: TextSelection.collapsed(offset: next.length),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final sentences = switch (kind) {
+      SubjectKind.listing => [
+        l10n.messagesAskAvailable,
+        l10n.messagesAskViewing,
+        l10n.messagesAskPeople,
+        l10n.messagesAskUtilities,
+        l10n.messagesAskCooking,
+      ],
+      SubjectKind.wantedRequest => [l10n.messagesOfferRoom, l10n.messagesOfferMoveIn, l10n.messagesOfferViewing],
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.messagesStarters,
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: Space.s),
+        ValueListenableBuilder(
+          valueListenable: text,
+          builder: (_, value, _) => Wrap(
+            spacing: Space.s,
+            runSpacing: Space.s,
+            children: [
+              for (final sentence in sentences)
+                _Starter(sentence: sentence, chosen: value.text.contains(sentence), onTap: () => _toggle(sentence)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Looks like a filter chip, but shows a long sentence whole: a chip cuts off wrapped text when the text is large.
+class _Starter extends StatelessWidget {
+  const _Starter({required this.sentence, required this.chosen, required this.onTap});
+
+  final String sentence;
+  final bool chosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final color = chosen ? colors.onSecondaryContainer : colors.onSurfaceVariant;
+    return Semantics(
+      container: true,
+      button: true,
+      selected: chosen,
+      child: Material(
+        color: chosen ? colors.secondaryContainer : colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.m),
+          side: BorderSide(color: chosen ? colors.secondaryContainer : colors.outline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (chosen) ...[Icon(Icons.check, size: 18, color: color), const SizedBox(width: Space.s)],
+                  Flexible(
+                    child: Text(sentence, style: theme.textTheme.labelLarge?.copyWith(color: color)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Writing about a listing or request: the conversation the person already has about it, with its messages, or a page
 /// for the first message. Sending that creates the conversation and opens it.
-class NewConversationPage extends ConsumerWidget {
+class NewConversationPage extends ConsumerStatefulWidget {
   const NewConversationPage({super.key, required this.kind, required this.subjectId, this.title});
 
   final SubjectKind kind;
@@ -664,7 +784,21 @@ class NewConversationPage extends ConsumerWidget {
   final String? title;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NewConversationPage> createState() => _NewConversationPageState();
+}
+
+class _NewConversationPageState extends ConsumerState<NewConversationPage> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final NewConversationPage(:kind, :subjectId, :title) = widget;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final signedIn = ref.watch(authControllerProvider.select((auth) => auth.signedIn));
@@ -699,14 +833,16 @@ class NewConversationPage extends ConsumerWidget {
               padding: const EdgeInsets.all(Space.l),
               children: [
                 if (large) ...[const SafetyNotice(), const SizedBox(height: Space.m)],
-                if (title != null) Text(title!, style: theme.textTheme.titleMedium),
+                if (title != null) Text(title, style: theme.textTheme.titleMedium),
                 const SizedBox(height: Space.s),
                 Text(kind == SubjectKind.listing ? l10n.messagesFirstHint : l10n.messagesFirstHintRequest),
+                if (signedIn) ...[const SizedBox(height: Space.l), _Starters(kind: kind, text: _text)],
               ],
             ),
           ),
           if (signedIn)
             Composer(
+              controller: _text,
               onSend: (text) async {
                 final sent = await ref
                     .read(messagingRepositoryProvider)

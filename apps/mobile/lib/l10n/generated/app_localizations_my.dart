@@ -2935,6 +2935,33 @@ class AppLocalizationsMy extends AppLocalizations {
   String get messagesFirstHintRequest => 'သင့်အခန်းအကြောင်း ပြောပြပါ။ သင့်အီးမေးလ်နှင့် ဖုန်းနံပါတ်ကို မမျှဝေပါ။';
 
   @override
+  String get messagesStarters => 'နှိပ်ပြီး မက်ဆေ့ချ်ထဲ ထည့်ပါ။ မပို့မီ ပြင်နိုင်သည်။';
+
+  @override
+  String get messagesAskAvailable => 'အခန်း ရနိုင်ပါသေးလား။';
+
+  @override
+  String get messagesAskViewing => 'အခန်း ဘယ်အချိန် လာကြည့်လို့ရမလဲ။';
+
+  @override
+  String get messagesAskPeople => 'အိမ်မှာ လူဘယ်နှစ်ယောက် နေပါသလဲ။';
+
+  @override
+  String get messagesAskUtilities => 'အိမ်လခထဲမှာ ရေ၊ မီး၊ Wi-Fi ခ ပါပြီးသားလား။';
+
+  @override
+  String get messagesAskCooking => 'အိမ်မှာ ထမင်းဟင်း ချက်လို့ရပါသလား။';
+
+  @override
+  String get messagesOfferRoom => 'ငှားရန် အခန်းရှိပါတယ်။ အခန်း ရှာနေတုန်းလား။';
+
+  @override
+  String get messagesOfferMoveIn => 'ဘယ်အချိန် ပြောင်းလာချင်ပါသလဲ။';
+
+  @override
+  String get messagesOfferViewing => 'အခန်း လာကြည့်ချင်ပါသလား။';
+
+  @override
   String get contactTitle => 'ကြော်ငြာရှင်ကို ဆက်သွယ်ရန်';
 
   @override

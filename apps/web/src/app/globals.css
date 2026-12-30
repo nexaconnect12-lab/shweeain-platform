@@ -86,6 +86,8 @@ h3 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
 .skip-link { position: absolute; left: -9999px; top: 0; padding: 0.5rem 1rem; background: var(--surface); z-index: 10; }
 .skip-link:focus { left: 0.5rem; top: 0.5rem; }
 
+/* The coloured top is as wide as the page's content, not the whole window. */
+.site-header, .hero, .search-top { max-width: 64rem; margin-left: auto; margin-right: auto; }
 .site-header { background: var(--sky); color: var(--on-sky); }
 .site-header a { color: inherit; }
 .header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
@@ -244,6 +246,10 @@ html:has(.photo-viewer[open]) { overflow: hidden; }
   .search-bar .button svg { display: none; }
   .search-bar .button span { position: static; width: auto; height: auto; clip-path: none; }
   .field-row { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 64.01rem) {
+  body:not(:has(.hero, .search-top)) .site-header { border-radius: 0 0 16px 16px; }
 }
 
 /* For screen readers only. */

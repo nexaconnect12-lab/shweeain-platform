@@ -26,6 +26,19 @@ for (const path of ['/my', '/my/search?station=101', '/my/search?amenity=1', '/m
   });
 }
 
+for (const [path, band] of [['/my', '.hero'], ['/en/search', '.search-top']] as const) {
+  test(`on a wide window the coloured top is as wide as the content on ${path}`, async ({ watched: page }) => {
+    await page.setViewportSize({ width: 1600, height: 800 });
+    await page.goto(path);
+    const main = (await page.locator('main .container').first().boundingBox())!;
+    expect(main.width).toBeLessThan(1100);
+    for (const part of ['.site-header', band]) {
+      const box = (await page.locator(part).boundingBox())!;
+      expect([box.x, box.width]).toEqual([main.x, main.width]);
+    }
+  });
+}
+
 test('the share button copies the link where there is no share sheet', async ({ watched: page, context, browserName }) => {
   test.skip(browserName !== 'chromium');
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);

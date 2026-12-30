@@ -5387,6 +5387,60 @@ abstract class AppLocalizations {
   /// **'Tell them about your room. Your email and phone number are not shared.'**
   String get messagesFirstHintRequest;
 
+  /// No description provided for @messagesStarters.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to add to your message. You can change it before sending.'**
+  String get messagesStarters;
+
+  /// No description provided for @messagesAskAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the room still available?'**
+  String get messagesAskAvailable;
+
+  /// No description provided for @messagesAskViewing.
+  ///
+  /// In en, this message translates to:
+  /// **'When can I come and see the room?'**
+  String get messagesAskViewing;
+
+  /// No description provided for @messagesAskPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'How many people live in the home?'**
+  String get messagesAskPeople;
+
+  /// No description provided for @messagesAskUtilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Are water, electricity and Wi-Fi included in the rent?'**
+  String get messagesAskUtilities;
+
+  /// No description provided for @messagesAskCooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I cook at home?'**
+  String get messagesAskCooking;
+
+  /// No description provided for @messagesOfferRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a room for rent. Are you still looking?'**
+  String get messagesOfferRoom;
+
+  /// No description provided for @messagesOfferMoveIn.
+  ///
+  /// In en, this message translates to:
+  /// **'When would you like to move in?'**
+  String get messagesOfferMoveIn;
+
+  /// No description provided for @messagesOfferViewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Would you like to come and see the room?'**
+  String get messagesOfferViewing;
+
   /// No description provided for @contactTitle.
   ///
   /// In en, this message translates to:

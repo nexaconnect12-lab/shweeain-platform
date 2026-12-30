@@ -2949,6 +2949,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesFirstHintRequest => 'Tell them about your room. Your email and phone number are not shared.';
 
   @override
+  String get messagesStarters => 'Tap to add to your message. You can change it before sending.';
+
+  @override
+  String get messagesAskAvailable => 'Is the room still available?';
+
+  @override
+  String get messagesAskViewing => 'When can I come and see the room?';
+
+  @override
+  String get messagesAskPeople => 'How many people live in the home?';
+
+  @override
+  String get messagesAskUtilities => 'Are water, electricity and Wi-Fi included in the rent?';
+
+  @override
+  String get messagesAskCooking => 'Can I cook at home?';
+
+  @override
+  String get messagesOfferRoom => 'I have a room for rent. Are you still looking?';
+
+  @override
+  String get messagesOfferMoveIn => 'When would you like to move in?';
+
+  @override
+  String get messagesOfferViewing => 'Would you like to come and see the room?';
+
+  @override
   String get contactTitle => 'Contact the advertiser';
 
   @override
