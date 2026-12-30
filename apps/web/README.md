@@ -54,7 +54,7 @@ All settings are environment variables read on the server at request time (see `
 | `/{lang}/mrt`, `/{lang}/mrt/{slug}` | Yes. The slug comes from the English station name (`-{code}` added when names repeat). |
 | `/{lang}/account-deletion`, `/{lang}/privacy`, `/{lang}/terms` | Yes. |
 | `/{lang}/feedback` | Yes. The form goes to `/feedback/send`, which passes it on to the API. Exists only with a privacy notice. |
-| `/photos/{id}/{thumb\|medium\|large}` | Photos of live ads only (see below); `noindex` until the site is indexable. |
+| `/photos/{id}/{thumb\|medium\|large\|card}` | Photos of live ads only (see below); `card` is `medium` as WebP, for the room cards; `noindex` until the site is indexable. |
 | `/previews/{lang}/{id}.jpg`, `/previews/{lang}/site.jpg` | The picture for shared links (1200 x 630), of live ads only; `src/lib/preview.ts`. |
 | `/robots.txt`, `/sitemap.xml`, `/sitemaps/pages.xml`, `/sitemaps/listings-{n}.xml` | Sitemaps list only what search shows, both languages with hreflang. |
 

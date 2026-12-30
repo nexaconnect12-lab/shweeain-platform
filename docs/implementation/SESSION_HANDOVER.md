@@ -46,7 +46,9 @@
 
 **Apple Developer account ready (2026-12-30, the owner's word).** The iPhone part still needs the owner's MacBook: first the output of `sw_vers; uname -m; sysctl -n hw.memsize; df -h /; xcodebuild -version`.
 
-**How long ago an ad was posted (2026-12-30), not on the server yet:** `withAge` in `core/format/age.dart` (app) and `lib/labels.ts` (website), counted from the last repost, or from posting; needs a new `web` on the server and app version 21. Next from the same list: smaller photos on the search page, then one server update.
+**Smaller card photos (2026-12-30), not on the server yet:** `lib/card-photo.ts` converts the API's `medium` JPEG to WebP and keeps up to 16 MB per website copy in memory; the API is still asked for every photo, so removed ads' photos go at once. The ad's own page is unchanged. Left on that page: the Myanmar font (165 KB, once per visitor) also loads on English pages, only for the word in the language link. Next: one server update, `web` only (header, listing age, photos).
+
+**How long ago an ad was posted (2026-12-30), not on the server yet:** `withAge` in `core/format/age.dart` (app) and `lib/labels.ts` (website), counted from the last repost, or from posting; needs a new `web` on the server and app version 21.
 
 **Ready-made chat questions and narrower website header (2026-12-30), emulator test passed, not on the server yet:** `_Starters` in `thread_page.dart` (own button instead of `FilterChip`, which cut off wrapped Myanmar text at double size); `.site-header, .hero, .search-top` at most 64rem wide in `globals.css`. Questions come with app version 21; the header needs a new `web` on the server.
 

@@ -350,14 +350,14 @@ test.describe('photos', () => {
     await expect.poll(() => loaded(0)).toBeGreaterThan(0);
     await expect(card.locator('.position')).toHaveText('1 / 3');
     // Mobile data: only the cover until somebody goes to the photos.
-    expect([...asked]).toEqual([`/photos/${photoId(1)}/medium`]);
+    expect([...asked]).toEqual([`/photos/${photoId(1)}/card`]);
 
     // Keyboards and screen readers have one link, the title; the photos are for the mouse and fingers.
     await expect(card.getByRole('link')).toHaveCount(1);
     await expect(card.getByRole('button')).toHaveCount(0);
     await photos.first().hover();
     await expect(photos).toHaveCount(2);
-    expect(asked).not.toContain(`/photos/${photoId(3)}/medium`);
+    expect(asked).not.toContain(`/photos/${photoId(3)}/card`);
     await expect(card.locator('.previous')).toHaveAttribute('aria-disabled', 'true');
     for (const position of ['2 / 3', '3 / 3']) {
       await card.locator('.next').click();
@@ -368,7 +368,7 @@ test.describe('photos', () => {
     await expect(card.locator('.position')).toHaveText('3 / 3');
     await expect(page).toHaveURL(/\/en\/search/);
     await expect.poll(() => loaded(2)).toBeGreaterThan(0);
-    expect(asked).toContain(`/photos/${photoId(3)}/medium`);
+    expect(asked).toContain(`/photos/${photoId(3)}/card`);
     await card.locator('.previous').click();
     await expect(card.locator('.position')).toHaveText('2 / 3');
 
