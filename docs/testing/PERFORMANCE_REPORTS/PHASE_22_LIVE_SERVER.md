@@ -57,8 +57,23 @@ visitor, half in the app, half on the website.
 
 Quick up to 400; the database is the limit.
 
+## Many visitors at once: first run on the server (2026-12-30, 07:54), not conclusive
+
+Version `84a8866`, 2 processors, 4 GB, 100,000 invented ads (written in 958 s, five times slower than the trial).
+
+| Visitors at once | Search, 95% within | Page, 95% within | Page, median | Failed | Busiest |
+|---|---|---|---|---|---|
+| 50 | **684 ms** | 480 ms | 128 ms | 0% | gateway 31%, website 26%, database 16% |
+
+The test stopped there. The processors were less than half busy, so this is probably not the server's limit. Possible
+causes, none proved: programs and database still cold (warm-up of 25 s), too little memory for 100,000 ads next to the
+site, a slow disk, processor time taken by other customers of the host. The real site needed at most 278 ms meanwhile
+and was as quick as before afterwards. The script now warms up for 90 s, goes one step further after a slow one and shows
+the medians, disk wait, taken processor time, free memory and swapping. With one processor of the development computer
+and 5,000 ads it stays quick up to 400 visitors.
+
 ## Not measured
 
-- Many visitors at once on the server itself: the owner starts `load-test.sh` at a quiet time.
+- Many visitors at once on the server itself: a second run with 5,000 ads (the size expected at launch), then 100,000.
 - Sending messages, posting ads and uploading photos on the server.
 - The app on a real phone.

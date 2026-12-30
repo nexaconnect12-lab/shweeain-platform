@@ -53,7 +53,7 @@ export function web() {
   check(res, { 'page 200': (x) => x.status === 200, 'page shows results': (x) => r >= 0.7 || !FAILED.test(x.body) });
 }
 
-/** One line for load-test.sh: search p95, page p95, page median, failed %, not started %, requests. */
+/** One line for load-test.sh: search p95 and median, page p95 and median, failed %, not started %, requests. */
 export function handleSummary({ metrics }) {
   const p = (part, stat) => Math.round(metrics[`http_req_duration{endpoint:${part}}`]?.values[stat] ?? 0);
   const checks = metrics.checks?.values ?? { passes: 0, fails: 1 };
@@ -61,6 +61,6 @@ export function handleSummary({ metrics }) {
   const done = metrics.iterations?.values.count ?? 0;
   const share = (part, all) => ((100 * part) / Math.max(1, all)).toFixed(1);
   return {
-    stdout: `RESULT ${p('search', 'p(95)')} ${p('page', 'p(95)')} ${p('page', 'med')} ${share(checks.fails, checks.fails + checks.passes)} ${share(dropped, dropped + done)} ${metrics.http_reqs?.values.count ?? 0}\n`,
+    stdout: `RESULT ${p('search', 'p(95)')} ${p('search', 'med')} ${p('page', 'p(95)')} ${p('page', 'med')} ${share(checks.fails, checks.fails + checks.passes)} ${share(dropped, dropped + done)} ${metrics.http_reqs?.values.count ?? 0}\n`,
   };
 }

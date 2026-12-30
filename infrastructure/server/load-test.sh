@@ -138,16 +138,22 @@ wait_for search answers search 8080 /health/live
 wait_for gateway answers gateway 8080 /health/live
 wait_for web answers web 3000 /en
 
-result=''; live_worst=0; busiest=''; stopped=0
+result=''; live_worst=0; busiest=''; stopped=0; health=''
+
+# All processor time so far, then the parts idle, waiting for the disk, and taken by other customers of the same machine.
+processor() { awk '/^cpu / { for (i = 2; i <= 9; i++) all += $i; print all + 0, $5 + 0, $6 + 0, $9 + 0; exit }' /proc/stat 2> /dev/null || echo 0 0 0 0; }
+swapped_in() { awk '/^pswpin/ { n = $2 } END { print n + 0 }' /proc/vmstat 2> /dev/null || echo 0; }
+free_now() { awk '/^MemAvailable/ { n = int($2 / 1024) } END { print n + 0 }' /proc/meminfo 2> /dev/null || echo 0; }
 
 step() {   # visitors, seconds
-    local slow=0 polls=0 ms
+    local slow=0 polls=0 ms before after swap_before least_free now_free
     result=''; live_worst=0; busiest=''
     docker create --name "$name-k6" --network "$name" "${common[@]}" --memory 500m --user 0 -v "$name:/out" \
         -e BASE_URL="http://$name-gateway:8080" -e WEB_URL="http://$name-web:3000" -e DATA=/out/bench-data.json \
         -e VISITORS="$1" -e DURATION="$2s" "$k6_image" run --quiet /scripts/capacity.js > /dev/null
     docker cp -q ../../tests/performance/search/. "$name-k6:/scripts/"
     docker start "$name-k6" > /dev/null
+    before="$(processor)"; swap_before="$(swapped_in)"; least_free="$(free_now)"
     while [ "$(docker inspect -f '{{.State.Running}}' "$name-k6")" = true ]; do
         polls=$((polls + 1))
         if [ -n "$live" ]; then
@@ -161,12 +167,18 @@ step() {   # visitors, seconds
             fi
         fi
 
+        now_free="$(free_now)"
+        [ "$now_free" -ge "$least_free" ] || least_free="$now_free"
         if [ "$polls" -eq 5 ]; then
             # shellcheck disable=SC2046 # one ID per word
             busiest="$(docker stats --no-stream --format '{{.Name}} {{.CPUPerc}}' $(leftovers) | sed "s/^$name-//" | sort -k2 -rn | head -3 | tr '\n' ' ')"
         fi
         sleep 2
     done
+    after="$(processor)"
+    health="$(awk -v b="$before" -v a="$after" -v s="$(($(swapped_in) - swap_before))" -v m="$least_free" 'BEGIN {
+        split(b, x); split(a, y); all = y[1] - x[1]; if (all <= 0) all = 1
+        printf "busy %d%%, disk wait %d%%, taken by others %d%%, free %d MB, swapped in %d MB", 100 - 100 * (y[2] - x[2] + y[3] - x[3] + y[4] - x[4]) / all, 100 * (y[3] - x[3]) / all, 100 * (y[4] - x[4]) / all, m, s * 4 / 1024 }')"
     result="$(docker logs "$name-k6" 2>&1 | sed -n 's/^RESULT //p')"
     if [ -z "$result" ] && [ "$stopped" -eq 0 ]; then
         docker logs --tail 15 "$name-k6" >&2
@@ -176,14 +188,14 @@ step() {   # visitors, seconds
 }
 
 echo "4/4 Measuring: ${steps// /, } visitors at once"
-step 40 25   # warm-up, not counted
+step 100 "${LOADTEST_WARMUP:-90}"   # warm-up, not counted: programs and database are slow at first
 report="$HOME/load-test-$(date -u +%Y-%m-%d-%H%M).txt"
 {
     echo "$(date -u +%Y-%m-%dT%H:%MZ), $listings invented ads, $(nproc) processors${cpus:+ (used: $cpus)}, version $(git log -1 --format=%h 2> /dev/null || echo unknown)"
-    printf '%8s %12s %12s %12s %8s %9s %10s  %s\n' visitors 'search 95%' 'page 95%' 'page median' failed 'too late' 'real site' 'busiest parts (100% = 1 processor)'
+    printf '%8s %12s %14s %12s %12s %8s %9s %10s  %s\n' visitors 'search 95%' 'search median' 'page 95%' 'page median' failed 'too late' 'real site' 'busiest parts (100% = 1 processor)'
 } | tee "$report"
 
-good=0
+good=0; missed=0
 for visitors in $steps; do
     [ "$stopped" -eq 1 ] || step "$visitors" "$seconds"
     if [ "$stopped" -eq 1 ]; then
@@ -191,14 +203,17 @@ for visitors in $steps; do
         break
     fi
 
-    read -r search_ms page_ms page_median failed late _ <<< "$result"
-    printf '%8s %9s ms %9s ms %9s ms %7s%% %8s%% %10s  %s\n' "$visitors" "$search_ms" "$page_ms" "$page_median" "$failed" "$late" "${live:+$live_worst ms}" "$busiest" | tee -a "$report"
+    read -r search_ms search_median page_ms page_median failed late _ <<< "$result"
+    printf '%8s %9s ms %11s ms %9s ms %9s ms %7s%% %8s%% %10s  %s\n' "$visitors" "$search_ms" "$search_median" "$page_ms" "$page_median" "$failed" "$late" "${live:+$live_worst ms}" "$busiest" | tee -a "$report"
+    echo "         server: $health" | tee -a "$report"
     if ! awk -v s="$search_ms" -v p="$page_ms" -v f="$failed" -v l="$late" -v ms="$max_search_ms" -v mp="$max_page_ms" 'BEGIN { exit !(s <= ms && p <= mp && f < 1 && l < 1) }'; then
-        echo "Limit reached at $visitors visitors at once (search over $max_search_ms ms, page over $max_page_ms ms, or 1% failed or too late)." | tee -a "$report"
-        break
+        echo "         too slow: search over $max_search_ms ms, page over $max_page_ms ms, or 1% failed or too late" | tee -a "$report"
+        missed=$((missed + 1))
+        [ "$missed" -lt 2 ] || break   # one more step after the first slow one, to see whether it was chance
+        continue
     fi
 
-    good="$visitors"
+    good="$visitors"; missed=0
 done
 
 if [ "$good" -eq 0 ]; then echo "Result: no step was passed. Saved in $report"; else echo "Result: quick for up to $good visitors at once. Saved in $report"; fi | tee -a "$report"
