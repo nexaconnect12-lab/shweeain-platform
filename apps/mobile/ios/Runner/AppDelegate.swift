@@ -29,6 +29,15 @@ import UIKit
           result(FlutterMethodNotImplemented)
         }
       }
+    // Opens a page of our website in the browser, or a chat link in WhatsApp (lib/core/share/web_page.dart).
+    FlutterMethodChannel(name: "shweeain/web_page", binaryMessenger: registrar.messenger())
+      .setMethodCallHandler { call, result in
+        guard call.method == "open" else { return result(FlutterMethodNotImplemented) }
+        let page = call.arguments as? String ?? ""
+        // Web addresses only: nothing else may start another app from here.
+        guard ["https", "http"].contains(URL(string: page)?.scheme?.lowercased()) else { return result(false) }
+        AppDelegate.open(page, result)
+      }
   }
 
   /// Answers false when the phone cannot open it.
