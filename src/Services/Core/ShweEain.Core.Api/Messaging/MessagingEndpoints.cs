@@ -76,6 +76,32 @@ internal static class MessagingEndpoints
                 return TypedResults.NoContent();
             }))
             .WithName("HideMessage").RequireRateLimiting(WritePolicy);
+        foreach (var on in new[] { true, false })
+        {
+            string[] method = [on ? HttpMethods.Put : HttpMethods.Delete];
+            group.MapMethods("/conversations/{id:guid}/messages/{messageId:guid}/star", method, (Guid id, Guid messageId, ICurrentUser user, MessagingService s, CancellationToken ct) =>
+                HandleAsync(async () =>
+                {
+                    await s.StarAsync(ProfileEndpoints.UserId(user), id, messageId, on, ct).ConfigureAwait(false);
+                    return TypedResults.NoContent();
+                }))
+                .WithName(on ? "StarMessage" : "UnstarMessage").RequireRateLimiting(WritePolicy);
+            group.MapMethods("/conversations/{id:guid}/pin", method, (Guid id, ICurrentUser user, MessagingService s, CancellationToken ct) =>
+                HandleAsync(async () =>
+                {
+                    await s.PinAsync(ProfileEndpoints.UserId(user), id, on, ct).ConfigureAwait(false);
+                    return TypedResults.NoContent();
+                }))
+                .WithName(on ? "PinConversation" : "UnpinConversation").RequireRateLimiting(WritePolicy);
+        }
+
+        group.MapGet("/starred", (string? cursor, ICurrentUser user, MessagingService s, CancellationToken ct) =>
+            HandleAsync(async () =>
+            {
+                var page = await s.StarredAsync(ProfileEndpoints.UserId(user), cursor, ct).ConfigureAwait(false);
+                return TypedResults.Ok(new StarredListResponse([.. page.Items.Select(StarredResponse.From)], page.NextCursor));
+            }))
+            .WithName("ListStarredMessages").RequireRateLimiting(ReadPolicy);
         group.MapPost("/conversations/{id:guid}/read", MarkReadAsync).WithName("MarkConversationRead").RequireRateLimiting(WritePolicy)
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
         group.MapPost("/conversations/{id:guid}/hide", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, ICurrentUser user, MessagingService s, CancellationToken ct) =>
@@ -263,7 +289,7 @@ internal static class MessagingEndpoints
                 "messaging.not_found" or "messaging.message_not_found" or "messaging.subject_unavailable" => ProfileEndpoints.Problem(StatusCodes.Status404NotFound, e.Code, e.Message),
                 "messaging.blocked" or "messaging.account_closing" or "messaging.email_unverified" => ProfileEndpoints.Problem(StatusCodes.Status403Forbidden, e.Code, e.Message),
                 "messaging.daily_limit" => ProfileEndpoints.Problem(StatusCodes.Status429TooManyRequests, e.Code, e.Message),
-                "messaging.chat_not_offered" or "messaging.own_subject" or "messaging.conflict" or "messaging.block_limit" or "messaging.edit_closed" => ProfileEndpoints.Problem(StatusCodes.Status409Conflict, e.Code, e.Message),
+                "messaging.chat_not_offered" or "messaging.own_subject" or "messaging.conflict" or "messaging.block_limit" or "messaging.edit_closed" or "messaging.pin_limit" => ProfileEndpoints.Problem(StatusCodes.Status409Conflict, e.Code, e.Message),
                 "messaging.invalid_cursor" => Invalid(e.Code, "cursor", e.Message),
                 _ => Invalid(e.Code, e.Code.StartsWith("messaging.message", StringComparison.Ordinal) ? "body" : "details", e.Message),
             };
@@ -345,12 +371,13 @@ internal sealed record ConversationResponse(
     long Unread,
     long LastSeq,
     long OtherReadSeq,
+    bool Pinned,
     bool? CanSend)
 {
     public static ConversationResponse From(ConversationView c)
     {
         ArgumentNullException.ThrowIfNull(c);
-        return new(c.Id, EnumText.ToText(c.SubjectKind), c.SubjectId, c.Role, c.TitleEn, c.TitleMy, c.LastMessageAt, c.LastMessage, c.LastMessageMine, c.LastMessageDeleted, c.Unread, c.LastSeq, c.OtherReadSeq, c.CanSend);
+        return new(c.Id, EnumText.ToText(c.SubjectKind), c.SubjectId, c.Role, c.TitleEn, c.TitleMy, c.LastMessageAt, c.LastMessage, c.LastMessageMine, c.LastMessageDeleted, c.Unread, c.LastSeq, c.OtherReadSeq, c.Pinned, c.CanSend);
     }
 }
 
@@ -373,7 +400,8 @@ internal sealed record MessageResponse(
     string? OtherReaction,
     bool Edited,
     bool Deleted,
-    DateTimeOffset? EditableUntil)
+    DateTimeOffset? EditableUntil,
+    bool Starred)
 {
     public static string? Text(MessageReaction? reaction) => reaction is { } r ? EnumText.ToText(r) : null;
 
@@ -381,11 +409,23 @@ internal sealed record MessageResponse(
     {
         ArgumentNullException.ThrowIfNull(m);
         return new(m.Id, m.ConversationId, m.Seq, m.Mine, m.Body, m.SentAt, m.ReplyTo is { } q ? new QuoteResponse(q.Id, q.Mine, q.Body, q.Deleted) : null,
-            Text(m.MyReaction), Text(m.OtherReaction), m.Edited, m.Deleted, m.EditableUntil);
+            Text(m.MyReaction), Text(m.OtherReaction), m.Edited, m.Deleted, m.EditableUntil, m.Starred);
     }
 }
 
 internal sealed record ConversationListResponse(IReadOnlyList<ConversationResponse> Items, string? NextCursor);
+
+/// <summary>A message the caller marked with a star; <c>role</c> and the titles are its conversation's.</summary>
+internal sealed record StarredResponse(string SubjectKind, string Role, string? TitleEn, string? TitleMy, MessageResponse Message)
+{
+    public static StarredResponse From(StarredView s)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        return new(EnumText.ToText(s.SubjectKind), s.Role, s.TitleEn, s.TitleMy, MessageResponse.From(s.Message));
+    }
+}
+
+internal sealed record StarredListResponse(IReadOnlyList<StarredResponse> Items, string? NextCursor);
 
 internal sealed record MessageListResponse(ConversationResponse Conversation, IReadOnlyList<MessageResponse> Items, long? NextBeforeSeq);
 

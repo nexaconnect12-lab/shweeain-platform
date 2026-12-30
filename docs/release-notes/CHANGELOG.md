@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Chat in the app: pin up to five conversations to the top of the list, and mark messages with a star to find them again under "Starred messages" (star at the top of the Messages tab); a tap opens the chat at that message. Only the person sees their pins and stars; both are in the data download. Migration `ChatPinsAndStars` (Messaging); settings `Messaging:MaxPinnedConversations`, `StarredPageSize`. Needs app version 22.
 - Sign in with Apple: Keycloak add-on `apple-identity-provider` 1.18.0, button in both languages, `apple-sign-in.sh on|off`, privacy notice (K-49).
 - Website: English pages no longer load the Myanmar font (165 KB) for the one word in the language link; the word is drawn. The font still loads as soon as a page shows Myanmar text.
 - Website: room cards get their photos as WebP (`/photos/{id}/card`), the same pixels in about half the bytes; browsers without WebP get the JPEG. Measured on a phone-sized search page with the live rooms: photos 175 KB instead of 356 KB.

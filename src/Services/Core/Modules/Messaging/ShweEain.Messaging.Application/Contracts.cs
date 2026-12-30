@@ -27,7 +27,12 @@ public sealed class MessagingOptions
 
     [Range(1, 100)] public int ConversationPageSize { get; set; } = 30;
 
+    /// <summary>Conversations a person can keep at the top of their list; all of them are on its first page.</summary>
+    [Range(1, 50)] public int MaxPinnedConversations { get; set; } = 5;
+
     [Range(1, 200)] public int MessagePageSize { get; set; } = 50;
+
+    [Range(1, 100)] public int StarredPageSize { get; set; } = 30;
 
     /// <summary>How many of the reported person's latest messages a report copies when no message is named.</summary>
     [Range(1, 50)] public int ReportEvidenceMessages { get; set; } = 5;
@@ -159,7 +164,10 @@ public interface IMessagingRepository
 
     Task<Conversation?> FindBySubjectAsync(SubjectKind kind, Guid subjectId, Guid starterId, CancellationToken cancellationToken);
 
-    /// <summary>The user's visible conversations, newest message first, before the cursor.</summary>
+    /// <summary>The user's pinned conversations, newest message first.</summary>
+    Task<IReadOnlyList<Conversation>> ListPinnedAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>The user's visible conversations without the pinned ones, newest message first, before the cursor.</summary>
     Task<IReadOnlyList<Conversation>> ListConversationsAsync(Guid userId, DateTimeOffset? beforeAt, Guid? beforeId, int limit, CancellationToken cancellationToken);
 
     /// <summary>The user's conversations with any of <paramref name="otherIds"/>, hidden ones too, newest message first.</summary>
@@ -170,6 +178,9 @@ public interface IMessagingRepository
 
     /// <summary>Messages before <paramref name="beforeSeq"/>, newest first, without those the viewer deleted for themselves.</summary>
     Task<IReadOnlyList<Message>> MessagesAsync(Guid viewerId, Guid conversationId, long? beforeSeq, int limit, CancellationToken cancellationToken);
+
+    /// <summary>The messages the user marked with a star, latest star first, before the cursor.</summary>
+    Task<IReadOnlyList<StarredRecord>> StarredAsync(Guid userId, DateTimeOffset? beforeAt, Guid? beforeId, int limit, CancellationToken cancellationToken);
 
     /// <summary>Messages by their position, also those someone deleted for themselves (for quotes).</summary>
     Task<IReadOnlyDictionary<long, Message>> MessagesAtAsync(Guid conversationId, IReadOnlyCollection<long> seqs, CancellationToken cancellationToken);
@@ -217,6 +228,9 @@ public interface IMessagingRepository
     Task RemoveAllOfAsync(Guid userId, CancellationToken cancellationToken);
 }
 
+/// <summary>A message with a star and its conversation.</summary>
+public sealed record StarredRecord(Conversation Conversation, Message Message);
+
 public interface IMessagingUnitOfWork
 {
     /// <summary>Runs <paramref name="work"/> in one transaction and saves the tracked changes.</summary>
@@ -231,7 +245,8 @@ public sealed record QuoteView(Guid Id, bool Mine, string? Body, bool Deleted);
 
 /// <summary>
 /// A message as one participant sees it, with both participants' reactions. When its sender deleted it for everyone, the
-/// text is empty and there are no reactions or quote. <see cref="EditableUntil"/> is set for the viewer's own messages.
+/// text is empty and there are no reactions or quote. <see cref="EditableUntil"/> is set for the viewer's own messages;
+/// <see cref="Starred"/> is the viewer's own star.
 /// </summary>
 public sealed record MessageView(
     Guid Id,
@@ -245,7 +260,8 @@ public sealed record MessageView(
     MessageReaction? OtherReaction,
     bool Edited,
     bool Deleted,
-    DateTimeOffset? EditableUntil)
+    DateTimeOffset? EditableUntil,
+    bool Starred)
 {
     /// <summary>Length of the quoted text.</summary>
     public const int QuoteLength = 120;
@@ -257,7 +273,7 @@ public sealed record MessageView(
         var mine = message.SenderId == viewerId;
         if (message.IsDeleted)
         {
-            return new MessageView(message.Id, message.ConversationId, message.Seq, mine, string.Empty, message.SentAt, null, null, null, Edited: false, Deleted: true, null);
+            return new MessageView(message.Id, message.ConversationId, message.Seq, mine, string.Empty, message.SentAt, null, null, null, Edited: false, Deleted: true, null, Starred: false);
         }
 
         return new MessageView(
@@ -272,7 +288,8 @@ public sealed record MessageView(
             message.ReactionOfOtherThan(viewerId),
             Edited: message.EditedAt is not null,
             Deleted: false,
-            mine ? message.EditableUntil(TimeSpan.FromMinutes(options.EditMinutes), options.MaxEditsPerMessage) : null);
+            mine ? message.EditableUntil(TimeSpan.FromMinutes(options.EditMinutes), options.MaxEditsPerMessage) : null,
+            message.StarredAtOf(viewerId) is not null);
     }
 
     private static QuoteView Quote(Message quoted, Guid viewerId) =>
@@ -310,7 +327,13 @@ public sealed record ConversationView(
     long Unread,
     long LastSeq,
     long OtherReadSeq,
+    bool Pinned,
     bool? CanSend);
+
+/// <summary>A message with the viewer's star, with what its conversation is about; without the message it answers.</summary>
+public sealed record StarredView(SubjectKind SubjectKind, string Role, string? TitleEn, string? TitleMy, MessageView Message);
+
+public sealed record StarredPage(IReadOnlyList<StarredView> Items, string? NextCursor);
 
 public sealed record ConversationPage(IReadOnlyList<ConversationView> Items, string? NextCursor);
 

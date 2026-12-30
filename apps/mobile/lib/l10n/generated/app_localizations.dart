@@ -5273,6 +5273,66 @@ abstract class AppLocalizations {
   /// **'This message can no longer be edited.'**
   String get messagesErrorEditClosed;
 
+  /// No description provided for @messagesPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to the top'**
+  String get messagesPin;
+
+  /// No description provided for @messagesUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin from the top'**
+  String get messagesUnpin;
+
+  /// No description provided for @messagesPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get messagesPinned;
+
+  /// No description provided for @messagesErrorPinLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot pin any more chats. Unpin one first.'**
+  String get messagesErrorPinLimit;
+
+  /// No description provided for @messagesStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a star'**
+  String get messagesStar;
+
+  /// No description provided for @messagesUnstar.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the star'**
+  String get messagesUnstar;
+
+  /// No description provided for @messagesStarred.
+  ///
+  /// In en, this message translates to:
+  /// **'With a star'**
+  String get messagesStarred;
+
+  /// No description provided for @messagesStarredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred messages'**
+  String get messagesStarredTitle;
+
+  /// No description provided for @messagesStarredEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No starred messages yet'**
+  String get messagesStarredEmptyTitle;
+
+  /// No description provided for @messagesStarredEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold a message in a chat and tap \"Add a star\", for example on an address or a viewing time. You find it here again. Only you can see your stars.'**
+  String get messagesStarredEmptyMessage;
+
   /// No description provided for @messagesSafety.
   ///
   /// In en, this message translates to:

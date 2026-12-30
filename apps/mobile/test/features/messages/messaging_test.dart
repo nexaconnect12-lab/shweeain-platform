@@ -116,6 +116,142 @@ void main() {
       expect(posts(api).single, endsWith('/hide'));
     });
 
+    testWidgets('a conversation can be pinned to the top and unpinned, from the list and from the chat', (
+      tester,
+    ) async {
+      final api = api0();
+      api.messaging.addConversation(titleEn: 'Old room', texts: ['Old'], at: '2026-12-01T02:00:00Z');
+      final middle = api.messaging.addConversation(titleEn: 'Middle room', texts: ['Mid'], at: '2026-12-10T02:00:00Z');
+      api.messaging.addConversation(titleEn: 'New room', texts: ['New'], at: '2026-12-20T02:00:00Z');
+      await open(tester, api: api);
+      await openMessages(tester);
+      List<String> order() {
+        final rooms = ['Old room', 'Middle room', 'New room'];
+        return rooms..sort((a, b) => tester.getTopLeft(find.text(a)).dy.compareTo(tester.getTopLeft(find.text(b)).dy));
+      }
+
+      expect(order(), ['New room', 'Middle room', 'Old room']);
+      expect(find.bySemanticsLabel(RegExp('Pinned')), findsNothing);
+
+      await tester.longPress(find.text('Old room'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Pin to the top'));
+      expect(order(), ['Old room', 'New room', 'Middle room']);
+      expect(find.byIcon(Icons.push_pin), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Pinned')), findsOneWidget);
+
+      // A message elsewhere does not pass the pinned one.
+      api.live.push('message', {
+        'id': '00000000-0000-7000-8100-0000000000ff',
+        'conversationId': middle['id'],
+        'seq': 2,
+        'mine': false,
+        'body': 'News',
+        'sentAt': '2026-12-21T02:00:00Z',
+      });
+      await tester.pumpAndSettle();
+      expect(order(), ['Old room', 'Middle room', 'New room']);
+
+      await tapAndSettle(tester, find.text('Old room'));
+      await tapAndSettle(tester, find.byTooltip('More actions'));
+      await tapAndSettle(tester, find.text('Unpin from the top'));
+      await tapAndSettle(tester, find.byTooltip('Back'));
+      expect(order().last, 'Old room');
+      expect(find.byIcon(Icons.push_pin), findsNothing);
+    });
+
+    testWidgets('one pin too many is explained', (tester) async {
+      final api = api0();
+      api.messaging.maxPinned = 0;
+      api.messaging.addConversation();
+      await open(tester, api: api);
+      await openMessages(tester);
+      await tester.longPress(find.text('Common room near Bishan'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Pin to the top'));
+      expect(find.text('You cannot pin any more chats. Unpin one first.'), findsOneWidget);
+      expect(find.byIcon(Icons.push_pin), findsNothing);
+    });
+
+    testWidgets('a starred message is found again in its chat, however old, and its star can be removed', (
+      tester,
+    ) async {
+      final api = api0();
+      api.messaging
+        ..messagePageSize = 20
+        ..addConversation(
+          texts: [for (var i = 1; i <= 90; i++) i == 5 ? 'Block 1, Example Road' : 'Line $i\nand more'],
+        );
+      await open(tester, api: api);
+      await openMessages(tester);
+
+      // Nothing yet: the page says how.
+      await tapAndSettle(tester, find.byTooltip('Starred messages'));
+      expect(find.text('No starred messages yet'), findsOneWidget);
+      await tapAndSettle(tester, find.byTooltip('Back'));
+
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      await tester.longPress(find.text('Line 90\nand more'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Add a star'));
+      expect(find.bySemanticsLabel(RegExp('With a star')), findsOneWidget);
+      api.messaging.messages.values.single[4]
+        ..['starred'] = true
+        ..['starredAt'] = 1 << 40;
+      await tapAndSettle(tester, find.byTooltip('Back'));
+
+      await tapAndSettle(tester, find.byTooltip('Starred messages'));
+      expect(
+        tester.getTopLeft(find.text('Block 1, Example Road')).dy,
+        lessThan(tester.getTopLeft(find.text('Line 90\nand more')).dy),
+      );
+      await tapAndSettle(tester, find.text('Block 1, Example Road'));
+      expect(find.byType(ThreadPage), findsOneWidget);
+      final y = tester.getCenter(find.text('Block 1, Example Road')).dy;
+      expect(y, inInclusiveRange(200, 1400));
+
+      // The star taken away in the chat is gone from the list on the way back; the other one goes there.
+      await tester.longPress(find.text('Block 1, Example Road'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Remove the star'));
+      await tapAndSettle(tester, find.byTooltip('Back'));
+      expect(find.text('Block 1, Example Road'), findsNothing);
+      await tapAndSettle(tester, find.byTooltip('Remove the star'));
+      expect(find.text('No starred messages yet'), findsOneWidget);
+      expect(api.messaging.messages.values.single.where((m) => m['starred'] == true), isEmpty);
+    });
+
+    testWidgets('a star that cannot be saved is taken back and says so; more stars load on request', (tester) async {
+      final api = api0();
+      api.messaging
+        ..pageSize = 1
+        ..addConversation(texts: ['First', 'Second']);
+      for (final (i, m) in api.messaging.messages.values.single.indexed) {
+        m
+          ..['starred'] = i == 0
+          ..['starredAt'] = i;
+      }
+
+      await open(tester, api: api);
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      api.messaging.refuseNextSend = 'messaging.conflict';
+      await tester.longPress(find.text('Second'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Add a star'));
+      expect(find.text('That did not work. Try again.'), findsOneWidget);
+      expect(find.byIcon(Icons.star), findsOneWidget);
+
+      api.messaging.messages.values.single[1]['starred'] = true;
+      await tapAndSettle(tester, find.byTooltip('Back'));
+      await tapAndSettle(tester, find.byTooltip('Starred messages'));
+      expect(find.text('Second'), findsOneWidget);
+      expect(find.text('First'), findsNothing);
+      await tapAndSettle(tester, find.text('Show earlier messages'));
+      expect(find.text('First'), findsOneWidget);
+      expect(find.text('Show earlier messages'), findsNothing);
+    });
+
     testWidgets('a conversation about a room request is named without the other person', (tester) async {
       final api = api0();
       api.messaging.addConversation(kind: 'wanted_request', role: 'owner', titleEn: null, titleMy: null);
@@ -853,7 +989,16 @@ void main() {
         testWidgets('conversations and a thread: ${locale.languageCode} ${mode.name}', (tester) async {
           final handle = tester.ensureSemantics();
           final api = api0();
-          api.messaging.addConversation(texts: ['Hello', 'Hi'], mine: [true, false], unread: 1, otherReadSeq: 1);
+          final c = api.messaging.addConversation(
+            texts: ['Hello', 'Hi'],
+            mine: [true, false],
+            unread: 1,
+            otherReadSeq: 1,
+          );
+          c['pinned'] = true;
+          api.messaging.messages[c['id']]!.last
+            ..['starred'] = true
+            ..['starredAt'] = 1;
           await pumpApp(
             tester,
             start: AppRoutes.search,
@@ -870,6 +1015,16 @@ void main() {
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+          // The starred messages.
+          unawaited(GoRouter.of(tester.element(find.byType(ThreadPage))).push(AppRoutes.starred));
+          await tester.pumpAndSettle();
+          expect(find.text('Hi'), findsOneWidget);
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+          await tester.tap(find.byType(BackButton).last);
+          await tester.pumpAndSettle();
 
           // The first message, with a ready-made question chosen.
           unawaited(GoRouter.of(tester.element(find.byType(ThreadPage))).push('/compose/listing/${listingId(1)}'));

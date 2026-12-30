@@ -25,6 +25,7 @@ class FakeMessagingServer {
   /// A server from before the "conversation about this ad" call.
   bool olderServer = false;
 
+  int maxPinned = 5;
   int pageSize = 30;
   int messagePageSize = 50;
   int _ids = 0;
@@ -75,6 +76,7 @@ class FakeMessagingServer {
       'unread': unread,
       'lastSeq': list.length,
       'otherReadSeq': otherReadSeq,
+      'pinned': false,
       'canSend': canSend,
       'hidden': false,
     };
@@ -148,7 +150,11 @@ class FakeMessagingServer {
     }
 
     if (path == '/messaging/v1/conversations' && method == 'GET') {
-      final visible = conversations.where((c) => c['hidden'] != true).toList();
+      final visible = conversations.where((c) => c['hidden'] != true).toList()
+        ..sort((a, b) {
+          final (x, y) = (a['pinned'] == true, b['pinned'] == true);
+          return x == y ? conversations.indexOf(a) - conversations.indexOf(b) : (x ? -1 : 1);
+        });
       final start = int.tryParse(request.url.queryParameters['cursor'] ?? '') ?? 0;
       final page = visible.skip(start).take(pageSize).toList();
       final next = start + pageSize < visible.length ? '${start + pageSize}' : null;
@@ -194,6 +200,28 @@ class FakeMessagingServer {
       return olderServer ? (404, {'status': 404}) : (200, {'conversationId': started.firstOrNull?['id']});
     }
 
+    if (path == '/messaging/v1/starred') {
+      final starred = [
+        for (final c in conversations)
+          for (final m in messages[c['id']]!)
+            if (m['starred'] == true) (c, m),
+      ]..sort((a, b) => (b.$2['starredAt']! as int) - (a.$2['starredAt']! as int));
+      final start = int.tryParse(request.url.queryParameters['cursor'] ?? '') ?? 0;
+      return (
+        200,
+        {
+          'items': [
+            for (final (c, m) in starred.skip(start).take(pageSize))
+              {
+                for (final k in ['subjectKind', 'role', 'titleEn', 'titleMy']) k: c[k],
+                'message': m,
+              },
+          ],
+          'nextCursor': start + pageSize < starred.length ? '${start + pageSize}' : null,
+        },
+      );
+    }
+
     final match = RegExp(r'^/messaging/v1/conversations/([0-9a-f-]{36})/(\w+)$').firstMatch(path);
     if (match != null) {
       final c = conversations.where((c) => c['id'] == match[1]).firstOrNull;
@@ -223,8 +251,16 @@ class FakeMessagingServer {
         case ('read', 'POST'):
           c['unread'] = 0;
           return (204, null);
+        case ('pin', 'PUT' || 'DELETE'):
+          if (method == 'PUT' && conversations.where((c) => c['pinned'] == true).length >= maxPinned) {
+            return (409, {'status': 409, 'code': 'messaging.pin_limit'});
+          }
+
+          c['pinned'] = method == 'PUT';
+          return (204, null);
         case ('hide', 'POST'):
           c
+            ..['pinned'] = false
             ..['hidden'] = true
             ..['unread'] = 0;
           return (204, null);
@@ -270,7 +306,7 @@ class FakeMessagingServer {
       return method == 'DELETE' ? (204, null) : (200, message);
     }
 
-    final one = RegExp(r'^/messaging/v1/conversations/([0-9a-f-]{36})/messages/([0-9a-f-]{36})/(reaction|hide)$')
+    final one = RegExp(r'^/messaging/v1/conversations/([0-9a-f-]{36})/messages/([0-9a-f-]{36})/(reaction|hide|star)$')
         .firstMatch(path);
     if (one != null) {
       if (_refusal() case final refusal?) {
@@ -281,6 +317,10 @@ class FakeMessagingServer {
       final message = list.firstWhere((m) => m['id'] == one[2]);
       if (one[3] == 'reaction') {
         message['myReaction'] = body['reaction'];
+      } else if (one[3] == 'star') {
+        message
+          ..['starred'] = method == 'PUT'
+          ..['starredAt'] = ++_ids;
       } else {
         list.remove(message);
         conversations.firstWhere((c) => c['id'] == one[1])['lastMessage'] = list.lastOrNull?['body'];

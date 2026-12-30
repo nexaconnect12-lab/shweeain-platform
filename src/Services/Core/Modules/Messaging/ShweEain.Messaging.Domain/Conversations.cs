@@ -87,6 +87,11 @@ public sealed class Conversation
 
     public DateTimeOffset? OwnerHiddenAt { get; private set; }
 
+    /// <summary>When the starter pinned it to the top of their own list; the other person is never told.</summary>
+    public DateTimeOffset? StarterPinnedAt { get; private set; }
+
+    public DateTimeOffset? OwnerPinnedAt { get; private set; }
+
     public static Conversation Start(Guid id, SubjectKind kind, Guid subjectId, Guid starterId, Guid ownerId, string? titleEn, string? titleMy, DateTimeOffset now)
     {
         if (id == Guid.Empty || subjectId == Guid.Empty || starterId == Guid.Empty || ownerId == Guid.Empty)
@@ -122,6 +127,35 @@ public sealed class Conversation
     public long UnreadFor(Guid userId) => LastSeq - ReadSeqOf(userId);
 
     public bool IsHiddenFor(Guid userId) => (userId == StarterId ? StarterHiddenAt : OwnerHiddenAt) is not null;
+
+    public bool IsPinnedFor(Guid userId) => (userId == StarterId ? StarterPinnedAt : OwnerPinnedAt) is not null;
+
+    /// <summary>Keeps the conversation at the top of the user's list, also one they had removed from it.</summary>
+    public void Pin(Guid userId, DateTimeOffset now)
+    {
+        if (userId == StarterId)
+        {
+            StarterPinnedAt ??= now;
+            StarterHiddenAt = null;
+        }
+        else if (userId == OwnerId)
+        {
+            OwnerPinnedAt ??= now;
+            OwnerHiddenAt = null;
+        }
+    }
+
+    public void Unpin(Guid userId)
+    {
+        if (userId == StarterId)
+        {
+            StarterPinnedAt = null;
+        }
+        else if (userId == OwnerId)
+        {
+            OwnerPinnedAt = null;
+        }
+    }
 
     /// <summary>
     /// Adds a message from <paramref name="senderId"/>: the sender has read everything, both sides see the conversation
@@ -192,10 +226,11 @@ public sealed class Conversation
         return false;
     }
 
-    /// <summary>Hides the conversation from the user's list until a new message arrives (history is kept); it counts as read.</summary>
+    /// <summary>Hides the conversation from the user's list until a new message arrives (history is kept); it counts as read and is no longer pinned.</summary>
     public void Hide(Guid userId, DateTimeOffset now)
     {
         MarkRead(userId, LastSeq);
+        Unpin(userId);
         if (userId == StarterId)
         {
             StarterHiddenAt ??= now;
@@ -252,6 +287,11 @@ public sealed class Message
 
     public bool HiddenForRecipient { get; private set; }
 
+    /// <summary>When the sender marked it with a star, to find it again; the other person is never told.</summary>
+    public DateTimeOffset? SenderStarredAt { get; private set; }
+
+    public DateTimeOffset? RecipientStarredAt { get; private set; }
+
     /// <summary>The text after the last edit; <see cref="Body"/> always stays what was sent first (evidence for reports).</summary>
     public string? EditedBody { get; private set; }
 
@@ -299,10 +339,31 @@ public sealed class Message
         }
 
         DeletedAt = now;
+        SenderStarredAt = null;
+        RecipientStarredAt = null;
         return true;
     }
 
     public bool IsHiddenFor(Guid userId) => userId == SenderId ? HiddenForSender : HiddenForRecipient;
+
+    public DateTimeOffset? StarredAtOf(Guid userId) => userId == SenderId ? SenderStarredAt : RecipientStarredAt;
+
+    /// <summary>Marks the message with the participant's star; an existing star keeps its time.</summary>
+    public void Star(Guid userId, DateTimeOffset now) => SetStar(userId, StarredAtOf(userId) ?? now);
+
+    public void Unstar(Guid userId) => SetStar(userId, null);
+
+    private void SetStar(Guid userId, DateTimeOffset? at)
+    {
+        if (userId == SenderId)
+        {
+            SenderStarredAt = at;
+        }
+        else
+        {
+            RecipientStarredAt = at;
+        }
+    }
 
     public MessageReaction? ReactionOf(Guid userId) => userId == SenderId ? SenderReaction : RecipientReaction;
 
@@ -331,6 +392,7 @@ public sealed class Message
     /// <summary>"Delete for me": the participant no longer sees it, the other one still does.</summary>
     public void HideFor(Guid userId)
     {
+        Unstar(userId);
         if (userId == SenderId)
         {
             HiddenForSender = true;

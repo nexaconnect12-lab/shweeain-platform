@@ -228,6 +228,36 @@ public sealed class MessagingService(
         await live.HiddenAsync(userId, conversationId, messageId, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Marks a message with the caller's star, or takes it away. Only the caller ever sees it.</summary>
+    public Task StarAsync(Guid userId, Guid conversationId, Guid messageId, bool starred, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+        {
+            var (_, message) = await FindOwnMessageAsync(userId, conversationId, messageId, ct).ConfigureAwait(false);
+            if (starred)
+            {
+                EnsureNotDeleted(message);
+                message.Star(userId, clock.GetUtcNow());
+            }
+            else
+            {
+                message.Unstar(userId);
+            }
+
+            return true;
+        }, cancellationToken);
+
+    /// <summary>The messages the caller marked with a star, in all their conversations, latest star first.</summary>
+    public async Task<StarredPage> StarredAsync(Guid userId, string? cursor, CancellationToken cancellationToken)
+    {
+        var (beforeAt, beforeId) = ParseCursor(cursor);
+        var size = options.StarredPageSize;
+        var page = await repository.StarredAsync(userId, beforeAt, beforeId, size + 1, cancellationToken).ConfigureAwait(false);
+        var items = page.Take(size).ToList();
+        return new StarredPage(
+            [.. items.Select(s => new StarredView(s.Conversation.SubjectKind, Role(s.Conversation, userId), s.Conversation.TitleEn, s.Conversation.TitleMy, MessageView.From(s.Message, userId, null, options)))],
+            page.Count > size ? Cursor(items[^1].Message.StarredAtOf(userId)!.Value, items[^1].Message.Id) : null);
+    }
+
     /// <summary>A message the caller can see, to change, with its conversation locked.</summary>
     private async Task<(Conversation Conversation, Message Message)> FindOwnMessageAsync(Guid userId, Guid conversationId, Guid messageId, CancellationToken cancellationToken)
     {
@@ -243,15 +273,18 @@ public sealed class MessagingService(
             : (conversation, message);
     }
 
+    /// <summary>The caller's conversations, newest message first; the pinned ones come before the others on the first page.</summary>
     public async Task<ConversationPage> ListAsync(Guid userId, string? cursor, CancellationToken cancellationToken)
     {
         var (beforeAt, beforeId) = ParseCursor(cursor);
         var size = options.ConversationPageSize;
         var page = await repository.ListConversationsAsync(userId, beforeAt, beforeId, size + 1, cancellationToken).ConfigureAwait(false);
         var items = page.Take(size).ToList();
-        var last = await repository.LastMessagesAsync(userId, [.. items.Select(c => c.Id)], cancellationToken).ConfigureAwait(false);
-        var views = items.Select(c => View(c, userId, last.GetValueOrDefault(c.Id), canSend: null)).ToList();
-        var next = page.Count > size ? Cursor(items[^1]) : null;
+        var pinned = cursor is null ? await repository.ListPinnedAsync(userId, cancellationToken).ConfigureAwait(false) : [];
+        List<Conversation> shown = [.. pinned, .. items.ExceptBy(pinned.Select(p => p.Id), c => c.Id)];
+        var last = await repository.LastMessagesAsync(userId, [.. shown.Select(c => c.Id)], cancellationToken).ConfigureAwait(false);
+        var views = shown.Select(c => View(c, userId, last.GetValueOrDefault(c.Id), canSend: null)).ToList();
+        var next = page.Count > size ? Cursor(items[^1].LastMessageAt, items[^1].Id) : null;
         return new ConversationPage(views, next);
     }
 
@@ -319,6 +352,34 @@ public sealed class MessagingService(
             }
 
             conversation.Hide(userId, clock.GetUtcNow());
+            return true;
+        }, cancellationToken);
+
+    /// <summary>Keeps a conversation at the top of the caller's list (a few at most), or no longer. Only the caller sees it.</summary>
+    public Task PinAsync(Guid userId, Guid conversationId, bool pinned, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+        {
+            await repository.LockUserAsync(userId, ct).ConfigureAwait(false); // the limit cannot be raced
+            var conversation = await repository.FindConversationAsync(conversationId, true, ct).ConfigureAwait(false);
+            if (conversation is null || !conversation.Involves(userId))
+            {
+                throw new MessagingDomainException("messaging.not_found", "Conversation not found.");
+            }
+
+            if (!pinned)
+            {
+                conversation.Unpin(userId);
+            }
+            else if (!conversation.IsPinnedFor(userId))
+            {
+                if ((await repository.ListPinnedAsync(userId, ct).ConfigureAwait(false)).Count >= options.MaxPinnedConversations)
+                {
+                    throw new MessagingDomainException("messaging.pin_limit", $"You can pin at most {options.MaxPinnedConversations} conversations.");
+                }
+
+                conversation.Pin(userId, clock.GetUtcNow());
+            }
+
             return true;
         }, cancellationToken);
 
@@ -573,7 +634,7 @@ public sealed class MessagingService(
             c.Id,
             c.SubjectKind,
             c.SubjectId,
-            viewerId == c.StarterId ? "starter" : "owner",
+            Role(c, viewerId),
             c.TitleEn,
             c.TitleMy,
             c.LastMessageAt,
@@ -583,11 +644,13 @@ public sealed class MessagingService(
             c.UnreadFor(viewerId),
             c.LastSeq,
             c.ReadSeqOf(c.OtherThan(viewerId)),
+            c.IsPinnedFor(viewerId),
             canSend);
     }
 
-    private static string Cursor(Conversation c) =>
-        string.Create(CultureInfo.InvariantCulture, $"{c.LastMessageAt.UtcTicks}_{c.Id:N}");
+    private static string Role(Conversation c, Guid viewerId) => viewerId == c.StarterId ? "starter" : "owner";
+
+    private static string Cursor(DateTimeOffset at, Guid id) => string.Create(CultureInfo.InvariantCulture, $"{at.UtcTicks}_{id:N}");
 
     private static (DateTimeOffset? At, Guid? Id) ParseCursor(string? cursor)
     {

@@ -169,7 +169,7 @@ final messagingUnreadProvider = FutureProvider<int>((ref) async {
   return signedIn ? ref.watch(messagingRepositoryProvider).unreadCount() : 0;
 }, retry: noRetry);
 
-/// The person's conversations, newest message first.
+/// The person's conversations: the pinned ones, then the others, each newest message first.
 class ConversationsNotifier extends AsyncNotifier<ConversationPage> {
   bool _loadingMore = false;
 
@@ -229,6 +229,18 @@ class ConversationsNotifier extends AsyncNotifier<ConversationPage> {
     }
   }
 
+  /// Keeps a conversation at the top, or no longer; throws on failure.
+  Future<void> pin(Conversation conversation, {required bool pinned}) async {
+    await _repository.pin(conversation.id, pinned: pinned);
+    if (ref.mounted) {
+      final known = state.value?.items.where((c) => c.id == conversation.id).firstOrNull;
+      upsert((known ?? conversation).copyWith(pinned: pinned));
+      if (!pinned) {
+        await refresh(); // it may belong further down than what is loaded
+      }
+    }
+  }
+
   /// Applies a change made in an open conversation or pushed live.
   void upsert(Conversation conversation) {
     final current = state.value;
@@ -241,7 +253,7 @@ class ConversationsNotifier extends AsyncNotifier<ConversationPage> {
     final merged = conversation.canSend == null && known != null
         ? conversation.copyWith(canSend: known.canSend)
         : conversation;
-    state = AsyncData(ConversationPage(items: [merged, ...others]..sort(_newestFirst), nextCursor: current.nextCursor));
+    state = AsyncData(ConversationPage(items: [merged, ...others]..sort(_order), nextCursor: current.nextCursor));
   }
 
   void receive(LiveEvent event) {
@@ -284,7 +296,8 @@ class ConversationsNotifier extends AsyncNotifier<ConversationPage> {
     }
   }
 
-  static int _newestFirst(Conversation a, Conversation b) => b.lastMessageAt.compareTo(a.lastMessageAt);
+  static int _order(Conversation a, Conversation b) =>
+      a.pinned == b.pinned ? b.lastMessageAt.compareTo(a.lastMessageAt) : (a.pinned ? -1 : 1);
 }
 
 final conversationsProvider = AsyncNotifierProvider.autoDispose<ConversationsNotifier, ConversationPage>(
@@ -300,6 +313,57 @@ final startedConversationProvider = FutureProvider.autoDispose.family<String?, (
   ref.watch(authControllerProvider.select((auth) => auth.signedIn));
   return ref.watch(messagingRepositoryProvider).findStarted(kind: about.kind, subjectId: about.subjectId);
 }, retry: noRetry);
+
+/// The person's messages with a star, latest star first.
+class StarredNotifier extends AsyncNotifier<StarredPage> {
+  bool _loadingMore = false;
+
+  @override
+  Future<StarredPage> build() {
+    ref.watch(authControllerProvider.select((auth) => auth.signedIn));
+    return ref.watch(messagingRepositoryProvider).starred();
+  }
+
+  Future<void> loadMore() async {
+    final cursor = state.value?.nextCursor;
+    if (cursor == null || _loadingMore) {
+      return;
+    }
+
+    _loadingMore = true;
+    try {
+      final next = await ref.read(messagingRepositoryProvider).starred(cursor: cursor);
+      final latest = state.value;
+      if (ref.mounted && latest != null) {
+        final seen = {for (final s in latest.items) s.message.id};
+        state = AsyncData(
+          StarredPage(
+            items: [...latest.items, ...next.items.where((s) => seen.add(s.message.id))],
+            nextCursor: next.nextCursor,
+          ),
+        );
+      }
+    } finally {
+      _loadingMore = false;
+    }
+  }
+
+  /// Takes the star away; throws on failure.
+  Future<void> remove(ChatMessage message) async {
+    await ref.read(messagingRepositoryProvider).star(message.conversationId, message.id, starred: false);
+    final latest = state.value;
+    if (ref.mounted && latest != null) {
+      state = AsyncData(
+        StarredPage(items: [...latest.items.where((s) => s.message.id != message.id)], nextCursor: latest.nextCursor),
+      );
+    }
+  }
+}
+
+final starredProvider = AsyncNotifierProvider.autoDispose<StarredNotifier, StarredPage>(
+  StarredNotifier.new,
+  retry: noRetry,
+);
 
 /// One conversation: messages newest first, older ones loaded on request.
 class ThreadState {
@@ -388,6 +452,26 @@ class ThreadNotifier extends AsyncNotifier<ThreadState> {
     }
   }
 
+  /// Loads older messages until the one at [seq] is there; false when it is not in the conversation any more.
+  Future<bool> loadBackTo(int seq) async {
+    while (true) {
+      final current = state.value;
+      if (current == null || current.messages.any((m) => m.seq == seq)) {
+        return current != null;
+      }
+
+      final next = current.nextBeforeSeq;
+      if (next == null || next <= seq) {
+        return false;
+      }
+
+      await loadOlder();
+      if (!ref.mounted || state.value?.nextBeforeSeq == next) {
+        return false; // nothing came
+      }
+    }
+  }
+
   /// Sends a message; throws on failure (the composer keeps the text).
   Future<void> send(String body, {ChatMessage? replyTo}) async {
     final sent = await _repository.send(conversationId, body, replyToId: replyTo?.id);
@@ -411,6 +495,43 @@ class ThreadNotifier extends AsyncNotifier<ThreadState> {
       }
 
       rethrow;
+    }
+  }
+
+  /// Marks a message with the person's star or takes it away, shown at once and put back when it fails; throws on failure.
+  Future<void> star(ChatMessage message, {required bool starred}) async {
+    _showStar(message.id, starred: starred);
+    try {
+      await _repository.star(conversationId, message.id, starred: starred);
+    } on Exception {
+      if (ref.mounted) {
+        _showStar(message.id, starred: message.starred);
+      }
+
+      rethrow;
+    }
+  }
+
+  void _showStar(String messageId, {required bool starred}) {
+    final current = state.value;
+    if (current != null) {
+      state = AsyncData(
+        current.copyWith(
+          messages: [for (final m in current.messages) m.id == messageId ? m.withStar(starred: starred) : m],
+        ),
+      );
+    }
+  }
+
+  /// Keeps this conversation at the top of the person's list, or no longer; throws on failure.
+  Future<void> pin({required bool pinned}) async {
+    await _repository.pin(conversationId, pinned: pinned);
+    final latest = state.value;
+    if (ref.mounted && latest != null) {
+      final conversation = latest.conversation.copyWith(pinned: pinned);
+      state = AsyncData(latest.copyWith(conversation: conversation));
+      _changed(conversation);
+      _previewChanged();
     }
   }
 

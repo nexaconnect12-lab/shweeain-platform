@@ -32,6 +32,15 @@ abstract interface class MessagingRepository {
   /// Deletes a message for this person only.
   Future<void> hideMessage(String conversationId, String messageId);
 
+  /// Marks a message with the person's star, or takes it away.
+  Future<void> star(String conversationId, String messageId, {required bool starred});
+
+  /// The person's messages with a star, latest star first.
+  Future<StarredPage> starred({String? cursor});
+
+  /// Keeps a conversation at the top of the person's list, or no longer.
+  Future<void> pin(String conversationId, {required bool pinned});
+
   Future<void> markRead(String conversationId, int seq);
 
   Future<void> hide(String conversationId);
@@ -147,6 +156,28 @@ class HttpMessagingRepository implements MessagingRepository {
     null,
     authenticated: true,
   );
+
+  @override
+  Future<void> star(String conversationId, String messageId, {required bool starred}) =>
+      _switch('$_base/conversations/${_id(conversationId)}/messages/${_id(messageId)}/star', on: starred);
+
+  @override
+  Future<StarredPage> starred({String? cursor}) async {
+    final json = await _api.getJson('$_base/starred', query: {'cursor': ?cursor}, authenticated: true);
+    return _parse(
+      () => StarredPage(
+        items: [for (final item in json['items']! as List) ?StarredMessage.fromJson(item)],
+        nextCursor: json['nextCursor'] as String?,
+      ),
+    );
+  }
+
+  @override
+  Future<void> pin(String conversationId, {required bool pinned}) =>
+      _switch('$_base/conversations/${_id(conversationId)}/pin', on: pinned);
+
+  Future<void> _switch(String path, {required bool on}) =>
+      on ? _api.putJson(path, const {}, authenticated: true) : _api.delete(path, authenticated: true);
 
   @override
   Future<void> markRead(String conversationId, int seq) =>

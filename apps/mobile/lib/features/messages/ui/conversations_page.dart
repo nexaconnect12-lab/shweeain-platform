@@ -16,8 +16,10 @@ import '../../../core/widgets/fit_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/messaging_models.dart';
 import '../state/messaging_state.dart';
+import 'thread_page.dart' show pinConversation;
 
-/// The Messages tab (FR-MSG-01): conversations about listings and room requests, newest first, with unread counts.
+/// The Messages tab (FR-MSG-01): conversations about listings and room requests with unread counts, the pinned ones
+/// first, then newest first.
 /// Live while open; refreshed on a timer when the live connection is not available.
 class ConversationsPage extends ConsumerStatefulWidget {
   const ConversationsPage({super.key});
@@ -71,7 +73,17 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     final conversations = signedIn ? ref.watch(conversationsProvider) : null;
 
     return Scaffold(
-      appBar: AppBar(title: FitText(l10n.messagesTitle)),
+      appBar: AppBar(
+        title: FitText(l10n.messagesTitle),
+        actions: [
+          if (signedIn)
+            IconButton(
+              tooltip: l10n.messagesStarredTitle,
+              onPressed: () => context.push(AppRoutes.starred),
+              icon: const Icon(Icons.star_outline),
+            ),
+        ],
+      ),
       body: switch (conversations) {
         null => EmptyState(
           scene: EmptyScene.chat,
@@ -114,10 +126,16 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
 }
 
 /// What a conversation is about, in the reader's language.
-String conversationTitle(AppLocalizations l10n, Conversation c, String language) => switch (c.subjectKind) {
-  SubjectKind.listing => c.title(language) ?? l10n.detailUntitled,
-  SubjectKind.wantedRequest => c.isStarter ? l10n.messagesRoomRequest : l10n.messagesYourRoomRequest,
-};
+String conversationTitle(AppLocalizations l10n, Conversation c, String language) =>
+    subjectTitle(l10n, c.subjectKind, isStarter: c.isStarter, title: c.title(language));
+
+String subjectTitle(AppLocalizations l10n, SubjectKind kind, {required bool isStarter, required String? title}) =>
+    switch (kind) {
+      SubjectKind.listing => title ?? l10n.detailUntitled,
+      SubjectKind.wantedRequest => isStarter ? l10n.messagesRoomRequest : l10n.messagesYourRoomRequest,
+    };
+
+enum _ListAction { pin, hide }
 
 class _ConversationTile extends ConsumerWidget {
   const _ConversationTile({required this.conversation});
@@ -139,9 +157,27 @@ class _ConversationTile extends ConsumerWidget {
         : (c.lastMessageMine ? l10n.messagesYou(c.lastMessage!) : c.lastMessage!);
     final at = c.lastMessageAt.toLocal();
     final now = DateTime.now();
-    final when = at.year == now.year && at.month == now.month && at.day == now.day
-        ? Formatters.time(at, localeName)
-        : Formatters.date(at, localeName);
+    final time = Text(
+      at.year == now.year && at.month == now.month && at.day == now.day
+          ? Formatters.time(at, localeName)
+          : Formatters.date(at, localeName),
+      style: theme.textTheme.bodySmall,
+    );
+    final when = c.pinned
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.push_pin,
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
+                semanticLabel: l10n.messagesPinned,
+              ),
+              const SizedBox(width: Space.xs),
+              time,
+            ],
+          )
+        : time;
 
     // With large text the time moves under the title: next to it, it would push the texts off the row.
     final large = isLargeText(context);
@@ -161,7 +197,7 @@ class _ConversationTile extends ConsumerWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (large) Text(when, style: theme.textTheme.bodySmall),
+            if (large) when,
             Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ),
@@ -171,30 +207,46 @@ class _ConversationTile extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(when, style: theme.textTheme.bodySmall),
+                  when,
                   if (badge != null) ...[const SizedBox(height: Space.xs), badge],
                 ],
               ),
         onTap: () => context.push(AppRoutes.conversation(c.id)),
-        onLongPress: () => _hide(context, ref),
+        onLongPress: () => _actions(context, ref),
       ),
     );
   }
 
-  Future<void> _hide(BuildContext context, WidgetRef ref) async {
+  Future<void> _actions(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
-    final hide = await showModalBottomSheet<bool>(
+    final pinned = conversation.pinned;
+    final action = await showModalBottomSheet<_ListAction>(
       context: context,
       builder: (sheet) => SafeArea(
-        child: ListTile(
-          leading: const Icon(Icons.visibility_off_outlined),
-          title: Text(l10n.messagesHide),
-          onTap: () => Navigator.of(sheet).pop(true),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined),
+              title: Text(pinned ? l10n.messagesUnpin : l10n.messagesPin),
+              onTap: () => Navigator.of(sheet).pop(_ListAction.pin),
+            ),
+            ListTile(
+              leading: const Icon(Icons.visibility_off_outlined),
+              title: Text(l10n.messagesHide),
+              onTap: () => Navigator.of(sheet).pop(_ListAction.hide),
+            ),
+          ],
         ),
       ),
     );
-    if (hide != true || !context.mounted) {
+    if (action == null || !context.mounted) {
       return;
+    }
+
+    if (action == _ListAction.pin) {
+      final list = ref.read(conversationsProvider.notifier);
+      return pinConversation(context, () => list.pin(conversation, pinned: !pinned));
     }
 
     final messenger = ScaffoldMessenger.of(context);

@@ -73,6 +73,8 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
         c.Property(x => x.OwnerNotifiedAt).HasColumnName("owner_notified_at");
         c.Property(x => x.StarterHiddenAt).HasColumnName("starter_hidden_at");
         c.Property(x => x.OwnerHiddenAt).HasColumnName("owner_hidden_at");
+        c.Property(x => x.StarterPinnedAt).HasColumnName("starter_pinned_at");
+        c.Property(x => x.OwnerPinnedAt).HasColumnName("owner_pinned_at");
         c.HasIndex(x => new { x.SubjectKind, x.SubjectId, x.StarterId }).IsUnique().HasDatabaseName("ux_conversation_subject_starter");
         c.HasIndex(x => new { x.StarterId, x.LastMessageAt, x.Id }).HasDatabaseName("ix_conversation_starter_recent").IsDescending(false, true, true);
         c.HasIndex(x => new { x.OwnerId, x.LastMessageAt, x.Id }).HasDatabaseName("ix_conversation_owner_recent").IsDescending(false, true, true);
@@ -101,11 +103,14 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
         m.Property(x => x.RecipientReaction).HasColumnName("recipient_reaction").HasMaxLength(20).HasConversion(EnumText.Converter<MessageReaction>());
         m.Property(x => x.HiddenForSender).HasColumnName("hidden_for_sender").HasDefaultValue(false);
         m.Property(x => x.HiddenForRecipient).HasColumnName("hidden_for_recipient").HasDefaultValue(false);
+        m.Property(x => x.SenderStarredAt).HasColumnName("sender_starred_at");
+        m.Property(x => x.RecipientStarredAt).HasColumnName("recipient_starred_at");
         m.Property(x => x.EditedBody).HasColumnName("edited_body");
         m.Property(x => x.EditedAt).HasColumnName("edited_at");
         m.Property(x => x.EditCount).HasColumnName("edit_count").HasDefaultValue(0);
         m.Property(x => x.DeletedAt).HasColumnName("deleted_at");
         m.HasIndex(x => new { x.ConversationId, x.Seq }).IsUnique().HasDatabaseName("ux_message_conversation_seq");
+        m.HasIndex(x => x.ConversationId).HasDatabaseName("ix_message_starred").HasFilter("sender_starred_at IS NOT NULL OR recipient_starred_at IS NOT NULL");
         m.HasOne<Conversation>().WithMany().HasForeignKey(x => x.ConversationId).HasConstraintName("fk_message_conversation").OnDelete(DeleteBehavior.Cascade);
 
         var e = modelBuilder.Entity<MessageEdit>();

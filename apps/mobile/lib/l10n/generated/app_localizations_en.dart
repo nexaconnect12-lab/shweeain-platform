@@ -2894,6 +2894,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesErrorEditClosed => 'This message can no longer be edited.';
 
   @override
+  String get messagesPin => 'Pin to the top';
+
+  @override
+  String get messagesUnpin => 'Unpin from the top';
+
+  @override
+  String get messagesPinned => 'Pinned';
+
+  @override
+  String get messagesErrorPinLimit => 'You cannot pin any more chats. Unpin one first.';
+
+  @override
+  String get messagesStar => 'Add a star';
+
+  @override
+  String get messagesUnstar => 'Remove the star';
+
+  @override
+  String get messagesStarred => 'With a star';
+
+  @override
+  String get messagesStarredTitle => 'Starred messages';
+
+  @override
+  String get messagesStarredEmptyTitle => 'No starred messages yet';
+
+  @override
+  String get messagesStarredEmptyMessage =>
+      'Press and hold a message in a chat and tap \"Add a star\", for example on an address or a viewing time. You find it here again. Only you can see your stars.';
+
+  @override
   String get messagesSafety =>
       'Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.';
 

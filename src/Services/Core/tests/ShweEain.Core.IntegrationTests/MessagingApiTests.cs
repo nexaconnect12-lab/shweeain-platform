@@ -26,6 +26,7 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
     private const string Conversations = "/messaging/v1/conversations";
     private static readonly int[] FirstRoom = [0];
     private static readonly int[] NoStations = [];
+    private static readonly int[] PinnedThenNewest = [0, 5, 4, 3, 2, 1];
     private static readonly string[] NoStrings = [];
     private static readonly string[] NightShifts = ["works_night_shifts"];
     private static readonly string[] QuietHome = ["quiet_home"];
@@ -329,6 +330,84 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(2, (await SendAsync(HttpMethod.Get, $"{Conversations}/{id}/messages", advertiser.Token)).Body.GetProperty("items").GetArrayLength());
         Assert.Equal("Yes", (await SendAsync(HttpMethod.Get, Conversations, advertiser.Token)).Body.GetProperty("items")[0].GetProperty("lastMessage").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", tenant.Token, JsonSerializer.Serialize(new { body = "?", replyToId = second }))).Status);
+    }
+
+    [Fact]
+    public async Task Conversations_can_be_pinned_and_messages_starred_for_oneself_only()
+    {
+        var tenant = User();
+        var conversations = new List<(Caller Advertiser, Guid Id, Guid Message)>();
+        for (var i = 0; i < 6; i++)
+        {
+            var (advertiser, listingId) = await PublishedListingAsync();
+            var started = await StartAsync(tenant, "listing", listingId, $"Question {i}");
+            conversations.Add((advertiser, started.Body.GetProperty("conversation").GetProperty("id").GetGuid(), started.Body.GetProperty("message").GetProperty("id").GetGuid()));
+            _clock.Now = _clock.Now.AddMinutes(1);
+        }
+
+        string Pin(int i) => $"{Conversations}/{conversations[i].Id}/pin";
+        string Star(int i) => $"{Conversations}/{conversations[i].Id}/messages/{conversations[i].Message}/star";
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Put, Pin(i), tenant.Token)).Status);
+        }
+
+        var refused = await SendAsync(HttpMethod.Put, Pin(5), tenant.Token);
+        Assert.Equal((HttpStatusCode.Conflict, "messaging.pin_limit"), (refused.Status, refused.Body.GetProperty("code").GetString()));
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, Pin(0), User().Token)).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Put, Pin(0), null)).Status);
+        for (var i = 1; i < 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, Pin(i), tenant.Token)).Status);
+        }
+
+        var list = (await SendAsync(HttpMethod.Get, Conversations, tenant.Token)).Body.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal([.. PinnedThenNewest.Select(i => conversations[i].Id)], list.Select(c => c.GetProperty("id").GetGuid()));
+        Assert.Equal([true, false, false, false, false, false], list.Select(c => c.GetProperty("pinned").GetBoolean()));
+        Assert.False((await SendAsync(HttpMethod.Get, Conversations, conversations[0].Advertiser.Token)).Body.GetProperty("items")[0].GetProperty("pinned").GetBoolean());
+
+        // Stars, latest first, page by page.
+        using var factory = Factory.WithWebHostBuilder(b => b.UseSetting("Messaging:StarredPageSize", "2"));
+        using var client = factory.CreateClient();
+        foreach (var i in new[] { 2, 0, 4 })
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Put, Star(i), tenant.Token)).Status);
+            _clock.Now = _clock.Now.AddMinutes(1);
+        }
+
+        var texts = new List<string?>();
+        string? cursor = null;
+        do
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/messaging/v1/starred" + (cursor is null ? "" : $"?cursor={cursor}"));
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tenant.Token);
+            using var response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var page = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+            texts.AddRange(page.GetProperty("items").EnumerateArray().Select(s => s.GetProperty("message").GetProperty("body").GetString()));
+            cursor = page.GetProperty("nextCursor").GetString();
+        }
+        while (cursor is not null);
+        Assert.Equal(["Question 4", "Question 0", "Question 2"], texts);
+
+        var starred = (await SendAsync(HttpMethod.Get, "/messaging/v1/starred", tenant.Token)).Body.GetProperty("items")[0];
+        Assert.Equal(("listing", "starter", "Common room near the MRT"), (starred.GetProperty("subjectKind").GetString(), starred.GetProperty("role").GetString(), starred.GetProperty("titleEn").GetString()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Get, "/messaging/v1/starred?cursor=x", tenant.Token)).Status);
+        Assert.Equal(0, (await SendAsync(HttpMethod.Get, "/messaging/v1/starred", conversations[4].Advertiser.Token)).Body.GetProperty("items").GetArrayLength());
+        Assert.False((await SendAsync(HttpMethod.Get, $"{Conversations}/{conversations[4].Id}/messages", conversations[4].Advertiser.Token)).Body.GetProperty("items")[0].GetProperty("starred").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, Star(0), User().Token)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, Star(0), tenant.Token)).Status);
+        Assert.Equal(2, (await SendAsync(HttpMethod.Get, "/messaging/v1/starred", tenant.Token)).Body.GetProperty("items").GetArrayLength());
+
+        // Both are in the tenant's data and not in the advertiser's.
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var source = scope.ServiceProvider.GetServices<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataSource>().Single(s => s.GetType().Name == "MessagingPersonalData");
+        foreach (var (person, has) in new[] { (tenant.Subject, true), (conversations[0].Advertiser.Subject, false) })
+        {
+            var sections = (await source.ReadAsync(new(person, DatabaseFixture.Now), CancellationToken.None)).Select(s => s.ToString()!).ToList();
+            Assert.Equal(has, sections.Single(s => s.Contains("chatStars", StringComparison.Ordinal)).Contains("starredAt", StringComparison.Ordinal));
+            Assert.Equal(has, System.Text.RegularExpressions.Regex.IsMatch(sections.Single(s => s.Contains("startedByMe", StringComparison.Ordinal)), "\"pinnedAt\": \"2"));
+        }
     }
 
     [Fact]
