@@ -55,6 +55,13 @@ export function date(value: string, lang: Lang): string {
   return formatter.format(d);
 }
 
+const singaporeDay = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Singapore' });
+
+/** Whether a move-in date (`2027-01-15`) is today in Singapore or has passed. */
+export function isNow(availableFrom: string, now = new Date()): boolean {
+  return availableFrom <= singaporeDay.format(now);
+}
+
 /** Text in the page language, falling back to the other one. */
 export function localized(text: { my: string | null; en: string | null } | null | undefined, lang: Lang): string | null {
   if (!text) {

@@ -16,8 +16,14 @@ public sealed class WantedOptions
     /// <summary>The country's time zone, for "today" (move-in dates).</summary>
     [Required] public string TimeZone { get; set; } = "Asia/Singapore";
 
-    /// <summary>How long an ad is shown after it is published or reposted (agreement default 30 days).</summary>
+    /// <summary>How long an ad is shown at least after it is published or reposted (agreement default 30 days).</summary>
     [Range(1, 365)] public int ValidityDays { get; set; } = 30;
+
+    /// <summary>An ad stays online until this many days after its move-in date, when that is later than <see cref="ValidityDays"/>.</summary>
+    [Range(0, 90)] public int DaysAfterMoveIn { get; set; } = 7;
+
+    /// <summary>The most days an ad stays online after one post or repost, whatever its move-in date.</summary>
+    [Range(1, 365)] public int MaxValidityDays { get; set; } = 90;
 
     [Range(0, 720)] public int RepostCooldownHours { get; set; } = 24;
 
@@ -88,7 +94,12 @@ public sealed class WantedOptions
         return copy;
     }
 
-    public WantedSettings Settings => new(TimeSpan.FromDays(ValidityDays), TimeSpan.FromHours(RepostCooldownHours), ReviewMode);
+    public WantedSettings Settings => new(TimeSpan.FromDays(ValidityDays), TimeSpan.FromHours(RepostCooldownHours), ReviewMode)
+    {
+        AfterMoveIn = TimeSpan.FromDays(DaysAfterMoveIn),
+        MaxValidity = TimeSpan.FromDays(MaxValidityDays),
+        Zone = TimeZoneInfo.FindSystemTimeZoneById(TimeZone),
+    };
 
     private static Regex? BuildPattern(IEnumerable<string> terms)
     {

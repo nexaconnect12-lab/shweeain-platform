@@ -157,6 +157,9 @@ class AppLocalizationsMy extends AppLocalizations {
   String get factAvailableFrom => 'စတင်ငှားနိုင်သည့်ရက်';
 
   @override
+  String get availableNow => 'ယခု ငှားနိုင်သည်';
+
+  @override
   String get factCooking => 'ဟင်းချက်ခြင်း';
 
   @override
@@ -1955,6 +1958,21 @@ class AppLocalizationsMy extends AppLocalizations {
   String get adPendingMessage => 'ရှာဖွေမှုတွင် မပြမီ စစ်ဆေးသူက ဤကြော်ငြာကို စစ်ဆေးပါမည်။';
 
   @override
+  String get adAskTitle => 'အခန်း ငှားရန် ရှိသေးပါသလား။';
+
+  @override
+  String adAskMessage(String date) {
+    return '$date မတိုင်မီ ဖြေပေးပါ။ မဖြေပါက ကြော်ငြာကို ခေတ္တရပ်ထားပါမည်။';
+  }
+
+  @override
+  String get adPausedWithoutAnswerMessage =>
+      'သင် မဖြေသေးသဖြင့် ကြော်ငြာကို ခေတ္တရပ်ထားပါသည်။ အခန်း ငှားရန် ရှိသေးပါက တစ်ချက်နှိပ်ရုံဖြင့် ပြန်ပြသနိုင်ပါသည်။';
+
+  @override
+  String get adAnswerRented => 'ငှားပြီးပါပြီ';
+
+  @override
   String get adPausedMessage => 'ခေတ္တရပ်ထားသော ကြော်ငြာများကို ပြန်ပြသသည်အထိ ရှာဖွေမှုတွင် မပြပါ။';
 
   @override
@@ -2068,6 +2086,9 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get historyPaused => 'ခေတ္တရပ်ခဲ့သည်';
+
+  @override
+  String get historyPausedWithoutAnswer => 'အခန်း ရှိသေးကြောင်း မဖြေသဖြင့် ခေတ္တရပ်ခဲ့သည်';
 
   @override
   String get historyResumed => 'ပြန်ပြသခဲ့သည်';
@@ -2646,7 +2667,16 @@ class AppLocalizationsMy extends AppLocalizations {
   String get inboxExpiryTitle => 'သင့်ကြော်ငြာ မကြာမီ သက်တမ်းကုန်ပါမည်';
 
   @override
-  String get inboxExpiryMessage => 'ဆက်လက်ပြသရန် ပြန်တင်ပါ သို့မဟုတ် ရရှိနိုင်ကြောင်း အတည်ပြုပါ။';
+  String get inboxExpiryMessage => 'ဆက်လက်ပြသရန် ပြန်တင်ပါ။ ငှားပြီးပါက ငှားပြီးကြောင်း မှတ်ပါ။';
+
+  @override
+  String get inboxAskMessage => 'ဖြေရန် နှိပ်ပါ။ မဖြေပါက ကြော်ငြာကို ခေတ္တရပ်ထားပါမည်။';
+
+  @override
+  String get inboxPausedTitle => 'သင့်ကြော်ငြာကို ခေတ္တရပ်ထားပါသည်';
+
+  @override
+  String get inboxPausedMessage => 'အခန်း ငှားရန် ရှိသေးပါက ပြန်ပြရန် နှိပ်ပါ။';
 
   @override
   String get inboxUnread => 'မဖတ်ရသေး';
@@ -2693,7 +2723,7 @@ class AppLocalizationsMy extends AppLocalizations {
   String get notificationWanted => 'သင့်အခန်းကဲ့သို့ ရှာနေသူများ';
 
   @override
-  String get notificationExpiry => 'သက်တမ်းကုန်တော့မည့် ကြော်ငြာများ';
+  String get notificationExpiry => 'ကျွန်ုပ်၏ ကြော်ငြာများအတွက် သတိပေးချက်များ';
 
   @override
   String get messagesSignInMessage =>

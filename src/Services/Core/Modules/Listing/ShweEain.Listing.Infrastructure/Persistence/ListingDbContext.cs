@@ -180,6 +180,8 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         e.Property(x => x.DeletedAt).HasColumnName("deleted_at");
         e.Property(x => x.OwnerDeletedAt).HasColumnName("owner_deleted_at");
         e.Property(x => x.ExpiryReminderAt).HasColumnName("expiry_reminder_at");
+        e.Property(x => x.AvailabilityAskedAt).HasColumnName("availability_asked_at");
+        e.Ignore(x => x.PausedWithoutAnswer);
         Aggregate(e);
 
         e.HasOne<Property>().WithMany().HasForeignKey(x => x.PropertyId).HasConstraintName("fk_listing_property").OnDelete(DeleteBehavior.Restrict);

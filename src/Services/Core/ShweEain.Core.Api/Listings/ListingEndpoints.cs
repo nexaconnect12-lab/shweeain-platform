@@ -12,7 +12,7 @@ namespace ShweEain.Core.Api.Listings;
 /// Public listing endpoint (API_DESIGN.md §6, Phase 06 scope: read only). <c>GET /listings/v1/listings/{id}</c> returns
 /// an active listing; drafts, listings under review, rejected and paused listings are 404 (they were never or are not
 /// now public); rented, expired, archived and removed listings are 410 so links and search engines drop them
-/// (FR-LST-13). Write endpoints arrive with authentication (Phase 11/13). Phase 14 counts a view for every listing
+/// (FR-LST-13); of an ad that expired or was rented, the 410 also says the area. Write endpoints arrive with authentication (Phase 11/13). Phase 14 counts a view for every listing
 /// answered (not the advertiser's own, when they send their token) and offers <c>POST …/{id}/shares</c> for share taps;
 /// only the listing, the day and the counts are kept.
 /// </summary>
@@ -54,7 +54,7 @@ internal static class ListingEndpoints
         return result.Outcome switch
         {
             PublicListingOutcome.Found => TypedResults.Ok(PublicListingResponse.From(result.Listing!)),
-            PublicListingOutcome.Gone => Problem(StatusCodes.Status410Gone, "listing.no_longer_available", "This listing is no longer available."),
+            PublicListingOutcome.Gone => Problem(StatusCodes.Status410Gone, "listing.no_longer_available", "This listing is no longer available.", result.AreaId),
             _ => Problem(StatusCodes.Status404NotFound, "listing.not_found", "Listing not found."),
         };
     }
@@ -98,8 +98,16 @@ internal static class ListingEndpoints
         return new System.Net.IPAddress(bytes).ToString();
     }
 
-    private static ProblemHttpResult Problem(int status, string code, string title) =>
-        TypedResults.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?> { ["code"] = code });
+    private static ProblemHttpResult Problem(int status, string code, string title, int? areaId = null)
+    {
+        var extensions = new Dictionary<string, object?> { ["code"] = code };
+        if (areaId is not null)
+        {
+            extensions["areaId"] = areaId;
+        }
+
+        return TypedResults.Problem(statusCode: status, title: title, extensions: extensions);
+    }
 }
 
 internal sealed record TextResponse(string? My, string? En);

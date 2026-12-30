@@ -47,15 +47,23 @@ public static class PushTemplates
                 return my
                     ? ("သင့်အခန်းကို ရှာနေသူ ရှိပါသည်", ad is null ? "သင့်ကြော်ငြာနှင့် ကိုက်ညီသော အခန်းရှာဖွေမှု အသစ် ရှိပါသည်။" : $"သင့်ကြော်ငြာ - {ad}")
                     : ("Someone is looking for a room like yours", ad is null ? "A new room request fits your listing." : $"Your ad: {ad}");
+            case NotificationKind.ExpiryReminder when Text(root, "step") is { } step:
+                return (my, step) switch
+                {
+                    (true, "paused") => ("သင့်ကြော်ငြာကို ခေတ္တရပ်ထားပါသည်", About(ad, " - ", "အခန်းငှားရန် ရှိသေးပါက ပြန်ပြရန် တို့အိမ်ကို ဖွင့်ပါ။")),
+                    (false, "paused") => ("Your ad is paused", About(ad, ": ", "Still available? Open TohEain to show it again.")),
+                    (true, _) => ("အခန်း ငှားရန် ရှိသေးပါသလား။", About(ad, " - ", "ဖြေရန် တို့အိမ်ကို ဖွင့်ပါ။ မဖြေပါက ကြော်ငြာကို ခေတ္တရပ်ထားပါမည်။")),
+                    _ => ("Is the room still available?", About(ad, ": ", "Open TohEain to answer. Without an answer the ad will be paused.")),
+                };
             case NotificationKind.ExpiryReminder:
                 var day = Text(root, "expiresAt") is { } raw && DateTimeOffset.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out var expires) && zone is not null
                     ? TimeZoneInfo.ConvertTime(expires, zone)
                     : (DateTimeOffset?)null;
                 return my
                     ? (day is { } d ? $"သင့်ကြော်ငြာ {MonthsMy[d.Month - 1]} {d.Day.ToString(CultureInfo.InvariantCulture)} တွင် သက်တမ်းကုန်ပါမည်" : "သင့်ကြော်ငြာ မကြာမီ သက်တမ်းကုန်ပါမည်",
-                        About(ad, " - ", "ဆက်လက်ပြသရန် ပြန်တင်ပါ သို့မဟုတ် ရရှိနိုင်ကြောင်း အတည်ပြုပါ။"))
+                        About(ad, " - ", "ဆက်လက်ပြသရန် ပြန်တင်ပါ။ ငှားပြီးပါက ငှားပြီးကြောင်း မှတ်ပါ။"))
                     : (day is { } e ? $"Your ad expires on {e.ToString("MMM d", CultureInfo.InvariantCulture)}" : "Your ad expires soon",
-                        About(ad, ": ", "Repost it or confirm it is still available to keep it live."));
+                        About(ad, ": ", "Repost it to keep it online, or mark it as rented."));
             case NotificationKind.MessageReceived:
                 // Never the sender or the text (ADR-0017).
                 var request = Text(root, "subjectKind") == "wanted_request";

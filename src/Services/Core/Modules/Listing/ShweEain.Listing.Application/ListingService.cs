@@ -35,7 +35,8 @@ public enum PublicListingOutcome
     Gone,
 }
 
-public sealed record PublicListingResult(PublicListingOutcome Outcome, PublicListingView? Listing = null);
+/// <param name="AreaId">The area an ended listing was in, so its page can offer others there.</param>
+public sealed record PublicListingResult(PublicListingOutcome Outcome, PublicListingView? Listing = null, int? AreaId = null);
 
 /// <summary><c>Live</c>: online now, so everybody may see it.</summary>
 public sealed record ListingSummary(Guid Id, Guid AdvertiserId, bool Live, string? TitleEn, string? TitleMy, PricePayload Price, DateTimeOffset UpdatedAt);
@@ -137,7 +138,7 @@ public sealed partial class ListingService(
         {
             var terms = await ToTermsAsync(property, offer, listing.Offer.AmenityIds, ct).ConfigureAwait(false);
             var compliance = listing.IsLive ? await EvaluateAsync(listing, property, terms, ct).ConfigureAwait(false) : null;
-            listing.ChangeOffer(property, terms, compliance, now);
+            listing.ChangeOffer(property, terms, compliance, now, options.ToSettings());
         }, cancellationToken);
     }
 
@@ -479,6 +480,7 @@ public sealed partial class ListingService(
     {
         Guid advertiserId = default;
         var hideAddress = false;
+        (string Country, string PostalCode)? endedAt = null;
         var result = await unitOfWork.ExecuteAsync(async ct =>
         {
             var listing = await repository.FindListingAsync(listingId, ct).ConfigureAwait(false);
@@ -491,6 +493,13 @@ public sealed partial class ListingService(
                 || (listing.State == ListingState.Active && listing.ExpiresAt <= clock.GetUtcNow());
             if (gone)
             {
+                // Only of ads that ended normally: nothing about one that was removed, or closed with its owner's account.
+                if (listing.State is not (ListingState.Archived or ListingState.Removed) && listing.DeletedAt is null
+                    && await repository.FindPropertyAsync(listing.PropertyId, false, ct).ConfigureAwait(false) is { } ended)
+                {
+                    endedAt = (ended.CountryCode, ended.Address.PostalCode);
+                }
+
                 return new PublicListingResult(PublicListingOutcome.Gone);
             }
 
@@ -510,7 +519,9 @@ public sealed partial class ListingService(
 
         if (result.Listing is not { } found)
         {
-            return result;
+            return endedAt is { } place
+                ? result with { AreaId = (await location.FindTownAsync(place.Country, place.PostalCode, cancellationToken).ConfigureAwait(false))?.AreaId }
+                : result;
         }
 
         if (hideAddress)
@@ -624,7 +635,7 @@ public sealed partial class ListingService(
     {
         foreach (var domainEvent in listing.DomainEvents)
         {
-            var needsSnapshot = domainEvent is not (ListingPaused or ListingMarkedRented or ListingExpired or ListingRemoved or ListingHeldForReview or ListingExpiryReminderDue);
+            var needsSnapshot = domainEvent is not (ListingPaused or ListingMarkedRented or ListingExpired or ListingRemoved or ListingHeldForReview or ListingExpiryReminderDue or ListingAvailabilityCheckDue);
             if (needsSnapshot && property is null)
             {
                 throw new InvalidOperationException("Snapshot events need the property.");

@@ -383,6 +383,12 @@ abstract class AppLocalizations {
   /// **'Available from'**
   String get factAvailableFrom;
 
+  /// No description provided for @availableNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Available now'**
+  String get availableNow;
+
   /// No description provided for @factCooking.
   ///
   /// In en, this message translates to:
@@ -3575,6 +3581,30 @@ abstract class AppLocalizations {
   /// **'A moderator checks this ad before it shows in search.'**
   String get adPendingMessage;
 
+  /// No description provided for @adAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the room still available?'**
+  String get adAskTitle;
+
+  /// No description provided for @adAskMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please answer by {date}. Without an answer the ad will be paused.'**
+  String adAskMessage(String date);
+
+  /// No description provided for @adPausedWithoutAnswerMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ad is paused because you did not answer. If the room is still available, one tap shows it again.'**
+  String get adPausedWithoutAnswerMessage;
+
+  /// No description provided for @adAnswerRented.
+  ///
+  /// In en, this message translates to:
+  /// **'Rented'**
+  String get adAnswerRented;
+
   /// No description provided for @adPausedMessage.
   ///
   /// In en, this message translates to:
@@ -3790,6 +3820,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paused'**
   String get historyPaused;
+
+  /// No description provided for @historyPausedWithoutAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused, no answer whether the room is still available'**
+  String get historyPausedWithoutAnswer;
 
   /// No description provided for @historyResumed.
   ///
@@ -4856,8 +4892,26 @@ abstract class AppLocalizations {
   /// No description provided for @inboxExpiryMessage.
   ///
   /// In en, this message translates to:
-  /// **'Repost it or confirm it is still available to keep it live.'**
+  /// **'Repost it to keep it online, or mark it as rented.'**
   String get inboxExpiryMessage;
+
+  /// No description provided for @inboxAskMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to answer. Without an answer the ad will be paused.'**
+  String get inboxAskMessage;
+
+  /// No description provided for @inboxPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ad is paused'**
+  String get inboxPausedTitle;
+
+  /// No description provided for @inboxPausedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Still available? Tap to show it again.'**
+  String get inboxPausedMessage;
 
   /// No description provided for @inboxUnread.
   ///
@@ -4940,7 +4994,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationExpiry.
   ///
   /// In en, this message translates to:
-  /// **'Ads about to expire'**
+  /// **'Reminders about my ads'**
   String get notificationExpiry;
 
   /// No description provided for @messagesSignInMessage.

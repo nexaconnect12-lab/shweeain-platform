@@ -3,7 +3,31 @@ using System.Text;
 namespace ShweEain.Wanted.Domain;
 
 /// <summary>Lifecycle settings from configuration (<c>Wanted</c> section); never hard-coded.</summary>
-public sealed record WantedSettings(TimeSpan Validity, TimeSpan RepostCooldown, WantedReviewMode ReviewMode);
+public sealed record WantedSettings(TimeSpan Validity, TimeSpan RepostCooldown, WantedReviewMode ReviewMode)
+{
+    /// <summary>A request stays online until this long after its move-in date, when that is later than <see cref="Validity"/>.</summary>
+    public TimeSpan AfterMoveIn { get; init; }
+
+    /// <summary>The longest a request stays online after one post or repost; never less than <see cref="Validity"/>.</summary>
+    public TimeSpan MaxValidity
+    {
+        get => field > Validity ? field : Validity;
+        init;
+    }
+
+    /// <summary>The time zone of "today" and of move-in dates.</summary>
+    public TimeZoneInfo Zone { get; init; } = TimeZoneInfo.Utc;
+
+    /// <summary>The same rule as for room ads (INV-05). Without a move-in date only the validity counts.</summary>
+    public DateTimeOffset EndOf(DateTimeOffset postedAt, DateOnly? moveIn)
+    {
+        var untilMoveIn = moveIn is { } date ? TimeSpan.FromDays(date.DayNumber - LocalDate(postedAt).DayNumber) + AfterMoveIn : TimeSpan.Zero;
+        var days = untilMoveIn > Validity ? untilMoveIn : Validity;
+        return postedAt + (days < MaxValidity ? days : MaxValidity);
+    }
+
+    public DateOnly LocalDate(DateTimeOffset at) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, Zone).DateTime);
+}
 
 /// <summary>
 /// A Room Wanted request or roommate ad (DOMAIN_MODEL.md §5, ADR-0015). The owner is a signed-in user; the ad never
@@ -177,7 +201,15 @@ public sealed class WantedAd
             return false;
         }
 
+        var moveIn = _moveIn;
         Apply(content);
+        if (_moveIn != moveIn && State is WantedState.Active or WantedState.Paused && FreshAt is { } posted)
+        {
+            // A date that has passed counts as today, so correcting an old one never ends the request at once.
+            var today = settings.LocalDate(now);
+            ExpiresAt = settings.EndOf(posted, _moveIn > today ? _moveIn : today);
+        }
+
         SetFlags(ReasonsFor(contentReasons, settings, changed));
         var held = NeedsReviewBeforeShowing(settings);
         if (held && State == WantedState.Active)
@@ -263,7 +295,7 @@ public sealed class WantedAd
         RepostedAt = now;
         FreshAt = now;
         RepostCount++;
-        ExpiresAt = now + settings.Validity;
+        ExpiresAt = settings.EndOf(now, _moveIn);
         State = NeedsReviewBeforeShowing(settings) ? WantedState.PendingReview : WantedState.Active;
         Touch(now);
     }
@@ -483,7 +515,7 @@ public sealed class WantedAd
         State = WantedState.Active;
         PublishedAt ??= now;
         FreshAt = now;
-        ExpiresAt = now + settings.Validity;
+        ExpiresAt = settings.EndOf(now, _moveIn);
     }
 
     private void Apply(WantedContent content)

@@ -87,7 +87,7 @@ FakeApi filledApi() {
     ..addBlock(2, kind: 'wanted_request', role: 'owner', titleEn: null)
     ..addBlock(3, kind: null);
   api.post.ads
-    ..add(_ad, title: 'Live room', expiresSoon: true, views: 7)
+    ..add(_ad, title: 'Live room', expiresSoon: true, views: 7, answerBy: '2026-12-27T02:00:00Z')
     ..add(_oldAd, state: 'expired', title: 'Old room')
     ..add(_removedAd, state: 'removed', title: 'Removed room');
   api.appeals

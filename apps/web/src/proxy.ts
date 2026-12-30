@@ -40,6 +40,7 @@ export function proxy(request: NextRequest) {
     const csp = contentSecurityPolicy(nonce, { dev: process.env.NODE_ENV === 'development', https: config.https });
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set('x-nonce', nonce);
+    requestHeaders.set('x-pathname', pathname); // for not-found pages, which get no params; replaces a visitor's own
     requestHeaders.set('Content-Security-Policy', csp);
     response = NextResponse.next({ request: { headers: requestHeaders } });
     response.headers.set('Content-Security-Policy', csp);

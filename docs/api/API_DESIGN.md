@@ -91,7 +91,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 
 The public listing response never contains: unit number (unless opted in), exact coordinates (block-level only), email, phone, or Keycloak IDs. Contact channels are revealed by a separate, authenticated, rate-limited call (`POST …/listings/{id}/contact-reveal`) that is logged — this limits scraping (THREAT_MODEL T-05).
 
-Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs). The projection has no advertiser ID, review flags or removal reason; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
+Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs); for rented and expired ones the problem also has `areaId`, the town, so the website can offer other rooms there. The projection has no advertiser ID, review flags or removal reason; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
 
 `GET /listings/v1/amenities` (anonymous, `Cache-Control: public, max-age=` `Reference:CacheSeconds`): 200 `{ groups: [{ key, name: { en, my }, amenities: [{ id, name: { en, my }, active }] }] }` in display order. Hidden amenities (`active: false`) are listed so ads that carry them stay readable; they are not offered. An ad's `amenityIds` holds only what the advertiser ticked: anything else is "not stated". The draft check names an amenity that is unknown or hidden as `listing.amenities_invalid` on `offer.amenityIds`.
 
@@ -256,7 +256,8 @@ Group `/listings/v1/my-listings` (ADR-0014):
 - Responses are `Cache-Control: no-store`.
 - Every write checks the listing's state, and edits check `version`.
 
-`MyListing` = `{ id, version, state, titleMy, titleEn, cover { id, urls } | null, price { amount, currency, basis }, availableFrom, publishedAt, expiresAt, expiresSoon, repostedAt, repostCount, repostAvailableAt, availabilityConfirmedAt, reviewReasons, commands, views30Days, updatedAt }`
+`MyListing` = `{ id, version, state, titleMy, titleEn, cover { id, urls } | null, price { amount, currency, basis }, availableFrom, publishedAt, expiresAt, expiresSoon, repostedAt, repostCount, repostAvailableAt, availabilityConfirmedAt, reviewReasons, commands, views30Days, answerBy, pausedWithoutAnswer, updatedAt }`
+- `answerBy`: until when the advertiser should say whether the room is still available (absent when not asked); `pausedWithoutAnswer`: paused because they did not. `confirm-availability` answers both, and shows a paused one again.
 - `state` is one of: `active`, `pending_review`, `paused`, `rented`, `expired`, `archived`, `rejected`, `removed`.
 - `commands` lists what is allowed now: `edit`, `pause`, `resume`, `mark_rented`, `confirm_availability`, `repost`, `archive`, `delete`, `resubmit`. The app shows only these.
 - `expiresSoon` is true within `Listing:ExpiryReminderDays` (3) before expiry.
@@ -273,7 +274,7 @@ Group `/listings/v1/my-listings` (ADR-0014):
 | `POST /{id}/resubmit` | 200 `MyListing`. A rejected listing goes back to review (straight back to Active only when `ReviewMode` is `None`) | 409 `listing.invalid_state`, `listing.offer_already_live`; 422 `listing.publish_blocked` |
 | `POST /{id}/repost` | `{ priceAmount, priceBasis, availableFrom }`: the confirmed rent, basis and move-in date (FR-LST-09), the date from today up to `AvailableFromMaxDaysAhead` days ahead. Returns 200 `MyListing`, Active with a new validity, recorded in the history; `pending_review` (with the new validity) when an edit made while it was hidden was flagged. The cooldown runs from the last publication or repost in every state | 409 `listing.repost_cooldown`, `listing.offer_already_live`, `listing.invalid_state`; 400 `listing.available_from_out_of_range`, validation |
 | `DELETE /{id}` | 204. Soft delete: the listing becomes `archived` with `deletedAt` and leaves My Ads; a `removed` listing stays removed. Active listings cannot be deleted (pause, mark rented or archive first) | 409 `listing.invalid_state` |
-| `GET /{id}/history` | 200 `{ items: [{ at, action, stateAfter, changes, priceAmount }] }`, newest first. `action` is one of: `submitted`, `approved`, `rejected`, `edited`, `held_for_review`, `resubmitted`, `paused`, `resumed`, `marked_rented`, `expired`, `reposted`, `availability_confirmed`, `archived`, `removed`, `deleted`. `changes` lists the parts an edit changed: `text`, `photos`, `contact`, `price`, `availability`, `details`; `photo_removed` when a moderator took a photo out | 404 |
+| `GET /{id}/history` | 200 `{ items: [{ at, action, stateAfter, changes, priceAmount }] }`, newest first. `action` is one of: `submitted`, `approved`, `rejected`, `edited`, `held_for_review`, `resubmitted`, `paused`, `resumed`, `marked_rented`, `expired`, `reposted`, `availability_confirmed`, `paused_without_answer`, `archived`, `removed`, `deleted`. `changes` lists the parts an edit changed: `text`, `photos`, `contact`, `price`, `availability`, `details`; `photo_removed` when a moderator took a photo out | 404 |
 | `GET /{id}/stats?days=30` | 200 `{ from, to, totalViews, totalShares, days: [{ day, views, shares }] }`, with every day included (0 when nothing happened) in `Listing:StatsTimeZone` | 400 when `days` is not 1–365; 404 |
 
 **Statistics:** counts only, with no viewer ID, IP address or device (ADR-0014).
@@ -327,7 +328,7 @@ ADR-0015. Requests are visible to signed-in users only. The website neither show
 | `PUT /{id}` | The same body with `version`. Returns 200 `{ ad: MyWantedAd, heldForReview }`. The kind cannot change. A flagged change to an Active ad moves it to `pending_review`; on a hidden ad the reasons are kept for the next resume or repost | 409 `wanted.concurrent_change`, `wanted.kind_locked`, `wanted.invalid_state` (also while it waits for review); 400 |
 | `POST /{id}/pause`, `/resume`, `/mark-found`, `/archive` | 200 `MyWantedAd` | 409 `wanted.invalid_state`; 403 `wanted.account_closing` (resume) |
 | `POST /{id}/resubmit` | 200 `MyWantedAd`: back to review. The ad becomes open again, so the open-ads limit applies | 409 `wanted.invalid_state`, `wanted.open_ads_limit` |
-| `POST /{id}/repost` | `{ moveIn }`: the confirmed move-in date. 200 `MyWantedAd`, Active with a new validity (`Wanted:ValidityDays`, 30). The cooldown (`RepostCooldownHours`, 24) runs from the last publication or repost | 409 `wanted.repost_cooldown`, `wanted.invalid_state`, `wanted.open_ads_limit`; 400 |
+| `POST /{id}/repost` | `{ moveIn }`: the confirmed move-in date. 200 `MyWantedAd`, Active with a new validity (INV-05: `Wanted:ValidityDays` 30, `DaysAfterMoveIn` 7, `MaxValidityDays` 90). The cooldown (`RepostCooldownHours`, 24) runs from the last publication or repost | 409 `wanted.repost_cooldown`, `wanted.invalid_state`, `wanted.open_ads_limit`; 400 |
 | `DELETE /{id}` | 204. Soft delete; refused while Active | 409 `wanted.invalid_state` |
 
 Edits and lifecycle commands use `DraftWritesPerMinute`; post, resubmit and repost use `PublishesPerHour`.
@@ -368,7 +369,7 @@ ADR-0016. Served by Search.Api. Every route needs `alerts.use` (any signed-in me
 
 ADR-0016. Served by Core.Api through the gateway. Group `/notifications/v1`: `alerts.use`, `no-store`, per-user limits `Notifications:ReadsPerMinute` (120) and `WritesPerMinute` (30). Bodies are strict JSON.
 
-`Notification` = `{ id, kind: saved_search_match | wanted_match | expiry_reminder, data: { savedSearchId?, savedSearchName?, listingId?, requestId?, titleEn?, titleMy?, expiresAt? }, createdAt, readAt }`. The app writes the text in the reader's language; unknown kinds are shown generically.
+`Notification` = `{ id, kind: saved_search_match | wanted_match | expiry_reminder, data: { savedSearchId?, savedSearchName?, listingId?, requestId?, titleEn?, titleMy?, expiresAt?, step? }, createdAt, readAt }`. The app writes the text in the reader's language; unknown kinds are shown generically.
 
 | Route | Body / result | Errors |
 |---|---|---|

@@ -68,7 +68,7 @@ function item(n) {
     costEstimate: { monthly: null, moveIn: null, complete: false },
     occupancy: { max: 2, current: 1, availableSpaces: 1 },
     houseRules: { ownerStaying: 'yes', cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'unknown' },
-    lease: { availableFrom: '2027-01-15', minMonths: 6, maxMonths: null, termsStated: true },
+    lease: { availableFrom: n === 2 ? '2026-01-15' : '2040-01-15', minMonths: 6, maxMonths: null, termsStated: true },
     amenityIds: [],
     advertiserType: n % 3 === 0 ? 'agent' : 'owner',
     contactVerified: n % 2 === 0,
@@ -103,7 +103,7 @@ function detail(n) {
     agentFee: { status: 'unknown', amount: null },
     utilities: { status: 'separate', amount: 60 },
     occupancy: { max: 3, current: 2, available: 1 },
-    lease: { availableFrom: '2027-01-15', minMonths: 6, maxMonths: 12 },
+    lease: { availableFrom: n === 2 ? '2026-01-15' : '2040-01-15', minMonths: 6, maxMonths: 12 },
     houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'not_allowed' },
     amenityIds: n === 1 ? [6, 9] : [],
     // Item 7 is a landed house: the API gives only its town.
@@ -201,7 +201,7 @@ const server = createServer((req, res) => {
 
     const m = /^\/listings\/v1\/listings\/([0-9a-f-]{36})$/.exec(url.pathname);
     if (req.method === 'GET' && m) {
-      if (m[1] === GONE_ID || removed.has(m[1])) return send(res, 410, problem(410, 'listing.no_longer_available'));
+      if (m[1] === GONE_ID || removed.has(m[1])) return send(res, 410, { ...problem(410, 'listing.no_longer_available'), ...(m[1] === GONE_ID && { areaId: 3 }) });
       if (m[1] === FAILING_ID) return send(res, 503, problem(503, 'unavailable'));
       if (m[1] === NO_BASIS_ID) return send(res, 200, { ...detail(3), id: NO_BASIS_ID, price: { amount: 900, currency: 'SGD', basis: 'unknown', period: 'monthly' } });
       const n = Number(m[1].slice(-12));

@@ -157,6 +157,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get factAvailableFrom => 'Available from';
 
   @override
+  String get availableNow => 'Available now';
+
+  @override
   String get factCooking => 'Cooking';
 
   @override
@@ -1966,6 +1969,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adPendingMessage => 'A moderator checks this ad before it shows in search.';
 
   @override
+  String get adAskTitle => 'Is the room still available?';
+
+  @override
+  String adAskMessage(String date) {
+    return 'Please answer by $date. Without an answer the ad will be paused.';
+  }
+
+  @override
+  String get adPausedWithoutAnswerMessage =>
+      'Your ad is paused because you did not answer. If the room is still available, one tap shows it again.';
+
+  @override
+  String get adAnswerRented => 'Rented';
+
+  @override
   String get adPausedMessage => 'Paused ads are hidden from search until you show them again.';
 
   @override
@@ -2078,6 +2096,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyPaused => 'Paused';
+
+  @override
+  String get historyPausedWithoutAnswer => 'Paused, no answer whether the room is still available';
 
   @override
   String get historyResumed => 'Shown again';
@@ -2652,7 +2673,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxExpiryTitle => 'Your ad expires soon';
 
   @override
-  String get inboxExpiryMessage => 'Repost it or confirm it is still available to keep it live.';
+  String get inboxExpiryMessage => 'Repost it to keep it online, or mark it as rented.';
+
+  @override
+  String get inboxAskMessage => 'Tap to answer. Without an answer the ad will be paused.';
+
+  @override
+  String get inboxPausedTitle => 'Your ad is paused';
+
+  @override
+  String get inboxPausedMessage => 'Still available? Tap to show it again.';
 
   @override
   String get inboxUnread => 'Unread';
@@ -2704,7 +2734,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationWanted => 'People looking for a room like yours';
 
   @override
-  String get notificationExpiry => 'Ads about to expire';
+  String get notificationExpiry => 'Reminders about my ads';
 
   @override
   String get messagesSignInMessage => 'Sign in to message advertisers and people looking for rooms. Messaging is free.';

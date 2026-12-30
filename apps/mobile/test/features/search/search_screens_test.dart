@@ -159,6 +159,26 @@ void main() {
       expect(find.text('Synthetic room 2'), findsOneWidget);
     });
 
+    testWidgets('a move-in date that has come is "Available now" on the card and in the ad', (tester) async {
+      // Every test's today is 20 December 2026 (flutter_test_config.dart).
+      Map<String, Object?> from(String date) => {
+        'lease': {'availableFrom': date, 'minMonths': 6, 'maxMonths': null, 'termsStated': true},
+      };
+      final api = FakeApi(
+        listings: [
+          syntheticItem(1, changes: from('2026-12-20')),
+          syntheticItem(2, changes: from('2026-12-21')),
+        ],
+        details: {listingId(1): syntheticDetail(1, changes: from('2026-12-20'))},
+      );
+      await pumpApp(tester, api: api, size: const Size(400, 2400));
+      expect(find.text('Available now'), findsOneWidget);
+      expect(find.text('Available from: Dec 21, 2026'), findsOneWidget);
+      await tester.tap(find.text('Synthetic room 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Available now'), findsOneWidget);
+    });
+
     testWidgets('an unstated lease is said on the card', (tester) async {
       final api = FakeApi(
         listings: [

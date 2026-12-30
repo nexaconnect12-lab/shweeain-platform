@@ -26,7 +26,9 @@ public sealed record MyListingSummary(
     IReadOnlyList<ListingCommand> Commands,
     int Views,
     DateTimeOffset UpdatedAt,
-    long Number);
+    long Number,
+    DateTimeOffset? AnswerBy,
+    bool PausedWithoutAnswer);
 
 /// <summary>A listing as its advertiser edits it: the summary and the wizard document (with the decrypted unit number).</summary>
 public sealed record MyListingDetail(MyListingSummary Summary, DraftDocument Document);
@@ -135,7 +137,7 @@ public sealed partial class ListingService
 
             var terms = await ToTermsAsync(property, EditedOffer(listing, document.Offer), listing.Offer.AmenityIds, ct).ConfigureAwait(false);
             var compliance = listing.IsLive ? await EvaluateAsync(listing, property, terms, ct).ConfigureAwait(false) : null;
-            changes.AddRange(listing.ChangeOffer(property, terms, compliance, now));
+            changes.AddRange(listing.ChangeOffer(property, terms, compliance, now, options.ToSettings()));
             if (changes.Contains(ListingChange.Availability))
             {
                 EnsureAvailableFromInRange(terms.Lease.AvailableFrom, allowPast: true);
@@ -181,6 +183,26 @@ public sealed partial class ListingService
     /// <summary>Paused → Active with the advertiser's current standing.</summary>
     public async Task ResumeMineAsync(Guid advertiserId, Guid listingId, CancellationToken cancellationToken) =>
         await ResumeAsync(advertiserId, listingId, await RequireStandingAsync(advertiserId, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
+    /// "Still available": confirms it, and shows an ad again that was paused because the question was not answered
+    /// (with the checks of <see cref="ResumeMineAsync"/>).
+    /// </summary>
+    public async Task ConfirmMineAsync(Guid advertiserId, Guid listingId, CancellationToken cancellationToken)
+    {
+        var standing = await RequireStandingAsync(advertiserId, cancellationToken).ConfigureAwait(false);
+        await RunAsync(advertiserId, listingId, true, async (listing, property, now, ct) =>
+        {
+            if (!listing.PausedWithoutAnswer)
+            {
+                listing.ConfirmAvailability(now);
+                return;
+            }
+
+            var compliance = await EvaluateAsync(listing, property, listing.Offer.ToTerms(), ct).ConfigureAwait(false);
+            listing.Resume(property, new PublishContext(now, standing, options.ToSettings(), compliance, ReviewBeforeShowing(listing)));
+        }, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>Repost with the advertiser's current standing (FR-LST-09).</summary>
     public async Task RepostMineAsync(Guid advertiserId, Guid listingId, RepostCommand command, CancellationToken cancellationToken) =>
@@ -333,33 +355,59 @@ public sealed partial class ListingService
         }
 
         var window = options.ExpiryReminderWindow;
-        var due = await unitOfWork.ExecuteAsync(
-            ct => repository.DueForExpiryReminderAsync(clock.GetUtcNow(), window, options.ExpiryBatchSize, ct), cancellationToken).ConfigureAwait(false);
-        var reminded = 0;
-        foreach (var id in due)
+        return await EachAsync(
+            ct => repository.DueForExpiryReminderAsync(clock.GetUtcNow(), window, options.ExpiryBatchSize, ct),
+            listing => listing.RemindOfExpiryIfDue(clock.GetUtcNow(), window), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Asks advertisers whether their room is still available, and pauses the ads of those who did not answer in time: one
+    /// batch of each per call, each listing in its own transaction like <see cref="ExpireDueAsync"/>. Returns how many.
+    /// </summary>
+    public async Task<(int Asked, int Paused)> CheckAvailabilityAsync(CancellationToken cancellationToken)
+    {
+        if (options.AvailabilityCheck is not { } check)
+        {
+            return (0, 0);
+        }
+
+        var settings = options.ToSettings();
+        var paused = await EachAsync(
+            ct => repository.UnansweredSinceAsync(clock.GetUtcNow() - check.AnswerWithin, clock.GetUtcNow(), options.ExpiryBatchSize, ct),
+            listing => listing.PauseIfUnanswered(clock.GetUtcNow(), check), cancellationToken).ConfigureAwait(false);
+        var asked = await EachAsync(
+            ct => repository.DueForAvailabilityCheckAsync(clock.GetUtcNow(), check, settings.Zone.Id, options.ExpiryBatchSize, ct),
+            listing => listing.AskAvailabilityIfDue(clock.GetUtcNow(), check, settings), cancellationToken).ConfigureAwait(false);
+        return (asked, paused);
+    }
+
+    /// <summary>Changes each listing found in its own transaction; one that changed meanwhile waits for the next run.</summary>
+    private async Task<int> EachAsync(
+        Func<CancellationToken, Task<IReadOnlyList<Guid>>> find, Func<ListingAggregate, bool> change, CancellationToken cancellationToken)
+    {
+        var count = 0;
+        foreach (var id in await unitOfWork.ExecuteAsync(find, cancellationToken).ConfigureAwait(false))
         {
             try
             {
-                var done = await unitOfWork.ExecuteAsync(async ct =>
+                count += await unitOfWork.ExecuteAsync(async ct =>
                 {
-                    var listing = await repository.FindListingAsync(id, ct).ConfigureAwait(false);
-                    if (listing is null || !listing.RemindOfExpiryIfDue(clock.GetUtcNow(), window))
+                    if (await repository.FindListingAsync(id, ct).ConfigureAwait(false) is not { } listing || !change(listing))
                     {
                         return false;
                     }
 
                     WriteEvents(listing, null);
                     return true;
-                }, cancellationToken).ConfigureAwait(false);
-                reminded += done ? 1 : 0;
+                }, cancellationToken).ConfigureAwait(false) ? 1 : 0;
             }
             catch (ListingDomainException ex) when (ex.Code == "listing.concurrent_change")
             {
-                // Changed meanwhile; the next run looks again.
+                // The next run looks again.
             }
         }
 
-        return reminded;
+        return count;
     }
 
     private async Task<ListingAggregate?> FindMineAsync(Guid advertiserId, Guid listingId, CancellationToken ct) =>
@@ -496,7 +544,9 @@ public sealed partial class ListingService
             l.AllowedCommands(now, settings),
             views,
             l.UpdatedAt,
-            l.Number);
+            l.Number,
+            l.State == ListingState.Active && l.AvailabilityAskedAt is { } askedAt && options.AvailabilityCheck is { } check ? askedAt + check.AnswerWithin : null,
+            l.PausedWithoutAnswer);
     }
 
     private async Task<MyListingDetail> DetailAsync(ListingAggregate listing, Property property, CancellationToken ct)

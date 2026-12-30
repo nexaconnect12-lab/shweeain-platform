@@ -2,6 +2,9 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Ads and room requests end 30 days after posting or 7 days after the move-in date, whichever is later, at most 90 days after posting. Settings `DaysAfterMoveIn`, `MaxValidityDays` (K-213).
+- Advertisers are asked every 14 days and on the move-in date whether the room is still available; without an answer in 7 days the ad is paused, and one tap brings it back. Migration `AvailabilityCheck`; settings `Listing:AvailabilityCheckDays`, `AvailabilityAnswerDays`, `AvailabilityCheckMinDays`. Buttons in the app from build 20.
+- App and website show "Available now" once the move-in date has come. The website's page for an ended ad offers other rooms in the same town.
 - The website runs as two copies on the server (`WEB_COPIES`), and its long station and area lists are made once instead of for every page (K-184).
 - App: the picture at the top of the home page is about a quarter lower (100 instead of 132), so more of the first room shows.
 - Load test for the server with invented ads in a closed copy: `infrastructure/server/load-test.sh` (K-184).

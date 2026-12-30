@@ -163,7 +163,15 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal("listing.repost_cooldown", cooldown.Body.GetProperty("code").GetString());
 
         Assert.Equal("rented", (await SendAsync(HttpMethod.Post, $"{Mine}/{id}/mark-rented", token)).Body.GetProperty("state").GetString());
-        Assert.Equal(HttpStatusCode.Gone, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Status);
+        // The page of a rented room can offer others in its area; nothing else of the ad is told, and nothing at all once it is put away.
+        var gone = await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null);
+        Assert.Equal(HttpStatusCode.Gone, gone.Status);
+        Assert.Equal(
+            await db.ScalarAsync<int>("admin", "SELECT area_id FROM location.postal_lookup WHERE country_code = 'SG' AND postal_code = '990002'"),
+            gone.Body.GetProperty("areaId").GetInt32());
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET state = 'archived' WHERE id = '{id}'");
+        Assert.False((await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body.TryGetProperty("areaId", out _));
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET state = 'rented' WHERE id = '{id}'");
 
         var missing = await SendAsync(HttpMethod.Post, $"{Mine}/{id}/repost", token, """{ "priceAmount": 999 }""");
         Assert.Equal(HttpStatusCode.BadRequest, missing.Status);
@@ -315,7 +323,8 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
     public async Task The_expiry_reminder_is_raised_once_and_shown_in_My_Ads()
     {
         var (token, id) = await PublishedAsync();
-        _clock.Now = DatabaseFixture.Now.AddDays(27.5);
+        // Online until a week after the move-in date (15 January), 36 days after posting.
+        _clock.Now = DatabaseFixture.Now.AddDays(33.5);
 
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
@@ -328,6 +337,67 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
         var payload = await db.ScalarAsync<string>("admin", $"SELECT payload::text FROM listing.outbox WHERE aggregate_id = '{id}' AND event_type = 'listing.expiry_reminder_due'");
         Assert.DoesNotContain("unit", payload, StringComparison.OrdinalIgnoreCase);
         Assert.True(Assert.Single((await SendAsync(HttpMethod.Get, Mine, token)).Body.GetProperty("items").EnumerateArray()).GetProperty("expiresSoon").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Without_an_answer_whether_the_room_is_still_available_the_ad_is_paused_and_one_tap_brings_it_back()
+    {
+        var (token, id) = await PublishedAsync();
+        // Every ad of the shared database is older by then; only this one is looked at.
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET expires_at = '{DatabaseFixture.Now.AddDays(80):O}' WHERE id = '{id}'");
+        async Task RunAsync(double days)
+        {
+            _clock.Now = DatabaseFixture.Now.AddDays(days);
+            await using var scope = Factory.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ListingService>().CheckAvailabilityAsync(CancellationToken.None);
+        }
+
+        static bool Asked(JsonElement ad) => ad.TryGetProperty("answerBy", out var by) && by.ValueKind != JsonValueKind.Null;
+        async Task<JsonElement> MineAsync() => Assert.Single((await SendAsync(HttpMethod.Get, Mine, token)).Body.GetProperty("items").EnumerateArray());
+
+        await RunAsync(0);
+        Assert.False(Asked(await MineAsync()));
+
+        await RunAsync(14.5);
+        await RunAsync(15);
+        var asked = await MineAsync();
+        Assert.Equal("active", asked.GetProperty("state").GetString());
+        Assert.Equal(DatabaseFixture.Now.AddDays(21.5), asked.GetProperty("answerBy").GetDateTimeOffset());
+        Assert.False(asked.GetProperty("pausedWithoutAnswer").GetBoolean());
+
+        await RunAsync(22);
+        var paused = await MineAsync();
+        Assert.Equal("paused", paused.GetProperty("state").GetString());
+        Assert.True(paused.GetProperty("pausedWithoutAnswer").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Status);
+        Assert.Equal("ask,paused", await db.ScalarAsync<string>("admin",
+            $"SELECT string_agg(payload->'data'->>'step', ',' ORDER BY id) FROM listing.outbox WHERE aggregate_id = '{id}' AND event_type = 'listing.availability_check_due'"));
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM listing.outbox WHERE aggregate_id = '{id}' AND event_type = 'listing.paused'"));
+
+        var back = await SendAsync(HttpMethod.Post, $"{Mine}/{id}/confirm-availability", token);
+        Assert.Equal("active", back.Body.GetProperty("state").GetString());
+        Assert.False(Asked(back.Body));
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Status);
+    }
+
+    [Fact]
+    public async Task On_the_move_in_date_the_advertiser_is_asked()
+    {
+        var (_, id) = await PublishedAsync();
+        await db.ExecuteAsync("admin", $"""
+            UPDATE listing.listing SET expires_at = '{DatabaseFixture.Now.AddDays(80):O}' WHERE id = '{id}';
+            UPDATE listing.rental_offer SET available_from = '{DatabaseFixture.Now.AddDays(6):yyyy-MM-dd}' WHERE listing_id = '{id}';
+            """);
+        await using var scope = Factory.Services.CreateAsyncScope();
+        async Task<bool> AskedAsync(double days)
+        {
+            _clock.Now = DatabaseFixture.Now.AddDays(days);
+            await scope.ServiceProvider.GetRequiredService<ListingService>().CheckAvailabilityAsync(CancellationToken.None);
+            return await db.ScalarAsync<bool>("admin", $"SELECT availability_asked_at IS NOT NULL FROM listing.listing WHERE id = '{id}'");
+        }
+
+        Assert.False(await AskedAsync(5));
+        Assert.True(await AskedAsync(6));
     }
 
     [Fact]

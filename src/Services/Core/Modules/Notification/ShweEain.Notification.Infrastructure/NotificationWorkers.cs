@@ -42,6 +42,7 @@ internal static class NotificationTopology
         await channel.QueueDeclareAsync(options.Queue, durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         await channel.QueueBindAsync(options.Queue, EventExchanges.Alert, NotificationEvents.AlertMatched, cancellationToken: cancellationToken).ConfigureAwait(false);
         await channel.QueueBindAsync(options.Queue, EventExchanges.Listing, NotificationEvents.ExpiryReminderDue, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await channel.QueueBindAsync(options.Queue, EventExchanges.Listing, NotificationEvents.AvailabilityCheckDue, cancellationToken: cancellationToken).ConfigureAwait(false);
         await channel.QueueBindAsync(options.Queue, EventExchanges.Messaging, NotificationEvents.MessageReceived, cancellationToken: cancellationToken).ConfigureAwait(false);
         await channel.QueueDeclareAsync(DeadLetterQueue(options.Queue), durable: true, exclusive: false, autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         var retry = new Dictionary<string, object?>

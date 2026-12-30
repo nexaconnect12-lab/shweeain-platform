@@ -45,7 +45,7 @@ classDiagram
     Title, Description  (my, en)
     MediaIds ordered, cover
     ContactPreferences
-    PublishedAt, ExpiresAt, AvailabilityConfirmedAt
+    PublishedAt, ExpiresAt, AvailabilityConfirmedAt, AvailabilityAskedAt
     Version
   }
   Property "1" *-- "1..*" Room
@@ -88,6 +88,7 @@ stateDiagram-v2
   Rejected --> Draft : edit
   Active --> Paused : pause
   Paused --> Active : resume
+  Active --> Paused : no answer whether still available (7 days)
   Active --> Rented : mark rented
   Paused --> Rented : mark rented
   Active --> Expired : validity elapsed
@@ -113,7 +114,7 @@ stateDiagram-v2
 | INV-02 | At most one listing in state `Active`, `Paused` or `PendingReview` per rental offer. Offer identity is `offer_key = hash(property_id, sorted room_ids, arrangement)`. Bed spaces in one room are one offer: a single bed-space listing per room carries all its spaces in `available_spaces` |
 | INV-03 | Repost requires explicit confirmation of current price and availability in the same command, keeps `ListingId`, and appends to repost history |
 | INV-04 | Repost of an `Active` listing is rejected while `now < lastRepostedAt + RepostCooldown` (configuration, default 24 h) |
-| INV-05 | `ExpiresAt = PublishedAt (or RepostedAt) + ValidityPeriod` (configuration, default 30 days) |
+| INV-05 | `ExpiresAt` = the later of `PublishedAt (or RepostedAt) + ValidityPeriod` (30 days) and the move-in date + `DaysAfterMoveIn` (7), but never later than `PublishedAt (or RepostedAt) + MaxValidityDays` (90); all configuration. A new move-in date moves it; ads published before 2026-12-30 keep theirs until edited or reposted. Room requests follow the same rule |
 | INV-06 | Occupancy caps apply to the **whole property**, not to one offer. On publish, resume and repost, the `PropertyOccupancyPolicy` domain service sums `max_occupancy` across all the property's live offers (including the one being published) plus `Property.OtherOccupants` (people living there who are not advertised, including the owner household when `OwnerStaying = Yes`). If the total exceeds the regulatory rule in force for the country, property type and size band (ADR-0008), publishing is **blocked** with an explanation. If an offer's `max_occupancy` is unknown, or no approved rule applies, publishing proceeds and the listing is flagged for review. The check runs inside the publish transaction with a lock on the property row, so two concurrent publishes cannot both pass |
 | INV-07 | Every HDB listing (all arrangements) must satisfy the minimum lease from rule data (`min_lease_months`, currently 6, C-01). HDB room rental (arrangement ≠ EntireProperty) must say whether the owner lives there; yes and no both pass (owner, 2026-12-30, K-212). Other HDB eligibility rules are added as rule data after legal review (C-01, D-19) |
 | INV-08 | Only `Draft` and `Rejected` listings are edited freely. Editing an `Active` listing's price, availability or occupancy raises a specific event; other edits raise `ListingUpdated` |

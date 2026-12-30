@@ -11,7 +11,8 @@ import type { AmenityGroup, Area, Listing, SearchItem, SearchPage, SearchPoint, 
 // Next.js fetch cache is not used (it serves stale copies, see cache.ts).
 
 export type ApiFailure = 'not_found' | 'gone' | 'invalid' | 'stale_cursor' | 'rate_limited' | 'unavailable' | 'not_configured';
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiFailure };
+/** `areaId`: the area an ended ad was in, when the API says it. */
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiFailure; areaId?: number };
 
 const TIMEOUT_MS = 8000;
 let shared: TtlCache | null = null;
@@ -28,8 +29,12 @@ function keep(result: ApiResult<unknown>): boolean {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+async function problemOf(response: Response): Promise<{ code?: unknown; areaId?: unknown } | null> {
+  return (await response.json().catch(() => null)) as { code?: unknown; areaId?: unknown } | null;
+}
+
 async function problemCode(response: Response): Promise<string | undefined> {
-  const problem = (await response.json().catch(() => null)) as { code?: unknown } | null;
+  const problem = await problemOf(response);
   return typeof problem?.code === 'string' ? problem.code : undefined;
 }
 
@@ -82,8 +87,10 @@ async function send<T>(path: string, init: { method?: 'GET' | 'POST'; body?: unk
   switch (response.status) {
     case 404:
       return { ok: false, error: 'not_found' };
-    case 410:
-      return { ok: false, error: 'gone' };
+    case 410: {
+      const areaId = (await problemOf(response))?.areaId;
+      return typeof areaId === 'number' && Number.isInteger(areaId) ? { ok: false, error: 'gone', areaId } : { ok: false, error: 'gone' };
+    }
     case 429:
       return { ok: false, error: 'rate_limited' };
     // 409 search.stale_cursor (expired or the results changed) and 400 search.invalid_cursor (a cursor from another

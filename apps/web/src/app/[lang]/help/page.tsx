@@ -42,7 +42,7 @@ export default async function Help({ params }: Props) {
   const t = helpTexts(lang);
   const sections: { id: string; title: string; items: ReactNode[] }[] = [
     { id: 'find', title: t.findTitle, items: [t.find1, t.find2, t.find3, t.find4] },
-    { id: 'post', title: t.postTitle, items: [t.post1, t.post2, t.post3, t.post4] },
+    { id: 'post', title: t.postTitle, items: [t.post1, t.post2, t.post3, t.post4, t.post5] },
     {
       id: 'safety',
       title: t.safeTitle,

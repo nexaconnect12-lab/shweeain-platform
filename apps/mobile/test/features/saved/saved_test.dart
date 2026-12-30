@@ -213,6 +213,8 @@ void main() {
           'titleEn': 'Synthetic room 1',
           'titleMy': null,
         })
+        ..addInbox('expiry_reminder', {'listingId': listingId(3), 'step': 'ask'}, read: true)
+        ..addInbox('expiry_reminder', {'listingId': listingId(3), 'step': 'paused'}, read: true)
         ..addInbox('some_future_kind', {});
       await open(tester, api: api);
 
@@ -221,6 +223,8 @@ void main() {
       expect(find.text('New room for "Near work"'), findsOneWidget);
       expect(find.text('Someone is looking for a room like yours'), findsOneWidget);
       expect(find.text('Your ad expires soon'), findsOneWidget);
+      expect(find.text('Is the room still available?'), findsOneWidget);
+      expect(find.text('Your ad is paused'), findsOneWidget);
 
       await tapAndSettle(tester, find.text('New room for "Near work"'));
       expect(api.requests.any((r) => r.method == 'POST' && r.url.path.endsWith('/read')), isTrue);
@@ -245,7 +249,7 @@ void main() {
 
       await tapAndSettle(tester, find.text('Phone notifications'));
       expect(api.alerts.preferences['pushEnabled'], isFalse);
-      final kind = tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Ads about to expire'));
+      final kind = tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Reminders about my ads'));
       expect(kind.onChanged, isNull);
     });
 

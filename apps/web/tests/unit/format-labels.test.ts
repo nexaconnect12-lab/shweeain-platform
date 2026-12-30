@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dictionary, format } from '@/i18n/dictionary';
-import { date, localized, money, safeColour } from '@/lib/format';
+import { date, isNow, localized, money, safeColour } from '@/lib/format';
 import * as L from '@/lib/labels';
 
 const en = dictionary('en');
@@ -16,6 +16,9 @@ describe('format', () => {
 
   it('formats dates with Latin digits in both languages', () => {
     expect(date('2027-01-15', 'en')).toMatch(/15/);
+    // 15 January starts in Singapore at 16:00 UTC the day before.
+    expect(isNow('2027-01-15', new Date('2027-01-14T15:59:00Z'))).toBe(false);
+    expect(isNow('2027-01-15', new Date('2027-01-14T16:00:00Z'))).toBe(true);
     expect(date('2027-01-15', 'my')).toMatch(/15/);
     expect(date('2027-01-15', 'my')).toMatch(/2027/);
     expect(date('not a date', 'en')).toBe('not a date');

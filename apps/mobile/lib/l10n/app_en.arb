@@ -49,6 +49,7 @@
   "dialogRemove": "Remove",
   "factRoomType": "Room type",
   "factAvailableFrom": "Available from",
+  "availableNow": "Available now",
   "factCooking": "Cooking",
   "valueAllowed": "Allowed",
   "valueNotAllowed": "Not allowed",
@@ -1180,6 +1181,17 @@
   "adReviewReasonsTitle": "Why it waits for review",
   "adRejectedMessage": "A moderator did not approve this ad. Change it, then send it for review again.",
   "adPendingMessage": "A moderator checks this ad before it shows in search.",
+  "adAskTitle": "Is the room still available?",
+  "adAskMessage": "Please answer by {date}. Without an answer the ad will be paused.",
+  "@adAskMessage": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adPausedWithoutAnswerMessage": "Your ad is paused because you did not answer. If the room is still available, one tap shows it again.",
+  "adAnswerRented": "Rented",
   "adPausedMessage": "Paused ads are hidden from search until you show them again.",
   "adActionRepost": "Repost",
   "adActionEdit": "Edit",
@@ -1230,6 +1242,7 @@
   "historyHeldForReview": "Sent for review",
   "historyResubmitted": "Sent for review again",
   "historyPaused": "Paused",
+  "historyPausedWithoutAnswer": "Paused, no answer whether the room is still available",
   "historyResumed": "Shown again",
   "historyMarkedRented": "Marked as rented",
   "historyExpired": "Expired",
@@ -1490,7 +1503,10 @@
   "inboxWantedTitle": "Someone is looking for a room like yours",
   "inboxWantedMessage": "A new room request fits one of your ads.",
   "inboxExpiryTitle": "Your ad expires soon",
-  "inboxExpiryMessage": "Repost it or confirm it is still available to keep it live.",
+  "inboxExpiryMessage": "Repost it to keep it online, or mark it as rented.",
+  "inboxAskMessage": "Tap to answer. Without an answer the ad will be paused.",
+  "inboxPausedTitle": "Your ad is paused",
+  "inboxPausedMessage": "Still available? Tap to show it again.",
   "inboxUnread": "Unread",
   "inboxBellUnread": "{count, plural, =1{Notifications, 1 unread} other{Notifications, {count} unread}}",
   "@inboxBellUnread": {
@@ -1511,7 +1527,7 @@
   "notificationQuietHours": "None between 22:00 and 08:00 Singapore time.",
   "notificationSavedSearches": "New rooms for saved searches",
   "notificationWanted": "People looking for a room like yours",
-  "notificationExpiry": "Ads about to expire",
+  "notificationExpiry": "Reminders about my ads",
   "messagesSignInMessage": "Sign in to message advertisers and people looking for rooms. Messaging is free.",
   "messagesEmptyTitle": "No messages yet",
   "messagesEmptyMessage": "Open a room or a room request and tap Message to start a conversation.",

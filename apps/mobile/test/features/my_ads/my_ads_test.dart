@@ -66,6 +66,49 @@ void main() {
       expect(find.text('This ad has expired. Repost it to show it again.'), findsOneWidget);
     });
 
+    testWidgets('asked whether the room is still available, the advertiser answers with one tap', (tester) async {
+      final api = FakeApi();
+      api.post.ads.add(_active, title: 'Live room', answerBy: '2026-12-27T02:00:00Z');
+      await openMyAds(tester, api);
+      expect(find.text('Is the room still available?'), findsOneWidget);
+      await openAd(tester, 'Live room');
+
+      expect(find.textContaining('Please answer by Dec 27, 2026.'), findsOneWidget);
+      // The answers are offered once, in the question.
+      expect(find.text('Still available'), findsOneWidget);
+      expect(find.text('Mark as rented'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Still available'));
+      await tester.pumpAndSettle();
+      expect(posts(api), ['confirm-availability']);
+      expect(find.text('Is the room still available?'), findsNothing);
+      expect(find.text('Mark as rented'), findsOneWidget);
+    });
+
+    testWidgets('"Rented" in the question marks the ad as rented', (tester) async {
+      final api = FakeApi();
+      api.post.ads.add(_active, title: 'Live room', answerBy: '2026-12-27T02:00:00Z');
+      await openMyAds(tester, api);
+      await openAd(tester, 'Live room');
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Rented'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mark as rented'));
+      await tester.pumpAndSettle();
+      expect(posts(api), ['mark-rented']);
+    });
+
+    testWidgets('an ad paused without an answer says why and comes back with one tap', (tester) async {
+      final api = FakeApi();
+      api.post.ads.add(_active, state: 'paused', title: 'Quiet room', pausedWithoutAnswer: true);
+      await openMyAds(tester, api);
+      await openAd(tester, 'Quiet room');
+      expect(find.textContaining('paused because you did not answer'), findsOneWidget);
+      expect(find.text('Show again'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Still available'));
+      await tester.pumpAndSettle();
+      expect(posts(api), ['confirm-availability']);
+      expect(find.text('Live'), findsOneWidget);
+    });
+
     testWidgets('an empty list says where ads appear', (tester) async {
       await openMyAds(tester, FakeApi());
       expect(find.text('No ads yet'), findsOneWidget);
@@ -356,7 +399,7 @@ void main() {
       ..advertiserType = 'owner'
       ..acceptedVersion = 1;
     api.post.ads
-      ..add(_active, title: 'Live room', expiresSoon: true, views: 3)
+      ..add(_active, title: 'Live room', expiresSoon: true, views: 3, answerBy: '2026-12-27T02:00:00Z')
       ..add(_expired, state: 'expired', title: 'Old room');
     await pumpApp(
       tester,

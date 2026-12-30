@@ -95,7 +95,7 @@ public sealed partial class AdminApiTests
             Assert.Equal("listing.photos_invalid", check.Body.GetProperty("problems").EnumerateArray().Single().GetProperty("code").GetString());
             Assert.Equal("listing.draft_limit", (await SendAsync(HttpMethod.Post, "/listings/v1/drafts", advertiser.Token, """{ "data": {} }""")).Body.GetProperty("code").GetString());
 
-            var wanted = await SendAsync(HttpMethod.Post, "/wanted/v1/my-requests", advertiser.Token, WantedRequest());
+            var wanted = await SendAsync(HttpMethod.Post, "/wanted/v1/my-requests", advertiser.Token, WantedRequest(moveIn: "2026-12-20"));
             Assert.True(wanted.Status == HttpStatusCode.Created, wanted.Raw);
             Assert.Equal(14, await DaysOnlineAsync("wanted.wanted_ad", wanted.Body.GetProperty("ad").GetProperty("id").GetGuid()));
             Assert.Equal("wanted.open_ads_limit", (await SendAsync(HttpMethod.Post, "/wanted/v1/my-requests", advertiser.Token, WantedRequest())).Body.GetProperty("code").GetString());

@@ -68,8 +68,8 @@ public sealed class LocationService(ILocationQueries queries, LocationOptions op
                 address.CountryCode, address.PostalCode, Math.Round(address.Location.Latitude, SearchPointDecimals), Math.Round(address.Location.Longitude, SearchPointDecimals)));
     }
 
-    /// <summary>The name of the area a stored postal code lies in; null when either is not known. Never asks the address source.</summary>
-    public async Task<NameDto?> FindTownAsync(string countryCode, string postalCode, CancellationToken cancellationToken)
+    /// <summary>The area a stored postal code lies in; null when either is not known. Never asks the address source.</summary>
+    public async Task<AreaDto?> FindTownAsync(string countryCode, string postalCode, CancellationToken cancellationToken)
     {
         if (await queries.FindPostalAddressAsync(countryCode, postalCode, cancellationToken).ConfigureAwait(false) is not { AreaId: { } areaId })
         {
@@ -77,7 +77,7 @@ public sealed class LocationService(ILocationQueries queries, LocationOptions op
         }
 
         var areas = await queries.FindAreasAsync(countryCode, cancellationToken).ConfigureAwait(false);
-        return areas.FirstOrDefault(a => a.AreaId == areaId)?.Name;
+        return areas.FirstOrDefault(a => a.AreaId == areaId);
     }
 
     private async Task<(PostalLookupOutcome Outcome, Country? Country, PostalAddress? Address)> FindAddressAsync(

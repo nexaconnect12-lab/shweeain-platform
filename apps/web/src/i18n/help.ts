@@ -2,6 +2,7 @@ import type { Lang } from '@/lib/languages';
 
 // The help, safety and contact page. The advice on scams follows the pages of the police, CEA and ScamShield that
 // it links to (looked up 2026-12-29). Names in quotes are the app's own words: change them together with the app.
+// The days in post5 are the server's settings (Listing:ValidityDays, DaysAfterMoveIn, MaxValidityDays, AvailabilityAnswerDays).
 // scripts/myanmar-review.mjs reads the two objects: plain strings only.
 
 const helpEn = {
@@ -18,6 +19,7 @@ const helpEn = {
   post2: 'In the Post tab, choose "New ad" and answer the questions. Your answers are saved as you go.',
   post3: 'We check the first ad of each new member, and ads that look unusual, before they appear.',
   post4: 'Under "My ads" you can change an ad, pause it or post it again. Mark the room as rented when it is gone.',
+  post5: 'An ad stays online for 30 days, or until 7 days after the move-in date if that is later, but at most 90 days. Now and then we ask you whether the room is still available. If you do not answer within 7 days, we pause the ad.',
   safeTitle: 'Stay safe from scams',
   safe1: 'See the room and meet the advertiser before you pay anything. Photos or a video are not enough.',
   safe2: 'Be careful when the price is very low, when someone hurries you, or when the owner is "abroad" and cannot meet you.',
@@ -66,6 +68,7 @@ const helpMy: HelpTexts = {
   post2: '“တင်ရန်” ထဲတွင် “ကြော်ငြာအသစ်” ကို ရွေးပြီး မေးခွန်းများကို ဖြေပါ။ သင့်အဖြေများကို အလိုအလျောက် သိမ်းပေးသည်။',
   post3: 'အဖွဲ့ဝင်အသစ်တစ်ဦးစီ၏ ပထမဆုံး ကြော်ငြာနှင့် ပုံမှန်မဟုတ်ဟု ထင်ရသော ကြော်ငြာများကို မပြသမီ စစ်ဆေးသည်။',
   post4: '“ကျွန်ုပ်၏ ကြော်ငြာများ” တွင် ကြော်ငြာကို ပြင်ဆင်နိုင်၊ ခေတ္တရပ်နိုင်၊ ပြန်တင်နိုင်သည်။ အခန်းငှားပြီးသွားပါက ငှားပြီးဟု မှတ်ပါ။',
+  post5: 'ကြော်ငြာကို ၃၀ ရက် ပြသပါသည်။ ပြောင်းရွှေ့နိုင်သည့်ရက်က နောက်ကျပါက ထိုရက်ပြီး ၇ ရက်အထိ ပြသပြီး အများဆုံး ရက် ၉၀ ဖြစ်ပါသည်။ အခန်း ငှားရန် ရှိသေးပါသလားဟု ရံဖန်ရံခါ မေးပါမည်။ ၇ ရက်အတွင်း မဖြေပါက ကြော်ငြာကို ခေတ္တရပ်ထားပါမည်။',
   safeTitle: 'လိမ်လည်မှုမှ ကာကွယ်ပါ',
   safe1: 'ငွေမပေးမီ အခန်းကို ကိုယ်တိုင်ကြည့်ပြီး ကြော်ငြာရှင်နှင့် တွေ့ပါ။ ဓာတ်ပုံ သို့မဟုတ် ဗီဒီယို ကြည့်ရုံဖြင့် မလုံလောက်ပါ။',
   safe2: 'ဈေးအလွန်သက်သာနေလျှင်၊ အမြန်ဆုံးဖြတ်ရန် တိုက်တွန်းလျှင် သို့မဟုတ် အိမ်ရှင်က “နိုင်ငံခြားရောက်နေ၍” မတွေ့နိုင်ဟု ပြောလျှင် သတိထားပါ။',

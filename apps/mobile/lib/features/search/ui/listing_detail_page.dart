@@ -209,7 +209,9 @@ class _Detail extends ConsumerWidget {
               (
                 icon: Icons.event_outlined,
                 label: l10n.factAvailableFrom,
-                value: Formatters.date(listing.availableFrom, localeName),
+                value: Formatters.isNow(listing.availableFrom)
+                    ? l10n.availableNow
+                    : Formatters.date(listing.availableFrom, localeName),
               ),
               (
                 icon: Icons.date_range_outlined,

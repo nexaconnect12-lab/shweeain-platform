@@ -92,6 +92,8 @@ class _MyAdTile extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   _StateChip(state: ad.state),
+                  if (ad.asked)
+                    Text(l10n.adAskTitle, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
                   Text(_price(l10n, ad), style: theme.textTheme.bodyMedium),
                   if (expiry != null)
                     Text(
@@ -451,7 +453,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
       ?expiry,
       if (ad.state == 'pending_review') l10n.adPendingMessage,
       if (ad.state == 'rejected') l10n.adRejectedMessage,
-      if (ad.state == 'paused') l10n.adPausedMessage,
+      if (ad.state == 'paused' && !ad.pausedWithoutAnswer) l10n.adPausedMessage,
       if (ad.can('repost') && repostAt != null && repostAt.isAfter(DateTime.now()))
         l10n.adRepostAvailableOn(_date(l10n, repostAt)),
     ];
@@ -475,7 +477,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
           icon: const Icon(Icons.edit_outlined),
           label: Text(l10n.adActionEdit),
         ),
-      if (ad.can('confirm_availability'))
+      if (ad.can('confirm_availability') && !ad.asked)
         OutlinedButton.icon(
           onPressed: enabled ? () => _command(MyAdCommand.confirmAvailability, done: l10n.adConfirmed) : null,
           icon: const Icon(Icons.event_available_outlined),
@@ -507,13 +509,13 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
           icon: const Icon(Icons.pause_circle_outline),
           label: Text(l10n.adActionPause),
         ),
-      if (ad.can('resume'))
+      if (ad.can('resume') && !ad.pausedWithoutAnswer)
         OutlinedButton.icon(
           onPressed: enabled ? () => _command(MyAdCommand.resume) : null,
           icon: const Icon(Icons.play_circle_outline),
           label: Text(l10n.adActionResume),
         ),
-      if (ad.can('mark_rented'))
+      if (ad.can('mark_rented') && !ad.asked)
         OutlinedButton.icon(
           onPressed: enabled ? _markRented : null,
           icon: const Icon(Icons.key_outlined),
@@ -564,6 +566,16 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
             ],
           ),
           const SizedBox(height: Space.m),
+          if (ad.asked) ...[
+            _Question(
+              ad: ad,
+              onAvailable: enabled
+                  ? () => _command(MyAdCommand.confirmAvailability, done: ad.live ? l10n.adConfirmed : null)
+                  : null,
+              onRented: enabled ? _markRented : null,
+            ),
+            const SizedBox(height: Space.m),
+          ],
           for (final note in notes)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.xs),
@@ -581,6 +593,45 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
           const SizedBox(height: Space.xl),
           _HistorySection(id: ad.id),
         ],
+      ),
+    );
+  }
+}
+
+/// "Is the room still available?", with the two answers. Also shown when the ad was paused without an answer.
+class _Question extends StatelessWidget {
+  const _Question({required this.ad, required this.onAvailable, required this.onRented});
+
+  final MyListing ad;
+  final VoidCallback? onAvailable;
+  final VoidCallback? onRented;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final by = ad.answerBy;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Space.s,
+          children: [
+            Semantics(header: true, child: Text(l10n.adAskTitle, style: theme.textTheme.titleMedium)),
+            Text(by == null ? l10n.adPausedWithoutAnswerMessage : l10n.adAskMessage(_date(l10n, by))),
+            Wrap(
+              spacing: Space.s,
+              runSpacing: Space.s,
+              children: [
+                FilledButton(onPressed: onAvailable, child: Text(l10n.adActionConfirmAvailability)),
+                OutlinedButton(onPressed: onRented, child: Text(l10n.adAnswerRented)),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

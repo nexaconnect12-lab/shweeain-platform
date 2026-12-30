@@ -104,7 +104,11 @@ class _InboxTile extends ConsumerWidget {
         item.title(language) ?? l10n.inboxSavedSearchMessage,
       ),
       NotificationKind.wantedMatch => (Icons.person_search_outlined, l10n.inboxWantedTitle, l10n.inboxWantedMessage),
-      NotificationKind.expiryReminder => (Icons.schedule, l10n.inboxExpiryTitle, l10n.inboxExpiryMessage),
+      NotificationKind.expiryReminder => switch (item.step) {
+        'ask' => (Icons.event_available_outlined, l10n.adAskTitle, l10n.inboxAskMessage),
+        'paused' => (Icons.pause_circle_outline, l10n.inboxPausedTitle, l10n.inboxPausedMessage),
+        _ => (Icons.schedule, l10n.inboxExpiryTitle, l10n.inboxExpiryMessage),
+      },
       NotificationKind.moderationNotice => (
         item.decision == 'restored' ? Icons.verified_user_outlined : Icons.gpp_maybe_outlined,
         _moderationTitle(l10n, item),

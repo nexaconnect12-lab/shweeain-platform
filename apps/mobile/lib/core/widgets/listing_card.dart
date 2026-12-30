@@ -164,12 +164,17 @@ class ListingCard extends StatelessWidget {
                         children: [
                           _Fact(icon: Icons.bed_outlined, label: l10n.factRoomType, value: data.roomType),
                           _Fact(icon: Icons.group_outlined, label: l10n.filterArrangement, value: data.arrangement),
-                          _Fact(
-                            icon: Icons.event_outlined,
-                            label: l10n.factAvailableFrom,
-                            value: data.availableFrom == null ? null : Formatters.date(data.availableFrom!, localeName),
-                            showLabel: true,
-                          ),
+                          if (data.availableFrom case final from? when Formatters.isNow(from))
+                            _Fact(icon: Icons.event_outlined, label: l10n.factAvailableFrom, value: l10n.availableNow)
+                          else
+                            _Fact(
+                              icon: Icons.event_outlined,
+                              label: l10n.factAvailableFrom,
+                              value: data.availableFrom == null
+                                  ? null
+                                  : Formatters.date(data.availableFrom!, localeName),
+                              showLabel: true,
+                            ),
                         ],
                       ),
                       if (!data.leaseTermsStated) ...[

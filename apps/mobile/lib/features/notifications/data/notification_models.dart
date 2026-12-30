@@ -31,6 +31,7 @@ class InboxItem {
     this.subjectKind,
     this.decision,
     this.reason,
+    this.step,
   });
 
   final String id;
@@ -48,6 +49,9 @@ class InboxItem {
   final String? decision;
   final String? reason;
 
+  /// Reminders about an ad: `ask` (is the room still available?), `paused` (not answered), or null (it expires soon).
+  final String? step;
+
   String? title(String language) => language == 'my' ? (titleMy ?? titleEn) : (titleEn ?? titleMy);
 
   InboxItem markedRead() => InboxItem(
@@ -63,6 +67,7 @@ class InboxItem {
     subjectKind: subjectKind,
     decision: decision,
     reason: reason,
+    step: step,
   );
 
   /// Null for a kind this app does not know (a newer server) or a malformed item: it is left out.
@@ -98,6 +103,7 @@ class InboxItem {
       subjectKind: text('subjectKind'),
       decision: text('decision'),
       reason: text('reason'),
+      step: text('step'),
     );
   }
 

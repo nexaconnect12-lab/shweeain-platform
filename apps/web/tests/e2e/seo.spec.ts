@@ -92,6 +92,20 @@ test.describe('indexable production configuration', () => {
     expect(await gone.text()).toContain('<meta name="robots" content="noindex');
   });
 
+  test('the page of an ended ad offers other rooms in its area, and nothing of the ad', async ({ page }) => {
+    await page.goto(`${INDEXABLE}/en/listings/00000000-0000-7000-8000-000000000900`);
+    await expect(page).toHaveTitle(/This room is no longer available/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('This room is no longer available');
+    await expect(page.getByRole('heading', { name: 'Other rooms in Harbour Town' })).toBeVisible();
+    await expect(page.locator('.results .card').first()).toBeVisible();
+    await expect(page.getByText('Available now')).toHaveCount(1);
+    await page.getByRole('link', { name: 'All rooms in Harbour Town' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?area=3$/);
+    // A visitor cannot name another page than the one they ask for.
+    const hidden = await page.request.get(`${INDEXABLE}/my/listings/00000000-0000-7000-8000-000000000901`, { headers: { 'x-pathname': '/en/listings/00000000-0000-7000-8000-000000000900' } });
+    expect(await hidden.text()).toContain('အခန်း မတွေ့ပါ');
+  });
+
   test('sitemap index, pages and listings', async ({ request }) => {
     const index = await (await request.get(`${INDEXABLE}/sitemap.xml`)).text();
     expect(index).toContain('<loc>https://shweeain.example/sitemaps/pages.xml</loc>');

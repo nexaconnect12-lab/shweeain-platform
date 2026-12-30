@@ -457,7 +457,7 @@ public sealed class EditTests
     {
         var property = Build.Property();
         var listing = Build.Active(property);
-        listing.ChangeOffer(property, Build.Terms(property, price: 1000m), Build.Clean, Build.Now.AddHours(1));
+        listing.ChangeOffer(property, Build.Terms(property, price: 1000m), Build.Clean, Build.Now.AddHours(1), Build.Settings);
 
         var changed = Assert.IsType<ListingPriceChanged>(Assert.Single(listing.DomainEvents));
         Assert.Equal(900m, changed.PreviousPrice.Money.Amount);
@@ -469,15 +469,15 @@ public sealed class EditTests
     {
         var property = Build.Property();
         var listing = Build.Active(property);
-        listing.ChangeOffer(property, Build.Terms(property, current: 1), Build.Clean, Build.Now);
+        listing.ChangeOffer(property, Build.Terms(property, current: 1), Build.Clean, Build.Now, Build.Settings);
         Assert.IsType<ListingAvailabilityChanged>(Assert.Single(listing.DomainEvents));
 
         listing.AcceptChanges();
-        listing.ChangeOffer(property, Build.Terms(property, current: 1, amenities: [3]), Build.Clean, Build.Now);
+        listing.ChangeOffer(property, Build.Terms(property, current: 1, amenities: [3]), Build.Clean, Build.Now, Build.Settings);
         Assert.IsType<ListingUpdated>(Assert.Single(listing.DomainEvents));
 
         listing.AcceptChanges();
-        listing.ChangeOffer(property, Build.Terms(property, current: 1, amenities: [3]), Build.Clean, Build.Now);
+        listing.ChangeOffer(property, Build.Terms(property, current: 1, amenities: [3]), Build.Clean, Build.Now, Build.Settings);
         Assert.Empty(listing.DomainEvents);
     }
 
@@ -486,7 +486,7 @@ public sealed class EditTests
     {
         var property = Build.Property();
         var listing = Build.Active(property);
-        listing.ChangeOffer(property, Build.Terms(property, price: 1000m, current: 1), Build.Clean, Build.Now);
+        listing.ChangeOffer(property, Build.Terms(property, price: 1000m, current: 1), Build.Clean, Build.Now, Build.Settings);
         listing.SetText(LocalizedText.Create(null, "Bright room", ListingAggregate.MaxTitleLength, "title"), null, Build.Now);
 
         var changed = Assert.IsType<ListingPriceChanged>(Assert.Single(listing.DomainEvents));
@@ -511,7 +511,7 @@ public sealed class EditTests
         var listing = Build.Active(property);
         listing.Pause(Build.Now);
         listing.AcceptChanges();
-        listing.ChangeOffer(property, Build.Terms(property, price: 1000m), Build.Clean, Build.Now);
+        listing.ChangeOffer(property, Build.Terms(property, price: 1000m), Build.Clean, Build.Now, Build.Settings);
         listing.SetContactChannels([ContactChannel.Phone], Build.Now);
         Assert.Empty(listing.DomainEvents);
         Assert.Equal(1000m, listing.Offer.Price.Money.Amount);
@@ -523,7 +523,7 @@ public sealed class EditTests
         var property = Build.Property();
         var listing = Build.Active(property);
         Assert.Equal("listing.offer_identity_locked", Assert.Throws<ListingDomainException>(() =>
-            listing.ChangeOffer(property, Build.Terms(property, rooms: [property.Rooms[1].Id]), Build.Clean, Build.Now)).Code);
+            listing.ChangeOffer(property, Build.Terms(property, rooms: [property.Rooms[1].Id]), Build.Clean, Build.Now, Build.Settings)).Code);
     }
 
     [Fact]
@@ -532,7 +532,7 @@ public sealed class EditTests
         var property = Build.Property();
         var listing = Build.Active(property);
         var blocked = new ComplianceResult([new Violation("listing.occupancy_cap_exceeded", "x")], new HashSet<ReviewReason>());
-        Assert.Throws<ListingDomainException>(() => listing.ChangeOffer(property, Build.Terms(property, max: 2), blocked, Build.Now));
+        Assert.Throws<ListingDomainException>(() => listing.ChangeOffer(property, Build.Terms(property, max: 2), blocked, Build.Now, Build.Settings));
         Assert.Equal(1, listing.Offer.Occupancy.Max.Value);
     }
 
@@ -542,7 +542,7 @@ public sealed class EditTests
         var property = Build.Property();
         var listing = Build.Draft(property);
         var key = listing.OfferKey;
-        listing.ChangeOffer(property, Build.Terms(property, rooms: [property.Rooms[1].Id]), null, Build.Now);
+        listing.ChangeOffer(property, Build.Terms(property, rooms: [property.Rooms[1].Id]), null, Build.Now, Build.Settings);
         Assert.NotEqual(key, listing.OfferKey);
         Assert.Empty(listing.DomainEvents);
     }

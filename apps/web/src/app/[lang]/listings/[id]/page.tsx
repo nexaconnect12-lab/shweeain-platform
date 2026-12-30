@@ -7,7 +7,7 @@ import { ShareButton } from '@/components/ShareButton';
 import { dictionary, format } from '@/i18n/dictionary';
 import { getAmenities, getListing } from '@/lib/api';
 import { readConfig } from '@/lib/config';
-import { date, decimal, localized, money } from '@/lib/format';
+import { date, decimal, isNow, localized, money } from '@/lib/format';
 import * as L from '@/lib/labels';
 import { isLang } from '@/lib/languages';
 import { showablePrice } from '@/lib/price';
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const config = readConfig();
   const result = await getListing(id);
   if (!result.ok || result.data.countryCode !== config.country || !showablePrice(result.data.price)) {
-    return { title: d.detailNotFoundTitle, robots: robots(config, 'hidden') };
+    return { title: !result.ok && result.error === 'gone' ? d.detailGoneTitle : d.detailNotFoundTitle, robots: robots(config, 'hidden') };
   }
 
   const l = result.data;
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     basis: L.basis(d, l.price.basis) ?? d.notStated,
     arrangement: L.arrangement(d, l.arrangement) ?? d.notStated,
     property: L.propertyType(d, l.propertyType) ?? d.notStated,
-    date: date(l.lease.availableFrom, lang),
+    available: L.available(d, lang, l.lease.availableFrom),
   });
   const path = `/listings/${l.id}`;
   // A new address when price or cover photo change: social media keep a picture as long as its address stays.
@@ -174,7 +174,7 @@ export default async function ListingPage({ params }: Props) {
         <Facts
           notStated={ns}
           rows={[
-            [d.factAvailableFrom, date(l.lease.availableFrom, lang)],
+            [d.factAvailableFrom, isNow(l.lease.availableFrom) ? d.availableNow : date(l.lease.availableFrom, lang)],
             [d.factLease, L.lease(d, lang, l.lease.minMonths, l.lease.maxMonths) ?? d.leaseTermsNotStated],
             ...(l.availabilityConfirmedAt ? ([[d.factLastConfirmed, date(l.availabilityConfirmedAt, lang)]] as [string, string][]) : []),
           ]}

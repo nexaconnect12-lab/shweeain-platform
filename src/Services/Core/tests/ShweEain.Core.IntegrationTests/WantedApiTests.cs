@@ -238,9 +238,9 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, $"{Mine}/{id}", owner.Token)).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Mine}/{id}", owner.Token)).Status);
 
-        // Maintenance expires ads past their validity.
+        // Maintenance expires ads past their validity, here a week after the move-in date.
         var other = (await PostAsync(owner, Request())).Body.GetProperty("ad").GetProperty("id").GetGuid();
-        _clock.Now = DatabaseFixture.Now.AddDays(40);
+        _clock.Now = DatabaseFixture.Now.AddDays(60);
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             Assert.True(await scope.ServiceProvider.GetRequiredService<WantedService>().ExpireDueAsync(CancellationToken.None) >= 1);

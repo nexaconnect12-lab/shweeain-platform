@@ -32,6 +32,31 @@ public sealed class WantedAdTests
     }
 
     [Fact]
+    public void A_request_stays_until_a_week_after_its_move_in_date_but_at_most_90_days()
+    {
+        var settings = Flagged with { AfterMoveIn = TimeSpan.FromDays(7), MaxValidity = TimeSpan.FromDays(90), Zone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Singapore") };
+        WantedAd At(DateOnly moveIn) => WantedAd.Post(Guid.NewGuid(), Guid.NewGuid(), "SG", WantedKind.RoomWanted, Content(Criteria(moveIn: moveIn)), Clean, Now, settings);
+        Assert.Equal(Now.AddDays(30), At(new DateOnly(2027, 1, 20)).ExpiresAt);
+        var ad = At(new DateOnly(2027, 2, 15));
+        Assert.Equal(Now.AddDays(43), ad.ExpiresAt);
+        Assert.Equal(Now.AddDays(90), At(new DateOnly(2027, 8, 1)).ExpiresAt);
+
+        // Another text keeps the end, another date moves it, and a date that has passed counts as today.
+        ad.Edit(Content(Criteria(moveIn: new DateOnly(2027, 2, 15)), en: "Quiet worker."), Clean, Now.AddDays(1), settings);
+        Assert.Equal(Now.AddDays(43), ad.ExpiresAt);
+        ad.Edit(Content(Criteria(moveIn: new DateOnly(2027, 3, 1))), Clean, Now.AddDays(1), settings);
+        Assert.Equal(Now.AddDays(57), ad.ExpiresAt);
+        ad.Edit(Content(Criteria(moveIn: new DateOnly(2027, 1, 1))), Clean, Now.AddDays(40), settings);
+        Assert.Equal(Now.AddDays(47), ad.ExpiresAt);
+
+        ad.Repost(new DateOnly(2027, 4, 1), Now.AddDays(41), settings);
+        Assert.Equal(Now.AddDays(88), ad.ExpiresAt);
+
+        // A room mate for an advertised room: no move-in date.
+        Assert.Equal(Now.AddDays(30), Post(settings: settings, kind: WantedKind.ExistingTenantSeeking).ExpiresAt);
+    }
+
+    [Fact]
     public void Flagged_text_waits_for_a_moderator_and_review_mode_all_holds_everything()
     {
         var flagged = Post(Phone);

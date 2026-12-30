@@ -1,5 +1,5 @@
 import { type Dictionary, format } from '@/i18n/dictionary';
-import { decimal, kilometres, meters, money } from './format';
+import { date, decimal, isNow, kilometres, meters, money } from './format';
 
 // Words for API values, as in the app's SearchLabels. Null means "not stated" (unknown, or a value this site does not
 // know yet): pages show "Not stated", never a guess.
@@ -114,6 +114,10 @@ export function utilities(d: Dictionary, status: string, amount: number | null, 
   if (status !== 'separate') return null;
   return amount !== null ? format(d.utilitiesSeparateAmount, { amount: money(amount, currency) }) : d.utilitiesSeparate;
 }
+
+/** "Available from Jan 15, 2027", or "Available now" once that day has come. */
+export const available = (d: Dictionary, lang: 'my' | 'en', from: string): string =>
+  isNow(from) ? d.availableNow : format(d.listingAvailable, { date: date(from, lang) });
 
 /** Lease length. Plural forms are not in the shared strings, so this builds them (as the app's ICU messages do). */
 export function lease(d: Dictionary, lang: 'my' | 'en', min: number | null, max: number | null): string | null {

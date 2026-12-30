@@ -31,6 +31,12 @@ abstract final class Formatters {
   static String date(DateTime date, String localeName) =>
       (DateFormat.yMMMd(localeName)..useNativeDigits = false).format(date);
 
+  /// The clock "Available now" goes by; tests set it.
+  static DateTime Function() clock = DateTime.now;
+
+  /// Whether a move-in date is today or has passed.
+  static bool isNow(DateTime availableFrom) => !availableFrom.isAfter(clock());
+
   /// `14:05`, 24-hour, Latin digits in both languages.
   static String time(DateTime date, String localeName) =>
       (DateFormat.Hm(localeName)..useNativeDigits = false).format(date);

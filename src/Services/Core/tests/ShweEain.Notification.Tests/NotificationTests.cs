@@ -141,6 +141,11 @@ public sealed class NotificationEventsTests
         var reminder = NotificationEvents.Parse(Event("listing.expiry_reminder_due", new { listingId = Guid.NewGuid(), advertiserId = advertiser, expiresAt = DateTimeOffset.UnixEpoch }))!;
         Assert.Equal(NotificationKind.ExpiryReminder, reminder.Kind);
         Assert.Equal(advertiser, reminder.UserId);
+
+        var ask = NotificationEvents.Parse(Event("listing.availability_check_due", new { listingId = Guid.NewGuid(), advertiserId = advertiser, step = "ask" }))!;
+        Assert.Equal((NotificationKind.ExpiryReminder, advertiser), (ask.Kind, ask.UserId));
+        Assert.Contains("\"step\":\"ask\"", ask.Data, StringComparison.Ordinal);
+        Assert.Throws<InvalidNotificationEventException>(() => NotificationEvents.Parse(Event("listing.availability_check_due", new { listingId = Guid.NewGuid(), advertiserId = advertiser, step = "other" })));
     }
 
     [Fact]
@@ -273,9 +278,15 @@ public sealed class PushTemplateTests
         var singapore = TimeZoneInfo.FindSystemTimeZoneById("Asia/Singapore");
         // 17:00 UTC is already the next day in Singapore.
         var expiry = Of(NotificationKind.ExpiryReminder, """{ "expiresAt": "2027-01-04T17:00:00+00:00" }""");
-        Assert.Equal(("Your ad expires on Jan 5", "Shared room: Repost it or confirm it is still available to keep it live."), PushTemplates.For(expiry, NotificationLanguage.En, Ad(), singapore));
+        Assert.Equal(("Your ad expires on Jan 5", "Shared room: Repost it to keep it online, or mark it as rented."), PushTemplates.For(expiry, NotificationLanguage.En, Ad(), singapore));
         Assert.StartsWith("သင့်ကြော်ငြာ ဇန် 5 တွင်", PushTemplates.For(expiry, NotificationLanguage.My, Ad(), singapore).Title, StringComparison.Ordinal);
         Assert.Equal("Your ad expires soon", PushTemplates.For(Of(NotificationKind.ExpiryReminder, "{}"), NotificationLanguage.En, null, singapore).Title);
+
+        var ask = Of(NotificationKind.ExpiryReminder, """{ "step": "ask" }""");
+        Assert.Equal(("Is the room still available?", "Shared room: Open TohEain to answer. Without an answer the ad will be paused."), PushTemplates.For(ask, NotificationLanguage.En, Ad(), singapore));
+        Assert.StartsWith("အခန်း ငှားရန် ရှိသေးပါသလား။", PushTemplates.For(ask, NotificationLanguage.My, Ad(), singapore).Title, StringComparison.Ordinal);
+        var paused = Of(NotificationKind.ExpiryReminder, """{ "step": "paused" }""");
+        Assert.Equal(("Your ad is paused", "Shared room: Still available? Open TohEain to show it again."), PushTemplates.For(paused, NotificationLanguage.En, Ad(), singapore));
 
         Assert.Equal(("New message", "About: Shared room"), PushTemplates.For(Of(NotificationKind.MessageReceived, """{ "subjectKind": "listing" }"""), NotificationLanguage.En, Ad()));
         Assert.Equal(("New message", "About a room request"), PushTemplates.For(Of(NotificationKind.MessageReceived, """{ "subjectKind": "wanted_request" }"""), NotificationLanguage.En));

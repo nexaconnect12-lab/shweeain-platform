@@ -67,6 +67,7 @@ CREATE TABLE listing.listing (
   published_at timestamptz, expires_at timestamptz,
   reposted_at timestamptz, repost_count int NOT NULL DEFAULT 0,
   availability_confirmed_at timestamptz,
+  availability_asked_at timestamptz,           -- the open question "still available?"; migration AvailabilityCheck
   version bigint NOT NULL, created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL
 );
 

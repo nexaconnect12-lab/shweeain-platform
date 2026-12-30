@@ -253,6 +253,36 @@ internal sealed class ListingRepository(ListingDbContext db) : IListingRepositor
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<Guid>> DueForAvailabilityCheckAsync(
+        DateTimeOffset now, AvailabilityCheckSettings check, string timeZone, int limit, CancellationToken cancellationToken)
+    {
+        // The rule of Listing.AskAvailabilityIfDue, which decides again for each listing.
+        var quietSince = now - check.Every;
+        var notSince = now - check.NotWithin;
+        var endsAfter = now + check.AnswerWithin;
+        return await db.Database.SqlQuery<Guid>($"""
+            SELECT l.id AS "Value"
+            FROM listing.listing l
+            JOIN listing.rental_offer o ON o.listing_id = l.id
+            CROSS JOIN LATERAL (SELECT coalesce(l.availability_confirmed_at, l.reposted_at, l.published_at) AS at) confirmed
+            WHERE l.state = 'active' AND l.availability_asked_at IS NULL AND l.expires_at > {endsAfter}
+              AND (confirmed.at <= {quietSince}
+                OR (confirmed.at <= {notSince}
+                    AND o.available_from <= ({now} AT TIME ZONE {timeZone})::date
+                    AND o.available_from > (confirmed.at AT TIME ZONE {timeZone})::date))
+            ORDER BY confirmed.at, l.id
+            LIMIT {limit}
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<Guid>> UnansweredSinceAsync(DateTimeOffset askedBy, DateTimeOffset now, int limit, CancellationToken cancellationToken) =>
+        await db.Listings
+            .Where(l => l.State == ListingState.Active && l.AvailabilityAskedAt <= askedBy && l.ExpiresAt > now)
+            .OrderBy(l => l.AvailabilityAskedAt)
+            .Select(l => l.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyList<ListingAggregate>> ListOwnAsync(Guid advertiserId, int limit, CancellationToken cancellationToken) =>
         await db.Listings.AsNoTracking()
             .Where(l => l.AdvertiserId == advertiserId && l.State != ListingState.Draft && l.DeletedAt == null)

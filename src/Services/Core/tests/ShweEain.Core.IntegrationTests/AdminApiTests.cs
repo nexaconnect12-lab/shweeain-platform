@@ -368,10 +368,10 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         return new Caller(subject, TestTokens.Create(subject, emailVerified: true));
     }
 
-    private static string WantedRequest() => JsonSerializer.Serialize(new
+    private static string WantedRequest(string moveIn = "2027-02-01") => JsonSerializer.Serialize(new
     {
         kind = "room_wanted",
-        criteria = new { stationIds = NoStations, lineCodes = NoStrings, budget = new { max = 900, basis = "per_room" }, roomTypes = NoStrings, groupSize = 1, moveIn = "2027-02-01", flexibleDays = 7 },
+        criteria = new { stationIds = NoStations, lineCodes = NoStrings, budget = new { max = 900, basis = "per_room" }, roomTypes = NoStrings, groupSize = 1, moveIn, flexibleDays = 7 },
         lifestyle = new { aboutMe = NightShifts, lookingFor = QuietHome },
         description = new { en = "Quiet nurse looking for a common room." },
         contactChannels = ChatOnly,
@@ -415,7 +415,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
                 agentFee = new { status = "none" },
                 utilities = new { status = "included" },
                 maxOccupancy = 1,
-                availableFrom = "2027-01-15",
+                availableFrom = "2027-01-05",
                 minLeaseMonths = 6,
             },
             text = new { titleEn = "Common room near the MRT", descriptionEn = description },

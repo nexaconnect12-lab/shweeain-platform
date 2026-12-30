@@ -243,7 +243,7 @@ test.describe('listing page', () => {
     const response = await page.goto(`/en/listings/${listingId(3)}`);
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle('Synthetic room 3 · TohEain');
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'S$803 a month (whole room). Whole room, HDB flat. Available from Jan 15, 2027.');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'S$803 a month (whole room). Whole room, HDB flat. Available from Jan 15, 2040.');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://localhost:3100/en/listings/${listingId(3)}`);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Synthetic room 3');
     await expect(page.getByText('Posted Dec 1, 2026 · Ad number 100003 · Views: 25')).toBeVisible();
@@ -288,7 +288,7 @@ test.describe('listing page', () => {
       expect(response.status(), id).toBe(404);
       const html = await response.text();
       expect(html).toContain('<meta name="robots" content="noindex');
-      expect(html).toContain('Room not found');
+      expect(html).toContain(id === GONE_ID ? 'This room is no longer available' : 'Room not found');
     }
   });
 });

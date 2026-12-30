@@ -54,6 +54,9 @@ public enum ListingAction
 
     /// <summary>A removal was taken back after an appeal (ADR-0025).</summary>
     Restored = 15,
+
+    /// <summary>Paused by the system: the advertiser did not say whether the room is still available.</summary>
+    PausedWithoutAnswer = 16,
 }
 
 /// <summary>What an advertiser may do with a listing now (My Ads, Phase 14), as the app offers it.</summary>
@@ -280,6 +283,15 @@ public sealed class Listing : AggregateRoot
     /// <summary>When the expiry reminder for the current validity was raised; cleared by every publication.</summary>
     public DateTimeOffset? ExpiryReminderAt { get; private set; }
 
+    /// <summary>
+    /// When the advertiser was asked whether the room is still available and has not answered yet; also kept while the ad is
+    /// paused for that reason (<see cref="PausedWithoutAnswer"/>).
+    /// </summary>
+    public DateTimeOffset? AvailabilityAskedAt { get; private set; }
+
+    /// <summary>Paused by the system because the question whether the room is still available was not answered.</summary>
+    public bool PausedWithoutAnswer => State == ListingState.Paused && AvailabilityAskedAt is not null;
+
     public bool IsLive => LiveStates.Contains(State);
 
     internal string? TitleMy { get; private set; }
@@ -380,10 +392,11 @@ public sealed class Listing : AggregateRoot
     /// (INV-08).
     /// </summary>
     /// <returns>The parts that changed (<see cref="ListingChange"/> codes); empty when nothing did.</returns>
-    public IReadOnlyList<string> ChangeOffer(Property property, OfferTerms terms, ComplianceResult? compliance, DateTimeOffset now)
+    public IReadOnlyList<string> ChangeOffer(Property property, OfferTerms terms, ComplianceResult? compliance, DateTimeOffset now, ListingLifecycleSettings settings)
     {
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(terms);
+        ArgumentNullException.ThrowIfNull(settings);
         EnsureNotFinal();
         EnsureProperty(property);
         terms.Validate(property);
@@ -446,6 +459,11 @@ public sealed class Listing : AggregateRoot
         }
 
         Offer.Apply(terms);
+        if (before.Lease.AvailableFrom != terms.Lease.AvailableFrom)
+        {
+            MoveEnd(now, settings);
+        }
+
         _reviewFlags = [.. compliance.Flags.Order()];
         Changed(now);
 
@@ -481,6 +499,7 @@ public sealed class Listing : AggregateRoot
         ArgumentNullException.ThrowIfNull(reasons);
         Require(ListingState.Active, "hold for review");
         State = ListingState.PendingReview;
+        AvailabilityAskedAt = null;
         _reviewFlags = [.. _reviewFlags.Union(reasons).Order()];
         Changed(now);
         Record(ListingAction.HeldForReview, now);
@@ -597,6 +616,56 @@ public sealed class Listing : AggregateRoot
         ExpiryReminderAt = now;
         Changed(now);
         Raise(new ListingExpiryReminderDue(Id, AdvertiserId, expiresAt, now));
+        return true;
+    }
+
+    /// <summary>
+    /// Asks the advertiser of an active ad whether the room is still available, when it is time to
+    /// (<see cref="AvailabilityCheckSettings"/>). Not when the ad ends before an unanswered question could pause it.
+    /// Returns <c>false</c> when not due or already asked.
+    /// </summary>
+    public bool AskAvailabilityIfDue(DateTimeOffset now, AvailabilityCheckSettings check, ListingLifecycleSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        ArgumentNullException.ThrowIfNull(settings);
+        if (State != ListingState.Active || AvailabilityAskedAt is not null || ExpiresAt is not { } expiresAt || expiresAt <= now + check.AnswerWithin
+            || (AvailabilityConfirmedAt ?? RepostedAt ?? PublishedAt) is not { } confirmed)
+        {
+            return false;
+        }
+
+        var moveIn = Offer.Lease.AvailableFrom;
+        var movedInSince = moveIn <= settings.LocalDate(now) && settings.LocalDate(confirmed) < moveIn && now >= confirmed + check.NotWithin;
+        if (now < confirmed + check.Every && !movedInSince)
+        {
+            return false;
+        }
+
+        AvailabilityAskedAt = now;
+        Changed(now);
+        Raise(new ListingAvailabilityCheckDue(Id, AdvertiserId, Paused: false, now));
+        return true;
+    }
+
+    /// <summary>
+    /// Active → Paused when the advertiser did not answer in time whether the room is still available. They bring it back
+    /// themself (<see cref="Resume"/>). Returns <c>false</c> when not due.
+    /// </summary>
+    public bool PauseIfUnanswered(DateTimeOffset now, AvailabilityCheckSettings check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        if (State != ListingState.Active || AvailabilityAskedAt is not { } asked || now < asked + check.AnswerWithin || ExpiresAt <= now)
+        {
+            return false;
+        }
+
+        State = ListingState.Paused;
+        Changed(now);
+
+        // Two events of one version: Search takes only the first, notifications only the second (INV-08).
+        Raise(new ListingPaused(Id, now));
+        Raise(new ListingAvailabilityCheckDue(Id, AdvertiserId, Paused: true, now));
+        Record(ListingAction.PausedWithoutAnswer, now);
         return true;
     }
 
@@ -737,6 +806,7 @@ public sealed class Listing : AggregateRoot
     {
         Require(ListingState.Active, "pause");
         State = ListingState.Paused;
+        AvailabilityAskedAt = null;
         Changed(now);
         Raise(new ListingPaused(Id, now));
         Record(ListingAction.Paused, now);
@@ -745,7 +815,7 @@ public sealed class Listing : AggregateRoot
     /// <summary>
     /// Paused → Active, re-checking standing and compliance (INV-06, INV-11). The expiry date is kept. With
     /// <see cref="PublishContext.RequiresReview"/> (an edit made while paused was flagged) it goes to review instead;
-    /// approval then shows it with the same expiry.
+    /// approval then shows it with the same expiry. Showing it again also says that the room is still available.
     /// </summary>
     public void Resume(Property property, PublishContext context)
     {
@@ -759,6 +829,8 @@ public sealed class Listing : AggregateRoot
         }
 
         ThrowIfBlocked(Standing(context.Advertiser).Concat(context.Compliance.Violations).ToList());
+        AvailabilityConfirmedAt = context.Now;
+        AvailabilityAskedAt = null;
         if (context.RequiresReview)
         {
             _reviewFlags = [.. context.Compliance.Flags.Union(_reviewFlags.Where(HoldReasons.Contains)).Order()];
@@ -844,8 +916,9 @@ public sealed class Listing : AggregateRoot
         {
             _reviewFlags = [.. context.Compliance.Flags.Union(_reviewFlags.Where(HoldReasons.Contains)).Order()];
             State = ListingState.PendingReview;
-            ExpiresAt = context.Now + context.Settings.Validity;
+            ExpiresAt = context.Settings.EndOf(context.Now, Offer.Lease.AvailableFrom);
             ExpiryReminderAt = null;
+            AvailabilityAskedAt = null;
             AvailabilityConfirmedAt = context.Now;
             Changed(context.Now);
             Record(ListingAction.Reposted, context.Now);
@@ -872,6 +945,7 @@ public sealed class Listing : AggregateRoot
         }
 
         AvailabilityConfirmedAt = now;
+        AvailabilityAskedAt = null;
         Changed(now);
         Raise(new ListingAvailabilityConfirmed(Id, now));
         Record(ListingAction.AvailabilityConfirmed, now);
@@ -936,6 +1010,7 @@ public sealed class Listing : AggregateRoot
 
         State = ListingState.Removed;
         RemovalReason = reasonCode;
+        AvailabilityAskedAt = null;
         Changed(now);
         Raise(new ListingRemoved(Id, RemovalReason, now));
         Record(ListingAction.Removed, now);
@@ -1029,11 +1104,32 @@ public sealed class Listing : AggregateRoot
             PublishedAt = now;
         }
 
-        ExpiresAt = now + settings.Validity;
+        ExpiresAt = settings.EndOf(now, Offer.Lease.AvailableFrom);
         ExpiryReminderAt = null;
         AvailabilityConfirmedAt = now;
+        AvailabilityAskedAt = null;
         _publications.Add(ListingPublication.Create(Id, kind, now, ExpiresAt));
         Changed(now);
+    }
+
+    /// <summary>
+    /// The end follows a new move-in date, counted from the last post or repost. A date that has passed counts as today, so
+    /// correcting an old one never ends the ad at once.
+    /// </summary>
+    private void MoveEnd(DateTimeOffset now, ListingLifecycleSettings settings)
+    {
+        if ((RepostedAt ?? PublishedAt) is not { } posted || ExpiresAt is not { } before)
+        {
+            return;
+        }
+
+        var today = settings.LocalDate(now);
+        var moveIn = Offer.Lease.AvailableFrom;
+        ExpiresAt = settings.EndOf(posted, moveIn > today ? moveIn : today);
+        if (ExpiresAt > before)
+        {
+            ExpiryReminderAt = null;
+        }
     }
 
     /// <summary>

@@ -155,6 +155,10 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("advertiser_id");
 
+                    b.Property<DateTimeOffset?>("AvailabilityAskedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("availability_asked_at");
+
                     b.Property<DateTimeOffset?>("AvailabilityConfirmedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("availability_confirmed_at");
@@ -364,7 +368,7 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
 
                     b.ToTable("listing_history", "listing", t =>
                         {
-                            t.HasCheckConstraint("ck_listing_history_action", "action IN ('submitted', 'approved', 'rejected', 'edited', 'held_for_review', 'resubmitted', 'paused', 'resumed', 'marked_rented', 'expired', 'reposted', 'availability_confirmed', 'archived', 'removed', 'deleted', 'restored')");
+                            t.HasCheckConstraint("ck_listing_history_action", "action IN ('submitted', 'approved', 'rejected', 'edited', 'held_for_review', 'resubmitted', 'paused', 'resumed', 'marked_rented', 'expired', 'reposted', 'availability_confirmed', 'archived', 'removed', 'deleted', 'restored', 'paused_without_answer')");
 
                             t.HasCheckConstraint("ck_listing_history_changes", "cardinality(changes) <= 10");
 
