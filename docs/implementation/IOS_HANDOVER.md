@@ -43,7 +43,7 @@ Missing or unknown:
 6. **Push**: key for Apple's push service in Firebase, capability, permission question, picture in the notification. A real iPhone is needed for a reliable check.
 7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. They work once the website serves `apple-app-site-association`; for that `SHWEEAIN_APPLE_APP_ID` must be set on the server (K-84).
 8. **Update message** (K-210): the version is read since 2026-12-31. Open: the server's entry for the iPhone, the store address and the texts, see the log.
-9. **App Store rules**: end the Apple sign-in when an account is deleted, Apple's own logo on the button (both K-49), privacy manifest, export compliance answer, privacy answers, screenshots, a reviewer account.
+9. **App Store rules**: end the Apple sign-in when an account is deleted, Apple's own logo on the button (both K-49), export compliance answer and privacy answers (prepared 2026-12-31, see the log; the privacy manifest is in the app), screenshots, a reviewer account.
 10. **VoiceOver** (K-179) and the iPad share sheet (K-75).
 
 ## Push on the iPhone (app part built 2026-12-30, no notification seen yet)
@@ -96,6 +96,15 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 ## Log of the MacBook (newest first)
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
+
+### 2026-12-31: privacy file and encryption question
+
+- **Privacy file:** `ios/Runner/PrivacyInfo.xcprivacy`, list approved by the owner: 13 kinds of data, all linked to the person, only for the app's functions, no tracking. Taken from the privacy notice and `docs/store/google-play/DATA_SAFETY.md`; change them together. Our own Swift code calls none of the functions for which Apple asks a reason; the packages bring their own files.
+- **Privacy answers in App Store Connect** (the owner gives them): the same list, and "Other diagnostic data", which Google's notification packages declare.
+- **Encryption, suggestion:** Flutter brings its own standard encryption (BoringSSL) for https, so "only the encryption of Apple's system" is not right; the answer is standard algorithms. By Apple's table a document is then needed only for the App Store in France: leave France out. `ITSAppUsesNonExemptEncryption` is not set yet: the owner answers the questions with the first TestFlight upload, then set what results.
+- **Tested:** signed release build contains the file. Not uploaded, so not checked by Apple.
+- **Open for the owner and the lawyer:** whether the yearly report to the US government, which Apple mentions, is needed.
+- **Shared files changed:** none. **For the PC to do:** check how long the server keeps internet addresses (log files, sign-in events); they are in the list under "other data" to be safe.
 
 ### 2026-12-31: font of small text, button above the keyboard
 
