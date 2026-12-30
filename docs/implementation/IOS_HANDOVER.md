@@ -29,15 +29,15 @@ MacBook: macOS 26.6.2, Apple chip, 48 GB. Xcode 27.3 installed 2026-12-30; the i
 
 ## What exists, and what does not
 
-The folder `apps/mobile/ios` came with the project and **was never built** (K-03).
+The folder `apps/mobile/ios` came with the project. First built 2026-12-30, for the simulator only (K-03).
 
 Exists: app ID, name, both languages, photo and camera texts, iOS 15.0 as the oldest version. Sign-in with password, Google and Apple works on the live server's sign-in page (Apple tried by the owner 2026-12-30), and the app uses that page.
 
 Missing or unknown:
 
-1. **First build.** Nothing is known about errors.
-2. **Firebase settings.** There is no `GoogleService-Info.plist` (git-ignored), and `Firebase.initializeApp()` runs at start (`lib/features/notifications/data/firebase_push_source.dart`). On Android a missing file means "no push"; whether the iPhone app then starts or crashes is **not checked**.
-3. **Sign-in.** `Info.plist` has no `CFBundleURLTypes`; the README of `flutter_appauth` shows it for the address `com.toheain.app:/oauthredirect`. Check sign-in **and** sign-out.
+1. **First build.** Done 2026-12-30 for the simulator (debug), without errors and without CocoaPods. Release build and a real iPhone: open.
+2. **Firebase settings.** There is no `GoogleService-Info.plist` (git-ignored), and `Firebase.initializeApp()` runs at start (`lib/features/notifications/data/firebase_push_source.dart`). On Android a missing file means "no push"; the iPhone app starts without it too (simulator, 2026-12-30; Firebase logs that the file is missing). Push itself: see 6.
+3. **Sign-in.** Done in the simulator 2026-12-30: `CFBundleURLTypes` added for `com.toheain.app:/oauthredirect`; sign-in and sign-out worked for the owner. Open: which ways to sign in were tried (password, Google, Apple) is not noted; a real iPhone.
 4. **Icon and launch screen**: check that they are TohEain's (`apps/mobile/assets/icon`), not Flutter's.
 5. **Signing**: no team is set. Needed for a real iPhone, not for the simulator.
 6. **Push**: key for Apple's push service in Firebase, capability, permission question, picture in the notification. A real iPhone is needed for a reliable check.
@@ -76,4 +76,21 @@ On the PC 887 tests pass and 16 are skipped. `scripts/check-repo.ps1` needs Powe
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
-- (nothing yet)
+### 2026-12-30: sign-in
+
+- **Done** in `ios/Runner/Info.plist`: return address for sign-in and sign-out; `CFBundleName` is now "TohEain" (Apple's question before sign-in said "shweeain_mobile").
+- **Tested** in the simulator against the live server: the owner signed in and out by hand, both worked. After a restart the app was still signed out. Apple's question shows "TohEain"; Cancel returns to the app.
+- **Token cache checked:** the README of `flutter_appauth` warns that iOS may keep the access token in `Cache.db`. After the owner's sign-in and sign-out that file had no entries, and no file of the app held a token. Keycloak answers with `no-store`, so no code was added. Check again if that header ever changes.
+- **Not tested:** staying signed in after a restart, renewing the sign-in after a longer time.
+- **Shared files changed:** none. **For the PC to do:** nothing.
+
+### 2026-12-30: first goal reached
+
+- **Done:** Dart packages from the lock file, Swift packages from GitHub, first debug build for the simulator, with no change to app code or iOS settings.
+- **Tested** by hand on the iPhone 18 Pro simulator (iOS 27.3) against the live server, signed out, in English: start, newest rooms with photos, station search "Serangoon" (6 rooms within 1 km), one ad opened. Nothing was posted or sent.
+- **Not tested:** Myanmar, dark mode, iPad, real iPhone, release build. `flutter analyze` and `flutter test` were not run on the MacBook, as no Dart code changed.
+- **New files:** two identical `Package.resolved` (in `Runner.xcodeproj` and `Runner.xcworkspace`), made by Xcode. They fix the versions of the Swift packages, so they belong in Git.
+- **Seen, not fixed:**
+  - Small text looks like the bundled Noto font, while titles are in Apple's font. `lib/core/design/typography.dart` expects Apple's font for all Latin text. Cause not checked.
+  - While typing a station, the keyboard covers the button "Show … rooms"; the search key closes the keyboard and the button is back. Whether Android does the same is not known.
+- **Shared files changed:** none. **For the PC to do:** nothing.
