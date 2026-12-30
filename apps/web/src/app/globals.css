@@ -95,6 +95,7 @@ h3 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
 .site-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; }
 .site-nav a { padding: 0.5rem 0; min-height: 44px; display: inline-flex; align-items: center; }
 .lang-switch { font-weight: 600; }
+.lang-switch svg { height: 1.47em; width: auto; padding-bottom: 2px; box-sizing: content-box; border-bottom: 1px solid; }
 
 .site-footer { margin-top: 3rem; padding: 1.5rem 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.95rem; }
 

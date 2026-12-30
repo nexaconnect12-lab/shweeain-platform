@@ -48,3 +48,17 @@ test('the share button copies the link where there is no share sheet', async ({ 
   await expect(page.getByRole('status')).toContainText('Link copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`http://localhost:3100/en/listings/${listingId(4)}`);
 });
+
+test('an English page loads the Myanmar font only when it shows Myanmar text', async ({ watched: page }) => {
+  const fonts: string[] = [];
+  page.on('request', (r) => {
+    if (r.resourceType() === 'font') fonts.push(r.url());
+  });
+  await page.goto('/en');
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('link', { name: 'မြန်မာ' })).toBeVisible();
+  expect(fonts).toEqual([]);
+  await page.getByRole('link', { name: 'မြန်မာ' }).click();
+  await expect(page).toHaveURL(/\/my$/);
+  await expect.poll(() => fonts.length).toBeGreaterThan(0);
+});

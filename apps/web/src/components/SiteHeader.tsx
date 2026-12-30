@@ -7,6 +7,7 @@ import { privacyTexts } from '@/i18n/privacy';
 import { termsTexts } from '@/i18n/terms';
 import { hasPrivacyNotice, readConfig } from '@/lib/config';
 import { type Lang, otherLang } from '@/lib/languages';
+import { LanguageName } from './LanguageName';
 import { LanguageSwitch } from './LanguageSwitch';
 
 export function SiteHeader({ lang, d }: { lang: Lang; d: Dictionary }) {
@@ -30,8 +31,8 @@ export function SiteHeader({ lang, d }: { lang: Lang; d: Dictionary }) {
           <Link href={`/${lang}/mrt`}>{d.navMrt}</Link>
           <Suspense
             fallback={
-              <Link href={`/${other}`} hrefLang={other} lang={other} className="lang-switch">
-                {d.navLanguageOther}
+              <Link href={`/${other}`} hrefLang={other} lang={other} aria-label={d.navLanguageOther} className="lang-switch">
+                <LanguageName lang={other} label={d.navLanguageOther} />
               </Link>
             }
           >
