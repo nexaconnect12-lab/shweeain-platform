@@ -109,7 +109,7 @@ good; touch "$work/mail-down"; echo 95 > "$work/disk"; check; check
 expect 'mail server down: check fails' 1 "$result"
 rm "$work/mail-down"; check; expect 'sent as soon as it works' 1 "$(mails)"
 
-for case in 'core exited |Service core is not running (exited)' 'core running unhealthy|Service core runs but is not well (unhealthy)' '|Service core is not running (missing)'; do
+for case in 'core exited |Service core is not running (exited)' 'core running unhealthy|Service core runs but is not well (unhealthy)' $'core running healthy\ncore exited |Service core is not running (exited)' $'core running unhealthy\ncore running healthy|Service core runs but is not well (unhealthy)' '|Service core is not running (missing)'; do
     good; grep -v '^core' "$work/ps" > "$work/ps.new"; echo "${case%%|*}" >> "$work/ps.new"; mv "$work/ps.new" "$work/ps"; check; check
     expect "service: $case" yes "$(has 1 "${case#*|}")"
 done

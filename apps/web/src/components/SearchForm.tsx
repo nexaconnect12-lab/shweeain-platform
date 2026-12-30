@@ -2,18 +2,12 @@ import { AmenityFilter } from '@/components/Amenities';
 import { MoreFilters } from '@/components/MoreFilters';
 import { type Dictionary, format } from '@/i18n/dictionary';
 import type { ApiResult } from '@/lib/api';
+import { areaOptions, stationOptions } from '@/lib/choices';
 import { DISTANCES, POSTAL_DISTANCES } from '@/lib/config';
-import { localized } from '@/lib/format';
 import * as L from '@/lib/labels';
 import type { Lang } from '@/lib/languages';
 import { ARRANGEMENTS, DEFAULT_DISTANCE, DEFAULT_POSTAL_DISTANCE, defaultSort, MAX_KEYWORD_LENGTH, PRICE_BASES, PROPERTY_TYPES, SORTS, type WebSearch } from '@/lib/search-params';
 import type { AmenityGroup, Area, Station } from '@/lib/types';
-
-export function stationLabel(station: Station, lang: Lang): string {
-  const name = localized(station.name, lang) ?? `#${station.stationId}`;
-  const codes = station.lines.map((l) => l.stationCode).join(' / ');
-  return codes ? `${name} (${codes})` : name;
-}
 
 /**
  * The search form: a plain GET form to /{lang}/search, so it works without JavaScript and every search has a URL.
@@ -28,7 +22,6 @@ export function SearchForm({ lang, d, stations, areas, search, amenities }: {
   search?: WebSearch;
   amenities?: ApiResult<AmenityGroup[]>;
 }) {
-  const sorted = [...stations].sort((a, b) => stationLabel(a, lang).localeCompare(stationLabel(b, lang), lang));
   const [firstStation, ...otherStations] = search?.stations ?? [];
   const [firstArea, ...otherAreas] = search?.areas ?? [];
   const usualSort = defaultSort({ postal: search?.postal ?? null });
@@ -36,14 +29,7 @@ export function SearchForm({ lang, d, stations, areas, search, amenities }: {
     <form action={`/${lang}/search`} method="get" className="search-form">
       <div className="field">
         <label htmlFor="station">{d.formStation}</label>
-        <select id="station" name="station" defaultValue={firstStation ? String(firstStation) : ''}>
-          <option value="">{d.formStationAny}</option>
-          {sorted.map((s) => (
-            <option key={s.stationId} value={s.stationId}>
-              {stationLabel(s, lang)}
-            </option>
-          ))}
-        </select>
+        <select id="station" name="station" dangerouslySetInnerHTML={{ __html: stationOptions(stations, lang, d, firstStation) }} />
       </div>
       {otherStations.map((s) => (
         <input key={s} type="hidden" name="station" value={s} />
@@ -198,31 +184,10 @@ function AreaField({ lang, d, areas, selected }: { lang: Lang; d: Dictionary; ar
     return selected ? <input type="hidden" name="area" value={selected} /> : null;
   }
 
-  const name = (a: Area) => localized(a.name, lang) ?? `#${a.areaId}`;
-  const byName = (a: Area, b: Area) => name(a).localeCompare(name(b), lang);
   return (
     <div className="field">
       <label htmlFor="area">{d.areaPickerTitle}</label>
-      <select id="area" name="area" defaultValue={selected ? String(selected) : ''} aria-describedby="area-note">
-        <option value="">{d.formAny}</option>
-        {selected && !areas.some((a) => a.areaId === selected) && <option value={selected}>#{selected}</option>}
-        {areas
-          .filter((a) => a.parentId === null)
-          .sort(byName)
-          .map((region) => (
-            <optgroup key={region.areaId} label={name(region)}>
-              <option value={region.areaId}>{format(d.formAreaWhole, { region: name(region) })}</option>
-              {areas
-                .filter((a) => a.parentId === region.areaId)
-                .sort(byName)
-                .map((town) => (
-                  <option key={town.areaId} value={town.areaId}>
-                    {name(town)}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-      </select>
+      <select id="area" name="area" aria-describedby="area-note" dangerouslySetInnerHTML={{ __html: areaOptions(areas, lang, d, selected) }} />
       <small id="area-note">{d.placeAnyNote}</small>
     </div>
   );

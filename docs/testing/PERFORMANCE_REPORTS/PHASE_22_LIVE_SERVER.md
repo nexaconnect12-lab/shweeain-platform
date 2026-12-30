@@ -72,8 +72,42 @@ and was as quick as before afterwards. The script now warms up for 90 s, goes on
 the medians, disk wait, taken processor time, free memory and swapping. With one processor of the development computer
 and 5,000 ads it stays quick up to 400 visitors.
 
+## Many visitors at once: second run on the server, 5,000 ads (2026-12-30, 08:26)
+
+Version `22a987d`, warm-up 90 s, 45 s for each step. No disk wait, no processor time taken by others, at least 900 MB free.
+
+| Visitors at once | Search, 95% / median | Page, 95% / median | Failed | Not started in time | Server busy | Website (100% = 1 processor) |
+|---|---|---|---|---|---|---|
+| 50 | 48 / 21 ms | 168 / 69 ms | 0% | 0% | 33% | 12% |
+| 100 | 50 / 20 ms | 178 / 67 ms | 0% | 0% | 46% | 25% |
+| 200 | 56 / 21 ms | 647 / 75 ms | 0% | 0% | 65% | 80% |
+| 400 | 118 / 31 ms | **19954 / 8130 ms** | 0% | **11.4%** | 87% | 89% |
+| 800 | **8846** / 94 ms | **41727 / 11017 ms** | **11.8%** | **43.2%** | 97% | 63% |
+
+**Quick up to 200 visitors at once**, that is about 10 website pages and 10 app requests a second. **The website is the
+limit**: it is one program that uses one processor, and 200 visitors nearly fill it. Search still has room at 400. The
+real site needed at most 226 ms up to 200 visitors and 333 ms at 800, and was as quick as before afterwards.
+
+The slow first run is not explained: it had 100,000 ads and a short warm-up. To be repeated before that many ads.
+
+## Website on both processors (2026-12-30, development computer, not yet on the server)
+
+Two changes: the website runs as two copies (`WEB_COPIES`, Caddy keeps a visitor on one copy), and the long station and
+area lists of the search form are made once instead of for every page (`lib/choices.ts`). Pages with the form need about a
+quarter less processor time (home and search 6–8 ms, now 5–6 ms); the MRT list is unchanged. Same load test, both held to two processors, 5,000 ads, 30 s steps:
+
+| Visitors at once | Before: page 95% / median | After: page 95% / median |
+|---|---|---|
+| 400 | 35 / 16 ms | 35 / 16 ms |
+| 800 | 43 / 14 ms | 44 / 13 ms |
+| 1600 | **3502 / 1297 ms**, 4.8% not started in time | 240 / 37 ms, 0.1% not started in time |
+
+This computer is several times faster than the server, so only the difference counts, not the numbers of visitors.
+Tried with the real Caddyfile: one visitor stays on one copy and the limit per minute counts right; with one copy killed
+and with both renewed under way, all 400 requests were answered (slowest about 3 s).
+
 ## Not measured
 
-- Many visitors at once on the server itself: a second run with 5,000 ads (the size expected at launch), then 100,000.
+- Many visitors at once on the server itself: 100,000 ads after a long warm-up.
 - Sending messages, posting ads and uploading photos on the server.
 - The app on a real phone.

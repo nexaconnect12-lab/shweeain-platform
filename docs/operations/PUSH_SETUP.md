@@ -43,6 +43,7 @@ Between 08:00 and 22:00 Singapore time (none are sent at night):
 
 If nothing arrives:
 
+- Look at the time first: between 22:00 and 08:00 the message arrives in the app but no notification does (reported on 2026-12-30 at about 07:15 between build 19 and build 9; after 08:00 it appeared).
 - With the app open on the screen, Android shows no notification.
 - In silent mode it appears for a few seconds without a sound and then waits in the notification list (swipe down from the top); easy to miss, as on the Redmi on 2026-12-27.
 - A conversation that is still unread notifies again only 15 minutes after the last notification (`Messaging:NotifyAgainAfterMinutes`).

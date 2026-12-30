@@ -11,6 +11,7 @@ export LC_ALL=C MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")"
 
 name=toheain-loadtest
+web_copies="${LOADTEST_WEB_COPIES:-2}"             # like WEB_COPIES in docker-compose.yml
 images="${LOADTEST_IMAGES:-shweeain-server}"        # <prefix>-search, -gateway and -web, as docker compose built them
 live="${LOADTEST_LIVE_URL-https://toheain.com/en}"  # watched during the test; empty: not watched
 listings="${LOADTEST_LISTINGS:-100000}"
@@ -131,12 +132,16 @@ Postgres__Password="$SHWEEAIN_SEARCH_API_PASSWORD" Search__CursorSigningKey="$(s
     -e Search__SearchRequestsPerMinute=100000 -e Search__CountRequestsPerMinute=100000 "$images-search" > /dev/null
 docker run -d --name "$name-gateway" --network "$name" "${common[@]}" --memory 300m \
     -e ReverseProxy__Clusters__search__Destinations__primary__Address="http://$name-search:8080/" "$images-gateway" > /dev/null
-docker run -d --name "$name-web" --network "$name" "${common[@]}" --memory 500m \
-    -e SHWEEAIN_API_URL="http://$name-gateway:8080" -e SHWEEAIN_SITE_URL=https://loadtest.invalid -e SHWEEAIN_SITE_INDEXING=deny \
-    -e SHWEEAIN_PAGES_PER_MINUTE=0 -e SHWEEAIN_BACKGROUND_PER_MINUTE=0 "$images-web" > /dev/null
+web_urls=''
+for copy in $(seq "$web_copies"); do
+    docker run -d --name "$name-web$copy" --network "$name" "${common[@]}" --memory 500m \
+        -e SHWEEAIN_API_URL="http://$name-gateway:8080" -e SHWEEAIN_SITE_URL=https://loadtest.invalid -e SHWEEAIN_SITE_INDEXING=deny \
+        -e SHWEEAIN_PAGES_PER_MINUTE=0 -e SHWEEAIN_BACKGROUND_PER_MINUTE=0 "$images-web" > /dev/null
+    web_urls="$web_urls${web_urls:+,}http://$name-web$copy:3000"
+done
 wait_for search answers search 8080 /health/live
 wait_for gateway answers gateway 8080 /health/live
-wait_for web answers web 3000 /en
+for copy in $(seq "$web_copies"); do wait_for "web$copy" answers "web$copy" 3000 /en; done
 
 result=''; live_worst=0; busiest=''; stopped=0; health=''
 
@@ -149,7 +154,7 @@ step() {   # visitors, seconds
     local slow=0 polls=0 ms before after swap_before least_free now_free
     result=''; live_worst=0; busiest=''
     docker create --name "$name-k6" --network "$name" "${common[@]}" --memory 500m --user 0 -v "$name:/out" \
-        -e BASE_URL="http://$name-gateway:8080" -e WEB_URL="http://$name-web:3000" -e DATA=/out/bench-data.json \
+        -e BASE_URL="http://$name-gateway:8080" -e WEB_URL="$web_urls" -e DATA=/out/bench-data.json \
         -e VISITORS="$1" -e DURATION="$2s" "$k6_image" run --quiet /scripts/capacity.js > /dev/null
     docker cp -q ../../tests/performance/search/. "$name-k6:/scripts/"
     docker start "$name-k6" > /dev/null
@@ -171,7 +176,7 @@ step() {   # visitors, seconds
         [ "$now_free" -ge "$least_free" ] || least_free="$now_free"
         if [ "$polls" -eq 5 ]; then
             # shellcheck disable=SC2046 # one ID per word
-            busiest="$(docker stats --no-stream --format '{{.Name}} {{.CPUPerc}}' $(leftovers) | sed "s/^$name-//" | sort -k2 -rn | head -3 | tr '\n' ' ')"
+            busiest="$(docker stats --no-stream --format '{{.Name}} {{.CPUPerc}}' $(leftovers) | sed "s/^$name-//" | sort -k2 -rn | head -4 | tr '\n' ' ')"
         fi
         sleep 2
     done

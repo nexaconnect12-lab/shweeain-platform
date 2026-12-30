@@ -258,6 +258,12 @@ It writes to `ALERT_EMAIL`, or to `SUPPORT_EMAIL` when that is not set, through 
 
 Limits: alerts use the same e-mail provider as the sign-in e-mails; when it is down, they wait and `~/alerts.log` holds them. Test of the script: `bash check-server-test.sh`.
 
+## Copies of the website
+
+One website program uses one processor, so two copies run (`WEB_COPIES`). Commands name the service `web` as before and
+reach both. Caddy keeps a visitor on one copy, because each copy counts its own visitors, and uses the other one when a
+copy does not answer. After a change of `Caddyfile`: `docker compose restart caddy` (a few seconds without site and app).
+
 ## Load test
 
 How many visitors at once the server takes (K-184). `load-test.sh` starts a second, closed copy of the database, search,

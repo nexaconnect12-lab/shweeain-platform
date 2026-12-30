@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- The website runs as two copies on the server (`WEB_COPIES`), and its long station and area lists are made once instead of for every page (K-184).
 - App: the picture at the top of the home page is about a quarter lower (100 instead of 132), so more of the first room shows.
 - Load test for the server with invented ads in a closed copy: `infrastructure/server/load-test.sh` (K-184).
 - Room ads in HDB flats pass when the owner does not live in the flat; the question must still be answered. New problem code `listing.owner_staying_required` in place of `listing.hdb_owner_must_stay` (K-212).

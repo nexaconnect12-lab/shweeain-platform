@@ -44,7 +44,16 @@ staff.{$DOMAIN} {
 # Website: account deletion and privacy pages, room pages.
 {$DOMAIN} {
 	import common
-	reverse_proxy web:3000
+	# All copies of the website (WEB_COPIES). A visitor stays with one copy: it counts their requests per minute. When a
+	# copy does not answer, the next one takes over.
+	reverse_proxy {
+		dynamic a web 3000 {
+			refresh 2s
+		}
+		lb_policy client_ip_hash
+		lb_try_duration 5s
+		fail_duration 10s
+	}
 }
 
 # Port 8443 is NOT published. The services insist on https for these calls, so they use the same certificates here.

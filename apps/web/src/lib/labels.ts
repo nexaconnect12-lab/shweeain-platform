@@ -1,5 +1,5 @@
 import { type Dictionary, format } from '@/i18n/dictionary';
-import { decimal, meters, money } from './format';
+import { decimal, kilometres, meters, money } from './format';
 
 // Words for API values, as in the app's SearchLabels. Null means "not stated" (unknown, or a value this site does not
 // know yet): pages show "Not stated", never a guess.
@@ -77,14 +77,14 @@ export const advertiserType = pick({ owner: 'advertiserTypeOwner', authorised_te
 export function distance(d: Dictionary, metres: number): string {
   return metres < 1000
     ? format(d.distanceMeters, { meters: meters(metres) })
-    : format(d.distanceKilometres, { kilometres: new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(metres / 1000) });
+    : format(d.distanceKilometres, { kilometres: kilometres(metres) });
 }
 
 /** "About 900 m from 560123" or "About 1.4 km from 560123". */
 export function fromPostalCode(d: Dictionary, metres: number, code: string): string {
   return metres < 1000
     ? format(d.postalDistanceMeters, { meters: meters(metres), code })
-    : format(d.postalDistanceKilometres, { km: new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(metres / 1000), code });
+    : format(d.postalDistanceKilometres, { km: kilometres(metres), code });
 }
 
 /** A search distance choice: "Within 800 m", "Within 1.5 km", "Any (up to 2 km)". */

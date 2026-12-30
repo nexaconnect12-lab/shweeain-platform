@@ -160,6 +160,8 @@ services:
   web:
     <<: *service
     build: { context: ../.., dockerfile: infrastructure/server/Dockerfile.web, args: { APP: web } }
+    # One copy uses one processor. Caddy sends a visitor always to the same copy, which counts their requests.
+    deploy: { replicas: "${WEB_COPIES:-2}" }
     environment:
       SHWEEAIN_API_URL: http://gateway:8080
       SHWEEAIN_SITE_URL: https://${DOMAIN}

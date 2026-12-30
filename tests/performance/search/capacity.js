@@ -1,12 +1,12 @@
 // How many visitors at once a server takes (K-184). infrastructure/server/load-test.sh runs it once per step.
 // A visitor does something every 10 seconds; half of them use the app (searches, counts, station suggestions of
 // search-load.js), half the website (search page, home page, MRT list). Opening an ad, photos, chat and posting are not
-// part of it. Env: BASE_URL (gateway), WEB_URL, DATA (bench-data.json), VISITORS, DURATION.
+// part of it. Env: BASE_URL (gateway), WEB_URL (several with commas), DATA (bench-data.json), VISITORS, DURATION.
 import http from 'k6/http';
 import { check } from 'k6';
 import { autocomplete, count, search } from './search-load.js';
 
-const WEB = __ENV.WEB_URL;
+const WEB = __ENV.WEB_URL.split(',');   // one address for each copy of the website
 const VISITORS = parseInt(__ENV.VISITORS, 10);
 const DURATION = __ENV.DURATION || '45s';
 const data = JSON.parse(open(__ENV.DATA));
@@ -48,7 +48,7 @@ export function web() {
     const max = 700 + Math.floor(Math.random() * 20) * 50;
     path += `/search?station=${pick(data.stations)}&distance=${pick([500, 1000])}&basis=per_room&max=${max}`;
   } else if (r < 0.85) path += '/mrt';
-  const res = http.get(`${WEB}${path}`, { headers: { 'Accept-Encoding': 'gzip' }, tags: { name: 'page', endpoint: 'page' } });
+  const res = http.get(`${pick(WEB)}${path}`, { headers: { 'Accept-Encoding': 'gzip' }, tags: { name: 'page', endpoint: 'page' } });
   // The search page answers 200 with a message when the search behind it fails.
   check(res, { 'page 200': (x) => x.status === 200, 'page shows results': (x) => r >= 0.7 || !FAILED.test(x.body) });
 }
