@@ -10,6 +10,7 @@ import '../../core/design/tokens.dart';
 import '../../core/format/formatters.dart';
 import '../../core/widgets/adaptive_dialog.dart';
 import '../../core/widgets/fit_text.dart';
+import '../../core/widgets/loading.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../advertiser/state/advertiser_state.dart';
 import 'data/account_data.dart';
@@ -156,7 +157,7 @@ class _AccountDataPageState extends ConsumerState<AccountDataPage> {
       body: switch (data) {
         AsyncData(:final value) => _content(context, l10n, value),
         AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(accountDataProvider)),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       },
     );
   }

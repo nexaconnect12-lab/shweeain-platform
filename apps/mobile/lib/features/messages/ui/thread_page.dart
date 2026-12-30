@@ -13,6 +13,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../reports/data/report_repository.dart' show ReportSubject;
 import '../../reports/ui/report_sheet.dart';
@@ -183,7 +184,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
           error: error,
           onRetry: () => ref.invalidate(threadProvider(widget.id)),
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       },
     );
   }
@@ -818,7 +819,7 @@ class _NewConversationPageState extends ConsumerState<NewConversationPage> {
         case _:
           return Scaffold(
             appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
-            body: const Center(child: CircularProgressIndicator()),
+            body: const Loading(),
           );
       }
     }

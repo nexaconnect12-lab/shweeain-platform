@@ -6,6 +6,7 @@ import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../notifications/ui/inbox_page.dart';
 import '../../update/update_views.dart';
@@ -70,12 +71,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       AsyncError(:final error, isLoading: false) => [
         ApiErrorView(error: error, onRetry: () => ref.invalidate(newestRoomsProvider)),
       ],
-      _ => [
-        const Padding(
-          padding: EdgeInsets.all(Space.xxl),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ],
+      _ => [const Padding(padding: EdgeInsets.all(Space.xxl), child: Loading())],
     };
 
     return Scaffold(

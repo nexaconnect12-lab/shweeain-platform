@@ -9,6 +9,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/advertiser_models.dart';
@@ -50,7 +51,7 @@ class AdvertiserPage extends ConsumerWidget {
       ),
       _ => Scaffold(
         appBar: AppBar(title: FitText(l10n.advertiserProfileTitle)),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Loading(),
       ),
     };
   }

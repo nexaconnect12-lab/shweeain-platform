@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../state/advertiser_state.dart';
 import 'advertiser_labels.dart';
@@ -100,7 +101,7 @@ class _DeclarationsPageState extends ConsumerState<DeclarationsPage> {
           error: error,
           onRetry: () => ref.invalidate(currentDeclarationsProvider),
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       },
     );
   }

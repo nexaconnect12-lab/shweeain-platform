@@ -10,6 +10,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/choice_dropdown.dart';
 import '../../../core/widgets/contact_channels_picker.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -294,7 +295,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
         ),
         _ => Scaffold(
           appBar: AppBar(title: title),
-          body: const Center(child: CircularProgressIndicator()),
+          body: const Loading(),
         ),
       };
     }

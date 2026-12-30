@@ -107,107 +107,110 @@ class ListingCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          InkWell(
-            onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _CardPhotos(
-                  // A card reused for another listing starts at its cover again.
-                  key: ValueKey(photo),
-                  ids: data.photoIds.isEmpty ? [?photo] : data.photoIds,
-                  count: data.photoCount,
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(Space.l),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      price,
-                      const SizedBox(height: Space.xs),
-                      Text(
-                        data.title,
-                        style: theme.textTheme.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: Space.s),
-                      if (data.pointDistance != null) ...[
-                        Row(
-                          children: [
-                            Icon(Icons.place_outlined, size: Sizes.iconS, color: theme.colorScheme.primary),
-                            const SizedBox(width: Space.xs),
-                            Flexible(child: Text(data.pointDistance!, style: theme.textTheme.bodyMedium)),
-                          ],
-                        ),
-                        const SizedBox(height: Space.xs),
-                      ],
-                      if (data.stationName != null) ...[
-                        Wrap(
-                          spacing: Space.xs,
-                          runSpacing: Space.xs,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            for (var i = 0; i < data.stationCodes.length; i++)
-                              StationCode(
-                                code: data.stationCodes[i],
-                                colour: i < data.stationColours.length ? data.stationColours[i] : null,
-                              ),
-                            Text(l10n.nearestStation(data.stationName!), style: theme.textTheme.bodyMedium),
-                          ],
-                        ),
-                        if (data.stationMeters != null) DistanceLabel(meters: data.stationMeters!),
-                        const SizedBox(height: Space.s),
-                      ],
-                      Wrap(
-                        spacing: Space.l,
-                        runSpacing: Space.xs,
-                        children: [
-                          _Fact(icon: Icons.bed_outlined, label: l10n.factRoomType, value: data.roomType),
-                          _Fact(icon: Icons.group_outlined, label: l10n.filterArrangement, value: data.arrangement),
-                          if (data.availableFrom case final from? when Formatters.isNow(from))
-                            _Fact(icon: Icons.event_outlined, label: l10n.factAvailableFrom, value: l10n.availableNow)
-                          else
-                            _Fact(
-                              icon: Icons.event_outlined,
-                              label: l10n.factAvailableFrom,
-                              value: data.availableFrom == null
-                                  ? null
-                                  : Formatters.date(data.availableFrom!, localeName),
-                              showLabel: true,
-                            ),
-                        ],
-                      ),
-                      if (!data.leaseTermsStated) ...[
-                        const SizedBox(height: Space.xs),
-                        Text(
-                          l10n.leaseTermsNotStated,
-                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ],
-                      if (data.listedAt != null) ...[
-                        const SizedBox(height: Space.xs),
-                        Text(
-                          withAge(
-                            l10n,
-                            l10n.cardListedOn(Formatters.date(data.listedAt!.toLocal(), localeName)),
-                            data.listedAt!,
-                          ),
-                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ],
-                      if (data.verifications.isNotEmpty) ...[
-                        const SizedBox(height: Space.s),
-                        Wrap(
-                          spacing: Space.s,
-                          runSpacing: Space.s,
-                          children: [for (final kind in data.verifications) VerificationBadge(kind: kind)],
-                        ),
-                      ],
-                    ],
+          Semantics(
+            button: onTap != null,
+            child: InkWell(
+              onTap: onTap,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _CardPhotos(
+                    // A card reused for another listing starts at its cover again.
+                    key: ValueKey(photo),
+                    ids: data.photoIds.isEmpty ? [?photo] : data.photoIds,
+                    count: data.photoCount,
                   ),
-                ),
-              ],
+                  Padding(
+                    padding: const EdgeInsets.all(Space.l),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        price,
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          data.title,
+                          style: theme.textTheme.titleMedium,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: Space.s),
+                        if (data.pointDistance != null) ...[
+                          Row(
+                            children: [
+                              Icon(Icons.place_outlined, size: Sizes.iconS, color: theme.colorScheme.primary),
+                              const SizedBox(width: Space.xs),
+                              Flexible(child: Text(data.pointDistance!, style: theme.textTheme.bodyMedium)),
+                            ],
+                          ),
+                          const SizedBox(height: Space.xs),
+                        ],
+                        if (data.stationName != null) ...[
+                          Wrap(
+                            spacing: Space.xs,
+                            runSpacing: Space.xs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              for (var i = 0; i < data.stationCodes.length; i++)
+                                StationCode(
+                                  code: data.stationCodes[i],
+                                  colour: i < data.stationColours.length ? data.stationColours[i] : null,
+                                ),
+                              Text(l10n.nearestStation(data.stationName!), style: theme.textTheme.bodyMedium),
+                            ],
+                          ),
+                          if (data.stationMeters != null) DistanceLabel(meters: data.stationMeters!),
+                          const SizedBox(height: Space.s),
+                        ],
+                        Wrap(
+                          spacing: Space.l,
+                          runSpacing: Space.xs,
+                          children: [
+                            _Fact(icon: Icons.bed_outlined, label: l10n.factRoomType, value: data.roomType),
+                            _Fact(icon: Icons.group_outlined, label: l10n.filterArrangement, value: data.arrangement),
+                            if (data.availableFrom case final from? when Formatters.isNow(from))
+                              _Fact(icon: Icons.event_outlined, label: l10n.factAvailableFrom, value: l10n.availableNow)
+                            else
+                              _Fact(
+                                icon: Icons.event_outlined,
+                                label: l10n.factAvailableFrom,
+                                value: data.availableFrom == null
+                                    ? null
+                                    : Formatters.date(data.availableFrom!, localeName),
+                                showLabel: true,
+                              ),
+                          ],
+                        ),
+                        if (!data.leaseTermsStated) ...[
+                          const SizedBox(height: Space.xs),
+                          Text(
+                            l10n.leaseTermsNotStated,
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                        ],
+                        if (data.listedAt != null) ...[
+                          const SizedBox(height: Space.xs),
+                          Text(
+                            withAge(
+                              l10n,
+                              l10n.cardListedOn(Formatters.date(data.listedAt!.toLocal(), localeName)),
+                              data.listedAt!,
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                        ],
+                        if (data.verifications.isNotEmpty) ...[
+                          const SizedBox(height: Space.s),
+                          Wrap(
+                            spacing: Space.s,
+                            runSpacing: Space.s,
+                            children: [for (final kind in data.verifications) VerificationBadge(kind: kind)],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           if (action != null) PositionedDirectional(top: Space.xs, end: Space.xs, child: action),

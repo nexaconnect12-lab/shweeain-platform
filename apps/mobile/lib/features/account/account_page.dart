@@ -13,6 +13,7 @@ import '../../core/settings/app_settings.dart';
 import '../../core/share/share_links.dart';
 import '../../core/share/web_page.dart';
 import '../../core/widgets/fit_text.dart';
+import '../../core/widgets/loading.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../notifications/state/notification_state.dart';
 import '../update/update_views.dart';
@@ -121,10 +122,7 @@ class _AccountSection extends ConsumerWidget {
     final controller = ref.read(authControllerProvider.notifier);
 
     if (auth.status == AuthStatus.restoring) {
-      return const Padding(
-        padding: EdgeInsets.all(Space.l),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const Padding(padding: EdgeInsets.all(Space.l), child: Loading());
     }
 
     if (!auth.signedIn) {

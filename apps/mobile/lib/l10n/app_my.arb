@@ -145,6 +145,7 @@
   "errorNotConfiguredTitle": "ရှာဖွေမှု မပြင်ဆင်ရသေးပါ",
   "errorNotConfiguredMessage": "ဤအက်ပ်ဗားရှင်းတွင် ဆာဗာလိပ်စာ မပါပါ။",
   "tryAgain": "ထပ်ကြိုးစားရန်",
+  "loading": "ဖွင့်နေပါသည်",
   "loadMoreFailed": "နောက်ထပ် အခန်းများ ဖွင့်၍ မရပါ။",
   "resultsEnd": "ဤရှာဖွေမှုအတွက် အခန်းအားလုံး ဤမျှသာ ဖြစ်ပါသည်။",
   "stationPickerTitle": "MRT ဘူတာနှင့် လိုင်းများ",

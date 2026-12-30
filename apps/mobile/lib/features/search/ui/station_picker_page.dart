@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/station_code.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/search_filter.dart';
@@ -259,10 +260,7 @@ class _Lines extends ConsumerWidget {
         ],
       ),
       AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(transitLinesProvider)),
-      _ => const Padding(
-        padding: EdgeInsets.all(Space.l),
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      _ => const Padding(padding: EdgeInsets.all(Space.l), child: Loading()),
     };
   }
 }
@@ -290,10 +288,7 @@ class _LineStations extends ConsumerWidget {
       ],
     ),
     AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(stationsByLineProvider)),
-    _ => const Padding(
-      padding: EdgeInsets.all(Space.l),
-      child: Center(child: CircularProgressIndicator()),
-    ),
+    _ => const Padding(padding: EdgeInsets.all(Space.l), child: Loading()),
   };
 }
 
@@ -351,10 +346,7 @@ class _Suggestions extends ConsumerWidget {
         error: error,
         onRetry: () => ref.invalidate(stationSuggestionsProvider(query)),
       ),
-      _ => const Padding(
-        padding: EdgeInsets.all(Space.l),
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      _ => const Padding(padding: EdgeInsets.all(Space.l), child: Loading()),
     };
   }
 }

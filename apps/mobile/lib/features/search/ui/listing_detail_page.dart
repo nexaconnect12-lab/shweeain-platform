@@ -20,6 +20,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fact_row.dart';
 import '../../../core/widgets/key_facts.dart';
 import '../../../core/widgets/listing_photo.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/long_text.dart';
 import '../../../core/widgets/photo_viewer.dart';
 import '../../../core/widgets/price_label.dart';
@@ -62,10 +63,7 @@ class ListingDetailPage extends ConsumerWidget {
           _ => ApiErrorView(error: error, onRetry: () => ref.invalidate(listingDetailProvider(id))),
         },
       ),
-      _ => Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
+      _ => Scaffold(appBar: AppBar(), body: const Loading()),
     };
   }
 }

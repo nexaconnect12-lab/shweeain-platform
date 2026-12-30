@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/above_keyboard.dart';
 import '../../../core/widgets/fit_text.dart';
@@ -69,6 +70,7 @@ class _PlacePageState extends ConsumerState<PlacePage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final stations = _draft.stations.length + _draft.lines.length;
+    final tabs = tabHeight(context);
     String counted(String label, int count) => count == 0 ? label : '$label ($count)';
 
     return DefaultTabController(
@@ -88,10 +90,10 @@ class _PlacePageState extends ConsumerState<PlacePage> {
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: [
-              Tab(text: counted(l10n.searchStationsShort, stations)),
-              Tab(text: counted(l10n.searchAreasShort, _draft.areas.length)),
-              Tab(text: counted(l10n.postalCodeLabel, _draft.near == null ? 0 : 1)),
-              Tab(text: l10n.placeRecentTab),
+              Tab(height: tabs, text: counted(l10n.searchStationsShort, stations)),
+              Tab(height: tabs, text: counted(l10n.searchAreasShort, _draft.areas.length)),
+              Tab(height: tabs, text: counted(l10n.postalCodeLabel, _draft.near == null ? 0 : 1)),
+              Tab(height: tabs, text: l10n.placeRecentTab),
             ],
           ),
         ),

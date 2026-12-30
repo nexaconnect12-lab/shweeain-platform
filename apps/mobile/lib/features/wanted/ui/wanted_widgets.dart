@@ -35,37 +35,40 @@ class WantedCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.xs),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(Space.l),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      WantedLabels.kind(l10n, ad.kind),
-                      style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
-                    ),
-                    const SizedBox(height: Space.xs),
-                    for (final line in lines) Text(line, style: theme.textTheme.bodyMedium),
-                    if (ad.description(language).isNotEmpty) ...[
-                      const SizedBox(height: Space.xs),
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.l),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        ad.description(language),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
+                        WantedLabels.kind(l10n, ad.kind),
+                        style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
                       ),
+                      const SizedBox(height: Space.xs),
+                      for (final line in lines) Text(line, style: theme.textTheme.bodyMedium),
+                      if (ad.description(language).isNotEmpty) ...[
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          ad.description(language),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              ?trailing,
-            ],
+                ?trailing,
+              ],
+            ),
           ),
         ),
       ),

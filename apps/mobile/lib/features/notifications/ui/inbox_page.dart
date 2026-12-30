@@ -10,6 +10,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/notification_models.dart';
@@ -81,7 +82,7 @@ class InboxPage extends ConsumerWidget {
           ),
         ),
         AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(inboxProvider)),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       },
     );
   }
@@ -275,7 +276,7 @@ class NotificationSettingsPage extends ConsumerWidget {
           error: error,
           onRetry: () => ref.invalidate(notificationPreferencesProvider),
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       },
     );
   }
