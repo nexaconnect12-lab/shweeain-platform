@@ -1182,6 +1182,27 @@ void main() {
       expect(find.text('Sign in to message the advertiser or see their contact details.'), findsOneWidget);
     });
 
+    for (final (locale, scale) in [(const Locale('en'), 1.0), (const Locale('en'), 1.35), (_my, 1.0), (_my, 1.35)]) {
+      testWidgets('the words of the contact button keep clear of its edge: $locale $scale', (tester) async {
+        await pumpApp(
+          tester,
+          api: FakeApi(listings: [syntheticItem(1)], details: {listingId(1): syntheticDetail(1)}),
+          locale: locale,
+          textScale: scale,
+          size: const Size(360, 680),
+        );
+        await tester.tapAt(tester.getTopLeft(find.byType(ListingCard).first) + const Offset(60, 40));
+        await tester.pumpAndSettle();
+        final strings = await stringsFor(locale);
+        final words = find.text(strings.detailContact);
+        final button = find.ancestor(of: words, matching: find.byType(FilledButton));
+        final (inner, outer) = (tester.getRect(words), tester.getRect(button));
+        expect(inner.top - outer.top, greaterThanOrEqualTo(8));
+        expect(outer.bottom - inner.bottom, greaterThanOrEqualTo(8));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('a rented or removed listing says it is no longer available', (tester) async {
       final api = FakeApi(listings: [syntheticItem(1)])..gone.add(listingId(1));
       await pumpApp(tester, api: api);
@@ -1236,6 +1257,18 @@ void main() {
         });
       }
     }
+
+    testWidgets('"Reset" fits into the bar of the filters with the largest text', (tester) async {
+      await pumpApp(tester, locale: _my, textScale: 3.1, size: const Size(400, 680), start: AppRoutes.searchFilters);
+      final reset = find.text((await stringsFor(_my)).filtersReset);
+      final (words, bar) = (tester.getRect(reset), tester.getRect(find.byType(AppBar)));
+      // The real size of the text, not only of the space it was given.
+      final needed = tester.renderObject<RenderParagraph>(reset);
+      expect(needed.size.height, greaterThanOrEqualTo(needed.getMaxIntrinsicHeight(double.infinity)));
+      expect(words.top, greaterThanOrEqualTo(bar.top));
+      expect(words.bottom, lessThanOrEqualTo(bar.bottom));
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('the filters at double text size in Myanmar do not overflow', (tester) async {
       await pumpApp(tester, api: FakeApi(), locale: _my, textScale: 2, size: const Size(400, 800));

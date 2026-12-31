@@ -123,6 +123,7 @@ class _PostalPickerState extends ConsumerState<PostalPicker> with AutomaticKeepA
     final l10n = AppLocalizations.of(context);
     final point = _point;
     return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(Space.l),
       children: [
         TextField(

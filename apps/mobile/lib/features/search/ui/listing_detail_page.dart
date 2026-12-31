@@ -116,7 +116,7 @@ class _Detail extends ConsumerWidget {
       builder: (button) => OutlinedButton.icon(
         onPressed: () => _share(button, ref, title),
         icon: const Icon(Icons.share_outlined),
-        label: Text(l10n.detailShare),
+        label: _ButtonText(l10n.detailShare),
       ),
     );
     // Only contacts that are really shown; an older server does not say which these are.
@@ -130,7 +130,7 @@ class _Detail extends ConsumerWidget {
       onPressed: openContact,
       icon: const Icon(Icons.chat_bubble_outline),
       // Beside the WhatsApp button there is only room for a short word.
-      label: Text(whatsApp && !large ? l10n.wantedMessage : l10n.detailContact),
+      label: _ButtonText(whatsApp && !large ? l10n.wantedMessage : l10n.detailContact),
     );
     final whatsAppButton = _WhatsAppButton(listing: listing, title: title, signedOut: openContact);
 
@@ -428,7 +428,21 @@ class _WhatsAppButtonState extends ConsumerState<_WhatsAppButton> {
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: _busy ? null : _open,
     icon: const Icon(Icons.chat_outlined),
-    label: const Text('WhatsApp'),
+    label: const _ButtonText('WhatsApp'),
+  );
+}
+
+/// The words of a button at the bottom, with some room above and below for when they take two lines (Myanmar, large
+/// text): a button has none of its own. One line fits into its usual height as before.
+class _ButtonText extends StatelessWidget {
+  const _ButtonText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Space.s),
+    child: Text(text),
   );
 }
 

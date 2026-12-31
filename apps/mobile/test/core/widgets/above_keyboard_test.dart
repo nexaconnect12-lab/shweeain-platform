@@ -44,6 +44,65 @@ void main() {
     });
   }
 
+  for (final (name, size, scale, height) in [
+    ('held sideways', const Size(680, 466), 1.0, 230.0),
+    ('with the largest text', const Size(400, 680), 3.1, 306.0),
+  ]) {
+    for (final page in [AppRoutes.place, AppRoutes.searchFilters]) {
+      testWidgets('$name, "Show rooms" on $page makes room while typing; dragging the page brings it back', (
+        tester,
+      ) async {
+        await pumpApp(tester, api: FakeApi(), start: page, size: size, textScale: scale);
+        final button = find.byType(ShowRoomsButton);
+        expect(button, findsOneWidget);
+        final field = find.byType(TextField).first;
+        await tester.ensureVisible(field);
+        await tester.showKeyboard(field);
+        await showKeyboard(tester, height: height);
+        expect(button, findsNothing);
+        expect(tester.testTextInput.isVisible, isTrue);
+
+        await tester.drag(field, const Offset(0, -60));
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isFalse);
+        await showKeyboard(tester, height: 0);
+        expect(button, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }, variant: TargetPlatformVariant.mobile());
+    }
+  }
+
+  testWidgets('another tab closes the keyboard; turning or unfolding the phone does not', (tester) async {
+    await pumpApp(tester, api: FakeApi(), start: AppRoutes.place, size: const Size(466, 680));
+    Future<void> type() async {
+      await tester.showKeyboard(find.byType(TextField));
+      await showKeyboard(tester, height: 260);
+    }
+
+    await type();
+    await tester.enterText(find.byType(TextField), 'Ser');
+    for (final size in [const Size(940, 660), const Size(680, 466), const Size(466, 680)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue, reason: '$size');
+      expect(find.text('Ser'), findsOneWidget, reason: '$size');
+    }
+
+    await tester.tap(find.text('Postal code'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    await type();
+    // Below the field: a finger on it moves the cursor instead.
+    await tester.flingFrom(
+      tester.getBottomLeft(find.byType(TabBarView)) + const Offset(60, -20),
+      const Offset(300, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+  }, variant: TargetPlatformVariant.mobile());
+
   for (final (name, action) in [('wizard location', 'Next'), ('edit ad', null)]) {
     testWidgets('$name: the frame of the tabs already keeps the buttons in reach', (tester) async {
       final api = filledApi();

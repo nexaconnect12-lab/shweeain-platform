@@ -31,7 +31,9 @@ class _AreaPickerPageState extends State<AreaPickerPage> {
     return PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.areaPickerTitle),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(_areas), child: Text(l10n.stationPickerDone))],
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(_areas), child: FitText(l10n.stationPickerDone)),
+        ],
       ),
       body: AreaPicker(initial: widget.selection, max: widget.max, onChanged: (areas) => _areas = areas),
     );
@@ -106,6 +108,7 @@ class _AreaPickerState extends ConsumerState<AreaPicker> {
         ..._region(l10n, region, [...all.where((a) => a.parentId == region.id)]),
     ];
     return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(bottom: Space.xl),
       children: [
         Padding(
