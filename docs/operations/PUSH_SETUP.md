@@ -38,7 +38,7 @@ Then `docker compose up -d core`. Switch off with `PUSH_ENABLED=false` and the s
 Between 08:00 and 22:00 Singapore time (none are sent at night):
 
 - Sign in on a phone: Android asks for permission. Allow it, then close the app.
-- From another account send a message to the first one. The notification names the ad and shows its picture (unfold it), without the text or the sender; tapping it opens the conversation.
+- From another account send a message to the first one. The notification has the ad's title, the beginning of the message (unless switched off) and, when the ad has one, its cover photo on the right (large when unfolded), never the sender; tapping it opens the conversation.
 - Sign out on the phone and send another message: nothing arrives.
 
 If nothing arrives:

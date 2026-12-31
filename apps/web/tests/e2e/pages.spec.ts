@@ -471,7 +471,10 @@ test.describe('photos', () => {
     const ok = await request.get(`/photos/${photoId(1)}/large`);
     expect(ok.status()).toBe(200);
     expect(ok.headers()).toMatchObject({ 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' });
-    for (const path of [`/photos/${photoId(9)}/large`, `/photos/${photoId(1)}/original`, '/photos/not-a-uuid/thumb']) {
+    const pushed = await request.get(`/photos/${photoId(1)}/medium.jpg`);
+    expect(pushed.status()).toBe(200);
+    expect(pushed.headers()).toMatchObject({ 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300' });
+    for (const path of [`/photos/${photoId(9)}/large`, `/photos/${photoId(9)}/medium.jpg`, `/photos/${photoId(1)}/card.jpg`, `/photos/${photoId(1)}/original`, '/photos/not-a-uuid/thumb']) {
       const response = await request.get(path);
       expect(response.status(), path).toBe(404);
       expect(response.headers()['cache-control'], path).toContain('no-store');

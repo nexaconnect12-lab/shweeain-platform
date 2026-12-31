@@ -372,9 +372,12 @@ public sealed class FcmPushSenderTests
         Assert.Equal("New message", message.GetProperty("notification").GetProperty("title").GetString());
         Assert.Equal("message_received", message.GetProperty("data").GetProperty("kind").GetString());
         Assert.False(message.GetProperty("notification").TryGetProperty("image", out _));
+        Assert.Equal("""{"payload":{"aps":{"sound":"default"}}}""", message.GetProperty("apns").GetRawText());
 
         await sender.SendAsync(new PushMessage("install-1", DevicePlatform.Android, "New message", "About: Room", data, "https://web.example/a.jpg"), CancellationToken.None);
-        Assert.Equal("https://web.example/a.jpg", JsonDocument.Parse(google.Push).RootElement.GetProperty("message").GetProperty("notification").GetProperty("image").GetString());
+        var pictured = JsonDocument.Parse(google.Push).RootElement.GetProperty("message");
+        Assert.Equal("https://web.example/a.jpg", pictured.GetProperty("notification").GetProperty("image").GetString());
+        Assert.Equal("""{"payload":{"aps":{"sound":"default","mutable-content":1}},"fcm_options":{"image":"https://web.example/a.jpg"}}""", pictured.GetProperty("apns").GetRawText());
     }
 
     [Fact]

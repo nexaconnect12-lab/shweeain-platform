@@ -64,8 +64,8 @@ Missing or unknown:
 
 **For the PC**
 
-- **Picture:** the server sends the ad's picture only in the general part of the message. The iPhone needs `mutable-content` and `fcm_options.image` in the `apns` part of `PushSenders.cs`, and an extension in the app. Not confirmed in Google's documents yet. Text works without it.
-- **Privacy notice:** it names Google for notifications. On an iPhone they also pass through Apple; the owner decides on the wording.
+- **Picture:** server part built on the PC 2026-12-31: with a picture, `apns` has `aps.mutable-content` = 1 and `fcm_options.image` (a JPEG address ending in `.jpg`, before a `?v=` for some kinds), as Google's page "send an image" (cloud-messaging/ios/send-image) asks. **For the MacBook:** a Notification Service Extension that loads it with Firebase Messaging's helper; Google's limit is 1 MB. The extension gets its own bundle ID and profile. Test it once the server is updated.
+- **Privacy notice:** it names Google for notifications. On an iPhone they also pass through Apple; the privacy notice says so since 2026-12-31 (approved by the owner).
 
 ## First goal
 

@@ -371,10 +371,10 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
             await s.RegisterDeviceAsync(user, $"push-{user:N}", DevicePlatform.Android, NotificationLanguage.My, CancellationToken.None);
             return true;
         });
-        PushListing Ad(bool live, Guid? owner = null)
+        PushListing Ad(bool live, Guid? owner = null, bool cover = true)
         {
             var ad = new PushListing(Guid.CreateVersion7(), owner ?? Guid.CreateVersion7(), live, live ? "Bright room" : "Hidden room", null,
-                live ? new PushPrice(650, "SGD", "per_person") : null, live ? "Synthetic Hill" : null, live ? "https://web.example/en.jpg" : null, live ? "https://web.example/my.jpg" : null);
+                live ? new PushPrice(650, "SGD", "per_person") : null, live ? "Synthetic Hill" : null, live ? "https://web.example/en.jpg" : null, live ? "https://web.example/my.jpg" : null, live && cover ? "https://web.example/cover.jpg" : null);
             return _ads.Known[ad.Id] = ad;
         }
 
@@ -390,7 +390,9 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
 
         var message = await PushAsync(NotificationKind.MessageReceived, new { conversationId = Guid.CreateVersion7(), subjectKind = "listing", subjectId = Ad(live: true).Id });
         Assert.Contains("Bright room", message.Body, StringComparison.Ordinal);
-        Assert.NotNull(message.Picture);
+        Assert.Equal("https://web.example/cover.jpg", message.Picture);
+        var plain = await PushAsync(NotificationKind.MessageReceived, new { conversationId = Guid.CreateVersion7(), subjectKind = "listing", subjectId = Ad(live: true, cover: false).Id });
+        Assert.Null(plain.Picture);
 
         // The text of the message, unless its reader turned that off; it is stored nowhere.
         var chat = Guid.CreateVersion7();
@@ -407,6 +409,7 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
         // An ad that is not online: its title is for its advertiser alone, and it has no picture.
         var hidden = await PushAsync(NotificationKind.MessageReceived, new { conversationId = Guid.CreateVersion7(), subjectKind = "listing", subjectId = Ad(live: false).Id });
         Assert.DoesNotContain("Hidden", hidden.Body, StringComparison.Ordinal);
+        Assert.Null(hidden.Picture);
         var own = await PushAsync(NotificationKind.ModerationNotice, new { subjectKind = "listing", listingId = Ad(live: false, user).Id, decision = "removed", reason = "scam" });
         Assert.StartsWith("Hidden room - ", own.Body, StringComparison.Ordinal);
         Assert.Null(own.Picture);

@@ -314,17 +314,23 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
         Assert.NotNull(ad.Price);
         Assert.Equal("Synthetic Hill", ad.Station);
         Assert.StartsWith($"https://web.example.test/previews/my/{id}.jpg?v=", ad.PictureMy, StringComparison.Ordinal);
+        Assert.Null(ad.CoverPhoto);
+        var (cover, second) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET photo_ids = ARRAY['{cover}', '{second}']::uuid[] WHERE id = '{id}'");
+        Assert.Equal($"https://web.example.test/photos/{cover}/medium.jpg", (await Directory("https://web.example.test/").FindAsync(id, withStation: false, CancellationToken.None))!.CoverPhoto);
         Assert.Equal($"/search/v1/listings/{id}", answers.Path);
 
         // Without the search service or a public website the push has fewer details, but it goes out.
         answers.Down = true;
         var plain = (await Directory("http://localhost:3000").FindAsync(id, withStation: true, CancellationToken.None))!;
         Assert.Equal((ad.TitleEn, null, null), (plain.TitleEn, plain.Station, plain.PictureEn));
+        Assert.Null(plain.CoverPhoto);
 
         await db.ExecuteAsync("admin", $"UPDATE listing.listing SET state = 'removed' WHERE id = '{id}'");
         var removed = (await Directory("https://web.example.test").FindAsync(id, withStation: true, CancellationToken.None))!;
         Assert.False(removed.Live);
         Assert.Equal((null, null, null), (removed.Price, removed.Station, removed.PictureEn));
+        Assert.Null(removed.CoverPhoto);
         Assert.Null(await Directory("https://web.example.test").FindAsync(Guid.CreateVersion7(), withStation: true, CancellationToken.None));
     }
 

@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Phone notifications of chat messages show the ad's cover photo alone, without writing on it, and none when the ad has no photo. The server also sends pictures in the form an iPhone needs.
 - iPhone app: builds and runs on a real iPhone, with TohEain's icon and start screen, sign-in, notifications, website pages, version number and room links (once the website allows them).
 - App on both systems: whole tab names with large text, the "Show … rooms" button stays above the keyboard, and screen readers hear "Loading" and that cards can be opened.
 - Phone notifications of chat messages show the ad's title and the beginning of the message instead of "New message", never the sender. Switch "Show message text" in the app's notification settings, on by default; privacy notice changed (ADR-0017). Migration `MessageTextInPushes` (Notification). Needs the server before the app.

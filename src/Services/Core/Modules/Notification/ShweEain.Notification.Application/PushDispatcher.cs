@@ -62,7 +62,7 @@ public sealed class PushDispatcher(
                 var (title, body) = push.Digest
                     ? PushTemplates.Digest(push.Notifications.Select(PushTemplates.ListingId).Distinct().Count(), ads, language)
                     : PushTemplates.For(latest, language, ad, _zone, text);
-                var picture = push.Digest ? null : language == NotificationLanguage.My ? ad?.PictureMy : ad?.PictureEn;
+                var picture = push.Digest ? null : ad?.PictureFor(latest.Kind, language);
                 var result = await sender.SendAsync(new PushMessage(token, platform, title, body, data, picture), cancellationToken).ConfigureAwait(false);
                 if (result == PushResult.InvalidToken)
                 {
