@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Fixed
+- App: on a phone held sideways the keyboard hid the text field, because title and tabs took the rest of the screen; they now step aside while typing. "Show rooms" no longer covers the station found, and dragging these pages closes the keyboard.
 - App builds left `app_localizations.dart` unformatted, which failed the app check of `94b2b58` on GitHub; the release and emulator scripts now run `flutter gen-l10n` at the end. After any other build run it before a commit.
 
 ### Added

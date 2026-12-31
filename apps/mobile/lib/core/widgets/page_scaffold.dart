@@ -26,6 +26,9 @@ class SideSpace extends StatelessWidget {
 }
 
 /// The [Scaffold] of a page: its content and bottom bar have [SideSpace], colours still reach the edge of the screen.
+///
+/// On a phone held sideways the keyboard can leave so little room that title and tabs would push the field being typed
+/// in behind it. They step aside then, and are back as soon as the keyboard is closed.
 class PageScaffold extends StatelessWidget {
   const PageScaffold({super.key, this.appBar, required this.body, this.bottomNavigationBar, this.floatingActionButton});
 
@@ -34,8 +37,27 @@ class PageScaffold extends StatelessWidget {
   final Widget? bottomNavigationBar;
   final Widget? floatingActionButton;
 
+  /// What a page needs below its title for a field and its margins.
+  static const _fieldRoom = 104.0;
+
+  /// [height] is what the page was given: inside the tabs, the frame around them has already taken the keyboard off.
+  bool _titleFits(BuildContext context, double height, double title) {
+    // Asked for first, so that the page hears of the keyboard; inside the tabs its height changes instead.
+    final free = height - MediaQuery.viewInsetsOf(context).bottom - MediaQuery.paddingOf(context).top;
+    return View.of(context).viewInsets.bottom == 0 || free - title >= _fieldRoom;
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, page) => _scaffold(switch (appBar) {
+      final bar? when !_titleFits(context, page.maxHeight, bar.preferredSize.height) =>
+        // Still as tall as the clock, which the page would otherwise lie under.
+        const PreferredSize(preferredSize: Size.zero, child: SizedBox.expand()),
+      final bar => bar,
+    }),
+  );
+
+  Widget _scaffold(PreferredSizeWidget? appBar) => Scaffold(
     appBar: appBar,
     body: SideSpace(child: body),
     bottomNavigationBar: switch (bottomNavigationBar) {

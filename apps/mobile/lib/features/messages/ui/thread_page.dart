@@ -203,58 +203,65 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
         actions: [if (value != null) _ThreadMenu(conversation: value.conversation)],
       ),
       body: switch (thread) {
-        AsyncData(:final value) => Column(
-          children: [
-            if (!isLargeText(context)) const SafetyNotice(),
-            Expanded(
-              child: _Messages(
-                id: widget.id,
-                state: value,
-                scroll: _scroll,
-                target: widget.at,
-                targetKey: _targetKey,
-                onReply: (m) => setState(() {
-                  _replyTo = m;
-                  _editing = null;
-                }),
-                onEdit: (m) => setState(() {
-                  _editing = m;
-                  _replyTo = null;
-                }),
-                onDeleted: (m) => setState(() {
-                  _replyTo = _replyTo?.id == m.id ? null : _replyTo;
-                  _editing = _editing?.id == m.id ? null : _editing;
-                }),
-              ),
-            ),
-            value.conversation.canSend == false
-                ? _CannotSend(text: l10n.messagesCannotSend)
-                : Composer(
-                    replyTo: _replyTo,
-                    editing: _editing,
-                    onCancel: () => setState(() => _replyTo = _editing = null),
-                    onSend: (text) async {
-                      final notifier = ref.read(threadProvider(widget.id).notifier);
-                      if (_editing case final editing?) {
-                        if (text != editing.body) {
-                          await notifier.edit(editing, text);
-                        }
-
-                        if (mounted && identical(_editing, editing)) {
-                          setState(() => _editing = null);
-                        }
-
-                        return;
-                      }
-
-                      final replyTo = _replyTo;
-                      await notifier.send(text, replyTo: replyTo);
-                      if (mounted && identical(_replyTo, replyTo)) {
-                        setState(() => _replyTo = null);
-                      }
-                    },
+        AsyncData(:final value) => LayoutBuilder(
+          builder: (context, page) {
+            // Would take most of the screen with large text, or beside the keyboard of a phone held sideways.
+            final noticeScrolls = isLargeText(context) || page.maxHeight < 160;
+            return Column(
+              children: [
+                if (!noticeScrolls) const SafetyNotice(),
+                Expanded(
+                  child: _Messages(
+                    id: widget.id,
+                    state: value,
+                    noticeScrolls: noticeScrolls,
+                    scroll: _scroll,
+                    target: widget.at,
+                    targetKey: _targetKey,
+                    onReply: (m) => setState(() {
+                      _replyTo = m;
+                      _editing = null;
+                    }),
+                    onEdit: (m) => setState(() {
+                      _editing = m;
+                      _replyTo = null;
+                    }),
+                    onDeleted: (m) => setState(() {
+                      _replyTo = _replyTo?.id == m.id ? null : _replyTo;
+                      _editing = _editing?.id == m.id ? null : _editing;
+                    }),
                   ),
-          ],
+                ),
+                value.conversation.canSend == false
+                    ? _CannotSend(text: l10n.messagesCannotSend)
+                    : Composer(
+                        replyTo: _replyTo,
+                        editing: _editing,
+                        onCancel: () => setState(() => _replyTo = _editing = null),
+                        onSend: (text) async {
+                          final notifier = ref.read(threadProvider(widget.id).notifier);
+                          if (_editing case final editing?) {
+                            if (text != editing.body) {
+                              await notifier.edit(editing, text);
+                            }
+
+                            if (mounted && identical(_editing, editing)) {
+                              setState(() => _editing = null);
+                            }
+
+                            return;
+                          }
+
+                          final replyTo = _replyTo;
+                          await notifier.send(text, replyTo: replyTo);
+                          if (mounted && identical(_replyTo, replyTo)) {
+                            setState(() => _replyTo = null);
+                          }
+                        },
+                      ),
+              ],
+            );
+          },
         ),
         AsyncError(:final error) => ApiErrorView(
           error: error,
@@ -270,6 +277,7 @@ class _Messages extends ConsumerWidget {
   const _Messages({
     required this.id,
     required this.state,
+    required this.noticeScrolls,
     required this.scroll,
     required this.target,
     required this.targetKey,
@@ -280,6 +288,9 @@ class _Messages extends ConsumerWidget {
 
   final String id;
   final ThreadState state;
+
+  /// The safety notice then stands above the first message instead of staying at the top.
+  final bool noticeScrolls;
   final ScrollController scroll;
 
   /// The position of the message that was looked for, shown with a frame.
@@ -296,8 +307,7 @@ class _Messages extends ConsumerWidget {
     // The newest message of mine the other person has read gets "Seen".
     final seen = messages.where((m) => m.mine && m.seq <= state.conversation.otherReadSeq).firstOrNull?.seq;
     final older = state.nextBeforeSeq == null ? 0 : 1;
-    // With large text the safety notice would take most of the screen, so it scrolls above the first message.
-    final notice = isLargeText(context) ? 1 : 0;
+    final notice = noticeScrolls ? 1 : 0;
     return ListView.builder(
       controller: scroll,
       reverse: true,

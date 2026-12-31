@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/app/app.dart';
 import 'package:shweeain_mobile/app/router.dart';
 import 'package:shweeain_mobile/core/routing/app_routes.dart';
+import 'package:shweeain_mobile/features/messages/ui/thread_page.dart';
 import 'package:shweeain_mobile/features/search/ui/filters_page.dart';
 
 import '../../accessibility/screens.dart';
@@ -71,6 +72,63 @@ void main() {
       }, variant: TargetPlatformVariant.mobile());
     }
   }
+
+  // Measured on an Android phone held sideways: the keyboard leaves room for the clock, a title and tabs, no more.
+  Future<void> typeSideways(WidgetTester tester, Finder field) async {
+    await tester.ensureVisible(field);
+    await tester.showKeyboard(field);
+    await showKeyboard(tester, height: 252);
+  }
+
+  void expectFieldInSight(WidgetTester tester, Finder field) {
+    expect(tester.getRect(field).top, greaterThanOrEqualTo(52));
+    expect(tester.getRect(field).bottom, lessThanOrEqualTo(411 - 252));
+    expect(tester.takeException(), isNull);
+  }
+
+  for (final page in [AppRoutes.place, AppRoutes.searchFilters]) {
+    testWidgets('an Android phone held sideways shows the field being typed in on $page', (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 52);
+      addTearDown(tester.view.resetPadding);
+      await pumpApp(tester, api: FakeApi(), start: page, size: const Size(923, 411));
+      final title = find.byType(AppBar);
+      expect(title, findsOneWidget);
+      final field = find.byType(TextField).first;
+      await typeSideways(tester, field);
+      expect(title, findsNothing);
+      expectFieldInSight(tester, field);
+
+      await tester.enterText(field, '7');
+      await showKeyboard(tester, height: 0);
+      expect(title, findsOneWidget);
+      expect(find.widgetWithText(TextField, '7'), findsOneWidget);
+    });
+  }
+
+  testWidgets('a chat inside the tabs shows its text field on a phone held sideways', (tester) async {
+    tester.view.padding = const FakeViewPadding(top: 52);
+    addTearDown(tester.view.resetPadding);
+    final api = filledApi();
+    await pumpApp(
+      tester,
+      api: api,
+      tokenStore: MemoryTokenStore(refreshToken: 'stored'),
+      size: const Size(923, 411),
+    );
+    final chat = screens(api).entries.firstWhere((s) => s.value.startsWith('${AppRoutes.messages}/')).value;
+    ProviderScope.containerOf(tester.element(find.byType(ShweEainApp))).read(routerProvider).go(chat);
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    await typeSideways(tester, field);
+    expect(find.byType(AppBar), findsNothing);
+    expectFieldInSight(tester, field);
+
+    await tester.enterText(field, 'Is it still free?');
+    await showKeyboard(tester, height: 0);
+    expect(find.byType(AppBar), findsOneWidget);
+    expect(find.byType(SafetyNotice), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Is it still free?'), findsOneWidget);
+  });
 
   testWidgets('another tab closes the keyboard; turning or unfolding the phone does not', (tester) async {
     await pumpApp(tester, api: FakeApi(), start: AppRoutes.place, size: const Size(466, 680));
