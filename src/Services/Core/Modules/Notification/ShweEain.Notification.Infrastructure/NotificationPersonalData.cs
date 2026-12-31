@@ -12,7 +12,7 @@ internal sealed class NotificationPersonalData(NotificationDbContext db) : IPers
             FROM notification.notification WHERE user_id = {request.UserId}
             """, cancellationToken).ConfigureAwait(false),
         await db.ReadPersonalDataAsync("notificationSettings", $"""
-            SELECT jsonb_build_object('pushEnabled', p.push_enabled, 'savedSearchAlerts', p.saved_search_alerts, 'wantedAlerts', p.wanted_alerts, 'expiryReminders', p.expiry_reminders, 'messages', p.messages, 'updatedAt', p.updated_at)::text AS "Value"
+            SELECT jsonb_build_object('pushEnabled', p.push_enabled, 'savedSearchAlerts', p.saved_search_alerts, 'wantedAlerts', p.wanted_alerts, 'expiryReminders', p.expiry_reminders, 'messages', p.messages, 'messageText', p.message_text, 'updatedAt', p.updated_at)::text AS "Value"
             FROM notification.preference p WHERE p.user_id = {request.UserId}
             """, cancellationToken).ConfigureAwait(false),
         await db.ReadPersonalDataAsync("devices", $"""

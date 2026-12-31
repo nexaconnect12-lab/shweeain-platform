@@ -66,7 +66,8 @@ public sealed record ListingSnapshotContract(
     DateTimeOffset? AvailabilityConfirmedAt,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<Guid>? PhotoIds = null,
-    IReadOnlyList<string>? ContactChannels = null);
+    IReadOnlyList<string>? ContactChannels = null,
+    string? ForGender = null);
 
 internal sealed record SnapshotEventData(ListingSnapshotContract Snapshot, JsonElement? Extras);
 
@@ -125,7 +126,8 @@ public sealed record ListingIndexDocument(
     string? TitleEn,
     Guid? CoverPhotoId = null,
     IReadOnlyList<Guid>? PhotoIds = null,
-    IReadOnlyList<string>? ContactChannels = null);
+    IReadOnlyList<string>? ContactChannels = null,
+    string ForGender = "unknown");
 
 public static class ListingIndexProjection
 {
@@ -221,7 +223,8 @@ public static class ListingIndexProjection
             s.TitleEn,
             s.PhotoIds is { Count: > 0 } photos ? photos[0] : null,
             s.PhotoIds ?? [],
-            [.. (s.ContactChannels ?? []).Distinct().Order()]);
+            [.. (s.ContactChannels ?? []).Distinct().Order()],
+            s.ForGender ?? Unknown);
     }
 
     /// <summary>
@@ -410,7 +413,7 @@ internal static class SnapshotRules
         Check(s.Rooms.Count is > 0 and <= 50, "rooms");
         Check(s.Rooms.All(r => SearchValues.RoomTypes.Contains(r.RoomType) && In(SearchValues.BathroomTypes, r.BathroomType) && In(SearchValues.BedTypes, r.BedType) && In(SearchValues.Furnishings, r.Furnishing)), "rooms[]");
         Check(Terms.Contains(s.DepositStatus) && Terms.Contains(s.AgentFeeStatus) && Utilities.Contains(s.UtilitiesStatus), "terms");
-        Check(In(SearchValues.CookingPolicies, s.CookingPolicy) && In(SearchValues.HouseRulePolicies, s.SmokingPolicy) && In(SearchValues.HouseRulePolicies, s.VisitorPolicy) && In(SearchValues.HouseRulePolicies, s.PetPolicy) && In(SearchValues.YesNo, s.OwnerStaying), "houseRules");
+        Check(In(SearchValues.CookingPolicies, s.CookingPolicy) && In(SearchValues.HouseRulePolicies, s.SmokingPolicy) && In(SearchValues.HouseRulePolicies, s.VisitorPolicy) && In(SearchValues.HouseRulePolicies, s.PetPolicy) && In(SearchValues.YesNo, s.OwnerStaying) && In(SearchValues.OfferGenders, s.ForGender ?? "unknown"), "houseRules");
         Check(new[] { s.Price.Amount, s.DepositAmount ?? 0, s.DepositMonths ?? 0, s.AgentFeeAmount ?? 0, s.UtilitiesAmount ?? 0 }.All(a => a is >= 0 and <= SearchFilterValidator.MaxAmount), "amounts");
         Check(new[] { s.MaxOccupancy, s.CurrentOccupants, s.AvailableSpaces, s.MinLeaseMonths, s.MaxLeaseMonths }.All(v => v is null or (>= 0 and <= 1000)), "counts");
         Check(s.AmenityIds.Count <= 100 && s.AmenityIds.All(a => a > 0), "amenityIds");

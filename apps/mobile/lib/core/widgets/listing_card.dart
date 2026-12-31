@@ -29,6 +29,7 @@ class ListingCardData {
     this.photoCount,
     this.roomType,
     this.arrangement,
+    this.forGender,
     this.stationName,
     this.stationCodes = const [],
     this.stationColours = const [],
@@ -56,6 +57,9 @@ class ListingCardData {
   final String? roomType;
 
   final String? arrangement;
+
+  /// "Male only" or "Female only"; nothing is shown for null.
+  final String? forGender;
   final String? stationName;
 
   /// Station codes such as `NS17`, each drawn in its line colour (null: neutral).
@@ -167,6 +171,8 @@ class ListingCard extends StatelessWidget {
                           children: [
                             _Fact(icon: Icons.bed_outlined, label: l10n.factRoomType, value: data.roomType),
                             _Fact(icon: Icons.group_outlined, label: l10n.filterArrangement, value: data.arrangement),
+                            if (data.forGender != null)
+                              _Fact(icon: Icons.wc_outlined, label: l10n.forGenderLabel, value: data.forGender),
                             if (data.availableFrom case final from? when Formatters.isNow(from))
                               _Fact(icon: Icons.event_outlined, label: l10n.factAvailableFrom, value: l10n.availableNow)
                             else

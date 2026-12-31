@@ -8,9 +8,9 @@ import '../data/messaging_models.dart';
 import '../state/messaging_state.dart';
 import 'thread_page.dart' show messagingError;
 
-/// What a long press on a message offers: a reaction, reply, copy and deleting; for the person's own messages also
-/// editing for a short time and deleting for everyone. Without [canSend] (a block, a closed account) only copying and
-/// deleting; a message deleted for everyone can only be removed here.
+/// What a long press on a message offers: a reaction, reply, a star, copy and deleting; for the person's own messages also
+/// editing for a short time and deleting for everyone. Without [canSend] (a block, a closed account) only a star,
+/// copying and deleting; a message deleted for everyone can only be removed here.
 Future<void> showMessageActions(
   BuildContext context,
   WidgetRef ref,
@@ -47,6 +47,12 @@ Future<void> showMessageActions(
       onReply(message);
     case _Choice.edit:
       onEdit(message);
+    case _Choice.star:
+      try {
+        await thread.star(message, starred: !message.starred);
+      } on Exception catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(_error(l10n, e))));
+      }
     case _Choice.copy:
       await Clipboard.setData(ClipboardData(text: message.body));
       messenger.showSnackBar(SnackBar(content: Text(l10n.contactCopied)));
@@ -85,7 +91,7 @@ String _error(AppLocalizations l10n, Exception e) {
   return text == l10n.messagesSendFailed ? l10n.messagesActionFailed : text;
 }
 
-enum _Choice { reply, edit, copy, deleteForMe, deleteForAll }
+enum _Choice { reply, edit, star, copy, deleteForMe, deleteForAll }
 
 class _MessageActions extends StatelessWidget {
   const _MessageActions({required this.message, required this.canSend});
@@ -150,6 +156,12 @@ class _MessageActions extends StatelessWidget {
                 leading: const Icon(Icons.edit_outlined),
                 title: Text(l10n.messagesEdit),
                 onTap: () => choose(_Choice.edit),
+              ),
+            if (!message.deleted)
+              ListTile(
+                leading: Icon(message.starred ? Icons.star : Icons.star_outline),
+                title: Text(message.starred ? l10n.messagesUnstar : l10n.messagesStar),
+                onTap: () => choose(_Choice.star),
               ),
             if (!message.deleted)
               ListTile(

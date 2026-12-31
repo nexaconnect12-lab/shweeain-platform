@@ -27,12 +27,20 @@ abstract final class DescriptionTemplate {
     // A room's title leaves out the flat type when the station says where it is (owner, 2026-12-30): "Common room near
     // Serangoon". For a whole home the type is what is on offer, so it stays.
     final home = nearestStation != null && data.text('offer.arrangement') != 'entire_property' ? null : property;
-    final title = switch ((what, home, nearestStation)) {
+    final place = switch ((what, home, nearestStation)) {
       (final String w, final String p, final String s) => l10n.templateTitleNear(w, p, s),
       (final String w, final String p, null) => l10n.templateTitle(w, p),
       (final String w, null, final String s) => l10n.templateTitleStation(w, s),
       (final String w, null, null) => w,
       _ => '',
+    };
+    // Male only or female only is said in the title (owner, 2026-12-30); a whole home is not shared with a roommate.
+    final gender = data.text('offer.forGender');
+    final shared = place.isNotEmpty && data.text('offer.arrangement') != 'entire_property';
+    final title = switch (gender) {
+      'male' when shared => l10n.templateTitleForMale(place),
+      'female' when shared => l10n.templateTitleForFemale(place),
+      _ => place,
     };
 
     final lines = <String>[
@@ -54,6 +62,7 @@ abstract final class DescriptionTemplate {
           )
           case final l?)
         l10n.templateLease(l),
+      if (_label(gender, (v) => SearchLabels.gender(l10n, v)) case final g?) l10n.templateForGender(g),
       if (_label(data.text('offer.cooking'), (v) => SearchLabels.cooking(l10n, v)) case final c?)
         l10n.templateCooking(c),
       if (_label(data.text('offer.smoking'), (v) => SearchLabels.policy(l10n, v)) case final s?)

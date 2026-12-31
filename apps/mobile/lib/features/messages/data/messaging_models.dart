@@ -43,6 +43,7 @@ class Conversation {
     this.lastMessage,
     this.lastMessageMine = false,
     this.lastMessageDeleted = false,
+    this.pinned = false,
     this.canSend,
   });
 
@@ -66,6 +67,9 @@ class Conversation {
   /// The newest message the other person has read.
   final int otherReadSeq;
 
+  /// The person keeps it at the top of their list; the other person does not know.
+  final bool pinned;
+
   /// Whether the caller can write here now (null in the list: checked when the conversation is opened).
   final bool? canSend;
 
@@ -81,6 +85,7 @@ class Conversation {
     String? lastMessage,
     bool? lastMessageMine,
     bool? lastMessageDeleted,
+    bool? pinned,
     bool? canSend,
   }) => Conversation(
     id: id,
@@ -96,6 +101,7 @@ class Conversation {
     unread: unread ?? this.unread,
     lastSeq: lastSeq ?? this.lastSeq,
     otherReadSeq: otherReadSeq ?? this.otherReadSeq,
+    pinned: pinned ?? this.pinned,
     canSend: canSend ?? this.canSend,
   );
 
@@ -137,6 +143,7 @@ class Conversation {
       unread: unread.toInt(),
       lastSeq: lastSeq.toInt(),
       otherReadSeq: otherReadSeq.toInt(),
+      pinned: json['pinned'] == true,
       canSend: json['canSend'] as bool?,
     );
   }
@@ -194,6 +201,7 @@ class ChatMessage {
     this.edited = false,
     this.deleted = false,
     this.editableUntil,
+    this.starred = false,
   });
 
   final String id;
@@ -213,6 +221,9 @@ class ChatMessage {
   /// Until when the person can edit it, by the server's clock and rules; null when they cannot.
   final DateTime? editableUntil;
 
+  /// The person marked it, to find it again; the other person does not know.
+  final bool starred;
+
   bool canEdit(DateTime now) => editableUntil?.isAfter(now) ?? false;
 
   ChatMessage withReactions({required MessageReaction? mine, required MessageReaction? other}) =>
@@ -221,10 +232,14 @@ class ChatMessage {
   ChatMessage withQuote(QuotedMessage quote) =>
       _with(replyTo: quote, myReaction: myReaction, otherReaction: otherReaction);
 
+  ChatMessage withStar({required bool starred}) =>
+      _with(replyTo: replyTo, myReaction: myReaction, otherReaction: otherReaction, starred: starred);
+
   ChatMessage _with({
     required QuotedMessage? replyTo,
     required MessageReaction? myReaction,
     required MessageReaction? otherReaction,
+    bool? starred,
   }) => ChatMessage(
     id: id,
     conversationId: conversationId,
@@ -238,6 +253,7 @@ class ChatMessage {
     edited: edited,
     deleted: deleted,
     editableUntil: editableUntil,
+    starred: starred ?? this.starred,
   );
 
   /// What stays of it when its sender deletes it for everyone.
@@ -278,6 +294,7 @@ class ChatMessage {
       edited: json['edited'] == true,
       deleted: json['deleted'] == true,
       editableUntil: DateTime.tryParse('${json['editableUntil']}'),
+      starred: json['starred'] == true,
     );
   }
 }
@@ -286,6 +303,50 @@ class ConversationPage {
   const ConversationPage({required this.items, this.nextCursor});
 
   final List<Conversation> items;
+  final String? nextCursor;
+}
+
+/// A message with the person's star and what its conversation is about.
+class StarredMessage {
+  const StarredMessage({
+    required this.subjectKind,
+    required this.isStarter,
+    required this.message,
+    this.titleEn,
+    this.titleMy,
+  });
+
+  final SubjectKind subjectKind;
+  final bool isStarter;
+  final String? titleEn;
+  final String? titleMy;
+  final ChatMessage message;
+
+  String? title(String language) => language == 'my' ? (titleMy ?? titleEn) : (titleEn ?? titleMy);
+
+  static StarredMessage? fromJson(Object? json) {
+    if (json is! Map) {
+      return null;
+    }
+
+    final kind = SubjectKind.parse(json['subjectKind']);
+    final message = ChatMessage.fromJson(json['message']);
+    return kind == null || message == null
+        ? null
+        : StarredMessage(
+            subjectKind: kind,
+            isStarter: json['role'] == 'starter',
+            titleEn: json['titleEn'] as String?,
+            titleMy: json['titleMy'] as String?,
+            message: message,
+          );
+  }
+}
+
+class StarredPage {
+  const StarredPage({required this.items, this.nextCursor});
+
+  final List<StarredMessage> items;
   final String? nextCursor;
 }
 

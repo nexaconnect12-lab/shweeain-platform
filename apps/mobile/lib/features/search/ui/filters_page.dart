@@ -328,6 +328,26 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
               ],
             ),
             _Group(
+              title: l10n.forGenderLabel,
+              summary: names([if (_draft.forGender case final gender?) SearchLabels.gender(l10n, gender)]),
+              children: [
+                Wrap(
+                  spacing: Space.s,
+                  runSpacing: Space.s,
+                  children: [
+                    for (final value in [null, ...SearchOptions.genders])
+                      ChoiceChip(
+                        label: Text(value == null ? l10n.wantedAny : SearchLabels.gender(l10n, value)!),
+                        selected: _draft.forGender == value,
+                        onSelected: (_) => _change((d) => d.copyWith(forGender: () => value)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: Space.s),
+                Text(l10n.filterForGenderHint, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+            _Group(
               title: l10n.filterPropertyType,
               summary: names(_draft.propertyTypes.map((v) => SearchLabels.propertyType(l10n, v))),
               children: [

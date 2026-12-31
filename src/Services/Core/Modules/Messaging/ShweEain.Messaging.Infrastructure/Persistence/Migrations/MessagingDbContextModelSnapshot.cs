@@ -152,6 +152,10 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("owner_notified_seq");
 
+                    b.Property<DateTimeOffset?>("OwnerPinnedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("owner_pinned_at");
+
                     b.Property<long>("OwnerReadSeq")
                         .HasColumnType("bigint")
                         .HasColumnName("owner_read_seq");
@@ -171,6 +175,10 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                     b.Property<long>("StarterNotifiedSeq")
                         .HasColumnType("bigint")
                         .HasColumnName("starter_notified_seq");
+
+                    b.Property<DateTimeOffset?>("StarterPinnedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starter_pinned_at");
 
                     b.Property<long>("StarterReadSeq")
                         .HasColumnType("bigint")
@@ -354,6 +362,10 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("recipient_reaction");
 
+                    b.Property<DateTimeOffset?>("RecipientStarredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recipient_starred_at");
+
                     b.Property<long?>("ReplyToSeq")
                         .HasColumnType("bigint")
                         .HasColumnName("reply_to_seq");
@@ -367,6 +379,10 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("sender_reaction");
 
+                    b.Property<DateTimeOffset?>("SenderStarredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sender_starred_at");
+
                     b.Property<DateTimeOffset>("SentAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sent_at");
@@ -377,6 +393,10 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_message");
+
+                    b.HasIndex("ConversationId")
+                        .HasDatabaseName("ix_message_starred")
+                        .HasFilter("sender_starred_at IS NOT NULL OR recipient_starred_at IS NOT NULL");
 
                     b.HasIndex("ConversationId", "Seq")
                         .IsUnique()

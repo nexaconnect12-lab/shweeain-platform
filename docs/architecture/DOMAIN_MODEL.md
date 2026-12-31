@@ -36,7 +36,7 @@ classDiagram
     Utilities  Included|Separate(amount?)|Unknown
     Occupancy  max, current, available
     Terms  availableFrom, minLeaseMonths, maxLeaseMonths
-    HouseRules  cooking, smoking, visitors, pets…
+    HouseRules  cooking, smoking, visitors, pets, for gender (male, female, both)…
     AmenityIds
   }
   class Listing {

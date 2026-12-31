@@ -148,6 +148,30 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Whom_the_room_is_for_is_unknown_until_said_and_can_be_changed_and_taken_back()
+    {
+        var (token, id) = await PublishedAsync();
+        async Task<string?> PublicAsync() =>
+            (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body.GetProperty("houseRules").GetProperty("forGender").GetString();
+
+        Assert.Equal("unknown", await PublicAsync());
+        foreach (var value in new[] { "male", "both", "female", null })
+        {
+            var (version, data) = await LoadAsync(token, id);
+            data["offer"]!["forGender"] = value;
+            var edited = await EditAsync(token, id, version, data);
+            Assert.True(edited.Status == HttpStatusCode.OK, edited.Raw);
+            Assert.False(edited.Body.GetProperty("heldForReview").GetBoolean());
+            Assert.Equal(value ?? "unknown", await PublicAsync());
+            Assert.Equal(value ?? "unknown", (string?)(await LoadAsync(token, id)).Data["offer"]!["forGender"]);
+        }
+
+        var (last, wrong) = await LoadAsync(token, id);
+        wrong["offer"]!["forGender"] = "anyone";
+        Assert.Equal(HttpStatusCode.BadRequest, (await EditAsync(token, id, last, wrong)).Status);
+    }
+
+    [Fact]
     public async Task Pause_resume_rented_and_repost_with_confirmed_price_and_cooldown()
     {
         var (token, id) = await PublishedAsync();
@@ -290,17 +314,23 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
         Assert.NotNull(ad.Price);
         Assert.Equal("Synthetic Hill", ad.Station);
         Assert.StartsWith($"https://web.example.test/previews/my/{id}.jpg?v=", ad.PictureMy, StringComparison.Ordinal);
+        Assert.Null(ad.CoverPhoto);
+        var (cover, second) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET photo_ids = ARRAY['{cover}', '{second}']::uuid[] WHERE id = '{id}'");
+        Assert.Equal($"https://web.example.test/photos/{cover}/medium.jpg", (await Directory("https://web.example.test/").FindAsync(id, withStation: false, CancellationToken.None))!.CoverPhoto);
         Assert.Equal($"/search/v1/listings/{id}", answers.Path);
 
         // Without the search service or a public website the push has fewer details, but it goes out.
         answers.Down = true;
         var plain = (await Directory("http://localhost:3000").FindAsync(id, withStation: true, CancellationToken.None))!;
         Assert.Equal((ad.TitleEn, null, null), (plain.TitleEn, plain.Station, plain.PictureEn));
+        Assert.Null(plain.CoverPhoto);
 
         await db.ExecuteAsync("admin", $"UPDATE listing.listing SET state = 'removed' WHERE id = '{id}'");
         var removed = (await Directory("https://web.example.test").FindAsync(id, withStation: true, CancellationToken.None))!;
         Assert.False(removed.Live);
         Assert.Equal((null, null, null), (removed.Price, removed.Station, removed.PictureEn));
+        Assert.Null(removed.CoverPhoto);
         Assert.Null(await Directory("https://web.example.test").FindAsync(Guid.CreateVersion7(), withStation: true, CancellationToken.None));
     }
 

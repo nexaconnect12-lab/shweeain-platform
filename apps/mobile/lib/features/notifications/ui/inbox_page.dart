@@ -264,6 +264,12 @@ class NotificationSettingsPage extends ConsumerWidget {
               value: value.messages,
               onChanged: value.pushEnabled ? (v) => change((n) => n.change(messages: v)) : null,
             ),
+            SwitchListTile(
+              title: Text(l10n.notificationMessageText),
+              subtitle: Text(l10n.notificationMessageTextHint),
+              value: value.messageText,
+              onChanged: value.pushEnabled && value.messages ? (v) => change((n) => n.change(messageText: v)) : null,
+            ),
             if (mayBeStopped)
               _PhoneSettingsCard(
                 title: l10n.notificationHelpTitle,

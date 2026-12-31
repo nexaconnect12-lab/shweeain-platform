@@ -86,6 +86,7 @@ CREATE TABLE listing.rental_offer (
   smoking_policy text NOT NULL DEFAULT 'unknown',
   visitor_policy text NOT NULL DEFAULT 'unknown',
   pet_policy text NOT NULL DEFAULT 'unknown',
+  for_gender varchar(30) NOT NULL DEFAULT 'unknown',   -- male, female, both (migration OfferForGender)
   CHECK (current_occupants IS NULL OR max_occupancy IS NULL OR current_occupants <= max_occupancy)
 );
 
@@ -264,6 +265,7 @@ As built, `search.room_listing_index` differs from the sketch above:
   - Deleting a photo removes the row first, then the files (best effort; an orphaned file carries no metadata).
 - `search.room_listing_index.cover_photo_id uuid NULL`. `photo_count` is now the number of photos in the snapshot.
 - `search.room_listing_index.photo_ids uuid[] NOT NULL DEFAULT '{}'` (Phase 22, migration `ListingPhotoIds`): all photos in display order, for swiping on result cards. The migration grants the column to `shweeain_search_api`. Older rows stay empty until `rebuild-search-index`.
+- `search.room_listing_index.for_gender varchar(30) NOT NULL DEFAULT 'unknown'` (Phase 22, migration `OfferGender`): `unknown`, `male`, `female` or `both`, for the filter and the label on cards. Granted to `shweeain_search_api`. Older rows stay `unknown` until `rebuild-search-index`.
 - `search.room_listing_index.contact_channels text[]` and `search.advertiser.verified_channels text[]`, both `NOT NULL DEFAULT '{}'` (Phase 22, migration `ContactChannels`, K-79): a listing is `contact_verified` when the two overlap. The migration sets every old `contact_verified` to false, because it meant a confirmed e-mail address. Older rows get their channels with the listing's next event or `rebuild-search-index`, advertisers with `publish-profile-blocks`. `shweeain_search_api` does not read the new columns.
 - Privileges: the runtime role `shweeain_core` cannot TRUNCATE `listing.listing_draft` or any media table, and cannot write `media.__ef_migrations_history`.
 
@@ -331,11 +333,11 @@ ADR-0016. Search migration `SavedSearchAlerts`; Notification migration `Notifica
 
 ## 5a. Messaging schema (built in Phase 17)
 
-ADR-0017. Messaging migration `MessagingConversations`; `shweeain_core` gets DML by migration. Notification migration `NotificationMessages` adds `preference.messages` (default true) and the `message_received` kind.
+ADR-0017. Messaging migration `MessagingConversations`; `shweeain_core` gets DML by migration. Notification migration `NotificationMessages` adds `preference.messages` (default true) and the `message_received` kind. Migration `MessageTextInPushes` (2026-12-31) adds `preference.message_text` (default true).
 
 **Schema `messaging`** (Core):
-- `conversation (id PK, subject_kind, subject_id, starter_id, owner_id, title_en, title_my, created_at, last_message_at, last_seq, starter_read_seq, owner_read_seq, starter_notified_seq, owner_notified_seq, starter_notified_at NULL, owner_notified_at NULL, starter_hidden_at NULL, owner_hidden_at NULL)`: unique `(subject_kind, subject_id, starter_id)`; checks for the kind, `starter_id <> owner_id` and every position between 0 and `last_seq`. Indexes `(starter_id, last_message_at DESC, id DESC)` and the same for `owner_id` (list keyset), and `(starter_id, created_at)` (daily limit). Sends lock the row (`FOR UPDATE`); starts and reveals take a per-user advisory lock (class 1701).
-- `message (id PK, conversation_id FK → conversation ON DELETE CASCADE, seq, sender_id, body, sent_at, reply_to_seq NULL, sender_reaction NULL, recipient_reaction NULL, hidden_for_sender, hidden_for_recipient, edited_body NULL, edited_at NULL, edit_count, deleted_at NULL)`: unique `(conversation_id, seq)`, `seq >= 1`, body 1–10000 characters (the service limit is lower), `reply_to_seq` below `seq`, reactions from a fixed list. `body` is what was sent first; `edited_body` is what people see. `shweeain_core` may update only the reactions, the hidden flags and the edit and delete columns (migrations `MessageActions`, `MessageEditing`), never `body`.
+- `conversation (id PK, subject_kind, subject_id, starter_id, owner_id, title_en, title_my, created_at, last_message_at, last_seq, starter_read_seq, owner_read_seq, starter_notified_seq, owner_notified_seq, starter_notified_at NULL, owner_notified_at NULL, starter_hidden_at NULL, owner_hidden_at NULL, starter_pinned_at NULL, owner_pinned_at NULL)`: unique `(subject_kind, subject_id, starter_id)`; checks for the kind, `starter_id <> owner_id` and every position between 0 and `last_seq`. Indexes `(starter_id, last_message_at DESC, id DESC)` and the same for `owner_id` (list keyset), and `(starter_id, created_at)` (daily limit). Sends lock the row (`FOR UPDATE`); starts and reveals take a per-user advisory lock (class 1701).
+- `message (id PK, conversation_id FK → conversation ON DELETE CASCADE, seq, sender_id, body, sent_at, reply_to_seq NULL, sender_reaction NULL, recipient_reaction NULL, hidden_for_sender, hidden_for_recipient, edited_body NULL, edited_at NULL, edit_count, deleted_at NULL, sender_starred_at NULL, recipient_starred_at NULL)`: unique `(conversation_id, seq)`, `seq >= 1`, body 1–10000 characters (the service limit is lower), `reply_to_seq` below `seq`, reactions from a fixed list. `body` is what was sent first; `edited_body` is what people see. `shweeain_core` may update only the reactions, the hidden flags, the edit and delete columns and the stars (migrations `MessageActions`, `MessageEditing`, `ChatPinsAndStars`), never `body`. Partial index `ix_message_starred (conversation_id)` for messages with a star.
 - `message_edit (message_id FK → message ON DELETE CASCADE, number) PK, body, edited_at`: the text of every edit; `shweeain_core` may only add and read.
 - `report (id PK, conversation_id, message_id NULL, reporter_id, reported_user_id, reason, details NULL, evidence, created_at)`: no foreign key, so a report outlives the conversation; indexes on the reporter and `(reported_user_id, created_at)`.
 - `contact_reveal (user_id, listing_id) PK, advertiser_id, revealed_at`: for the daily limit (index `(user_id, revealed_at)`); never holds contact values.

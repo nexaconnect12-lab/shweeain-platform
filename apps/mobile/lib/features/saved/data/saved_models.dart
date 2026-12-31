@@ -145,6 +145,7 @@ SearchFilter? savedFilterFromJson(Object? json) {
       groupSize: whole(json['groupSize']),
       maxSharing: whole(json['maxSharing']),
       ownerStaying: json['ownerStaying'] as String?,
+      forGender: json['forGender'] as String?,
       contactVerified: json['contactVerified'] == true,
       hasPhotos: json['hasPhotos'] == true,
       amenities: {for (final id in (json['requiredAmenities'] as List?) ?? const []) (id as num).toInt()},

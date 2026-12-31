@@ -17,3 +17,4 @@ Status: **Accepted** (wording approved by the owner 2026-12-27)
 - Only the last acceptance is kept, not a history. The website shows one version, the current one; older wordings are in Git.
 - A yes is remembered in memory for one hour per version.
 - A lawyer has not checked the text (C-06).
+- Version 2 (2026-12-31): a room ad may say whether the room is for men, women or both; every other refusal stays forbidden (C-12, K-216).

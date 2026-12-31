@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Dictionary } from '@/i18n/dictionary';
 import * as L from '@/lib/labels';
-import { ADVERTISER_TYPES, BATHROOMS, BEDS, COOKING, FURNISHING, HOUSE_RULES, MAX_PEOPLE, ROOM_TYPES, type WebSearch, YES_NO } from '@/lib/search-params';
+import { ADVERTISER_TYPES, BATHROOMS, BEDS, COOKING, FURNISHING, GENDERS, HOUSE_RULES, MAX_PEOPLE, ROOM_TYPES, type WebSearch, YES_NO } from '@/lib/search-params';
 
 /** The filters of the search page beyond the first fields, in groups that open and close. One in use starts open. */
 export function MoreFilters({ d, search: s }: { d: Dictionary; search: WebSearch }) {
@@ -37,6 +37,24 @@ export function MoreFilters({ d, search: s }: { d: Dictionary; search: WebSearch
         <div className="field-row">
           {people('people', d.wantedPeopleLabel, s.people)}
           {people('sharing', d.wantedMaxSharingLabel, s.sharing)}
+        </div>
+      </Group>
+      <Group title={d.forGenderLabel} used={s.forGender !== null}>
+        <div className="field">
+          <label htmlFor="forGender" className="visually-hidden">
+            {d.forGenderLabel}
+          </label>
+          <select id="forGender" name="forGender" defaultValue={s.forGender ?? ''} aria-describedby="forGender-hint">
+            <option value="">{d.formAny}</option>
+            {GENDERS.map((v) => (
+              <option key={v} value={v}>
+                {L.gender(d, v)}
+              </option>
+            ))}
+          </select>
+          <p id="forGender-hint" className="muted">
+            {d.filterForGenderHint}
+          </p>
         </div>
       </Group>
       <Group title={d.factCooking} used={s.cooking.length > 0}>

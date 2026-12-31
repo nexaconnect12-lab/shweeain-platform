@@ -851,6 +851,13 @@
   "occupancyHint": "How many may stay, and how many already stay.",
   "occupancyMaxLabel": "Most",
   "occupancyCurrentLabel": "Already living",
+  "forGenderLabel": "For gender",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderBoth": "Both",
+  "genderMaleOnly": "Male only",
+  "genderFemaleOnly": "Female only",
+  "filterForGenderHint": "Rooms for both are shown too.",
   "cookingLabel": "Cooking",
   "smokingLabel": "Smoking",
   "visitorsLabel": "Visitors",
@@ -961,6 +968,22 @@
       }
     }
   },
+  "templateTitleForMale": "Looking for a male roommate in {room}",
+  "@templateTitleForMale": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "templateTitleForFemale": "Looking for a female roommate in {room}",
+  "@templateTitleForFemale": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "templateTitleStation": "{what} near {station}",
   "@templateTitleStation": {
     "placeholders": {
@@ -1030,6 +1053,14 @@
   },
   "templateLease": "Lease: {value}",
   "@templateLease": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateForGender": "For gender: {value}",
+  "@templateForGender": {
     "placeholders": {
       "value": {
         "type": "String"
@@ -1618,6 +1649,16 @@
   "messagesDeleteAllMessage": "You will both see \"This message was deleted\". If the other person reports this chat, our staff can still read it.",
   "messagesDeleted": "This message was deleted",
   "messagesErrorEditClosed": "This message can no longer be edited.",
+  "messagesPin": "Pin to the top",
+  "messagesUnpin": "Unpin from the top",
+  "messagesPinned": "Pinned",
+  "messagesErrorPinLimit": "You cannot pin any more chats. Unpin one first.",
+  "messagesStar": "Add a star",
+  "messagesUnstar": "Remove the star",
+  "messagesStarred": "With a star",
+  "messagesStarredTitle": "Starred messages",
+  "messagesStarredEmptyTitle": "No starred messages yet",
+  "messagesStarredEmptyMessage": "Press and hold a message in a chat and tap \"Add a star\", for example on an address or a viewing time. You find it here again. Only you can see your stars.",
   "messagesSafety": "Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.",
   "messagesComposerHint": "Write a message",
   "messagesSend": "Send",
@@ -1694,6 +1735,8 @@
   "wantedMessage": "Message",
   "wantedContactNote": "Your name and contact details are never shown on a request. Members can message you in the app.",
   "notificationMessages": "New messages",
+  "notificationMessageText": "Show message text",
+  "notificationMessageTextHint": "Turn this off if other people can see your phone.",
   "messagesErrorTooLong": "The message is too long. Shorten it and try again.",
   "reportAction": "Report this ad",
   "reportTitle": "Why are you reporting this ad?",

@@ -12,7 +12,10 @@ abstract final class AppRoutes {
   static const account = '/account';
 
   /// A conversation (Phase 17), inside the Messages tab.
-  static String conversation(String id) => '$messages/$id';
+  /// [at] is the position of a message to scroll to.
+  static String conversation(String id, {int? at}) => at == null ? '$messages/$id' : '$messages/$id?at=$at';
+
+  static const starred = '$messages/starred';
 
   /// The first message about a listing or room request (`listing` or `wanted_request`), above the tabs.
   static String newMessage(String kind, String subjectId) => '/compose/$kind/$subjectId';

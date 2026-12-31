@@ -336,6 +336,7 @@ class ResultCard extends StatelessWidget {
       currency: item.price.currency,
       roomType: roomTypes.isEmpty ? null : roomTypes.join(separator),
       arrangement: SearchLabels.arrangement(l10n, item.arrangement),
+      forGender: SearchLabels.genderOnly(l10n, item.forGender),
       stationName: station?.name.resolve(language),
       stationMeters: station?.distanceM,
       pointDistance: near != null && item.pointMeters != null

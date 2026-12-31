@@ -247,6 +247,14 @@ void main() {
       await tapAndSettle(tester, find.text('People looking for a room like yours'));
       expect(api.alerts.preferences['wantedAlerts'], isFalse);
 
+      SwitchListTile text() => tester.widget(find.widgetWithText(SwitchListTile, 'Show message text'));
+      await tapAndSettle(tester, find.text('Show message text'));
+      expect(api.alerts.preferences['messageText'], isFalse);
+      expect(text().onChanged, isNotNull);
+      await tapAndSettle(tester, find.text('New messages'));
+      expect(api.alerts.preferences['messages'], isFalse);
+      expect(text().onChanged, isNull);
+
       await tapAndSettle(tester, find.text('Phone notifications'));
       expect(api.alerts.preferences['pushEnabled'], isFalse);
       final kind = tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Reminders about my ads'));

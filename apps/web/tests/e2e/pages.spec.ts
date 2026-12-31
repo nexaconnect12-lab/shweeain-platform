@@ -107,7 +107,7 @@ test.describe('search', () => {
     await page.getByLabel('MRT station, area or postal code').fill('Central Town (area)');
     await page.getByLabel('Maximum deposit (S$)').fill('900');
     await page.getByLabel('Move in by').fill('2027-02-01');
-    for (const group of ['Room type', 'Bathroom', 'Furnishing', 'Bed', 'People', 'Cooking', 'House rules', 'Advertiser and photos']) {
+    for (const group of ['Room type', 'Bathroom', 'Furnishing', 'Bed', 'People', 'For gender', 'Cooking', 'House rules', 'Advertiser and photos']) {
       await page.locator('summary').getByText(group, { exact: true }).click();
     }
     // Nobody's number can be checked yet (D-09), so this choice is only there for links that already use it.
@@ -120,6 +120,7 @@ test.describe('search', () => {
     await page.getByRole('group', { name: 'Smoking' }).getByLabel('Not allowed').check();
     await page.getByRole('group', { name: 'Pets' }).getByLabel('Allowed', { exact: true }).check();
     await page.getByLabel('Owner lives there').selectOption('no');
+    await page.getByLabel('For gender').selectOption('female');
     await page.getByRole('button', { name: 'Search' }).click();
     await expect(page).toHaveURL(/area=2/);
     const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
@@ -141,6 +142,7 @@ test.describe('search', () => {
           groupSize: 2,
           maxSharing: 3,
           ownerStaying: 'no',
+          forGender: 'female',
           hasPhotos: true,
           availability: { moveIn: '2027-02-01' },
           sort: 'best_match',
@@ -153,7 +155,16 @@ test.describe('search', () => {
     await expect(page.getByRole('group', { name: 'Smoking' }).getByLabel('Not allowed')).toBeChecked();
     await expect(page.getByLabel('MRT station, area or postal code')).toHaveValue('Central Town (area)');
     await expect(page.getByLabel('People moving in')).toHaveValue('2');
+    await expect(page.getByLabel('For gender')).toHaveValue('female');
     await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /area=2.*pets=allowed.*cursor=c2/);
+  });
+
+  test('a card says when a room is only for women or only for men, and nothing otherwise', async ({ watched: page }) => {
+    await page.goto('/en/search');
+    const card = (n: number) => page.locator('.card').filter({ has: page.getByRole('link', { name: `Synthetic room ${n}`, exact: true }) });
+    await expect(card(1).getByText('Female only')).toBeVisible();
+    await expect(card(2).getByText('Male only', { exact: true })).toBeVisible();
+    for (const n of [3, 4]) await expect(card(n)).not.toContainText(/only|both/i);
   });
 
   test('an older link that asks for confirmed contacts can still switch that off', async ({ watched: page }) => {
@@ -310,6 +321,13 @@ test.describe('listing page', () => {
     await expect(page.getByRole('region', { name: 'ပါဝင်သည့် အရာများ' })).toContainText('ဝိုင်ဖိုင် (Wi-Fi)');
   });
 
+  test('an ad says whom the room is for only when the advertiser did', async ({ watched: page }) => {
+    await page.goto(`/en/listings/${listingId(1)}`);
+    await expect(page.getByRole('region', { name: 'House rules' })).toContainText('For genderFemale');
+    await page.goto(`/en/listings/${listingId(2)}`);
+    await expect(page.getByRole('region', { name: 'House rules' })).not.toContainText('gender');
+  });
+
   test('Myanmar page falls back to the English description', async ({ watched: page }) => {
     await page.goto(`/my/listings/${listingId(3)}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ဆင်သက်တစ် အခန်း 3');
@@ -453,7 +471,10 @@ test.describe('photos', () => {
     const ok = await request.get(`/photos/${photoId(1)}/large`);
     expect(ok.status()).toBe(200);
     expect(ok.headers()).toMatchObject({ 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' });
-    for (const path of [`/photos/${photoId(9)}/large`, `/photos/${photoId(1)}/original`, '/photos/not-a-uuid/thumb']) {
+    const pushed = await request.get(`/photos/${photoId(1)}/medium.jpg`);
+    expect(pushed.status()).toBe(200);
+    expect(pushed.headers()).toMatchObject({ 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300' });
+    for (const path of [`/photos/${photoId(9)}/large`, `/photos/${photoId(9)}/medium.jpg`, `/photos/${photoId(1)}/card.jpg`, `/photos/${photoId(1)}/original`, '/photos/not-a-uuid/thumb']) {
       const response = await request.get(path);
       expect(response.status(), path).toBe(404);
       expect(response.headers()['cache-control'], path).toContain('no-store');

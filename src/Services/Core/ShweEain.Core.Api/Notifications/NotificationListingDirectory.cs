@@ -9,7 +9,8 @@ namespace ShweEain.Core.Api.Notifications;
 
 /// <summary>
 /// Listing and Search → Notification: what a push may say about an ad. The nearest station comes from the public search,
-/// so a push never tells more about where a home is than the ad does; the picture is the website's for shared links.
+/// so a push never tells more about where a home is than the ad does. Pictures come from the website: the one for shared
+/// links, or the cover photo alone.
 /// </summary>
 internal sealed partial class NotificationListingDirectory(ListingService listings, HttpClient search, DataLinkOptions web, ILogger<NotificationListingDirectory> logger) : INotificationListingDirectory
 {
@@ -49,14 +50,17 @@ internal sealed partial class NotificationListingDirectory(ListingService listin
             Station = withStation ? await StationAsync(ad.Id, cancellationToken).ConfigureAwait(false) : null,
             PictureEn = Picture(ad, "en"),
             PictureMy = Picture(ad, "my"),
+            CoverPhoto = ad.CoverPhotoId is { } cover ? WebAddress($"photos/{cover}/medium.jpg") : null,
         };
     }
 
-    /// <summary>The time in the address makes a phone load the picture again after a change. Google takes https only.</summary>
+    /// <summary>The time in the address makes a phone load the picture again after a change.</summary>
     private string? Picture(ListingSummary ad, string language) =>
-        web.WebBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            ? $"{web.WebBaseUrl.TrimEnd('/')}/previews/{language}/{ad.Id}.jpg?v={ad.UpdatedAt.ToUnixTimeSeconds()}"
-            : null;
+        WebAddress($"previews/{language}/{ad.Id}.jpg?v={ad.UpdatedAt.ToUnixTimeSeconds()}");
+
+    /// <summary>Google takes https only, and Apple wants the file's kind in the address.</summary>
+    private string? WebAddress(string path) =>
+        web.WebBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? $"{web.WebBaseUrl.TrimEnd('/')}/{path}" : null;
 
     /// <summary>English, as station signs are; null when search does not show the ad (yet) or does not answer.</summary>
     private async Task<string?> StationAsync(Guid listingId, CancellationToken cancellationToken)

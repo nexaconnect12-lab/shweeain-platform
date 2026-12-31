@@ -231,7 +231,7 @@ function listing(n, listingState, advertiserId, reasons, photos = []) {
       utilities: { status: 'separate', amount: 60 },
       occupancy: { max: 2, current: 1, available: 1 },
       lease: { availableFrom: '2027-01-15', minMonths: 6, maxMonths: null },
-      houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'unknown' },
+      houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'unknown', forGender: 'female' },
       amenityIds: [],
       address: { street: 'Synthetic Street 1', building: null },
       contactChannels: ['in_app_chat'],

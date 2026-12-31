@@ -1501,6 +1501,27 @@ class AppLocalizationsMy extends AppLocalizations {
   String get occupancyCurrentLabel => 'လက်ရှိ နေထိုင်သူ';
 
   @override
+  String get forGenderLabel => 'ကျား/မ';
+
+  @override
+  String get genderMale => 'အမျိုးသား';
+
+  @override
+  String get genderFemale => 'အမျိုးသမီး';
+
+  @override
+  String get genderBoth => 'နှစ်မျိုးလုံး';
+
+  @override
+  String get genderMaleOnly => 'အမျိုးသားသာ';
+
+  @override
+  String get genderFemaleOnly => 'အမျိုးသမီးသာ';
+
+  @override
+  String get filterForGenderHint => 'နှစ်မျိုးလုံးအတွက် အခန်းများကိုလည်း ပြပါသည်။';
+
+  @override
   String get cookingLabel => 'ချက်ပြုတ်ခြင်း';
 
   @override
@@ -1672,6 +1693,16 @@ class AppLocalizationsMy extends AppLocalizations {
   }
 
   @override
+  String templateTitleForMale(String room) {
+    return '$room တွင် အတူနေရန် အမျိုးသား ရှာနေပါသည်';
+  }
+
+  @override
+  String templateTitleForFemale(String room) {
+    return '$room တွင် အတူနေရန် အမျိုးသမီး ရှာနေပါသည်';
+  }
+
+  @override
   String templateTitleStation(String what, String station) {
     return '$station အနီး $what';
   }
@@ -1714,6 +1745,11 @@ class AppLocalizationsMy extends AppLocalizations {
   @override
   String templateLease(String value) {
     return 'ငှားရမ်းကာလ - $value';
+  }
+
+  @override
+  String templateForGender(String value) {
+    return 'ကျား/မ - $value';
   }
 
   @override
@@ -2883,6 +2919,37 @@ class AppLocalizationsMy extends AppLocalizations {
   String get messagesErrorEditClosed => 'ဤမက်ဆေ့ချ်ကို ပြင်၍ မရတော့ပါ။';
 
   @override
+  String get messagesPin => 'အပေါ်ဆုံးတွင် ထားရန်';
+
+  @override
+  String get messagesUnpin => 'အပေါ်ဆုံးမှ ဖြုတ်ရန်';
+
+  @override
+  String get messagesPinned => 'အပေါ်ဆုံးတွင် ထားသည်';
+
+  @override
+  String get messagesErrorPinLimit => 'နောက်ထပ် စကားပြောမှုကို အပေါ်ဆုံးတွင် မထားနိုင်တော့ပါ။ တစ်ခုကို အရင် ဖြုတ်ပါ။';
+
+  @override
+  String get messagesStar => 'ကြယ်ပွင့် မှတ်ရန်';
+
+  @override
+  String get messagesUnstar => 'ကြယ်ပွင့် ဖြုတ်ရန်';
+
+  @override
+  String get messagesStarred => 'ကြယ်ပွင့် မှတ်ထားသည်';
+
+  @override
+  String get messagesStarredTitle => 'ကြယ်ပွင့်မှတ် မက်ဆေ့ချ်များ';
+
+  @override
+  String get messagesStarredEmptyTitle => 'ကြယ်ပွင့်မှတ် မက်ဆေ့ချ် မရှိသေးပါ';
+
+  @override
+  String get messagesStarredEmptyMessage =>
+      'လိပ်စာ သို့မဟုတ် အခန်းကြည့်မည့်အချိန်ကဲ့သို့ မက်ဆေ့ချ်ကို ဖိထားပြီး \"ကြယ်ပွင့် မှတ်ရန်\" ကို နှိပ်ပါ။ ထိုမက်ဆေ့ချ်ကို ဤနေရာတွင် ပြန်တွေ့ပါမည်။ သင့်ကြယ်ပွင့်များကို သင်သာ မြင်ရပါသည်။';
+
+  @override
   String get messagesSafety =>
       'အခန်းကို မကြည့်ရ၊ ကြော်ငြာရှင်ကို မတွေ့ရသေးမီ စရံငွေ သို့မဟုတ် အခန်းခ ဘယ်တော့မှ မပေးပါနှင့်။ တောင်းဆိုသူကို တိုင်ကြားပါ။';
 
@@ -3057,6 +3124,12 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get notificationMessages => 'မက်ဆေ့ချ် အသစ်များ';
+
+  @override
+  String get notificationMessageText => 'မက်ဆေ့ချ်စာသားကို ပြမည်';
+
+  @override
+  String get notificationMessageTextHint => 'အခြားသူများက သင့်ဖုန်းကို မြင်နိုင်ပါက ပိတ်ထားပါ။';
 
   @override
   String get messagesErrorTooLong => 'မက်ဆေ့ချ် ရှည်လွန်းပါသည်။ တိုအောင်ပြင်ပြီး ထပ်ကြိုးစားပါ။';

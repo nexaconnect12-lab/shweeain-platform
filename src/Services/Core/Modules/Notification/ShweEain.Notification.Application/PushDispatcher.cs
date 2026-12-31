@@ -20,12 +20,13 @@ public sealed class PushDispatcher(
     INotificationUnitOfWork unitOfWork,
     IPushSender sender,
     INotificationListingDirectory listings,
+    INotificationMessageDirectory messages,
     NotificationOptions options,
     TimeProvider clock)
 {
     private sealed record Device(string Token, DevicePlatform Platform, NotificationLanguage Language);
 
-    private sealed record Outgoing(Guid PushId, IReadOnlyList<InboxNotification> Notifications, IReadOnlyList<Device> Devices, bool Digest);
+    private sealed record Outgoing(Guid PushId, IReadOnlyList<InboxNotification> Notifications, IReadOnlyList<Device> Devices, bool Digest, bool MessageText = false);
 
     private static readonly IReadOnlyDictionary<string, string> DigestData = new Dictionary<string, string>(StringComparer.Ordinal) { ["kind"] = "saved_search_digest" };
     private readonly TimeZoneInfo _zone = TimeZoneInfo.FindSystemTimeZoneById(options.TimeZone);
@@ -48,6 +49,9 @@ public sealed class PushDispatcher(
             var latest = push.Notifications[^1];
             var ad = ads.Count > 0 ? ads[0] : null;
             var data = push.Digest ? DigestData : PushTemplates.Data(latest);
+            var text = push.MessageText && data.TryGetValue("conversationId", out var conversation)
+                ? await messages.NewestUnreadAsync(latest.UserId, Guid.Parse(conversation), cancellationToken).ConfigureAwait(false)
+                : null;
             foreach (var (token, platform, language) in push.Devices)
             {
                 if (invalidTokens.Contains(token))
@@ -57,8 +61,8 @@ public sealed class PushDispatcher(
 
                 var (title, body) = push.Digest
                     ? PushTemplates.Digest(push.Notifications.Select(PushTemplates.ListingId).Distinct().Count(), ads, language)
-                    : PushTemplates.For(latest, language, ad, _zone);
-                var picture = push.Digest ? null : language == NotificationLanguage.My ? ad?.PictureMy : ad?.PictureEn;
+                    : PushTemplates.For(latest, language, ad, _zone, text);
+                var picture = push.Digest ? null : ad?.PictureFor(latest.Kind, language);
                 var result = await sender.SendAsync(new PushMessage(token, platform, title, body, data, picture), cancellationToken).ConfigureAwait(false);
                 if (result == PushResult.InvalidToken)
                 {
@@ -169,7 +173,7 @@ public sealed class PushDispatcher(
                     continue;
                 }
 
-                outgoing.Add(new Outgoing(Guid.CreateVersion7(now), [.. together], devices, Digest: false));
+                outgoing.Add(new Outgoing(Guid.CreateVersion7(now), [.. together], devices, Digest: false, MessageText: notification.Kind == NotificationKind.MessageReceived && preference.MessageText));
             }
 
             var digest = allowed.Where(n => n.PushStatus == PushStatus.Digest).ToList();

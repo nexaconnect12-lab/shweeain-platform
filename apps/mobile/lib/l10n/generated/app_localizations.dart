@@ -2819,6 +2819,48 @@ abstract class AppLocalizations {
   /// **'Already living'**
   String get occupancyCurrentLabel;
 
+  /// No description provided for @forGenderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'For gender'**
+  String get forGenderLabel;
+
+  /// No description provided for @genderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get genderMale;
+
+  /// No description provided for @genderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get genderFemale;
+
+  /// No description provided for @genderBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get genderBoth;
+
+  /// No description provided for @genderMaleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Male only'**
+  String get genderMaleOnly;
+
+  /// No description provided for @genderFemaleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Female only'**
+  String get genderFemaleOnly;
+
+  /// No description provided for @filterForGenderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms for both are shown too.'**
+  String get filterForGenderHint;
+
   /// No description provided for @cookingLabel.
   ///
   /// In en, this message translates to:
@@ -3113,6 +3155,18 @@ abstract class AppLocalizations {
   /// **'{what} in {home} near {station}'**
   String templateTitleNear(String what, String home, String station);
 
+  /// No description provided for @templateTitleForMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a male roommate in {room}'**
+  String templateTitleForMale(String room);
+
+  /// No description provided for @templateTitleForFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a female roommate in {room}'**
+  String templateTitleForFemale(String room);
+
   /// No description provided for @templateTitleStation.
   ///
   /// In en, this message translates to:
@@ -3166,6 +3220,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lease: {value}'**
   String templateLease(String value);
+
+  /// No description provided for @templateForGender.
+  ///
+  /// In en, this message translates to:
+  /// **'For gender: {value}'**
+  String templateForGender(String value);
 
   /// No description provided for @templateCooking.
   ///
@@ -5279,6 +5339,66 @@ abstract class AppLocalizations {
   /// **'This message can no longer be edited.'**
   String get messagesErrorEditClosed;
 
+  /// No description provided for @messagesPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to the top'**
+  String get messagesPin;
+
+  /// No description provided for @messagesUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin from the top'**
+  String get messagesUnpin;
+
+  /// No description provided for @messagesPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get messagesPinned;
+
+  /// No description provided for @messagesErrorPinLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot pin any more chats. Unpin one first.'**
+  String get messagesErrorPinLimit;
+
+  /// No description provided for @messagesStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a star'**
+  String get messagesStar;
+
+  /// No description provided for @messagesUnstar.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the star'**
+  String get messagesUnstar;
+
+  /// No description provided for @messagesStarred.
+  ///
+  /// In en, this message translates to:
+  /// **'With a star'**
+  String get messagesStarred;
+
+  /// No description provided for @messagesStarredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred messages'**
+  String get messagesStarredTitle;
+
+  /// No description provided for @messagesStarredEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No starred messages yet'**
+  String get messagesStarredEmptyTitle;
+
+  /// No description provided for @messagesStarredEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold a message in a chat and tap \"Add a star\", for example on an address or a viewing time. You find it here again. Only you can see your stars.'**
+  String get messagesStarredEmptyMessage;
+
   /// No description provided for @messagesSafety.
   ///
   /// In en, this message translates to:
@@ -5608,6 +5728,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New messages'**
   String get notificationMessages;
+
+  /// No description provided for @notificationMessageText.
+  ///
+  /// In en, this message translates to:
+  /// **'Show message text'**
+  String get notificationMessageText;
+
+  /// No description provided for @notificationMessageTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn this off if other people can see your phone.'**
+  String get notificationMessageTextHint;
 
   /// No description provided for @messagesErrorTooLong.
   ///

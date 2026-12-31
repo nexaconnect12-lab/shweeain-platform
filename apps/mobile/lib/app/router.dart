@@ -16,6 +16,7 @@ import '../features/appeals/data/appeal_repository.dart';
 import '../features/gallery/gallery_page.dart';
 import '../features/messages/data/messaging_models.dart';
 import '../features/messages/ui/conversations_page.dart';
+import '../features/messages/ui/starred_page.dart';
 import '../features/messages/ui/thread_page.dart';
 import '../features/my_ads/state/my_ads_state.dart';
 import '../features/my_ads/ui/my_ads_page.dart';
@@ -216,11 +217,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.messages,
                 builder: (_, _) => const ConversationsPage(),
                 routes: [
+                  GoRoute(path: 'starred', builder: (_, _) => const StarredMessagesPage()),
                   GoRoute(
                     path: ':id',
                     builder: (_, state) {
                       final id = state.pathParameters['id'] ?? '';
-                      return _uuid.hasMatch(id) ? ThreadPage(id: id) : const NotFoundPage();
+                      final at = int.tryParse(state.uri.queryParameters['at'] ?? '');
+                      return _uuid.hasMatch(id) ? ThreadPage(id: id, at: at) : const NotFoundPage();
                     },
                   ),
                 ],

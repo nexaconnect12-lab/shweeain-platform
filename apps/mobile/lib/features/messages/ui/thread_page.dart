@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,17 +50,33 @@ String messagingError(AppLocalizations l10n, Object error) => switch (error) {
   ApiException(code: 'messaging.account_closing') => l10n.messagesErrorClosing,
   ApiException(code: 'messaging.message_invalid_characters') => l10n.messagesErrorCharacters,
   ApiException(code: 'messaging.message_not_found') => l10n.messagesErrorGone,
+  ApiException(code: 'messaging.pin_limit') => l10n.messagesErrorPinLimit,
   ApiException(code: 'messaging.edit_closed') => l10n.messagesErrorEditClosed,
   ApiException(code: 'messaging.message_too_long') => l10n.messagesErrorTooLong,
   ApiException(failure: ApiFailure.rateLimited) => l10n.messagesErrorTooFast,
   _ => l10n.messagesSendFailed,
 };
 
+/// Runs [change] (pin or unpin) and says why when it is refused.
+Future<void> pinConversation(BuildContext context, Future<void> Function() change) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await change();
+  } on Exception catch (e) {
+    final text = messagingError(l10n, e);
+    messenger.showSnackBar(SnackBar(content: Text(text == l10n.messagesSendFailed ? l10n.messagesActionFailed : text)));
+  }
+}
+
 /// One conversation (FR-MSG-01, FR-MSG-02): history, a safety notice, sending, read receipts, reporting and blocking.
 class ThreadPage extends ConsumerStatefulWidget {
-  const ThreadPage({super.key, required this.id});
+  const ThreadPage({super.key, required this.id, this.at});
 
   final String id;
+
+  /// The position of a message to show, from the list of starred messages.
+  final int? at;
 
   @override
   ConsumerState<ThreadPage> createState() => _ThreadPageState();
@@ -67,6 +84,9 @@ class ThreadPage extends ConsumerStatefulWidget {
 
 class _ThreadPageState extends ConsumerState<ThreadPage> {
   Timer? _poll;
+
+  final _scroll = ScrollController();
+  final _targetKey = GlobalKey();
 
   /// The message the next one answers.
   ChatMessage? _replyTo;
@@ -86,9 +106,59 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     }
   }
 
+  /// Loads back to the message and scrolls there. The list builds only what is near the screen, so it goes up screen by
+  /// screen until the message is built.
+  Future<void> _showMessage(int seq) async {
+    try {
+      await ref.read(threadProvider(widget.id).future);
+      if (!mounted) {
+        return;
+      }
+
+      final found = await ref.read(threadProvider(widget.id).notifier).loadBackTo(seq);
+      if (!mounted) {
+        return;
+      }
+
+      if (!found) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).messagesErrorGone)));
+        return;
+      }
+    } on Exception {
+      return; // the page says so, or the older messages can be loaded by hand
+    }
+
+    while (true) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_scroll.hasClients) {
+        return;
+      }
+
+      if (_targetKey.currentContext case final target?) {
+        if (target.mounted) {
+          await Scrollable.ensureVisible(target, alignment: 0.5);
+        }
+
+        return;
+      }
+
+      final position = _scroll.position;
+      if (position.pixels >= position.maxScrollExtent) {
+        return;
+      }
+
+      _scroll.jumpTo(math.min(position.pixels + position.viewportDimension, position.maxScrollExtent));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    if (widget.at case final seq?) {
+      unawaited(_showMessage(seq));
+    }
+
     _lifecycle;
     _poll = Timer.periodic(messagingPollInterval, (_) {
       if (appIsVisible() && !ref.read(liveConnectionProvider)) {
@@ -100,6 +170,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
   @override
   void dispose() {
     _poll?.cancel();
+    _scroll.dispose();
     _lifecycle.dispose();
     super.dispose();
   }
@@ -137,6 +208,9 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
               child: _Messages(
                 id: widget.id,
                 state: value,
+                scroll: _scroll,
+                target: widget.at,
+                targetKey: _targetKey,
                 onReply: (m) => setState(() {
                   _replyTo = m;
                   _editing = null;
@@ -194,6 +268,9 @@ class _Messages extends ConsumerWidget {
   const _Messages({
     required this.id,
     required this.state,
+    required this.scroll,
+    required this.target,
+    required this.targetKey,
     required this.onReply,
     required this.onEdit,
     required this.onDeleted,
@@ -201,6 +278,11 @@ class _Messages extends ConsumerWidget {
 
   final String id;
   final ThreadState state;
+  final ScrollController scroll;
+
+  /// The position of the message that was looked for, shown with a frame.
+  final int? target;
+  final GlobalKey targetKey;
   final ValueChanged<ChatMessage> onReply;
   final ValueChanged<ChatMessage> onEdit;
   final ValueChanged<ChatMessage> onDeleted;
@@ -215,6 +297,7 @@ class _Messages extends ConsumerWidget {
     // With large text the safety notice would take most of the screen, so it scrolls above the first message.
     final notice = isLargeText(context) ? 1 : 0;
     return ListView.builder(
+      controller: scroll,
       reverse: true,
       padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
       itemCount: messages.length + older + notice,
@@ -234,7 +317,9 @@ class _Messages extends ConsumerWidget {
 
         final m = messages[index];
         return _Bubble(
+          key: m.seq == target ? targetKey : null,
           message: m,
+          framed: m.seq == target,
           seen: m.seq == seen,
           onActions: () => showMessageActions(
             context,
@@ -252,9 +337,10 @@ class _Messages extends ConsumerWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.seen, required this.onActions});
+  const _Bubble({super.key, required this.message, required this.framed, required this.seen, required this.onActions});
 
   final ChatMessage message;
+  final bool framed;
   final bool seen;
   final VoidCallback onActions;
 
@@ -286,7 +372,9 @@ class _Bubble extends StatelessWidget {
                       : (mine ? colors.primaryContainer : colors.surfaceContainerHighest),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(Radii.m),
-                    side: message.deleted ? BorderSide(color: colors.outlineVariant) : BorderSide.none,
+                    side: framed
+                        ? BorderSide(color: colors.primary, width: 2)
+                        : (message.deleted ? BorderSide(color: colors.outlineVariant) : BorderSide.none),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -325,11 +413,22 @@ class _Bubble extends StatelessWidget {
               if (message.myReaction != null || message.otherReaction != null) MessageReactions(message: message),
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  when,
-                  // Who wrote it shows only by side and colour, so screen readers are told.
-                  semanticsLabel: mine ? l10n.messagesYou(when) : l10n.messagesOther(when),
-                  style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (message.starred) ...[
+                      Icon(Icons.star, size: 16, color: colors.primary, semanticLabel: l10n.messagesStarred),
+                      const SizedBox(width: Space.xs),
+                    ],
+                    Flexible(
+                      child: Text(
+                        when,
+                        // Who wrote it shows only by side and colour, so screen readers are told.
+                        semanticsLabel: mine ? l10n.messagesYou(when) : l10n.messagesOther(when),
+                        style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -541,7 +640,7 @@ class _ComposerState extends State<Composer> {
   }
 }
 
-enum _Action { open, reportAd, report, block }
+enum _Action { pin, open, reportAd, report, block }
 
 class _ThreadMenu extends ConsumerWidget {
   const _ThreadMenu({required this.conversation});
@@ -555,6 +654,10 @@ class _ThreadMenu extends ConsumerWidget {
     return PopupMenuButton<_Action>(
       tooltip: l10n.messagesMoreActions,
       onSelected: (action) => switch (action) {
+        _Action.pin => pinConversation(
+          context,
+          () => ref.read(threadProvider(conversation.id).notifier).pin(pinned: !conversation.pinned),
+        ),
         _Action.open => context.push(
           listing ? AppRoutes.listing(conversation.subjectId) : AppRoutes.wantedAd(conversation.subjectId),
         ),
@@ -567,6 +670,7 @@ class _ThreadMenu extends ConsumerWidget {
         _Action.block => _block(context, ref),
       },
       itemBuilder: (_) => [
+        PopupMenuItem(value: _Action.pin, child: Text(conversation.pinned ? l10n.messagesUnpin : l10n.messagesPin)),
         PopupMenuItem(value: _Action.open, child: Text(listing ? l10n.messagesViewListing : l10n.messagesViewRequest)),
         // Also once the ad is paused, rented or deleted: the server accepts it from people who wrote about it (K-162).
         if (conversation.isStarter) PopupMenuItem(value: _Action.reportAd, child: Text(l10n.reportAction)),

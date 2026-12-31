@@ -78,6 +78,7 @@ export default async function ListingPage({ params }: Props) {
   const title = localized(l.title, lang) ?? d.detailUntitled;
   const description = localized(l.description, lang);
   const ns = d.notStated;
+  const gender = L.gender(d, l.houseRules.forGender ?? 'unknown');
   const advertiser = l.advertiser;
   const place = [l.address.building, l.address.street].filter(Boolean).join(', ') || (l.address.town ? localized(l.address.town, lang) : null);
   const posted = l.repostedAt ?? l.publishedAt;
@@ -161,6 +162,7 @@ export default async function ListingPage({ params }: Props) {
         <Facts
           notStated={ns}
           rows={[
+            ...(gender ? ([[d.forGenderLabel, gender]] as [string, string][]) : []),
             [d.factCooking, L.cooking(d, l.houseRules.cooking)],
             [d.factSmoking, L.policy(d, l.houseRules.smoking)],
             [d.factVisitors, L.policy(d, l.houseRules.visitors)],

@@ -11,7 +11,8 @@ internal sealed class MessagingPersonalData(MessagingDbContext db) : IPersonalDa
     [
         await db.ReadPersonalDataAsync("conversations", $"""
             SELECT COALESCE(jsonb_agg(jsonb_build_object('id', c.id, 'aboutKind', c.subject_kind, 'aboutId', c.subject_id, 'titleEn', c.title_en, 'titleMy', c.title_my,
-              'startedByMe', c.starter_id = {request.UserId}, 'createdAt', c.created_at, 'lastMessageAt', c.last_message_at) ORDER BY c.created_at), '[]')::text AS "Value"
+              'startedByMe', c.starter_id = {request.UserId}, 'createdAt', c.created_at, 'lastMessageAt', c.last_message_at,
+              'pinnedAt', CASE WHEN c.starter_id = {request.UserId} THEN c.starter_pinned_at ELSE c.owner_pinned_at END) ORDER BY c.created_at), '[]')::text AS "Value"
             FROM messaging.conversation c WHERE c.starter_id = {request.UserId} OR c.owner_id = {request.UserId}
             """, cancellationToken).ConfigureAwait(false),
         await db.ReadPersonalDataAsync("chatReactions", $"""
@@ -20,6 +21,13 @@ internal sealed class MessagingPersonalData(MessagingDbContext db) : IPersonalDa
             FROM messaging.conversation c JOIN messaging.message m ON m.conversation_id = c.id
             WHERE (c.starter_id = {request.UserId} OR c.owner_id = {request.UserId})
               AND CASE WHEN m.sender_id = {request.UserId} THEN m.sender_reaction ELSE m.recipient_reaction END IS NOT NULL
+            """, cancellationToken).ConfigureAwait(false),
+        await db.ReadPersonalDataAsync("chatStars", $"""
+            SELECT COALESCE(jsonb_agg(jsonb_build_object('conversationId', m.conversation_id, 'messageSentAt', m.sent_at, 'onMyOwnMessage', m.sender_id = {request.UserId},
+              'starredAt', CASE WHEN m.sender_id = {request.UserId} THEN m.sender_starred_at ELSE m.recipient_starred_at END) ORDER BY m.conversation_id, m.seq), '[]')::text AS "Value"
+            FROM messaging.conversation c JOIN messaging.message m ON m.conversation_id = c.id
+            WHERE (c.starter_id = {request.UserId} OR c.owner_id = {request.UserId})
+              AND CASE WHEN m.sender_id = {request.UserId} THEN m.sender_starred_at ELSE m.recipient_starred_at END IS NOT NULL
             """, cancellationToken).ConfigureAwait(false),
         await db.ReadPersonalDataAsync("contactsRevealed", $"""
             SELECT COALESCE(jsonb_agg(jsonb_build_object('listingId', listing_id, 'revealedAt', revealed_at) ORDER BY revealed_at), '[]')::text AS "Value"

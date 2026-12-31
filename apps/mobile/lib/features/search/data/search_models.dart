@@ -14,6 +14,9 @@ abstract final class SearchOptions {
   static const beds = ['single', 'super_single', 'queen', 'king', 'bunk', 'none'];
   static const houseRules = ['allowed', 'restricted', 'not_allowed'];
   static const yesNo = ['yes', 'no'];
+
+  /// What a searcher picks; rooms for both fit either.
+  static const genders = ['male', 'female'];
   static const advertiserTypes = ['owner', 'authorised_tenant', 'agent'];
 
   /// The largest group size and sharing the server accepts.
@@ -197,6 +200,7 @@ class SearchResultItem {
     this.photoIds = const [],
     this.listedAt,
     this.pointMeters,
+    this.forGender = 'unknown',
   });
 
   /// Null when the item cannot be shown honestly: no ID, unreadable price or a price basis this app does not know,
@@ -251,6 +255,7 @@ class SearchResultItem {
       leaseTermsStated: (json['lease'] as Map?)?['termsStated'] == true,
       availableSpaces: occupancy['availableSpaces'] as int?,
       cooking: _enum(houseRules['cooking']),
+      forGender: _enum(houseRules['forGender']),
       contactVerified: json['contactVerified'] == true,
       listedAt: DateTime.tryParse('${json['listedAt']}'),
       photoCount: json['photoCount'] is int ? json['photoCount']! as int : null,
@@ -280,6 +285,9 @@ class SearchResultItem {
   final bool leaseTermsStated;
   final int? availableSpaces;
   final String cooking;
+
+  /// `male`, `female` or `both`; `unknown` also when the server does not send it yet.
+  final String forGender;
   final bool contactVerified;
 
   /// Null when the response did not say (never read as zero).
@@ -471,6 +479,7 @@ class ListingDetail {
     required this.availableFrom,
     required this.minLeaseMonths,
     required this.maxLeaseMonths,
+    this.forGender = 'unknown',
     required this.cooking,
     required this.smoking,
     required this.visitors,
@@ -549,6 +558,7 @@ class ListingDetail {
       availableFrom: availableFrom,
       minLeaseMonths: lease['minMonths'] as int?,
       maxLeaseMonths: lease['maxMonths'] as int?,
+      forGender: _enum(rules['forGender']),
       cooking: _enum(rules['cooking']),
       smoking: _enum(rules['smoking']),
       visitors: _enum(rules['visitors']),
@@ -611,6 +621,9 @@ class ListingDetail {
   final DateTime availableFrom;
   final int? minLeaseMonths;
   final int? maxLeaseMonths;
+
+  /// Whom the room is for (`male`, `female`, `both`); `unknown` when the ad does not say.
+  final String forGender;
   final String cooking;
   final String smoking;
   final String visitors;

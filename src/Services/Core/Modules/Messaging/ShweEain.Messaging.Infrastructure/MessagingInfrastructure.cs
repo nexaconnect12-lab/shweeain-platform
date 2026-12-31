@@ -17,10 +17,34 @@ internal sealed class MessagingRepository(MessagingDbContext db) : IMessagingRep
     public Task<Conversation?> FindBySubjectAsync(SubjectKind kind, Guid subjectId, Guid starterId, CancellationToken cancellationToken) =>
         db.Conversations.AsNoTracking().SingleOrDefaultAsync(c => c.SubjectKind == kind && c.SubjectId == subjectId && c.StarterId == starterId, cancellationToken);
 
+    public async Task<IReadOnlyList<Conversation>> ListPinnedAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Conversations.AsNoTracking()
+            .Where(c => (c.StarterId == userId && c.StarterPinnedAt != null) || (c.OwnerId == userId && c.OwnerPinnedAt != null))
+            .OrderByDescending(c => c.LastMessageAt).ThenByDescending(c => c.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<StarredRecord>> StarredAsync(Guid userId, DateTimeOffset? beforeAt, Guid? beforeId, int limit, CancellationToken cancellationToken)
+    {
+        // The plain "has a star" condition is what the partial index ix_message_starred covers.
+        var query =
+            from c in db.Conversations.AsNoTracking()
+            join m in db.Messages.AsNoTracking() on c.Id equals m.ConversationId
+            where (c.StarterId == userId || c.OwnerId == userId) && (m.SenderStarredAt != null || m.RecipientStarredAt != null)
+            select new { c, m, At = m.SenderId == userId ? m.SenderStarredAt : m.RecipientStarredAt };
+        query = query.Where(x => x.At != null);
+        if (beforeAt is { } at && beforeId is { } id)
+        {
+            query = query.Where(x => EF.Functions.LessThan(ValueTuple.Create(x.At!.Value, x.m.Id), ValueTuple.Create(at, id)));
+        }
+
+        var found = await query.OrderByDescending(x => x.At).ThenByDescending(x => x.m.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. found.Select(x => new StarredRecord(x.c, x.m))];
+    }
+
     public async Task<IReadOnlyList<Conversation>> ListConversationsAsync(Guid userId, DateTimeOffset? beforeAt, Guid? beforeId, int limit, CancellationToken cancellationToken)
     {
         var query = db.Conversations.AsNoTracking()
-            .Where(c => (c.StarterId == userId && c.StarterHiddenAt == null) || (c.OwnerId == userId && c.OwnerHiddenAt == null));
+            .Where(c => (c.StarterId == userId && c.StarterHiddenAt == null && c.StarterPinnedAt == null) || (c.OwnerId == userId && c.OwnerHiddenAt == null && c.OwnerPinnedAt == null));
         if (beforeAt is { } at && beforeId is { } id)
         {
             query = query.Where(c => EF.Functions.LessThan(ValueTuple.Create(c.LastMessageAt, c.Id), ValueTuple.Create(at, id)));

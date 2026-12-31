@@ -27,12 +27,12 @@ public sealed class TermsApiTests(DatabaseFixture db)
         "PostWantedAd", "EditMyWantedAd", "ResubmitMyWantedAd", "RepostMyWantedAd", "StartConversation", "SendMessage", "EditMessage", "ReactToMessage",
     ];
 
-    /// <summary>Changes that need no terms: saving a private draft (starting and publishing one do), settings, one's own rights, safety (report, block), hiding and deleting.</summary>
+    /// <summary>Changes that need no terms: saving a private draft (starting and publishing one do), settings, one's own rights, safety (report, block), pins and stars only their owner sees, hiding and deleting.</summary>
     private static readonly string[] Free =
     [
         "CountListingShare", "SaveDraft", "CheckDraft", "DeleteDraft", "DeletePhoto", "DeleteMyListing", "PauseMyListing", "ResumeMyListing", "MarkMyListingRented",
         "ConfirmMyListingAvailability", "ArchiveMyListing", "DeleteMyWantedAd", "PauseMyWantedAd", "ResumeMyWantedAd", "MarkMyWantedAdFound", "ArchiveMyWantedAd",
-        "MarkConversationRead", "HideConversation", "HideMessage", "DeleteMessage", "BlockConversationParticipant", "ReportConversation", "RevealListingContact", "ReportListing", "ReportWantedRequest",
+        "MarkConversationRead", "PinConversation", "UnpinConversation", "StarMessage", "UnstarMessage", "HideConversation", "HideMessage", "DeleteMessage", "BlockConversationParticipant", "ReportConversation", "RevealListingContact", "ReportListing", "ReportWantedRequest",
         "UpdateMyProfile", "AcceptTerms", "BlockAdvertiser", "Unblock", "RequestAccountDeletion", "CancelAccountDeletion", "SignOutEverywhere", "ExportMyData",
         "CheckDataLink", "ExportByDataLink", "RequestDeletionByDataLink", "CancelDeletionByDataLink",
         "SetUpAdvertiserProfile", "AcceptDeclarations", "AddContact", "UpdateContact", "RemoveContact", "SendVerificationCode", "ConfirmVerificationCode", "StartWhatsAppCheck", "ReceiveWhatsAppMessages",

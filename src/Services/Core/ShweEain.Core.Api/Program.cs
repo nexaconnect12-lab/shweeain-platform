@@ -91,6 +91,7 @@ builder.Services.AddScoped<IWantedMemberDirectory, WantedMemberDirectory>();
 
 // Notification (Phase 16, ADR-0016) checks account state through its port.
 builder.Services.AddScoped<INotificationMemberDirectory, NotificationMemberDirectory>();
+builder.Services.AddScoped<INotificationMessageDirectory, NotificationMessageDirectory>();
 NotificationListingDirectory.Add(builder.Services);
 
 // Messaging (Phase 17, ADR-0017) reaches Listing, Wanted and Profile only through its ports.

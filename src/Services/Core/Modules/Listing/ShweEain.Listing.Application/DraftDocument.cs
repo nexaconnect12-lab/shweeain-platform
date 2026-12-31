@@ -120,6 +120,8 @@ public sealed record DraftOffer
 
     public HouseRulePolicy? Pets { get; init; }
 
+    public OfferGender? ForGender { get; init; }
+
     public IReadOnlyList<int>? AmenityIds { get; init; }
 }
 

@@ -30,6 +30,7 @@ describe('parseSearch', () => {
       people: '2',
       sharing: '3',
       ownerStaying: 'no',
+      forGender: 'female',
       verified: '1',
       photos: '1',
       amenity: ['6', '1', '6', 'x', '0'],
@@ -64,6 +65,7 @@ describe('parseSearch', () => {
       people: 2,
       sharing: 3,
       ownerStaying: 'no',
+      forGender: 'female',
       contactVerified: true,
       hasPhotos: true,
       amenities: [1, 6],
@@ -77,7 +79,7 @@ describe('parseSearch', () => {
   it('sends every filter by its API name and keeps them all in the URL', () => {
     const query =
       '?station=5&area=3&area=7&maxDeposit=900&room=master&cooking=light&bathroom=attached&furnishing=full&bed=queen&smoking=not_allowed' +
-      '&visitors=allowed&pets=allowed&advertiser=owner&people=2&sharing=3&ownerStaying=no&verified=1&photos=1';
+      '&visitors=allowed&pets=allowed&advertiser=owner&people=2&sharing=3&ownerStaying=no&forGender=male&verified=1&photos=1';
     const params: Record<string, string[]> = {};
     new URLSearchParams(query).forEach((value, key) => (params[key] ??= []).push(value));
     const s = parseSearch(params);
@@ -99,6 +101,7 @@ describe('parseSearch', () => {
       groupSize: 2,
       maxSharing: 3,
       ownerStaying: 'no',
+      forGender: 'male',
       contactVerified: true,
       hasPhotos: true,
       sort: 'best_match',
@@ -146,7 +149,7 @@ describe('parseSearch', () => {
   });
 
   it('drops people, rules and switches the API would refuse or that were not chosen', () => {
-    const s = parseSearch({ people: '9', sharing: '0', ownerStaying: 'maybe', verified: 'yes', photos: '', maxDeposit: '-1', pets: 'unknown', area: '' });
+    const s = parseSearch({ people: '9', sharing: '0', ownerStaying: 'maybe', forGender: 'both', verified: 'yes', photos: '', maxDeposit: '-1', pets: 'unknown', area: '' });
     expect(toFilter(s, 'SG')).toEqual({ filterVersion: 1, country: 'SG', sort: 'best_match' });
   });
 
@@ -166,6 +169,7 @@ describe('parseSearch', () => {
       [P.BEDS, 'BedTypes'],
       [P.HOUSE_RULES, 'HouseRulePolicies'],
       [P.YES_NO, 'YesNo'],
+      [P.GENDERS, 'SearcherGenders'],
       [P.ADVERTISER_TYPES, 'AdvertiserTypes'],
     ];
     for (const [mine, name] of pairs) expect([...mine].sort(), name).toEqual(server(name));

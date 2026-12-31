@@ -300,6 +300,8 @@ class _Detail extends ConsumerWidget {
           _Section(l10n.wizardStepAmenities),
           AmenityFacts(ids: listing.amenityIds),
           _Section(l10n.detailRules),
+          if (SearchLabels.gender(l10n, listing.forGender) case final gender?)
+            FactRow(label: l10n.forGenderLabel, value: gender),
           FactRow(label: l10n.factCooking, value: SearchLabels.cooking(l10n, listing.cooking)),
           FactRow(label: l10n.factSmoking, value: SearchLabels.policy(l10n, listing.smoking)),
           FactRow(label: l10n.factVisitors, value: SearchLabels.policy(l10n, listing.visitors)),

@@ -38,6 +38,7 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
     private ApiFactory Factory => _factory ??= new ApiFactory(db, _clock);
 
     private readonly Ads _ads = new();
+    private readonly Chats _chats = new();
 
     public void Dispose() => _factory?.Dispose();
 
@@ -71,6 +72,7 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
         builder.AddNotificationModule();
         builder.Services.AddSingleton<INotificationMemberDirectory>(new Members());
         builder.Services.AddSingleton<INotificationListingDirectory>(_ads);
+        builder.Services.AddSingleton<INotificationMessageDirectory>(_chats);
         if (sender is not null)
         {
             builder.Services.Replace(ServiceDescriptor.Singleton<IPushSender>(sender));
@@ -148,6 +150,12 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
         Assert.Equal(HttpStatusCode.OK, changed.Status);
         Assert.False(changed.Body.GetProperty("wantedAlerts").GetBoolean());
         Assert.True(changed.Body.GetProperty("savedSearchAlerts").GetBoolean());
+        Assert.True(defaults.Body.GetProperty("messageText").GetBoolean());
+        Assert.True(changed.Body.GetProperty("messageText").GetBoolean());
+        await SendAsync(HttpMethod.Put, "/notifications/v1/preferences", token, """{ "messageText": false }""");
+        var kept = await SendAsync(HttpMethod.Get, "/notifications/v1/preferences", token);
+        Assert.False(kept.Body.GetProperty("messageText").GetBoolean());
+        Assert.True(kept.Body.GetProperty("messages").GetBoolean());
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Put, "/notifications/v1/preferences", token, """{ "pushEnabled": "yes" }""")).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Put, "/notifications/v1/preferences", token, """{ "other": true }""")).Status);
 
@@ -220,7 +228,7 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
         await Device(muted, NotificationLanguage.En);
         await Device(quiet, NotificationLanguage.My);
         await Device(busy, NotificationLanguage.En);
-        await WithAsync<NotificationService, NotificationPreference>(host, s => s.ChangePreferencesAsync(muted, null, false, null, null, null, CancellationToken.None));
+        await WithAsync<NotificationService, NotificationPreference>(host, s => s.ChangePreferencesAsync(muted, null, false, null, null, null, null, CancellationToken.None));
 
         // 10:00 Singapore: not quiet.
         _clock.Now = DatabaseFixture.Now;
@@ -246,7 +254,7 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
         Assert.Equal(10, sender.Sent.Count(m => m.Token == $"push-{busy:N}"));
         Assert.Equal(10L, await db.ScalarAsync<long>("admin", $"SELECT count(DISTINCT push_id) FROM notification.notification WHERE user_id = '{busy}' AND push_status = 'sent'"));
 
-        // A chat message is pushed even past the cap (ADR-0017), says nothing about the text, and stays out of the inbox.
+        // A chat message is pushed even past the cap (ADR-0017), says nothing about a text it cannot read, and stays out of the inbox.
         var unreadBefore = await WithAsync<NotificationService, int>(host, s => s.UnreadCountAsync(busy, CancellationToken.None));
         var conversation = Guid.CreateVersion7();
         await WithAsync<NotificationService, bool>(host, s => s.RecordAsync(new IncomingNotification(Guid.CreateVersion7(), busy, NotificationKind.MessageReceived,
@@ -363,10 +371,10 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
             await s.RegisterDeviceAsync(user, $"push-{user:N}", DevicePlatform.Android, NotificationLanguage.My, CancellationToken.None);
             return true;
         });
-        PushListing Ad(bool live, Guid? owner = null)
+        PushListing Ad(bool live, Guid? owner = null, bool cover = true)
         {
             var ad = new PushListing(Guid.CreateVersion7(), owner ?? Guid.CreateVersion7(), live, live ? "Bright room" : "Hidden room", null,
-                live ? new PushPrice(650, "SGD", "per_person") : null, live ? "Synthetic Hill" : null, live ? "https://web.example/en.jpg" : null, live ? "https://web.example/my.jpg" : null);
+                live ? new PushPrice(650, "SGD", "per_person") : null, live ? "Synthetic Hill" : null, live ? "https://web.example/en.jpg" : null, live ? "https://web.example/my.jpg" : null, live && cover ? "https://web.example/cover.jpg" : null);
             return _ads.Known[ad.Id] = ad;
         }
 
@@ -382,11 +390,26 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
 
         var message = await PushAsync(NotificationKind.MessageReceived, new { conversationId = Guid.CreateVersion7(), subjectKind = "listing", subjectId = Ad(live: true).Id });
         Assert.Contains("Bright room", message.Body, StringComparison.Ordinal);
-        Assert.NotNull(message.Picture);
+        Assert.Equal("https://web.example/cover.jpg", message.Picture);
+        var plain = await PushAsync(NotificationKind.MessageReceived, new { conversationId = Guid.CreateVersion7(), subjectKind = "listing", subjectId = Ad(live: true, cover: false).Id });
+        Assert.Null(plain.Picture);
+
+        // The text of the message, unless its reader turned that off; it is stored nowhere.
+        var chat = Guid.CreateVersion7();
+        _chats.Unread[(user, chat)] = "See you at ten";
+        var room = Ad(live: true).Id;
+        var shown = await PushAsync(NotificationKind.MessageReceived, new { conversationId = chat, subjectKind = "listing", subjectId = room });
+        Assert.Equal(("Bright room", "See you at ten"), (shown.Title, shown.Body));
+        Assert.DoesNotContain(shown.Data.Values, v => v.Contains("ten", StringComparison.Ordinal));
+        Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM notification.notification WHERE user_id = '{user}' AND data::text LIKE '%at ten%'"));
+        await WithAsync<NotificationService, NotificationPreference>(host, s => s.ChangePreferencesAsync(user, null, null, null, null, null, false, CancellationToken.None));
+        var silent = await PushAsync(NotificationKind.MessageReceived, new { conversationId = chat, subjectKind = "listing", subjectId = room });
+        Assert.Equal(("မက်ဆေ့ချ် အသစ်", "ကြော်ငြာ - Bright room"), (silent.Title, silent.Body));
 
         // An ad that is not online: its title is for its advertiser alone, and it has no picture.
         var hidden = await PushAsync(NotificationKind.MessageReceived, new { conversationId = Guid.CreateVersion7(), subjectKind = "listing", subjectId = Ad(live: false).Id });
         Assert.DoesNotContain("Hidden", hidden.Body, StringComparison.Ordinal);
+        Assert.Null(hidden.Picture);
         var own = await PushAsync(NotificationKind.ModerationNotice, new { subjectKind = "listing", listingId = Ad(live: false, user).Id, decision = "removed", reason = "scam" });
         Assert.StartsWith("Hidden room - ", own.Body, StringComparison.Ordinal);
         Assert.Null(own.Picture);
@@ -510,6 +533,14 @@ public sealed class NotificationTests(DatabaseFixture db, RabbitMqFixture rabbit
 
         public Task<PushListing?> FindAsync(Guid listingId, bool withStation, CancellationToken cancellationToken) =>
             Task.FromResult(Known.TryGetValue(listingId, out var ad) ? withStation ? ad : ad with { Station = null } : null);
+    }
+
+    private sealed class Chats : INotificationMessageDirectory
+    {
+        public ConcurrentDictionary<(Guid User, Guid Conversation), string> Unread { get; } = new();
+
+        public Task<string?> NewestUnreadAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken) =>
+            Task.FromResult(Unread.GetValueOrDefault((userId, conversationId)));
     }
 
     private sealed class FakePushSender : IPushSender

@@ -15,6 +15,8 @@ export const FURNISHING = ['full', 'partial', 'none'] as const;
 export const BEDS = ['single', 'super_single', 'queen', 'king', 'bunk', 'none'] as const;
 export const HOUSE_RULES = ['allowed', 'restricted', 'not_allowed'] as const;
 export const YES_NO = ['yes', 'no'] as const;
+/** What a searcher picks; rooms for both fit either. */
+export const GENDERS = ['male', 'female'] as const;
 export const ADVERTISER_TYPES = ['owner', 'authorised_tenant', 'agent'] as const;
 /** The largest group size and sharing the API accepts. */
 export const MAX_PEOPLE = 8;
@@ -58,6 +60,7 @@ export interface WebSearch {
   people: number | null;
   sharing: number | null;
   ownerStaying: (typeof YES_NO)[number] | null;
+  forGender: (typeof GENDERS)[number] | null;
   contactVerified: boolean;
   hasPhotos: boolean;
   /** A room must state all of them. */
@@ -173,6 +176,7 @@ export function parseSearch(params: RawParams): WebSearch {
     people: people(first(params, 'people')),
     sharing: people(first(params, 'sharing')),
     ownerStaying: oneOf(YES_NO, first(params, 'ownerStaying')),
+    forGender: oneOf(GENDERS, first(params, 'forGender')),
     contactVerified: first(params, 'verified') === '1',
     hasPhotos: first(params, 'photos') === '1',
     amenities: ids(params, 'amenity', MAX_AMENITIES),
@@ -225,6 +229,7 @@ export function toFilter(search: WebSearch, country: string, point: SearchPoint 
     ...(search.people !== null && { groupSize: search.people }),
     ...(search.sharing !== null && { maxSharing: search.sharing }),
     ...(search.ownerStaying && { ownerStaying: search.ownerStaying }),
+    ...(search.forGender && { forGender: search.forGender }),
     ...(search.contactVerified && { contactVerified: true }),
     ...(search.hasPhotos && { hasPhotos: true }),
     ...(search.amenities.length > 0 && { requiredAmenities: search.amenities }),
@@ -275,6 +280,7 @@ export function toQuery(search: WebSearch, cursor: string | null = null): string
   if (search.people !== null) q.set('people', String(search.people));
   if (search.sharing !== null) q.set('sharing', String(search.sharing));
   if (search.ownerStaying) q.set('ownerStaying', search.ownerStaying);
+  if (search.forGender) q.set('forGender', search.forGender);
   if (search.contactVerified) q.set('verified', '1');
   if (search.hasPhotos) q.set('photos', '1');
   search.amenities.forEach((v) => q.append('amenity', String(v)));

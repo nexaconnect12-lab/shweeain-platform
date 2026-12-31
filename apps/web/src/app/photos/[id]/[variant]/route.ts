@@ -4,9 +4,10 @@ import { CARD_VARIANT, photoCacheControl } from '@/lib/photos';
 
 export const dynamic = 'force-dynamic';
 
-/** A photo of a live ad. The API address stays on the server and the CSP keeps `img-src 'self'`. */
+/** A photo of a live ad; `medium.jpg` is `medium` for phone notifications (Apple wants the ending). The API address stays on the server and the CSP keeps `img-src 'self'`. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; variant: string }> }) {
-  const { id, variant } = await params;
+  const { id, variant: asked } = await params;
+  const variant = asked === 'medium.jpg' ? 'medium' : asked;
   const card = variant === CARD_VARIANT;
   const photo = await readPhoto(id, card ? 'medium' : variant, request.signal);
   if (typeof photo === 'number') {

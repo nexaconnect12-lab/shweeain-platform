@@ -30,6 +30,9 @@ public sealed record SearchFilter
     public IReadOnlyList<string>? Visitors { get; init; }
     public IReadOnlyList<string>? Pets { get; init; }
     public string? OwnerStaying { get; init; }
+
+    /// <summary>Whom the room must be open to: <c>male</c> or <c>female</c>. Ads for both fit either; ads that do not say never fit.</summary>
+    public string? ForGender { get; init; }
     public AvailabilityFilter? Availability { get; init; }
     public int? RecentlyConfirmedDays { get; init; }
     public IReadOnlyList<int>? RequiredAmenities { get; init; }

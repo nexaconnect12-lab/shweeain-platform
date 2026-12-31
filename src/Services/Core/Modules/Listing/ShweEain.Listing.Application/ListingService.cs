@@ -39,7 +39,7 @@ public enum PublicListingOutcome
 public sealed record PublicListingResult(PublicListingOutcome Outcome, PublicListingView? Listing = null, int? AreaId = null);
 
 /// <summary><c>Live</c>: online now, so everybody may see it.</summary>
-public sealed record ListingSummary(Guid Id, Guid AdvertiserId, bool Live, string? TitleEn, string? TitleMy, PricePayload Price, DateTimeOffset UpdatedAt);
+public sealed record ListingSummary(Guid Id, Guid AdvertiserId, bool Live, string? TitleEn, string? TitleMy, PricePayload Price, DateTimeOffset UpdatedAt, Guid? CoverPhotoId);
 
 /// <summary>
 /// What anyone may see of an active listing (no advertiser ID, contact details, unit number or review data).
@@ -471,7 +471,8 @@ public sealed partial class ListingService(
                     listing.Title?.En,
                     listing.Title?.My,
                     new PricePayload(listing.Offer.Price.Money.Amount, listing.Offer.Price.Money.Currency, WireText.Of(listing.Offer.Price.Basis), WireText.Of(listing.Offer.Price.Period)),
-                    listing.UpdatedAt)
+                    listing.UpdatedAt,
+                    listing.PhotoIds.Count > 0 ? listing.PhotoIds[0] : null)
                 : null, cancellationToken);
 
     /// <summary>Public detail: active listings only; 404 for drafts and hidden ones, 410 once no longer available.</summary>

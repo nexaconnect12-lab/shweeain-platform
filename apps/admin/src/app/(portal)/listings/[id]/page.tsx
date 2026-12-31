@@ -32,6 +32,7 @@ function listingFacts(l: PublicListing): [string, string][] {
     [moderationText.occupancy, moderationText.occupancyText(orUnknown(l.occupancy.max), orUnknown(l.occupancy.current), orUnknown(l.occupancy.available))],
     [moderationText.availableFrom, formatDate(l.lease.availableFrom)],
     [moderationText.lease, moderationText.leaseText(orUnknown(l.lease.minMonths), orUnknown(l.lease.maxMonths))],
+    [moderationText.forGender, label('gender', l.houseRules.forGender ?? 'unknown')],
     [
       moderationText.houseRules,
       moderationText.houseRulesText(label('policy', l.houseRules.cooking), label('policy', l.houseRules.smoking), label('policy', l.houseRules.visitors), label('policy', l.houseRules.pets)),

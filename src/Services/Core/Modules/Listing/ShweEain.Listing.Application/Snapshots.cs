@@ -61,7 +61,8 @@ public sealed record ListingSnapshot(
     DateTimeOffset? AvailabilityConfirmedAt,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<Guid>? PhotoIds = null,
-    IReadOnlyList<string>? ContactChannels = null)
+    IReadOnlyList<string>? ContactChannels = null,
+    string? ForGender = null)
 {
     public static ListingSnapshot From(ListingAggregate listing, Property property)
     {
@@ -116,7 +117,8 @@ public sealed record ListingSnapshot(
             listing.AvailabilityConfirmedAt,
             listing.UpdatedAt,
             listing.PhotoIds,
-            [.. listing.ContactChannels.Select(WireText.Of)]);
+            [.. listing.ContactChannels.Select(WireText.Of)],
+            offer.Rules.ForGender == OfferGender.Unknown ? null : WireText.Of(offer.Rules.ForGender));
     }
 }
 

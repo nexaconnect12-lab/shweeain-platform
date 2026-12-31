@@ -580,6 +580,89 @@ public sealed class MessagingServiceTests
         Assert.Equal("Pay first\n[deleted by the sender]", _store.Reports.Single().Evidence);
     }
 
+    [Fact]
+    public async Task Pinned_conversations_come_first_for_the_person_who_pinned_them_up_to_a_limit()
+    {
+        _options.NewConversationsPerDay = 10;
+        _options.MaxPinnedConversations = 2;
+        var s = Service();
+        var ids = new List<Guid>();
+        for (var i = 0; i < 4; i++)
+        {
+            var listing = Guid.NewGuid();
+            _ports.Listings[listing] = _ports.Listings[ListingId];
+            ids.Add((await s.StartAsync(Tenant, true, SubjectKind.Listing, listing, "Hello", CancellationToken.None)).Conversation.Id);
+            _clock.Now = _clock.Now.AddMinutes(1);
+        }
+
+        await s.PinAsync(Tenant, ids[0], true, CancellationToken.None);
+        await s.PinAsync(Tenant, ids[0], true, CancellationToken.None);
+        await s.PinAsync(Tenant, ids[3], true, CancellationToken.None);
+        Assert.Equal("messaging.pin_limit", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.PinAsync(Tenant, ids[1], true, CancellationToken.None))).Code);
+        Assert.Equal("messaging.not_found", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.PinAsync(Guid.NewGuid(), ids[1], true, CancellationToken.None))).Code);
+
+        // The pinned ones, then a full page of the others; the next page repeats nothing.
+        _options.ConversationPageSize = 1;
+        var first = await s.ListAsync(Tenant, null, CancellationToken.None);
+        Assert.Equal([(ids[3], true), (ids[0], true), (ids[2], false)], first.Items.Select(c => (c.Id, c.Pinned)));
+        var second = await s.ListAsync(Tenant, first.NextCursor, CancellationToken.None);
+        Assert.Equal([ids[1]], second.Items.Select(c => c.Id));
+        Assert.Null(second.NextCursor);
+
+        // The advertiser sees nothing of it.
+        _options.ConversationPageSize = 10;
+        Assert.Equal([ids[3], ids[2], ids[1], ids[0]], (await s.ListAsync(Advertiser, null, CancellationToken.None)).Items.Select(c => c.Id));
+        Assert.All((await s.ListAsync(Advertiser, null, CancellationToken.None)).Items, c => Assert.False(c.Pinned));
+
+        // Removing it from the list takes the pin away; pinning brings it back.
+        await s.HideAsync(Tenant, ids[0], CancellationToken.None);
+        Assert.Equal([ids[3], ids[2], ids[1]], (await s.ListAsync(Tenant, null, CancellationToken.None)).Items.Select(c => c.Id));
+        await s.PinAsync(Tenant, ids[0], true, CancellationToken.None);
+        Assert.Equal([ids[3], ids[0], ids[2], ids[1]], (await s.ListAsync(Tenant, null, CancellationToken.None)).Items.Select(c => c.Id));
+        await s.PinAsync(Tenant, ids[3], false, CancellationToken.None);
+        Assert.Equal([ids[0], ids[3], ids[2], ids[1]], (await s.ListAsync(Tenant, null, CancellationToken.None)).Items.Select(c => c.Id));
+    }
+
+    [Fact]
+    public async Task Stars_belong_to_one_person_are_listed_latest_first_and_go_with_the_message()
+    {
+        _options.StarredPageSize = 2;
+        var s = Service();
+        var start = await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "Hello", CancellationToken.None);
+        var id = start.Conversation.Id;
+        var (_, address) = await s.SendAsync(Advertiser, id, "Block 1, Example Road", null, CancellationToken.None);
+        var (_, time) = await s.SendAsync(Advertiser, id, "Saturday at 3", null, CancellationToken.None);
+        foreach (var message in new[] { time.Id, start.Message.Id, address.Id })
+        {
+            await s.StarAsync(Tenant, id, message, true, CancellationToken.None);
+            _clock.Now = _clock.Now.AddMinutes(1);
+        }
+
+        await s.StarAsync(Tenant, id, time.Id, true, CancellationToken.None); // again: keeps its place
+        var first = await s.StarredAsync(Tenant, null, CancellationToken.None);
+        Assert.Equal([("Block 1, Example Road", false), ("Hello", true)], first.Items.Select(i => (i.Message.Body, i.Message.Mine)));
+        Assert.All(first.Items, i => Assert.Equal(("starter", "Room near Bishan", true), (i.Role, i.TitleEn, i.Message.Starred)));
+        var second = await s.StarredAsync(Tenant, first.NextCursor, CancellationToken.None);
+        Assert.Equal("Saturday at 3", Assert.Single(second.Items).Message.Body);
+        Assert.Null(second.NextCursor);
+
+        // Nobody is told, and the advertiser sees nothing of it.
+        Assert.Empty((await s.StarredAsync(Advertiser, null, CancellationToken.None)).Items);
+        Assert.All((await s.GetMessagesAsync(Advertiser, id, null, CancellationToken.None))!.Items, m => Assert.False(m.Starred));
+        Assert.Empty(_ports.LiveChanges);
+        Assert.Equal("messaging.not_found", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.StarAsync(Guid.NewGuid(), id, time.Id, true, CancellationToken.None))).Code);
+
+        // Taken away, deleted for oneself, deleted by its sender: gone from the list, and not to be marked again.
+        await s.StarAsync(Tenant, id, start.Message.Id, false, CancellationToken.None);
+        await s.HideMessageAsync(Tenant, id, address.Id, CancellationToken.None);
+        await s.DeleteMessageAsync(Advertiser, id, time.Id, CancellationToken.None);
+        Assert.Empty((await s.StarredAsync(Tenant, null, CancellationToken.None)).Items);
+        foreach (var gone in new[] { address.Id, time.Id })
+        {
+            Assert.Equal("messaging.message_not_found", (await Assert.ThrowsAsync<MessagingDomainException>(() => s.StarAsync(Tenant, id, gone, true, CancellationToken.None))).Code);
+        }
+    }
+
     private sealed class MutableClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;
@@ -708,9 +791,17 @@ public sealed class MessagingServiceTests
 
         public Task<IReadOnlyList<Conversation>> ListConversationsAsync(Guid userId, DateTimeOffset? beforeAt, Guid? beforeId, int limit, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Conversation>>([.. Conversations
-                .Where(c => c.Involves(userId) && !c.IsHiddenFor(userId))
+                .Where(c => c.Involves(userId) && !c.IsHiddenFor(userId) && !c.IsPinnedFor(userId))
                 .Where(c => beforeAt is null || c.LastMessageAt < beforeAt || (c.LastMessageAt == beforeAt && c.Id.CompareTo(beforeId!.Value) < 0))
                 .OrderByDescending(c => c.LastMessageAt).ThenByDescending(c => c.Id).Take(limit)]);
+
+        public Task<IReadOnlyList<Conversation>> ListPinnedAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Conversation>>([.. Conversations.Where(c => c.Involves(userId) && c.IsPinnedFor(userId)).OrderByDescending(c => c.LastMessageAt)]);
+
+        public Task<IReadOnlyList<StarredRecord>> StarredAsync(Guid userId, DateTimeOffset? beforeAt, Guid? beforeId, int limit, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StarredRecord>>([.. Messages.Where(m => m.StarredAtOf(userId) is { } at && (beforeAt is null || at < beforeAt))
+                .Select(m => new StarredRecord(Conversations.Single(c => c.Id == m.ConversationId), m))
+                .Where(s => s.Conversation.Involves(userId)).OrderByDescending(s => s.Message.StarredAtOf(userId)).Take(limit)]);
 
         public Task<IReadOnlyList<Conversation>> ListConversationsWithAsync(Guid userId, IReadOnlyCollection<Guid> otherIds, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Conversation>>([.. Conversations
