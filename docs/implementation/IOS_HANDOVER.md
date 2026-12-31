@@ -97,6 +97,14 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: App Store screenshots
+
+- **Made with** `bash scripts/ios/store-screenshots.sh` (new, with `store-pictures.swift`): the eight scenes of Google Play with the same invented rooms and messages, on new, empty simulators that are deleted afterwards; no server, no Node. Apple's font, status bar at 9:41. English and Myanmar, 1206 x 2622 (iPhone 18 Pro, the size Apple requires) and 1320 x 2868 (18 Pro Max), without transparency.
+- **The owner's choice, ten per size** (Apple's limit, and it has no Myanmar page): all eight in English plus home and chat in Myanmar, in `docs/store/app-store/screenshots`, numbered in the order for the App Store. The script writes all 32 to `apps/mobile/build/store-ios` (not in Git); after a new run copy the ten by hand. Not uploaded to Apple yet.
+- **Before publishing:** home and search show "Contact number confirmed". Use them only if members can really get this mark by then.
+- **iPhone Duo:** from April 2027 Apple requires screenshots of it for apps built with the iOS 27.1 SDK or later, ours included. The app was not looked at on a Duo yet.
+- **Shared files changed:** `test/store/store_screenshots_test.dart` (can run on the iPhone simulator; opens the draft itself: since "My ads" stands above the drafts, "6-post" and "7-photos" would have shown the wrong page on the next Android run too), new `integration_test/store_screenshots.dart`. The Android way was tried on the Mac: 16 pictures, "6-post" and "7-photos" right.
+
 ### 2026-12-31: TestFlight build 2 uploaded
 
 - **App Store Connect** (by the owner): the app's entry exists, "TohEain: Rooms in Singapore", English (U.K.); Apple does not offer Myanmar for the App Store page. The privacy answers (14 kinds: our 13 and "Other diagnostic data") are filled in, as the owner reports, and not published: that waits for the lawyer.
@@ -106,7 +114,6 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 - **Installed through TestFlight and tested by the owner on the iPhone, 2026-12-31:** version 1.0.0 (2), sign-in, search, notifications through Apple's production service (arrive, open the conversation, stop after signing out), "Open phone settings". All worked. Only the owner is a tester so far.
 - **External test:** the owner sent build 2 to Apple's TestFlight review on 2026-12-31; no answer yet. Plan: 5 to 10 people for one to two weeks, through a public link limited to 10, created only after Apple approves. The texts (description, what to test, note for the reviewers, invitation in English and Myanmar) were approved by the owner. The reviewers' account is known only to the owner and Apple.
 - **If Apple refuses:** likely points are Apple's logo on the sign-in button and ending the Apple sign-in when an account is deleted (both K-49, for the PC).
-- **Still needed for the App Store:** screenshots from an iPhone, with invented rooms and messages.
 - **TestFlight account:** the iPhone's TestFlight used another Apple account than the invited one; "View in TestFlight" did not open there.
 - **Encryption:** the owner answered "standard encryption algorithms"; Apple asked for no document. From the next upload on, `ITSAppUsesNonExemptEncryption` = false in `Info.plist` answers for the app. This holds only while the app is not offered in France and uses no other encryption (Apple's table). The yearly report to the US government stays open for the lawyer.
 - **Shared files changed:** none. The next upload needs number 3 or higher.
