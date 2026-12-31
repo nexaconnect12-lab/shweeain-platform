@@ -1835,7 +1835,7 @@
     }
   },
   "deleteAccountKept": "What we keep: ads and messages that someone reported, and reports you sent, while they are needed; a record of the deletion and of account actions; and, if the account was suspended, the record of it and a scrambled code of the e-mail address.",
-  "deleteAccountDelay": "It can take longer in some cases, but at most {days} days after your request.",
+  "deleteAccountDelay": "It can take longer in some cases, but at most {days} days after your request. We send you an e-mail when it is done.",
   "@deleteAccountDelay": {
     "placeholders": {
       "days": {
@@ -1854,7 +1854,7 @@
     }
   },
   "deleteAccountPendingTitle": "Your account will be deleted",
-  "deleteAccountPendingMessage": "Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts.",
+  "deleteAccountPendingMessage": "Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts. We send you an e-mail when it is done.",
   "@deleteAccountPendingMessage": {
     "placeholders": {
       "date": {

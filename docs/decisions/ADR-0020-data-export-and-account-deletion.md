@@ -21,3 +21,5 @@ The owner decided on 2026-12-24:
 - A suspended person cannot sign in, so they need the contact address (K-169).
 - After the person confirms, an older refresh token of the same Keycloak session also counts as recent for five minutes (K-167).
 - Core.Api needs `Export:SearchApiBaseUrl` (https outside Development).
+
+**Added 2026-12-31 (owner):** the person gets an e-mail when a deletion is asked for and one when it is done. The address is read just before the erasure and never stored; a deletion never waits for an e-mail (K-218).

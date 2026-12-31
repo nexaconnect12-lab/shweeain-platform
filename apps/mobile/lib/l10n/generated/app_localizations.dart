@@ -6164,7 +6164,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountDelay.
   ///
   /// In en, this message translates to:
-  /// **'It can take longer in some cases, but at most {days} days after your request.'**
+  /// **'It can take longer in some cases, but at most {days} days after your request. We send you an e-mail when it is done.'**
   String deleteAccountDelay(int days);
 
   /// No description provided for @deleteAccountButton.
@@ -6194,7 +6194,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountPendingMessage.
   ///
   /// In en, this message translates to:
-  /// **'Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts.'**
+  /// **'Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts. We send you an e-mail when it is done.'**
   String deleteAccountPendingMessage(String date, String latest);
 
   /// No description provided for @deleteAccountCancel.

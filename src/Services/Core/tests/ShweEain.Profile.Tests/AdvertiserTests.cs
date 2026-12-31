@@ -552,11 +552,11 @@ public sealed class AdvertiserServiceTests
         await Service().SetupAsync(User, AdvertiserKind.Owner, null, false, null, default);
         await Service().AddContactAsync(User, ContactKind.Phone, "91234567", true, false, default);
         await Service().AcceptDeclarationsAsync(User, 1, false, null, default);
-        var profiles = new ProfileService(_store, _store, new NoListings(), [], new ProfileOptions { DeletionGraceDays = 1 }, _clock);
+        var profiles = new ProfileService(_store, _store, new NoListings(), [], new NoAccountDeletionNotices(), new ProfileOptions { DeletionGraceDays = 1 }, _clock);
         await profiles.RequestDeletionAsync(User, default);
         _clock.Now = _clock.Now.AddDays(1);
 
-        var result = await new AccountDeletionService(_store, _store, _store, new NoIdentity(), [], new NoAccountDeletionHold(), new ProfileOptions(), _clock).RunAsync(null, default);
+        var result = await new AccountDeletionService(_store, _store, _store, new NoIdentity(), [], new NoAccountDeletionHold(), new NoAccountDeletionNotices(), new ProfileOptions(), _clock).RunAsync(null, default);
 
         Assert.Equal(1, result.Deleted);
         Assert.Empty(_store.Advertisers);

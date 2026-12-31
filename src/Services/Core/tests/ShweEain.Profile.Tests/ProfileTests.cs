@@ -152,11 +152,12 @@ public sealed class ProfileServiceTests
 
     private readonly FakeStore _store = new();
     private readonly FakeClosure _closure = new();
+    private readonly FakeNotices _notices = new();
     private readonly MutableClock _clock = new(new DateTimeOffset(2026, 12, 18, 2, 0, 0, TimeSpan.Zero));
 
     private ProfileService Service(ProfileOptions? options = null) => new(
         _store, _store, new FakeListings(new() { [ListingA] = AdvertiserA, [ListingA2] = AdvertiserA, [ListingB] = AdvertiserB, [OwnListing] = User }),
-        [_closure], options ?? new ProfileOptions(), _clock);
+        [_closure], _notices, options ?? new ProfileOptions(), _clock);
 
     [Fact]
     public async Task The_profile_is_created_on_first_use_in_the_configured_language()
@@ -227,6 +228,7 @@ public sealed class ProfileServiceTests
         Assert.Equal(_clock.Now.AddDays(7), view.Deletion!.ScheduledFor);
         Assert.True(view.Deletion.ListingsHidden);
         Assert.Equal([User, User], _closure.Requested);
+        Assert.Equal([(new DeletionNotice(User, Language.My, false), _clock.Now.AddDays(7), _clock.Now.AddDays(30))], _notices.Asked); // once
         await service.CancelDeletionAsync(User, default);
         Assert.Null((await service.GetAsync(User, default)).Deletion);
     }
@@ -238,13 +240,14 @@ public sealed class ProfileServiceTests
         await service.BlockAdvertiserAsync(User, ListingA, null, default);
         await service.RequestDeletionAsync(User, default);
         var identity = new FakeIdentity(_closure);
-        var deletion = new AccountDeletionService(_store, _store, _store, identity, [_closure], new NoAccountDeletionHold(), new ProfileOptions(), _clock);
+        var deletion = new AccountDeletionService(_store, _store, _store, identity, [_closure], new NoAccountDeletionHold(), _notices, new ProfileOptions(), _clock);
 
         Assert.Equal(new DeletionRunResult(0, 0), await deletion.RunAsync(null, default));
 
         _clock.Now = _clock.Now.AddDays(1);
         Assert.Equal(new DeletionRunResult(1, 0), await deletion.RunAsync(null, default));
         Assert.Equal(["signed out", "closed", "identity", "closed"], _closure.Order);
+        Assert.Equal([(new DeletionNotice(User, Language.My, false), "member@example.test")], _notices.Done);
         Assert.Empty(_store.Profiles);
         Assert.Empty(_store.Blocks);
         Assert.Single(_store.Deleted);
@@ -262,11 +265,12 @@ public sealed class ProfileServiceTests
         var service = Service(new ProfileOptions { DeletionGraceDays = 0 });
         await service.RequestDeletionAsync(User, default);
         var identity = new FakeIdentity(_closure) { FailNext = true };
-        var deletion = new AccountDeletionService(_store, _store, _store, identity, [_closure], new NoAccountDeletionHold(), new ProfileOptions(), _clock);
+        var deletion = new AccountDeletionService(_store, _store, _store, identity, [_closure], new NoAccountDeletionHold(), _notices, new ProfileOptions(), _clock);
         var failures = new List<(Guid User, int Attempts)>();
 
         Assert.Equal(new DeletionRunResult(0, 1), await deletion.RunAsync((user, _, attempts) => failures.Add((user, attempts)), default));
         Assert.Equal([(User, 1)], failures);
+        Assert.Empty(_notices.Done); // nothing is confirmed before it is done
         Assert.Single(_store.Profiles);
         Assert.NotNull(_store.Profiles[0].DeletionStartedAt);
         Assert.Equal("profile.deletion_in_progress", (await Assert.ThrowsAsync<ProfileDomainException>(() => service.CancelDeletionAsync(User, default))).Code);
@@ -287,7 +291,7 @@ public sealed class ProfileServiceTests
         Assert.False(view.Deletion!.ListingsHidden);
         Assert.Null(_store.Profiles[0].DeletionListingsHiddenAt);
 
-        var deletion = new AccountDeletionService(_store, _store, _store, new FakeIdentity(_closure), [_closure], new NoAccountDeletionHold(), new ProfileOptions(), _clock);
+        var deletion = new AccountDeletionService(_store, _store, _store, new FakeIdentity(_closure), [_closure], new NoAccountDeletionHold(), _notices, new ProfileOptions(), _clock);
         Assert.Equal(new DeletionRunResult(0, 0), await deletion.RunAsync(null, default));
         Assert.True((await service.GetAsync(User, default)).Deletion!.ListingsHidden);
         Assert.Equal(2, _closure.Requested.Count);
@@ -358,6 +362,19 @@ public sealed class ProfileServiceTests
     {
         public Task<Guid?> FindAdvertiserAsync(Guid listingId, CancellationToken cancellationToken) =>
             Task.FromResult(advertisers.TryGetValue(listingId, out var a) ? a : (Guid?)null);
+    }
+
+    private sealed class FakeNotices : IAccountDeletionNotices
+    {
+        public List<(DeletionNotice, DateTimeOffset, DateTimeOffset)> Asked { get; } = [];
+
+        public List<(DeletionNotice, string)> Done { get; } = [];
+
+        public void Requested(DeletionNotice notice, DateTimeOffset scheduledFor, DateTimeOffset latest) => Asked.Add((notice, scheduledFor, latest));
+
+        public Task<string?> AddressAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<string?>("member@example.test");
+
+        public void Finished(DeletionNotice notice, string address) => Done.Add((notice, address));
     }
 
     private sealed class FakeClosure : IAccountClosureParticipant

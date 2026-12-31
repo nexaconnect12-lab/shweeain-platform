@@ -11,6 +11,7 @@ public sealed class ProfileService(
     IProfileUnitOfWork unitOfWork,
     IListingAdvertiserLookup listings,
     IEnumerable<IAccountClosureParticipant> participants,
+    IAccountDeletionNotices notices,
     ProfileOptions options,
     TimeProvider clock)
 {
@@ -126,11 +127,18 @@ public sealed class ProfileService(
     /// </summary>
     public async Task<ProfileView> RequestDeletionAsync(Guid userId, CancellationToken cancellationToken)
     {
+        DeletionNotice? notice = null;
         var view = await RunAsync(userId, lockForUpdate: true, (profile, now, _) =>
         {
+            notice = profile.DeletionPending ? null : new DeletionNotice(userId, profile.Language, profile.IsSuspended);
             profile.RequestDeletion(now, TimeSpan.FromDays(options.DeletionGraceDays));
             return Task.FromResult(ProfileView.From(profile));
         }, cancellationToken).ConfigureAwait(false);
+        if (notice is not null && view.Deletion is { } deletion)
+        {
+            var latest = deletion.RequestedAt.AddDays(Math.Max(options.DeletionGraceDays, options.DeletionHoldMaxDays));
+            notices.Requested(notice, deletion.ScheduledFor, latest);
+        }
 
         return await AccountClosure.HideListingsAsync(userId, repository, unitOfWork, participants, clock, cancellationToken).ConfigureAwait(false)
             ?? view;
@@ -237,7 +245,7 @@ internal static class AccountClosure
 /// Completes account deletions whose grace period is over (run by the deletion worker). Steps per account, each safe
 /// to repeat: mark started → end the user's sessions → participants close the account's data → delete the Keycloak
 /// user → participants once more (anything created meanwhile) → in one transaction delete blocks, advertiser data and profile, keep a
-/// <see cref="DeletedAccount"/> record and publish <c>profile.account_deleted</c>. A failed run postpones the account
+/// <see cref="DeletedAccount"/> record and publish <c>profile.account_deleted</c> → tell the person. A failed run postpones the account
 /// with exponential backoff so it does not hold up others.
 /// </summary>
 public sealed class AccountDeletionService(
@@ -247,6 +255,7 @@ public sealed class AccountDeletionService(
     IIdentityProviderAdmin identity,
     IEnumerable<IAccountClosureParticipant> participants,
     IAccountDeletionHold hold,
+    IAccountDeletionNotices notices,
     ProfileOptions options,
     TimeProvider clock)
 {
@@ -312,6 +321,7 @@ public sealed class AccountDeletionService(
     public async Task<bool> DeleteAsync(Guid userId, CancellationToken cancellationToken)
     {
         var held = await hold.IsHeldAsync(userId, cancellationToken).ConfigureAwait(false);
+        DeletionNotice? notice = null;
         var started = await unitOfWork.ExecuteAsync(async ct =>
         {
             var profile = await repository.FindAsync(userId, lockForUpdate: true, ct).ConfigureAwait(false);
@@ -326,12 +336,15 @@ public sealed class AccountDeletionService(
             }
 
             profile.BeginDeletion(clock.GetUtcNow());
+            notice = new DeletionNotice(userId, profile.Language, profile.IsSuspended);
             return true;
         }, cancellationToken).ConfigureAwait(false);
         if (!started)
         {
             return false;
         }
+
+        var address = await notices.AddressAsync(userId, cancellationToken).ConfigureAwait(false);
 
         // Signing out first stops new work from the user's sessions (refresh tokens); access tokens live minutes.
         await identity.SignOutEverywhereAsync(userId, cancellationToken).ConfigureAwait(false);
@@ -341,7 +354,7 @@ public sealed class AccountDeletionService(
         // Anything created with a still-valid access token between the first closing and the identity delete.
         await CloseAsync(userId, cancellationToken).ConfigureAwait(false);
 
-        return await unitOfWork.ExecuteAsync(async ct =>
+        var deleted = await unitOfWork.ExecuteAsync(async ct =>
         {
             var profile = await repository.FindAsync(userId, lockForUpdate: true, ct).ConfigureAwait(false);
             if (profile is null)
@@ -362,6 +375,12 @@ public sealed class AccountDeletionService(
             repository.AddOutbox(ProfileEvents.ForDeletion(userId, profile.BlocksVersion + 1, now, correlationId: null));
             return true;
         }, cancellationToken).ConfigureAwait(false);
+        if (deleted && notice is not null && address is not null)
+        {
+            notices.Finished(notice, address);
+        }
+
+        return deleted;
     }
 
     private async Task CloseAsync(Guid userId, CancellationToken cancellationToken)

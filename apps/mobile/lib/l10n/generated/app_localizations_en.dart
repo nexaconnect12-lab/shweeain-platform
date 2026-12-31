@@ -3389,7 +3389,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteAccountDelay(int days) {
-    return 'It can take longer in some cases, but at most $days days after your request.';
+    return 'It can take longer in some cases, but at most $days days after your request. We send you an e-mail when it is done.';
   }
 
   @override
@@ -3416,7 +3416,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteAccountPendingMessage(String date, String latest) {
-    return 'Deletion is planned for $date and is finished by $latest at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts.';
+    return 'Deletion is planned for $date and is finished by $latest at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts. We send you an e-mail when it is done.';
   }
 
   @override

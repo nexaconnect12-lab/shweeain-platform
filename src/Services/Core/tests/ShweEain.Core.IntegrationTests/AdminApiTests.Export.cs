@@ -263,6 +263,36 @@ public sealed partial class AdminApiTests
     }
 
     [Fact]
+    public async Task The_person_gets_an_e_mail_when_deletion_is_asked_for_and_when_it_is_done()
+    {
+        var (person, _) = await PublishedListingAsync();
+        _identity.Emails[person.Subject] = $"{person.Subject:N}@example.test";
+        await SendAsync(HttpMethod.Patch, "/profile/v1/me", person.Token, """{ "language": "en" }""");
+        Assert.Equal(HttpStatusCode.Accepted, (await SendAsync(HttpMethod.Post, "/profile/v1/me/deletion", person.Token)).Status);
+        Assert.Equal(HttpStatusCode.Accepted, (await SendAsync(HttpMethod.Post, "/profile/v1/me/deletion", person.Token)).Status);
+        var asked = await MailAsync(1);
+        Assert.Equal((_identity.Emails[person.Subject], "Your TohEain account will be deleted"), (asked.To, asked.Subject));
+
+        _clock.Now = DatabaseFixture.Now.AddDays(14);
+        Assert.True(await TryDeleteAsync(person));
+        var done = await MailAsync(2);
+        Assert.Equal((_identity.Emails[person.Subject], "Your TohEain account is deleted"), (done.To, done.Subject));
+        Assert.Contains("https://web.example.test/en/account-deletion", done.Text, StringComparison.Ordinal);
+        Assert.Equal(2, _mail.Sent.Count); // asking twice sends once
+    }
+
+    private async Task<(string To, string Subject, string Text)> MailAsync(int number)
+    {
+        for (var i = 0; i < 100 && _mail.Sent.Count < number; i++)
+        {
+            await Task.Delay(50);
+        }
+
+        Assert.True(_mail.Sent.Count >= number, "The e-mail did not arrive.");
+        return _mail.Sent[number - 1];
+    }
+
+    [Fact]
     public async Task A_delayed_deletion_can_still_be_cancelled()
     {
         var (person, listing) = await PublishedListingAsync();
