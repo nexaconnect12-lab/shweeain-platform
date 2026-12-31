@@ -40,7 +40,7 @@ Missing or unknown:
 3. **Sign-in.** Done in the simulator 2026-12-30: `CFBundleURLTypes` added for `com.toheain.app:/oauthredirect`; sign-in and sign-out worked for the owner. Open: which ways to sign in were tried (password, Google, Apple) is not noted. Real iPhone: password sign-in and sign-out worked for the owner the same day.
 4. **Icon and launch screen.** Done 2026-12-30: both were still Flutter's, now TohEain's (`scripts/ios/make-icons.swift`). Look approved by the owner the same day. Open: dark and tinted icon versions (optional).
 5. **Signing.** Development signing works since 2026-12-30 (automatic, by Xcode). The team ID is only in `ios/Flutter/Signing.xcconfig`, git-ignored; do not choose a team in the Xcode project, that writes it into a public file. Open: signing for TestFlight and the App Store.
-6. **Push**: key for Apple's push service in Firebase, capability, permission question (all done); picture in the notification (built 2026-12-31, see the log; not seen on a phone yet). A real iPhone is needed for a reliable check.
+6. **Push**: key for Apple's push service in Firebase, capability, permission question (all done); picture in the notification (built 2026-12-31, works on the owner's iPhone, see the log). A real iPhone is needed for a reliable check.
 7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. They work once the website serves `apple-app-site-association`; for that `SHWEEAIN_APPLE_APP_ID` must be set on the server (K-84).
 8. **Update message** (K-210): the version is read since 2026-12-31. Open: the server's entry for the iPhone, the store address and the texts, see the log.
 9. **App Store rules**: end the Apple sign-in when an account is deleted, Apple's own logo on the button (both K-49), export compliance answer and privacy answers (prepared 2026-12-31, see the log; the privacy manifest is in the app), screenshots, a reviewer account.
@@ -97,13 +97,23 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: TestFlight build 3 uploaded
+
+- **Built** from `aabb834` with `--build-number=3`, archived and exported as for build 2 (destination `export`). The file is `apps/mobile/build/testflight/export-3/TohEain.ipa`, not in Git. New since build 2: the picture in notifications and the PC's app changes up to `443bf47` (pinned chats, starred messages, "For gender", message text in notifications).
+- **At Apple:** Xcode made store profiles for the app and for the extension, so the app ID `com.toheain.app.NotificationPicture` exists now.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (3), iPhone only, notifications set to `production`, website links, privacy file, Firebase settings, encryption answer, live server addresses and no test addresses.
+- **Uploaded** 2026-12-31 11:41 with the owner's yes; Apple reported "Upload succeeded". No testers were added. The next upload needs number 4 or higher.
+- **Tested by the owner on the iPhone, 2026-12-31:** still signed in, photo in the notification, pinning a chat and starring a message are fine. The owner did not find the search filter "For gender". It is there: closed, below "People", far down the filter page (checked in the simulator with the same app code).
+- **For the PC to decide with the owner:** a better place for "For gender" on the filter page, for Android too.
+
 ### 2026-12-31: picture in notifications
 
 - **Merged** `feature/phase-22-android-beta` (`443bf47`) into this branch, no conflicts. Afterwards: texts up to date, format and analyze clean, 910 app tests passed without the picture tests.
 - **Built:** the Notification Service Extension `ios/NotificationPicture`, bundle ID `com.toheain.app.NotificationPicture`, with the app's version and number. Google's helper (Firebase Messaging) loads the address in `fcm_options.image`; without a picture, or when it cannot be loaded, the text arrives alone. Each notification has a helper of its own: Google's shared one mixed up notifications that arrive together (seen in the test).
-- **Tested:** four tests in `RunnerTests` pass in the simulator (picture attached, no or broken address, eight at once, website link); unsigned release build for iPhone, the extension is inside with the same number, 1.8 MB. **Not tested:** a real push with a picture. The simulator showed a made-up push without starting the extension.
-- **Signed release build** (number 3, with the owner's yes, not uploaded, not installed): signature valid. For the extension Xcode took a general development profile (`*`), enough for the owner's iPhone. An app ID and a store profile of its own are needed for TestFlight; Xcode should create them when build 3 is exported (not checked at Apple).
-- **Open:** a real push on the owner's iPhone, once the server has the picture part (website before `core`). TestFlight build 2 does not have the extension; the next build is number 3.
+- **Tested:** four tests in `RunnerTests` pass in the simulator (picture attached, no or broken address, eight at once, website link); unsigned release build for iPhone, the extension is inside with the same number, 1.8 MB. The simulator showed a made-up push without starting the extension.
+- **On the owner's iPhone 15 Pro Max** (build 3 installed from the Mac, server updated, 2026-12-31): the owner reports that a chat notification shows the ad's cover photo and that a tap opens the right chat. Not reported separately: an ad without a photo, the large view on press and hold.
+- **Signed release build** (number 3, with the owner's yes, not uploaded): signature valid. For the extension Xcode took a general development profile (`*`), enough for the owner's iPhone. For TestFlight it has an app ID and a store profile of its own, see above.
+- **Through TestFlight** (build 3) it works too, as the owner reports.
 - **When Firebase gets a new main version** in `pubspec.yaml`: the Xcode project names `firebase-ios-sdk` from 13.3.0 below 14; raise it there too.
 - **Shared files changed:** none for this.
 
