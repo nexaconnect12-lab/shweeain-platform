@@ -46,9 +46,9 @@ Missing or unknown:
 9. **App Store rules**: end the Apple sign-in when an account is deleted, Apple's own logo on the button (both K-49), export compliance answer and privacy answers (prepared 2026-12-31, see the log; the privacy manifest is in the app), screenshots, a reviewer account.
 10. **VoiceOver** (K-179): first check in the simulator 2026-12-31, see the log; the owner tried it on the iPhone the same day and it works. iPad share sheet (K-75): only when iPad is added; the first version is for iPhone only (owner, 2026-12-31).
 
-## Push on the iPhone (app part built 2026-12-30, no notification seen yet)
+## Push on the iPhone (built 2026-12-30, works on the owner's iPhone since 2026-12-31)
 
-**Owner's steps** (done 2026-12-30; a Production key may still be needed before TestFlight)
+**Owner's steps** (done 2026-12-30; the key for production is in Firebase since 2026-12-31, as the owner reports)
 
 1. **Firebase, app:** console.firebase.google.com, the project already used for Android, Project settings, General, Add app, Apple. Bundle ID `com.toheain.app`. Download `GoogleService-Info.plist` into `apps/mobile/ios/Runner/` (Git ignores it) and skip the page's other steps. Analytics stays off.
 2. **Apple, key:** developer.apple.com/account, Certificates, Identifiers & Profiles, Keys, +. Name such as "TohEain push", tick Apple Push Notifications service (APNs), Configure: environment and type (Team Scoped). If one key for sandbox and production is offered, take it; otherwise Sandbox now (apps installed from Xcode use it) and a Production key before TestFlight. Download the `.p8` file: **only possible once**, it is a secret. Note the Key ID.
@@ -97,6 +97,20 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: TestFlight build 2 uploaded
+
+- **App Store Connect** (by the owner): the app's entry exists, "TohEain: Rooms in Singapore", English (U.K.); Apple does not offer Myanmar for the App Store page. The privacy answers (14 kinds: our 13 and "Other diagnostic data") are filled in, as the owner reports, and not published: that waits for the lawyer.
+- **Built:** 1.0.0 (2) with `--build-number=2`, then `xcodebuild archive` and `-exportArchive` (method `app-store-connect`, destination `export`). Xcode created the distribution certificate and the store profile. The files are in `apps/mobile/build/testflight`, not in Git.
+- **Tested:** signature valid (Apple Distribution), notifications set to `production`, website links, iPhone only, privacy file inside, live server addresses.
+- **Uploaded** 2026-12-31 08:04 with the owner's yes (same export, destination `upload`); Apple reported "Upload succeeded" and processed it the same morning.
+- **Installed through TestFlight and tested by the owner on the iPhone, 2026-12-31:** version 1.0.0 (2), sign-in, search, notifications through Apple's production service (arrive, open the conversation, stop after signing out), "Open phone settings". All worked. Only the owner is a tester so far.
+- **External test:** the owner sent build 2 to Apple's TestFlight review on 2026-12-31; no answer yet. Plan: 5 to 10 people for one to two weeks, through a public link limited to 10, created only after Apple approves. The texts (description, what to test, note for the reviewers, invitation in English and Myanmar) were approved by the owner. The reviewers' account is known only to the owner and Apple.
+- **If Apple refuses:** likely points are Apple's logo on the sign-in button and ending the Apple sign-in when an account is deleted (both K-49, for the PC).
+- **Still needed for the App Store:** screenshots from an iPhone, with invented rooms and messages.
+- **TestFlight account:** the iPhone's TestFlight used another Apple account than the invited one; "View in TestFlight" did not open there.
+- **Encryption:** the owner answered "standard encryption algorithms"; Apple asked for no document. From the next upload on, `ITSAppUsesNonExemptEncryption` = false in `Info.plist` answers for the app. This holds only while the app is not offered in France and uses no other encryption (Apple's table). The yearly report to the US government stays open for the lawyer.
+- **Shared files changed:** none. The next upload needs number 3 or higher.
+
 ### 2026-12-31: iPhone only
 
 - **Decided by the owner:** the first version is for iPhone only. iPad can be added later; after a release for iPad, Apple does not allow taking it away.
@@ -119,7 +133,7 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 
 - **Privacy file:** `ios/Runner/PrivacyInfo.xcprivacy`, list approved by the owner: 13 kinds of data, all linked to the person, only for the app's functions, no tracking. Taken from the privacy notice and `docs/store/google-play/DATA_SAFETY.md`; change them together. Our own Swift code calls none of the functions for which Apple asks a reason; the packages bring their own files.
 - **Privacy answers in App Store Connect** (the owner gives them): the same list, and "Other diagnostic data", which Google's notification packages declare.
-- **Encryption, suggestion:** Flutter brings its own standard encryption (BoringSSL) for https, so "only the encryption of Apple's system" is not right; the answer is standard algorithms. By Apple's table a document is then needed only for the App Store in France: leave France out. `ITSAppUsesNonExemptEncryption` is not set yet: the owner answers the questions with the first TestFlight upload, then set what results.
+- **Encryption, suggestion:** Flutter brings its own standard encryption (BoringSSL) for https, so "only the encryption of Apple's system" is not right; the answer is standard algorithms. By Apple's table a document is then needed only for the App Store in France: leave France out. `ITSAppUsesNonExemptEncryption` was set after the first upload, see above.
 - **Tested:** signed release build contains the file. Not uploaded, so not checked by Apple.
 - **Open for the owner and the lawyer:** whether the yearly report to the US government, which Apple mentions, is needed.
 - **Shared files changed:** none. **For the PC to do:** check how long the server keeps internet addresses (log files, sign-in events); they are in the list under "other data" to be safe.
@@ -159,7 +173,7 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 
 - **Tested:** format and analyze clean; 878 tests passed without the picture tests (7 new in `firebase_push_source_test.dart`); signed release build with the push entitlement and the Firebase file, installed and started on the iPhone 15 Pro Max.
 - **Owner, same evening:** the iPhone asked for permission after sign-in; the Apple key is uploaded to Firebase (the owner's word; sandbox only or both is not noted).
-- **Open, after 08:00 on 2026-12-31** (no notifications from 22:00 to 08:00): with the app closed, a message from the owner's other account arrives; a tap opens the conversation; nothing arrives after signing out. Also "Open phone settings".
+- **Tested by the owner on the iPhone, 2026-12-31 after 08:00** (build of `e4bcc07`, Apple's sandbox): with the app closed, a message from the other account arrived; a tap opened the conversation; nothing arrived after signing out. The same in the TestFlight version, see above.
 - **Shared files changed:** `lib/features/notifications/data/firebase_push_source.dart`. **For the PC to do:** after the merge, try push on an Android phone once (no change expected; a test covers it).
 
 ### 2026-12-30: code read for push
