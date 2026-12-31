@@ -51,7 +51,8 @@ public sealed record SearchItem(
     NearestStation? NearestStation = null,
     Guid? CoverPhotoId = null,
     IReadOnlyList<Guid>? PhotoIds = null,
-    int? DistanceFromPointM = null);
+    int? DistanceFromPointM = null,
+    string ForGender = "unknown");
 
 /// <summary>
 /// The nearest open station (MRT_SEARCH_DESIGN.md §4): among the selected stations when stations or lines are given,

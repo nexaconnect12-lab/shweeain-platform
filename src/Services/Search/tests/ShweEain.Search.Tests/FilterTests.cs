@@ -48,6 +48,8 @@ public sealed class FilterTests
     [InlineData("""{ "cooking": ["unknown"] }""", "cooking")]
     [InlineData("""{ "bathroomTypes": ["unknown"] }""", "bathroomTypes")]
     [InlineData("""{ "ownerStaying": "unknown" }""", "ownerStaying")]
+    [InlineData("""{ "forGender": "both" }""", "forGender")]
+    [InlineData("""{ "forGender": "unknown" }""", "forGender")]
     [InlineData("""{ "groupSize": 0 }""", "groupSize")]
     [InlineData("""{ "maxSharing": 9 }""", "maxSharing")]
     [InlineData("""{ "availability": { "flexibleDays": 7 } }""", "availability.flexibleDays")]

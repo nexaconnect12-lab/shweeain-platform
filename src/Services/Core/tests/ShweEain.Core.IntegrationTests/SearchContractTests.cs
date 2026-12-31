@@ -38,6 +38,7 @@ public sealed class SearchContractTests(DatabaseFixture db)
         Check<BedType>(SearchValues.BedTypes);
         Check<CookingPolicy>(SearchValues.CookingPolicies);
         Check<HouseRulePolicy>(SearchValues.HouseRulePolicies);
+        Check<OfferGender>(SearchValues.OfferGenders);
         Check<AdvertiserType>(SearchValues.AdvertiserTypes);
     }
 
@@ -46,7 +47,7 @@ public sealed class SearchContractTests(DatabaseFixture db)
     {
         using var host = db.CreateModuleHost("shweeain_core");
         var (advertiser, property) = await CreatePropertyAsync(host, "990004", Details(PropertyType.Hdb, FlatType.FourRoom, YesNoUnknown.Yes), rooms: 1);
-        var id = await DraftAsync(host, advertiser, property.PropertyId, Offer(property.RoomIds[0]));
+        var id = await DraftAsync(host, advertiser, property.PropertyId, Offer(property.RoomIds[0]) with { Rules = HouseRules.Unknown with { ForGender = OfferGender.Female } });
         await RunAsync(host, s => s.SubmitAsync(advertiser, id, Owner, CancellationToken.None));
         var payload = await db.ScalarAsync<string>("admin", $"SELECT payload::text FROM listing.outbox WHERE aggregate_id = '{id}' AND event_type = 'listing.published'");
 
@@ -61,6 +62,7 @@ public sealed class SearchContractTests(DatabaseFixture db)
         Assert.Equal("hdb", doc.PropertyType);
         Assert.Equal("four_room", doc.FlatType);
         Assert.Equal("yes", doc.OwnerStaying);
+        Assert.Equal("female", doc.ForGender);
         Assert.Equal("per_room", doc.PriceBasis);
         Assert.NotEmpty(doc.RoomTypes);
     }

@@ -319,6 +319,7 @@ const _filterKeys = {
   'visitors',
   'pets',
   'ownerStaying',
+  'forGender',
   'availability',
   'recentlyConfirmedDays',
   'requiredAmenities',

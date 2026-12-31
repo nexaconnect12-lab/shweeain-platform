@@ -22,11 +22,11 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         r.current_occupants, r.available_spaces, r.owner_staying, r.cooking_policy, r.smoking_policy,
         r.visitor_policy, r.pet_policy, r.available_from, r.min_lease_months, r.max_lease_months, r.amenity_ids,
         r.advertiser_type, r.contact_verified, r.photo_count, r.listed_at, r.updated_at, r.availability_confirmed_at,
-        r.cover_photo_id, r.photo_ids
+        r.cover_photo_id, r.photo_ids, r.for_gender
         """;
 
     /// <summary><see cref="Columns"/> and the distance from the searched point, which <see cref="Read"/> expects too.</summary>
-    private const int ColumnCount = 44;
+    private const int ColumnCount = 45;
 
     public async Task<ReadModelPage> QueryAsync(ReadModelQuery query, CancellationToken cancellationToken)
     {
@@ -438,6 +438,11 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             clauses.Add($"r.owner_staying = {p.Add(staying, NpgsqlDbType.Text)}");
         }
 
+        if (f.ForGender is { } gender)
+        {
+            Any("r.for_gender", [gender, SearchValues.ForBoth]);
+        }
+
         if (f.Availability is { } availability)
         {
             if (availability.MoveIn is { } moveIn)
@@ -705,7 +710,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             score,
             CoverPhotoId: r.IsDBNull(i + 1) ? null : r.GetGuid(i + 1),
             PhotoIds: r.GetFieldValue<Guid[]>(i + 2),
-            DistanceFromPointM: r.IsDBNull(i + 3) ? null : r.GetInt32(i + 3));
+            DistanceFromPointM: r.IsDBNull(i + 4) ? null : r.GetInt32(i + 4),
+            ForGender: r.GetString(i + 3));
     }
 
     private static string? NullableString(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);

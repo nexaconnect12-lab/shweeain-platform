@@ -39,6 +39,8 @@ export const propertyType = pick({
 
 export const cooking = pick({ full: 'cookingFull', light: 'cookingLight', none: 'cookingNone' });
 export const gender = pick({ male: 'genderMale', female: 'genderFemale', both: 'genderBoth' });
+/** Said on a room's card only when it is not open to everybody. */
+export const genderOnly = pick({ male: 'genderMaleOnly', female: 'genderFemaleOnly' });
 export const policy = pick({ allowed: 'valueAllowed', restricted: 'valueRestricted', not_allowed: 'valueNotAllowed' });
 export const yesNo = pick({ yes: 'valueYes', no: 'valueNo' });
 export const bathroom = pick({ attached: 'bathroomAttached', shared: 'bathroomShared' });

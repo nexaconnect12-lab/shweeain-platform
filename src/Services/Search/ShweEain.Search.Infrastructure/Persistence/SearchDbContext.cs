@@ -215,6 +215,7 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
             t.HasCheckConstraint("ck_rli_cooking_policy", "cooking_policy IN ('unknown', 'full', 'light', 'none')");
             t.HasCheckConstraint("ck_rli_house_rules", "smoking_policy IN ('unknown', 'allowed', 'restricted', 'not_allowed') AND visitor_policy IN ('unknown', 'allowed', 'restricted', 'not_allowed') AND pet_policy IN ('unknown', 'allowed', 'restricted', 'not_allowed')");
             t.HasCheckConstraint("ck_rli_owner_staying", "owner_staying IN ('unknown', 'yes', 'no')");
+            t.HasCheckConstraint("ck_rli_for_gender", "for_gender IN ('unknown', 'male', 'female', 'both')");
             t.HasCheckConstraint("ck_rli_estimate", "cost_estimate_complete = (est_move_in_total IS NOT NULL)");
         });
         e.HasKey(x => x.ListingId).HasName("pk_room_listing_index");
@@ -246,6 +247,7 @@ public sealed class SearchDbContext(DbContextOptions<SearchDbContext> options) :
         e.HasIndex(x => x.AreaId).HasDatabaseName("ix_rli_area_id");
         e.HasIndex(x => new { x.CountryCode, x.PostalCode }).HasDatabaseName("ix_rli_postal_code");
         e.Property(x => x.PhotoIds).HasDefaultValueSql("'{}'::uuid[]");
+        e.Property(x => x.ForGender).HasMaxLength(30).HasDefaultValue("unknown");
         e.Property(x => x.ContactChannels).HasDefaultValueSql("'{}'::text[]");
         e.HasIndex(x => x.AmenityIds).HasDatabaseName("ix_rli_amenities").HasMethod("gin");
         e.HasIndex(x => x.RoomTypes).HasDatabaseName("ix_rli_room_types").HasMethod("gin");
@@ -388,6 +390,9 @@ public sealed class IndexedListing
     public string VisitorPolicy { get; set; } = string.Empty;
     public string PetPolicy { get; set; } = string.Empty;
     public string OwnerStaying { get; set; } = string.Empty;
+
+    /// <summary><c>unknown</c> in rows written before the column existed, until they are indexed again.</summary>
+    public string ForGender { get; set; } = "unknown";
     public DateOnly AvailableFrom { get; set; }
     public short? MinLeaseMonths { get; set; }
     public short? MaxLeaseMonths { get; set; }

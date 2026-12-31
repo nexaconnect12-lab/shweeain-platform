@@ -67,7 +67,7 @@ function item(n) {
     utilities: 'included',
     costEstimate: { monthly: null, moveIn: null, complete: false },
     occupancy: { max: 2, current: 1, availableSpaces: 1 },
-    houseRules: { ownerStaying: 'yes', cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'unknown' },
+    houseRules: { ownerStaying: 'yes', cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'unknown', forGender: ['unknown', 'female', 'male', 'both'][n] ?? 'unknown' },
     lease: { availableFrom: n === 2 ? '2026-01-15' : '2040-01-15', minMonths: 6, maxMonths: null, termsStated: true },
     amenityIds: [],
     advertiserType: n % 3 === 0 ? 'agent' : 'owner',

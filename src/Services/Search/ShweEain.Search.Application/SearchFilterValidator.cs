@@ -79,6 +79,11 @@ public static class SearchFilterValidator
             Add("ownerStaying", "Must be yes or no.");
         }
 
+        if (filter.ForGender is { } gender && !SearchValues.SearcherGenders.Contains(gender))
+        {
+            Add("forGender", "Must be male or female.");
+        }
+
         if (filter.Availability is { } availability)
         {
             if (availability.MoveIn is null && availability.FlexibleDays is not null)

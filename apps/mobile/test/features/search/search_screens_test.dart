@@ -616,7 +616,15 @@ void main() {
       final api = FakeApi(listings: [syntheticItem(1)], count: 1);
       await pumpApp(tester, api: api, size: const Size(400, 5000));
       await openFilters(tester);
-      for (final title in ['Bathroom', 'Furnishing', 'Bed', 'People', 'House rules', 'Advertiser and photos']) {
+      for (final title in [
+        'Bathroom',
+        'Furnishing',
+        'Bed',
+        'People',
+        'For gender',
+        'House rules',
+        'Advertiser and photos',
+      ]) {
         await tester.tap(find.text(title));
         await tester.pumpAndSettle();
       }
@@ -636,6 +644,9 @@ void main() {
       await tester.tap(find.widgetWithText(FilterChip, 'Allowed').last);
       await tester.pump();
       await tester.tap(find.widgetWithText(ChoiceChip, 'No'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rooms for both are shown too.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Female'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(ChoiceDropdown<int?>).first);
       await tester.pumpAndSettle();
@@ -659,11 +670,40 @@ void main() {
         'advertiserTypes': ['owner'],
         'groupSize': 2,
         'ownerStaying': 'no',
+        'forGender': 'female',
         'hasPhotos': true,
         'sort': 'best_match',
       });
-      expect(find.text('Filters (9)'), findsOneWidget);
+      expect(find.text('Filters (10)'), findsOneWidget);
       expect(api.refused, isEmpty);
+    });
+
+    testWidgets('a card says when a room is only for one gender, and nothing otherwise', (tester) async {
+      Map<String, Object?> forGender(int n, String? value) {
+        final item = syntheticItem(n);
+        return {
+          ...item,
+          'houseRules': {...item['houseRules']! as Map<String, Object?>, 'forGender': ?value},
+        };
+      }
+
+      await pumpApp(
+        tester,
+        api: FakeApi(
+          listings: [forGender(1, 'female'), forGender(2, 'male'), forGender(3, 'both'), forGender(4, null)],
+        ),
+        size: const Size(400, 5000),
+      );
+      Finder on(int n, Pattern text) => find.descendant(
+        of: find.ancestor(of: find.text('Synthetic room $n'), matching: find.byType(ListingCard)),
+        matching: find.textContaining(text),
+      );
+      expect(on(1, 'Female only'), findsOneWidget);
+      expect(on(2, 'Male only'), findsOneWidget);
+      for (final n in [3, 4]) {
+        expect(on(n, 'Synthetic room'), findsOneWidget);
+        expect(on(n, RegExp('only|Both')), findsNothing);
+      }
     });
 
     testWidgets('a filter saved earlier that asks for confirmed contacts can still be switched off', (tester) async {

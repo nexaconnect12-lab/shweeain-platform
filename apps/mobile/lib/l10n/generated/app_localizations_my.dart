@@ -1510,6 +1510,15 @@ class AppLocalizationsMy extends AppLocalizations {
   String get genderBoth => 'နှစ်မျိုးလုံး';
 
   @override
+  String get genderMaleOnly => 'အမျိုးသားသာ';
+
+  @override
+  String get genderFemaleOnly => 'အမျိုးသမီးသာ';
+
+  @override
+  String get filterForGenderHint => 'နှစ်မျိုးလုံးအတွက် အခန်းများကိုလည်း ပြပါသည်။';
+
+  @override
   String get cookingLabel => 'ချက်ပြုတ်ခြင်း';
 
   @override

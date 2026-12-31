@@ -91,7 +91,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 
 The public listing response never contains: unit number (unless opted in), exact coordinates (block-level only), email, phone, or Keycloak IDs. Contact channels are revealed by a separate, authenticated, rate-limited call (`POST …/listings/{id}/contact-reveal`) that is logged — this limits scraping (THREAT_MODEL T-05).
 
-`houseRules.forGender` is `male`, `female`, `both` or `unknown`; the draft field is `offer.forGender` (optional, K-216).
+`houseRules.forGender` is `male`, `female`, `both` or `unknown`; the draft field is `offer.forGender` (optional, K-216). Search results carry it in `houseRules.forGender` too, and the filter `forGender` takes `male` or `female`.
 
 Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs); for rented and expired ones the problem also has `areaId`, the town, so the website can offer other rooms there. The projection has no advertiser ID, review flags or removal reason; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
 
@@ -138,7 +138,7 @@ Phase 19 (K-70, data minimisation): the address is `{ street, building, town }` 
   visitor in `X-Forwarded-For` (`SHWEEAIN_TRUSTED_PROXY_HOPS`), so the rate limits count visitors, not the website (K-85).
   The website has its own limit in front (`SHWEEAIN_PAGES_PER_MINUTE`, `SHWEEAIN_BACKGROUND_PER_MINUTE`): 429 with `Retry-After`.
 - Search pages carry the filter in the query string (`place` = words typed into the search bar, turned into a station, area, postal code or `q` on the server; `station`, `line`, `distance`, `basis`, `min`, `max`,
-  `arrangement`, `type`, `room`, `cooking`, `amenity`, `area`, `postal`, `within`, `maxDeposit`, `bathroom`, `furnishing`, `bed`, `people`, `sharing`, `smoking`, `visitors`, `pets`, `ownerStaying`, `advertiser`, `verified`, `photos`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
+  `arrangement`, `type`, `room`, `cooking`, `amenity`, `area`, `postal`, `within`, `maxDeposit`, `bathroom`, `furnishing`, `bed`, `people`, `sharing`, `smoking`, `visitors`, `pets`, `ownerStaying`, `forGender`, `advertiser`, `verified`, `photos`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
   v1; values the API would refuse are dropped, never guessed. 409 `search.stale_cursor` and 400 `search.invalid_cursor`
   offer a new search from page one; 429 shows a wait message.
 - Deviation from the 410 row of §4: website listing pages answer **404** with `noindex` for listings the API reports

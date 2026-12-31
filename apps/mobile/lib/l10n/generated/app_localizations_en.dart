@@ -1521,6 +1521,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genderBoth => 'Both';
 
   @override
+  String get genderMaleOnly => 'Male only';
+
+  @override
+  String get genderFemaleOnly => 'Female only';
+
+  @override
+  String get filterForGenderHint => 'Rooms for both are shown too.';
+
+  @override
   String get cookingLabel => 'Cooking';
 
   @override

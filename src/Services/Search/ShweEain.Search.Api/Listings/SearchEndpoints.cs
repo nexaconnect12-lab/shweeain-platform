@@ -191,7 +191,7 @@ internal sealed record CostEstimateResponse(MoneyResponse? Monthly, MoneyRespons
 
 internal sealed record OccupancyResponse(int? Max, int? Current, int? AvailableSpaces);
 
-internal sealed record HouseRulesResponse(string OwnerStaying, string Cooking, string Smoking, string Visitors, string Pets);
+internal sealed record HouseRulesResponse(string OwnerStaying, string Cooking, string Smoking, string Visitors, string Pets, string ForGender);
 
 internal sealed record LeaseResponse(DateOnly AvailableFrom, int? MinMonths, int? MaxMonths, bool TermsStated);
 
@@ -244,7 +244,7 @@ internal sealed record SearchResultItem(
         i.UtilitiesStatus,
         new CostEstimateResponse(MoneyResponse.OfNullable(i.EstMonthlyTotal, i.Currency), MoneyResponse.OfNullable(i.EstMoveInTotal, i.Currency), i.CostEstimateComplete),
         new OccupancyResponse(i.MaxOccupancy, i.CurrentOccupants, i.AvailableSpaces),
-        new HouseRulesResponse(i.OwnerStaying, i.CookingPolicy, i.SmokingPolicy, i.VisitorPolicy, i.PetPolicy),
+        new HouseRulesResponse(i.OwnerStaying, i.CookingPolicy, i.SmokingPolicy, i.VisitorPolicy, i.PetPolicy, i.ForGender),
         new LeaseResponse(i.AvailableFrom, i.MinLeaseMonths, i.MaxLeaseMonths, i.MinLeaseMonths is not null || i.MaxLeaseMonths is not null),
         i.AmenityIds,
         i.AdvertiserType,

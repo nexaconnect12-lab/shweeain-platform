@@ -16,6 +16,12 @@ public static class SearchValues
     public static readonly IReadOnlySet<string> CookingPolicies = Set("full", "light", "none");
     public static readonly IReadOnlySet<string> HouseRulePolicies = Set("allowed", "restricted", "not_allowed");
     public static readonly IReadOnlySet<string> YesNo = Set("yes", "no");
+
+    /// <summary>What an ad can say. A searcher picks one of <see cref="SearcherGenders"/>; an ad for both fits either.</summary>
+    public static readonly IReadOnlySet<string> OfferGenders = Set("male", "female", ForBoth);
+    public static readonly IReadOnlySet<string> SearcherGenders = Set("male", "female");
+    public const string ForBoth = "both";
+
     public static readonly IReadOnlySet<string> AdvertiserTypes = Set("owner", "authorised_tenant", "agent");
 
     public const string BestMatch = "best_match";

@@ -88,6 +88,7 @@ class SearchFilter {
     this.groupSize,
     this.maxSharing,
     this.ownerStaying,
+    this.forGender,
     this.contactVerified = false,
     this.hasPhotos = false,
     this.amenities = const {},
@@ -147,6 +148,9 @@ class SearchFilter {
   /// `yes`, `no` or null for any.
   final String? ownerStaying;
 
+  /// `male`, `female` or null for any. Rooms for both fit either.
+  final String? forGender;
+
   /// True asks for it; false leaves the filter out (it never means "without").
   final bool contactVerified;
   final bool hasPhotos;
@@ -183,6 +187,7 @@ class SearchFilter {
       (groupSize != null ? 1 : 0) +
       (maxSharing != null ? 1 : 0) +
       (ownerStaying != null ? 1 : 0) +
+      (forGender != null ? 1 : 0) +
       (contactVerified ? 1 : 0) +
       (hasPhotos ? 1 : 0) +
       (amenities.isNotEmpty ? 1 : 0) +
@@ -247,6 +252,7 @@ class SearchFilter {
       'groupSize': ?groupSize,
       'maxSharing': ?maxSharing,
       'ownerStaying': ?ownerStaying,
+      'forGender': ?forGender,
       if (contactVerified) 'contactVerified': true,
       if (hasPhotos) 'hasPhotos': true,
       if (amenities.isNotEmpty) 'requiredAmenities': sorted(amenities),
@@ -285,6 +291,7 @@ class SearchFilter {
     ValueGetter<int?>? groupSize,
     ValueGetter<int?>? maxSharing,
     ValueGetter<String?>? ownerStaying,
+    ValueGetter<String?>? forGender,
     bool? contactVerified,
     bool? hasPhotos,
     Set<int>? amenities,
@@ -317,6 +324,7 @@ class SearchFilter {
     groupSize: groupSize != null ? groupSize() : this.groupSize,
     maxSharing: maxSharing != null ? maxSharing() : this.maxSharing,
     ownerStaying: ownerStaying != null ? ownerStaying() : this.ownerStaying,
+    forGender: forGender != null ? forGender() : this.forGender,
     contactVerified: contactVerified ?? this.contactVerified,
     hasPhotos: hasPhotos ?? this.hasPhotos,
     amenities: amenities ?? this.amenities,
@@ -371,6 +379,7 @@ class SearchFilter {
       other.groupSize == groupSize &&
       other.maxSharing == maxSharing &&
       other.ownerStaying == ownerStaying &&
+      other.forGender == forGender &&
       other.contactVerified == contactVerified &&
       other.hasPhotos == hasPhotos &&
       setEquals(other.amenities, amenities) &&
@@ -405,6 +414,7 @@ class SearchFilter {
     groupSize,
     maxSharing,
     ownerStaying,
+    forGender,
     contactVerified,
     hasPhotos,
     Object.hashAllUnordered(amenities),

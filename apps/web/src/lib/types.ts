@@ -56,6 +56,8 @@ export interface SearchItem {
   deposit: { status: string; amount: Money | null; amountDerived: boolean };
   agentFee: { status: string; amount: Money | null };
   utilities: string;
+  /** `forGender` is missing from a Search service older than migration OfferGender. */
+  houseRules?: { forGender?: string };
   lease: { availableFrom: string; minMonths: number | null; maxMonths: number | null; termsStated: boolean };
   advertiserType: string;
   contactVerified: boolean;

@@ -238,6 +238,7 @@ void main() {
         groupSize: 2,
         maxSharing: 3,
         ownerStaying: 'no',
+        forGender: 'female',
         contactVerified: true,
         hasPhotos: true,
         amenities: {7, 3},
@@ -271,13 +272,14 @@ void main() {
         'groupSize': 2,
         'maxSharing': 3,
         'ownerStaying': 'no',
+        'forGender': 'female',
         'contactVerified': true,
         'hasPhotos': true,
         'requiredAmenities': [3, 7],
         'availability': {'moveIn': '2027-02-03'},
         'sort': 'price_asc',
       });
-      expect(filter.activeFilterCount, 22);
+      expect(filter.activeFilterCount, 23);
 
       // A saved search comes back with every filter it was saved with (orders and names are not stored).
       expect(savedFilterFromJson(filter.toJson(country: 'SG')), filter.copyWith(sort: 'best_match'));
@@ -345,6 +347,7 @@ void main() {
         groupSize: SearchOptions.maxPeople,
         maxSharing: 1,
         ownerStaying: 'yes',
+        forGender: SearchOptions.genders.last,
         contactVerified: true,
         hasPhotos: true,
         moveIn: DateTime(2027),
@@ -391,6 +394,7 @@ void main() {
       expect(SearchOptions.beds.toSet(), server('BedTypes'));
       expect(SearchOptions.houseRules.toSet(), server('HouseRulePolicies'));
       expect(SearchOptions.yesNo.toSet(), server('YesNo'));
+      expect(SearchOptions.genders.toSet(), server('SearcherGenders'));
       expect(SearchOptions.advertiserTypes.toSet(), server('AdvertiserTypes'));
 
       final rules = File('../../src/Services/Search/ShweEain.Search.Application/SearchFilterValidator.cs')

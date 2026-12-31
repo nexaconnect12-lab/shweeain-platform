@@ -121,6 +121,13 @@ abstract final class SearchLabels {
     _ => null,
   };
 
+  /// Said on a room's card only when it is not open to everybody.
+  static String? genderOnly(AppLocalizations l10n, String value) => switch (value) {
+    'male' => l10n.genderMaleOnly,
+    'female' => l10n.genderFemaleOnly,
+    _ => null,
+  };
+
   static String? policy(AppLocalizations l10n, String value) => switch (value) {
     'allowed' => l10n.valueAllowed,
     'restricted' => l10n.valueRestricted,

@@ -18,6 +18,7 @@ export function ListingCard({ item, lang, d, near }: { item: SearchItem; lang: L
   );
   const station = item.nearestStation;
   const photos = cardPhotos(item);
+  const gender = L.genderOnly(d, item.houseRules?.forGender ?? 'unknown');
   return (
     <article className="card">
       {photos.length > 0 ? <CardPhotos href={`/${lang}/listings/${item.listingId}`} photos={photos} /> : <NoPhoto d={d} />}
@@ -42,6 +43,7 @@ export function ListingCard({ item, lang, d, near }: { item: SearchItem; lang: L
       <p className="muted">{L.available(d, lang, item.lease.availableFrom)}</p>
       {item.listedAt && <p className="muted">{L.withAge(d, format(d.cardListedOn, { date: date(item.listedAt, lang) }), item.listedAt)}</p>}
       <p className="tags">
+        {gender && <span className="tag">{gender}</span>}
         {L.advertiserType(d, item.advertiserType) && <span className="tag">{L.advertiserType(d, item.advertiserType)}</span>}
         {item.contactVerified && <span className="tag verified">✓ {d.badgeContactVerified}</span>}
       </p>

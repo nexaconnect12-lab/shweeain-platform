@@ -2837,6 +2837,24 @@ abstract class AppLocalizations {
   /// **'Both'**
   String get genderBoth;
 
+  /// No description provided for @genderMaleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Male only'**
+  String get genderMaleOnly;
+
+  /// No description provided for @genderFemaleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Female only'**
+  String get genderFemaleOnly;
+
+  /// No description provided for @filterForGenderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms for both are shown too.'**
+  String get filterForGenderHint;
+
   /// No description provided for @cookingLabel.
   ///
   /// In en, this message translates to:
