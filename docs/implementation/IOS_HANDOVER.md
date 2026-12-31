@@ -43,7 +43,7 @@ Missing or unknown:
 6. **Push**: key for Apple's push service in Firebase, capability, permission question (all done); picture in the notification (built 2026-12-31, works on the owner's iPhone, see the log). A real iPhone is needed for a reliable check.
 7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. They work once the website serves `apple-app-site-association`; for that `SHWEEAIN_APPLE_APP_ID` must be set on the server (K-84).
 8. **Update message** (K-210): the version is read since 2026-12-31. Open: the server's entry for the iPhone, the store address and the texts, see the log.
-9. **App Store rules**: end the Apple sign-in when an account is deleted, Apple's own logo on the button (both K-49), export compliance answer and privacy answers (prepared 2026-12-31, see the log; the privacy manifest is in the app), screenshots, a reviewer account.
+9. **App Store rules**: end the Apple sign-in when an account is deleted, Apple's own logo on the button (both K-49), export compliance answer and privacy answers (prepared 2026-12-31, see the log; the privacy manifest is in the app), a filter for offensive content, age rating, a reviewer account (check of 2026-12-31, see the log). Screenshots and texts are done: `docs/store/app-store`.
 10. **VoiceOver** (K-179): first check in the simulator 2026-12-31, see the log; the owner tried it on the iPhone the same day and it works. iPad share sheet (K-75): only when iPad is added; the first version is for iPhone only (owner, 2026-12-31).
 
 ## Push on the iPhone (built 2026-12-30, works on the owner's iPhone since 2026-12-31)
@@ -96,6 +96,37 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 ## Log of the MacBook (newest first)
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
+
+### 2026-12-31: check against Apple's App Store rules
+
+Compared Apple's App Review Guidelines (version of 2026-10-16) with the code, the documents and the live website. Not every page was tried by hand, and it is no legal advice.
+
+**For the PC to do before the App Store:**
+
+1. **Filter for offensive content** (guideline 1.2: "a method for filtering objectionable material from being posted"). Today the first ad of each member is checked, and ads and requests with contact details, links or unit numbers are held; requests also for words about protected attributes (`Wanted:ReviewTerms`, English only, K-116). No check for sexual, hateful or threatening words was found, and none at all for chat messages. Suggestion: a word list in English and Myanmar from the settings; ads and requests are held for review, what happens to a chat message is the owner's decision. The Myanmar words need a native speaker.
+2. **End the Apple sign-in when an account is deleted** (5.1.1(v), K-49): Apple says apps should revoke the person's tokens through its REST API. We keep none; according to Apple's WWDC22 session one can be made through its `auth/token` endpoint. Also Apple's own artwork on the button.
+3. **iPhone texts instead of "Google Play"** in `updateNeededMessage` and `updateStoreClosed` (K-210), approved by the owner first.
+4. **To check:** whether people are told when their account deletion is complete; Apple asks for a confirmation when it takes time.
+
+**In order, by the code and texts:** reporting ads, requests and chats; blocking; terms accepted before the first post or message, with "I am 18 or over"; search without an account; account deletion in the app; support address on the website; Sign in with Apple next to Google; notifications optional.
+
+**Open for the owner:** who answers reports, and how fast (suggestion: within 24 hours; Apple asks for "timely responses"); an account for Apple's reviewers with an ad, a request and a chat; for the lawyer: "For gender" in ads (K-216, C-12), and whether the name in the App Store fits "Nexa Connect" in the terms. **AI help** stays off until the privacy notice names Anthropic and members agree before anything is sent (5.1.2(i)).
+
+**Age rating, suggested answers** (not entered at Apple yet):
+
+| Question | Answer |
+|---|---|
+| User-generated content | Yes |
+| Messaging and chat | Yes |
+| Social media | No: no feed with likes or comments |
+| Advertising | No: nobody pays for ads |
+| Parental controls, age assurance | No: only a tick box |
+| Unrestricted web access, shared location | No |
+| Dating and relationships | No: roommates only |
+| Violence, sexual content, profanity, drugs, gambling, contests, medical | None |
+| Override to higher age rating | **18+** |
+
+The answers alone should give 4+. Apple requires the higher rating when an app's terms have a higher minimum age, and ours say 18. In Singapore, by Apple's announcement, people can download 18+ apps since 2026-02-24 only when Apple has confirmed that they are adults (credit card, ID): say so in the invitation and on the help page.
 
 ### 2026-12-31: TestFlight build 3 uploaded
 
