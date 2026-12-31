@@ -24,8 +24,13 @@ const _rooms = String.fromEnvironment('STORE_ROOMS');
 const _out = String.fromEnvironment('STORE_OUT');
 
 /// 432 x 768 logical pixels, drawn 2.5 times as large: 1080 x 1920, the 9:16 that Google Play asks for.
-const _size = Size(432, 768);
-const _ratio = 2.5;
+final _size = _onPhone ? _phone.physicalSize / _phone.devicePixelRatio : const Size(432, 768);
+final _ratio = _onPhone ? _phone.devicePixelRatio : 2.5;
+
+/// On the iPhone simulator (`scripts/ios/store-screenshots.sh`) the script takes the pictures of the whole screen.
+const _onPhone = bool.fromEnvironment('STORE_ON_PHONE');
+const _root = String.fromEnvironment('STORE_ROOT', defaultValue: '../..');
+final _phone = ui.PlatformDispatcher.instance.views.first;
 
 String _photo(int n) => '00000000-0000-4000-9000-${n.toString().padLeft(12, '0')}';
 
@@ -78,8 +83,8 @@ class _PhotoClient implements HttpClient {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-final _location = jsonDecode(File('../../data/seed/location/singapore-v1.json').readAsStringSync()) as Map;
-final _reference = jsonDecode(File('../../data/seed/reference/reference-v3.json').readAsStringSync()) as Map;
+final _location = jsonDecode(File('$_root/data/seed/location/singapore-v1.json').readAsStringSync()) as Map;
+final _reference = jsonDecode(File('$_root/data/seed/reference/reference-v3.json').readAsStringSync()) as Map;
 final _colours = {for (final l in _location['transitLines'] as List) (l as Map)['code']: l['colour']};
 
 List<Map<String, Object?>> get _stations => [
@@ -255,7 +260,8 @@ Map<String, Object?> _draft(int step) => {
 
 void main() {
   setUpAll(() async {
-    if (_out.isEmpty) return;
+    // An iPhone shows its own font.
+    if (_out.isEmpty || _onPhone) return;
     await loadAppFonts();
   });
 
@@ -273,6 +279,13 @@ void main() {
 
     Future<void> shoot(WidgetTester tester, String name) async {
       await settle(tester);
+      if (_onPhone) {
+        final ready = File('$_out/$name-$language.ready')..createSync();
+        while (ready.existsSync()) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        return;
+      }
       // The layer of the whole view already holds the 2.5 times larger picture.
       final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
       await tester.runAsync(() async {
@@ -285,6 +298,7 @@ void main() {
 
     void screen(String name, Future<void> Function(WidgetTester, _StoreApi, AppLocalizations) go) {
       testWidgets('$name $language', skip: _out.isEmpty, (tester) async {
+        final noShadows = debugDisableShadows;
         debugDisableShadows = false;
         debugNetworkImageHttpClientProvider = _PhotoClient.new;
         try {
@@ -316,7 +330,7 @@ void main() {
           await go(tester, api, await stringsFor(locale));
           await shoot(tester, name);
         } finally {
-          debugDisableShadows = true;
+          debugDisableShadows = noShadows;
           debugNetworkImageHttpClientProvider = null;
           PaintingBinding.instance.imageCache
             ..clear()
@@ -369,7 +383,9 @@ void main() {
         api.post.drafts[id] = {'id': id, 'version': 1, 'data': _draft(step), 'unit': '05-123'};
         await _start();
         await tap(tester, tab(l10n.tabPost));
-        await tap(tester, find.byType(ListTile).first);
+        // The tiles above the drafts lead to the person's own ads and requests.
+        final draft = find.ancestor(of: find.byTooltip(l10n.draftDeleteButton), matching: find.byType(ListTile));
+        await tap(tester, draft);
       });
     }
 
