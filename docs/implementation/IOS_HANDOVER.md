@@ -97,6 +97,17 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: TestFlight build 4 uploaded
+
+- **Merged** `feature/phase-22-android-beta` (`2b62063`) into this branch, no conflicts. Afterwards: format and analyze clean, 944 app tests passed without the picture tests.
+- **Built** from `2b62063` with `--build-number=4`, archived and exported as for build 3. The file is `apps/mobile/build/testflight/export-4/TohEain.ipa`, not in Git. New since build 3: nothing covered on the iPhone Duo, the four fixes of the entry below, title and tabs step aside when the keyboard leaves too little room, the message for a refused chat text (filter for offensive content), the sentence about the e-mail after account deletion, App Store instead of Google Play in the update texts.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (4), iPhone only, notifications set to `production`, website links, privacy file, Firebase settings, encryption answer, live server addresses and no test addresses.
+- **Uploaded** 2026-12-31 19:32 with the owner's yes; Apple reported "Upload succeeded". No testers were added. Not tried through TestFlight yet. The next upload needs number 5 or higher.
+- **Typing in a chat, held sideways** (the PC's question): looked at with invented messages on an iPhone 18 Pro in the simulator. Field, title and back button stay in sight, so nobody is stuck. Dragging the messages does not close the keyboard, as before, also upright by the code. Not looked at: a smaller iPhone, where the title may step aside.
+- **Also looked at:** the merged app signed out on the iPhone 18 Pro (home) and on the Duo folded (home; typing a station sideways).
+- **Room links:** the website serves Apple's file with the listing pages since the server update (checked 2026-12-31). Not tapped on an iPhone yet.
+- **Shared files changed:** none.
+
 ### 2026-12-31: Myanmar, large text and keyboard on the iPhone Duo
 
 - **Looked at** in the iPhone Duo simulator, signed out: home, search, results, filters, a room, Post and account in Myanmar; most of them also with Apple's biggest text; the keyboard folded, half open, open and folded sideways. Everything could be read and reached; opening or turning the phone keeps what was typed.
