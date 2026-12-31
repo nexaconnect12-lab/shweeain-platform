@@ -97,6 +97,19 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: Myanmar, large text and keyboard on the iPhone Duo
+
+- **Looked at** in the iPhone Duo simulator, signed out: home, search, results, filters, a room, Post and account in Myanmar; most of them also with Apple's biggest text; the keyboard folded, half open, open and folded sideways. Everything could be read and reached; opening or turning the phone keeps what was typed.
+- **Fixed, four small flaws in the shared app code:**
+  1. "Show N rooms" covered the station just found when the keyboard left little room (sideways, or very large text). `AboveKeyboard` now hides its bar there until the keyboard is closed. Dragging the page closes the keyboard, on these pages always (the iPhone's number keyboard has no key for it).
+  2. "Contact the advertiser" on two lines almost touched the edge of its button; the bottom buttons of a room now have space above and below their words.
+  3. "Reset" in the filters was cut off with the biggest text; it now shrinks to fit (`FitText`), and so does "Done" on the pages for choosing stations and areas.
+  4. Going to another tab of the place search now closes the keyboard, which belonged to a field out of sight.
+- **Shared files changed:** `lib/core/widgets/above_keyboard.dart`; in `lib/features/search/ui`: `area_picker_page.dart`, `filters_page.dart`, `listing_detail_page.dart`, `place_page.dart`, `postal_picker.dart`, `station_picker_page.dart`; tests `above_keyboard_test.dart` and `search_screens_test.dart`. No texts changed.
+- **Tested:** 20 new tests, all of which fail with the old code (the keyboard ones run as Android and iOS); format and analyze clean, 940 app tests passed without the picture tests. All four looked at again on the Duo in Myanmar.
+- **For the PC:** Android gets the same behaviour; look at typing with a phone held sideways, and run the picture tests.
+- **Not looked at:** pages after signing in, sheets from below, a Myanmar keyboard, large text with the phone sideways, and these fixes on other iPhones or Android.
+
 ### 2026-12-31: App Store page filled in
 
 - **By the owner in App Store Connect**, nothing sent for review: age rating saved with 18+, price saved (free suggested). Category, content rights, description, keywords and support address are no longer on Apple's list of missing items; what was entered there was not seen here. After the price, only the build should be missing.
@@ -113,7 +126,7 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 - **For Android:** held upright without anything at the sides, pages are as wide as before (test). Held sideways on a phone with a camera hole, the content now keeps clear of it. **For the PC:** look at that on a phone, and run the picture tests.
 - **Tested:** ten new tests; format and analyze clean, 920 app tests passed without the picture tests. Afterwards looked at again on the Duo (folded: all six pages; folded sideways and half open: a room; open: home), and home on an iPhone 18 Pro upright and sideways.
 - **Stays:** an empty strip below the clock column, because the phone does not tell Flutter how tall the column is.
-- **Not looked at on the Duo:** pages after signing in, the keyboard, Myanmar, large text, sheets from below.
+- **Not looked at on the Duo:** pages after signing in, sheets from below. Keyboard, Myanmar and large text: see the entry above, done later the same day.
 - **Idea for later, with the owner:** use the wide open screen better: two cards side by side, a smaller photo on the page of a room (now price and title only show after scrolling).
 
 ### 2026-12-31: check against Apple's App Store rules
