@@ -9,6 +9,7 @@ import '../../../core/format/formatters.dart';
 import '../../../core/widgets/above_keyboard.dart';
 import '../../../core/widgets/choice_dropdown.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -116,7 +117,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
     String? rule(String title, Set<String> chosen) =>
         chosen.isEmpty ? null : '$title: ${chosen.map((v) => SearchLabels.policy(l10n, v)).nonNulls.join(' / ')}';
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.searchFilters),
         actions: [TextButton(onPressed: _reset, child: Text(l10n.filtersReset))],

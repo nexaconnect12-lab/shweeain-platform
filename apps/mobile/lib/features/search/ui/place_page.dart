@@ -7,6 +7,7 @@ import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/above_keyboard.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../saved/state/saved_state.dart';
 import '../data/search_filter.dart';
@@ -82,7 +83,7 @@ class _PlacePageState extends ConsumerState<PlacePage> {
           : _draft.near != null
           ? 2
           : 0,
-      child: Scaffold(
+      child: PageScaffold(
         appBar: AppBar(
           title: FitText(l10n.placePickerTitle),
           bottom: TabBar(

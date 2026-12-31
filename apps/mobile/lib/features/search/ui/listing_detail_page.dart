@@ -22,6 +22,7 @@ import '../../../core/widgets/key_facts.dart';
 import '../../../core/widgets/listing_photo.dart';
 import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/long_text.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/photo_viewer.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/station_code.dart';
@@ -53,7 +54,7 @@ class ListingDetailPage extends ConsumerWidget {
     final detail = ref.watch(listingDetailProvider(id));
     return switch (detail) {
       AsyncData(:final value) => _Detail(listing: value, station: station),
-      AsyncError(:final error) => Scaffold(
+      AsyncError(:final error) => PageScaffold(
         appBar: AppBar(
           actions: [ReportHiddenAdButton(error: error, subject: ReportSubject.listing, subjectId: id)],
         ),
@@ -63,7 +64,7 @@ class ListingDetailPage extends ConsumerWidget {
           _ => ApiErrorView(error: error, onRetry: () => ref.invalidate(listingDetailProvider(id))),
         },
       ),
-      _ => Scaffold(appBar: AppBar(), body: const Loading()),
+      _ => PageScaffold(appBar: AppBar(), body: const Loading()),
     };
   }
 }
@@ -133,7 +134,7 @@ class _Detail extends ConsumerWidget {
     );
     final whatsAppButton = _WhatsAppButton(listing: listing, title: title, signedOut: openContact);
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [

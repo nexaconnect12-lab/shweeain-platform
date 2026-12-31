@@ -11,6 +11,7 @@ import '../../core/share/share_links.dart';
 import '../../core/share/web_page.dart';
 import '../../core/widgets/fit_text.dart';
 import '../../core/widgets/loading.dart';
+import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 /// The version of the terms of use in force (0: none) and the one this member accepted.
@@ -88,7 +89,7 @@ class _TermsPageState extends ConsumerState<TermsPage> {
     final terms = ref.watch(termsStateProvider);
     final page = ref.watch(shareLinksProvider).terms(Localizations.localeOf(context).languageCode);
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.termsTitle)),
       body: switch (terms) {
         AsyncData(:final value) => ListView(

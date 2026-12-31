@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/loading.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -95,14 +96,18 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const HomeBanner(child: PlaceSearchBar(fresh: true)),
-            const UpdateNotice(),
-            if (recent.isNotEmpty) ...[
-              const RecentHeading(),
-              for (final filter in recent.take(HomePage.recentShown)) SearchTile(filter: filter),
-            ],
-            PageHeading(l10n.homeNewestTitle),
-            ...newest,
+            // The picture reaches the edge of the screen, everything else stays clear of its sides.
+            const HomeBanner(child: SideSpace(child: PlaceSearchBar(fresh: true))),
+            for (final part in [
+              const UpdateNotice(),
+              if (recent.isNotEmpty) ...[
+                const RecentHeading(),
+                for (final filter in recent.take(HomePage.recentShown)) SearchTile(filter: filter),
+              ],
+              PageHeading(l10n.homeNewestTitle),
+              ...newest,
+            ])
+              SideSpace(child: part),
           ],
         ),
       ),

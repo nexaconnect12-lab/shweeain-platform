@@ -15,6 +15,7 @@ import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../reports/data/report_repository.dart' show ReportSubject;
 import '../../reports/ui/report_sheet.dart';
@@ -191,7 +192,7 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
     ref.listen(threadProvider(widget.id), (_, _) => _markSeen());
 
     final value = thread.value;
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: Text(
           value == null ? l10n.messagesTitle : conversationTitle(l10n, value.conversation, language),
@@ -916,19 +917,19 @@ class _NewConversationPageState extends ConsumerState<NewConversationPage> {
         case AsyncData():
           break;
         case AsyncError(:final error):
-          return Scaffold(
+          return PageScaffold(
             appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
             body: ApiErrorView(error: error, onRetry: () => ref.invalidate(about)),
           );
         case _:
-          return Scaffold(
+          return PageScaffold(
             appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
             body: const Loading(),
           );
       }
     }
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.messagesNewTitle)),
       body: Column(
         children: [

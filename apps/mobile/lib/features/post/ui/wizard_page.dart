@@ -12,6 +12,7 @@ import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/contact_channels_picker.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
 import '../../amenities/amenity_widgets.dart';
@@ -187,11 +188,11 @@ class _WizardPageState extends ConsumerState<WizardPage> {
 
     return switch (editor) {
       AsyncData(:final value) => _buildWizard(context, l10n, value),
-      AsyncError(:final error) => Scaffold(
+      AsyncError(:final error) => PageScaffold(
         appBar: AppBar(title: FitText(l10n.postTitle)),
         body: ApiErrorView(error: error, onRetry: _retry),
       ),
-      _ => Scaffold(
+      _ => PageScaffold(
         appBar: AppBar(title: FitText(widget.editing ? l10n.editTitle : l10n.postTitle)),
         body: const Loading(),
       ),
@@ -243,7 +244,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
           _leave();
         }
       },
-      child: Scaffold(
+      child: PageScaffold(
         appBar: AppBar(
           title: FitText(step.title(l10n), wrap: true),
           actions: [if (!widget.editing) SaveIndicator(status: state.status)],

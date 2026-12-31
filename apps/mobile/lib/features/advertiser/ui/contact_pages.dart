@@ -9,6 +9,7 @@ import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/advertiser_models.dart';
 import '../data/advertiser_repository.dart';
@@ -73,7 +74,7 @@ class _AddContactPageState extends ConsumerState<AddContactPage> {
     final theme = Theme.of(context);
     final phone = _kind.isPhoneNumber;
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.contactAdd)),
       body: ListView(
         padding: const EdgeInsets.all(Space.l),
@@ -228,7 +229,7 @@ class _VerifyContactPageState extends ConsumerState<VerifyContactPage> {
     final profile = ref.watch(advertiserControllerProvider).value;
     final contact = profile?.contacts.where((c) => c.id == widget.contactId).firstOrNull;
     if (contact != null && contact.canVerifyByWhatsApp) {
-      return Scaffold(
+      return PageScaffold(
         appBar: AppBar(title: FitText(l10n.verifyTitle)),
         body: ListView(
           padding: const EdgeInsets.all(Space.l),
@@ -243,7 +244,7 @@ class _VerifyContactPageState extends ConsumerState<VerifyContactPage> {
         ? null
         : MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(started.expiresAt.toLocal()));
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.verifyTitle)),
       body: ListView(
         padding: const EdgeInsets.all(Space.l),

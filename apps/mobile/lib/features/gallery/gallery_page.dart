@@ -7,6 +7,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/fact_row.dart';
 import '../../core/widgets/listing_card.dart';
 import '../../core/widgets/fit_text.dart';
+import '../../core/widgets/page_scaffold.dart';
 import '../../core/widgets/price_label.dart';
 import '../../core/widgets/selectable_chips.dart';
 import '../../core/widgets/verification_badge.dart';
@@ -35,7 +36,7 @@ class _GalleryPageState extends State<GalleryPage> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.galleryTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.xxl),
