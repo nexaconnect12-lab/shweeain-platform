@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,9 +7,13 @@ import '../../core/design/tokens.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../l10n/generated/app_localizations.dart';
 
+/// The texts name the store of this phone.
+bool get _isApple => defaultTargetPlatform == TargetPlatform.iOS;
+
 Future<void> openStoreOrSayHow(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
-  final how = AppLocalizations.of(context).updateStoreClosed;
+  final l10n = AppLocalizations.of(context);
+  final how = _isApple ? l10n.updateStoreClosedApple : l10n.updateStoreClosed;
   if (!await ref.read(openAppStoreProvider)()) {
     messenger.showSnackBar(SnackBar(content: Text(how)));
   }
@@ -73,7 +78,7 @@ class UpdateNeededPage extends ConsumerWidget {
         child: EmptyState(
           icon: Icons.system_update_outlined,
           title: l10n.updateNeededTitle,
-          message: l10n.updateNeededMessage,
+          message: _isApple ? l10n.updateNeededMessageApple : l10n.updateNeededMessage,
           action: FilledButton(onPressed: () => openStoreOrSayHow(context, ref), child: Text(l10n.updateAction)),
         ),
       ),

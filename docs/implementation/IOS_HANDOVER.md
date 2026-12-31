@@ -41,9 +41,9 @@ Missing or unknown:
 4. **Icon and launch screen.** Done 2026-12-30: both were still Flutter's, now TohEain's (`scripts/ios/make-icons.swift`). Look approved by the owner the same day. Open: dark and tinted icon versions (optional).
 5. **Signing.** Development signing works since 2026-12-30 (automatic, by Xcode). The team ID is only in `ios/Flutter/Signing.xcconfig`, git-ignored; do not choose a team in the Xcode project, that writes it into a public file. Open: signing for TestFlight and the App Store.
 6. **Push**: key for Apple's push service in Firebase, capability, permission question, picture in the notification. A real iPhone is needed for a reliable check.
-7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. They work once the website serves `apple-app-site-association`; for that `SHWEEAIN_APPLE_APP_ID` must be set on the server (K-84).
-8. **Update message** (K-210): the version is read since 2026-12-31. Open: the server's entry for the iPhone, the store address and the texts, see the log.
-9. **App Store rules**: end the Apple sign-in when an account is deleted, Apple's own logo on the button (both K-49), export compliance answer and privacy answers (prepared 2026-12-31, see the log; the privacy manifest is in the app), screenshots, a reviewer account.
+7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. The website part is built (PC, 2026-12-31, listing pages only) and works after the next server update; then install the app again and tap a link (K-84).
+8. **Update message** (K-210): the version is read since 2026-12-31. The server's `ios` entry and the iPhone texts are built (PC, 2026-12-31). Open: the store address, once the App Store page exists.
+9. **App Store rules**: ending the Apple sign-in when an account is deleted is built (PC, 2026-12-31); Apple's own logo on the button is open, the licence of Apple's file does not allow it (K-49); export compliance answer and privacy answers (prepared 2026-12-31, see the log; the privacy manifest is in the app), screenshots, a reviewer account.
 10. **VoiceOver** (K-179): first check in the simulator 2026-12-31, see the log; the owner tried it on the iPhone the same day and it works. iPad share sheet (K-75): only when iPad is added; the first version is for iPhone only (owner, 2026-12-31).
 
 ## Push on the iPhone (built 2026-12-30, works on the owner's iPhone since 2026-12-31)
@@ -64,7 +64,7 @@ Missing or unknown:
 
 **For the PC**
 
-- **Picture:** server part built on the PC 2026-12-31: with a picture, `apns` has `aps.mutable-content` = 1 and `fcm_options.image` (a JPEG address ending in `.jpg`, before a `?v=` for some kinds), as Google's page "send an image" (cloud-messaging/ios/send-image) asks. **For the MacBook:** a Notification Service Extension that loads it with Firebase Messaging's helper; Google's limit is 1 MB. The extension gets its own bundle ID and profile. Test it once the server is updated.
+- **Picture:** server part built on the PC 2026-12-31: with a picture, `apns` has `aps.mutable-content` = 1 and `fcm_options.image` (a JPEG address ending in `.jpg`, before a `?v=` for some kinds), as Google's page "send an image" (cloud-messaging/ios/send-image) asks. **For the MacBook:** a Notification Service Extension that loads it with Firebase Messaging's helper; Google's limit is 1 MB. The extension gets its own bundle ID and profile. The server sends it since 2026-12-31.
 - **Privacy notice:** it names Google for notifications. On an iPhone they also pass through Apple; the privacy notice says so since 2026-12-31 (approved by the owner).
 
 ## First goal

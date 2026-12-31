@@ -123,6 +123,9 @@ describe('app links', () => {
       expect.objectContaining({ target: { namespace: 'android_app', package_name: 'com.toheain.app', sha256_cert_fingerprints: [print] } }),
     ]);
     expect(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: 'bad' })).toBeNull();
-    expect(JSON.stringify(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: 'ABCDE12345.com.toheain.app' }))).toContain('/en/listings/*');
+    expect(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: '' })).toBeNull();
+    expect(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: 'ABCDE12345.com.toheain.app' })).toEqual({
+      applinks: { details: [{ appIDs: ['ABCDE12345.com.toheain.app'], components: [{ '/': '/my/listings/*' }, { '/': '/en/listings/*' }] }] },
+    });
   });
 });

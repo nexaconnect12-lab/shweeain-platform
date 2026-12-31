@@ -21,7 +21,7 @@ public sealed class AppVersionTests(DatabaseFixture db)
     [InlineData("0", "20", 0, 0)]
     public async Task Tells_everybody_the_newest_and_the_oldest_build(string newest, string oldest, int expectedNewest, int expectedOldest)
     {
-        await using var factory = new ApiFactory(db, newest, oldest);
+        await using var factory = new ApiFactory(db, newest, oldest, "Android");
         using var client = factory.CreateClient();
         using var response = await client.GetAsync(new Uri("/profile/v1/app-versions", UriKind.Relative));
 
@@ -31,16 +31,29 @@ public sealed class AppVersionTests(DatabaseFixture db)
         var android = body.RootElement.GetProperty("android");
         Assert.Equal(expectedNewest, android.GetProperty("newestBuild").GetInt32());
         Assert.Equal(expectedOldest, android.GetProperty("oldestBuild").GetInt32());
+        Assert.Equal("""{"newestBuild":0,"oldestBuild":0}""", body.RootElement.GetProperty("ios").GetRawText());
     }
 
     [Fact]
-    public async Task Negative_builds_stop_the_service_from_starting()
+    public async Task The_iPhone_has_its_own_numbers()
     {
-        await using var factory = new ApiFactory(db, "-1", "0");
+        await using var factory = new ApiFactory(db, "5", "9", "Ios");
+        using var client = factory.CreateClient();
+        Assert.Equal(
+            """{"android":{"newestBuild":0,"oldestBuild":0},"ios":{"newestBuild":5,"oldestBuild":5}}""",
+            await client.GetStringAsync(new Uri("/profile/v1/app-versions", UriKind.Relative)));
+    }
+
+    [Theory]
+    [InlineData("Android")]
+    [InlineData("Ios")]
+    public async Task Negative_builds_stop_the_service_from_starting(string platform)
+    {
+        await using var factory = new ApiFactory(db, "-1", "0", platform);
         Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
     }
 
-    private sealed class ApiFactory(DatabaseFixture db, string newest, string oldest) : WebApplicationFactory<Program>
+    private sealed class ApiFactory(DatabaseFixture db, string newest, string oldest, string platform) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -68,8 +81,8 @@ public sealed class AppVersionTests(DatabaseFixture db)
                 ["KeycloakAdmin:Enabled"] = "false",
                 ["Auth:Authority"] = TestTokens.Issuer,
                 ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
-                ["AppVersions:Android:NewestBuild"] = newest,
-                ["AppVersions:Android:OldestBuild"] = oldest,
+                [$"AppVersions:{platform}:NewestBuild"] = newest,
+                [$"AppVersions:{platform}:OldestBuild"] = oldest,
             }));
         }
     }

@@ -260,7 +260,26 @@ html.login-pf, .login-pf body {
   --pf-v5-c-button--after--BorderColor: var(--te-action);
 }
 
-/* The add-on for Apple names an icon of a font that these pages do not load: our own logo, in line with Google's. */
+/* Apple's rules for this button: black on light pages, white on dark ones, logo and words in one colour, words 43% of the
+   height, the system font, no smaller than Google's. The logo is not Apple's own file: its licence forbids that (K-49). */
+.login-pf #social-apple {
+  --te-apple: #000000;
+  --te-on-apple: #ffffff;
+  background: var(--te-apple);
+  color: var(--te-on-apple);
+  font-family: -apple-system, system-ui, 'Segoe UI', Roboto, 'Noto Sans Myanmar', 'Myanmar Text', sans-serif;
+  font-size: 1.29rem;
+  line-height: 1.5;
+}
+
+.pf-v5-theme-dark .login-pf #social-apple, .pf-v5-theme-dark.login-pf #social-apple {
+  --te-apple: #ffffff;
+  --te-on-apple: #000000;
+}
+
+.login-pf #social-apple::after { border-color: var(--te-apple); }
+
+/* The add-on names an icon of a font that these pages do not load. */
 .login-pf #social-apple::before {
   content: '';
   flex: none;

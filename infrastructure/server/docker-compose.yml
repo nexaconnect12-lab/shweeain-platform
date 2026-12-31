@@ -87,6 +87,8 @@ services:
       Location__OneMap__SearchersPercent: ${ADDRESS_LOOKUPS_SEARCH_PERCENT:-40}   # share of it for searches (K-156)
       AppVersions__Android__NewestBuild: ${ANDROID_NEWEST_BUILD:-0}   # app-version.sh; 0: no notice
       AppVersions__Android__OldestBuild: ${ANDROID_OLDEST_BUILD:-0}
+      AppVersions__Ios__NewestBuild: ${IPHONE_NEWEST_BUILD:-0}
+      AppVersions__Ios__OldestBuild: ${IPHONE_OLDEST_BUILD:-0}
       Profile__DeletionWorkerEnabled: ${DELETION_WORKER_ENABLED:-true}   # false for some days after a restore
       Push__Enabled: ${PUSH_ENABLED:-false}   # docs/operations/PUSH_SETUP.md
       Push__Fcm__ProjectId: ${FIREBASE_PROJECT_ID:-}
@@ -180,6 +182,8 @@ services:
       # Lets Android open room links in the app (/.well-known/assetlinks.json); without fingerprints there is no file.
       SHWEEAIN_ANDROID_PACKAGE: com.toheain.app
       SHWEEAIN_ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
+      # The same for the iPhone (/.well-known/apple-app-site-association); without the team ID there is no file.
+      SHWEEAIN_APPLE_APP_ID: ${APPLE_TEAM_ID:+${APPLE_TEAM_ID}.com.toheain.app}
 
   admin:
     <<: *service
@@ -289,6 +293,7 @@ services:
       - ../keycloak:/opt/keycloak/data/import:ro
       - ../keycloak-themes/shweeain:/opt/keycloak/themes/shweeain:ro
       - ../keycloak-providers/apple-identity-provider-1.18.0.jar:/opt/keycloak/providers/apple-identity-provider.jar:ro
+      - ../keycloak-providers/end-apple-sign-in-1.0.0.jar:/opt/keycloak/providers/end-apple-sign-in.jar:ro
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:

@@ -2531,11 +2531,23 @@ abstract class AppLocalizations {
   /// **'This version can no longer be used. Update it in Google Play to continue. Your ads, messages and saved rooms are kept.'**
   String get updateNeededMessage;
 
+  /// No description provided for @updateNeededMessageApple.
+  ///
+  /// In en, this message translates to:
+  /// **'This version can no longer be used. Update it in the App Store to continue. Your ads, messages and saved rooms are kept.'**
+  String get updateNeededMessageApple;
+
   /// No description provided for @updateStoreClosed.
   ///
   /// In en, this message translates to:
   /// **'Google Play did not open. Open it and look for TohEain.'**
   String get updateStoreClosed;
+
+  /// No description provided for @updateStoreClosedApple.
+  ///
+  /// In en, this message translates to:
+  /// **'The App Store did not open. Open it and look for TohEain.'**
+  String get updateStoreClosedApple;
 
   /// No description provided for @dataSourcesTitle.
   ///

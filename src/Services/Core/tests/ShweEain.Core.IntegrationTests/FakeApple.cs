@@ -30,6 +30,7 @@ public sealed class FakeApple : IAsyncDisposable
     private readonly RSA _foreign = RSA.Create(2048);
     private readonly X509Certificate2 _certificate;
     private readonly ConcurrentDictionary<string, (string IdToken, string RedirectUri)> _codes = new();
+    private readonly ConcurrentDictionary<string, string> _refreshTokens = new();
     private readonly Task _serving;
 
     public FakeApple()
@@ -53,6 +54,12 @@ public sealed class FakeApple : IAsyncDisposable
 
     /// <summary>The team's key as it stands in <c>.env</c>: the text of the .p8 file in one line.</summary>
     public string PrivateKey => Convert.ToBase64String(_teamKey.ExportPkcs8PrivateKey());
+
+    /// <summary>The sign-ins that were ended, by the person's number at Apple.</summary>
+    public ConcurrentQueue<string> Ended { get; } = new();
+
+    /// <summary>What Apple answers to the wish to end a sign-in: 200, or a status that stands for a fault.</summary>
+    public int EndingStatus { get; set; } = 200;
 
     /// <summary>Why the last call was refused, if it was.</summary>
     public string? Refusal { get; private set; }
@@ -173,7 +180,8 @@ public sealed class FakeApple : IAsyncDisposable
             return (200, new { keys = new[] { new { kty = "RSA", kid = "apple-1", use = "sig", alg = "RS256", n = Base64UrlEncoder.Encode(p.Modulus), e = Base64UrlEncoder.Encode(p.Exponent) } } });
         }
 
-        Refusal = headers.StartsWith("POST /auth/token ", StringComparison.Ordinal) ? null : "unknown address";
+        var ending = headers.StartsWith("POST /auth/revoke ", StringComparison.Ordinal);
+        Refusal = ending || headers.StartsWith("POST /auth/token ", StringComparison.Ordinal) ? null : "unknown address";
         var form = body.Split('&').Select(f => f.Split('=', 2)).ToDictionary(f => f[0], f => WebUtility.UrlDecode(f[1]));
         var secret = await new JsonWebTokenHandler().ValidateTokenAsync(form.GetValueOrDefault("client_secret"), new TokenValidationParameters
         {
@@ -186,13 +194,30 @@ public sealed class FakeApple : IAsyncDisposable
         {
             Refusal ??= "client secret: " + secret.Exception?.Message;
         }
+        else if (ending)
+        {
+            if (EndingStatus != 200)
+            {
+                return (EndingStatus, new { error = "synthetic" });
+            }
+
+            if (form["token_type_hint"] == "refresh_token" && _refreshTokens.TryGetValue(form["token"], out var subject))
+            {
+                Ended.Enqueue(subject);
+                return (200, new { });
+            }
+
+            Refusal = "token";
+        }
         else if (!_codes.TryRemove(form["code"], out var agreed) || agreed.RedirectUri != form["redirect_uri"])
         {
             Refusal ??= "code or return address";
         }
         else if (Refusal is null)
         {
-            return (200, new { access_token = "synthetic", token_type = "Bearer", expires_in = 3600, refresh_token = "synthetic", id_token = agreed.IdToken });
+            var refresh = "r." + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            _refreshTokens[refresh] = new JsonWebToken(agreed.IdToken).Subject;
+            return (200, new { access_token = "synthetic", token_type = "Bearer", expires_in = 3600, refresh_token = refresh, id_token = agreed.IdToken });
         }
 
         return (400, new { error = "invalid_client" });

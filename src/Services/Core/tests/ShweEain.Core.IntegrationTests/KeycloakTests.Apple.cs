@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using ShweEain.BuildingBlocks.Hosting.Security;
+using ShweEain.Profile.Infrastructure;
 
 namespace ShweEain.Core.IntegrationTests;
 
@@ -116,6 +117,90 @@ public sealed partial class KeycloakTests
         }
 
         Assert.Equal(0, await keycloak.LinkCountAsync(userId));
+    }
+
+    /// <summary>Apple asks apps to do this (K-49). The add-on is in <c>infrastructure/keycloak-providers/end-apple-sign-in</c>.</summary>
+    [Fact]
+    public async Task Deleting_an_account_ends_its_sign_in_at_Apple()
+    {
+        await keycloak.ServerScriptAsync("apple-sign-in.sh", 0, "on");
+        var admin = keycloak.IdentityAdmin(keycloak.AccountAdminSecret);
+        async Task<(string Subject, Guid User)> PersonAsync(int signIns = 1)
+        {
+            var (subject, email) = ("000123." + Guid.NewGuid().ToString("N"), $"ends-{Guid.NewGuid():N}@example.test");
+            var user = Guid.Parse((await AppleTokenAsync(subject, email, AppleName)).Subject);
+            for (var i = 1; i < signIns; i++)
+            {
+                await AppleTokenAsync(subject, email, null);
+            }
+
+            return (subject, user);
+        }
+
+        try
+        {
+            var (subject, user) = await PersonAsync(signIns: 2);
+            Assert.DoesNotContain(subject, keycloak.Apple.Ended);
+            await admin.DeleteUserAsync(user, CancellationToken.None);
+            Assert.False(await keycloak.UserExistsAsync(user));
+            Assert.Single(keycloak.Apple.Ended, subject);
+
+            // Apple is down: the account, and with it Apple's token, stays for the next try of the deletion run.
+            var (later, waiting) = await PersonAsync();
+            keycloak.Apple.EndingStatus = 503;
+            await Assert.ThrowsAsync<IdentityProviderException>(() => admin.DeleteUserAsync(waiting, CancellationToken.None));
+            Assert.True(await keycloak.UserExistsAsync(waiting));
+            keycloak.Apple.EndingStatus = 200;
+            await admin.DeleteUserAsync(waiting, CancellationToken.None);
+            Assert.False(await keycloak.UserExistsAsync(waiting));
+            Assert.Contains(later, keycloak.Apple.Ended);
+
+            // A refusal of Apple never keeps an account.
+            var (_, refused) = await PersonAsync();
+            keycloak.Apple.EndingStatus = 400;
+            await admin.DeleteUserAsync(refused, CancellationToken.None);
+            Assert.False(await keycloak.UserExistsAsync(refused));
+
+            // Nor does a sign-in from before tokens were kept, or an account without Apple; Apple is not asked.
+            keycloak.Apple.EndingStatus = 503;
+            foreach (var linked in (bool[])[true, false])
+            {
+                var (old, _, _) = await keycloak.CreateUserAsync();
+                if (linked)
+                {
+                    await keycloak.LinkAsync(old, "apple", "000123." + old.ToString("N"));
+                }
+
+                await admin.DeleteUserAsync(old, CancellationToken.None);
+                Assert.False(await keycloak.UserExistsAsync(old));
+            }
+        }
+        finally
+        {
+            keycloak.Apple.EndingStatus = 200;
+        }
+    }
+
+    /// <summary>A person's own token must not open Apple's token.</summary>
+    [Fact]
+    public async Task Nobody_can_read_the_token_of_Apple()
+    {
+        await keycloak.ServerScriptAsync("apple-sign-in.sh", 0, "on");
+        var token = await AppleTokenAsync("000123." + Guid.NewGuid().ToString("N"), $"reads-{Guid.NewGuid():N}@example.test", AppleName);
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(keycloak.BaseUrl + "/realms/shweeain/broker/apple/token"));
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token.EncodedToken);
+        using var response = await keycloak.Http.SendAsync(request);
+        Assert.Contains(response.StatusCode, (HttpStatusCode[])[HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized]);
+    }
+
+    [Fact]
+    public async Task The_add_on_was_built_from_the_source_beside_it()
+    {
+        var folder = Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak-providers");
+        using var jar = await System.IO.Compression.ZipFile.OpenReadAsync(Path.Combine(folder, "end-apple-sign-in-1.0.0.jar"));
+        using var inside = new StreamReader(await jar.GetEntry("com/toheain/keycloak/EndAppleSignIn.java")!.OpenAsync());
+        var source = await File.ReadAllTextAsync(Path.Combine(folder, "end-apple-sign-in", "com", "toheain", "keycloak", "EndAppleSignIn.java"));
+        Assert.Equal(source.ReplaceLineEndings("\n"), (await inside.ReadToEndAsync()).ReplaceLineEndings("\n"));
     }
 
     /// <summary>Apple tells the name only once: somebody who deleted the account here and comes back types it.</summary>

@@ -9,3 +9,10 @@
 - A new version: read what changed, replace the file, and change its name in both `docker-compose.yml` files and `KeycloakTests.cs`.
 
 It does nothing until `infrastructure/server/apple-sign-in.sh on`.
+
+`end-apple-sign-in-1.0.0.jar`: our own, ends a person's sign-in at Apple when the account is deleted, as Apple asks of apps.
+
+- Source: `end-apple-sign-in/`, also inside the file; a test compares the two. Build: `bash end-apple-sign-in/build.sh <folder with javac>` (needs Docker).
+- SHA-256: `5355fb1d261af563913d2a3d8b192cbd3a3d8438c86196c32f27f5873cffd664`.
+- It calls only `https://appleid.apple.com/auth/revoke`, once for each deleted account that was connected to Apple. If Apple cannot be reached, the account stays and the deletion is tried again; if Apple refuses, the account is deleted all the same (see Keycloak's log). While Apple sign-in is switched off, an Apple that cannot be reached does not hold a deletion up.
+- After a Keycloak update: build it again and run `KeycloakTests`.

@@ -44,12 +44,14 @@ if ! kc get "authentication/flows/after%20broker%20sign-in/executions" -r shweea
     exit 1
 fi
 
+# Apple's token is kept (storeToken) for one purpose: ending the sign-in at Apple when the account is deleted
+# (../keycloak-providers/end-apple-sign-in). Nobody gets the role to read it (addReadTokenRoleOnCreate).
 # Apple sends the name only the first time somebody signs in, so nothing is taken over from later sign-ins (IMPORT).
 if [ -n "$there" ]; then act=(update identity-provider/instances/apple); else act=(create identity-provider/instances); fi
 kc "${act[@]}" -r shweeain -f - 2> /dev/null <<JSON
 {
   "alias": "apple", "displayName": "Apple", "providerId": "apple",
-  "enabled": true, "trustEmail": true, "storeToken": false, "addReadTokenRoleOnCreate": false,
+  "enabled": true, "trustEmail": true, "storeToken": true, "addReadTokenRoleOnCreate": false,
   "firstBrokerLoginFlowAlias": "first broker login", "postBrokerLoginFlowAlias": "after broker sign-in",
   "config": {
     "clientId": "$id", "clientSecret": "$private", "teamId": "$team", "keyId": "$key", "displayName": "Apple",

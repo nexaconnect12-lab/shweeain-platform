@@ -116,11 +116,13 @@ docker compose up -d --no-deps --wait keycloak   # sign-in is away for a minute 
 bash apple-sign-in.sh on                         # "off" switches it off again
 ```
 
+Keycloak keeps the token that Apple gives with a sign-in, for one purpose: ending that sign-in when the account is deleted. Run `apple-sign-in.sh on` once more after the update that brought this (2026-12-31); people who signed in before get a token with their next sign-in.
+
 Apple tells the name only the first time. Somebody who deleted the account here and comes back is asked to type it. The add-on does not check for which app an answer of Apple was made; on the sign-in page the answer comes from Apple itself, so this is safe. **Never switch on "token exchange" for other providers in Keycloak**: it would let answers for foreign apps in (`KeycloakTests` checks that it is closed).
 
 ## App versions
 
-The app asks the server which versions are current (`GET /profile/v1/app-versions`). Numbers are build numbers, as in Google Play and in brackets under "App version" in the app. Builds before 20 do not ask.
+The app asks the server which versions are current (`GET /profile/v1/app-versions`). Numbers are build numbers, as in Google Play and in brackets under "App version" in the app. Builds before 20 do not ask. The iPhone has its own numbers, as in TestFlight and the App Store: `bash app-version.sh iphone newest 5`.
 
 ```bash
 bash app-version.sh show

@@ -201,6 +201,17 @@ void main() {
     }
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  testWidgets('an iPhone is told of the App Store', (tester) async {
+    api.iosBuilds = (21, 21);
+    storeOpens = false;
+    await start(tester);
+    expect(find.textContaining('Update it in the App Store'), findsOneWidget);
+    await tester.tap(find.text('Update'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('The App Store did not open'), findsOneWidget);
+    expect(find.textContaining('Google Play'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('an Android phone does not follow the numbers for the iPhone', (tester) async {
     api.iosBuilds = (30, 30);
     await start(tester);

@@ -1353,7 +1353,14 @@ class AppLocalizationsMy extends AppLocalizations {
       'ဤဗားရှင်းကို ဆက်လက် အသုံးပြု၍ မရတော့ပါ။ ဆက်လက်အသုံးပြုရန် Google Play တွင် အပ်ဒိတ်လုပ်ပါ။ သင့်ကြော်ငြာများ၊ မက်ဆေ့ချ်များနှင့် သိမ်းထားသော အခန်းများ မပျောက်ပါ။';
 
   @override
+  String get updateNeededMessageApple =>
+      'ဤဗားရှင်းကို ဆက်လက် အသုံးပြု၍ မရတော့ပါ။ ဆက်လက်အသုံးပြုရန် App Store တွင် အပ်ဒိတ်လုပ်ပါ။ သင့်ကြော်ငြာများ၊ မက်ဆေ့ချ်များနှင့် သိမ်းထားသော အခန်းများ မပျောက်ပါ။';
+
+  @override
   String get updateStoreClosed => 'Google Play မပွင့်ပါ။ Google Play ကို ဖွင့်ပြီး TohEain ကို ရှာပါ။';
+
+  @override
+  String get updateStoreClosedApple => 'App Store မပွင့်ပါ။ App Store ကို ဖွင့်ပြီး TohEain ကို ရှာပါ။';
 
   @override
   String get dataSourcesTitle => 'ဘူတာနှင့် လိပ်စာ အချက်အလက်';

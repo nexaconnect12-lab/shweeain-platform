@@ -2,6 +2,9 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Deleting an account also ends its "Sign in with Apple" at Apple: Keycloak add-on `end-apple-sign-in`; Keycloak now keeps Apple's token for this purpose only; privacy notice changed (K-49). Run `apple-sign-in.sh on` once after the update.
+- The Apple button is black on light pages and white on dark ones, in Apple's sizes.
+- iPhone: room links open the app (`apple-app-site-association`, listing pages only), own version numbers (`ios` in `GET /profile/v1/app-versions`, `app-version.sh iphone …`) and update texts that name the App Store.
 - Phone notifications of chat messages show the ad's cover photo alone, without writing on it, and none when the ad has no photo. The server also sends pictures in the form an iPhone needs.
 - iPhone app: builds and runs on a real iPhone, with TohEain's icon and start screen, sign-in, notifications, website pages, version number and room links (once the website allows them).
 - App on both systems: whole tab names with large text, the "Show … rooms" button stays above the keyboard, and screen readers hear "Loading" and that cards can be opened.

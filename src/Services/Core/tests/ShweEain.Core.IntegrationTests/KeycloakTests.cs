@@ -730,7 +730,7 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
 
         Assert.Contains($"lang=\"{language}\"", page, StringComparison.Ordinal);
         Assert.Contains(title, PageText(page), StringComparison.Ordinal);
-        Assert.Contains("css/toheain-2.css", page, StringComparison.Ordinal);
+        Assert.Contains("css/toheain-3.css", page, StringComparison.Ordinal);
         foreach (var name in (string[])["English", "မြန်မာ"])
         {
             Assert.Contains(name, PageText(page), StringComparison.Ordinal);
@@ -1099,6 +1099,9 @@ public sealed class KeycloakFixture : IAsyncLifetime
             .WithResourceMapping(
                 File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak-providers", "apple-identity-provider-1.18.0.jar")),
                 FilePath.Of("/opt/keycloak/providers/apple-identity-provider.jar"))
+            .WithResourceMapping(
+                File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak-providers", "end-apple-sign-in-1.0.0.jar")),
+                FilePath.Of("/opt/keycloak/providers/end-apple-sign-in.jar"))
             .WithEnvironment("SHWEEAIN_APPLE_SERVICES_ID", FakeApple.ServicesId)
             .WithEnvironment("SHWEEAIN_APPLE_TEAM_ID", FakeApple.TeamId)
             .WithEnvironment("SHWEEAIN_APPLE_KEY_ID", FakeApple.KeyId)
@@ -1244,6 +1247,9 @@ public sealed class KeycloakFixture : IAsyncLifetime
     }
 
     public async Task<int> LinkCountAsync(Guid userId) => (await GetAsync($"/shweeain/users/{userId}/federated-identity")).GetArrayLength();
+
+    /// <summary>Links the account to another provider, as Keycloak did before it kept tokens.</summary>
+    public Task LinkAsync(Guid userId, string provider, string subject) => PostAsync($"/shweeain/users/{userId}/federated-identity/{provider}", new { userId = subject, userName = subject });
 
     private async Task PostAsync(string path, object body)
     {

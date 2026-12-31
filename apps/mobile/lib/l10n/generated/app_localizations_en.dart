@@ -1363,7 +1363,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This version can no longer be used. Update it in Google Play to continue. Your ads, messages and saved rooms are kept.';
 
   @override
+  String get updateNeededMessageApple =>
+      'This version can no longer be used. Update it in the App Store to continue. Your ads, messages and saved rooms are kept.';
+
+  @override
   String get updateStoreClosed => 'Google Play did not open. Open it and look for TohEain.';
+
+  @override
+  String get updateStoreClosedApple => 'The App Store did not open. Open it and look for TohEain.';
 
   @override
   String get dataSourcesTitle => 'Station and address data';

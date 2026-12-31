@@ -35,5 +35,14 @@ check "oldest above newest" 1 "$start"$'\nANDROID_NEWEST_BUILD=21\nANDROID_OLDES
 check "oldest" 0 "$start"$'\nANDROID_NEWEST_BUILD=21\nANDROID_OLDEST_BUILD=20' 1 oldest 20
 check "newest below oldest" 1 "$start"$'\nANDROID_NEWEST_BUILD=21\nANDROID_OLDEST_BUILD=20' 0 newest 19
 check "off" 0 "$start"$'\nANDROID_NEWEST_BUILD=0\nANDROID_OLDEST_BUILD=0' 1 off
+off="$(cat "$ENV_FILE")"
+check "iPhone newest" 0 "$off"$'\nIPHONE_NEWEST_BUILD=5\nIPHONE_OLDEST_BUILD=0' 1 iphone newest 5
+check "iPhone oldest above its newest" 1 "$off"$'\nIPHONE_NEWEST_BUILD=5\nIPHONE_OLDEST_BUILD=0' 0 iphone oldest 6
+check "iPhone alone" 2 "$off"$'\nIPHONE_NEWEST_BUILD=5\nIPHONE_OLDEST_BUILD=0' 0 iphone
+check "show names both" 0 "$off"$'\nIPHONE_NEWEST_BUILD=5\nIPHONE_OLDEST_BUILD=0' 0 show
+if [ "$(cat "$work/out")" != $'Android: off, no app shows a message about versions.\niPhone: newest version 5. Older apps show a notice.\niPhone: no old version is stopped.' ]; then
+    echo "FAILED: what show says"; cat "$work/out"; failed=1
+fi
+check "Android does not touch the iPhone" 0 "${off/NEWEST_BUILD=0/NEWEST_BUILD=22}"$'\nIPHONE_NEWEST_BUILD=5\nIPHONE_OLDEST_BUILD=0' 1 newest 22
 [ "$failed" = 0 ] && echo "app-version.sh: all checks passed."
 exit "$failed"
