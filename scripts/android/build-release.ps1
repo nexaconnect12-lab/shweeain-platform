@@ -46,6 +46,8 @@ try {
     }
 }
 finally {
+    # A build writes the generated texts without formatting them; CI compares them formatted.
+    flutter gen-l10n | Out-Null
     Pop-Location
 }
 Write-Host "Bundle for Google Play: $mobile\build\app\outputs\bundle\release\app-release.aab"

@@ -203,6 +203,7 @@ async function test(device) {
     if (!flutter('drive', '--no-pub', '--driver=test_driver/integration_test.dart', `--use-application-binary=${apk}`, '-d', device)) throw new Error(`The app test failed. Logs of the services: ${work}`);
     say('The app test passed');
   } finally {
+    flutter('gen-l10n');   // a build writes the generated texts without formatting them; CI compares them formatted
     for (const port of forwarded) { try { adb('-s', device, 'reverse', '--remove', `tcp:${port}`); } catch { /* already gone */ } }
     if (adb('-s', device, 'shell', 'pm', 'list', 'packages', appId).includes(`package:${appId}`)) adb('-s', device, 'uninstall', appId);
   }
