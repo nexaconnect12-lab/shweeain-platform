@@ -11,6 +11,7 @@ import '../../core/widgets/adaptive_dialog.dart';
 import '../../core/widgets/empty_picture.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/fit_text.dart';
+import '../../core/widgets/loading.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../messages/data/messaging_models.dart';
 import '../messages/state/messaging_state.dart';
@@ -96,7 +97,7 @@ class _BlockedPeoplePageState extends ConsumerState<BlockedPeoplePage> {
           ],
         ),
         AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(blocksProvider)),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       },
     );
   }

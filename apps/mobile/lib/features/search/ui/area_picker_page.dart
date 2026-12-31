@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/search_filter.dart';
 import '../data/search_models.dart';
@@ -94,7 +95,7 @@ class _AreaPickerState extends ConsumerState<AreaPicker> {
       ),
       AsyncData(:final value) => _list(l10n, value),
       AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(areasProvider)),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const Loading(),
     };
   }
 

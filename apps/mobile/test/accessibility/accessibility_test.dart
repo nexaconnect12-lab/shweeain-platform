@@ -71,6 +71,44 @@ void main() {
     }
   });
 
+  group('the words of tabs are whole up to the largest text of an iPhone', () {
+    setUpAll(loadAppFonts);
+
+    for (final name in ['place', 'saved']) {
+      for (final locale in locales) {
+        testWidgets('$name: ${locale.languageCode}', (tester) async {
+          for (final scale in [1.0, 2.0, 3.12]) {
+            await open(tester, name, locale, size: const Size(393, 852), textScale: scale);
+            expect(tester.takeException(), isNull);
+            final words = find.descendant(of: find.byType(Tab), matching: find.byType(RichText));
+            expect(words, findsAtLeast(2));
+            for (final word in tester.renderObjectList<RenderParagraph>(words)) {
+              final reason = '${word.text.toPlainText()} at $scale';
+              expect(
+                word.size.height,
+                greaterThanOrEqualTo(word.getMaxIntrinsicHeight(double.infinity)),
+                reason: reason,
+              );
+              expect(word.size.width, greaterThanOrEqualTo(word.getMaxIntrinsicWidth(double.infinity)), reason: reason);
+            }
+            await tester.pumpWidget(const SizedBox());
+          }
+        });
+      }
+    }
+  });
+
+  for (final (name, text) in [('home', 'Synthetic room 1'), ('requests', 'Harbour Town'), ('my ads', 'Live room')]) {
+    testWidgets('$name: a card says that it is a button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, name, const Locale('en'));
+      final card = tester.getSemantics(find.textContaining(text).first).getSemanticsData();
+      expect(card.flagsCollection.isButton, isTrue);
+      expect(card.hasAction(SemanticsAction.tap), isTrue);
+      handle.dispose();
+    });
+  }
+
   group('text on a small phone, at normal and double size', () {
     // The real fonts: the test font is much wider. Contrast is checked above without them (their smooth edges mislead
     // the contrast guideline).

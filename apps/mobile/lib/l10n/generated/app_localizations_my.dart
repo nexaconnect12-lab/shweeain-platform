@@ -490,6 +490,9 @@ class AppLocalizationsMy extends AppLocalizations {
   String get tryAgain => 'ထပ်ကြိုးစားရန်';
 
   @override
+  String get loading => 'ဖွင့်နေပါသည်';
+
+  @override
   String get loadMoreFailed => 'နောက်ထပ် အခန်းများ ဖွင့်၍ မရပါ။';
 
   @override

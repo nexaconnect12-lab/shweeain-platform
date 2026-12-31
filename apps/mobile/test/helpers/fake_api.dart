@@ -54,6 +54,9 @@ class FakeApi {
   int newestBuild = 0;
   int oldestBuild = 0;
 
+  /// The same for the iPhone, newest and oldest; null: the server has no entry for it.
+  (int, int)? iosBuilds;
+
   final List<http.Request> requests = [];
 
   /// When set, requests for later pages (with a cursor) wait for it: lets a test change the filter meanwhile.
@@ -173,6 +176,7 @@ class FakeApi {
     if (path == '/profile/v1/app-versions') {
       return _json({
         'android': {'newestBuild': newestBuild, 'oldestBuild': oldestBuild},
+        if (iosBuilds case (final newest, final oldest)) 'ios': {'newestBuild': newest, 'oldestBuild': oldest},
       });
     }
 

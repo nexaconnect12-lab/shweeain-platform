@@ -10,6 +10,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../messages/data/messaging_models.dart';
 import '../../reports/data/report_repository.dart';
@@ -108,7 +109,7 @@ class WantedBrowsePage extends ConsumerWidget {
         ),
       ),
       AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(wantedBrowseProvider)),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const Loading(),
     };
 
     return scaffold(
@@ -191,7 +192,7 @@ class WantedDetailPage extends ConsumerWidget {
         actions: [ReportHiddenAdButton(error: error, subject: ReportSubject.wantedRequest, subjectId: id)],
         ApiErrorView(error: error, onRetry: () => ref.invalidate(wantedAdProvider(id))),
       ),
-      _ => scaffold(const Center(child: CircularProgressIndicator())),
+      _ => scaffold(const Loading()),
     };
   }
 }
@@ -235,7 +236,7 @@ class MatchingRequestsPage extends ConsumerWidget {
       AsyncError(:final error) => scaffold(
         ApiErrorView(error: error, onRetry: () => ref.invalidate(matchingRequestsProvider(listingId))),
       ),
-      _ => scaffold(const Center(child: CircularProgressIndicator())),
+      _ => scaffold(const Loading()),
     };
   }
 }

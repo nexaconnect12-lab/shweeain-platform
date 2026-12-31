@@ -10,6 +10,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
@@ -140,7 +141,7 @@ class _PostPageState extends ConsumerState<PostPage> {
     }
 
     if (advertiser is! AsyncData) {
-      return scaffold(const Center(child: CircularProgressIndicator()));
+      return scaffold(const Loading());
     }
 
     final drafts = ref.watch(draftListProvider).keepingData;
@@ -195,7 +196,7 @@ class _PostPageState extends ConsumerState<PostPage> {
       AsyncError(:final error) => scaffold(
         ApiErrorView(error: error, onRetry: () => ref.invalidate(draftListProvider)),
       ),
-      _ => scaffold(const Center(child: CircularProgressIndicator())),
+      _ => scaffold(const Loading()),
     };
   }
 }

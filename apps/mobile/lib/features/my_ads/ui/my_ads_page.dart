@@ -13,6 +13,7 @@ import '../../../core/share/sharer.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -55,7 +56,7 @@ class MyAdsPage extends ConsumerWidget {
         ),
       ),
       AsyncError(:final error) => scaffold(ApiErrorView(error: error, onRetry: () => ref.invalidate(myAdsProvider))),
-      _ => scaffold(const Center(child: CircularProgressIndicator())),
+      _ => scaffold(const Loading()),
     };
   }
 }
@@ -71,52 +72,58 @@ class _MyAdTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final expiry = _expiryLine(l10n, ad);
 
-    return InkWell(
-      onTap: () => context.push(AppRoutes.myAd(ad.id)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.m),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: Space.m,
-          children: [
-            SizedBox.square(dimension: 64, child: PhotoThumbnail(id: ad.coverPhotoId)),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Space.xs,
-                children: [
-                  Text(
-                    ad.title(l10n.localeName) ?? l10n.draftUntitled,
-                    style: theme.textTheme.titleSmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  _StateChip(state: ad.state),
-                  if (ad.asked)
-                    Text(l10n.adAskTitle, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
-                  Text(_price(l10n, ad), style: theme.textTheme.bodyMedium),
-                  if (expiry != null)
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => context.push(AppRoutes.myAd(ad.id)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.m),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.m,
+            children: [
+              SizedBox.square(dimension: 64, child: PhotoThumbnail(id: ad.coverPhotoId)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Space.xs,
+                  children: [
                     Text(
-                      expiry,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: ad.expiresSoon || ad.state == 'expired' ? theme.colorScheme.error : null,
-                      ),
+                      ad.title(l10n.localeName) ?? l10n.draftUntitled,
+                      style: theme.textTheme.titleSmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  if (ad.live) Text(l10n.adViews(ad.views30Days), style: theme.textTheme.bodySmall),
-                  if (ad.number case final number?) Text(l10n.adNumber('$number'), style: theme.textTheme.bodySmall),
-                  if (ad.can('repost') && _repostOpen(ad))
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: FilledButton.tonalIcon(
-                        onPressed: () => repostAd(context, ref, ad),
-                        icon: const Icon(Icons.refresh),
-                        label: Text(l10n.adActionRepost),
+                    _StateChip(state: ad.state),
+                    if (ad.asked)
+                      Text(
+                        l10n.adAskTitle,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
                       ),
-                    ),
-                ],
+                    Text(_price(l10n, ad), style: theme.textTheme.bodyMedium),
+                    if (expiry != null)
+                      Text(
+                        expiry,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: ad.expiresSoon || ad.state == 'expired' ? theme.colorScheme.error : null,
+                        ),
+                      ),
+                    if (ad.live) Text(l10n.adViews(ad.views30Days), style: theme.textTheme.bodySmall),
+                    if (ad.number case final number?) Text(l10n.adNumber('$number'), style: theme.textTheme.bodySmall),
+                    if (ad.can('repost') && _repostOpen(ad))
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => repostAd(context, ref, ad),
+                          icon: const Icon(Icons.refresh),
+                          label: Text(l10n.adActionRepost),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -438,7 +445,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
       AsyncError(:final error) => scaffold(
         ApiErrorView(error: error, onRetry: () => ref.invalidate(myAdProvider(widget.id))),
       ),
-      _ => scaffold(const Center(child: CircularProgressIndicator())),
+      _ => scaffold(const Loading()),
     };
   }
 

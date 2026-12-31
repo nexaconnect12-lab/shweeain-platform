@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const appInfoChannel = MethodChannel('shweeain/app_info');
 
-/// The installed version as the store shows it, for example `1.0.0 (9)` (MainActivity.kt); null where the device does
-/// not say (iOS has no code for it yet).
+/// The installed version as the store shows it, for example `1.0.0 (9)` (MainActivity.kt, AppDelegate.swift); null
+/// where the device does not say.
 final appVersionProvider = FutureProvider<String?>((ref) async {
   try {
     return await appInfoChannel.invokeMethod<String>('version');

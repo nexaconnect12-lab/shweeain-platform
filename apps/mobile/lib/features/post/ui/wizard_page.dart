@@ -11,6 +11,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/contact_channels_picker.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
 import '../../amenities/amenity_widgets.dart';
@@ -192,7 +193,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       ),
       _ => Scaffold(
         appBar: AppBar(title: FitText(widget.editing ? l10n.editTitle : l10n.postTitle)),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Loading(),
       ),
     };
   }
@@ -1327,7 +1328,7 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
 
         final check = snapshot.data;
         if (check == null) {
-          return const Center(child: CircularProgressIndicator());
+          return const Loading();
         }
 
         final title = l10n.localeName == 'my'

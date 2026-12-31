@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../search/data/search_filter.dart';
 import '../../search/state/search_state.dart';
@@ -48,9 +50,12 @@ class SavedPage extends ConsumerWidget {
         appBar: AppBar(
           title: FitText(l10n.savedTitle),
           bottom: TabBar(
+            // Large words do not fit side by side.
+            isScrollable: isLargeText(context),
+            tabAlignment: isLargeText(context) ? TabAlignment.start : null,
             tabs: [
-              Tab(text: l10n.savedRoomsTab),
-              Tab(text: l10n.savedSearchesTab),
+              Tab(height: tabHeight(context), text: l10n.savedRoomsTab),
+              Tab(height: tabHeight(context), text: l10n.savedSearchesTab),
             ],
           ),
         ),
@@ -97,7 +102,7 @@ class _SavedRooms extends ConsumerWidget {
         ),
       ),
       AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(savedRoomsProvider)),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const Loading(),
     };
   }
 }
@@ -153,7 +158,7 @@ class _SavedSearches extends ConsumerWidget {
         children: [for (final search in value) _SavedSearchTile(search: search)],
       ),
       AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(savedSearchesProvider)),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const Loading(),
     };
   }
 }

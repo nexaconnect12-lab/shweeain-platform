@@ -305,6 +305,7 @@
   "errorNotConfiguredTitle": "Search is not set up",
   "errorNotConfiguredMessage": "This build of the app has no server address.",
   "tryAgain": "Try again",
+  "loading": "Loading",
   "loadMoreFailed": "Could not load more rooms.",
   "resultsEnd": "That is all the rooms for this search.",
   "stationPickerTitle": "MRT stations and lines",

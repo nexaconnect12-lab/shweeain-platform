@@ -9,6 +9,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/messaging_models.dart';
 import '../state/messaging_state.dart';
@@ -44,7 +45,7 @@ class StarredMessagesPage extends ConsumerWidget {
           ],
         ),
         AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(starredProvider)),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       },
     );
   }

@@ -491,6 +491,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tryAgain => 'Try again';
 
   @override
+  String get loading => 'Loading';
+
+  @override
   String get loadMoreFailed => 'Could not load more rooms.';
 
   @override

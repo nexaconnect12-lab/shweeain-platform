@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,6 +82,16 @@ void main() {
       for (final style in [...all(english), ...all(myanmar)]) {
         expect(style.fontFamilyFallback, [myanmarFontFamily]);
         expect(style.fontVariations, [FontVariation.weight((style.fontWeight ?? FontWeight.w400).value.toDouble())]);
+      }
+    });
+
+    test('on iOS every style asks for the font of Apple before the Myanmar one', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      for (final locale in const [Locale('en'), Locale('my')]) {
+        for (final style in all(AppTheme.forLocale(AppTheme.light(), locale).textTheme)) {
+          expect(style.fontFamilyFallback, [appleFontFamily, myanmarFontFamily]);
+        }
       }
     });
 

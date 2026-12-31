@@ -11,6 +11,7 @@ import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../appeals/data/appeal_repository.dart';
@@ -92,7 +93,7 @@ class MyWantedPage extends ConsumerWidget {
         button: true,
       ),
       AsyncError(:final error) => scaffold(ApiErrorView(error: error, onRetry: () => ref.invalidate(myWantedProvider))),
-      _ => scaffold(const Center(child: CircularProgressIndicator())),
+      _ => scaffold(const Loading()),
     };
   }
 }
@@ -193,7 +194,7 @@ class _MyWantedAdPageState extends ConsumerState<MyWantedAdPage> {
       AsyncError(:final error) => scaffold(
         ApiErrorView(error: error, onRetry: () => ref.invalidate(myWantedAdProvider(widget.id))),
       ),
-      _ => scaffold(const Center(child: CircularProgressIndicator())),
+      _ => scaffold(const Loading()),
     };
   }
 

@@ -9,6 +9,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/listing_card.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../notifications/ui/inbox_page.dart';
@@ -29,12 +30,7 @@ class SearchPage extends ConsumerWidget {
 
     // Results are shown only for the current filter: while a new filter loads, the old results disappear.
     final List<Widget> body = switch (results) {
-      AsyncValue(isLoading: true) => [
-        const Padding(
-          padding: EdgeInsets.all(Space.xxl),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ],
+      AsyncValue(isLoading: true) => [const Padding(padding: EdgeInsets.all(Space.xxl), child: Loading())],
       AsyncError(:final error) => [ApiErrorView(error: error, onRetry: () => ref.invalidate(searchResultsProvider))],
       AsyncData(:final value) when value.items.isEmpty => [const _NoResults()],
       AsyncData(:final value) => [
@@ -303,10 +299,7 @@ class _ResultsFooter extends ConsumerWidget {
         });
       }
 
-      return const Padding(
-        padding: EdgeInsets.all(Space.l),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const Padding(padding: EdgeInsets.all(Space.l), child: Loading());
     }
 
     return Padding(

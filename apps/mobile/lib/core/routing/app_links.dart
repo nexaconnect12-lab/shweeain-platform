@@ -1,4 +1,4 @@
-/// Incoming Android App Links (FR-SHR-01, ADR-0017; link_opener.dart). iOS universal links come with the iPhone part.
+/// Incoming Android App Links and iOS universal links (FR-SHR-01, ADR-0017; link_opener.dart).
 ///
 /// Only `https` links to the configured website host are accepted, and only the listing page in either language,
 /// `/<my|en>/listings/<uuid>`. Anything else returns null and is never shown or logged.

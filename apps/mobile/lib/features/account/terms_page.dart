@@ -10,6 +10,7 @@ import '../../core/routing/app_routes.dart';
 import '../../core/share/share_links.dart';
 import '../../core/share/web_page.dart';
 import '../../core/widgets/fit_text.dart';
+import '../../core/widgets/loading.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 /// The version of the terms of use in force (0: none) and the one this member accepted.
@@ -154,7 +155,7 @@ class _TermsPageState extends ConsumerState<TermsPage> {
           ],
         ),
         AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(termsStateProvider)),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       },
     );
   }

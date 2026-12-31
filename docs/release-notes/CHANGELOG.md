@@ -2,6 +2,8 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- iPhone app: builds and runs on a real iPhone, with TohEain's icon and start screen, sign-in, notifications, website pages, version number and room links (once the website allows them).
+- App on both systems: whole tab names with large text, the "Show … rooms" button stays above the keyboard, and screen readers hear "Loading" and that cards can be opened.
 - Phone notifications of chat messages show the ad's title and the beginning of the message instead of "New message", never the sender. Switch "Show message text" in the app's notification settings, on by default; privacy notice changed (ADR-0017). Migration `MessageTextInPushes` (Notification). Needs the server before the app.
 - Search filter "For gender" (Any, Male, Female) in the app and on the website: a room for both fits either choice, an ad that does not say is left out. Room cards say "Male only" or "Female only". Migration `OfferGender` (Search); run `rebuild-search-index` once afterwards. The app needs the new server before it can use the filter.
 - Post: "For gender" with Male, Female or Both (one choice, optional), shown on the ad page in the app, on the website and in the staff portal. "Write it for me" begins the title with "Looking for a male / female roommate in …" for Male or Female, not for Both. Terms of use version 2 allow this one statement; members accept again. Migration `OfferForGender` (Listing). Needs the server first, then app version 22.
