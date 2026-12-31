@@ -126,6 +126,7 @@ Compared Apple's App Review Guidelines (version of 2026-10-16) with the code, th
 2. **End the Apple sign-in when an account is deleted** (5.1.1(v), K-49): Apple says apps should revoke the person's tokens through its REST API. We keep none; according to Apple's WWDC22 session one can be made through its `auth/token` endpoint. Also Apple's own artwork on the button.
 3. **iPhone texts instead of "Google Play"** in `updateNeededMessage` and `updateStoreClosed` (K-210), approved by the owner first.
 4. **To check:** whether people are told when their account deletion is complete; Apple asks for a confirmation when it takes time.
+5. **Old name in the advertiser declarations** (found 2026-12-31, K-77): the fifth one, `own_statement`, still says "ShweEain" instead of "TohEain", in English and Myanmar, in `src/Services/Core/Modules/Profile/ShweEain.Profile.Infrastructure/Declarations/advertiser-declarations.json`. Do not edit version 1, because acceptances name the version: add version 2, best together with the lawyer's changes, since every advertiser then has to accept again. The owner approves the wording first. The app's own texts and the website's do not contain the old name. The Mac does not change `src/**`.
 
 **In order, by the code and texts:** reporting ads, requests and chats; blocking; terms accepted before the first post or message, with "I am 18 or over"; search without an account; account deletion in the app; support address on the website; Sign in with Apple next to Google; notifications optional.
 
