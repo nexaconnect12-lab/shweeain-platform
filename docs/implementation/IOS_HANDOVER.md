@@ -97,6 +97,14 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: App Store page filled in
+
+- **By the owner in App Store Connect**, nothing sent for review: age rating saved with 18+, price saved (free suggested). Category, content rights, description, keywords and support address are no longer on Apple's list of missing items; what was entered there was not seen here. After the price, only the build should be missing.
+- **Suggested, not confirmed yet:** available in Singapore only; the English description without the Myanmar part until someone has checked it (D-20).
+- **The build stays empty on purpose** until the lawyer's check, the filter for offensive content and a new build (4 or higher) with that filter and the iPhone Duo fix. Without a build nobody can send the app for review by mistake. Do not click "Add for Review" only to look what is missing.
+- **For Apple's reviewers:** notes and a list for the test account were written for the owner in the chat, not in the project. The account: e-mail and password, address confirmed, terms accepted, advertiser profile, an ad **as a draft only**, a saved room and search, and a chat about a real ad of the owner. No invented ad or request goes public on the live server. Its address and password belong only in App Store Connect. Not reported yet whether it exists.
+- **Before sending:** sign in with that account, check that the real ad is still online (ads end after 30 days, and are paused when the question about availability stays unanswered), and add the filter to the notes.
+
 ### 2026-12-31: iPhone Duo, nothing covered any more
 
 - **Looked at** in the iPhone Duo simulator (iOS 27.3), signed out: home, search, results, filters, a room, account; folded, half open and open. The app fills the screen and keeps its page when the phone is opened or folded. The iPhone project needs no change for it.
@@ -123,7 +131,7 @@ Compared Apple's App Review Guidelines (version of 2026-10-16) with the code, th
 
 **Open for the owner:** who answers reports, and how fast (suggestion: within 24 hours; Apple asks for "timely responses"); an account for Apple's reviewers with an ad, a request and a chat; for the lawyer: "For gender" in ads (K-216, C-12), and whether the name in the App Store fits "Nexa Connect" in the terms. **AI help** stays off until the privacy notice names Anthropic and members agree before anything is sent (5.1.2(i)).
 
-**Age rating, suggested answers** (not entered at Apple yet):
+**Age rating, suggested answers** (the owner saved the rating with 18+ the same day):
 
 | Question | Answer |
 |---|---|
@@ -134,10 +142,11 @@ Compared Apple's App Review Guidelines (version of 2026-10-16) with the code, th
 | Parental controls, age assurance | No: only a tick box |
 | Unrestricted web access, shared location | No |
 | Dating and relationships | No: roommates only |
-| Violence, sexual content, profanity, drugs, gambling, contests, medical | None |
+| Alcohol, tobacco or drug use or references | Infrequent: ads can state a rule about smoking, photos can show a wine glass (corrected, first suggestion was None) |
+| Violence, sexual content, profanity, horror, gambling, contests, medical | None |
 | Override to higher age rating | **18+** |
 
-The answers alone should give 4+. Apple requires the higher rating when an app's terms have a higher minimum age, and ours say 18. In Singapore, by Apple's announcement, people can download 18+ apps since 2026-02-24 only when Apple has confirmed that they are adults (credit card, ID): say so in the invitation and on the help page.
+The answers alone should give 13+. Apple requires the higher rating when an app's terms have a higher minimum age, and ours say 18. In Singapore, by Apple's announcement, people can download 18+ apps since 2026-02-24 only when Apple has confirmed that they are adults (credit card, ID): say so in the invitation and on the help page.
 
 ### 2026-12-31: TestFlight build 3 uploaded
 
