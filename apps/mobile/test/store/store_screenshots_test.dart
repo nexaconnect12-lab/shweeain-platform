@@ -161,10 +161,12 @@ class _StoreApi extends FakeApi {
   });
 }
 
+// Without the mark for a confirmed contact number: no ad can have it as long as numbers cannot be confirmed (K-79).
 final _ads = [
   syntheticItem(
     1,
     changes: {
+      'contactVerified': false,
       'title': {'en': 'Bright common room near Bishan MRT', 'my': 'Bishan MRT အနီး အလင်းရောင်ကောင်းသော အခန်း'},
       'price': {'amount': '850.00', 'currency': 'SGD', 'basis': 'per_room', 'period': 'monthly'},
       'coverPhotoId': _photo(1),
@@ -176,6 +178,7 @@ final _ads = [
   syntheticItem(
     2,
     changes: {
+      'contactVerified': false,
       'title': {'en': 'Bed in a shared room, Wi-Fi included', 'my': 'အခန်းဖော်နှင့် နေရန် ကုတင်တစ်လုံး၊ Wi-Fi ပါ'},
       'arrangement': 'shared_room',
       'price': {'amount': '420.00', 'currency': 'SGD', 'basis': 'per_person', 'period': 'monthly'},
@@ -189,6 +192,7 @@ final _ads = [
   syntheticItem(
     3,
     changes: {
+      'contactVerified': false,
       'title': {'en': 'Master room with own bathroom', 'my': 'ကိုယ်ပိုင်ရေချိုးခန်းပါ မာစတာအခန်း'},
       'roomTypes': ['master'],
       'price': {'amount': '1200.00', 'currency': 'SGD', 'basis': 'per_room', 'period': 'monthly'},
@@ -201,6 +205,7 @@ final _ads = [
   syntheticItem(
     4,
     changes: {
+      'contactVerified': false,
       'title': {'en': 'Quiet room with study desk', 'my': 'စာကြည့်စားပွဲပါ တိတ်ဆိတ်သော အခန်း'},
       'price': {'amount': '780.00', 'currency': 'SGD', 'basis': 'per_room', 'period': 'monthly'},
       'coverPhotoId': _photo(3),

@@ -40,7 +40,7 @@ Missing or unknown:
 3. **Sign-in.** Done in the simulator 2026-12-30: `CFBundleURLTypes` added for `com.toheain.app:/oauthredirect`; sign-in and sign-out worked for the owner. Open: which ways to sign in were tried (password, Google, Apple) is not noted. Real iPhone: password sign-in and sign-out worked for the owner the same day.
 4. **Icon and launch screen.** Done 2026-12-30: both were still Flutter's, now TohEain's (`scripts/ios/make-icons.swift`). Look approved by the owner the same day. Open: dark and tinted icon versions (optional).
 5. **Signing.** Development signing works since 2026-12-30 (automatic, by Xcode). The team ID is only in `ios/Flutter/Signing.xcconfig`, git-ignored; do not choose a team in the Xcode project, that writes it into a public file. Open: signing for TestFlight and the App Store.
-6. **Push**: key for Apple's push service in Firebase, capability, permission question, picture in the notification. A real iPhone is needed for a reliable check.
+6. **Push**: key for Apple's push service in Firebase, capability, permission question (all done); picture in the notification (built 2026-12-31, see the log; not seen on a phone yet). A real iPhone is needed for a reliable check.
 7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. They work once the website serves `apple-app-site-association`; for that `SHWEEAIN_APPLE_APP_ID` must be set on the server (K-84).
 8. **Update message** (K-210): the version is read since 2026-12-31. Open: the server's entry for the iPhone, the store address and the texts, see the log.
 9. **App Store rules**: end the Apple sign-in when an account is deleted, Apple's own logo on the button (both K-49), export compliance answer and privacy answers (prepared 2026-12-31, see the log; the privacy manifest is in the app), screenshots, a reviewer account.
@@ -97,11 +97,22 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: picture in notifications
+
+- **Merged** `feature/phase-22-android-beta` (`443bf47`) into this branch, no conflicts. Afterwards: texts up to date, format and analyze clean, 910 app tests passed without the picture tests.
+- **Built:** the Notification Service Extension `ios/NotificationPicture`, bundle ID `com.toheain.app.NotificationPicture`, with the app's version and number. Google's helper (Firebase Messaging) loads the address in `fcm_options.image`; without a picture, or when it cannot be loaded, the text arrives alone. Each notification has a helper of its own: Google's shared one mixed up notifications that arrive together (seen in the test).
+- **Tested:** four tests in `RunnerTests` pass in the simulator (picture attached, no or broken address, eight at once, website link); unsigned release build for iPhone, the extension is inside with the same number, 1.8 MB. **Not tested:** a real push with a picture. The simulator showed a made-up push without starting the extension.
+- **Signed release build** (number 3, with the owner's yes, not uploaded, not installed): signature valid. For the extension Xcode took a general development profile (`*`), enough for the owner's iPhone. An app ID and a store profile of its own are needed for TestFlight; Xcode should create them when build 3 is exported (not checked at Apple).
+- **Open:** a real push on the owner's iPhone, once the server has the picture part (website before `core`). TestFlight build 2 does not have the extension; the next build is number 3.
+- **When Firebase gets a new main version** in `pubspec.yaml`: the Xcode project names `firebase-ios-sdk` from 13.3.0 below 14; raise it there too.
+- **Shared files changed:** none for this.
+
 ### 2026-12-31: App Store screenshots
 
 - **Made with** `bash scripts/ios/store-screenshots.sh` (new, with `store-pictures.swift`): the eight scenes of Google Play with the same invented rooms and messages, on new, empty simulators that are deleted afterwards; no server, no Node. Apple's font, status bar at 9:41. English and Myanmar, 1206 x 2622 (iPhone 18 Pro, the size Apple requires) and 1320 x 2868 (18 Pro Max), without transparency.
 - **The owner's choice, ten per size** (Apple's limit, and it has no Myanmar page): all eight in English plus home and chat in Myanmar, in `docs/store/app-store/screenshots`, numbered in the order for the App Store. The script writes all 32 to `apps/mobile/build/store-ios` (not in Git); after a new run copy the ten by hand. Not uploaded to Apple yet.
-- **Before publishing:** home and search show "Contact number confirmed". Use them only if members can really get this mark by then.
+- **Without "Contact number confirmed"** (made again the same day): no ad can have this mark while WhatsApp confirmation is switched off (K-79, K-214). **For the PC to do:** the Google Play picture `2-search` still shows it, in English with its old name "Contact verified"; make the pictures again with `scripts/store/screenshots.sh`, the invented ads no longer have the mark.
+- **Texts for the App Store page:** `docs/store/app-store/STORE_LISTING.md`; English approved by the owner, Myanmar part waits for the review (D-20). Not entered at Apple yet.
 - **iPhone Duo:** from April 2027 Apple requires screenshots of it for apps built with the iOS 27.1 SDK or later, ours included. The app was not looked at on a Duo yet.
 - **Shared files changed:** `test/store/store_screenshots_test.dart` (can run on the iPhone simulator; opens the draft itself: since "My ads" stands above the drafts, "6-post" and "7-photos" would have shown the wrong page on the next Android run too), new `integration_test/store_screenshots.dart`. The Android way was tried on the Mac: 16 pictures, "6-post" and "7-photos" right.
 
