@@ -41,7 +41,7 @@ class _StationPickerPageState extends State<StationPickerPage> {
       appBar: AppBar(
         title: FitText(l10n.stationPickerTitle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(_selection), child: Text(l10n.stationPickerDone)),
+          TextButton(onPressed: () => Navigator.of(context).pop(_selection), child: FitText(l10n.stationPickerDone)),
         ],
       ),
       body: StationPicker(
@@ -147,6 +147,7 @@ class _StationPickerState extends ConsumerState<StationPicker> {
     final language = Localizations.localeOf(context).languageCode;
 
     return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(bottom: Space.xl),
       children: [
         Padding(

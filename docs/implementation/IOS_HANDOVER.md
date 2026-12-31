@@ -97,6 +97,27 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: Myanmar, large text and keyboard on the iPhone Duo
+
+- **Looked at** in the iPhone Duo simulator, signed out: home, search, results, filters, a room, Post and account in Myanmar; most of them also with Apple's biggest text; the keyboard folded, half open, open and folded sideways. Everything could be read and reached; opening or turning the phone keeps what was typed.
+- **Fixed, four small flaws in the shared app code:**
+  1. "Show N rooms" covered the station just found when the keyboard left little room (sideways, or very large text). `AboveKeyboard` now hides its bar there until the keyboard is closed. Dragging the page closes the keyboard, on these pages always (the iPhone's number keyboard has no key for it).
+  2. "Contact the advertiser" on two lines almost touched the edge of its button; the bottom buttons of a room now have space above and below their words.
+  3. "Reset" in the filters was cut off with the biggest text; it now shrinks to fit (`FitText`), and so does "Done" on the pages for choosing stations and areas.
+  4. Going to another tab of the place search now closes the keyboard, which belonged to a field out of sight.
+- **Shared files changed:** `lib/core/widgets/above_keyboard.dart`; in `lib/features/search/ui`: `area_picker_page.dart`, `filters_page.dart`, `listing_detail_page.dart`, `place_page.dart`, `postal_picker.dart`, `station_picker_page.dart`; tests `above_keyboard_test.dart` and `search_screens_test.dart`. No texts changed.
+- **Tested:** 20 new tests, all of which fail with the old code (the keyboard ones run as Android and iOS); format and analyze clean, 940 app tests passed without the picture tests. All four looked at again on the Duo in Myanmar.
+- **For the PC:** Android gets the same behaviour; look at typing with a phone held sideways, and run the picture tests.
+- **Not looked at:** pages after signing in, sheets from below, a Myanmar keyboard, large text with the phone sideways, and these fixes on other iPhones or Android.
+
+### 2026-12-31: App Store page filled in
+
+- **By the owner in App Store Connect**, nothing sent for review: age rating saved with 18+, price saved (free suggested). Category, content rights, description, keywords and support address are no longer on Apple's list of missing items; what was entered there was not seen here. After the price, only the build should be missing.
+- **Suggested, not confirmed yet:** available in Singapore only; the English description without the Myanmar part until someone has checked it (D-20).
+- **The build stays empty on purpose** until the lawyer's check, the filter for offensive content and a new build (4 or higher) with that filter and the iPhone Duo fix. Without a build nobody can send the app for review by mistake. Do not click "Add for Review" only to look what is missing.
+- **For Apple's reviewers:** notes and a list for the test account were written for the owner in the chat, not in the project. The account: e-mail and password, address confirmed, terms accepted, advertiser profile, an ad **as a draft only**, a saved room and search, and a chat about a real ad of the owner. No invented ad or request goes public on the live server. Its address and password belong only in App Store Connect. Not reported yet whether it exists.
+- **Before sending:** sign in with that account, check that the real ad is still online (ads end after 30 days, and are paused when the question about availability stays unanswered), and add the filter to the notes.
+
 ### 2026-12-31: iPhone Duo, nothing covered any more
 
 - **Looked at** in the iPhone Duo simulator (iOS 27.3), signed out: home, search, results, filters, a room, account; folded, half open and open. The app fills the screen and keeps its page when the phone is opened or folded. The iPhone project needs no change for it.
@@ -105,7 +126,7 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 - **For Android:** held upright without anything at the sides, pages are as wide as before (test). Held sideways on a phone with a camera hole, the content now keeps clear of it. Done on the PC 2026-12-31: picture tests pass, and on the Android emulator (camera at the side) nothing is covered.
 - **Tested:** ten new tests; format and analyze clean, 920 app tests passed without the picture tests. Afterwards looked at again on the Duo (folded: all six pages; folded sideways and half open: a room; open: home), and home on an iPhone 18 Pro upright and sideways.
 - **Stays:** an empty strip below the clock column, because the phone does not tell Flutter how tall the column is.
-- **Not looked at on the Duo:** pages after signing in, the keyboard, Myanmar, large text, sheets from below.
+- **Not looked at on the Duo:** pages after signing in, sheets from below. Keyboard, Myanmar and large text: see the entry above, done later the same day.
 - **Idea for later, with the owner:** use the wide open screen better: two cards side by side, a smaller photo on the page of a room (now price and title only show after scrolling).
 
 ### 2026-12-31: check against Apple's App Store rules
@@ -118,12 +139,13 @@ Compared Apple's App Review Guidelines (version of 2026-10-16) with the code, th
 2. **Built on the PC 2026-12-31, not tried with Apple itself yet.** **End the Apple sign-in when an account is deleted** (5.1.1(v), K-49): Apple says apps should revoke the person's tokens through its REST API. We keep none; according to Apple's WWDC22 session one can be made through its `auth/token` endpoint. Also Apple's own artwork on the button.
 3. **Done on the PC 2026-12-31.** **iPhone texts instead of "Google Play"** in `updateNeededMessage` and `updateStoreClosed` (K-210), approved by the owner first.
 4. **Checked and built on the PC 2026-12-31 (K-218):** an e-mail when the deletion is asked for and one when it is done. Before, nobody was told when their account deletion was complete; Apple asks for a confirmation when it takes time.
+5. **Old name in the advertiser declarations** (found 2026-12-31, K-77): the fifth one, `own_statement`, still says "ShweEain" instead of "TohEain", in English and Myanmar, in `src/Services/Core/Modules/Profile/ShweEain.Profile.Infrastructure/Declarations/advertiser-declarations.json`. Do not edit version 1, because acceptances name the version: add version 2, best together with the lawyer's changes, since every advertiser then has to accept again. The owner approves the wording first. The app's own texts and the website's do not contain the old name. The Mac does not change `src/**`.
 
 **In order, by the code and texts:** reporting ads, requests and chats; blocking; terms accepted before the first post or message, with "I am 18 or over"; search without an account; account deletion in the app; support address on the website; Sign in with Apple next to Google; notifications optional.
 
 **Open for the owner:** who answers reports, and how fast (suggestion: within 24 hours; Apple asks for "timely responses"); an account for Apple's reviewers with an ad, a request and a chat; for the lawyer: "For gender" in ads (K-216, C-12), and whether the name in the App Store fits "Nexa Connect" in the terms. **AI help** stays off until the privacy notice names Anthropic and members agree before anything is sent (5.1.2(i)).
 
-**Age rating, suggested answers** (not entered at Apple yet):
+**Age rating, suggested answers** (the owner saved the rating with 18+ the same day):
 
 | Question | Answer |
 |---|---|
@@ -134,10 +156,11 @@ Compared Apple's App Review Guidelines (version of 2026-10-16) with the code, th
 | Parental controls, age assurance | No: only a tick box |
 | Unrestricted web access, shared location | No |
 | Dating and relationships | No: roommates only |
-| Violence, sexual content, profanity, drugs, gambling, contests, medical | None |
+| Alcohol, tobacco or drug use or references | Infrequent: ads can state a rule about smoking, photos can show a wine glass (corrected, first suggestion was None) |
+| Violence, sexual content, profanity, horror, gambling, contests, medical | None |
 | Override to higher age rating | **18+** |
 
-The answers alone should give 4+. Apple requires the higher rating when an app's terms have a higher minimum age, and ours say 18. In Singapore, by Apple's announcement, people can download 18+ apps since 2026-02-24 only when Apple has confirmed that they are adults (credit card, ID): say so in the invitation and on the help page.
+The answers alone should give 13+. Apple requires the higher rating when an app's terms have a higher minimum age, and ours say 18. In Singapore, by Apple's announcement, people can download 18+ apps since 2026-02-24 only when Apple has confirmed that they are adults (credit card, ID): say so in the invitation and on the help page.
 
 ### 2026-12-31: TestFlight build 3 uploaded
 

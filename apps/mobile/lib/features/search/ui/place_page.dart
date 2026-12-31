@@ -67,6 +67,15 @@ class _PlacePageState extends ConsumerState<PlacePage> {
     );
   }
 
+  /// Going to another tab closes the keyboard: it belongs to a field that is then out of sight. Depth 0 are the tabs
+  /// themselves, not a list or a field in one of them.
+  bool _tabMoved(ScrollStartNotification start) {
+    if (start.depth == 0) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -98,21 +107,24 @@ class _PlacePageState extends ConsumerState<PlacePage> {
             ],
           ),
         ),
-        body: TabBarView(
-          children: [
-            StationPicker(initial: StationSelection.of(_draft), onChanged: _stationsChanged),
-            AreaPicker(
-              initial: _draft.areas,
-              onChanged: (areas) => _change(_draft.copyWith(areas: areas)),
-            ),
-            PostalPicker(
-              initial: _draft.near,
-              meters: _draft.nearDistanceM,
-              onChanged: (point, meters) => _change(_draft.withPoint(point, meters)),
-              onLookingUp: (value) => setState(() => _lookingUp = value),
-            ),
-            const _EarlierSearches(),
-          ],
+        body: NotificationListener<ScrollStartNotification>(
+          onNotification: _tabMoved,
+          child: TabBarView(
+            children: [
+              StationPicker(initial: StationSelection.of(_draft), onChanged: _stationsChanged),
+              AreaPicker(
+                initial: _draft.areas,
+                onChanged: (areas) => _change(_draft.copyWith(areas: areas)),
+              ),
+              PostalPicker(
+                initial: _draft.near,
+                meters: _draft.nearDistanceM,
+                onChanged: (point, meters) => _change(_draft.withPoint(point, meters)),
+                onLookingUp: (value) => setState(() => _lookingUp = value),
+              ),
+              const _EarlierSearches(),
+            ],
+          ),
         ),
         bottomNavigationBar: AboveKeyboard(
           child: SafeArea(

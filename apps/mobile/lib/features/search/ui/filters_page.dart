@@ -120,10 +120,11 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
     return PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.searchFilters),
-        actions: [TextButton(onPressed: _reset, child: Text(l10n.filtersReset))],
+        actions: [TextButton(onPressed: _reset, child: FitText(l10n.filtersReset))],
       ),
       // Not a lazy list: a group scrolled out of sight must stay open.
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.only(bottom: Space.l),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
