@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ShweEain.Listing.Infrastructure.Persistence.Migrations;
+using ShweEain.Notification.Application;
 using ShweEain.Profile.Application;
 using ShweEain.Testing;
 using ShweEain.Wanted.Infrastructure.Persistence.Migrations;
@@ -99,6 +100,44 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Conversations}/{id}/messages", stranger.Token)).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", stranger.Token, """{ "body": "hi" }""")).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/report", stranger.Token, """{ "reason": "spam" }""")).Status);
+    }
+
+    [Fact]
+    public async Task A_push_gets_the_newest_message_its_reader_has_not_read()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        var tenant = User();
+        var id = (await StartAsync(tenant, "listing", listingId, "First")).Body.GetProperty("conversation").GetProperty("id").GetGuid();
+        async Task<string?> UnreadAsync(Guid reader)
+        {
+            await using var scope = Factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<INotificationMessageDirectory>().NewestUnreadAsync(reader, id, CancellationToken.None);
+        }
+
+        async Task<string> SendTextAsync(string body)
+        {
+            var sent = await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", tenant.Token, JsonSerializer.Serialize(new { body }));
+            Assert.Equal(HttpStatusCode.Created, sent.Status);
+            return $"{Conversations}/{id}/messages/{sent.Body.GetProperty("message").GetProperty("id").GetGuid()}";
+        }
+
+        Assert.Equal("First", await UnreadAsync(advertiser.Subject));
+        Assert.Null(await UnreadAsync(tenant.Subject));
+        Assert.Null(await UnreadAsync(User().Subject));
+
+        // As it is now: edited, and never one its sender deleted for everyone.
+        var second = await SendTextAsync("Secnod");
+        await SendAsync(HttpMethod.Put, second, tenant.Token, """{ "body": "Second" }""");
+        Assert.Equal("Second", await UnreadAsync(advertiser.Subject));
+        await SendAsync(HttpMethod.Delete, second, tenant.Token);
+        Assert.Equal("First", await UnreadAsync(advertiser.Subject));
+
+        await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/read", advertiser.Token, """{ "seq": 2 }""");
+        Assert.Null(await UnreadAsync(advertiser.Subject));
+        await SendTextAsync("Third");
+        Assert.Equal("Third", await UnreadAsync(advertiser.Subject));
+        await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/block", advertiser.Token);
+        Assert.Null(await UnreadAsync(advertiser.Subject));
     }
 
     [Fact]

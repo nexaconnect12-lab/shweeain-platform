@@ -7,19 +7,24 @@ namespace ShweEain.Notification.Application;
 /// <summary>
 /// Push texts in the device's language (FR-NTF-01 localisation). A push shows on the lock screen and goes through Google,
 /// so it carries only what the public sees of an ad (title, price with its basis, station, picture): never the saved
-/// search's name (the person's own words), who wrote a message or what it says.
+/// search's name (the person's own words) and never who wrote a message. The beginning of a chat message is shown unless
+/// its reader turned that off (ADR-0017, amended 2026-12-31).
 /// </summary>
 public static class PushTemplates
 {
     /// <summary>Rooms a digest names; the others are counted.</summary>
     public const int DigestRooms = 3;
 
+    /// <summary>Longest part of a chat message a push shows.</summary>
+    public const int MaxMessageLength = 150;
+
     private const int MaxNameLength = 60;
     private static readonly string[] MonthsMy = ["ဇန်", "ဖေ", "မတ်", "ဧ", "မေ", "ဇွန်", "ဇူ", "ဩ", "စက်", "အောက်", "နို", "ဒီ"];
 
     /// <param name="listing">The ad it is about, when its reader may be told of it.</param>
     /// <param name="zone">For the day an ad expires.</param>
-    public static (string Title, string Body) For(InboxNotification notification, NotificationLanguage language, PushListing? listing = null, TimeZoneInfo? zone = null)
+    /// <param name="message">The chat message, when its reader wants to see it.</param>
+    public static (string Title, string Body) For(InboxNotification notification, NotificationLanguage language, PushListing? listing = null, TimeZoneInfo? zone = null, string? message = null)
     {
         ArgumentNullException.ThrowIfNull(notification);
         using var data = JsonDocument.Parse(notification.Data);
@@ -65,8 +70,13 @@ public static class PushTemplates
                     : (day is { } e ? $"Your ad expires on {e.ToString("MMM d", CultureInfo.InvariantCulture)}" : "Your ad expires soon",
                         About(ad, ": ", "Repost it to keep it online, or mark it as rented."));
             case NotificationKind.MessageReceived:
-                // Never the sender or the text (ADR-0017).
+                // Never the sender (ADR-0017).
                 var request = Text(root, "subjectKind") == "wanted_request";
+                if (!string.IsNullOrWhiteSpace(message))
+                {
+                    return (request ? (my ? "အခန်းရှာဖွေမှု အကြောင်း" : "About a room request") : ad ?? (my ? "မက်ဆေ့ချ် အသစ်" : "New message"), Beginning(message));
+                }
+
                 return my
                     ? ("မက်ဆေ့ချ် အသစ်", request ? "အခန်းရှာဖွေမှု အကြောင်း" : ad is null ? "ဖတ်ရန် တို့အိမ်ကို ဖွင့်ပါ။" : $"ကြော်ငြာ - {ad}")
                     : ("New message", request ? "About a room request" : ad is null ? "Open TohEain to read it." : $"About: {ad}");
@@ -177,6 +187,24 @@ public static class PushTemplates
 
         var amount = (price.Currency == "SGD" ? "S$" : price.Currency + " ") + price.Amount.ToString(decimal.IsInteger(price.Amount) ? "#,0" : "#,0.00", CultureInfo.InvariantCulture);
         return my ? $"တစ်လလျှင် {amount} ({basis})" : $"{amount} / month ({basis})";
+    }
+
+    /// <summary>On one line, and never cut inside an emoji or a Myanmar syllable's signs.</summary>
+    private static string Beginning(string message)
+    {
+        var line = string.Join(' ', message.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (line.Length <= MaxMessageLength)
+        {
+            return line;
+        }
+
+        var end = 0;
+        while (StringInfo.GetNextTextElementLength(line, end) is var next && end + next < MaxMessageLength)
+        {
+            end += next;
+        }
+
+        return line[..end].TrimEnd() + "…";
     }
 
     private static string Clip(string text) => text.Length <= MaxNameLength ? text : text[..(MaxNameLength - 1)] + "…";

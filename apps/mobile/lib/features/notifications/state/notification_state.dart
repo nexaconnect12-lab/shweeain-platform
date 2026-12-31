@@ -109,6 +109,7 @@ class PreferencesNotifier extends AsyncNotifier<NotificationPreferences> {
     bool? wantedAlerts,
     bool? expiryReminders,
     bool? messages,
+    bool? messageText,
   }) async {
     final updated = await ref
         .read(notificationRepositoryProvider)
@@ -118,6 +119,7 @@ class PreferencesNotifier extends AsyncNotifier<NotificationPreferences> {
           wantedAlerts: wantedAlerts,
           expiryReminders: expiryReminders,
           messages: messages,
+          messageText: messageText,
         );
     if (ref.mounted) {
       state = AsyncData(updated);

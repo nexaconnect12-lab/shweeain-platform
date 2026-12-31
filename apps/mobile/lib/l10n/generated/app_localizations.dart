@@ -5723,6 +5723,18 @@ abstract class AppLocalizations {
   /// **'New messages'**
   String get notificationMessages;
 
+  /// No description provided for @notificationMessageText.
+  ///
+  /// In en, this message translates to:
+  /// **'Show message text'**
+  String get notificationMessageText;
+
+  /// No description provided for @notificationMessageTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn this off if other people can see your phone.'**
+  String get notificationMessageTextHint;
+
   /// No description provided for @messagesErrorTooLong.
   ///
   /// In en, this message translates to:

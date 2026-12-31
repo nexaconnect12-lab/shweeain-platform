@@ -79,10 +79,10 @@ public sealed class InboxNotificationTests
     {
         var p = NotificationPreference.Default(Guid.NewGuid());
         Assert.True(p.AllowsPush(NotificationKind.ExpiryReminder));
-        p.Change(null, false, null, null, null, Now);
+        p.Change(null, false, null, null, null, null, Now);
         Assert.False(p.AllowsPush(NotificationKind.SavedSearchMatch));
         Assert.True(p.AllowsPush(NotificationKind.WantedMatch));
-        p.Change(false, null, null, null, null, Now);
+        p.Change(false, null, null, null, null, null, Now);
         Assert.False(p.AllowsPush(NotificationKind.WantedMatch));
     }
 
@@ -91,7 +91,7 @@ public sealed class InboxNotificationTests
     {
         var p = NotificationPreference.Default(Guid.NewGuid());
         Assert.True(p.AllowsPush(NotificationKind.MessageReceived));
-        p.Change(null, null, null, null, false, Now);
+        p.Change(null, null, null, null, false, null, Now);
         Assert.False(p.AllowsPush(NotificationKind.MessageReceived));
         Assert.True(p.AllowsPush(NotificationKind.SavedSearchMatch));
 
@@ -290,6 +290,15 @@ public sealed class PushTemplateTests
 
         Assert.Equal(("New message", "About: Shared room"), PushTemplates.For(Of(NotificationKind.MessageReceived, """{ "subjectKind": "listing" }"""), NotificationLanguage.En, Ad()));
         Assert.Equal(("New message", "About a room request"), PushTemplates.For(Of(NotificationKind.MessageReceived, """{ "subjectKind": "wanted_request" }"""), NotificationLanguage.En));
+        var chat = Of(NotificationKind.MessageReceived, """{ "subjectKind": "listing" }""");
+        Assert.Equal(("Shared room", "Hello, is it free? Thanks"), PushTemplates.For(chat, NotificationLanguage.En, Ad(), message: "Hello,\nis it  free?\n\nThanks"));
+        Assert.Equal(("New message", "Hello"), PushTemplates.For(chat, NotificationLanguage.En, message: "Hello"));
+        Assert.Equal(("အခန်းရှာဖွေမှု အကြောင်း", "မင်္ဂလာပါ"), PushTemplates.For(Of(NotificationKind.MessageReceived, """{ "subjectKind": "wanted_request" }"""), NotificationLanguage.My, message: "မင်္ဂလာပါ"));
+        Assert.Equal(("New message", "About: Shared room"), PushTemplates.For(chat, NotificationLanguage.En, Ad(), message: " \n "));
+        var cut = PushTemplates.For(chat, NotificationLanguage.En, Ad(), message: string.Concat(Enumerable.Repeat("👨‍👩‍👧", 40))).Body;
+        Assert.True(cut.Length <= PushTemplates.MaxMessageLength, "Longer than a push shows.");
+        Assert.Equal(string.Concat(Enumerable.Repeat("👨‍👩‍👧", 18)) + "…", cut);
+        Assert.Equal(new string('a', PushTemplates.MaxMessageLength), PushTemplates.For(chat, NotificationLanguage.En, message: new string('a', PushTemplates.MaxMessageLength)).Body);
         Assert.Equal("Your ad: Shared room", PushTemplates.For(Of(NotificationKind.WantedMatch, "{}"), NotificationLanguage.En, Ad()).Body);
         Assert.Equal("Shared room: Open TohEain to see why.", PushTemplates.For(Of(NotificationKind.ModerationNotice, """{ "decision": "removed" }"""), NotificationLanguage.En, Ad()).Body);
     }

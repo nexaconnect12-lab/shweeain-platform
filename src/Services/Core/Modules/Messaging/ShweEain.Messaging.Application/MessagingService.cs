@@ -318,6 +318,24 @@ public sealed class MessagingService(
             messages.Count > size ? items[^1].Seq : null);
     }
 
+    /// <summary>
+    /// The newest message to the person that they have not read, for their phone's notification; null when there is none,
+    /// it was deleted, or one of the two blocked the other since.
+    /// </summary>
+    public async Task<string?> NewestUnreadAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken)
+    {
+        var conversation = await repository.FindConversationAsync(conversationId, false, cancellationToken).ConfigureAwait(false);
+        if (conversation is null || !conversation.Involves(userId) || conversation.UnreadFor(userId) <= 0
+            || await blocks.IsBlockedEitherWayAsync(userId, conversation.OtherThan(userId), cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        var read = conversation.ReadSeqOf(userId);
+        var latest = await repository.MessagesAsync(userId, conversationId, null, options.MessagePageSize, cancellationToken).ConfigureAwait(false);
+        return latest.FirstOrDefault(m => m.Seq > read && m.SenderId != userId && !m.IsDeleted)?.CurrentBody;
+    }
+
     /// <summary>Marks messages read up to <paramref name="seq"/>; false when the conversation is not the caller's.</summary>
     public async Task<bool> MarkReadAsync(Guid userId, Guid conversationId, long seq, CancellationToken cancellationToken)
     {

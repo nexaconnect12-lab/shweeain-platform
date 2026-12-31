@@ -27,6 +27,7 @@ class FakeAlertsServer {
     'wantedAlerts': true,
     'expiryReminders': true,
     'messages': true,
+    'messageText': true,
   };
 
   /// Push devices the server knows: token to its registration.

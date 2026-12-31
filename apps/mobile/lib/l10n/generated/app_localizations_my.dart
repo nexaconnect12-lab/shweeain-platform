@@ -3123,6 +3123,12 @@ class AppLocalizationsMy extends AppLocalizations {
   String get notificationMessages => 'မက်ဆေ့ချ် အသစ်များ';
 
   @override
+  String get notificationMessageText => 'မက်ဆေ့ချ်စာသားကို ပြမည်';
+
+  @override
+  String get notificationMessageTextHint => 'အခြားသူများက သင့်ဖုန်းကို မြင်နိုင်ပါက ပိတ်ထားပါ။';
+
+  @override
   String get messagesErrorTooLong => 'မက်ဆေ့ချ် ရှည်လွန်းပါသည်။ တိုအောင်ပြင်ပြီး ထပ်ကြိုးစားပါ။';
 
   @override

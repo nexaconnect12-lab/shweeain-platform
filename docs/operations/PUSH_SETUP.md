@@ -1,6 +1,6 @@
 # Phone notifications (push): set up
 
-Status: **switched on for the test server on 2026-12-26, seen on two devices on 2026-12-27.** Google's Firebase Cloud Messaging carries the notifications (ADR-0016); it costs nothing. Google receives a random number of the app installation and a short text ("New message", or an ad's title, price and nearest MRT) and the address of the ad's picture, never a message or who wrote it.
+Status: **switched on for the test server on 2026-12-26, seen on two devices on 2026-12-27.** Google's Firebase Cloud Messaging carries the notifications (ADR-0016); it costs nothing. Google receives a random number of the app installation and a short text (an ad's title, price and nearest MRT, or the beginning of a chat message unless its reader turned that off) and the address of the ad's picture, never who wrote a message.
 
 Order matters: the new privacy notice must be online before step 4.
 

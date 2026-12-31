@@ -333,7 +333,7 @@ ADR-0016. Search migration `SavedSearchAlerts`; Notification migration `Notifica
 
 ## 5a. Messaging schema (built in Phase 17)
 
-ADR-0017. Messaging migration `MessagingConversations`; `shweeain_core` gets DML by migration. Notification migration `NotificationMessages` adds `preference.messages` (default true) and the `message_received` kind.
+ADR-0017. Messaging migration `MessagingConversations`; `shweeain_core` gets DML by migration. Notification migration `NotificationMessages` adds `preference.messages` (default true) and the `message_received` kind. Migration `MessageTextInPushes` (2026-12-31) adds `preference.message_text` (default true).
 
 **Schema `messaging`** (Core):
 - `conversation (id PK, subject_kind, subject_id, starter_id, owner_id, title_en, title_my, created_at, last_message_at, last_seq, starter_read_seq, owner_read_seq, starter_notified_seq, owner_notified_seq, starter_notified_at NULL, owner_notified_at NULL, starter_hidden_at NULL, owner_hidden_at NULL, starter_pinned_at NULL, owner_pinned_at NULL)`: unique `(subject_kind, subject_id, starter_id)`; checks for the kind, `starter_id <> owner_id` and every position between 0 and `last_seq`. Indexes `(starter_id, last_message_at DESC, id DESC)` and the same for `owner_id` (list keyset), and `(starter_id, created_at)` (daily limit). Sends lock the row (`FOR UPDATE`); starts and reveals take a per-user advisory lock (class 1701).

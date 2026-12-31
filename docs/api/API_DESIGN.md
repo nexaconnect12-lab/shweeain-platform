@@ -383,7 +383,7 @@ ADR-0016. Served by Core.Api through the gateway. Group `/notifications/v1`: `al
 | `GET /inbox/unread-count` | 200 `{ count }` | |
 | `POST /inbox/{id}/read` | 204 | 404 `notification.not_found` |
 | `POST /inbox/read-all` | 204 | |
-| `GET /preferences`, `PUT /preferences` | `{ pushEnabled, savedSearchAlerts, wantedAlerts, expiryReminders, messages }` (`messages` since Phase 17); everything is on until changed. Preferences govern push only; the inbox always records | 400 `notification.validation_failed` |
+| `GET /preferences`, `PUT /preferences` | `{ pushEnabled, savedSearchAlerts, wantedAlerts, expiryReminders, messages, messageText }` (`messages` since Phase 17; `messageText` since 2026-12-31: message pushes show the beginning of the message); everything is on until changed. Preferences govern push only; the inbox always records | 400 `notification.validation_failed` |
 | `PUT /devices` | `{ token, platform: android \| ios, language: my \| en }` → 204. Registers or refreshes an FCM token (20–`MaxTokenLength` (512) letters, digits, `-`, `_` or `:`). At most `MaxDevicesPerUser` (10); the one seen longest ago is dropped | 400; 409 `notification.account_closing` |
 | `POST /devices/unregister` | `{ token }` → 204, only the caller's own token | 400 |
 
@@ -420,7 +420,7 @@ Error codes are prefixed `messaging.`.
 
 **Hub** `/messaging/v1/hub`: SignalR JSON protocol, WebSockets only, no negotiation; the token in the `Authorization` header; closed when the token expires; at most `HubMaxReceiveBytes` (4096) a message. After each commit the server sends `message` (a `Message` as each participant sees it), `changed` (a `Message` that was edited or deleted for everyone), `read` (`{ conversationId, seq }`), `reaction` (`{ conversationId, messageId, myReaction, otherReaction }`) and, to the person's own apps, `hidden` (`{ conversationId, messageId }`); clients only listen.
 
-**Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst and again after `Messaging:NotifyAgainAfterMinutes` (15), becomes a `message_received` push ("New message", "About: {ad title}"), governed by the `messages` preference, outside the daily cap and the inbox.
+**Events:** `messaging.message_received` v1 (conversation, recipient, subject; never the text), once per unread burst and again after `Messaging:NotifyAgainAfterMinutes` (15), becomes a `message_received` push (ad title and the beginning of the newest unread message, read when it is sent; with `messageText` off "New message", "About: {ad title}"), governed by the `messages` preference, outside the daily cap and the inbox.
 
 **Sharing (app):** the website page `<SHWEEAIN_WEB_BASE_URL>/{my|en}/listings/{id}` with a QR code; text only when it is not configured. These links open in the Android app when it is installed (K-84, K-132).
 

@@ -179,13 +179,17 @@ public sealed class NotificationPreference
     /// <summary>Pushes for new chat messages (Phase 17).</summary>
     public bool Messages { get; private set; } = true;
 
+    /// <summary>Those pushes show the beginning of the message; off, they only say that there is one.</summary>
+    public bool MessageText { get; private set; } = true;
+
     public DateTimeOffset UpdatedAt { get; private set; }
 
     public static NotificationPreference Default(Guid userId) => new() { UserId = userId };
 
-    public void Change(bool? pushEnabled, bool? savedSearchAlerts, bool? wantedAlerts, bool? expiryReminders, bool? messages, DateTimeOffset now)
+    public void Change(bool? pushEnabled, bool? savedSearchAlerts, bool? wantedAlerts, bool? expiryReminders, bool? messages, bool? messageText, DateTimeOffset now)
     {
         Messages = messages ?? Messages;
+        MessageText = messageText ?? MessageText;
         PushEnabled = pushEnabled ?? PushEnabled;
         SavedSearchAlerts = savedSearchAlerts ?? SavedSearchAlerts;
         WantedAlerts = wantedAlerts ?? WantedAlerts;

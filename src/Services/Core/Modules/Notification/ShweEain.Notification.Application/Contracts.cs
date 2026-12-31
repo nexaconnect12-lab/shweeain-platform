@@ -84,6 +84,16 @@ public interface INotificationListingDirectory
     Task<PushListing?> FindAsync(Guid listingId, bool withStation, CancellationToken cancellationToken);
 }
 
+/// <summary>Chat messages owned by Messaging (adapter in Core.Api).</summary>
+public interface INotificationMessageDirectory
+{
+    /// <summary>
+    /// The newest message the person has not read, as they would see it; null when there is none to show (read, deleted,
+    /// from someone blocked) or it cannot be read now. Asked at the moment of sending, and kept nowhere.
+    /// </summary>
+    Task<string?> NewestUnreadAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken);
+}
+
 public enum PushResult
 {
     Sent,

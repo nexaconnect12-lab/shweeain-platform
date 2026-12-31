@@ -1734,6 +1734,8 @@
   "wantedMessage": "Message",
   "wantedContactNote": "Your name and contact details are never shown on a request. Members can message you in the app.",
   "notificationMessages": "New messages",
+  "notificationMessageText": "Show message text",
+  "notificationMessageTextHint": "Turn this off if other people can see your phone.",
   "messagesErrorTooLong": "The message is too long. Shorten it and try again.",
   "reportAction": "Report this ad",
   "reportTitle": "Why are you reporting this ad?",

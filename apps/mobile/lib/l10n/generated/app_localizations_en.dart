@@ -3138,6 +3138,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationMessages => 'New messages';
 
   @override
+  String get notificationMessageText => 'Show message text';
+
+  @override
+  String get notificationMessageTextHint => 'Turn this off if other people can see your phone.';
+
+  @override
   String get messagesErrorTooLong => 'The message is too long. Shorten it and try again.';
 
   @override
