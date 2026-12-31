@@ -32,9 +32,10 @@ public sealed class WantedVocabularyTests
     [Fact]
     public void The_content_screen_maps_the_listing_reasons()
     {
-        var screen = new WantedContentScreen();
+        var screen = new WantedContentScreen(OffensiveWordsTests.Filter);
         Assert.Equal([W.WantedReviewReason.ContactDetailsInText], screen.Scan("WhatsApp 9123 4567"));
         Assert.Equal([W.WantedReviewReason.LinkInText], screen.Scan(null, "see https://example.invalid/room"));
+        Assert.Equal([W.WantedReviewReason.OffensiveWordInText], screen.Scan("ok", "Fuck off"));
         Assert.Empty(screen.Scan("Quiet nurse looking for a common room near the MRT."));
     }
 }

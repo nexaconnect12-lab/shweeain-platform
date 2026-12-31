@@ -60,6 +60,7 @@ public sealed partial class ListingService
     private static readonly HashSet<ReviewReason> EditRiskReasons =
     [
         ReviewReason.ContactDetailsInText, ReviewReason.LinkInText, ReviewReason.UnitNumberInText, ReviewReason.PossibleDuplicate,
+        ReviewReason.OffensiveWordInText,
     ];
 
     public Task<IReadOnlyList<MyListingSummary>> ListMineAsync(Guid advertiserId, CancellationToken cancellationToken) =>
@@ -125,7 +126,7 @@ public sealed partial class ListingService
             if (listing.SetText(Title(new ListingText(text.TitleMy, text.TitleEn, null, null)), Description(new ListingText(null, null, text.DescriptionMy, text.DescriptionEn)), now))
             {
                 changes.Add(ListingChange.Text);
-                reasons.UnionWith(ListingContentScreen.Scan(text.TitleMy, text.TitleEn, text.DescriptionMy, text.DescriptionEn));
+                reasons.UnionWith(ScanText(text));
             }
 
             if (listing.SetContactChannels(document.ContactChannels ?? [], now))

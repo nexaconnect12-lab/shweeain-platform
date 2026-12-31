@@ -42,6 +42,7 @@ class _CodeUnitLimit extends TextInputFormatter {
 /// The message for a refused send or start, from the problem code.
 String messagingError(AppLocalizations l10n, Object error) => switch (error) {
   ApiException(code: 'messaging.blocked') => l10n.messagesErrorBlocked,
+  ApiException(code: 'messaging.message_offensive') => l10n.messagesErrorOffensive,
   ApiException(code: 'messaging.daily_limit') => l10n.messagesErrorLimit,
   ApiException(code: 'messaging.email_unverified') => l10n.messagesErrorUnverified,
   ApiException(code: 'messaging.own_subject') => l10n.messagesErrorOwnAd,
@@ -520,6 +521,9 @@ class _ComposerState extends State<Composer> {
   final _focus = FocusNode();
   bool _sending = false;
 
+  /// Why the last attempt was refused, below the text until it is changed.
+  String? _refusal;
+
   /// What was being written when editing began.
   String _draft = '';
 
@@ -528,6 +532,7 @@ class _ComposerState extends State<Composer> {
     super.didUpdateWidget(old);
     final editing = widget.editing;
     if (editing?.id != old.editing?.id) {
+      _refusal = null;
       if (old.editing == null) {
         _draft = _controller.text;
       }
@@ -563,7 +568,10 @@ class _ComposerState extends State<Composer> {
       return;
     }
 
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _refusal = null;
+    });
     final editing = widget.editing != null;
     try {
       await widget.onSend(text);
@@ -572,10 +580,7 @@ class _ComposerState extends State<Composer> {
       }
     } on Exception catch (e) {
       if (mounted) {
-        final l10n = AppLocalizations.of(context);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(messagingError(l10n, e))));
+        setState(() => _refusal = messagingError(AppLocalizations.of(context), e));
       }
     } finally {
       if (mounted) {
@@ -622,7 +627,12 @@ class _ComposerState extends State<Composer> {
                     maxLines: isLargeText(context) ? 3 : 5,
                     inputFormatters: const [_CodeUnitLimit()],
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(hintText: widget.hint ?? l10n.messagesComposerHint),
+                    onChanged: (_) => _refusal == null ? null : setState(() => _refusal = null),
+                    decoration: InputDecoration(
+                      hintText: widget.hint ?? l10n.messagesComposerHint,
+                      errorText: _refusal,
+                      errorMaxLines: 5,
+                    ),
                   ),
                 ),
                 IconButton(

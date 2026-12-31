@@ -22,7 +22,7 @@ TohEain is run by [owner's name], Singapore. Questions, or requests about your d
 | If you post rooms: whether you are the owner, main tenant or property agent, and the CEA number of an agent | To show it on your ads |
 | Phone number or other contact, if you add it | People who are signed in can ask to see it on your ads, if you allow it |
 | Room and roommate requests, including habits you choose to state | To show your request to others |
-| Messages in the app | To deliver them. Staff see messages only when someone reports a conversation, then also what was edited or deleted |
+| Messages in the app | To deliver them. A program on our server checks each message for offensive words and does not send one that has them; no person reads it for this, and nothing is noted. Staff see messages only when someone reports a conversation, then also what was edited or deleted |
 | Saved rooms and searches, blocked people, notices | To provide these functions |
 | A random number of your app installation, if you allow phone notifications | To send notifications to your phone. We delete it when you sign out |
 | Your acceptance of the terms of use and of the advertiser declarations: which version, and when | To know that you agreed to them, and to ask you again when they change |

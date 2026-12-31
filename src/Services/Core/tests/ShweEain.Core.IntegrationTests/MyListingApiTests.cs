@@ -103,6 +103,18 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task An_edit_adding_an_offensive_word_hides_the_listing_until_a_moderator_looks()
+    {
+        var (token, id) = await PublishedAsync();
+        var (version, data) = await LoadAsync(token, id);
+        data["text"]!["descriptionEn"] = "No bitches please.";
+        var edited = await EditAsync(token, id, version, data);
+        Assert.True(edited.Body.GetProperty("heldForReview").GetBoolean(), edited.Raw);
+        Assert.Contains("offensive_word_in_text", Strings(edited.Body.GetProperty("reviewReasons")));
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Status);
+    }
+
+    [Fact]
     public async Task An_edit_adding_contact_details_hides_the_listing_until_a_moderator_approves_it_keeping_its_expiry()
     {
         var (token, id) = await PublishedAsync();

@@ -469,6 +469,14 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Text_with_an_offensive_word_waits_for_a_moderator()
+    {
+        var posted = await PostAsync(User(), Request(description: "No bitches please."));
+        Assert.Equal("pending_review", posted.Body.GetProperty("state").GetString());
+        Assert.Equal(["offensive_word_in_text"], Strings(posted.Body.GetProperty("reviewReasons")));
+    }
+
+    [Fact]
     public async Task Other_users_cannot_act_on_an_ad_and_resubmitting_respects_the_open_ads_limit()
     {
         var owner = User();

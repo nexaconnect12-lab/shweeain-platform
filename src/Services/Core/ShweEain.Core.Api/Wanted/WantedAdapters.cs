@@ -12,11 +12,19 @@ namespace ShweEain.Core.Api.Wanted;
 
 // Wanted meets the other modules only through its ports; these adapters translate (ADR-0011 pattern, ADR-0015).
 
-/// <summary>Wanted text is screened by the same rules as listing text (contact details, links, unit numbers).</summary>
-internal sealed class WantedContentScreen : IWantedContentScreen
+/// <summary>Wanted text is screened by the same rules as listing text (contact details, links, unit numbers, offensive words).</summary>
+internal sealed class WantedContentScreen(IListingTextScreen words) : IWantedContentScreen
 {
-    public IReadOnlySet<WantedReviewReason> Scan(params string?[] texts) =>
-        ListingScreen.Scan(texts).Select(Map).OfType<WantedReviewReason>().ToHashSet();
+    public IReadOnlySet<WantedReviewReason> Scan(params string?[] texts)
+    {
+        var reasons = ListingScreen.Scan(texts).Select(Map).OfType<WantedReviewReason>().ToHashSet();
+        if (words.IsOffensive(texts))
+        {
+            reasons.Add(WantedReviewReason.OffensiveWordInText);
+        }
+
+        return reasons;
+    }
 
     private static WantedReviewReason? Map(ListingReason reason) => reason switch
     {

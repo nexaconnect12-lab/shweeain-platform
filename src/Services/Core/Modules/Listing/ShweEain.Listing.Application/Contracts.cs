@@ -283,6 +283,18 @@ public sealed record ListingVersion(Guid ListingId, long Version, bool Visible);
 
 public sealed record ClosedListingPhotos(Guid ListingId, IReadOnlyList<Guid> PhotoIds);
 
+/// <summary>Knows offensive words (adapter in Core.Api, shared with chat and requests).</summary>
+public interface IListingTextScreen
+{
+    bool IsOffensive(params string?[] texts);
+}
+
+/// <summary>For hosts in which nobody writes ads, such as the operator tool.</summary>
+public sealed class NoTextScreen : IListingTextScreen
+{
+    public bool IsOffensive(params string?[] texts) => false;
+}
+
 /// <summary>
 /// Which listings must be kept as evidence because a report case is about them (Admin context, adapter in Core.Api).
 /// Without that host every listing counts as held, so nothing is erased by mistake.

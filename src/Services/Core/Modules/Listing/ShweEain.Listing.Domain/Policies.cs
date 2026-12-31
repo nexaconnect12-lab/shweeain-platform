@@ -94,6 +94,9 @@ public enum ReviewReason
 
     /// <summary>Every new listing is reviewed (configuration <c>Listing:ReviewMode = all</c>).</summary>
     ReviewAll = 8,
+
+    /// <summary>The title or description has a word from the list of offensive ones (Core.Api, <c>OffensiveWords</c>).</summary>
+    OffensiveWordInText = 9,
 }
 
 /// <summary>The regulatory values that apply to a property today (approved rules only; unknown = no rule).</summary>

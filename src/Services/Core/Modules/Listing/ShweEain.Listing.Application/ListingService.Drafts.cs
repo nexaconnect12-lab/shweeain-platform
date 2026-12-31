@@ -50,7 +50,20 @@ public sealed partial class ListingService
     private static readonly HashSet<ReviewReason> RiskReasons =
     [
         ReviewReason.ContactDetailsInText, ReviewReason.LinkInText, ReviewReason.UnitNumberInText, ReviewReason.PossibleDuplicate, ReviewReason.FirstListing,
+        ReviewReason.OffensiveWordInText,
     ];
+
+    private HashSet<ReviewReason> ScanText(DraftText? text)
+    {
+        string?[] texts = [text?.TitleMy, text?.TitleEn, text?.DescriptionMy, text?.DescriptionEn];
+        var reasons = new HashSet<ReviewReason>(ListingContentScreen.Scan(texts));
+        if (screen.IsOffensive(texts))
+        {
+            reasons.Add(ReviewReason.OffensiveWordInText);
+        }
+
+        return reasons;
+    }
 
     public Task<IReadOnlyList<DraftSummary>> ListDraftsAsync(Guid advertiserId, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync<IReadOnlyList<DraftSummary>>(async ct =>
@@ -331,7 +344,7 @@ public sealed partial class ListingService
             return new Built([.. Problems(ex)], [], false, null, null);
         }
 
-        var reasons = new HashSet<ReviewReason>(ListingContentScreen.Scan(doc.Text?.TitleMy, doc.Text?.TitleEn, doc.Text?.DescriptionMy, doc.Text?.DescriptionEn));
+        var reasons = ScanText(doc.Text);
 
         var photoIds = doc.PhotoIds ?? [];
         if (photoIds.Count > options.MaxPhotos)

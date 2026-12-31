@@ -171,7 +171,26 @@ public sealed class MessagingServiceTests
         _ports.Contacts[Advertiser] = [new ShownContact("phone", "+6581234567"), new ShownContact("telegram", "room_owner")];
     }
 
-    private MessagingService Service() => new(_store, _store, _ports, _ports, _ports, _ports, _ports, _options, _clock);
+    private MessagingService Service() => new(_store, _store, _ports, _ports, _ports, _ports, _ports, _ports, _options, _clock);
+
+    [Fact]
+    public async Task A_message_with_an_offensive_word_is_neither_started_sent_nor_edited_in()
+    {
+        var s = Service();
+        async Task RefusedAsync(Func<Task> action) =>
+            Assert.Equal("messaging.message_offensive", (await Assert.ThrowsAsync<MessagingDomainException>(action)).Code);
+
+        await RefusedAsync(() => s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "offensive", CancellationToken.None));
+        Assert.Empty(_store.Outbox);
+
+        var started = await s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "Hello", CancellationToken.None);
+        var id = started.Conversation.Id;
+        await RefusedAsync(() => s.StartAsync(Tenant, true, SubjectKind.Listing, ListingId, "offensive", CancellationToken.None));
+        await RefusedAsync(() => s.SendAsync(Tenant, id, "offensive", null, CancellationToken.None));
+        await RefusedAsync(() => s.EditAsync(Tenant, id, started.Message.Id, "offensive", CancellationToken.None));
+        Assert.Single(_store.Outbox);
+        Assert.Single(_ports.LiveMessages);
+    }
 
     [Fact]
     public async Task Starting_creates_the_conversation_writes_an_event_and_tells_both_sides()
@@ -670,8 +689,10 @@ public sealed class MessagingServiceTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    private sealed class FakePorts : IMessagingSubjects, IMessagingBlocks, IMessagingMembers, IMessagingContacts, IMessagingLiveNotifier
+    private sealed class FakePorts : IMessagingSubjects, IMessagingBlocks, IMessagingMembers, IMessagingContacts, IMessagingLiveNotifier, IMessagingTextScreen
     {
+        public bool IsOffensive(params string?[] texts) => texts.Any(t => t?.Contains("offensive", StringComparison.Ordinal) == true);
+
         public Dictionary<Guid, ListingSubject> Listings { get; } = [];
 
         public Dictionary<Guid, RequestSubject> Requests { get; } = [];

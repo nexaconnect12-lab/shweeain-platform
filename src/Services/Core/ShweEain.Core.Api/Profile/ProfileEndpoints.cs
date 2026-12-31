@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 using ShweEain.BuildingBlocks.Hosting;
 using ShweEain.BuildingBlocks.Hosting.Security;
+using ShweEain.Core.Api.Moderation;
 using ShweEain.BuildingBlocks.Infrastructure.Persistence;
 using ShweEain.Messaging.Application;
 using ShweEain.Messaging.Domain;
@@ -87,7 +88,7 @@ internal static class ProfileEndpoints
     private static Task<IResult> GetAsync(ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken) =>
         HandleAsync(async () => TypedResults.Ok(ProfileResponse.From(await profiles.GetAsync(UserId(user), cancellationToken).ConfigureAwait(false))));
 
-    private static async Task<IResult> UpdateAsync(HttpRequest request, ICurrentUser user, ProfileService profiles, TermsGate terms, CancellationToken cancellationToken)
+    private static async Task<IResult> UpdateAsync(HttpRequest request, ICurrentUser user, ProfileService profiles, TermsGate terms, OffensiveWords words, CancellationToken cancellationToken)
     {
         var (update, errors) = await ProfileUpdateReader.ReadAsync(request, cancellationToken).ConfigureAwait(false);
         if (update is null)
@@ -99,6 +100,11 @@ internal static class ProfileEndpoints
         if (update is { SetDisplayName: true, DisplayName: not null } && !await terms.AcceptedAsync(UserId(user), cancellationToken).ConfigureAwait(false))
         {
             return TermsGate.Refusal();
+        }
+
+        if (update.SetDisplayName && words.IsOffensive(update.DisplayName))
+        {
+            return Problem(StatusCodes.Status400BadRequest, "profile.display_name_offensive", "The display name has a word that is not allowed.");
         }
 
         return await HandleAsync(async () => TypedResults.Ok(ProfileResponse.From(await profiles.UpdateAsync(UserId(user), update, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false);

@@ -263,6 +263,9 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
 
         // Writing works again only when neither blocks the other.
         const string body = """{ "body": "Hello again" }""";
+        var offensive = await SendAsync(HttpMethod.Post, $"{Conversations}/{latest}/messages", tenant.Token, """{ "body": "Fuck you" }""");
+        Assert.Equal(HttpStatusCode.BadRequest, offensive.Status);
+        Assert.Equal("messaging.message_offensive", offensive.Body.GetProperty("code").GetString());
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, $"/profile/v1/me/blocks/{block.GetProperty("blockId").GetGuid()}", tenant.Token)).Status);
         Assert.Equal("messaging.blocked", (await SendAsync(HttpMethod.Post, $"{Conversations}/{latest}/messages", tenant.Token, body)).Body.GetProperty("code").GetString());
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, $"/profile/v1/me/blocks/{theirs.GetProperty("blockId").GetGuid()}", advertiser.Token)).Status);

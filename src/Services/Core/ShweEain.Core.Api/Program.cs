@@ -5,6 +5,7 @@ using ShweEain.BuildingBlocks.Infrastructure;
 using ShweEain.Core.Api.Listings;
 using ShweEain.Core.Api.Location;
 using ShweEain.Core.Api.Media;
+using ShweEain.Core.Api.Moderation;
 using ShweEain.Core.Api.Profile;
 using ShweEain.Core.Api.Wanted;
 using ShweEain.Listing.Infrastructure;
@@ -82,6 +83,7 @@ builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.I
 builder.Services.Replace(ServiceDescriptor.Scoped<IMediaUsage, ListingMediaUsage>());
 
 // Wanted reaches Listing, Location, Reference and Profile only through its ports (Phase 15, ADR-0015).
+builder.AddOffensiveWords();
 builder.Services.AddSingleton<IWantedContentScreen, WantedContentScreen>();
 builder.Services.AddScoped<IWantedListingDirectory, WantedListingDirectory>();
 builder.Services.AddScoped<IWantedLocationDirectory, WantedLocationDirectory>();

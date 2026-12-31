@@ -496,6 +496,15 @@ void main() {
       await tapAndSettle(tester, find.byTooltip('Send'));
       expect(find.text('You cannot message this person.'), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Hello again');
+
+      api.messaging.refuseNextSend = 'messaging.message_offensive';
+      await tapAndSettle(tester, find.byTooltip('Send'));
+      expect(find.text('You cannot message this person.'), findsNothing);
+      expect(find.textContaining('has a word that is not allowed'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Hello again');
+      await tester.enterText(find.byType(TextField), 'Hello');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('has a word that is not allowed'), findsNothing);
     });
 
     testWidgets('blocking asks first, then stops sending', (tester) async {

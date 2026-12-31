@@ -223,6 +223,7 @@ Problem codes include:
   - `contact_details_in_text` (8 or more digits, after removing dates and money amounts; e-mail addresses; messaging handles; Myanmar digits are read too)
   - `link_in_text`
   - `unit_number_in_text`
+  - `offensive_word_in_text` (a word of the setting `OffensiveWords`; also for room requests. Chat answers 400 `messaging.message_offensive` and does not send)
   - `possible_duplicate` (a photo with the same content hash uploaded by another account, or another advertiser's live listing with the same postal code, arrangement and rent)
   - `first_listing` (`Listing:ReviewFirstListing`)
 - `All` adds `review_all`.

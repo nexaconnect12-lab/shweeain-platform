@@ -1933,6 +1933,9 @@ class AppLocalizationsMy extends AppLocalizations {
   String get reviewUnitInText => 'စာသားတွင် အခန်းနံပါတ် ပါဝင်သည်။';
 
   @override
+  String get reviewOffensiveWord => 'စာသားတွင် ရိုင်းစိုင်းသော စကားလုံး ပါနေနိုင်သည်။';
+
+  @override
   String get reviewDuplicate => 'အခြားကြော်ငြာနှင့် တူပုံရသည်။';
 
   @override
@@ -2828,6 +2831,9 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get messagesErrorBlocked => 'ဤသူထံ စာပို့၍ မရပါ။';
+
+  @override
+  String get messagesErrorOffensive => 'မပို့ရသေးပါ။ မက်ဆေ့ချ်တွင် ခွင့်မပြုသော စကားလုံး ပါနေသည်။ ပြင်ပြီး ထပ်ပို့ပါ။';
 
   @override
   String get messagesErrorLimit => 'ယနေ့ စတင်နိုင်သော စကားပြောမှု အရေအတွက် ပြည့်သွားပါပြီ။ မနက်ဖြန် ထပ်ကြိုးစားပါ။';

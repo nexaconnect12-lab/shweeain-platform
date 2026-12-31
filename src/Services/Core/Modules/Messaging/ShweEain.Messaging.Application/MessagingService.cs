@@ -16,6 +16,7 @@ public sealed class MessagingService(
     IMessagingMembers members,
     IMessagingContacts contacts,
     IMessagingLiveNotifier live,
+    IMessagingTextScreen screen,
     MessagingOptions options,
     TimeProvider clock)
 {
@@ -31,7 +32,7 @@ public sealed class MessagingService(
     /// </summary>
     public async Task<StartResult> StartAsync(Guid userId, bool emailVerified, SubjectKind kind, Guid subjectId, string? body, CancellationToken cancellationToken)
     {
-        var text = MessageText.Create(body, options.MaxMessageLength);
+        var text = Text(body);
         await EnsureActiveAsync(userId, cancellationToken).ConfigureAwait(false);
         if (await repository.FindBySubjectAsync(kind, subjectId, userId, cancellationToken).ConfigureAwait(false) is { } existing)
         {
@@ -110,7 +111,14 @@ public sealed class MessagingService(
     /// refused across a block either way.
     /// </summary>
     public Task<(ConversationView Conversation, MessageView Message)> SendAsync(Guid userId, Guid conversationId, string? body, Guid? replyToId, CancellationToken cancellationToken) =>
-        SendAsync(userId, conversationId, MessageText.Create(body, options.MaxMessageLength), replyToId, cancellationToken);
+        SendAsync(userId, conversationId, Text(body), replyToId, cancellationToken);
+
+    /// <summary>A text that may be sent: neither too long nor with an offensive word.</summary>
+    private MessageText Text(string? body)
+    {
+        var text = MessageText.Create(body, options.MaxMessageLength);
+        return screen.IsOffensive(body) ? throw new MessagingDomainException("messaging.message_offensive", "The message has a word that is not allowed.") : text;
+    }
 
     /// <summary>
     /// Sets the person's reaction to a message, or removes it (null). It notifies nobody and does not move the
@@ -144,7 +152,7 @@ public sealed class MessagingService(
     /// </summary>
     public async Task<MessageView> EditAsync(Guid userId, Guid conversationId, Guid messageId, string? body, CancellationToken cancellationToken)
     {
-        var text = MessageText.Create(body, options.MaxMessageLength);
+        var text = Text(body);
         await EnsureActiveAsync(userId, cancellationToken).ConfigureAwait(false);
         var (message, replyTo, otherId, changed) = await unitOfWork.ExecuteAsync(async ct =>
         {

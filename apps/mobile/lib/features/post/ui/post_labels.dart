@@ -134,6 +134,7 @@ abstract final class PostLabels {
     'contact_details_in_text' => l10n.reviewContactInText,
     'link_in_text' => l10n.reviewLinkInText,
     'unit_number_in_text' => l10n.reviewUnitInText,
+    'offensive_word_in_text' => l10n.reviewOffensiveWord,
     'possible_duplicate' => l10n.reviewDuplicate,
     'first_listing' => l10n.reviewFirstListing,
     'review_all' => l10n.reviewAll,

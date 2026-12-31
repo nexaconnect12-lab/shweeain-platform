@@ -1944,6 +1944,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewUnitInText => 'The text has a unit number.';
 
   @override
+  String get reviewOffensiveWord => 'The text has a word that may offend people.';
+
+  @override
   String get reviewDuplicate => 'It looks like another ad.';
 
   @override
@@ -2842,6 +2845,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagesErrorBlocked => 'You cannot message this person.';
+
+  @override
+  String get messagesErrorOffensive =>
+      'Not sent: the message has a word that is not allowed. Change it and send it again.';
 
   @override
   String get messagesErrorLimit => 'You have started the most conversations allowed today. Try again tomorrow.';

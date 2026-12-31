@@ -117,7 +117,7 @@ public sealed record StationInfo(int StationId, string NameEn, string? NameMy, I
 
 public sealed record LifestyleItem(string Key, string NameEn, string? NameMy, bool IsActive);
 
-/// <summary>The content screen of listing text (contact details, links, unit numbers), shared through Core.Api.</summary>
+/// <summary>The content screen of listing text (contact details, links, unit numbers, offensive words), shared through Core.Api.</summary>
 public interface IWantedContentScreen
 {
     IReadOnlySet<WantedReviewReason> Scan(params string?[] texts);

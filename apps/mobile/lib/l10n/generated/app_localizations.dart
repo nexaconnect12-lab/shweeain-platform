@@ -87,7 +87,10 @@ abstract class AppLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('my')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('my')
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -3539,6 +3542,12 @@ abstract class AppLocalizations {
   /// **'The text has a unit number.'**
   String get reviewUnitInText;
 
+  /// No description provided for @reviewOffensiveWord.
+  ///
+  /// In en, this message translates to:
+  /// **'The text has a word that may offend people.'**
+  String get reviewOffensiveWord;
+
   /// No description provided for @reviewDuplicate.
   ///
   /// In en, this message translates to:
@@ -5165,6 +5174,12 @@ abstract class AppLocalizations {
   /// **'You cannot message this person.'**
   String get messagesErrorBlocked;
 
+  /// No description provided for @messagesErrorOffensive.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the message has a word that is not allowed. Change it and send it again.'**
+  String get messagesErrorOffensive;
+
   /// No description provided for @messagesErrorLimit.
   ///
   /// In en, this message translates to:
@@ -6454,18 +6469,18 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
+
+
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en':
-      return AppLocalizationsEn();
-    case 'my':
-      return AppLocalizationsMy();
+    case 'en': return AppLocalizationsEn();
+    case 'my': return AppLocalizationsMy();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
+    'that was used.'
   );
 }

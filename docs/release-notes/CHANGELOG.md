@@ -2,6 +2,8 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Added
+- Filter for offensive words in English and Myanmar (setting `OffensiveWords`): ads and room requests with one wait for a moderator (`offensive_word_in_text`), a chat message with one is not sent or edited in (`messaging.message_offensive`). Privacy notice says so (K-217).
+- App: why a message was not sent stands below the text until it is changed; before, a notice covered the text and the Send button.
 - Deleting an account also ends its "Sign in with Apple" at Apple: Keycloak add-on `end-apple-sign-in`; Keycloak now keeps Apple's token for this purpose only; privacy notice changed (K-49). Run `apple-sign-in.sh on` once after the update.
 - The Apple button is black on light pages and white on dark ones, in Apple's sizes.
 - iPhone: room links open the app (`apple-app-site-association`, listing pages only), own version numbers (`ios` in `GET /profile/v1/app-versions`, `app-version.sh iphone …`) and update texts that name the App Store.

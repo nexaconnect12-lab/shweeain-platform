@@ -40,7 +40,7 @@ public sealed class WantedAd
     public static readonly IReadOnlySet<WantedReviewReason> ContentReasons = new HashSet<WantedReviewReason>
     {
         WantedReviewReason.ContactDetailsInText, WantedReviewReason.LinkInText, WantedReviewReason.UnitNumberInText,
-        WantedReviewReason.ProtectedAttributeInText,
+        WantedReviewReason.ProtectedAttributeInText, WantedReviewReason.OffensiveWordInText,
     };
 
     private static readonly HashSet<WantedState> Editable = new()

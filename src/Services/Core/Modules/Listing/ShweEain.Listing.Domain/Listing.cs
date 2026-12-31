@@ -207,6 +207,7 @@ public sealed class Listing : AggregateRoot
     public static readonly IReadOnlySet<ReviewReason> HoldReasons = new HashSet<ReviewReason>
     {
         ReviewReason.ContactDetailsInText, ReviewReason.LinkInText, ReviewReason.UnitNumberInText, ReviewReason.PossibleDuplicate, ReviewReason.ReviewAll,
+        ReviewReason.OffensiveWordInText,
     };
 
     private readonly List<ListingPublication> _publications = [];

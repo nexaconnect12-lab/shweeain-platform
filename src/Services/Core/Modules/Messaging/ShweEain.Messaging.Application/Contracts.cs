@@ -80,6 +80,12 @@ public interface IMessagingSubjects
     Task<RequestSubject?> FindActiveRequestAsync(Guid requestId, CancellationToken cancellationToken);
 }
 
+/// <summary>Knows offensive words (adapter in Core.Api, shared with ads and requests).</summary>
+public interface IMessagingTextScreen
+{
+    bool IsOffensive(params string?[] texts);
+}
+
 public interface IMessagingBlocks
 {
     /// <summary>True when either person has blocked the other (Profile blocks).</summary>

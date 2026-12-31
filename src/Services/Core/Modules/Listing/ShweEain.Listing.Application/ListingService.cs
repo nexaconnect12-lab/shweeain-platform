@@ -67,6 +67,7 @@ public sealed partial class ListingService(
     IAdvertiserDirectory advertisers,
     IListingMediaDirectory media,
     IListingRetentionHolds holds,
+    IListingTextScreen screen,
     IUnitNumberProtector unitNumbers,
     ListingOptions options,
     TimeProvider clock)
