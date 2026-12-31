@@ -11,6 +11,7 @@ import '../../core/format/formatters.dart';
 import '../../core/widgets/adaptive_dialog.dart';
 import '../../core/widgets/fit_text.dart';
 import '../../core/widgets/loading.dart';
+import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../advertiser/state/advertiser_state.dart';
 import 'data/account_data.dart';
@@ -152,7 +153,7 @@ class _AccountDataPageState extends ConsumerState<AccountDataPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final data = ref.watch(accountDataProvider);
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.accountDataTitle)),
       body: switch (data) {
         AsyncData(:final value) => _content(context, l10n, value),

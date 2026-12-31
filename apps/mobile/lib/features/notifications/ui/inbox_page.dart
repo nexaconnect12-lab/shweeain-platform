@@ -11,6 +11,7 @@ import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/notification_models.dart';
@@ -30,7 +31,7 @@ class InboxPage extends ConsumerWidget {
     final inbox = signedIn ? ref.watch(inboxProvider) : null;
     final hasUnread = (inbox?.value?.unreadCount ?? 0) > 0;
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.inboxTitle),
         actions: [
@@ -226,7 +227,7 @@ class NotificationSettingsPage extends ConsumerWidget {
       }
     }
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.notificationSettingsTitle)),
       body: switch (preferences) {
         AsyncData(:final value) => ListView(

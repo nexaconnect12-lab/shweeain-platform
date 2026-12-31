@@ -40,10 +40,10 @@ Missing or unknown:
 3. **Sign-in.** Done in the simulator 2026-12-30: `CFBundleURLTypes` added for `com.toheain.app:/oauthredirect`; sign-in and sign-out worked for the owner. Open: which ways to sign in were tried (password, Google, Apple) is not noted. Real iPhone: password sign-in and sign-out worked for the owner the same day.
 4. **Icon and launch screen.** Done 2026-12-30: both were still Flutter's, now TohEain's (`scripts/ios/make-icons.swift`). Look approved by the owner the same day. Open: dark and tinted icon versions (optional).
 5. **Signing.** Development signing works since 2026-12-30 (automatic, by Xcode). The team ID is only in `ios/Flutter/Signing.xcconfig`, git-ignored; do not choose a team in the Xcode project, that writes it into a public file. Open: signing for TestFlight and the App Store.
-6. **Push**: key for Apple's push service in Firebase, capability, permission question, picture in the notification. A real iPhone is needed for a reliable check.
+6. **Push**: key for Apple's push service in Firebase, capability, permission question (all done); picture in the notification (built 2026-12-31, works on the owner's iPhone, see the log). A real iPhone is needed for a reliable check.
 7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. The website part is built (PC, 2026-12-31, listing pages only) and works after the next server update; then install the app again and tap a link (K-84).
 8. **Update message** (K-210): the version is read since 2026-12-31. The server's `ios` entry and the iPhone texts are built (PC, 2026-12-31). Open: the store address, once the App Store page exists.
-9. **App Store rules**: ending the Apple sign-in when an account is deleted is built (PC, 2026-12-31); Apple's own logo on the button is open, the licence of Apple's file does not allow it (K-49); export compliance answer and privacy answers (prepared 2026-12-31, see the log; the privacy manifest is in the app), screenshots, a reviewer account.
+9. **App Store rules** (check of 2026-12-31, see the log): ending the Apple sign-in when an account is deleted is built (PC, 2026-12-31); Apple's own logo on the button is open, the licence of Apple's file does not allow it (K-49); open: a filter for offensive content, age rating, a reviewer account. Prepared: export compliance answer and privacy answers (the privacy manifest is in the app). Screenshots and texts are done: `docs/store/app-store`.
 10. **VoiceOver** (K-179): first check in the simulator 2026-12-31, see the log; the owner tried it on the iPhone the same day and it works. iPad share sheet (K-75): only when iPad is added; the first version is for iPhone only (owner, 2026-12-31).
 
 ## Push on the iPhone (built 2026-12-30, works on the owner's iPhone since 2026-12-31)
@@ -97,6 +97,77 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: iPhone Duo, nothing covered any more
+
+- **Looked at** in the iPhone Duo simulator (iOS 27.3), signed out: home, search, results, filters, a room, account; folded, half open and open. The app fills the screen and keeps its page when the phone is opened or folded. The iPhone project needs no change for it.
+- **Was wrong:** the Duo shows camera, clock and Wi-Fi in a column at the top right, which iOS reports as free space over the whole height of that side. Lists did not keep clear of it: the button "Show photo large" was hidden and did nothing, words in the filter hint and on the account page and the end of the search box were covered, tabs and bottom buttons stood to the left.
+- **Shared files changed:** new `lib/core/widgets/page_scaffold.dart`: `PageScaffold` in place of `Scaffold` on every page (its content and bottom bar keep clear of the sides, colours reach the edge), `SideSpace`, and `FullWidthTabs` (only iOS, held upright). In 28 page files only the name and an import changed; `home_page.dart` and `app_shell.dart` a little more. **New pages use `PageScaffold`;** a test fails otherwise.
+- **For Android:** held upright without anything at the sides, pages are as wide as before (test). Held sideways on a phone with a camera hole, the content now keeps clear of it. **For the PC:** look at that on a phone, and run the picture tests.
+- **Tested:** ten new tests; format and analyze clean, 920 app tests passed without the picture tests. Afterwards looked at again on the Duo (folded: all six pages; folded sideways and half open: a room; open: home), and home on an iPhone 18 Pro upright and sideways.
+- **Stays:** an empty strip below the clock column, because the phone does not tell Flutter how tall the column is.
+- **Not looked at on the Duo:** pages after signing in, the keyboard, Myanmar, large text, sheets from below.
+- **Idea for later, with the owner:** use the wide open screen better: two cards side by side, a smaller photo on the page of a room (now price and title only show after scrolling).
+
+### 2026-12-31: check against Apple's App Store rules
+
+Compared Apple's App Review Guidelines (version of 2026-10-16) with the code, the documents and the live website. Not every page was tried by hand, and it is no legal advice.
+
+**For the PC to do before the App Store:**
+
+1. **Filter for offensive content** (guideline 1.2: "a method for filtering objectionable material from being posted"). Today the first ad of each member is checked, and ads and requests with contact details, links or unit numbers are held; requests also for words about protected attributes (`Wanted:ReviewTerms`, English only, K-116). No check for sexual, hateful or threatening words was found, and none at all for chat messages. Suggestion: a word list in English and Myanmar from the settings; ads and requests are held for review, what happens to a chat message is the owner's decision. The Myanmar words need a native speaker.
+2. **End the Apple sign-in when an account is deleted** (5.1.1(v), K-49): Apple says apps should revoke the person's tokens through its REST API. We keep none; according to Apple's WWDC22 session one can be made through its `auth/token` endpoint. Also Apple's own artwork on the button.
+3. **iPhone texts instead of "Google Play"** in `updateNeededMessage` and `updateStoreClosed` (K-210), approved by the owner first.
+4. **To check:** whether people are told when their account deletion is complete; Apple asks for a confirmation when it takes time.
+
+**In order, by the code and texts:** reporting ads, requests and chats; blocking; terms accepted before the first post or message, with "I am 18 or over"; search without an account; account deletion in the app; support address on the website; Sign in with Apple next to Google; notifications optional.
+
+**Open for the owner:** who answers reports, and how fast (suggestion: within 24 hours; Apple asks for "timely responses"); an account for Apple's reviewers with an ad, a request and a chat; for the lawyer: "For gender" in ads (K-216, C-12), and whether the name in the App Store fits "Nexa Connect" in the terms. **AI help** stays off until the privacy notice names Anthropic and members agree before anything is sent (5.1.2(i)).
+
+**Age rating, suggested answers** (not entered at Apple yet):
+
+| Question | Answer |
+|---|---|
+| User-generated content | Yes |
+| Messaging and chat | Yes |
+| Social media | No: no feed with likes or comments |
+| Advertising | No: nobody pays for ads |
+| Parental controls, age assurance | No: only a tick box |
+| Unrestricted web access, shared location | No |
+| Dating and relationships | No: roommates only |
+| Violence, sexual content, profanity, drugs, gambling, contests, medical | None |
+| Override to higher age rating | **18+** |
+
+The answers alone should give 4+. Apple requires the higher rating when an app's terms have a higher minimum age, and ours say 18. In Singapore, by Apple's announcement, people can download 18+ apps since 2026-02-24 only when Apple has confirmed that they are adults (credit card, ID): say so in the invitation and on the help page.
+
+### 2026-12-31: TestFlight build 3 uploaded
+
+- **Built** from `aabb834` with `--build-number=3`, archived and exported as for build 2 (destination `export`). The file is `apps/mobile/build/testflight/export-3/TohEain.ipa`, not in Git. New since build 2: the picture in notifications and the PC's app changes up to `443bf47` (pinned chats, starred messages, "For gender", message text in notifications).
+- **At Apple:** Xcode made store profiles for the app and for the extension, so the app ID `com.toheain.app.NotificationPicture` exists now.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (3), iPhone only, notifications set to `production`, website links, privacy file, Firebase settings, encryption answer, live server addresses and no test addresses.
+- **Uploaded** 2026-12-31 11:41 with the owner's yes; Apple reported "Upload succeeded". No testers were added. The next upload needs number 4 or higher.
+- **Tested by the owner on the iPhone, 2026-12-31:** still signed in, photo in the notification, pinning a chat and starring a message are fine. The owner did not find the search filter "For gender". It is there: closed, below "People", far down the filter page (checked in the simulator with the same app code).
+- **For the PC to decide with the owner:** a better place for "For gender" on the filter page, for Android too.
+
+### 2026-12-31: picture in notifications
+
+- **Merged** `feature/phase-22-android-beta` (`443bf47`) into this branch, no conflicts. Afterwards: texts up to date, format and analyze clean, 910 app tests passed without the picture tests.
+- **Built:** the Notification Service Extension `ios/NotificationPicture`, bundle ID `com.toheain.app.NotificationPicture`, with the app's version and number. Google's helper (Firebase Messaging) loads the address in `fcm_options.image`; without a picture, or when it cannot be loaded, the text arrives alone. Each notification has a helper of its own: Google's shared one mixed up notifications that arrive together (seen in the test).
+- **Tested:** four tests in `RunnerTests` pass in the simulator (picture attached, no or broken address, eight at once, website link); unsigned release build for iPhone, the extension is inside with the same number, 1.8 MB. The simulator showed a made-up push without starting the extension.
+- **On the owner's iPhone 15 Pro Max** (build 3 installed from the Mac, server updated, 2026-12-31): the owner reports that a chat notification shows the ad's cover photo and that a tap opens the right chat. Not reported separately: an ad without a photo, the large view on press and hold.
+- **Signed release build** (number 3, with the owner's yes, not uploaded): signature valid. For the extension Xcode took a general development profile (`*`), enough for the owner's iPhone. For TestFlight it has an app ID and a store profile of its own, see above.
+- **Through TestFlight** (build 3) it works too, as the owner reports.
+- **When Firebase gets a new main version** in `pubspec.yaml`: the Xcode project names `firebase-ios-sdk` from 13.3.0 below 14; raise it there too.
+- **Shared files changed:** none for this.
+
+### 2026-12-31: App Store screenshots
+
+- **Made with** `bash scripts/ios/store-screenshots.sh` (new, with `store-pictures.swift`): the eight scenes of Google Play with the same invented rooms and messages, on new, empty simulators that are deleted afterwards; no server, no Node. Apple's font, status bar at 9:41. English and Myanmar, 1206 x 2622 (iPhone 18 Pro, the size Apple requires) and 1320 x 2868 (18 Pro Max), without transparency.
+- **The owner's choice, ten per size** (Apple's limit, and it has no Myanmar page): all eight in English plus home and chat in Myanmar, in `docs/store/app-store/screenshots`, numbered in the order for the App Store. The script writes all 32 to `apps/mobile/build/store-ios` (not in Git); after a new run copy the ten by hand. Not uploaded to Apple yet.
+- **Without "Contact number confirmed"** (made again the same day): no ad can have this mark while WhatsApp confirmation is switched off (K-79, K-214). **For the PC to do:** the Google Play picture `2-search` still shows it, in English with its old name "Contact verified"; make the pictures again with `scripts/store/screenshots.sh`, the invented ads no longer have the mark.
+- **Texts for the App Store page:** `docs/store/app-store/STORE_LISTING.md`; English approved by the owner, Myanmar part waits for the review (D-20). Not entered at Apple yet.
+- **iPhone Duo:** from April 2027 Apple requires screenshots of it for apps built with the iOS 27.1 SDK or later, ours included. Looked at on a Duo the same day, see above; the screenshots are not made yet.
+- **Shared files changed:** `test/store/store_screenshots_test.dart` (can run on the iPhone simulator; opens the draft itself: since "My ads" stands above the drafts, "6-post" and "7-photos" would have shown the wrong page on the next Android run too), new `integration_test/store_screenshots.dart`. The Android way was tried on the Mac: 16 pictures, "6-post" and "7-photos" right.
+
 ### 2026-12-31: TestFlight build 2 uploaded
 
 - **App Store Connect** (by the owner): the app's entry exists, "TohEain: Rooms in Singapore", English (U.K.); Apple does not offer Myanmar for the App Store page. The privacy answers (14 kinds: our 13 and "Other diagnostic data") are filled in, as the owner reports, and not published: that waits for the lawyer.
@@ -106,7 +177,6 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 - **Installed through TestFlight and tested by the owner on the iPhone, 2026-12-31:** version 1.0.0 (2), sign-in, search, notifications through Apple's production service (arrive, open the conversation, stop after signing out), "Open phone settings". All worked. Only the owner is a tester so far.
 - **External test:** the owner sent build 2 to Apple's TestFlight review on 2026-12-31; no answer yet. Plan: 5 to 10 people for one to two weeks, through a public link limited to 10, created only after Apple approves. The texts (description, what to test, note for the reviewers, invitation in English and Myanmar) were approved by the owner. The reviewers' account is known only to the owner and Apple.
 - **If Apple refuses:** likely points are Apple's logo on the sign-in button and ending the Apple sign-in when an account is deleted (both K-49, for the PC).
-- **Still needed for the App Store:** screenshots from an iPhone, with invented rooms and messages.
 - **TestFlight account:** the iPhone's TestFlight used another Apple account than the invited one; "View in TestFlight" did not open there.
 - **Encryption:** the owner answered "standard encryption algorithms"; Apple asked for no document. From the next upload on, `ITSAppUsesNonExemptEncryption` = false in `Info.plist` answers for the app. This holds only while the app is not offered in France and uses no other encryption (Apple's table). The yearly report to the US government stays open for the lawyer.
 - **Shared files changed:** none. The next upload needs number 3 or higher.

@@ -11,6 +11,7 @@ import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
@@ -81,7 +82,7 @@ class _PostPageState extends ConsumerState<PostPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
-    Widget scaffold(Widget body, {Widget? button}) => Scaffold(
+    Widget scaffold(Widget body, {Widget? button}) => PageScaffold(
       appBar: AppBar(title: FitText(l10n.postTitle)),
       body: body,
       floatingActionButton: button,
@@ -212,14 +213,14 @@ class PublishedPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final result = this.result;
     if (result == null) {
-      return Scaffold(
+      return PageScaffold(
         appBar: AppBar(),
         body: EmptyState(icon: Icons.check, title: l10n.postTitle, message: ''),
       );
     }
 
     final reasons = [for (final r in result.reviewReasons) ?PostLabels.reviewReason(l10n, r)];
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.postTitle), automaticallyImplyLeading: false),
       body: EmptyState(
         icon: result.live ? Icons.celebration_outlined : Icons.hourglass_top_outlined,

@@ -5,6 +5,7 @@ import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/search_filter.dart';
 import '../data/search_models.dart';
@@ -27,7 +28,7 @@ class _AreaPickerPageState extends State<AreaPickerPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.areaPickerTitle),
         actions: [TextButton(onPressed: () => Navigator.of(context).pop(_areas), child: Text(l10n.stationPickerDone))],

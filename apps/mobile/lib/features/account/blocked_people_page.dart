@@ -12,6 +12,7 @@ import '../../core/widgets/empty_picture.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/fit_text.dart';
 import '../../core/widgets/loading.dart';
+import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../messages/data/messaging_models.dart';
 import '../messages/state/messaging_state.dart';
@@ -73,7 +74,7 @@ class _BlockedPeoplePageState extends ConsumerState<BlockedPeoplePage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.blockedTitle)),
       body: switch (ref.watch(blocksProvider)) {
         AsyncData(:final value) when value.isEmpty => EmptyState(

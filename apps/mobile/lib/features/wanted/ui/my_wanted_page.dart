@@ -12,6 +12,7 @@ import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../appeals/data/appeal_repository.dart';
@@ -30,7 +31,7 @@ class MyWantedPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
-    Widget scaffold(Widget body, {bool button = false}) => Scaffold(
+    Widget scaffold(Widget body, {bool button = false}) => PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.myWantedTitle),
         actions: [
@@ -184,7 +185,7 @@ class _MyWantedAdPageState extends ConsumerState<MyWantedAdPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    Widget scaffold(Widget body) => Scaffold(
+    Widget scaffold(Widget body) => PageScaffold(
       appBar: AppBar(title: FitText(l10n.myWantedTitle)),
       body: body,
     );
