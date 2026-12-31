@@ -97,6 +97,17 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2026-12-31: iPhone Duo, nothing covered any more
+
+- **Looked at** in the iPhone Duo simulator (iOS 27.3), signed out: home, search, results, filters, a room, account; folded, half open and open. The app fills the screen and keeps its page when the phone is opened or folded. The iPhone project needs no change for it.
+- **Was wrong:** the Duo shows camera, clock and Wi-Fi in a column at the top right, which iOS reports as free space over the whole height of that side. Lists did not keep clear of it: the button "Show photo large" was hidden and did nothing, words in the filter hint and on the account page and the end of the search box were covered, tabs and bottom buttons stood to the left.
+- **Shared files changed:** new `lib/core/widgets/page_scaffold.dart`: `PageScaffold` in place of `Scaffold` on every page (its content and bottom bar keep clear of the sides, colours reach the edge), `SideSpace`, and `FullWidthTabs` (only iOS, held upright). In 28 page files only the name and an import changed; `home_page.dart` and `app_shell.dart` a little more. **New pages use `PageScaffold`;** a test fails otherwise.
+- **For Android:** held upright without anything at the sides, pages are as wide as before (test). Held sideways on a phone with a camera hole, the content now keeps clear of it. **For the PC:** look at that on a phone, and run the picture tests.
+- **Tested:** ten new tests; format and analyze clean, 920 app tests passed without the picture tests. Afterwards looked at again on the Duo (folded: all six pages; folded sideways and half open: a room; open: home), and home on an iPhone 18 Pro upright and sideways.
+- **Stays:** an empty strip below the clock column, because the phone does not tell Flutter how tall the column is.
+- **Not looked at on the Duo:** pages after signing in, the keyboard, Myanmar, large text, sheets from below.
+- **Idea for later, with the owner:** use the wide open screen better: two cards side by side, a smaller photo on the page of a room (now price and title only show after scrolling).
+
 ### 2026-12-31: check against Apple's App Store rules
 
 Compared Apple's App Review Guidelines (version of 2026-10-16) with the code, the documents and the live website. Not every page was tried by hand, and it is no legal advice.
@@ -154,7 +165,7 @@ The answers alone should give 4+. Apple requires the higher rating when an app's
 - **The owner's choice, ten per size** (Apple's limit, and it has no Myanmar page): all eight in English plus home and chat in Myanmar, in `docs/store/app-store/screenshots`, numbered in the order for the App Store. The script writes all 32 to `apps/mobile/build/store-ios` (not in Git); after a new run copy the ten by hand. Not uploaded to Apple yet.
 - **Without "Contact number confirmed"** (made again the same day): no ad can have this mark while WhatsApp confirmation is switched off (K-79, K-214). **For the PC to do:** the Google Play picture `2-search` still shows it, in English with its old name "Contact verified"; make the pictures again with `scripts/store/screenshots.sh`, the invented ads no longer have the mark.
 - **Texts for the App Store page:** `docs/store/app-store/STORE_LISTING.md`; English approved by the owner, Myanmar part waits for the review (D-20). Not entered at Apple yet.
-- **iPhone Duo:** from April 2027 Apple requires screenshots of it for apps built with the iOS 27.1 SDK or later, ours included. The app was not looked at on a Duo yet.
+- **iPhone Duo:** from April 2027 Apple requires screenshots of it for apps built with the iOS 27.1 SDK or later, ours included. Looked at on a Duo the same day, see above; the screenshots are not made yet.
 - **Shared files changed:** `test/store/store_screenshots_test.dart` (can run on the iPhone simulator; opens the draft itself: since "My ads" stands above the drafts, "6-post" and "7-photos" would have shown the wrong page on the next Android run too), new `integration_test/store_screenshots.dart`. The Android way was tried on the Mac: 16 pictures, "6-post" and "7-photos" right.
 
 ### 2026-12-31: TestFlight build 2 uploaded
