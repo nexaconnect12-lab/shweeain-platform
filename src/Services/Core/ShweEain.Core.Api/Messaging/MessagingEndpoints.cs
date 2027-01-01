@@ -259,7 +259,7 @@ internal static class MessagingEndpoints
 
         if (!EnumText.TryParse<ReportReason>(body!.Reason, out var reason))
         {
-            return Invalid("messaging.validation_failed", "reason", "spam, scam, harassment or other.");
+            return Invalid("messaging.validation_failed", "reason", "spam, scam, harassment, danger or other.");
         }
 
         return await HandleAsync(async () =>

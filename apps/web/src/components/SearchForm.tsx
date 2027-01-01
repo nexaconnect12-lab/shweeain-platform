@@ -7,14 +7,14 @@ import type { ApiResult } from '@/lib/api';
 import { DISTANCES, POSTAL_DISTANCES } from '@/lib/config';
 import * as L from '@/lib/labels';
 import type { Lang } from '@/lib/languages';
-import { chosenPlaces, placeInBar } from '@/lib/place';
+import { chosenPlaces } from '@/lib/place';
 import { ARRANGEMENTS, DEFAULT_DISTANCE, DEFAULT_POSTAL_DISTANCE, defaultSort, filtersUsed, MAX_KEYWORD_LENGTH, placesOnly, PRICE_BASES, PROPERTY_TYPES, SORTS, toQuery, type WebSearch } from '@/lib/search-params';
 import type { AmenityGroup, Area, Station } from '@/lib/types';
 
 /**
  * The search page's form: the search bar, and every filter behind a button. A plain GET form to /{lang}/search, so it
- * works without JavaScript and every search has a URL. One chosen place stands in the bar and is replaced there; several
- * are shown below it, each with a link that takes it away, and the bar adds to them.
+ * works without JavaScript and every search has a URL. The chosen places are shown below the bar, each with a link that
+ * takes it away, and the bar adds to them (a second postal code takes the place of the first).
  */
 export function SearchForm({ lang, d, stations, areas, search, amenities }: {
   lang: Lang;
@@ -25,15 +25,13 @@ export function SearchForm({ lang, d, stations, areas, search, amenities }: {
   amenities: ApiResult<AmenityGroup[]>;
 }) {
   const places = chosenPlaces(search, stations, areas, lang, d);
-  const inBar = placeInBar(search, places, stations, areas);
-  const kept = inBar === null;
   const usualSort = defaultSort({ postal: search.postal });
   const used = filtersUsed(search);
   const nearPostalOnly = search.postal !== null && places.length === 1;
   return (
     <form action={`/${lang}/search`} method="get" className="search-form">
-      <SearchBar key={inBar ?? ''} lang={lang} d={d} stations={stations} areas={areas} value={inBar} />
-      {kept && places.length > 0 && (
+      <SearchBar lang={lang} d={d} stations={stations} areas={areas} adds={places.length > 0} />
+      {places.length > 0 && (
         <ul className="tags places">
           {places.map((p) => (
             <li key={p.label}>
@@ -44,20 +42,16 @@ export function SearchForm({ lang, d, stations, areas, search, amenities }: {
           ))}
         </ul>
       )}
-      {kept && (
-        <>
-          {search.stations.map((v) => (
-            <input key={`s-${v}`} type="hidden" name="station" value={v} />
-          ))}
-          {search.lines.map((v) => (
-            <input key={`l-${v}`} type="hidden" name="line" value={v} />
-          ))}
-          {search.areas.map((v) => (
-            <input key={`r-${v}`} type="hidden" name="area" value={v} />
-          ))}
-          {search.postal && <input type="hidden" name="postal" value={search.postal} />}
-        </>
-      )}
+      {search.stations.map((v) => (
+        <input key={`s-${v}`} type="hidden" name="station" value={v} />
+      ))}
+      {search.lines.map((v) => (
+        <input key={`l-${v}`} type="hidden" name="line" value={v} />
+      ))}
+      {search.areas.map((v) => (
+        <input key={`r-${v}`} type="hidden" name="area" value={v} />
+      ))}
+      {search.postal && <input type="hidden" name="postal" value={search.postal} />}
       {/* Extra values of single-choice fields survive a new search. */}
       {search.arrangements.slice(1).map((v) => (
         <input key={`a-${v}`} type="hidden" name="arrangement" value={v} />

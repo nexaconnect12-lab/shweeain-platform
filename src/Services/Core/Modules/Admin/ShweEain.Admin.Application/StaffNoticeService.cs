@@ -60,7 +60,7 @@ public sealed class StaffNoticeOptions : IValidatableObject
     }
 }
 
-/// <param name="Urgent">A report about a scam.</param>
+/// <param name="Urgent">A report with an urgent reason.</param>
 public sealed record WaitingItem(WaitingKind Kind, Guid Id, bool Urgent = false);
 
 /// <summary>How much of one kind waits, and how much of it staff hear about for the first time.</summary>

@@ -19,6 +19,7 @@ enum ReportReason {
   spam('spam'),
   scam('scam'),
   harassment('harassment'),
+  danger('danger'),
   other('other');
 
   const ReportReason(this.wire);

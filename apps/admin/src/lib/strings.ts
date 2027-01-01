@@ -666,6 +666,7 @@ export const labels: Record<string, Record<string, string>> = {
     discriminatory: 'Discriminatory',
     spam: 'Spam',
     harassment: 'Harassment',
+    danger: 'Danger or threat',
     other: 'Other',
   },
   state: {

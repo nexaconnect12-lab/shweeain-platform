@@ -523,11 +523,11 @@ void main() {
       await tapAndSettle(tester, find.byTooltip('More actions'));
       await tapAndSettle(tester, find.text('Report this chat'));
       expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Report')).onPressed, isNull);
-      await tapAndSettle(tester, find.text('Scam or asking for money'));
+      await tapAndSettle(tester, find.text('Danger or threat'));
       await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Report'));
       final (path, body) = api.messaging.sent.last;
       expect(path, '/messaging/v1/conversations/$id/report');
-      expect(body, {'reason': 'scam', 'block': true});
+      expect(body, {'reason': 'danger', 'block': true});
       expect(find.text('Thank you. We will review your report.'), findsOneWidget);
     });
 

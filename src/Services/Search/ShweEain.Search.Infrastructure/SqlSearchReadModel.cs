@@ -352,12 +352,21 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 
         if (f.Location?.Areas is { Count: > 0 } areas)
         {
-            arms.Add($"""
-                SELECT a.listing_id FROM search.room_listing_index a WHERE a.area_id IN (WITH RECURSIVE tree AS (
+            var inside = $"""
+                area_id IN (WITH RECURSIVE tree AS (
                   SELECT t.area_id FROM search.area t WHERE t.area_id = ANY({p.Add(areas.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Integer)})
                   UNION SELECT c.area_id FROM search.area c JOIN tree ON c.parent_id = tree.area_id)
                   SELECT area_id FROM tree)
-                """);
+                """;
+            if (StationFiltered(f) || Circles(f, location).Any())
+            {
+                arms.Add("SELECT a.listing_id FROM search.room_listing_index a WHERE a." + inside);
+            }
+            else
+            {
+                // Areas alone need no union: the condition stands on the listing itself, which is then read only once (K-184).
+                clauses.Add("r." + inside);
+            }
         }
 
         foreach (var (lat, lng, radius) in Circles(f, location))

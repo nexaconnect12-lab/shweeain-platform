@@ -16,6 +16,9 @@ public enum ReportReason
     Spam,
     Scam,
     Harassment,
+
+    /// <summary>Danger to a person, or a threat.</summary>
+    Danger,
     Other,
 }
 

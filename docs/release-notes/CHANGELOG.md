@@ -6,9 +6,13 @@
 - App builds left `app_localizations.dart` unformatted, which failed the app check of `94b2b58` on GitHub; the release and emulator scripts now run `flutter gen-l10n` at the end. After any other build run it before a commit.
 
 ### Changed
+- Reports: harassment, offensive content and the new reason "Danger or threat" (ads, requests, chats) are urgent like scams: first in the staff portal and due within 24 hours; the others are due within 48 hours instead of 72. Migrations `ReportReasonDanger` (Admin, Messaging).
+- Search is quicker when many people search at once: an area alone reads the ads once instead of twice, and one search uses one database process (K-184).
+- Website: several stations and areas can be searched together. Each chosen place is a tag below the search bar with a ✕, and what is typed next is added; before, it took the place of the first (K-71).
 - Search filters: "For gender" stands directly below the room type, and in the app it is open from the start; people overlooked it further down.
 
 ### Added
+- App Store: checklist, notes for Apple's reviewer and rules for answering reports (`docs/store/app-store/SUBMISSION.md`), draft.
 - Three optional details in room ads: couples (welcome, not possible), air-con use (any time, certain hours only) and floor (low, middle, high). Asked in Post, shown on the ad page in the app, on the website and in the staff portal, written by "Write it for me", and in the data download. Search filter "Couples welcome" under "People" in the app and on the website. Migrations `OfferMoreDetails` (Listing) and `OfferCouples` (Search); run `rebuild-search-index` once afterwards. Needs the server before the app (version 28) (K-207).
 - Test instructions for the iPhone app in English and Myanmar (`docs/store/TESTER_IPHONE.md`).
 - Staff get an e-mail when ads, room requests, reports, appeals or website messages wait in the portal: numbers and a link, no names or texts. Settings `StaffNotices`; on the server `ALERT_EMAIL`, `STAFF_NOTICE_MINUTES`, `STAFF_NOTICE_QUIET_FROM`, `STAFF_NOTICE_QUIET_UNTIL`. Migration `StaffNotices` (Admin) (K-219).

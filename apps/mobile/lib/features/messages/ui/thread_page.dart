@@ -762,6 +762,7 @@ class _ReportDialogState extends State<_ReportDialog> {
       ReportReason.spam => l10n.messagesReportSpam,
       ReportReason.scam => l10n.messagesReportScam,
       ReportReason.harassment => l10n.messagesReportHarassment,
+      ReportReason.danger => l10n.reportReasonDanger,
       ReportReason.other => l10n.messagesReportOther,
     };
     return AlertDialog(

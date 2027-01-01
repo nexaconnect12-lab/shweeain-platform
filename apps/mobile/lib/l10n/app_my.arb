@@ -966,6 +966,7 @@
   "reportAction": "ဤကြော်ငြာကို တိုင်ကြားရန်",
   "reportTitle": "ဤကြော်ငြာကို ဘာကြောင့် တိုင်ကြားသနည်း။",
   "reportReasonScam": "လိမ်လည်မှု",
+  "reportReasonDanger": "အန္တရာယ် သို့မဟုတ် ခြိမ်းခြောက်မှု",
   "reportReasonWrongInformation": "အချက်အလက် မှားယွင်းနေသည်",
   "reportReasonAlreadyRented": "ငှားပြီးသား ဖြစ်နေသည်",
   "reportReasonOffensive": "စော်ကားသော အကြောင်းအရာ",

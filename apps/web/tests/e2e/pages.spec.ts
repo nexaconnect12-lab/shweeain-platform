@@ -39,7 +39,8 @@ test.describe('search', () => {
     await bar.fill('synthetic harbourside');
     await page.getByRole('button', { name: 'Search' }).click();
     await expect(page).toHaveURL(/\/en\/search\?station=101$/);
-    await expect(bar).toHaveValue('Synthetic Harbourside (SN1 / SE4)');
+    await expect(page.getByRole('link', { name: 'Remove Synthetic Harbourside (SN1 / SE4)' })).toBeVisible();
+    await expect(page.getByLabel('Add another station or area')).toHaveValue('');
     await page.getByText('Filters', { exact: true }).click();
     await page.getByLabel('Distance from the station').selectOption('800');
     await page.getByLabel('What the price covers').selectOption('per_room');
@@ -59,24 +60,31 @@ test.describe('search', () => {
     );
   });
 
-  test('another place in the bar replaces the one chosen and keeps the filters; several places can be taken away', async ({ watched: page }) => {
+  test('stations and areas are added one after the other, keep the filters and can be taken away', async ({ watched: page, request }) => {
     await page.goto('/en/search?station=101&photos=1');
-    const bar = page.getByLabel('MRT station, area or postal code');
+    const bar = page.getByLabel('Add another station or area');
     await bar.fill('Central Town (area)');
     await bar.press('Enter');
-    await expect(page).toHaveURL(/\/en\/search\?area=2&distance=1000&photos=1$|\/en\/search\?area=2&photos=1$/);
-    // Two stations have this name: both are searched, and shown below the bar.
+    await expect(page).toHaveURL(/\/en\/search\?station=101&area=2&.*photos=1$/);
+    // Two stations have this name: both are added.
     await bar.fill('Synthetic Garden');
     await bar.press('Enter');
-    await expect(page).toHaveURL(/station=102&station=103/);
+    await expect(page).toHaveURL(/station=101&station=102&station=103&area=2/);
     await expect(bar).toHaveValue('');
+    await expect(page.locator('.places li')).toHaveCount(4);
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(expect.objectContaining({ filter: expect.objectContaining({ location: { stations: [101, 102, 103], areas: [2], maxDistanceM: 1000 }, hasPhotos: true }) }));
     await page.getByRole('link', { name: 'Remove Synthetic Garden (SN2)' }).click();
-    await expect(page).toHaveURL(/\/en\/search\?station=103/);
-    await expect(bar).toHaveValue('Synthetic Garden (SE2)');
+    await expect(page).toHaveURL(/\/en\/search\?station=101&station=103&area=2/);
     await page.getByText('Filters', { exact: true }).click();
     await page.getByRole('link', { name: 'Clear filters' }).click();
     await expect(page).not.toHaveURL(/photos/);
-    await expect(bar).toHaveValue('Synthetic Garden (SE2)');
+    await expect(page.locator('.places li')).toHaveCount(3);
+    for (let left = 3; left > 0; left--) {
+      await page.locator('.places a').first().click();
+      await expect(page.locator('.places li')).toHaveCount(left - 1);
+    }
+    await expect(page.getByLabel('MRT station, area or postal code')).toHaveValue('');
   });
 
   test('rooms can be filtered by amenities, which stay chosen on the next pages', async ({ watched: page, request }) => {
@@ -154,7 +162,7 @@ test.describe('search', () => {
     // The groups in use are open again, and the next page keeps the filters.
     await page.getByText('Filters', { exact: true }).click();
     await expect(page.getByRole('group', { name: 'Smoking' }).getByLabel('Not allowed')).toBeChecked();
-    await expect(page.getByLabel('MRT station, area or postal code')).toHaveValue('Central Town (area)');
+    await expect(page.getByRole('link', { name: 'Remove Central Town (area)' })).toBeVisible();
     await expect(page.getByLabel('People moving in')).toHaveValue('2');
     await expect(page.getByLabel('For gender')).toHaveValue('female');
     await expect(page.getByLabel('Couples welcome')).toBeChecked();
@@ -219,7 +227,7 @@ test.describe('search', () => {
     // Another order can be chosen and is kept.
     await page.getByText('Filters', { exact: true }).click();
     await expect(page.getByLabel('Sort')).toHaveValue('');
-    await expect(bar).toHaveValue('560123');
+    await expect(page.getByRole('link', { name: 'Remove 560123' })).toBeVisible();
     await page.getByLabel('Sort').selectOption({ label: 'Best match' });
     await page.getByRole('button', { name: 'Search' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near 560123');
@@ -231,7 +239,7 @@ test.describe('search', () => {
     await page.goto('/en/search?postal=999999');
     await expect(page.getByRole('status')).toContainText('This postal code was not found.');
     await expect(page.getByRole('article')).toHaveCount(0);
-    await expect(page.getByLabel('MRT station, area or postal code')).toHaveValue('999999');
+    await expect(page.getByRole('link', { name: 'Remove 999999' })).toBeVisible();
     await page.goto('/my/search?postal=888888&station=101');
     await expect(page.getByRole('status')).toContainText('စာတိုက်သင်္ကေတကို ယခု ရှာ၍မရသေးပါ။');
     await expect(page.getByRole('article')).toHaveCount(0);

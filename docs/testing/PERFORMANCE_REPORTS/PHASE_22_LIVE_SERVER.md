@@ -106,6 +106,24 @@ This computer is several times faster than the server, so only the difference co
 Tried with the real Caddyfile: one visitor stays on one copy and the limit per minute counts right; with one copy killed
 and with both renewed under way, all 400 requests were answered (slowest about 3 s).
 
+## 100,000 ads, two website copies, newest search (2027-01-01, development computer, not yet on the server)
+
+Version `ddfa0f4`, everything held to two processors, 45 s for each step, the searches now also ask for gender and couples.
+"After" has two changes in the search: an area alone is a condition on the ad itself (before, the table of ads was read
+twice), and one search uses one database process (before, up to three).
+
+| Visitors at once | Before: search 95% / median | After: search 95% / median | Before: page 95% | After: page 95% |
+|---|---|---|---|---|
+| 100 | 70 / 14 ms | 51 / 12 ms | 45 ms | 39 ms |
+| 200 | 71 / 13 ms | 54 / 10 ms | 46 ms | 42 ms |
+| 400 | 80 / 11 ms | 64 / 11 ms | 48 ms | 44 ms |
+| 800 | **714** / 57 ms | 150 / 18 ms | 192 ms | 104 ms |
+
+No failed request; 0.1% not started in time at 800 before, none after. The slow searches were those that match thousands
+of ads (several stations, a whole line, a large area). Alone they take 40 to 90 ms; 80 of them, 8 at once, need about a
+third less time than before. One run each, so small differences mean nothing. This computer is several times faster than
+the server: the gain counts, not the number of visitors.
+
 ## Not measured
 
 - Many visitors at once on the server itself: 100,000 ads after a long warm-up.

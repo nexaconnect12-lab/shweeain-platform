@@ -147,7 +147,9 @@ public static partial class SearchModule
             var connection = new NpgsqlConnectionStringBuilder(postgres.BuildConnectionString(environment.ApplicationName));
             // Every search query is bounded (THREAT_MODEL T-28) and keyword matching uses the configured threshold.
             var threshold = search.KeywordSimilarity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-            connection.Options = $"{connection.Options} -c statement_timeout={search.StatementTimeoutMilliseconds} -c pg_trgm.strict_word_similarity_threshold={threshold}".Trim();
+            // One process per search: spreading one search over several only helps while processors stand idle, and costs
+            // about a third of the capacity when many people search at once (K-184).
+            connection.Options = $"{connection.Options} -c max_parallel_workers_per_gather=0 -c statement_timeout={search.StatementTimeoutMilliseconds} -c pg_trgm.strict_word_similarity_threshold={threshold}".Trim();
             return new SearchDataSource(NpgsqlDataSource.Create(connection.ConnectionString));
         });
         builder.Services.AddSingleton<SqlSearchReadModel>();

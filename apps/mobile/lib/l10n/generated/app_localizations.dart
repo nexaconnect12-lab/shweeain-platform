@@ -5885,6 +5885,12 @@ abstract class AppLocalizations {
   /// **'Scam or fraud'**
   String get reportReasonScam;
 
+  /// No description provided for @reportReasonDanger.
+  ///
+  /// In en, this message translates to:
+  /// **'Danger or threat'**
+  String get reportReasonDanger;
+
   /// No description provided for @reportReasonWrongInformation.
   ///
   /// In en, this message translates to:

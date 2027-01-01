@@ -9,7 +9,7 @@ public sealed class AdminDomainTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Urgent = TimeSpan.FromHours(24);
-    private static readonly TimeSpan Normal = TimeSpan.FromHours(72);
+    private static readonly TimeSpan Normal = TimeSpan.FromHours(48);
     private static readonly Guid Owner = Guid.CreateVersion7();
     private static readonly Guid Reporter = Guid.CreateVersion7();
     private static readonly Guid Moderator = Guid.CreateVersion7();
@@ -30,6 +30,23 @@ public sealed class AdminDomainTests
 
         Assert.False(c.IsOverdue(Now.AddHours(24)));
         Assert.True(c.IsOverdue(Now.AddHours(25)));
+    }
+
+    [Theory]
+    [InlineData(ReportReason.Scam, true)]
+    [InlineData(ReportReason.Danger, true)]
+    [InlineData(ReportReason.Harassment, true)]
+    [InlineData(ReportReason.Offensive, true)]
+    [InlineData(ReportReason.Discriminatory, false)]
+    [InlineData(ReportReason.Spam, false)]
+    [InlineData(ReportReason.AlreadyRented, false)]
+    [InlineData(ReportReason.Other, false)]
+    public void Money_threats_insults_and_sexual_content_are_urgent(ReportReason reason, bool urgent)
+    {
+        var c = ReportCase.Open(Guid.CreateVersion7(), ReportSubjectKind.Conversation, Guid.CreateVersion7(), Owner, Now, Normal);
+        c.Add(reason, Now, Urgent, Normal);
+        Assert.Equal(urgent, c.IsUrgent);
+        Assert.Equal(Now + (urgent ? Urgent : Normal), c.DueAt);
     }
 
     [Fact]
@@ -53,6 +70,8 @@ public sealed class AdminDomainTests
     [InlineData(ReportSubjectKind.WantedRequest, ReportReason.Discriminatory, true)]
     [InlineData(ReportSubjectKind.Conversation, ReportReason.WrongInformation, false)]
     [InlineData(ReportSubjectKind.Conversation, ReportReason.Harassment, true)]
+    [InlineData(ReportSubjectKind.Conversation, ReportReason.Danger, true)]
+    [InlineData(ReportSubjectKind.Listing, ReportReason.Danger, true)]
     public void Each_subject_has_its_own_reasons(ReportSubjectKind kind, ReportReason reason, bool allowed)
     {
         var c = ReportCase.Open(Guid.CreateVersion7(), kind, Guid.CreateVersion7(), Owner, Now, Normal);
@@ -97,6 +116,7 @@ public sealed class AdminDomainTests
     [Theory]
     [InlineData(CaseOutcome.ContentRemoved, "content_removed")]
     [InlineData(ReportReason.WrongInformation, "wrong_information")]
+    [InlineData(ReportReason.Danger, "danger")]
     [InlineData(SuspensionReason.FakeListings, "fake_listings")]
     public void Codes_are_snake_case_both_ways(object value, string code)
     {

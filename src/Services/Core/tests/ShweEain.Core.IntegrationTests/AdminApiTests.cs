@@ -164,7 +164,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         var posted = await SendAsync(HttpMethod.Post, "/wanted/v1/my-requests", seeker.Token, WantedRequest());
         Assert.True(posted.Status == HttpStatusCode.Created, posted.Raw);
         var requestId = posted.Body.GetProperty("ad").GetProperty("id").GetGuid();
-        Assert.Equal(HttpStatusCode.Accepted, (await SendAsync(HttpMethod.Post, $"/reports/v1/wanted/{requestId}", tenant.Token, """{ "reason": "offensive" }""")).Status);
+        Assert.Equal(HttpStatusCode.Accepted, (await SendAsync(HttpMethod.Post, $"/reports/v1/wanted/{requestId}", tenant.Token, """{ "reason": "danger" }""")).Status);
 
         var moderator = TestTokens.Admin(Guid.CreateVersion7(), ["moderator"]);
         var queue = await SendAsync(HttpMethod.Get, "/admin/v1/reports?kind=listing", moderator);
@@ -175,7 +175,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(advertiser.Subject, listingCase.GetProperty("reportedUserId").GetGuid());
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Get, "/admin/v1/reports?status=pending", moderator)).Status);
         Assert.Contains((await SendAsync(HttpMethod.Get, "/admin/v1/reports?kind=wanted_request", moderator)).Body.GetProperty("items").EnumerateArray(),
-            c => c.GetProperty("subjectId").GetGuid() == requestId);
+            c => c.GetProperty("subjectId").GetGuid() == requestId && c.GetProperty("urgent").GetBoolean());
 
         var caseId = listingCase.GetProperty("id").GetGuid();
         var detail = await SendAsync(HttpMethod.Get, $"/admin/v1/reports/{caseId}", moderator);
@@ -218,7 +218,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         var reply = await SendAsync(HttpMethod.Post, $"/messaging/v1/conversations/{conversationId}/messages", advertiser.Token, """{ "body": "Pay a deposit to my bank first." }""");
         var messageId = reply.Body.GetProperty("message").GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/messaging/v1/conversations/{conversationId}/report", tenant.Token,
-            JsonSerializer.Serialize(new { reason = "scam", messageId }))).Status);
+            JsonSerializer.Serialize(new { reason = "danger", messageId }))).Status);
 
         // The outbox event (as the consumer receives it) carries IDs and the reason, never the evidence.
         var payload = await db.ScalarAsync<string>("admin", $"SELECT payload::text FROM messaging.outbox WHERE event_type = 'messaging.report_filed' AND payload->'data'->>'conversationId' = '{conversationId}'");
@@ -235,6 +235,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         var queue = await SendAsync(HttpMethod.Get, "/admin/v1/reports?kind=conversation", moderator);
         var item = queue.Body.GetProperty("items").EnumerateArray().Single(c => c.GetProperty("subjectId").GetGuid() == conversationId);
         Assert.Equal(advertiser.Subject, item.GetProperty("reportedUserId").GetGuid());
+        Assert.True(item.GetProperty("urgent").GetBoolean());
         var detail = await SendAsync(HttpMethod.Get, $"/admin/v1/reports/{item.GetProperty("id").GetGuid()}", moderator);
         var evidence = Assert.Single(detail.Body.GetProperty("reports").EnumerateArray()).GetProperty("evidence");
         Assert.Equal("Pay a deposit to my bank first.", evidence.GetProperty("evidence").GetString());

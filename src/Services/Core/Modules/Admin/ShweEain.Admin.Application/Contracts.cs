@@ -11,11 +11,11 @@ public sealed class AdminOptions
     /// <summary>Listing and request reports one person may file in 24 hours.</summary>
     [Range(1, 100)] public int ReportsPerDay { get; set; } = 10;
 
-    /// <summary>Response time of a case with a scam report (D-15: 24 hours).</summary>
+    /// <summary>Response time of a case with an urgent report: scam, danger, harassment or offensive content (D-15: 24 hours).</summary>
     [Range(1, 720)] public int UrgentResponseHours { get; set; } = 24;
 
     /// <summary>Response time of every other case.</summary>
-    [Range(1, 720)] public int NormalResponseHours { get; set; } = 72;
+    [Range(1, 720)] public int NormalResponseHours { get; set; } = 48;
 
     /// <summary>How long after a removal or suspension the person can appeal (ADR-0025).</summary>
     [Range(1, 365)] public int AppealDays { get; set; } = 30;

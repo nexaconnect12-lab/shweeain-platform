@@ -759,7 +759,7 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
 
                     b.ToTable("user_report", "admin", t =>
                         {
-                            t.HasCheckConstraint("ck_user_report_reason", "reason IN ('scam', 'wrong_information', 'already_rented', 'offensive', 'discriminatory', 'spam', 'harassment', 'other')");
+                            t.HasCheckConstraint("ck_user_report_reason", "reason IN ('scam', 'wrong_information', 'already_rented', 'offensive', 'discriminatory', 'spam', 'harassment', 'danger', 'other')");
 
                             t.HasCheckConstraint("ck_user_report_source", "(subject_kind = 'conversation') = (source_report_id IS NOT NULL)");
 

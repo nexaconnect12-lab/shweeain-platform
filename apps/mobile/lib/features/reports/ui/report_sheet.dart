@@ -114,6 +114,7 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
 
   static String _label(AppLocalizations l10n, AdReportReason reason) => switch (reason) {
     AdReportReason.scam => l10n.reportReasonScam,
+    AdReportReason.danger => l10n.reportReasonDanger,
     AdReportReason.wrongInformation => l10n.reportReasonWrongInformation,
     AdReportReason.alreadyRented => l10n.reportReasonAlreadyRented,
     AdReportReason.offensive => l10n.reportReasonOffensive,

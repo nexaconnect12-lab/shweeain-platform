@@ -15,7 +15,7 @@ Status: **Draft 2026-12-31.** English texts approved by the owner in chat the sa
 | What's New | Only from the second version on |
 | Screenshots | `screenshots/iphone-1206x2622` and `screenshots/iphone-1320x2868`, ten each, in the order of their numbers. Made with `bash scripts/ios/store-screenshots.sh`: real screens of the app, with invented ads and messages and drawn rooms |
 | Age rating | 18+ (saved 2026-12-31) |
-| Open | Build, copyright line, account for Apple's reviewer |
+| Open | Build, copyright line, account for Apple's reviewer; all steps and the notes for the reviewer: `SUBMISSION.md` |
 
 ## Subtitle (25 of 30)
 

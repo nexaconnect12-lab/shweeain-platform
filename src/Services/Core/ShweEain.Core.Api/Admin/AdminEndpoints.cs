@@ -256,7 +256,7 @@ internal static partial class AdminEndpoints
 
             if (AdminCodes.Parse<ReportReason>(body.Reason) is not { } reason || !UserReport.ContentReasons.Contains(reason))
             {
-                return Invalid("reason", "reason is scam, wrong_information, already_rented, offensive, discriminatory or other.");
+                return Invalid("reason", "reason is scam, danger, wrong_information, already_rented, offensive, discriminatory or other.");
             }
 
             // The same answer whether or not this person had already reported it: repeating changes nothing.

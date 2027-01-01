@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dictionary } from '@/i18n/dictionary';
 import { placeOptions, stationLabel } from '@/lib/choices';
-import { chosenPlaces, placeInBar, resolvePlace, withPlace } from '@/lib/place';
+import { chosenPlaces, resolvePlace, withPlace } from '@/lib/place';
 import { filtersUsed, parseSearch, placesOnly, toQuery } from '@/lib/search-params';
 import type { Area, Station } from '@/lib/types';
 
@@ -55,24 +55,17 @@ describe('what was typed into the search bar', () => {
   });
 });
 
-describe('the chosen place', () => {
-  const show = (raw: Record<string, string | string[]>) => {
-    const search = parseSearch(raw);
-    const places = chosenPlaces(search, stations, areas, 'en', both.en);
-    return { bar: placeInBar(search, places, stations, areas), places: places.map((p) => [p.label, toQuery(p.without)]) };
-  };
+describe('the chosen places', () => {
+  const show = (raw: Record<string, string | string[]>) =>
+    chosenPlaces(parseSearch(raw), stations, areas, 'en', both.en).map((p) => [p.label, toQuery(p.without)]);
 
-  it('stands in the bar when it is the only one', () => {
-    expect(show({ station: '2' }).bar).toBe('Synthetic Park (S2)');
-    expect(show({ area: '1' }).bar).toBe('All of Region');
-    expect(show({ postal: '560123' }).bar).toBe('560123');
-    expect(show({}).bar).toBeNull();
-  });
-
-  it('stands below it when there are several, or when the bar could not find it again', () => {
-    expect(show({ station: '2', postal: '560123' })).toEqual({ bar: null, places: [['Synthetic Park (S2)', '?postal=560123'], ['560123', '?station=2']] });
-    expect(show({ line: 'NEL' })).toEqual({ bar: null, places: [['NEL', '']] });
-    expect(show({ station: '99' })).toEqual({ bar: null, places: [['#99', '']] });
+  it('are named, each with the search without it', () => {
+    expect(show({})).toEqual([]);
+    expect(show({ station: '2' })).toEqual([['Synthetic Park (S2)', '']]);
+    expect(show({ area: '1' })).toEqual([['All of Region', '']]);
+    expect(show({ station: '2', postal: '560123' })).toEqual([['Synthetic Park (S2)', '?postal=560123'], ['560123', '?station=2']]);
+    expect(show({ line: 'NEL' })).toEqual([['NEL', '']]);
+    expect(show({ station: '99' })).toEqual([['#99', '']]);
   });
 });
 

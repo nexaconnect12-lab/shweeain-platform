@@ -162,7 +162,7 @@ Compared Apple's App Review Guidelines (version of 2026-10-16) with the code, th
 
 **In order, by the code and texts:** reporting ads, requests and chats; blocking; terms accepted before the first post or message, with "I am 18 or over"; search without an account; account deletion in the app; support address on the website; Sign in with Apple next to Google; notifications optional.
 
-**Open for the owner:** who answers reports, and how fast (suggestion: within 24 hours; Apple asks for "timely responses"); an account for Apple's reviewers with an ad, a request and a chat; for the lawyer: "For gender" in ads (K-216, C-12), and whether the name in the App Store fits "Nexa Connect" in the terms. **AI help** stays off until the privacy notice names Anthropic and members agree before anything is sent (5.1.2(i)).
+**Decided by the owner 2027-01-01:** the owner answers reports at first; threats, sexual content, children and money scams within 24 hours, the rest within 2 days (`docs/store/app-store/SUBMISSION.md`). **Open for the owner:** an account for Apple's reviewers with an ad, a request and a chat; for the lawyer: "For gender" in ads (K-216, C-12), and whether the name in the App Store fits "Nexa Connect" in the terms. **AI help** stays off until the privacy notice names Anthropic and members agree before anything is sent (5.1.2(i)).
 
 **Age rating, suggested answers** (the owner saved the rating with 18+ the same day):
 

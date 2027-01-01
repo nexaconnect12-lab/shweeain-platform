@@ -103,8 +103,13 @@ internal sealed class BenchDataset
         var random = new Random(HashCode.Combine(seed, index, 7));
         var photos = random.NextDouble() < 0.15 ? 0 : random.Next(1, 13);
         var roll = random.NextDouble();
+        // Their own stream, so the other fields of a seed stay as they were before these two existed.
+        var details = new Random(HashCode.Combine(seed, index, 11));
+        var (gender, couples) = (details.NextDouble(), details.NextDouble());
         return document with
         {
+            ForGender = gender < 0.4 ? "unknown" : gender < 0.6 ? "male" : gender < 0.8 ? "female" : "both",
+            Couples = couples < 0.6 ? "unknown" : couples < 0.8 ? "yes" : "no",
             AdvertiserType = roll < 0.45 ? "owner" : roll < 0.75 ? "authorised_tenant" : roll < 0.95 ? "agent" : "unknown",
             ContactVerified = random.NextDouble() < 0.6,
             IdentityVerified = random.NextDouble() < 0.25,

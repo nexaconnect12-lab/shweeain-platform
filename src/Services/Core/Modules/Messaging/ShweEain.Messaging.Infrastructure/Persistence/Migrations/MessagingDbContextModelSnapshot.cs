@@ -306,7 +306,7 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
 
                     b.ToTable("report", "messaging", t =>
                         {
-                            t.HasCheckConstraint("ck_report_reason", "reason IN ('spam', 'scam', 'harassment', 'other')");
+                            t.HasCheckConstraint("ck_report_reason", "reason IN ('spam', 'scam', 'harassment', 'danger', 'other')");
 
                             t.HasCheckConstraint("ck_report_subject_kind", "subject_kind IN ('listing', 'wanted_request')");
                         });

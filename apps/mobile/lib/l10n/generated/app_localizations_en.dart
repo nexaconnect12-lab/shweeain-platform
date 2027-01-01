@@ -3225,6 +3225,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportReasonScam => 'Scam or fraud';
 
   @override
+  String get reportReasonDanger => 'Danger or threat';
+
+  @override
   String get reportReasonWrongInformation => 'Wrong information';
 
   @override

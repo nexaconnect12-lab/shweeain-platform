@@ -3209,6 +3209,9 @@ class AppLocalizationsMy extends AppLocalizations {
   String get reportReasonScam => 'လိမ်လည်မှု';
 
   @override
+  String get reportReasonDanger => 'အန္တရာယ် သို့မဟုတ် ခြိမ်းခြောက်မှု';
+
+  @override
   String get reportReasonWrongInformation => 'အချက်အလက် မှားယွင်းနေသည်';
 
   @override

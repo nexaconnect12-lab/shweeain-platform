@@ -4,7 +4,8 @@ import type { Lang } from '@/lib/languages';
 import type { Area, Station } from '@/lib/types';
 
 /** The app's one search bar, for inside a form. The search page finds out what was typed (lib/place.ts). */
-export function SearchBar({ lang, d, stations, areas, value }: { lang: Lang; d: Dictionary; stations: Station[]; areas: Area[]; value?: string | null }) {
+export function SearchBar({ lang, d, stations, areas, adds }: { lang: Lang; d: Dictionary; stations: Station[]; areas: Area[]; /** What is typed joins places chosen before. */ adds?: boolean }) {
+  const hint = adds ? d.placeAddLabel : d.placeSearchLabel;
   return (
     <div className="search-bar">
       <Magnifier />
@@ -15,9 +16,8 @@ export function SearchBar({ lang, d, stations, areas, value }: { lang: Lang; d: 
         maxLength={100}
         autoComplete="off"
         enterKeyHint="search"
-        aria-label={d.placeSearchLabel}
-        placeholder={d.placeSearchLabel}
-        defaultValue={value ?? undefined}
+        aria-label={hint}
+        placeholder={hint}
       />
       <datalist id="places" dangerouslySetInnerHTML={{ __html: placeOptions(stations, areas, lang, d) }} />
       <button type="submit" className="button">

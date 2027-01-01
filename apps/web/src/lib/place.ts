@@ -86,10 +86,3 @@ export function chosenPlaces(search: WebSearch, stations: readonly Station[], ar
     ...(search.postal ? [{ label: search.postal, without: { ...search, postal: null, within: null, sort: search.sort === 'nearest_point' ? ('best_match' as const) : search.sort } }] : []),
   ];
 }
-
-/** The place the bar can show and replace: the only one, when typing its label finds it again. */
-export function placeInBar(search: WebSearch, places: readonly ChosenPlace[], stations: readonly Station[], areas: readonly Area[]): string | null {
-  const known =
-    search.postal !== null || stations.some((s) => s.stationId === search.stations[0]) || areas.some((a) => a.areaId === search.areas[0]);
-  return places.length === 1 && search.lines.length === 0 && known ? places[0]!.label : null;
-}
