@@ -6,6 +6,7 @@
 - App builds left `app_localizations.dart` unformatted, which failed the app check of `94b2b58` on GitHub; the release and emulator scripts now run `flutter gen-l10n` at the end. After any other build run it before a commit.
 
 ### Added
+- Staff get an e-mail when ads, room requests, reports, appeals or website messages wait in the portal: numbers and a link, no names or texts. Settings `StaffNotices`; on the server `ALERT_EMAIL`, `STAFF_NOTICE_MINUTES`, `STAFF_NOTICE_QUIET_FROM`, `STAFF_NOTICE_QUIET_UNTIL`. Migration `StaffNotices` (Admin) (K-219).
 - Two e-mails about deleting an account: when it is asked for (dates, how to keep the account) and when it is done (Apple's guidance asks for that one). Website and app say that the second one comes (K-218).
 - Filter for offensive words in English and Myanmar (setting `OffensiveWords`): ads and room requests with one wait for a moderator (`offensive_word_in_text`), a chat message with one is not sent or edited in (`messaging.message_offensive`). Privacy notice says so (K-217).
 - App: why a message was not sent stands below the text until it is changed; before, a notice covered the text and the Send button.

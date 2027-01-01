@@ -35,6 +35,8 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
 
     public DbSet<FeedbackScreenshot> FeedbackScreenshots => Set<FeedbackScreenshot>();
 
+    public DbSet<StaffNotice> StaffNotices => Set<StaffNotice>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -223,6 +225,17 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
         g.Property(x => x.FeedbackId).HasColumnName("feedback_id").ValueGeneratedNever();
         g.Property(x => x.Jpeg).HasColumnName("jpeg");
         g.HasOne<Feedback>().WithOne().HasForeignKey<FeedbackScreenshot>(x => x.FeedbackId).HasConstraintName("fk_feedback_screenshot").OnDelete(DeleteBehavior.Cascade);
+
+        // What staff were told by e-mail (K-219).
+        var w = modelBuilder.Entity<StaffNotice>();
+        w.ToTable("staff_notice", t => t.HasCheckConstraint("ck_staff_notice_kind", EnumText.CheckSql<WaitingKind>("kind")));
+        w.HasKey(x => new { x.Kind, x.ItemId }).HasName("pk_staff_notice");
+        w.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(20).HasConversion(EnumText.Converter<WaitingKind>());
+        w.Property(x => x.ItemId).HasColumnName("item_id");
+        w.Property(x => x.NotifiedAt).HasColumnName("notified_at");
+        w.Property(x => x.RemindedAt).HasColumnName("reminded_at");
+        w.Property(x => x.GoneAt).HasColumnName("gone_at");
+        w.Ignore(x => x.LastNoticeAt);
 
         // AI help (ADR-0027): the same pattern as the ad rules below.
         var h = modelBuilder.Entity<AiSettingsVersion>();

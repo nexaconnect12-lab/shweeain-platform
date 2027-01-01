@@ -284,6 +284,10 @@ It writes to `ALERT_EMAIL`, or to `SUPPORT_EMAIL` when that is not set, through 
 
 Limits: alerts use the same e-mail provider as the sign-in e-mails; when it is down, they wait and `~/alerts.log` holds them. Test of the script: `bash check-server-test.sh`.
 
+## Waiting work in the staff portal
+
+The server writes to the same address when room ads, room requests, reports, appeals or website messages wait (K-219). It looks every 10 minutes. A report is told at the next look, also at night; everything else at most once an hour and not from 22:00 to 08:00 in Singapore; one reminder when something still waits after 24 hours. The e-mail has numbers and the portal's address only. Other times: `STAFF_NOTICE_MINUTES`, `STAFF_NOTICE_QUIET_FROM` and `STAFF_NOTICE_QUIET_UNTIL` in `.env`, then `docker compose up -d --no-deps core`.
+
 ## Copies of the website
 
 One website program uses one processor, so two copies run (`WEB_COPIES`). Commands name the service `web` as before and

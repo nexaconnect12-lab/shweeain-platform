@@ -117,6 +117,7 @@ builder.Services.AddScoped<TermsGate>();
 builder.Services.AddScoped<IAccountEmails, AccountEmails>();
 builder.Services.Replace(ServiceDescriptor.Scoped<IAccountDeletionHold, UrgentReportHold>());
 builder.AddDeletionMail();
+builder.AddStaffNotices();
 builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.IListingRetentionHolds, ListingReportHolds>());
 builder.Services.AddScoped<IWantedRetentionHolds, WantedReportHolds>();
 builder.Services.AddOptions<RetentionOptions>().Bind(builder.Configuration.GetSection(RetentionOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();

@@ -596,6 +596,38 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
                     b.ToTable("screened_account", "admin");
                 });
 
+            modelBuilder.Entity("ShweEain.Admin.Domain.StaffNotice", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<DateTimeOffset?>("GoneAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gone_at");
+
+                    b.Property<DateTimeOffset>("NotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("notified_at");
+
+                    b.Property<DateTimeOffset?>("RemindedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminded_at");
+
+                    b.HasKey("Kind", "ItemId")
+                        .HasName("pk_staff_notice");
+
+                    b.ToTable("staff_notice", "admin", t =>
+                        {
+                            t.HasCheckConstraint("ck_staff_notice_kind", "kind IN ('listing', 'wanted_request', 'report', 'appeal', 'feedback')");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Admin.Domain.Suspension", b =>
                 {
                     b.Property<Guid>("Id")

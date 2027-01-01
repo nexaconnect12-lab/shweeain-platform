@@ -15,12 +15,18 @@ Order matters: the server update with the new privacy notice must be online befo
 ## 2. Phone number (owner)
 
 1. **WhatsApp → API setup** → add the phone number, display name `TohEain`, confirm it with the code by SMS or call.
-2. Register the number for the Cloud API and set a six-digit PIN (two-step verification). Keep the PIN in the password manager.
-3. Note the **Phone number ID** (not secret).
+2. Note the **Phone number ID** (not secret).
+3. Choose a six-digit PIN and keep it in the password manager. The number must be registered with a command; Meta's pages have no button for it (read there 2027-01-01). Do step 3 first for the key, or use the temporary token shown in **API setup**. In PowerShell 7 on the PC; key and PIN are typed hidden:
 
-## 3. Key for answers (owner, optional)
+```powershell
+$id = Read-Host 'Phone number ID'; $key = Read-Host 'Key' -MaskInput; $pin = Read-Host 'PIN (6 digits)' -MaskInput; Invoke-RestMethod -Method Post -Uri "https://graph.facebook.com/v27.0/$id/register" -Headers @{ Authorization = "Bearer $key" } -ContentType 'application/json' -Body (@{ messaging_product = 'whatsapp'; pin = $pin } | ConvertTo-Json); Remove-Variable key, pin
+```
 
-Without it numbers are confirmed all the same, only without an answer in the chat, and people who hide their number behind a WhatsApp user name cannot be asked for it.
+It must answer `success: True`. Meta allows ten tries in 72 hours.
+
+## 3. Key for registering and for answers (owner)
+
+Needed once for step 2.3. On the server it is optional: without it numbers are confirmed all the same, only without an answer in the chat, and people who hide their number behind a WhatsApp user name cannot be asked for it.
 
 In the business settings: **System users** → add one → give it this app and the WhatsApp account → **Generate token** with the permission `whatsapp_business_messaging`. Copy it into the password manager.
 

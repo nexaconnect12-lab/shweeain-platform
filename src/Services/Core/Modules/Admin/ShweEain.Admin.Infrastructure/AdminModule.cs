@@ -60,6 +60,8 @@ public static class AdminModule
         builder.Services.AddScoped<AppealService>();
         builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
         builder.Services.AddScoped<FeedbackService>();
+        builder.Services.AddScoped<IStaffNoticeRepository, StaffNoticeRepository>();
+        builder.Services.AddScoped<StaffNoticeService>();
 
         // Retention and returning suspended people (ADR-0019). Development and tests may run without the key.
         var keyOptional = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");

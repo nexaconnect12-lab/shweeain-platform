@@ -253,6 +253,20 @@ internal sealed class FeedbackRepository(AdminDbContext db) : IFeedbackRepositor
     public Task<int> CountNewAsync(CancellationToken cancellationToken) => db.Feedback.CountAsync(f => f.Status == FeedbackStatus.New, cancellationToken);
 }
 
+internal sealed class StaffNoticeRepository(AdminDbContext db) : IStaffNoticeRepository
+{
+    private const int TurnLockClass = 1803;
+
+    public async Task TakeTurnAsync(CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({TurnLockClass}, 0)", cancellationToken).ConfigureAwait(false);
+
+    public Task<List<StaffNotice>> AllAsync(CancellationToken cancellationToken) => db.StaffNotices.ToListAsync(cancellationToken);
+
+    public void Add(StaffNotice notice) => db.StaffNotices.Add(notice);
+
+    public void Remove(StaffNotice notice) => db.StaffNotices.Remove(notice);
+}
+
 internal sealed class AdminUnitOfWork(AdminDbContext db) : IAdminUnitOfWork
 {
     public async Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
