@@ -41,7 +41,7 @@ Missing or unknown:
 4. **Icon and launch screen.** Done 2026-12-30: both were still Flutter's, now TohEain's (`scripts/ios/make-icons.swift`). Look approved by the owner the same day. Open: dark and tinted icon versions (optional).
 5. **Signing.** Development signing works since 2026-12-30 (automatic, by Xcode). The team ID is only in `ios/Flutter/Signing.xcconfig`, git-ignored; do not choose a team in the Xcode project, that writes it into a public file. Open: signing for TestFlight and the App Store.
 6. **Push**: key for Apple's push service in Firebase, capability, permission question (all done); picture in the notification (built 2026-12-31, works on the owner's iPhone, see the log). A real iPhone is needed for a reliable check.
-7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. The website part is built (PC, 2026-12-31, listing pages only) and works after the next server update; then install the app again and tap a link (K-84).
+7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. The website part is on the server (PC, 2026-12-31, listing pages only; K-84). Works on the owner's iPhone with build 4 (2026-12-31).
 8. **Update message** (K-210): the version is read since 2026-12-31. The server's `ios` entry and the iPhone texts are built (PC, 2026-12-31). Open: the store address, once the App Store page exists.
 9. **App Store rules** (check of 2026-12-31, see the log): ending the Apple sign-in when an account is deleted is built (PC, 2026-12-31); Apple's own logo on the button is open, the licence of Apple's file does not allow it (K-49); a filter for offensive content is built (K-217); open: age rating, a reviewer account. Prepared: export compliance answer and privacy answers (the privacy manifest is in the app). Screenshots and texts are done: `docs/store/app-store`.
 10. **VoiceOver** (K-179): first check in the simulator 2026-12-31, see the log; the owner tried it on the iPhone the same day and it works. iPad share sheet (K-75): only when iPad is added; the first version is for iPhone only (owner, 2026-12-31).
@@ -96,6 +96,24 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 ## Log of the MacBook (newest first)
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
+
+### 2027-01-01: test with people outside started
+
+- **Apple approved build 2** in its TestFlight review (the owner's word, 2027-01-01). The owner then gave the external group build 4, which shows "Testing", and sent the invitation with the public link.
+- **Plan:** 5 to 10 people for one to two weeks, link limited to 10. People who join through the link appear without a name. Feedback goes to the support address. The link and testers' names do not belong in this file.
+- **Meanwhile:** the testers use the live server with real members. A new build for them needs number 5 or higher.
+
+### 2026-12-31: TestFlight build 4 uploaded
+
+- **Merged** `feature/phase-22-android-beta` (`2b62063`) into this branch, no conflicts. Afterwards: format and analyze clean, 944 app tests passed without the picture tests.
+- **Built** from `2b62063` with `--build-number=4`, archived and exported as for build 3. The file is `apps/mobile/build/testflight/export-4/TohEain.ipa`, not in Git. New since build 3: nothing covered on the iPhone Duo, the four fixes of the entry below, title and tabs step aside when the keyboard leaves too little room, the message for a refused chat text (filter for offensive content), the sentence about the e-mail after account deletion, App Store instead of Google Play in the update texts.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (4), iPhone only, notifications set to `production`, website links, privacy file, Firebase settings, encryption answer, live server addresses and no test addresses.
+- **Uploaded** 2026-12-31 19:32 with the owner's yes; Apple reported "Upload succeeded". No testers were added. The next upload needs number 5 or higher.
+- **Tested by the owner on the iPhone, 2026-12-31** (build 4 from TestFlight): still signed in, sending a chat message, a room link tapped in WhatsApp opens the app, and searching for a station with the phone held sideways all work. Not tried: a refused chat message, the e-mail after account deletion.
+- **Typing in a chat, held sideways** (the PC's question): looked at with invented messages on an iPhone 18 Pro in the simulator. Field, title and back button stay in sight, so nobody is stuck. Dragging the messages does not close the keyboard, as before, also upright by the code. Not looked at: a smaller iPhone, where the title may step aside.
+- **Also looked at:** the merged app signed out on the iPhone 18 Pro (home) and on the Duo folded (home; typing a station sideways).
+- **Room links:** the website serves Apple's file with the listing pages since the server update (checked 2026-12-31), and they work on the owner's iPhone, see above.
+- **Shared files changed:** none.
 
 ### 2026-12-31: Myanmar, large text and keyboard on the iPhone Duo
 
@@ -199,7 +217,7 @@ The answers alone should give 13+. Apple requires the higher rating when an app'
 - **Tested:** signature valid (Apple Distribution), notifications set to `production`, website links, iPhone only, privacy file inside, live server addresses.
 - **Uploaded** 2026-12-31 08:04 with the owner's yes (same export, destination `upload`); Apple reported "Upload succeeded" and processed it the same morning.
 - **Installed through TestFlight and tested by the owner on the iPhone, 2026-12-31:** version 1.0.0 (2), sign-in, search, notifications through Apple's production service (arrive, open the conversation, stop after signing out), "Open phone settings". All worked. Only the owner is a tester so far.
-- **External test:** the owner sent build 2 to Apple's TestFlight review on 2026-12-31; no answer yet. Plan: 5 to 10 people for one to two weeks, through a public link limited to 10, created only after Apple approves. The texts (description, what to test, note for the reviewers, invitation in English and Myanmar) were approved by the owner. The reviewers' account is known only to the owner and Apple.
+- **External test:** the owner sent build 2 to Apple's TestFlight review on 2026-12-31; approved, see the entry of 2027-01-01. Plan: 5 to 10 people for one to two weeks, through a public link limited to 10, created only after Apple approves. The texts (description, what to test, note for the reviewers, invitation in English and Myanmar) were approved by the owner. The reviewers' account is known only to the owner and Apple.
 - **If Apple refuses:** likely points are Apple's logo on the sign-in button and ending the Apple sign-in when an account is deleted (both K-49, for the PC).
 - **TestFlight account:** the iPhone's TestFlight used another Apple account than the invited one; "View in TestFlight" did not open there.
 - **Encryption:** the owner answered "standard encryption algorithms"; Apple asked for no document. From the next upload on, `ITSAppUsesNonExemptEncryption` = false in `Info.plist` answers for the app. This holds only while the app is not offered in France and uses no other encryption (Apple's table). The yearly report to the US government stays open for the lawyer.
