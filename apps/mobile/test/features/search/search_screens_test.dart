@@ -616,15 +616,7 @@ void main() {
       final api = FakeApi(listings: [syntheticItem(1)], count: 1);
       await pumpApp(tester, api: api, size: const Size(400, 5000));
       await openFilters(tester);
-      for (final title in [
-        'Bathroom',
-        'Furnishing',
-        'Bed',
-        'People',
-        'For gender',
-        'House rules',
-        'Advertiser and photos',
-      ]) {
+      for (final title in ['Bathroom', 'Furnishing', 'Bed', 'People', 'House rules', 'Advertiser and photos']) {
         await tester.tap(find.text(title));
         await tester.pumpAndSettle();
       }
@@ -645,6 +637,10 @@ void main() {
       await tester.pump();
       await tester.tap(find.widgetWithText(ChoiceChip, 'No'));
       await tester.pumpAndSettle();
+      // Open from the start and right below the room type: people overlooked it further down.
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(top('Room type'), lessThan(top('For gender')));
+      expect(top('For gender'), lessThan(top('Bathroom')));
       expect(find.text('Rooms for both are shown too.'), findsOneWidget);
       await tester.tap(find.widgetWithText(ChoiceChip, 'Female'));
       await tester.pumpAndSettle();

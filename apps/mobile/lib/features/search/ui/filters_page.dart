@@ -254,6 +254,27 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
               ],
             ),
             _Group(
+              title: l10n.forGenderLabel,
+              summary: names([if (_draft.forGender case final gender?) SearchLabels.gender(l10n, gender)]),
+              open: true, // people overlooked it further down
+              children: [
+                Wrap(
+                  spacing: Space.s,
+                  runSpacing: Space.s,
+                  children: [
+                    for (final value in [null, ...SearchOptions.genders])
+                      ChoiceChip(
+                        label: Text(value == null ? l10n.wantedAny : SearchLabels.gender(l10n, value)!),
+                        selected: _draft.forGender == value,
+                        onSelected: (_) => _change((d) => d.copyWith(forGender: () => value)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: Space.s),
+                Text(l10n.filterForGenderHint, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+            _Group(
               title: l10n.factBathroom,
               summary: names(_draft.bathrooms.map((v) => SearchLabels.bathroom(l10n, v))),
               children: [
@@ -327,26 +348,6 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                     for (var n = 1; n <= SearchOptions.maxPeople; n++) (n, l10n.wantedPeople(n)),
                   ],
                 ),
-              ],
-            ),
-            _Group(
-              title: l10n.forGenderLabel,
-              summary: names([if (_draft.forGender case final gender?) SearchLabels.gender(l10n, gender)]),
-              children: [
-                Wrap(
-                  spacing: Space.s,
-                  runSpacing: Space.s,
-                  children: [
-                    for (final value in [null, ...SearchOptions.genders])
-                      ChoiceChip(
-                        label: Text(value == null ? l10n.wantedAny : SearchLabels.gender(l10n, value)!),
-                        selected: _draft.forGender == value,
-                        onSelected: (_) => _change((d) => d.copyWith(forGender: () => value)),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: Space.s),
-                Text(l10n.filterForGenderHint, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
             _Group(
@@ -503,7 +504,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
 }
 
 /// A group of filters that opens and closes. One in use is ticked and says what was chosen; it starts open, as do the
-/// two most used ([open]).
+/// most important ones ([open]).
 class _Group extends StatelessWidget {
   const _Group({required this.title, required this.summary, required this.children, this.open = false});
 

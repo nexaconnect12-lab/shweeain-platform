@@ -24,21 +24,6 @@ export function MoreFilters({ d, search: s }: { d: Dictionary; search: WebSearch
       <Group title={d.factRoomType} used={s.roomTypes.length > 0}>
         <Choices name="room" legend={d.factRoomType} hideLegend values={ROOM_TYPES} selected={s.roomTypes} label={(v) => L.roomType(d, v)} />
       </Group>
-      <Group title={d.factBathroom} used={s.bathrooms.length > 0}>
-        <Choices name="bathroom" legend={d.factBathroom} hideLegend values={BATHROOMS} selected={s.bathrooms} label={(v) => L.bathroom(d, v)} />
-      </Group>
-      <Group title={d.factFurnishing} used={s.furnishing.length > 0}>
-        <Choices name="furnishing" legend={d.factFurnishing} hideLegend values={FURNISHING} selected={s.furnishing} label={(v) => L.furnishing(d, v)} />
-      </Group>
-      <Group title={d.factBed} used={s.beds.length > 0}>
-        <Choices name="bed" legend={d.factBed} hideLegend values={BEDS} selected={s.beds} label={(v) => L.bed(d, v)} />
-      </Group>
-      <Group title={d.filterPeople} used={s.people !== null || s.sharing !== null}>
-        <div className="field-row">
-          {people('people', d.wantedPeopleLabel, s.people)}
-          {people('sharing', d.wantedMaxSharingLabel, s.sharing)}
-        </div>
-      </Group>
       <Group title={d.forGenderLabel} used={s.forGender !== null}>
         <div className="field">
           <label htmlFor="forGender" className="visually-hidden">
@@ -55,6 +40,21 @@ export function MoreFilters({ d, search: s }: { d: Dictionary; search: WebSearch
           <p id="forGender-hint" className="muted">
             {d.filterForGenderHint}
           </p>
+        </div>
+      </Group>
+      <Group title={d.factBathroom} used={s.bathrooms.length > 0}>
+        <Choices name="bathroom" legend={d.factBathroom} hideLegend values={BATHROOMS} selected={s.bathrooms} label={(v) => L.bathroom(d, v)} />
+      </Group>
+      <Group title={d.factFurnishing} used={s.furnishing.length > 0}>
+        <Choices name="furnishing" legend={d.factFurnishing} hideLegend values={FURNISHING} selected={s.furnishing} label={(v) => L.furnishing(d, v)} />
+      </Group>
+      <Group title={d.factBed} used={s.beds.length > 0}>
+        <Choices name="bed" legend={d.factBed} hideLegend values={BEDS} selected={s.beds} label={(v) => L.bed(d, v)} />
+      </Group>
+      <Group title={d.filterPeople} used={s.people !== null || s.sharing !== null}>
+        <div className="field-row">
+          {people('people', d.wantedPeopleLabel, s.people)}
+          {people('sharing', d.wantedMaxSharingLabel, s.sharing)}
         </div>
       </Group>
       <Group title={d.factCooking} used={s.cooking.length > 0}>

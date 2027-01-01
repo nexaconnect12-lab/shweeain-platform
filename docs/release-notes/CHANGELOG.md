@@ -5,6 +5,9 @@
 - App: on a phone held sideways the keyboard hid the text field, because title and tabs took the rest of the screen; they now step aside while typing. "Show rooms" no longer covers the station found, and dragging these pages closes the keyboard.
 - App builds left `app_localizations.dart` unformatted, which failed the app check of `94b2b58` on GitHub; the release and emulator scripts now run `flutter gen-l10n` at the end. After any other build run it before a commit.
 
+### Changed
+- Search filters: "For gender" stands directly below the room type, and in the app it is open from the start; people overlooked it further down.
+
 ### Added
 - Staff get an e-mail when ads, room requests, reports, appeals or website messages wait in the portal: numbers and a link, no names or texts. Settings `StaffNotices`; on the server `ALERT_EMAIL`, `STAFF_NOTICE_MINUTES`, `STAFF_NOTICE_QUIET_FROM`, `STAFF_NOTICE_QUIET_UNTIL`. Migration `StaffNotices` (Admin) (K-219).
 - Two e-mails about deleting an account: when it is asked for (dates, how to keep the account) and when it is done (Apple's guidance asks for that one). Website and app say that the second one comes (K-218).

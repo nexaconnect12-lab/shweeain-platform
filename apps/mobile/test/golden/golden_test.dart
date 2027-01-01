@@ -105,7 +105,7 @@ void main() {
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/filters_$tag.png'));
 
       // The groups with several questions, opened and in use.
-      tester.view.physicalSize = const Size(412, 2300) * tester.view.devicePixelRatio;
+      tester.view.physicalSize = const Size(412, 2500) * tester.view.devicePixelRatio;
       await tester.pumpAndSettle();
       for (final title in [l10n.factBathroom, l10n.filterPeople, l10n.detailRules, l10n.filterAdvertiser]) {
         await tester.tap(find.text(title));
