@@ -97,6 +97,12 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2027-01-01: test with people outside started
+
+- **Apple approved build 2** in its TestFlight review (the owner's word, 2027-01-01). The owner then gave the external group build 4, which shows "Testing", and sent the invitation with the public link.
+- **Plan:** 5 to 10 people for one to two weeks, link limited to 10. People who join through the link appear without a name. Feedback goes to the support address. The link and testers' names do not belong in this file.
+- **Meanwhile:** the testers use the live server with real members. A new build for them needs number 5 or higher.
+
 ### 2026-12-31: TestFlight build 4 uploaded
 
 - **Merged** `feature/phase-22-android-beta` (`2b62063`) into this branch, no conflicts. Afterwards: format and analyze clean, 944 app tests passed without the picture tests.
@@ -211,7 +217,7 @@ The answers alone should give 13+. Apple requires the higher rating when an app'
 - **Tested:** signature valid (Apple Distribution), notifications set to `production`, website links, iPhone only, privacy file inside, live server addresses.
 - **Uploaded** 2026-12-31 08:04 with the owner's yes (same export, destination `upload`); Apple reported "Upload succeeded" and processed it the same morning.
 - **Installed through TestFlight and tested by the owner on the iPhone, 2026-12-31:** version 1.0.0 (2), sign-in, search, notifications through Apple's production service (arrive, open the conversation, stop after signing out), "Open phone settings". All worked. Only the owner is a tester so far.
-- **External test:** the owner sent build 2 to Apple's TestFlight review on 2026-12-31; no answer yet. Plan: 5 to 10 people for one to two weeks, through a public link limited to 10, created only after Apple approves. The texts (description, what to test, note for the reviewers, invitation in English and Myanmar) were approved by the owner. The reviewers' account is known only to the owner and Apple.
+- **External test:** the owner sent build 2 to Apple's TestFlight review on 2026-12-31; approved, see the entry of 2027-01-01. Plan: 5 to 10 people for one to two weeks, through a public link limited to 10, created only after Apple approves. The texts (description, what to test, note for the reviewers, invitation in English and Myanmar) were approved by the owner. The reviewers' account is known only to the owner and Apple.
 - **If Apple refuses:** likely points are Apple's logo on the sign-in button and ending the Apple sign-in when an account is deleted (both K-49, for the PC).
 - **TestFlight account:** the iPhone's TestFlight used another Apple account than the invited one; "View in TestFlight" did not open there.
 - **Encryption:** the owner answered "standard encryption algorithms"; Apple asked for no document. From the next upload on, `ITSAppUsesNonExemptEncryption` = false in `Info.plist` answers for the app. This holds only while the app is not offered in France and uses no other encryption (Apple's table). The yearly report to the US government stays open for the lawyer.
