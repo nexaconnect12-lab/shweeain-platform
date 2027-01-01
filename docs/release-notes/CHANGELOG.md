@@ -12,6 +12,7 @@
 - Search filters: "For gender" stands directly below the room type, and in the app it is open from the start; people overlooked it further down.
 
 ### Added
+- Launch plan and ready-made support replies in English and Myanmar (`docs/operations/`).
 - App Store: checklist, notes for Apple's reviewer and rules for answering reports (`docs/store/app-store/SUBMISSION.md`), draft.
 - Three optional details in room ads: couples (welcome, not possible), air-con use (any time, certain hours only) and floor (low, middle, high). Asked in Post, shown on the ad page in the app, on the website and in the staff portal, written by "Write it for me", and in the data download. Search filter "Couples welcome" under "People" in the app and on the website. Migrations `OfferMoreDetails` (Listing) and `OfferCouples` (Search); run `rebuild-search-index` once afterwards. Needs the server before the app (version 28) (K-207).
 - Test instructions for the iPhone app in English and Myanmar (`docs/store/TESTER_IPHONE.md`).

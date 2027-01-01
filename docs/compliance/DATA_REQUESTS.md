@@ -2,6 +2,8 @@
 
 Status: **draft of 2026-12-27, not checked by a lawyer (C-06).** For everyone who reads `support@toheain.com` (K-169). Myanmar reply 4 is approved by the owner (2026-12-27); replies 1 to 3 await the review (D-20).
 
+Replies to all other questions: `docs/operations/SUPPORT_REPLIES.md`.
+
 ## Rules that always apply
 
 1. **Never send personal data by e-mail**, and never say whether an account exists for an address. A sender address can be forged.
