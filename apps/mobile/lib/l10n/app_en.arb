@@ -860,6 +860,19 @@
   "genderMaleOnly": "Male only",
   "genderFemaleOnly": "Female only",
   "filterForGenderHint": "Rooms for both are shown too.",
+  "couplesLabel": "Couples",
+  "couplesWelcome": "Welcome",
+  "couplesNot": "Not possible",
+  "filterCouples": "Couples welcome",
+  "airconLabel": "Air-con use",
+  "airconHint": "Leave empty if the room has no air-con.",
+  "airconAnyTime": "Any time",
+  "airconLimitedHours": "Certain hours only",
+  "floorLabel": "Floor",
+  "floorHint": "About how high the home is. The exact floor is not shown.",
+  "floorLow": "Low",
+  "floorMiddle": "Middle",
+  "floorHigh": "High",
   "cookingLabel": "Cooking",
   "smokingLabel": "Smoking",
   "visitorsLabel": "Visitors",
@@ -1095,6 +1108,23 @@
   },
   "templatePets": "Pets: {value}",
   "@templatePets": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateCouples": "Couples are welcome.",
+  "templateAircon": "Air-con: {value}",
+  "@templateAircon": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateFloor": "Floor: {value}",
+  "@templateFloor": {
     "placeholders": {
       "value": {
         "type": "String"

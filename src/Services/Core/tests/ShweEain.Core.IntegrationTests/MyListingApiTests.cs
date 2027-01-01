@@ -183,6 +183,33 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await EditAsync(token, id, last, wrong)).Status);
     }
 
+    [Theory]
+    [InlineData("couples", "houseRules.couples", "yes", "no", "perhaps")]
+    [InlineData("aircon", "houseRules.aircon", "any_time", "limited_hours", "always")]
+    [InlineData("floor", "floorLevel", "low", "high", "12")]
+    public async Task Couples_aircon_and_floor_are_unknown_until_said_and_can_be_changed_and_taken_back(string field, string shownAt, string first, string second, string wrong)
+    {
+        var (token, id) = await PublishedAsync();
+        async Task<string?> PublicAsync() =>
+            shownAt.Split('.').Aggregate((await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body, (at, name) => at.GetProperty(name)).GetString();
+
+        Assert.Equal("unknown", await PublicAsync());
+        foreach (var value in new[] { first, second, null })
+        {
+            var (version, data) = await LoadAsync(token, id);
+            data["offer"]![field] = value;
+            var edited = await EditAsync(token, id, version, data);
+            Assert.True(edited.Status == HttpStatusCode.OK, edited.Raw);
+            Assert.False(edited.Body.GetProperty("heldForReview").GetBoolean());
+            Assert.Equal(value ?? "unknown", await PublicAsync());
+            Assert.Equal(value ?? "unknown", (string?)(await LoadAsync(token, id)).Data["offer"]![field]);
+        }
+
+        var (last, refused) = await LoadAsync(token, id);
+        refused["offer"]![field] = wrong;
+        Assert.Equal(HttpStatusCode.BadRequest, (await EditAsync(token, id, last, refused)).Status);
+    }
+
     [Fact]
     public async Task Pause_resume_rented_and_repost_with_confirmed_price_and_cooldown()
     {

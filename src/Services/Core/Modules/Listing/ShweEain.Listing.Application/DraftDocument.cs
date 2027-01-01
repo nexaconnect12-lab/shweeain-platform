@@ -122,6 +122,21 @@ public sealed record DraftOffer
 
     public OfferGender? ForGender { get; init; }
 
+    public YesNoUnknown? Couples { get; init; }
+
+    public AirconUse? Aircon { get; init; }
+
+    public FloorLevel? Floor { get; init; }
+
+    public HouseRules ToHouseRules() => new(
+        Cooking ?? CookingPolicy.Unknown,
+        Smoking ?? HouseRulePolicy.Unknown,
+        Visitors ?? HouseRulePolicy.Unknown,
+        Pets ?? HouseRulePolicy.Unknown,
+        ForGender ?? OfferGender.Unknown,
+        Couples ?? YesNoUnknown.Unknown,
+        Aircon ?? AirconUse.Unknown);
+
     public IReadOnlyList<int>? AmenityIds { get; init; }
 }
 

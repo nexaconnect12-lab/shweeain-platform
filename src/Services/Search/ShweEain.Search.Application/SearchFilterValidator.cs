@@ -305,6 +305,7 @@ public static class SearchFilterValidator
             NoAgentFee = filter.NoAgentFee == true ? true : null,
             UtilitiesIncluded = filter.UtilitiesIncluded == true ? true : null,
             ContactVerified = filter.ContactVerified == true ? true : null,
+            CouplesWelcome = filter.CouplesWelcome == true ? true : null,
             HasPhotos = filter.HasPhotos == true ? true : null,
             ExcludeViewed = null,
             Keywords = string.IsNullOrEmpty(keywords) ? null : keywords,

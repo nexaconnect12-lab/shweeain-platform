@@ -48,10 +48,10 @@ public sealed class SearchReadModelTests(DatabaseFixture db)
     {
         using var host = db.CreateSearchHost();
         const string C = "QA";
-        var a = ListingIndexProjection.Build(Snapshot(C, "Bright room near NTU") with { AvailabilityConfirmedAt = Now.AddDays(-2), ForGender = "female" });
+        var a = ListingIndexProjection.Build(Snapshot(C, "Bright room near NTU") with { AvailabilityConfirmedAt = Now.AddDays(-2), ForGender = "female", Couples = "yes" });
         var b = ListingIndexProjection.Build(Snapshot(C) with
         {
-            PropertyType = "hdb", FlatType = "four_room", Arrangement = "shared_room", OwnerStaying = "yes", ForGender = "both",
+            PropertyType = "hdb", FlatType = "four_room", Arrangement = "shared_room", OwnerStaying = "yes", ForGender = "both", Couples = "no",
             Rooms = [new RoomContract(Guid.CreateVersion7(), "common", "shared", "single", "partial", 4)],
             Price = new PriceContract(600m, "SGD", "per_person", "monthly"),
             DepositStatus = "none", DepositAmount = null, AgentFeeStatus = "required", AgentFeeAmount = 300m, UtilitiesStatus = "included", UtilitiesAmount = null,
@@ -106,6 +106,8 @@ public sealed class SearchReadModelTests(DatabaseFixture db)
         await Expect(new SearchFilter { OwnerStaying = "no" }, a);
         await Expect(new SearchFilter { ForGender = "female" }, a, b);
         await Expect(new SearchFilter { ForGender = "male" }, b);
+        await Expect(new SearchFilter { CouplesWelcome = true }, a);
+        await Expect(new SearchFilter { CouplesWelcome = false }, a, b, c);
         var shown = (await SearchAsync(host, new SearchFilter { Country = C }, pageSize: 50)).Page!.Items.ToDictionary(i => i.ListingId, i => i.ForGender);
         Assert.Equal(("female", "both", "unknown"), (shown[a.ListingId], shown[b.ListingId], shown[c.ListingId]));
         await Expect(new SearchFilter { Availability = new AvailabilityFilter { MoveIn = new DateOnly(2027, 1, 15) } }, a, c);

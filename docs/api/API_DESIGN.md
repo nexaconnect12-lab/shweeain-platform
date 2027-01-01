@@ -93,6 +93,8 @@ The public listing response never contains: unit number (unless opted in), exact
 
 `houseRules.forGender` is `male`, `female`, `both` or `unknown`; the draft field is `offer.forGender` (optional, K-216). Search results carry it in `houseRules.forGender` too, and the filter `forGender` takes `male` or `female`.
 
+`houseRules.couples` is `yes`, `no` or `unknown`; `houseRules.aircon` is `any_time`, `limited_hours` or `unknown`; `floorLevel` is `low`, `middle`, `high` or `unknown` (never the exact floor, which is part of the private unit number). Draft fields, all optional: `offer.couples`, `offer.aircon`, `offer.floor` (K-207). Search results do not carry them; the filter `couplesWelcome: true` finds ads that say `yes`.
+
 Phase 06 implementation (`GET /listings/v1/listings/{id}`, anonymous): 200 with the public projection for active listings whose validity has not ended; 404 `listing.not_found` for unknown IDs, drafts, listings under review, rejected and paused listings; 410 `listing.no_longer_available` for rented, expired, archived and removed listings (and active ones past `expires_at` before the expiry job runs); for rented and expired ones the problem also has `areaId`, the town, so the website can offer other rooms there. The projection has no advertiser ID, review flags or removal reason; `contactChannels` lists only the channel types (for example `in_app_chat`), never the details. Unknown values are `null`.
 
 `GET /listings/v1/amenities` (anonymous, `Cache-Control: public, max-age=` `Reference:CacheSeconds`): 200 `{ groups: [{ key, name: { en, my }, amenities: [{ id, name: { en, my }, active }] }] }` in display order. Hidden amenities (`active: false`) are listed so ads that carry them stay readable; they are not offered. An ad's `amenityIds` holds only what the advertiser ticked: anything else is "not stated". The draft check names an amenity that is unknown or hidden as `listing.amenities_invalid` on `offer.amenityIds`.
@@ -138,7 +140,7 @@ Phase 19 (K-70, data minimisation): the address is `{ street, building, town }` 
   visitor in `X-Forwarded-For` (`SHWEEAIN_TRUSTED_PROXY_HOPS`), so the rate limits count visitors, not the website (K-85).
   The website has its own limit in front (`SHWEEAIN_PAGES_PER_MINUTE`, `SHWEEAIN_BACKGROUND_PER_MINUTE`): 429 with `Retry-After`.
 - Search pages carry the filter in the query string (`place` = words typed into the search bar, turned into a station, area, postal code or `q` on the server; `station`, `line`, `distance`, `basis`, `min`, `max`,
-  `arrangement`, `type`, `room`, `cooking`, `amenity`, `area`, `postal`, `within`, `maxDeposit`, `bathroom`, `furnishing`, `bed`, `people`, `sharing`, `smoking`, `visitors`, `pets`, `ownerStaying`, `forGender`, `advertiser`, `verified`, `photos`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
+  `arrangement`, `type`, `room`, `cooking`, `amenity`, `area`, `postal`, `within`, `maxDeposit`, `bathroom`, `furnishing`, `bed`, `people`, `sharing`, `smoking`, `visitors`, `pets`, `ownerStaying`, `forGender`, `couples`, `advertiser`, `verified`, `photos`, `noAgentFee`, `moveIn`, `sort`, `cursor`) and turn it into `SearchFilter`
   v1; values the API would refuse are dropped, never guessed. 409 `search.stale_cursor` and 400 `search.invalid_cursor`
   offer a new search from page one; 429 shows a wait message.
 - Deviation from the 410 row of §4: website listing pages answer **404** with `noindex` for listings the API reports

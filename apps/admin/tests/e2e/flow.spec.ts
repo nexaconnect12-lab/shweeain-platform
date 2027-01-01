@@ -15,6 +15,7 @@ test('moderates, handles a report, suspends and unsuspends, and verifies the aud
   await expect(page.getByText('<script>window.__xss = 1</script>', { exact: false })).toBeVisible();
   await expect(page.getByText('For gender')).toBeVisible();
   await expect(page.getByText('Female', { exact: true })).toBeVisible();
+  for (const answer of ['Welcome', 'Certain hours only', 'High']) await expect(page.getByText(answer, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
   await page.getByLabel('Reason').first().selectOption('scam');
   await page.locator('#reject-note').fill('Synthetic moderation note');

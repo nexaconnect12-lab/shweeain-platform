@@ -63,6 +63,8 @@ abstract final class DescriptionTemplate {
           case final l?)
         l10n.templateLease(l),
       if (_label(gender, (v) => SearchLabels.gender(l10n, v)) case final g?) l10n.templateForGender(g),
+      if (data.text('offer.couples') case 'yes') l10n.templateCouples,
+      if (_label(data.text('offer.aircon'), (v) => SearchLabels.aircon(l10n, v)) case final a?) l10n.templateAircon(a),
       if (_label(data.text('offer.cooking'), (v) => SearchLabels.cooking(l10n, v)) case final c?)
         l10n.templateCooking(c),
       if (_label(data.text('offer.smoking'), (v) => SearchLabels.policy(l10n, v)) case final s?)
@@ -71,6 +73,7 @@ abstract final class DescriptionTemplate {
         l10n.templateVisitors(v),
       if (_label(data.text('offer.pets'), (v) => SearchLabels.policy(l10n, v)) case final p?) l10n.templatePets(p),
       if (data.text('property.ownerStaying') == 'yes') l10n.templateOwnerStaying,
+      if (_label(data.text('offer.floor'), (v) => SearchLabels.floor(l10n, v)) case final f?) l10n.templateFloor(f),
       if (nearestStation != null) l10n.templateStation(nearestStation),
     ];
 

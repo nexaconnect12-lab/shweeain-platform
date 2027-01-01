@@ -598,6 +598,12 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("agent_fee_status");
 
+                    b.Property<string>("Aircon")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("aircon");
+
                     b.PrimitiveCollection<int[]>("AmenityIds")
                         .IsRequired()
                         .HasColumnType("integer[]")
@@ -618,6 +624,12 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("cooking_policy");
+
+                    b.Property<string>("Couples")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("couples");
 
                     b.Property<string>("Currency")
                         .IsRequired()
@@ -643,6 +655,12 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("deposit_status");
+
+                    b.Property<string>("Floor")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("floor_level");
 
                     b.Property<string>("ForGender")
                         .IsRequired()
@@ -722,17 +740,23 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_rental_offer_agent_fee_status", "agent_fee_status IN ('unknown', 'required', 'none')");
 
+                            t.HasCheckConstraint("ck_rental_offer_aircon", "aircon IN ('unknown', 'any_time', 'limited_hours')");
+
                             t.HasCheckConstraint("ck_rental_offer_arrangement", "arrangement IN ('whole_room', 'shared_room', 'bed_space', 'entire_property')");
 
                             t.HasCheckConstraint("ck_rental_offer_basis_arrangement", "(price_basis <> 'per_bed' OR arrangement = 'bed_space') AND (price_basis <> 'per_property' OR arrangement = 'entire_property')");
 
                             t.HasCheckConstraint("ck_rental_offer_cooking", "cooking_policy IN ('unknown', 'full', 'light', 'none')");
 
+                            t.HasCheckConstraint("ck_rental_offer_couples", "couples IN ('unknown', 'yes', 'no')");
+
                             t.HasCheckConstraint("ck_rental_offer_currency", "currency ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_rental_offer_deposit", "(deposit_status = 'required') = (deposit_amount IS NOT NULL OR deposit_months IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_rental_offer_deposit_status", "deposit_status IN ('unknown', 'required', 'none')");
+
+                            t.HasCheckConstraint("ck_rental_offer_floor_level", "floor_level IN ('unknown', 'low', 'middle', 'high')");
 
                             t.HasCheckConstraint("ck_rental_offer_for_gender", "for_gender IN ('unknown', 'male', 'female', 'both')");
 

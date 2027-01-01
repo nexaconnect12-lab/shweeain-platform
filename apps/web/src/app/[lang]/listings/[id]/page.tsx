@@ -78,7 +78,7 @@ export default async function ListingPage({ params }: Props) {
   const title = localized(l.title, lang) ?? d.detailUntitled;
   const description = localized(l.description, lang);
   const ns = d.notStated;
-  const gender = L.gender(d, l.houseRules.forGender ?? 'unknown');
+  const stated = (rows: [string, string | null][]) => rows.filter((r): r is [string, string] => r[1] !== null);
   const advertiser = l.advertiser;
   const place = [l.address.building, l.address.street].filter(Boolean).join(', ') || (l.address.town ? localized(l.address.town, lang) : null);
   const posted = l.repostedAt ?? l.publishedAt;
@@ -121,6 +121,7 @@ export default async function ListingPage({ params }: Props) {
             [d.factFlatType, L.flatType(d, l.flatType)],
             [d.factFloorArea, l.floorAreaSqm === null ? null : format(d.floorAreaValue, { area: decimal(l.floorAreaSqm) })],
             [d.filterArrangement, L.arrangement(d, l.arrangement)],
+            ...stated([[d.floorLabel, L.floor(d, l.floorLevel ?? 'unknown')]]),
             [d.factOwnerStaying, L.yesNo(d, l.ownerStaying)],
             [
               d.factOccupancy,
@@ -162,7 +163,11 @@ export default async function ListingPage({ params }: Props) {
         <Facts
           notStated={ns}
           rows={[
-            ...(gender ? ([[d.forGenderLabel, gender]] as [string, string][]) : []),
+            ...stated([
+              [d.forGenderLabel, L.gender(d, l.houseRules.forGender ?? 'unknown')],
+              [d.couplesLabel, L.couples(d, l.houseRules.couples ?? 'unknown')],
+              [d.airconLabel, L.aircon(d, l.houseRules.aircon ?? 'unknown')],
+            ]),
             [d.factCooking, L.cooking(d, l.houseRules.cooking)],
             [d.factSmoking, L.policy(d, l.houseRules.smoking)],
             [d.factVisitors, L.policy(d, l.houseRules.visitors)],

@@ -226,6 +226,7 @@ export interface PublicListing {
   propertyType: string;
   flatType: string;
   floorAreaSqm: number | null;
+  floorLevel?: string;
   ownerStaying: string;
   arrangement: string;
   rooms: Room[];
@@ -235,7 +236,7 @@ export interface PublicListing {
   utilities: { status: string; amount: number | null };
   occupancy: { max: number | null; current: number | null; available: number | null };
   lease: { availableFrom: string; minMonths: number | null; maxMonths: number | null };
-  houseRules: { cooking: string; smoking: string; visitors: string; pets: string; forGender?: string };
+  houseRules: { cooking: string; smoking: string; visitors: string; pets: string; forGender?: string; couples?: string; aircon?: string };
   amenityIds: number[];
   address: { street: string; building: string | null };
   contactChannels: string[];

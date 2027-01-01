@@ -224,6 +224,9 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
             t.HasCheckConstraint("ck_rental_offer_visitors", EnumText.CheckSql<HouseRulePolicy>("visitor_policy"));
             t.HasCheckConstraint("ck_rental_offer_pets", EnumText.CheckSql<HouseRulePolicy>("pet_policy"));
             t.HasCheckConstraint("ck_rental_offer_for_gender", EnumText.CheckSql<OfferGender>("for_gender"));
+            t.HasCheckConstraint("ck_rental_offer_couples", EnumText.CheckSql<YesNoUnknown>("couples"));
+            t.HasCheckConstraint("ck_rental_offer_aircon", EnumText.CheckSql<AirconUse>("aircon"));
+            t.HasCheckConstraint("ck_rental_offer_floor_level", EnumText.CheckSql<FloorLevel>("floor_level"));
             t.HasCheckConstraint("ck_rental_offer_rooms", "cardinality(room_ids) >= 1");
         });
         e.HasKey(x => x.ListingId).HasName("pk_rental_offer");
@@ -257,6 +260,9 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         Enum(e, x => x.VisitorPolicy, "visitor_policy");
         Enum(e, x => x.PetPolicy, "pet_policy");
         Enum(e, x => x.ForGender, "for_gender");
+        Enum(e, x => x.Couples, "couples");
+        Enum(e, x => x.Aircon, "aircon");
+        Enum(e, x => x.Floor, "floor_level");
     }
 
     private static void ConfigurePublication(EntityTypeBuilder<ListingPublication> e)

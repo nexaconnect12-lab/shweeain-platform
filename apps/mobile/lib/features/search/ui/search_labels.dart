@@ -128,6 +128,26 @@ abstract final class SearchLabels {
     _ => null,
   };
 
+  /// Null when the ad does not say, as for [aircon] and [floor].
+  static String? couples(AppLocalizations l10n, String value) => switch (value) {
+    'yes' => l10n.couplesWelcome,
+    'no' => l10n.couplesNot,
+    _ => null,
+  };
+
+  static String? aircon(AppLocalizations l10n, String value) => switch (value) {
+    'any_time' => l10n.airconAnyTime,
+    'limited_hours' => l10n.airconLimitedHours,
+    _ => null,
+  };
+
+  static String? floor(AppLocalizations l10n, String value) => switch (value) {
+    'low' => l10n.floorLow,
+    'middle' => l10n.floorMiddle,
+    'high' => l10n.floorHigh,
+    _ => null,
+  };
+
   static String? policy(AppLocalizations l10n, String value) => switch (value) {
     'allowed' => l10n.valueAllowed,
     'restricted' => l10n.valueRestricted,

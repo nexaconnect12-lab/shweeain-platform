@@ -51,10 +51,16 @@ export function MoreFilters({ d, search: s }: { d: Dictionary; search: WebSearch
       <Group title={d.factBed} used={s.beds.length > 0}>
         <Choices name="bed" legend={d.factBed} hideLegend values={BEDS} selected={s.beds} label={(v) => L.bed(d, v)} />
       </Group>
-      <Group title={d.filterPeople} used={s.people !== null || s.sharing !== null}>
+      <Group title={d.filterPeople} used={s.people !== null || s.sharing !== null || s.couplesWelcome}>
         <div className="field-row">
           {people('people', d.wantedPeopleLabel, s.people)}
           {people('sharing', d.wantedMaxSharingLabel, s.sharing)}
+        </div>
+        <div className="choices">
+          <label>
+            <input type="checkbox" name="couples" value="1" defaultChecked={s.couplesWelcome} />
+            {d.filterCouples}
+          </label>
         </div>
       </Group>
       <Group title={d.factCooking} used={s.cooking.length > 0}>

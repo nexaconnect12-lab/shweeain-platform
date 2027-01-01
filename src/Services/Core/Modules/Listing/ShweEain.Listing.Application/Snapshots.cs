@@ -62,7 +62,10 @@ public sealed record ListingSnapshot(
     DateTimeOffset UpdatedAt,
     IReadOnlyList<Guid>? PhotoIds = null,
     IReadOnlyList<string>? ContactChannels = null,
-    string? ForGender = null)
+    string? ForGender = null,
+    string? Couples = null,
+    string? Aircon = null,
+    string? Floor = null)
 {
     public static ListingSnapshot From(ListingAggregate listing, Property property)
     {
@@ -118,8 +121,16 @@ public sealed record ListingSnapshot(
             listing.UpdatedAt,
             listing.PhotoIds,
             [.. listing.ContactChannels.Select(WireText.Of)],
-            offer.Rules.ForGender == OfferGender.Unknown ? null : WireText.Of(offer.Rules.ForGender));
+            Said(offer.Rules.ForGender),
+            Said(offer.Rules.Couples),
+            Said(offer.Rules.Aircon),
+            Said(offer.Floor));
     }
+
+    /// <summary>Null for "unknown", which is 0 in these enums.</summary>
+    private static string? Said<TEnum>(TEnum value)
+        where TEnum : struct, Enum =>
+        EqualityComparer<TEnum>.Default.Equals(value, default) ? null : WireText.Of(value);
 }
 
 public sealed record SnapshotData(ListingSnapshot Snapshot, object? Extras);

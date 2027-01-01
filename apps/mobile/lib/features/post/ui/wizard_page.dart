@@ -499,7 +499,8 @@ class _PropertyStep extends StatelessWidget {
             value: type,
             labelOf: (v) => SearchLabels.propertyType(l10n, v) ?? v,
             onChanged: (v) => editor.edit((d) {
-              final next = d.set('property.propertyType', v);
+              var next = d.set('property.propertyType', v);
+              if (v == 'landed') next = next.set('offer.floor', null);
               return v == 'hdb' ? next : next.set('property.flatType', null);
             }),
           ),
@@ -536,6 +537,19 @@ class _PropertyStep extends StatelessWidget {
             onChanged: (v) => editor.set('property.otherOccupants', v),
           ),
         ),
+        // A house stands on the ground; the question is for homes in a building.
+        if (type != 'landed')
+          Question(
+            label: l10n.floorLabel,
+            field: 'offer.floor',
+            hint: l10n.floorHint,
+            child: SingleChoice(
+              options: const ['low', 'middle', 'high'],
+              value: data.text('offer.floor'),
+              labelOf: (v) => SearchLabels.floor(l10n, v) ?? v,
+              onChanged: (v) => editor.set('offer.floor', v),
+            ),
+          ),
       ],
     );
   }
@@ -951,6 +965,27 @@ class _MoveInStep extends StatelessWidget {
             value: data.text('offer.forGender'),
             labelOf: (v) => SearchLabels.gender(l10n, v) ?? v,
             onChanged: (v) => editor.set('offer.forGender', v),
+          ),
+        ),
+        Question(
+          label: l10n.couplesLabel,
+          field: 'offer.couples',
+          child: SingleChoice(
+            options: const ['yes', 'no'],
+            value: data.text('offer.couples'),
+            labelOf: (v) => SearchLabels.couples(l10n, v) ?? v,
+            onChanged: (v) => editor.set('offer.couples', v),
+          ),
+        ),
+        Question(
+          label: l10n.airconLabel,
+          field: 'offer.aircon',
+          hint: l10n.airconHint,
+          child: SingleChoice(
+            options: const ['any_time', 'limited_hours'],
+            value: data.text('offer.aircon'),
+            labelOf: (v) => SearchLabels.aircon(l10n, v) ?? v,
+            onChanged: (v) => editor.set('offer.aircon', v),
           ),
         ),
         Question(

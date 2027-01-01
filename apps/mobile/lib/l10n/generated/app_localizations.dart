@@ -2873,6 +2873,84 @@ abstract class AppLocalizations {
   /// **'Rooms for both are shown too.'**
   String get filterForGenderHint;
 
+  /// No description provided for @couplesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Couples'**
+  String get couplesLabel;
+
+  /// No description provided for @couplesWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome'**
+  String get couplesWelcome;
+
+  /// No description provided for @couplesNot.
+  ///
+  /// In en, this message translates to:
+  /// **'Not possible'**
+  String get couplesNot;
+
+  /// No description provided for @filterCouples.
+  ///
+  /// In en, this message translates to:
+  /// **'Couples welcome'**
+  String get filterCouples;
+
+  /// No description provided for @airconLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Air-con use'**
+  String get airconLabel;
+
+  /// No description provided for @airconHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty if the room has no air-con.'**
+  String get airconHint;
+
+  /// No description provided for @airconAnyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get airconAnyTime;
+
+  /// No description provided for @airconLimitedHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Certain hours only'**
+  String get airconLimitedHours;
+
+  /// No description provided for @floorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor'**
+  String get floorLabel;
+
+  /// No description provided for @floorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'About how high the home is. The exact floor is not shown.'**
+  String get floorHint;
+
+  /// No description provided for @floorLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get floorLow;
+
+  /// No description provided for @floorMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle'**
+  String get floorMiddle;
+
+  /// No description provided for @floorHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get floorHigh;
+
   /// No description provided for @cookingLabel.
   ///
   /// In en, this message translates to:
@@ -3262,6 +3340,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pets: {value}'**
   String templatePets(String value);
+
+  /// No description provided for @templateCouples.
+  ///
+  /// In en, this message translates to:
+  /// **'Couples are welcome.'**
+  String get templateCouples;
+
+  /// No description provided for @templateAircon.
+  ///
+  /// In en, this message translates to:
+  /// **'Air-con: {value}'**
+  String templateAircon(String value);
+
+  /// No description provided for @templateFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor: {value}'**
+  String templateFloor(String value);
 
   /// No description provided for @templateOwnerStaying.
   ///

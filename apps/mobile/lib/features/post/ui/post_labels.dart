@@ -23,7 +23,7 @@ extension WizardStepLabels on WizardStep {
   /// The step that asks for [field] (a path in the draft such as `offer.priceAmount`).
   static WizardStep forField(String? field) {
     final f = field ?? '';
-    if (f.startsWith('property')) return WizardStep.property;
+    if (f.startsWith('property') || f.startsWith('offer.floor')) return WizardStep.property;
     if (f.startsWith('rooms')) return WizardStep.rooms;
     if (f.startsWith('offer.availableFrom') ||
         f.startsWith('offer.minLease') ||
@@ -31,6 +31,8 @@ extension WizardStepLabels on WizardStep {
         f.startsWith('offer.maxOccupancy') ||
         f.startsWith('offer.currentOccupants') ||
         f.startsWith('offer.forGender') ||
+        f.startsWith('offer.couples') ||
+        f.startsWith('offer.aircon') ||
         f.startsWith('offer.cooking') ||
         f.startsWith('offer.smoking') ||
         f.startsWith('offer.visitors') ||

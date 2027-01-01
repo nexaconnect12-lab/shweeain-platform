@@ -90,6 +90,7 @@ class SearchFilter {
     this.ownerStaying,
     this.forGender,
     this.contactVerified = false,
+    this.couplesWelcome = false,
     this.hasPhotos = false,
     this.amenities = const {},
     this.moveIn,
@@ -153,6 +154,9 @@ class SearchFilter {
 
   /// True asks for it; false leaves the filter out (it never means "without").
   final bool contactVerified;
+
+  /// Only ads that say couples are welcome.
+  final bool couplesWelcome;
   final bool hasPhotos;
 
   /// Amenity IDs; a listing must state all of them.
@@ -189,6 +193,7 @@ class SearchFilter {
       (ownerStaying != null ? 1 : 0) +
       (forGender != null ? 1 : 0) +
       (contactVerified ? 1 : 0) +
+      (couplesWelcome ? 1 : 0) +
       (hasPhotos ? 1 : 0) +
       (amenities.isNotEmpty ? 1 : 0) +
       (moveIn != null ? 1 : 0);
@@ -254,6 +259,7 @@ class SearchFilter {
       'ownerStaying': ?ownerStaying,
       'forGender': ?forGender,
       if (contactVerified) 'contactVerified': true,
+      if (couplesWelcome) 'couplesWelcome': true,
       if (hasPhotos) 'hasPhotos': true,
       if (amenities.isNotEmpty) 'requiredAmenities': sorted(amenities),
       if (moveIn != null) 'availability': {'moveIn': _date(moveIn!)},
@@ -293,6 +299,7 @@ class SearchFilter {
     ValueGetter<String?>? ownerStaying,
     ValueGetter<String?>? forGender,
     bool? contactVerified,
+    bool? couplesWelcome,
     bool? hasPhotos,
     Set<int>? amenities,
     ValueGetter<DateTime?>? moveIn,
@@ -326,6 +333,7 @@ class SearchFilter {
     ownerStaying: ownerStaying != null ? ownerStaying() : this.ownerStaying,
     forGender: forGender != null ? forGender() : this.forGender,
     contactVerified: contactVerified ?? this.contactVerified,
+    couplesWelcome: couplesWelcome ?? this.couplesWelcome,
     hasPhotos: hasPhotos ?? this.hasPhotos,
     amenities: amenities ?? this.amenities,
     moveIn: moveIn != null ? moveIn() : this.moveIn,
@@ -381,6 +389,7 @@ class SearchFilter {
       other.ownerStaying == ownerStaying &&
       other.forGender == forGender &&
       other.contactVerified == contactVerified &&
+      other.couplesWelcome == couplesWelcome &&
       other.hasPhotos == hasPhotos &&
       setEquals(other.amenities, amenities) &&
       other.moveIn == moveIn &&
@@ -416,6 +425,7 @@ class SearchFilter {
     ownerStaying,
     forGender,
     contactVerified,
+    couplesWelcome,
     hasPhotos,
     Object.hashAllUnordered(amenities),
     moveIn,

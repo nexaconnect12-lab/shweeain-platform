@@ -278,6 +278,7 @@ class _Detail extends ConsumerWidget {
             label: l10n.factFloorArea,
             value: listing.floorAreaSqm == null ? null : l10n.floorAreaValue(Formatters.decimal(listing.floorAreaSqm!)),
           ),
+          if (SearchLabels.floor(l10n, listing.floor) case final floor?) FactRow(label: l10n.floorLabel, value: floor),
           FactRow(label: l10n.factOwnerStaying, value: SearchLabels.yesNo(l10n, listing.ownerStaying)),
           FactRow(label: l10n.factSpaces, value: listing.availableSpaces?.toString()),
           if (listing.rooms.isNotEmpty) _Section(l10n.detailRooms),
@@ -303,6 +304,10 @@ class _Detail extends ConsumerWidget {
           _Section(l10n.detailRules),
           if (SearchLabels.gender(l10n, listing.forGender) case final gender?)
             FactRow(label: l10n.forGenderLabel, value: gender),
+          if (SearchLabels.couples(l10n, listing.couples) case final couples?)
+            FactRow(label: l10n.couplesLabel, value: couples),
+          if (SearchLabels.aircon(l10n, listing.aircon) case final aircon?)
+            FactRow(label: l10n.airconLabel, value: aircon),
           FactRow(label: l10n.factCooking, value: SearchLabels.cooking(l10n, listing.cooking)),
           FactRow(label: l10n.factSmoking, value: SearchLabels.policy(l10n, listing.smoking)),
           FactRow(label: l10n.factVisitors, value: SearchLabels.policy(l10n, listing.visitors)),

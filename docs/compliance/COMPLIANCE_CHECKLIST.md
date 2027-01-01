@@ -15,7 +15,7 @@
 | C-09 | Online safety / scams | Scam awareness and reporting | Scam warnings, reporting, moderation SLA | — | Design |
 | C-10 | App stores | Account deletion inside the app, privacy nutrition labels and data safety form, Sign in with Apple if other social logins are offered | FR-ACC-05, FR-ACC-02 | Apple and Google policies | Pending (deletion in the app and a web page built, ADR-0020; contact address K-169; re-check at Phase 23) |
 | C-11 | Payments | No rental or deposit payments in the MVP | No payment service provider integration | Agreement | Decided |
-| C-12 | Discrimination in roommate preferences | Only lawful, appropriate preferences | Preference fields reviewed by a lawyer, including "For gender" in room ads (K-216) | — | ⚖ Pending |
+| C-12 | Discrimination in roommate preferences | Only lawful, appropriate preferences | Preference fields reviewed by a lawyer, including "For gender" (K-216) and "Couples" (K-207) in room ads | — | ⚖ Pending |
 | C-13 | Transit and geodata licensing | LTA DataMall / OneMap / data.gov.sg terms | Attribution and licence compliance | `LOCATION_DATA_SOURCES.md`; notice in app and website | Built 2026-12-26; legal check open |
 | C-14 | Trademark and domain | "TohEain" / "တို့အိမ်" (ADR-0030): owner searched IPOS 2026-12-26, nothing similar. toheain.com registered by the owner that day | Brand risk | ipos.gov.sg | Searched; lawyer before launch (D-02, D-03) |
 | C-15 | Google Play: content made by users | Terms that forbid objectionable content, accepted before posting; reporting, blocking and moderation | ADR-0031; reports and blocks exist | support.google.com/googleplay/android-developer/answer/9876937 | Built 2026-12-27; not online; legal check open |

@@ -141,6 +141,7 @@ internal sealed class ListingIndexWriter(SearchDbContext db, TimeProvider clock,
         r.PetPolicy = d.PetPolicy;
         r.OwnerStaying = d.OwnerStaying;
         r.ForGender = d.ForGender;
+        r.Couples = d.Couples;
         r.AvailableFrom = d.AvailableFrom;
         r.MinLeaseMonths = Short(d.MinLeaseMonths);
         r.MaxLeaseMonths = Short(d.MaxLeaseMonths);

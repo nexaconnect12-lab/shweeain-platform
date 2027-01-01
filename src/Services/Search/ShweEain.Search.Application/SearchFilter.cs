@@ -33,6 +33,9 @@ public sealed record SearchFilter
 
     /// <summary>Whom the room must be open to: <c>male</c> or <c>female</c>. Ads for both fit either; ads that do not say never fit.</summary>
     public string? ForGender { get; init; }
+
+    /// <summary>Only ads that say couples are welcome; ads that do not say never fit.</summary>
+    public bool? CouplesWelcome { get; init; }
     public AvailabilityFilter? Availability { get; init; }
     public int? RecentlyConfirmedDays { get; init; }
     public IReadOnlyList<int>? RequiredAmenities { get; init; }

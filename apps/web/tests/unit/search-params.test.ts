@@ -32,6 +32,7 @@ describe('parseSearch', () => {
       ownerStaying: 'no',
       forGender: 'female',
       verified: '1',
+      couples: '1',
       photos: '1',
       amenity: ['6', '1', '6', 'x', '0'],
       noAgentFee: '1',
@@ -67,6 +68,7 @@ describe('parseSearch', () => {
       ownerStaying: 'no',
       forGender: 'female',
       contactVerified: true,
+      couplesWelcome: true,
       hasPhotos: true,
       amenities: [1, 6],
       noAgentFee: true,
@@ -79,7 +81,7 @@ describe('parseSearch', () => {
   it('sends every filter by its API name and keeps them all in the URL', () => {
     const query =
       '?station=5&area=3&area=7&maxDeposit=900&room=master&cooking=light&bathroom=attached&furnishing=full&bed=queen&smoking=not_allowed' +
-      '&visitors=allowed&pets=allowed&advertiser=owner&people=2&sharing=3&ownerStaying=no&forGender=male&verified=1&photos=1';
+      '&visitors=allowed&pets=allowed&advertiser=owner&people=2&sharing=3&ownerStaying=no&forGender=male&verified=1&couples=1&photos=1';
     const params: Record<string, string[]> = {};
     new URLSearchParams(query).forEach((value, key) => (params[key] ??= []).push(value));
     const s = parseSearch(params);
@@ -103,6 +105,7 @@ describe('parseSearch', () => {
       ownerStaying: 'no',
       forGender: 'male',
       contactVerified: true,
+      couplesWelcome: true,
       hasPhotos: true,
       sort: 'best_match',
     });

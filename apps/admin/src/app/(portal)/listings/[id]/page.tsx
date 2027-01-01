@@ -24,6 +24,7 @@ function listingFacts(l: PublicListing): [string, string][] {
     [moderationText.price, `${money(l.price.amount, currency)} · ${label('basis', l.price.basis)} · ${label('period', l.price.period)}`],
     [moderationText.propertyType, `${label('propertyType', l.propertyType)} · ${label('flatType', l.flatType)}`],
     [moderationText.floorArea, l.floorAreaSqm === null ? common.unknown : moderationText.floorAreaText(l.floorAreaSqm)],
+    [moderationText.floorLevel, label('floorLevel', l.floorLevel ?? 'unknown')],
     [moderationText.arrangement, label('arrangement', l.arrangement)],
     [moderationText.ownerStaying, label('answer', l.ownerStaying)],
     [moderationText.deposit, l.deposit.months !== null ? moderationText.depositMonths(label('terms', l.deposit.status), l.deposit.months) : terms(l.deposit, currency)],
@@ -33,6 +34,8 @@ function listingFacts(l: PublicListing): [string, string][] {
     [moderationText.availableFrom, formatDate(l.lease.availableFrom)],
     [moderationText.lease, moderationText.leaseText(orUnknown(l.lease.minMonths), orUnknown(l.lease.maxMonths))],
     [moderationText.forGender, label('gender', l.houseRules.forGender ?? 'unknown')],
+    [moderationText.couples, label('couples', l.houseRules.couples ?? 'unknown')],
+    [moderationText.aircon, label('aircon', l.houseRules.aircon ?? 'unknown')],
     [
       moderationText.houseRules,
       moderationText.houseRulesText(label('policy', l.houseRules.cooking), label('policy', l.houseRules.smoking), label('policy', l.houseRules.visitors), label('policy', l.houseRules.pets)),

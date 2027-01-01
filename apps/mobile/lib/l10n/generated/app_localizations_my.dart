@@ -1529,6 +1529,45 @@ class AppLocalizationsMy extends AppLocalizations {
   String get filterForGenderHint => 'နှစ်မျိုးလုံးအတွက် အခန်းများကိုလည်း ပြပါသည်။';
 
   @override
+  String get couplesLabel => 'စုံတွဲ';
+
+  @override
+  String get couplesWelcome => 'လက်ခံသည်';
+
+  @override
+  String get couplesNot => 'လက်မခံပါ';
+
+  @override
+  String get filterCouples => 'စုံတွဲ လက်ခံသည်';
+
+  @override
+  String get airconLabel => 'အဲကွန်း သုံးခွင့်';
+
+  @override
+  String get airconHint => 'အခန်းတွင် အဲကွန်း မရှိပါက ကွက်လပ်ထားပါ။';
+
+  @override
+  String get airconAnyTime => 'အချိန်မရွေး';
+
+  @override
+  String get airconLimitedHours => 'သတ်မှတ်ချိန်သာ';
+
+  @override
+  String get floorLabel => 'အထပ်';
+
+  @override
+  String get floorHint => 'အိမ်၏ အမြင့်ကို ခန့်မှန်း ရွေးပါ။ အထပ် အတိအကျကို မပြပါ။';
+
+  @override
+  String get floorLow => 'အောက်ပိုင်း';
+
+  @override
+  String get floorMiddle => 'အလယ်ပိုင်း';
+
+  @override
+  String get floorHigh => 'အပေါ်ပိုင်း';
+
+  @override
   String get cookingLabel => 'ချက်ပြုတ်ခြင်း';
 
   @override
@@ -1777,6 +1816,19 @@ class AppLocalizationsMy extends AppLocalizations {
   @override
   String templatePets(String value) {
     return 'အိမ်မွေးတိရစ္ဆာန် - $value';
+  }
+
+  @override
+  String get templateCouples => 'စုံတွဲ လက်ခံပါသည်။';
+
+  @override
+  String templateAircon(String value) {
+    return 'အဲကွန်း သုံးခွင့် - $value';
+  }
+
+  @override
+  String templateFloor(String value) {
+    return 'အထပ် - $value';
   }
 
   @override

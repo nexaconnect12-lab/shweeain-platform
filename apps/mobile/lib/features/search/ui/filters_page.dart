@@ -328,6 +328,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                 if (_draft.groupSize != null) '${l10n.wantedPeopleLabel}: ${l10n.wantedPeople(_draft.groupSize!)}',
                 if (_draft.maxSharing != null)
                   '${l10n.wantedMaxSharingLabel}: ${l10n.wantedPeople(_draft.maxSharing!)}',
+                if (_draft.couplesWelcome) l10n.filterCouples,
               ]),
               children: [
                 _Label(l10n.wantedPeopleLabel),
@@ -347,6 +348,12 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                     (null, l10n.wantedAny),
                     for (var n = 1; n <= SearchOptions.maxPeople; n++) (n, l10n.wantedPeople(n)),
                   ],
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.filterCouples),
+                  value: _draft.couplesWelcome,
+                  onChanged: (value) => _change((d) => d.copyWith(couplesWelcome: value)),
                 ),
               ],
             ),

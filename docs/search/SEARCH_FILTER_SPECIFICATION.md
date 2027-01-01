@@ -56,6 +56,7 @@ Used in `POST /search/v1/listings`, `GET` query string form, saved searches and 
   "pets": [],
   "ownerStaying": null,
   "forGender": null,
+  "couplesWelcome": null,
   "availability": { "moveIn": "2027-01-15", "flexibleDays": 14, "leaseMonths": 12 },
   "recentlyConfirmedDays": 7,
   "requiredAmenities": [3, 8],
@@ -115,6 +116,8 @@ All prices carry a `price_period`; in the MVP it is always `monthly` (DOMAIN_MOD
 `cooking` ∈ {`full`, `light`, `none`}; `smoking`, `visitors`, `pets` ∈ {`allowed`, `restricted`, `not_allowed`}; `ownerStaying` ∈ {`yes`, `no`}. Each is `= ANY(:values)`. A listing with `unknown` never matches.
 
 `forGender` ∈ {`male`, `female`}: whom the room must be open to. Predicate: `for_gender IN (:value, 'both')`; `unknown` never matches (K-216).
+
+`couplesWelcome` = `true`: only ads that say couples are welcome. Predicate: `couples = 'yes'`; `unknown` never matches. `false` is the same as no filter.
 
 ### 3.6 Availability (FR-SRCH-09)
 

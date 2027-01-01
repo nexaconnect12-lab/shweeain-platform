@@ -147,6 +147,7 @@ SearchFilter? savedFilterFromJson(Object? json) {
       ownerStaying: json['ownerStaying'] as String?,
       forGender: json['forGender'] as String?,
       contactVerified: json['contactVerified'] == true,
+      couplesWelcome: json['couplesWelcome'] == true,
       hasPhotos: json['hasPhotos'] == true,
       amenities: {for (final id in (json['requiredAmenities'] as List?) ?? const []) (id as num).toInt()},
       moveIn: availability?['moveIn'] is String ? DateTime.tryParse(availability!['moveIn'] as String) : null,

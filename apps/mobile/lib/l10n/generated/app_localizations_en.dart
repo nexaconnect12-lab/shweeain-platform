@@ -1540,6 +1540,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterForGenderHint => 'Rooms for both are shown too.';
 
   @override
+  String get couplesLabel => 'Couples';
+
+  @override
+  String get couplesWelcome => 'Welcome';
+
+  @override
+  String get couplesNot => 'Not possible';
+
+  @override
+  String get filterCouples => 'Couples welcome';
+
+  @override
+  String get airconLabel => 'Air-con use';
+
+  @override
+  String get airconHint => 'Leave empty if the room has no air-con.';
+
+  @override
+  String get airconAnyTime => 'Any time';
+
+  @override
+  String get airconLimitedHours => 'Certain hours only';
+
+  @override
+  String get floorLabel => 'Floor';
+
+  @override
+  String get floorHint => 'About how high the home is. The exact floor is not shown.';
+
+  @override
+  String get floorLow => 'Low';
+
+  @override
+  String get floorMiddle => 'Middle';
+
+  @override
+  String get floorHigh => 'High';
+
+  @override
   String get cookingLabel => 'Cooking';
 
   @override
@@ -1792,6 +1831,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String templatePets(String value) {
     return 'Pets: $value';
+  }
+
+  @override
+  String get templateCouples => 'Couples are welcome.';
+
+  @override
+  String templateAircon(String value) {
+    return 'Air-con: $value';
+  }
+
+  @override
+  String templateFloor(String value) {
+    return 'Floor: $value';
   }
 
   @override

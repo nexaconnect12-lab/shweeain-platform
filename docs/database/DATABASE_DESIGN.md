@@ -87,6 +87,9 @@ CREATE TABLE listing.rental_offer (
   visitor_policy text NOT NULL DEFAULT 'unknown',
   pet_policy text NOT NULL DEFAULT 'unknown',
   for_gender varchar(30) NOT NULL DEFAULT 'unknown',   -- male, female, both (migration OfferForGender)
+  couples varchar(30) NOT NULL DEFAULT 'unknown',      -- yes, no (migration OfferMoreDetails)
+  aircon varchar(30) NOT NULL DEFAULT 'unknown',       -- any_time, limited_hours (same)
+  floor_level varchar(30) NOT NULL DEFAULT 'unknown',  -- low, middle, high (same)
   CHECK (current_occupants IS NULL OR max_occupancy IS NULL OR current_occupants <= max_occupancy)
 );
 
@@ -265,6 +268,7 @@ As built, `search.room_listing_index` differs from the sketch above:
   - Deleting a photo removes the row first, then the files (best effort; an orphaned file carries no metadata).
 - `search.room_listing_index.cover_photo_id uuid NULL`. `photo_count` is now the number of photos in the snapshot.
 - `search.room_listing_index.photo_ids uuid[] NOT NULL DEFAULT '{}'` (Phase 22, migration `ListingPhotoIds`): all photos in display order, for swiping on result cards. The migration grants the column to `shweeain_search_api`. Older rows stay empty until `rebuild-search-index`.
+- `search.room_listing_index.couples varchar(10) NOT NULL DEFAULT 'unknown'` (Phase 22, migration `OfferCouples`): `unknown`, `yes` or `no`, for the filter only. Granted to `shweeain_search_api`. Older rows stay `unknown` until `rebuild-search-index`.
 - `search.room_listing_index.for_gender varchar(30) NOT NULL DEFAULT 'unknown'` (Phase 22, migration `OfferGender`): `unknown`, `male`, `female` or `both`, for the filter and the label on cards. Granted to `shweeain_search_api`. Older rows stay `unknown` until `rebuild-search-index`.
 - `search.room_listing_index.contact_channels text[]` and `search.advertiser.verified_channels text[]`, both `NOT NULL DEFAULT '{}'` (Phase 22, migration `ContactChannels`, K-79): a listing is `contact_verified` when the two overlap. The migration sets every old `contact_verified` to false, because it meant a confirmed e-mail address. Older rows get their channels with the listing's next event or `rebuild-search-index`, advertisers with `publish-profile-blocks`. `shweeain_search_api` does not read the new columns.
 - Privileges: the runtime role `shweeain_core` cannot TRUNCATE `listing.listing_draft` or any media table, and cannot write `media.__ef_migrations_history`.

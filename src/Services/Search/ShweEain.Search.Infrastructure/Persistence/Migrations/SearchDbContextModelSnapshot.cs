@@ -304,6 +304,14 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(2)")
                         .HasColumnName("country_code");
 
+                    b.Property<string>("Couples")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("unknown")
+                        .HasColumnName("couples");
+
                     b.Property<Guid?>("CoverPhotoId")
                         .HasColumnType("uuid")
                         .HasColumnName("cover_photo_id");
@@ -556,6 +564,8 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_rli_agent_fee_status", "agent_fee_status IN ('unknown', 'required', 'none')");
 
                             t.HasCheckConstraint("ck_rli_cooking_policy", "cooking_policy IN ('unknown', 'full', 'light', 'none')");
+
+                            t.HasCheckConstraint("ck_rli_couples", "couples IN ('unknown', 'yes', 'no')");
 
                             t.HasCheckConstraint("ck_rli_deposit_status", "deposit_status IN ('unknown', 'required', 'none')");
 

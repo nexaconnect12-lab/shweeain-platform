@@ -20,7 +20,8 @@ public sealed record OfferInput(
     Occupancy Occupancy,
     LeaseTerms Lease,
     HouseRules Rules,
-    IReadOnlyList<int> AmenityIds);
+    IReadOnlyList<int> AmenityIds,
+    FloorLevel Floor = FloorLevel.Unknown);
 
 public sealed record ListingText(string? TitleMy, string? TitleEn, string? DescriptionMy, string? DescriptionEn);
 
@@ -677,7 +678,7 @@ public sealed partial class ListingService(
             throw new ListingDomainException("listing.amenities_invalid", $"Unknown or retired amenities: {string.Join(", ", invalid)}.");
         }
 
-        return new OfferTerms(input.Arrangement, input.RoomIds, price, input.Deposit, input.AgentFee, input.Utilities, input.Occupancy, input.Lease, input.Rules, input.AmenityIds);
+        return new OfferTerms(input.Arrangement, input.RoomIds, price, input.Deposit, input.AgentFee, input.Utilities, input.Occupancy, input.Lease, input.Rules, input.AmenityIds, input.Floor);
     }
 
     /// <param name="occupancyPropertyId">The stored property whose other live listings count (K-97: a check of a new listing for a known home); default the listing's property.</param>

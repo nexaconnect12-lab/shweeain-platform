@@ -405,7 +405,7 @@ public sealed class Listing : AggregateRoot
         var before = Offer.ToTerms();
         var priceChanged = before.Price != terms.Price || before.Deposit != terms.Deposit || before.AgentFee != terms.AgentFee || before.Utilities != terms.Utilities;
         var availabilityChanged = before.Lease != terms.Lease || before.Occupancy != terms.Occupancy;
-        var otherChanged = before.Rules != terms.Rules || !before.AmenityIds.Order().SequenceEqual(terms.AmenityIds.Order())
+        var otherChanged = before.Rules != terms.Rules || before.Floor != terms.Floor || !before.AmenityIds.Order().SequenceEqual(terms.AmenityIds.Order())
             || before.Arrangement != terms.Arrangement || !before.RoomIds.Order().SequenceEqual(terms.RoomIds.Order());
         List<string> changes = [];
         if (priceChanged)

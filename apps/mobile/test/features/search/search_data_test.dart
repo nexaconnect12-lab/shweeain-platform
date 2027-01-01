@@ -164,6 +164,21 @@ void main() {
       expect(said.forGender, 'female');
     });
 
+    test('says couples, air-con and floor only when the ad does (an older server sends none of them)', () {
+      final old = ListingDetail.fromJson(syntheticDetail(2))!;
+      expect((old.couples, old.aircon, old.floor), ('unknown', 'unknown', 'unknown'));
+      final said = ListingDetail.fromJson(
+        syntheticDetail(
+          2,
+          changes: {
+            'floorLevel': 'high',
+            'houseRules': {'couples': 'yes', 'aircon': 'limited_hours'},
+          },
+        ),
+      )!;
+      expect((said.couples, said.aircon, said.floor), ('yes', 'limited_hours', 'high'));
+    });
+
     test('has the number, the latest posting and the views, or nothing where the server says nothing', () {
       final detail = ListingDetail.fromJson(syntheticDetail(2, changes: {'repostedAt': '2026-12-10T00:00:00Z'}))!;
       expect((detail.number, detail.postedAt, detail.views), (100002, DateTime.utc(2026, 12, 10), 25));
@@ -239,6 +254,7 @@ void main() {
         maxSharing: 3,
         ownerStaying: 'no',
         forGender: 'female',
+        couplesWelcome: true,
         contactVerified: true,
         hasPhotos: true,
         amenities: {7, 3},
@@ -273,13 +289,14 @@ void main() {
         'maxSharing': 3,
         'ownerStaying': 'no',
         'forGender': 'female',
+        'couplesWelcome': true,
         'contactVerified': true,
         'hasPhotos': true,
         'requiredAmenities': [3, 7],
         'availability': {'moveIn': '2027-02-03'},
         'sort': 'price_asc',
       });
-      expect(filter.activeFilterCount, 23);
+      expect(filter.activeFilterCount, 24);
 
       // A saved search comes back with every filter it was saved with (orders and names are not stored).
       expect(savedFilterFromJson(filter.toJson(country: 'SG')), filter.copyWith(sort: 'best_match'));
@@ -348,6 +365,7 @@ void main() {
         maxSharing: 1,
         ownerStaying: 'yes',
         forGender: SearchOptions.genders.last,
+        couplesWelcome: true,
         contactVerified: true,
         hasPhotos: true,
         moveIn: DateTime(2027),

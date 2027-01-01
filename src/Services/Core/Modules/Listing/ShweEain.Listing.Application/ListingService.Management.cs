@@ -512,8 +512,9 @@ public sealed partial class ListingService
             new UtilitiesTerms(o.Utilities?.Status ?? UtilitiesStatus.Unknown, o.Utilities?.Amount),
             new Occupancy(Known.From(o.MaxOccupancy), Known.From(o.CurrentOccupants)),
             new LeaseTerms(availableFrom, Known.From(o.MinLeaseMonths), Known.From(o.MaxLeaseMonths)),
-            new HouseRules(o.Cooking ?? CookingPolicy.Unknown, o.Smoking ?? HouseRulePolicy.Unknown, o.Visitors ?? HouseRulePolicy.Unknown, o.Pets ?? HouseRulePolicy.Unknown, o.ForGender ?? OfferGender.Unknown),
-            o.AmenityIds ?? []);
+            o.ToHouseRules(),
+            o.AmenityIds ?? [],
+            o.Floor ?? FloorLevel.Unknown);
     }
 
     private MyListingSummary Summary(ListingAggregate l, DateTimeOffset now, int views)
@@ -601,6 +602,9 @@ public sealed partial class ListingService
                 Visitors = offer.Rules.Visitors,
                 Pets = offer.Rules.Pets,
                 ForGender = offer.Rules.ForGender,
+                Couples = offer.Rules.Couples,
+                Aircon = offer.Rules.Aircon,
+                Floor = offer.Floor,
                 AmenityIds = [.. offer.AmenityIds],
             },
             Text = new DraftText

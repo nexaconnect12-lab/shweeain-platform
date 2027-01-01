@@ -480,6 +480,9 @@ class ListingDetail {
     required this.minLeaseMonths,
     required this.maxLeaseMonths,
     this.forGender = 'unknown',
+    this.couples = 'unknown',
+    this.aircon = 'unknown',
+    this.floor = 'unknown',
     required this.cooking,
     required this.smoking,
     required this.visitors,
@@ -559,6 +562,9 @@ class ListingDetail {
       minLeaseMonths: lease['minMonths'] as int?,
       maxLeaseMonths: lease['maxMonths'] as int?,
       forGender: _enum(rules['forGender']),
+      couples: _enum(rules['couples']),
+      aircon: _enum(rules['aircon']),
+      floor: _enum(json['floorLevel']),
       cooking: _enum(rules['cooking']),
       smoking: _enum(rules['smoking']),
       visitors: _enum(rules['visitors']),
@@ -624,6 +630,11 @@ class ListingDetail {
 
   /// Whom the room is for (`male`, `female`, `both`); `unknown` when the ad does not say.
   final String forGender;
+
+  /// Whether couples are welcome, when the air-con may be used and how high the home is; `unknown` when not said.
+  final String couples;
+  final String aircon;
+  final String floor;
   final String cooking;
   final String smoking;
   final String visitors;

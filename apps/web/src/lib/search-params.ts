@@ -62,6 +62,7 @@ export interface WebSearch {
   ownerStaying: (typeof YES_NO)[number] | null;
   forGender: (typeof GENDERS)[number] | null;
   contactVerified: boolean;
+  couplesWelcome: boolean;
   hasPhotos: boolean;
   /** A room must state all of them. */
   amenities: number[];
@@ -178,6 +179,7 @@ export function parseSearch(params: RawParams): WebSearch {
     ownerStaying: oneOf(YES_NO, first(params, 'ownerStaying')),
     forGender: oneOf(GENDERS, first(params, 'forGender')),
     contactVerified: first(params, 'verified') === '1',
+    couplesWelcome: first(params, 'couples') === '1',
     hasPhotos: first(params, 'photos') === '1',
     amenities: ids(params, 'amenity', MAX_AMENITIES),
     noAgentFee: first(params, 'noAgentFee') === '1',
@@ -231,6 +233,7 @@ export function toFilter(search: WebSearch, country: string, point: SearchPoint 
     ...(search.ownerStaying && { ownerStaying: search.ownerStaying }),
     ...(search.forGender && { forGender: search.forGender }),
     ...(search.contactVerified && { contactVerified: true }),
+    ...(search.couplesWelcome && { couplesWelcome: true }),
     ...(search.hasPhotos && { hasPhotos: true }),
     ...(search.amenities.length > 0 && { requiredAmenities: search.amenities }),
     ...(search.moveIn && { availability: { moveIn: search.moveIn } }),
@@ -282,6 +285,7 @@ export function toQuery(search: WebSearch, cursor: string | null = null): string
   if (search.ownerStaying) q.set('ownerStaying', search.ownerStaying);
   if (search.forGender) q.set('forGender', search.forGender);
   if (search.contactVerified) q.set('verified', '1');
+  if (search.couplesWelcome) q.set('couples', '1');
   if (search.hasPhotos) q.set('photos', '1');
   search.amenities.forEach((v) => q.append('amenity', String(v)));
   if (search.noAgentFee) q.set('noAgentFee', '1');

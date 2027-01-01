@@ -443,6 +443,11 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             Any("r.for_gender", [gender, SearchValues.ForBoth]);
         }
 
+        if (f.CouplesWelcome == true)
+        {
+            clauses.Add("r.couples = 'yes'");
+        }
+
         if (f.Availability is { } availability)
         {
             if (availability.MoveIn is { } moveIn)

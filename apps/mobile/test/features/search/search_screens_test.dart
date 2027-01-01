@@ -630,6 +630,8 @@ void main() {
       expect(find.text('Contact number confirmed'), findsNothing);
       await tester.tap(find.text('Only rooms with photos'));
       await tester.pump();
+      await tester.tap(find.text('Couples welcome'));
+      await tester.pump();
       // Smoking, visitors and pets have the same three answers, in this order.
       await tester.tap(find.widgetWithText(FilterChip, 'Not allowed').first);
       await tester.pump();
@@ -651,7 +653,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Smoking: Not allowed, Pets: Allowed, Owner lives there: No'), findsOneWidget);
-      expect(find.text('People moving in: 2 people'), findsOneWidget);
+      expect(find.text('People moving in: 2 people, Couples welcome'), findsOneWidget);
       expect(find.text('Owner, Only rooms with photos'), findsOneWidget);
       await tester.tap(find.byType(ShowRoomsButton));
       await tester.pumpAndSettle();
@@ -667,12 +669,33 @@ void main() {
         'groupSize': 2,
         'ownerStaying': 'no',
         'forGender': 'female',
+        'couplesWelcome': true,
         'hasPhotos': true,
         'sort': 'best_match',
       });
-      expect(find.text('Filters (10)'), findsOneWidget);
+      expect(find.text('Filters (11)'), findsOneWidget);
       expect(api.refused, isEmpty);
     });
+
+    for (final said in [true, false]) {
+      testWidgets('the ad page ${said ? 'shows' : 'leaves out'} couples, air-con and floor', (tester) async {
+        final changes = {
+          'floorLevel': 'high',
+          'houseRules': {'couples': 'yes', 'aircon': 'limited_hours'},
+        };
+        final api = FakeApi(
+          listings: [syntheticItem(1)],
+          details: {listingId(1): syntheticDetail(1, changes: said ? changes : const {})},
+        );
+        await pumpApp(tester, api: api, size: const Size(400, 5000));
+        await tester.tap(find.text('Synthetic room 1'));
+        await tester.pumpAndSettle();
+        expect(find.text('Cooking'), findsOneWidget);
+        for (final text in ['Couples', 'Welcome', 'Air-con use', 'Certain hours only', 'Floor', 'High']) {
+          expect(find.text(text), said ? findsOneWidget : findsNothing, reason: text);
+        }
+      });
+    }
 
     testWidgets('a card says when a room is only for one gender, and nothing otherwise', (tester) async {
       Map<String, Object?> forGender(int n, String? value) {

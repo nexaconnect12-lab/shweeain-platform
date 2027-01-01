@@ -9,6 +9,7 @@
 - Search filters: "For gender" stands directly below the room type, and in the app it is open from the start; people overlooked it further down.
 
 ### Added
+- Three optional details in room ads: couples (welcome, not possible), air-con use (any time, certain hours only) and floor (low, middle, high). Asked in Post, shown on the ad page in the app, on the website and in the staff portal, written by "Write it for me", and in the data download. Search filter "Couples welcome" under "People" in the app and on the website. Migrations `OfferMoreDetails` (Listing) and `OfferCouples` (Search); run `rebuild-search-index` once afterwards. Needs the server before the app (version 28) (K-207).
 - Test instructions for the iPhone app in English and Myanmar (`docs/store/TESTER_IPHONE.md`).
 - Staff get an e-mail when ads, room requests, reports, appeals or website messages wait in the portal: numbers and a link, no names or texts. Settings `StaffNotices`; on the server `ALERT_EMAIL`, `STAFF_NOTICE_MINUTES`, `STAFF_NOTICE_QUIET_FROM`, `STAFF_NOTICE_QUIET_UNTIL`. Migration `StaffNotices` (Admin) (K-219).
 - Two e-mails about deleting an account: when it is asked for (dates, how to keep the account) and when it is done (Apple's guidance asks for that one). Website and app say that the second one comes (K-218).

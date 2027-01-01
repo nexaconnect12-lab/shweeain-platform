@@ -331,8 +331,9 @@ public sealed partial class ListingService
                 new UtilitiesTerms(o.Utilities?.Status ?? UtilitiesStatus.Unknown, o.Utilities?.Amount),
                 new Occupancy(Known.From(o.MaxOccupancy), Known.From(o.CurrentOccupants)),
                 new LeaseTerms(o.AvailableFrom!.Value, Known.From(o.MinLeaseMonths), Known.From(o.MaxLeaseMonths)),
-                new HouseRules(o.Cooking ?? CookingPolicy.Unknown, o.Smoking ?? HouseRulePolicy.Unknown, o.Visitors ?? HouseRulePolicy.Unknown, o.Pets ?? HouseRulePolicy.Unknown, o.ForGender ?? OfferGender.Unknown),
-                o.AmenityIds ?? []);
+                o.ToHouseRules(),
+                o.AmenityIds ?? [],
+                o.Floor ?? FloorLevel.Unknown);
             terms = await ToTermsAsync(property, input, null, ct).ConfigureAwait(false);
             listing = ListingAggregate.CreateDraft(Guid.CreateVersion7(now), property, terms, now);
             var text = doc.Text!;

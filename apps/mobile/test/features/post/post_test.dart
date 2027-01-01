@@ -568,6 +568,32 @@ void main() {
       expect(chosen(), isEmpty);
     });
 
+    for (final (step, field, choices) in [
+      (1, 'floor', {'Low': 'low', 'Middle': 'middle', 'High': 'high'}),
+      (4, 'couples', {'Welcome': 'yes', 'Not possible': 'no'}),
+      (4, 'aircon', {'Any time': 'any_time', 'Certain hours only': 'limited_hours'}),
+    ]) {
+      testWidgets('$field: optional, one answer at a time, and a second tap takes it back', (tester) async {
+        final api = await openAt(tester, step, {..._complete});
+        Object? saved() => ((saves(api).last['data']! as Map)['offer']! as Map)[field];
+        Future<void> tap(String choice) async {
+          final chip = find.widgetWithText(ChoiceChip, choice);
+          await tester.ensureVisible(chip);
+          await tester.pumpAndSettle();
+          await tester.tap(chip);
+          await tester.pumpAndSettle();
+          await autosave(tester);
+        }
+
+        for (final MapEntry(key: choice, value: value) in choices.entries) {
+          await tap(choice);
+          expect(saved(), value);
+        }
+        await tap(choices.keys.last);
+        expect(saved(), isNull);
+      });
+    }
+
     testWidgets('the chat is always offered; other contacts are added to it', (tester) async {
       final api = await openAt(tester, 8, {..._complete}..remove('contactChannels'));
       expect(find.text('Chat in the app: always on'), findsOneWidget);
@@ -862,6 +888,20 @@ void main() {
       final my = await stringsFor(const Locale('my'));
       expect(my.templateTitleForMale('X'), allOf(contains('X'), contains(my.genderMale)));
       expect(my.templateTitleForFemale('X'), allOf(contains('X'), contains(my.genderFemale)));
+    });
+
+    test('says couples, air-con and floor in the description only when answered', () async {
+      final en = await stringsFor(const Locale('en'));
+      String write(Map<String, Object?> offer) =>
+          DescriptionTemplate.write(en, DraftData({'offer': offer})).description;
+
+      final said = write({'couples': 'yes', 'aircon': 'limited_hours', 'floor': 'high'});
+      expect(
+        said,
+        allOf(contains('Couples are welcome.'), contains('Air-con: Certain hours only'), contains('Floor: High')),
+      );
+      expect(write({'couples': 'no'}), isEmpty);
+      expect(write({'couples': 'unknown', 'aircon': 'unknown', 'floor': 'unknown'}), isEmpty);
     });
 
     test('Myanmar strings are used for the Myanmar text', () async {

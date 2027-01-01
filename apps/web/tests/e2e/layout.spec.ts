@@ -1,7 +1,7 @@
 import { expect, listingId, openAll, test } from './fixtures';
 
 const ALL_FILTERS =
-  '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1';
+  '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&couples=1&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1';
 
 // Runs on desktop and on a phone-sized screen.
 for (const path of ['/my', '/my/search?station=101', '/my/search?amenity=1', '/my/search?postal=560123', ALL_FILTERS, `/my/listings/${listingId(4)}`, `/my/listings/${listingId(3)}`, '/my/mrt', '/my/account-deletion', 'http://localhost:3101/my', 'http://localhost:3101/my/help', 'http://localhost:3101/my/feedback?error=x', 'http://localhost:3101/my/privacy', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {

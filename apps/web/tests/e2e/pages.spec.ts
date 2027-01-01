@@ -112,7 +112,7 @@ test.describe('search', () => {
     }
     // Nobody's number can be checked yet (D-09), so this choice is only there for links that already use it.
     await expect(page.getByLabel('Contact number confirmed')).toHaveCount(0);
-    for (const choice of ['Master room', 'Attached bathroom', 'Fully furnished', 'Queen bed', 'Light cooking', 'Owner', 'Only rooms with photos']) {
+    for (const choice of ['Master room', 'Attached bathroom', 'Fully furnished', 'Queen bed', 'Light cooking', 'Owner', 'Couples welcome', 'Only rooms with photos']) {
       await page.getByLabel(choice, { exact: true }).check();
     }
     await page.getByLabel('People moving in').selectOption('2');
@@ -143,6 +143,7 @@ test.describe('search', () => {
           maxSharing: 3,
           ownerStaying: 'no',
           forGender: 'female',
+          couplesWelcome: true,
           hasPhotos: true,
           availability: { moveIn: '2027-02-01' },
           sort: 'best_match',
@@ -156,6 +157,7 @@ test.describe('search', () => {
     await expect(page.getByLabel('MRT station, area or postal code')).toHaveValue('Central Town (area)');
     await expect(page.getByLabel('People moving in')).toHaveValue('2');
     await expect(page.getByLabel('For gender')).toHaveValue('female');
+    await expect(page.getByLabel('Couples welcome')).toBeChecked();
     await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /area=2.*pets=allowed.*cursor=c2/);
   });
 
@@ -326,6 +328,15 @@ test.describe('listing page', () => {
     await expect(page.getByRole('region', { name: 'House rules' })).toContainText('For genderFemale');
     await page.goto(`/en/listings/${listingId(2)}`);
     await expect(page.getByRole('region', { name: 'House rules' })).not.toContainText('gender');
+  });
+
+  test('an ad says couples, air-con and floor only when the advertiser did', async ({ watched: page }) => {
+    const main = page.locator('main');
+    await page.goto(`/en/listings/${listingId(1)}`);
+    for (const fact of ['CouplesWelcome', 'Air-con useCertain hours only', 'FloorHigh']) await expect(main).toContainText(fact);
+    await page.goto(`/en/listings/${listingId(2)}`);
+    await expect(page.getByRole('region', { name: 'House rules' })).toContainText('Cooking');
+    for (const label of ['Couples', 'Air-con use', 'FloorHigh']) await expect(main).not.toContainText(label);
   });
 
   test('Myanmar page falls back to the English description', async ({ watched: page }) => {
