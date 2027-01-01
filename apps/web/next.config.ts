@@ -13,6 +13,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // `/_next/image` answers 404 (T-115): it would resize photos for anybody and keep copies after an ad is removed.
+  images: { unoptimized: true },
   experimental: { globalNotFound: true },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

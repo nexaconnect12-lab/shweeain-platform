@@ -486,6 +486,14 @@ test.describe('photos', () => {
     await expect(page.locator('.photos')).toHaveCount(0);
   });
 
+  test('nobody can have photos resized, which would keep copies after an ad is removed', async ({ request }) => {
+    for (const source of [`/photos/${photoId(1)}/large`, '/icon.svg', 'https://example.com/a.jpg']) {
+      const response = await request.get(`/_next/image?url=${encodeURIComponent(source)}&w=640&q=75`);
+      expect(response.status(), source).toBe(404);
+      expect(response.headers()['content-security-policy'], source).toBeTruthy();
+    }
+  });
+
   test('the photo address serves only public JPEGs in known sizes', async ({ request }) => {
     const ok = await request.get(`/photos/${photoId(1)}/large`);
     expect(ok.status()).toBe(200);

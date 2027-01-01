@@ -66,6 +66,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Applies to every HTTP API b
 | Location lookups (/location/v1/postal-codes) | Signed-in members only: 20 a minute and 200 a day per member (`ListingRateLimits:PostalLookups*`); 503 `location.address_service_unavailable` when OneMap does not answer or the shared daily limit on new addresses is reached (`Location:OneMap:SearchesPerDay`, 500; stored codes keep working; ADR-0029)  |
 | Search points (/location/v1/search-points) | Without sign-in: 20 a minute and 200 a day per address (`ListingRateLimits:SearchPointsPerMinute`, `SearchPointsPerDay`; each website visitor counts by their own address, K-85). Searches may use 40% of the shared daily limit on new addresses (`Location:OneMap:SearchersPercent`), the rest stays for ads |
 | Ad pages (`GET /listings/v1/listings/{id}`) | 120 a minute and 3,000 a day per member, else per address (IPv6 per /64): `ListingRateLimits:DetailsPerMinute`, `DetailsPerDay`; each website visitor counts by their own address (K-87) |
+| Photos (`GET /media/v1/photos/{id}/{variant}`) | 1,200 a minute per member, else per address (IPv6 per /64, as for every limit by address): `ListingRateLimits:PhotosPerMinute` |
 | Sitemap pages | 20 a minute per address (`Search:SitemapRequestsPerMinute`); reused for `Search:SitemapCacheSeconds` (300) |
 | Signed-in search | 120 req/min per user |
 | Publish / repost | 20/hour per user |

@@ -26,7 +26,11 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         _downstream = builder.Build();
         _downstream.MapGet("/search/v1/json", () => Results.Json(new { text = new string('a', 5000) }));
-        _downstream.MapGet("/media/v1/photo", () => Results.Bytes(new byte[5000], "image/jpeg"));
+        _downstream.MapGet("/media/v1/photo", (HttpContext ctx) =>
+        {
+            ctx.Response.Headers.XContentTypeOptions = "nosniff"; // as MediaEndpoints does
+            return Results.Bytes(new byte[5000], "image/jpeg");
+        });
         _downstream.MapGet("/search/v1/client", (HttpContext ctx) => Results.Text(ctx.Request.Headers["X-Forwarded-For"].ToString()));
         _downstream.MapGet("/{**path}", (HttpContext ctx) =>
             Results.Text($"{ctx.Request.Path}|{ctx.Request.Headers[CorrelationHeader]}"));
@@ -146,6 +150,17 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
         using var response = await client.SendAsync(request);
         Assert.Empty(response.Content.Headers.ContentEncoding);
         Assert.InRange((await response.Content.ReadAsByteArrayAsync()).Length, 5000, 5100);
+    }
+
+    [Theory]
+    [InlineData("/search/v1/json")]
+    [InlineData("/media/v1/photo")] // the service says it too: once is enough
+    [InlineData("/unknown")]
+    public async Task Browsers_are_told_not_to_guess_the_kind_of_an_answer(string path)
+    {
+        using var client = _gateway!.CreateClient();
+        using var response = await client.GetAsync(new Uri(path, UriKind.Relative));
+        Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
     }
 
     [Fact]

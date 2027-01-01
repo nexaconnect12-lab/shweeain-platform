@@ -38,7 +38,13 @@ login.{$DOMAIN} {
 # Staff portal: password and one-time code (Keycloak).
 staff.{$DOMAIN} {
 	import common
-	reverse_proxy admin:3000
+	# Keycloak reports ended sign-ins inside the private network (http://admin:3000), never from the internet.
+	handle /auth/backchannel-logout* {
+		respond 404
+	}
+	handle {
+		reverse_proxy admin:3000
+	}
 }
 
 # Website: account deletion and privacy pages, room pages.

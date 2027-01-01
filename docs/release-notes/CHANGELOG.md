@@ -5,7 +5,12 @@
 - App: on a phone held sideways the keyboard hid the text field, because title and tabs took the rest of the screen; they now step aside while typing. "Show rooms" no longer covers the station found, and dragging these pages closes the keyboard.
 - App builds left `app_localizations.dart` unformatted, which failed the app check of `94b2b58` on GitHub; the release and emulator scripts now run `flutter gen-l10n` at the end. After any other build run it before a commit.
 
+### Security
+- Website and portal: the address that resized photos and kept copies (`/_next/image`) is closed; pictures for shared links are drawn one at a time and have a lower limit (T-115).
+- Limits for the WhatsApp address, for photos read from the API and for whole IPv6 networks (T-116, T-117); every API answer says `X-Content-Type-Options: nosniff`; the portal's sign-out address for Keycloak is closed to the internet (T-118).
+
 ### Changed
+- Search engines: `SEARCH_ENGINES=allow` in the server's `.env` lets them show the website on launch day; empty means no, as before.
 - Reports: harassment, offensive content and the new reason "Danger or threat" (ads, requests, chats) are urgent like scams: first in the staff portal and due within 24 hours; the others are due within 48 hours instead of 72. Migrations `ReportReasonDanger` (Admin, Messaging).
 - Search is quicker when many people search at once: an area alone reads the ads once instead of twice, and one search uses one database process (K-184).
 - Website: several stations and areas can be searched together. Each chosen place is a tag below the search bar with a ✕, and what is typed next is added; before, it took the place of the first (K-71).

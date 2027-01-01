@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using ShweEain.Core.Api.Media;
+using ShweEain.BuildingBlocks.Hosting;
 using ShweEain.BuildingBlocks.Hosting.Security;
 using Microsoft.Extensions.Options;
 using ShweEain.Core.Api.Admin;
@@ -48,7 +49,7 @@ internal static class ListingEndpoints
         var result = await listings.GetPublicListingAsync(id, cancellationToken).ConfigureAwait(false);
         if (result.Listing is { } found && found.Snapshot.AdvertiserId != user.Id)
         {
-            stats.RecordView(id, ClientKey(http.Connection.RemoteIpAddress));
+            stats.RecordView(id, ClientAddress.Key(http.Connection.RemoteIpAddress));
         }
 
         return result.Outcome switch
@@ -69,33 +70,6 @@ internal static class ListingEndpoints
 
         stats.RecordShare(id);
         return TypedResults.NoContent();
-    }
-
-    /// <summary>
-    /// The caller for the per-client view limit: the IPv4 address, or the /64 prefix of an IPv6 address (one home or
-    /// device network). Kept in memory for a minute only. Behind a proxy this is the proxy unless
-    /// <c>Proxy:TrustedNetworks</c> is set; the website names its visitors the same way (K-85).
-    /// </summary>
-    internal static string? ClientKey(System.Net.IPAddress? address)
-    {
-        if (address is null)
-        {
-            return null;
-        }
-
-        if (address.IsIPv4MappedToIPv6)
-        {
-            address = address.MapToIPv4();
-        }
-
-        if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
-        {
-            return address.ToString();
-        }
-
-        var bytes = address.GetAddressBytes();
-        Array.Clear(bytes, 8, 8);
-        return new System.Net.IPAddress(bytes).ToString();
     }
 
     private static ProblemHttpResult Problem(int status, string code, string title, int? areaId = null)

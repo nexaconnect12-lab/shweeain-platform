@@ -60,6 +60,6 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Prefetches too, so every response carries the CSP and X-Robots-Tag.
-    '/((?!_next/static|_next/image|fonts/|favicon.ico|icon.svg).*)',
+    '/((?!_next/static|fonts/|favicon.ico|icon.svg).*)',
   ],
 };

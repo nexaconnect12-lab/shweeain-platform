@@ -16,6 +16,48 @@ const YELLOW = '#F2C14E';
 const HOUSE = 'M54,30 L79,52 L75,56.5 L72,53.9 V76 H36 V53.9 L33,56.5 L29,52 Z M48,76 V65 A6,6 0 0 1 60,65 V76 Z';
 const MARGIN = 60;
 
+/** Lets a few tasks run at once and a few more wait; the others are turned away. */
+export class Places {
+  private running = 0;
+  private readonly waiting: (() => void)[] = [];
+
+  constructor(
+    private readonly atOnce: number,
+    private readonly maxWaiting: number,
+  ) {}
+
+  get full(): boolean {
+    return this.running >= this.atOnce && this.waiting.length >= this.maxWaiting;
+  }
+
+  /** The task's result; null, without starting it, when all places are taken. */
+  async run<T>(task: () => Promise<T>): Promise<T | null> {
+    if (this.full) {
+      return null;
+    }
+
+    if (this.running < this.atOnce) {
+      this.running++;
+    } else {
+      await new Promise<void>((resolve) => this.waiting.push(resolve)); // takes over the place of the one that ends
+    }
+
+    try {
+      return await task();
+    } finally {
+      const next = this.waiting.shift();
+      if (next) {
+        next();
+      } else {
+        this.running--;
+      }
+    }
+  }
+}
+
+/** Drawing keeps a processor busy: one at a time per copy of the website, whoever asks, so pages stay quick (T-115). */
+export const previewPlaces = new Places(1, 20);
+
 export interface PreviewCard {
   brand: string;
   /** Large, e.g. the price; `detail` follows it in smaller letters. */

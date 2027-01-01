@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { drawPreview } from '@/lib/preview';
+import { drawPreview, Places } from '@/lib/preview';
 
 const photo = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: '#ffffff' } }).jpeg().toBuffer();
 
@@ -19,5 +19,25 @@ describe('the picture for shared links', () => {
     expect(plain.equals(await drawPreview({ ...base, headline: 'S$750 / month' }))).toBe(false);
     const long = await drawPreview({ ...base, headline: '<b>&"'.repeat(60), line: 'x'.repeat(300) });
     expect((await sharp(long).metadata()).width).toBe(1200);
+  });
+});
+
+describe('places to draw', () => {
+  it('runs one at a time in order, turns away who finds no place, and goes on after an error', async () => {
+    const places = new Places(1, 2);
+    const order: string[] = [];
+    let end: () => void = () => {};
+    const first = places.run(() => new Promise<string>((resolve, reject) => { end = () => reject(new Error('broken')); void resolve; }));
+    const second = places.run(async () => order.push('second'));
+    const third = places.run(async () => order.push('third'));
+    expect(places.full).toBe(true);
+    expect(await places.run(async () => order.push('fourth'))).toBeNull();
+    expect(order).toEqual([]);
+    end();
+    await expect(first).rejects.toThrow('broken');
+    await Promise.all([second, third]);
+    expect(order).toEqual(['second', 'third']);
+    expect(places.full).toBe(false);
+    expect(await places.run(async () => 'again')).toBe('again');
   });
 });

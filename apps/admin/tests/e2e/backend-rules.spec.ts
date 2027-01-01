@@ -67,6 +67,7 @@ test('a moderator removes one photo with a reason; the ad and its other photo st
 
 test('photos need a session, and an ad that is not live says why it shows none', async ({ watched: page }) => {
   expect((await page.request.get(`/photos/${PHOTOS[0]}/medium`)).status()).toBe(401);
+  expect((await page.request.get(`/_next/image?url=${encodeURIComponent('/icon.svg')}&w=640&q=75`)).status()).toBe(404);
   expect((await apiCalls(page)).filter((c) => c.path.startsWith('/media/'))).toEqual([]);
 
   await signIn(page, `/listings/${LISTING_PAUSED}`);

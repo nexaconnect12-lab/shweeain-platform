@@ -20,7 +20,7 @@ internal static class WhatsAppEndpoints
     {
         var group = app.MapGroup("/profile/v1/whatsapp").WithTags("Profile").ExcludeFromDescription();
         group.MapGet("/webhook", Verify).WithName("VerifyWhatsAppAddress").RequireRateLimiting(ProfileEndpoints.DataLinkPolicy);
-        group.MapPost("/webhook", ReceiveAsync).WithName("ReceiveWhatsAppMessages");
+        group.MapPost("/webhook", ReceiveAsync).WithName("ReceiveWhatsAppMessages").RequireRateLimiting(ProfileEndpoints.WhatsAppPolicy);
         return app;
     }
 

@@ -52,6 +52,13 @@ public sealed class ListingRateLimitOptions
     [Range(1, 1_000_000)]
     public int DetailsPerDay { get; set; } = 3000;
 
+    /// <summary>
+    /// Photos per minute and member, else per address. One screen of results loads many, and phones of one mobile
+    /// network can share an address, so this only stops a flood (T-117).
+    /// </summary>
+    [Range(1, 1_000_000)]
+    public int PhotosPerMinute { get; set; } = 1200;
+
     /// <summary>Share taps counted per minute and caller (user, else address), Phase 14 statistics.</summary>
     [Range(1, 10_000)]
     public int SharesPerMinute { get; set; } = 30;
@@ -67,6 +74,7 @@ internal static class DraftEndpoints
     public const string WritePolicy = "listing-write";
     public const string PublishPolicy = "listing-publish";
     public const string UploadPolicy = "media-upload";
+    public const string PhotoPolicy = "media-photo";
     public const string SharePolicy = "listing-share";
     public const string DetailPolicy = "listing-detail";
     public const string PostalLookupPolicy = "location-postal-lookup";
@@ -107,6 +115,7 @@ internal static class DraftEndpoints
             limiter.AddPolicy(WritePolicy, c => PerUser(c, "lw", Limits(c).DraftWritesPerMinute, TimeSpan.FromMinutes(1)));
             limiter.AddPolicy(PublishPolicy, c => PerUser(c, "lp", Limits(c).PublishesPerHour, TimeSpan.FromHours(1)));
             limiter.AddPolicy(UploadPolicy, c => PerUser(c, "mu", Limits(c).UploadsPerHour, TimeSpan.FromHours(1)));
+            limiter.AddPolicy(PhotoPolicy, c => PerUser(c, "mp", Limits(c).PhotosPerMinute, TimeSpan.FromMinutes(1)));
             limiter.AddPolicy(SharePolicy, c => PerUser(c, "ls", Limits(c).SharesPerMinute, TimeSpan.FromMinutes(1)));
             limiter.AddPolicy(PostalLookupPolicy, c => PerMinuteAndDay(c, "pl", Limits(c).PostalLookupsPerMinute, Limits(c).PostalLookupsPerDay));
             limiter.AddPolicy(DetailPolicy, c => PerMinuteAndDay(c, "ld", Limits(c).DetailsPerMinute, Limits(c).DetailsPerDay));
@@ -127,7 +136,7 @@ internal static class DraftEndpoints
     internal static RateLimitPartition<string> PerMinuteAndDay(HttpContext context, string policy, int perMinute, int perDay)
     {
         var subject = context.User.FindFirst(KeycloakClaims.Subject)?.Value;
-        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{ListingEndpoints.ClientKey(context.Connection.RemoteIpAddress)}";
+        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{ClientAddress.Key(context.Connection.RemoteIpAddress)}";
         return RateLimitPartition.Get(key, _ => RateLimiter.CreateChained(
             new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }),
             new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = perDay, Window = TimeSpan.FromDays(1), QueueLimit = 0 })));
@@ -136,7 +145,7 @@ internal static class DraftEndpoints
     internal static RateLimitPartition<string> PerUser(HttpContext context, string policy, int permits, TimeSpan window)
     {
         var subject = context.User.FindFirst(KeycloakClaims.Subject)?.Value;
-        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{context.Connection.RemoteIpAddress}";
+        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{ClientAddress.Key(context.Connection.RemoteIpAddress)}";
         return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = window, QueueLimit = 0 });
     }
 

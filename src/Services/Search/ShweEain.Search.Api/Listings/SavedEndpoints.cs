@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.RateLimiting;
+using ShweEain.BuildingBlocks.Hosting;
 using ShweEain.BuildingBlocks.Hosting.Security;
 using ShweEain.Search.Application;
 
@@ -49,7 +50,7 @@ internal static class SavedEndpoints
     private static RateLimitPartition<string> PerUser(HttpContext context, string policy, int permits)
     {
         var subject = context.User.FindFirst(KeycloakClaims.Subject)?.Value;
-        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{context.Connection.RemoteIpAddress}";
+        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{ClientAddress.Key(context.Connection.RemoteIpAddress)}";
         return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
     }
 

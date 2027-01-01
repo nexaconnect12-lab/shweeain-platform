@@ -28,7 +28,7 @@ Speed: on the server itself the site was quick up to 200 visitors at once (5,000
 2. Stop new functions. Only corrections from now on.
 3. Final version on the server and in both stores. Google Play: switch on "Managed publishing" **before** sending the version, so it waits after the approval. Apple: choose "Manually release this version". After that release it can take up to 24 hours until the app is in the App Store.
 4. Compare the store pictures and texts with the final version, in both languages.
-5. Prepare the change that lets search engines read the website. Today `docker-compose.yml` says `SHWEEAIN_SITE_INDEXING: deny` on purpose. Phone numbers, links and unit numbers in an ad's text are found by the automatic check and wait for staff; names are not (K-89). Decide whether that is enough.
+5. Decide whether search engines may read the website on launch day. Today they may not, on purpose (`SEARCH_ENGINES` in the server's `.env` is empty or missing). Phone numbers, links and unit numbers in an ad's text are found by the automatic check and wait for staff; names are not (K-89). Decide whether that is enough.
 6. Read `SUPPORT_REPLIES.md` and `docs/compliance/DATA_REQUESTS.md` once.
 7. Tell the testers the date and thank them.
 
@@ -50,7 +50,7 @@ Speed: on the server itself the site was quick up to 200 visitors at once (5,000
 | 4 | A new account on a phone: register, e-mail arrives, look at a room, write to the owner's own ad, get an answer with a notification, report the ad, delete the account | Every step works; dismiss the test report |
 | 5 | Sign in with Google and Apple once each | Works |
 | 6 | Website opens from the phone's mobile network, in English and Myanmar; a shared link shows the picture | Looks right |
-| 7 | Let search engines read the website (section 2, step 5); add the site map in Google Search Console | `https://toheain.com/robots.txt` no longer forbids everything |
+| 7 | Let search engines read the website: `SEARCH_ENGINES=allow` in the server's `.env` (add the line if it is missing), then `docker compose up -d --no-deps --wait web`. Add the site map in Google Search Console | `https://toheain.com/robots.txt` no longer forbids everything |
 | 8 | Announce it: first to people you know, one or two groups on the next day, more after the first week | |
 
 Only after Google Play offers the version to everybody: `bash app-version.sh newest N` on the server. The same for iPhone with `iphone newest N`.

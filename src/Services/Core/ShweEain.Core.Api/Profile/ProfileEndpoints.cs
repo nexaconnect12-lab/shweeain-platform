@@ -52,6 +52,7 @@ internal static class ProfileEndpoints
     public const string SensitivePolicy = "profile-sensitive";
     public const string CodePolicy = "profile-code";
     public const string DataLinkPolicy = "profile-data-link";
+    public const string WhatsAppPolicy = "profile-whatsapp";
 
     /// <summary>
     /// Per-user limits (the token's subject; the client IP for requests without one, which the permission check then
@@ -71,6 +72,13 @@ internal static class ProfileEndpoints
             limiter.AddPolicy(SensitivePolicy, context => Window(context, "s", Limits(context).SensitivePerHour, TimeSpan.FromHours(1)));
             limiter.AddPolicy(ExportPolicy, context => Window(context, "x", Limits(context).ExportsPerDay, TimeSpan.FromDays(1)));
             limiter.AddPolicy(DataLinkPolicy, context => Window(context, "l", Limits(context).DataLinkCallsPerMinute, TimeSpan.FromMinutes(1)));
+            limiter.AddPolicy(WhatsAppPolicy, context =>
+            {
+                var limits = Limits(context);
+                return RateLimitPartition.Get($"wa:{ClientAddress.Key(context.Connection.RemoteIpAddress)}", _ => RateLimiter.CreateChained(
+                    new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = limits.WhatsAppDeliveriesPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }),
+                    new ConcurrencyLimiter(new ConcurrencyLimiterOptions { PermitLimit = limits.WhatsAppDeliveriesAtOnce, QueueLimit = 0 })));
+            });
             limiter.AddPolicy(CodePolicy, context => Window(context, "c", Limits(context).CodeRequestsPerHour, TimeSpan.FromHours(1)));
         });
         return builder;
@@ -81,7 +89,7 @@ internal static class ProfileEndpoints
     private static RateLimitPartition<string> Window(HttpContext context, string policy, int permits, TimeSpan window)
     {
         var subject = context.User.FindFirst(KeycloakClaims.Subject)?.Value;
-        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{context.Connection.RemoteIpAddress}";
+        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{ClientAddress.Key(context.Connection.RemoteIpAddress)}";
         return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = window, QueueLimit = 0 });
     }
 
@@ -489,6 +497,14 @@ public sealed class ProfileRateLimitOptions
 
     /// <summary>Calls with a data link per address and minute. The website calls for everybody, so this is one limit for all its visitors.</summary>
     [Range(1, 10_000)] public int DataLinkCallsPerMinute { get; set; } = 60;
+
+    /// <summary>
+    /// Deliveries to the WhatsApp address per sender address. A delivery can have 3 MB and is read before its signature
+    /// can be checked (T-116). Meta repeats a refused one later, so a busy minute loses nothing.
+    /// </summary>
+    [Range(1, 100_000)] public int WhatsAppDeliveriesPerMinute { get; set; } = 300;
+
+    [Range(1, 1_000)] public int WhatsAppDeliveriesAtOnce { get; set; } = 10;
 }
 
 /// <summary>The terms of use on this server (requiredVersion 0: none) and what the caller accepted.</summary>

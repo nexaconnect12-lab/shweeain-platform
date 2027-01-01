@@ -289,6 +289,28 @@ public sealed class AdvertiserApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await SendAsync(HttpMethod.Post, $"/profile/v1/me/contacts/{contact.GetProperty("id").GetGuid()}/whatsapp-check", token)).Status);
     }
 
+    [Fact]
+    public async Task A_flood_to_the_WhatsApp_address_is_stopped_before_it_is_read()
+    {
+        using var factory = new ApiFactory(db, _clock, sender: null, whatsApp: new FakeMeta());
+        using var limited = factory.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ProfileRateLimits:WhatsAppDeliveriesPerMinute"] = "2",
+        })));
+        using var client = limited.CreateClient();
+        var answers = new List<HttpStatusCode>();
+        for (var i = 0; i < 5; i++) // five, in case a new minute starts on the way
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/profile/v1/whatsapp/webhook", UriKind.Relative)) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+            request.Headers.Add("X-Hub-Signature-256", "sha256=" + new string('0', 64));
+            using var response = await client.SendAsync(request);
+            answers.Add(response.StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.Forbidden, answers[0]);
+        Assert.Contains(HttpStatusCode.TooManyRequests, answers);
+    }
+
     private static async Task<HttpStatusCode> DeliverAsync(ApiFactory factory, string body, string? secret = FakeMeta.AppSecret)
     {
         using var client = factory.CreateClient();

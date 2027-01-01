@@ -4,6 +4,8 @@
 
 **Started by owner 2026-12-26** on branch `feature/phase-22-android-beta` (holds the uncommitted work of session 47 too). Owner's choices: buys a domain; test server prepared now, rented later; simple icon drawn here; AI help off in the first test; both store accounts in the owner's own name, Google's is being checked.
 
+**Security check (2027-01-02), committed, not on the server:** fixes T-115 to T-118, see K-220. Server update: build `gateway core search web admin`, no migration; afterwards also `docker compose restart caddy` (Caddyfile changed). Then check that `/_next/image?url=…` answers 404 and a shared link still shows its picture. `SEARCH_ENGINES` stays empty until launch day (K-89 first).
+
 **Built, not committed:** app icon (`apps/mobile/assets/icon`); `scripts/android` (upload key, signed release build); client addresses through trusted proxies (`Proxy:TrustedNetworks`); test server `infrastructure/server` with README (ADR-0028, proposed); SMTP settings in the realm file; `docs/store` (listing in two languages, data safety, privacy notice draft, icon, banner).
 
 **Release app:** a bundle and an APK signed with a throwaway key; starts on the emulator and shows "No connection" without a server.

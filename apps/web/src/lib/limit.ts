@@ -50,10 +50,11 @@ export function visitorKey(address: string): string {
 
 /**
  * Photos, and what a page asks for by itself (Next.js loads linked pages ahead). One page view makes many of these, so
- * they have a limit of their own; whoever claims to be one gets no further than that limit.
+ * they have a limit of their own; whoever claims to be one gets no further than that limit. Preview pictures are not
+ * among them: no page loads one, and drawing one costs far more than reading a photo.
  */
 function isBackground(pathname: string, headers: Headers): boolean {
-  return pathname.startsWith('/photos/') || pathname.startsWith('/previews/') || headers.get('sec-fetch-dest') === 'empty';
+  return !pathname.startsWith('/previews/') && (pathname.startsWith('/photos/') || headers.get('sec-fetch-dest') === 'empty');
 }
 
 /** Small and fixed; search engines read "too many requests" for robots.txt as "stay away from the whole site". */

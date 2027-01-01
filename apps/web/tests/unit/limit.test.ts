@@ -60,6 +60,13 @@ describe('the limit per visitor', () => {
     expect(background()).toEqual({ wait: 60, page: false });
   });
 
+  it('counts preview pictures like pages, also when they claim to be background', () => {
+    const now = nextMinute();
+    const preview = () => overLimit('/previews/en/site.jpg', from('203.0.113.1', { 'sec-fetch-dest': 'empty' }), limits, now);
+    expect([preview(), preview()]).toEqual([null, null]);
+    expect(preview()).toEqual({ wait: 60, page: true });
+  });
+
   it('cannot be escaped by writing an address or by another address of the same IPv6 network', () => {
     const now = nextMinute();
     const forged = ['1.1.1.1', '2.2.2.2', '3.3.3.3'].map((v) => overLimit('/en', from(`${v}, 203.0.113.1`), limits, now));

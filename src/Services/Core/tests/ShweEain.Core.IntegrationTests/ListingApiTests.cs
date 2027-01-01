@@ -128,6 +128,27 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Loading_very_many_photos_is_limited_and_stops_nothing_else()
+    {
+        using var limited = _factory.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ListingRateLimits:PhotosPerMinute"] = "2",
+        })));
+        using var client = limited.CreateClient();
+        var answers = new List<HttpStatusCode>();
+        for (var i = 0; i < 5; i++) // five, in case a new minute starts on the way
+        {
+            using var response = await client.GetAsync(new Uri($"/media/v1/photos/{Guid.CreateVersion7()}/thumb", UriKind.Relative));
+            answers.Add(response.StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, answers[0]);
+        Assert.Contains(HttpStatusCode.TooManyRequests, answers);
+        using var other = await client.GetAsync(new Uri("/listings/v1/amenities", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, other.StatusCode);
+    }
+
+    [Fact]
     public async Task Amenities_are_public_grouped_named_in_both_languages_and_cacheable()
     {
         using var client = _factory.CreateClient();

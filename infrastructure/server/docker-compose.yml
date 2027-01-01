@@ -181,7 +181,7 @@ services:
       SHWEEAIN_TRUSTED_PROXY_HOPS: "1"   # Caddy names the visitor; the API's limits then count each one
       SHWEEAIN_PAGES_PER_MINUTE: ${WEB_PAGES_PER_MINUTE:-120}   # per visitor; 0: no limit
       SHWEEAIN_BACKGROUND_PER_MINUTE: ${WEB_BACKGROUND_PER_MINUTE:-600}   # photos and what pages load by themselves
-      SHWEEAIN_SITE_INDEXING: deny   # a test server never appears in search engines
+      SHWEEAIN_SITE_INDEXING: ${SEARCH_ENGINES:-deny}   # "allow" on launch day only (LAUNCH_PLAN.md)
       SHWEEAIN_PRIVACY_CONTACT: ${SUPPORT_EMAIL:?set in .env}
       SHWEEAIN_OPERATOR_NAME: ${OPERATOR_NAME:?set in .env}
       # Lets Android open room links in the app (/.well-known/assetlinks.json); without fingerprints there is no file.
