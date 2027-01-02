@@ -3118,6 +3118,60 @@ class AppLocalizationsMy extends AppLocalizations {
   String get messagesStarters => 'နှိပ်ပြီး မက်ဆေ့ချ်ထဲ ထည့်ပါ။ မပို့မီ ပြင်နိုင်သည်။';
 
   @override
+  String get messagesAdSays => 'ကြော်ငြာတွင် ဖော်ပြထားပြီးသော အချက်များ';
+
+  @override
+  String get messagesAdSaysHint => 'ဤအဖြေ လုံလောက်ပါက မေးခွန်းကို ထပ်နှိပ်ပြီး မက်ဆေ့ချ်ထဲမှ ပြန်ဖယ်နိုင်သည်။';
+
+  @override
+  String get messagesAnswerAvailable => 'ဟုတ်ကဲ့၊ အခန်း ရနိုင်ပါသေးတယ်။';
+
+  @override
+  String get messagesAnswerViewing => 'ဘယ်အချိန် လာကြည့်ချင်ပါသလဲ။';
+
+  @override
+  String get messagesAnswerPeople => 'လူဘယ်နှစ်ယောက် နေမှာလဲ။';
+
+  @override
+  String get messagesAnswerLater => 'ကျေးဇူးပါ။ မကြာခင် ပြန်ဖြေပေးပါမယ်။';
+
+  @override
+  String get messagesAnswerRented => 'တောင်းပန်ပါတယ်။ အခန်း ငှားပြီးသွားပါပြီ။';
+
+  @override
+  String get messagesAnswers => 'အကြံပြု အဖြေများ';
+
+  @override
+  String get messagesAnswerWhen => 'ရပါတယ်။ ဘယ်နေ့၊ ဘယ်အချိန် အဆင်ပြေပါသလဲ။';
+
+  @override
+  String get messagesAnswerOtherDay => 'တောင်းပန်ပါတယ်။ တခြားနေ့ ရမလား။';
+
+  @override
+  String get messagesAnswerWelcome => 'ရပါတယ်၊ ကိစ္စမရှိပါဘူး။';
+
+  @override
+  String get messagesAnswerThanks => 'ကျေးဇူးတင်ပါတယ်။';
+
+  @override
+  String get messagesAnswerTellingThanks => 'ပြောပြပေးတာ ကျေးဇူးတင်ပါတယ်။';
+
+  @override
+  String get messagesAnswerSeeFirst => 'အခန်းကို အရင် ကြည့်ချင်ပါတယ်။';
+
+  @override
+  String get messagesAnswerEvening => 'ဒီညနေ လာကြည့်လို့ ရမလား။';
+
+  @override
+  String get messagesAnswerWeekend => 'ဒီစနေ၊ တနင်္ဂနွေ လာကြည့်လို့ ရမလား။';
+
+  @override
+  String get messagesAnswerOnePerson => 'တစ်ယောက်ပါ။';
+
+  @override
+  String get messagesAnswerTwoPeople => 'နှစ်ယောက်ပါ။';
+
+  @override
   String get messagesAskAvailable => 'အခန်း ရနိုင်ပါသေးလား။';
 
   @override

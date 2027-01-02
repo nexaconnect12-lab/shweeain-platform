@@ -3140,6 +3140,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesStarters => 'Tap to add to your message. You can change it before sending.';
 
   @override
+  String get messagesAdSays => 'The ad already says';
+
+  @override
+  String get messagesAdSaysHint => 'Is that enough? Tap the question again to take it out of your message.';
+
+  @override
+  String get messagesAnswerAvailable => 'Yes, the room is still available.';
+
+  @override
+  String get messagesAnswerViewing => 'When would you like to come?';
+
+  @override
+  String get messagesAnswerPeople => 'How many people will stay?';
+
+  @override
+  String get messagesAnswerLater => 'Thank you, I will answer soon.';
+
+  @override
+  String get messagesAnswerRented => 'Sorry, the room is already rented.';
+
+  @override
+  String get messagesAnswers => 'Suggested answers';
+
+  @override
+  String get messagesAnswerWhen => 'Yes. Which day and time suits you?';
+
+  @override
+  String get messagesAnswerOtherDay => 'Sorry, is another day possible?';
+
+  @override
+  String get messagesAnswerWelcome => 'You are welcome.';
+
+  @override
+  String get messagesAnswerThanks => 'Thank you.';
+
+  @override
+  String get messagesAnswerTellingThanks => 'Thank you for telling me.';
+
+  @override
+  String get messagesAnswerSeeFirst => 'I would like to see the room first.';
+
+  @override
+  String get messagesAnswerEvening => 'Can I come this evening?';
+
+  @override
+  String get messagesAnswerWeekend => 'Can I come this weekend?';
+
+  @override
+  String get messagesAnswerOnePerson => 'One person.';
+
+  @override
+  String get messagesAnswerTwoPeople => 'Two people.';
+
+  @override
   String get messagesAskAvailable => 'Is the room still available?';
 
   @override
