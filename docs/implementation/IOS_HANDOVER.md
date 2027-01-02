@@ -97,9 +97,57 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
-### 2027-01-02: TestFlight build 8 prepared, not uploaded
+### 2027-01-02: TestFlight build 10 uploaded, with the station of landed houses
 
-- **Upload held** by the owner's decision, 2027-01-02, until the PC has fixed the stuck groups of the map (below). Then merge, build again and upload; the number 8 is still free, Apple has not received this build.
+- **Number:** the owner asked for build 9, but that was uploaded earlier the same evening (below); Apple accepts a number only once, so this is 10.
+- **Merged** `feature/phase-22-android-beta` (`edfbde6`) into this branch (`37a5dbe`), no conflicts, no new packages. New in the app since build 9: an ad that names only its town (landed house, shophouse, other) keeps its nearest station when the server sends no distance. The map correction of build 9 is still in.
+- `flutter gen-l10n` changes nothing, format and analyze clean, 1022 app tests passed without the picture tests.
+- **Built** from `37a5dbe` with `--build-number=10`, live server addresses, archived and exported as before. The file is in `apps/mobile/build/testflight/export-10`, not in Git.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (10), iPhone only, notifications set to `production`, website links, Firebase settings, encryption answer, privacy file unchanged, no text that asks for the location, live server addresses and no test addresses.
+- **Map of an ad in the simulator** (iPhone 18 Pro, live server, signed out), upright and held sideways: the ad is highlighted, the others look normal; a price, its card, the ad and back to the same map with the card; moving the map and "Search this area"; the back arrow and the swipe from the left edge lead to the ad.
+- **Landed house: invented data only.** The live server has none (18 rooms, all HDB or condo), and the Mac cannot see whether the server update for K-228 and K-229 is done. With the answer the new server gives: station without a distance on the card and in the ad, no highlight, the sentence that its room is not on the map, and the rooms around the station.
+- **VoiceOver, read as text, not heard:** "This room. S$650 per month, per person"; "11 rooms" upright and "12 rooms" on the wider map sideways, as many as are on the map; for the invented landed house "2 rooms. This ad names only the town, so its room is not on the map."
+- **Small, for the PC:** when the phone is turned while the map is open, the part that comes into sight has no prices, and "Search this area" appears only after the map is moved by hand.
+- **For the server update:** iPhone builds up to **9** (not 8, as K-229 says) show ads without a distance without station, station map and similar rooms. So give build 10 to the testers before search is updated, if possible.
+- **App Store pictures: unchanged.** The smaller size was made again and compared: all ten are the same to the last pixel.
+- **Uploaded** 2027-01-02 18:36 with the owner's yes; Apple reported "Upload succeeded". The next upload needs number 11 or higher. Open: the owner tries it on the iPhone, then gives it to the outside testers.
+- **For "What to Test":** the text "TestFlight, iPhone build 10" in `docs/store/RELEASE_NOTES.md`, English and Myanmar.
+- **Shared files changed:** `docs/store/RELEASE_NOTES.md`.
+
+### 2027-01-02: TestFlight build 9 uploaded, with the nearby rooms
+
+- **Merged** `feature/phase-22-android-beta` (`4d3c3a5`) into this branch (`ff11205`), no conflicts, no new packages: the large map of an ad highlights it ("This room") and shows the other rooms nearby. Apple already has number 8, so this is 9.
+- **MISTAKE FOUND AND CORRECTED HERE (Android too): the large map of an ad first searched almost the whole country.** The map library reports "ready" just before it moves to the ad, so `RoomsMap` asked for the rooms of the whole first picture (latitude 1.16 to 1.48). Seen with the live server: near Maxwell no other room was on the map, but the screen reader said "17 rooms" and the sentence "No other rooms in this area" was missing. With more than 50 rooms in Singapore, rooms close to the ad could have been missing. Now the map goes to its place first.
+- `flutter gen-l10n` changes nothing, format and analyze clean, 1020 app tests passed without the picture tests (1019 before the correction and its test).
+- **Built** with the correction and `--build-number=9`, live server addresses, archived and exported as before. The file is in `apps/mobile/build/testflight/export-9`, not in Git; a build without the correction is in `held-ff11205` beside it.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (9), iPhone only, notifications set to `production`, website links, Firebase settings, encryption answer, privacy file unchanged, no text that asks for the location, live server addresses and no test addresses.
+- **Simulator** (iPhone 18 Pro, live server, signed out), before the correction. Results map: after a price, a tap on "13 rooms" near Serangoon takes the card away; then "12 rooms", then "7 rooms" opens the list. Map of an ad: the ad is highlighted, the others look normal and come apart from it; a price, its card, the ad and back to the same map with the card; a group opens its list; "Search this area"; Back and the swipe from the left edge lead to the ad. Held sideways: highlight, a price, then a group, and the swipe.
+- **With the correction** (the app of this build, live server): Maxwell says "No other rooms in this area" at once, Serangoon "11 rooms" upright and "12 rooms" on the wider map held sideways, as many as are on the map. Held sideways also: a price, its card, the ad and back; "Search this area"; a group opens its list.
+- **Ad that names only the town:** none on the live server (all 18 rooms have a place). With invented data: no highlight, the sentence that its room is not on the map, and the rooms around the station.
+- **VoiceOver, read as text in the simulator, not heard:** every chat message is one item ("You: Hello" with the date, "Seen" at the end); the map of an ad says "This room" with its price, each price or group, and "11 rooms" with the note. Small, for the PC: between the sentences below the map it reads two full stops ("home.. No other rooms"). Hearing it on the iPhone is still open.
+- **App Store pictures: unchanged.** The smaller size was made again and compared: all ten are the same to the last pixel.
+- **Uploaded** 2027-01-02 18:09 with the owner's yes; Apple reported "Upload succeeded". The next upload needs number 10 or higher. Open: the owner tries it on the iPhone, then gives it to the outside testers.
+- **For "What to Test":** the text "TestFlight, iPhone build 9" in `docs/store/RELEASE_NOTES.md`, English and Myanmar.
+- **Shared files changed:** `apps/mobile/lib/features/search/ui/rooms_map.dart` (the correction), `apps/mobile/test/features/search/map_test.dart` (its test), `docs/store/RELEASE_NOTES.md`.
+- **For the PC:** merge this branch before Android version 35 is built, so that Android gets the correction too.
+
+### 2027-01-02: TestFlight build 8 uploaded, with the map corrections
+
+- **Merged** `feature/phase-22-android-beta` (`17d3a98`) into this branch, no conflicts: the stuck groups, the card, the chosen price held sideways, and the corrections for screen readers. The first build 8 (below) was never uploaded.
+- `flutter gen-l10n` changes nothing, format and analyze clean, 1011 app tests passed without the picture tests.
+- **Built** from `17d3a98` with `--build-number=8`, live server addresses, archived and exported as before. The file is in `apps/mobile/build/testflight/export-8`, not in Git; the held one is in `held-a82649b` beside it.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (8), iPhone only, notifications set to `production`, website links, Firebase settings, encryption answer, privacy file unchanged, no text that asks for the location, live server addresses and no test addresses.
+- **Map in the simulator** (iPhone 18 Pro, live server, signed out). Upright: "13 rooms" near Serangoon, "12 rooms", then "4 rooms", "7 rooms" and one price apart from each other; "7 rooms" opens the list, a room in it opens its ad, and back leads to the list. After a price, a tap on a group takes the card away. Held sideways: the chosen price is whole; "17 rooms" opens the list at the first tap, since the low map cannot pull them apart.
+- **VoiceOver, read as text in the simulator, not heard** (invented account and chat, no server): every message is one item, "You: Hello" with the date as its value, "Seen" at the end; the list says "1 unread message" once; the map says "Map", each price or group, and "18 rooms" with the note; the chosen price is "selected".
+- **VoiceOver on the iPhone: open,** for the owner with build 8 (a chat, the map, the filters); short steps were given in the chat, the longer list is `docs/testing/TALKBACK_TEST.md`.
+- **Uploaded** 2027-01-02 17:02 with the owner's yes; Apple reported "Upload succeeded". The next upload needs number 9 or higher. Open: the owner tries it on the iPhone, then gives it to the outside testers.
+- **App Store pictures: unchanged.** The smaller size was made again and compared: all ten are the same to the last pixel. The script now takes about 5 minutes per size.
+- **For "What to Test":** the text "TestFlight, iPhone build 8" in `docs/store/RELEASE_NOTES.md`, unchanged.
+- **Shared files changed:** none.
+
+### 2027-01-02: first TestFlight build 8, never uploaded
+
+- **Upload held** by the owner's decision, 2027-01-02, until the PC has fixed the stuck groups of the map (below). Then merge, build again and upload; the number 8 is still free, Apple has not received this build. (Done the same day, see above.)
 - **Merged** `feature/phase-22-android-beta` (`a82649b`, Android version 33: the map, ADR-0034) into this branch, no conflicts. Eleven packages for the map were downloaded from pub.dev with the owner's yes (about 8 MB, the versions of `pubspec.lock`).
 - `flutter gen-l10n` changes nothing, format and analyze clean, 1005 app tests passed without the picture tests.
 - **Built** from `a82649b` with `--build-number=8`, live server addresses, archived and exported as for build 7. The file is in `apps/mobile/build/testflight/export-8`, not in Git.
