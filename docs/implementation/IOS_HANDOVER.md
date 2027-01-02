@@ -97,6 +97,13 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2027-01-02: The PC's work merged (4bf5ae0), no build made
+
+- **Merged without conflicts** (`dbfdc31`): Inter for English text on Android, the map of an ad when the phone is turned, single full stops for VoiceOver, tab names that never break with large text. The iPhone folders did not change.
+- **The iPhone looks the same:** format and analyze clean, 1036 app tests passed without the picture tests. Nine of the ten App Store pictures (6.3-inch size), made again, are exactly the same; `05-room` differs only at the Share icon. Home page and tab bar with the largest text, English and Myanmar, look as before. The map when turned and VoiceOver were not tried in the simulator this time; tests cover them.
+- **No build 11 for testers or the App Store** before a lawyer has checked the new icon for similar trademarks. Build 10 stays the newest.
+- **To do with build 11:** save the new `05-room` in both sizes. The iPhone app also carries the Inter file (0.9 MB), which it does not use.
+
 ### 2027-01-02: New app icon, two homes together (not in a build yet, not for publishing yet)
 
 - **Owner's wish:** the old icon, a house with a door, looks almost like those of iMyanmarHouse and RoomHub. Compared with 18 similar apps in the App Store, by eye only. The owner chose "linked homes" out of four ideas and then version B: a gold home behind a cream one, on our green.
