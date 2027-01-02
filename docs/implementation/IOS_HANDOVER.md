@@ -97,6 +97,23 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2027-01-02: TestFlight build 9 uploaded, with the nearby rooms
+
+- **Merged** `feature/phase-22-android-beta` (`4d3c3a5`) into this branch (`ff11205`), no conflicts, no new packages: the large map of an ad highlights it ("This room") and shows the other rooms nearby. Apple already has number 8, so this is 9.
+- **MISTAKE FOUND AND CORRECTED HERE (Android too): the large map of an ad first searched almost the whole country.** The map library reports "ready" just before it moves to the ad, so `RoomsMap` asked for the rooms of the whole first picture (latitude 1.16 to 1.48). Seen with the live server: near Maxwell no other room was on the map, but the screen reader said "17 rooms" and the sentence "No other rooms in this area" was missing. With more than 50 rooms in Singapore, rooms close to the ad could have been missing. Now the map goes to its place first.
+- `flutter gen-l10n` changes nothing, format and analyze clean, 1020 app tests passed without the picture tests (1019 before the correction and its test).
+- **Built** with the correction and `--build-number=9`, live server addresses, archived and exported as before. The file is in `apps/mobile/build/testflight/export-9`, not in Git; a build without the correction is in `held-ff11205` beside it.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (9), iPhone only, notifications set to `production`, website links, Firebase settings, encryption answer, privacy file unchanged, no text that asks for the location, live server addresses and no test addresses.
+- **Simulator** (iPhone 18 Pro, live server, signed out), before the correction. Results map: after a price, a tap on "13 rooms" near Serangoon takes the card away; then "12 rooms", then "7 rooms" opens the list. Map of an ad: the ad is highlighted, the others look normal and come apart from it; a price, its card, the ad and back to the same map with the card; a group opens its list; "Search this area"; Back and the swipe from the left edge lead to the ad. Held sideways: highlight, a price, then a group, and the swipe.
+- **With the correction** (the app of this build, live server): Maxwell says "No other rooms in this area" at once, Serangoon "11 rooms" upright and "12 rooms" on the wider map held sideways, as many as are on the map. Held sideways also: a price, its card, the ad and back; "Search this area"; a group opens its list.
+- **Ad that names only the town:** none on the live server (all 18 rooms have a place). With invented data: no highlight, the sentence that its room is not on the map, and the rooms around the station.
+- **VoiceOver, read as text in the simulator, not heard:** every chat message is one item ("You: Hello" with the date, "Seen" at the end); the map of an ad says "This room" with its price, each price or group, and "11 rooms" with the note. Small, for the PC: between the sentences below the map it reads two full stops ("home.. No other rooms"). Hearing it on the iPhone is still open.
+- **App Store pictures: unchanged.** The smaller size was made again and compared: all ten are the same to the last pixel.
+- **Uploaded** 2027-01-02 18:09 with the owner's yes; Apple reported "Upload succeeded". The next upload needs number 10 or higher. Open: the owner tries it on the iPhone, then gives it to the outside testers.
+- **For "What to Test":** the text "TestFlight, iPhone build 9" in `docs/store/RELEASE_NOTES.md`, English and Myanmar.
+- **Shared files changed:** `apps/mobile/lib/features/search/ui/rooms_map.dart` (the correction), `apps/mobile/test/features/search/map_test.dart` (its test), `docs/store/RELEASE_NOTES.md`.
+- **For the PC:** merge this branch before Android version 35 is built, so that Android gets the correction too.
+
 ### 2027-01-02: TestFlight build 8 uploaded, with the map corrections
 
 - **Merged** `feature/phase-22-android-beta` (`17d3a98`) into this branch, no conflicts: the stuck groups, the card, the chosen price held sideways, and the corrections for screen readers. The first build 8 (below) was never uploaded.

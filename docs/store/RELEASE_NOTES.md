@@ -32,6 +32,22 @@ Myanmar:
 အမှားတွေ့ပါက support@toheain.com သို့ ရေးပါ။ ကျေးဇူးတင်ပါသည်။
 ```
 
+## TestFlight, iPhone build 9
+
+```text
+New: the large map of an ad shows the other rooms nearby. Open an ad and tap its small map. The ad itself is highlighted as "This room", the others show their prices. Tap a price for the room's card, and the card to open that ad.
+
+Please try: open the map of an ad, tap a price, open that room and go back; move the map and tap "Search this area"; tap "Map" above the results and tap a group of rooms until you see single prices or a list.
+
+Something wrong? Write to support@toheain.com with your iPhone model, the app version (Account, at the bottom) and a screenshot.
+
+အသစ် - ကြော်ငြာ၏ မြေပုံအကြီးတွင် အနီးရှိ အခြားအခန်းများကိုပါ ပြပါသည်။ ကြော်ငြာတစ်ခုကို ဖွင့်ပြီး မြေပုံအသေးကို နှိပ်ပါ။ ဖွင့်ထားသော အခန်းကို "ဤအခန်း" ဟု ထင်ရှားစွာ ပြထားပြီး အခြားအခန်းများကို ဈေးနှုန်းဖြင့် ပြထားပါသည်။ ဈေးနှုန်းကို နှိပ်လျှင် အခန်းကတ် ပေါ်လာပြီး ကတ်ကို နှိပ်လျှင် ကြော်ငြာ ပွင့်ပါသည်။
+
+စမ်းကြည့်ပေးပါ - ကြော်ငြာ၏ မြေပုံမှ အခြားအခန်းတစ်ခုကို ဖွင့်ပြီး မြေပုံသို့ ပြန်သွားပါ။ မြေပုံကို ရွှေ့ပြီး "ဤနေရာတွင် ရှာမည်" ကို နှိပ်ပါ။
+
+အမှားတွေ့ပါက support@toheain.com သို့ ရေးပါ။
+```
+
 ## TestFlight, iPhone build 8
 
 ```text
