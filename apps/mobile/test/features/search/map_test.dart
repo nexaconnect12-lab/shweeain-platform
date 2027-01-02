@@ -464,11 +464,63 @@ void main() {
       expect(viewport['east'] as double, closeTo(seen.east, 0.0001));
     });
 
+    testWidgets('turning the phone looks for the rooms that come into sight, and the ad stays in it', (tester) async {
+      // The station far below the ad: on a low map both only fit from further away.
+      final api = around(
+        [_at(2, lat + 0.002, lng + 0.006)],
+        changes: {
+          'nearestStation': {
+            ...syntheticItem(1)['nearestStation']! as Map<String, Object?>,
+            'location': {'lat': lat - 0.006, 'lng': lng},
+          },
+        },
+      );
+      await pumpApp(tester, api: api, start: AppRoutes.listingMap(listingId(1)));
+      expect(asked(api), hasLength(1));
+
+      void turn(Size size) => tester.view.physicalSize = size * tester.view.devicePixelRatio;
+      turn(const Size(800, 400));
+      await tester.pumpAndSettle();
+      expect(asked(api), hasLength(2), reason: 'once for a turn');
+      final viewport = (asked(api).last['location'] as Map)['viewport'] as Map;
+      final seen = _camera(tester).visibleBounds;
+      expect(viewport['west'] as double, closeTo(seen.west, 0.0005));
+      expect(viewport['east'] as double, closeTo(seen.east, 0.0005));
+      final map = tester.getRect(find.byType(FlutterMap));
+      final ad = tester.getRect(find.byKey(const ValueKey('ad')));
+      expect(map.contains(ad.topLeft) && map.contains(ad.bottomRight), isTrue, reason: '$map $ad');
+
+      // Moved by hand first: nothing is asked for by itself, the button is there.
+      await tester.drag(find.byType(FlutterMap), const Offset(0, 40));
+      await tester.pumpAndSettle();
+      turn(const Size(400, 800));
+      await tester.pumpAndSettle();
+      expect(asked(api), hasLength(2));
+      expect(find.text('Search this area'), findsOneWidget);
+    });
+
+    testWidgets('turning the phone keeps a chosen price and its card', (tester) async {
+      final api = around([_at(2, lat + 0.002, lng)]);
+      await pumpApp(tester, api: api, start: AppRoutes.listingMap(listingId(1)));
+      await tester.tap(find.text(r'S$802'));
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(800, 400) * tester.view.devicePixelRatio;
+      await tester.pumpAndSettle();
+      expect(find.text('Synthetic room 2'), findsOneWidget);
+      expect(asked(api), hasLength(2));
+      final map = tester.getRect(find.byType(FlutterMap));
+      expect(map.contains(tester.getCenter(find.text(r'S$802').first)), isTrue);
+    });
+
     testWidgets('says when there is no other room', (tester) async {
+      // Read out as sentences, without a second full stop between them.
+      final semantics = tester.ensureSemantics();
       await open(tester, around([]));
       expect(find.textContaining('No other rooms in this area.'), findsOneWidget);
       expect(find.textContaining('The prices stand roughly'), findsOneWidget);
       expect(onMap(find.text('This room')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'exact home\. No other rooms')), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('without the other rooms the ad and its station still show', (tester) async {

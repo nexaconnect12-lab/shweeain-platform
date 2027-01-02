@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Fixed
+- App, map: the large map of an ad asked for the rooms of almost the whole country first (found and corrected with iPhone build 9; in Android versions 35 and 36). Turning the phone looks for the rooms that come into sight and keeps the ad or the chosen price there; a screen reader reads one full stop between the sentences below the map.
 - App, map: a tap on an icon with several rooms always does something: it pulls them apart or opens their list (rooms in neighbouring squares stayed stuck; found with iPhone build 8, in Android version 33 too). The card of a room goes when a group is tapped; held sideways, the chosen price is whole.
 - App with a screen reader: a chat message is one stop (who, text, time); a new message, the card of a tapped price on the map and the number of rooms are said when they appear; unread numbers are heard once; the map has a name; the gear in the notifications says "Notification settings" (K-179).
 - The emulator test counts only when the test itself reported its end; `flutter drive` also ends well when the app is closed from outside (found 2027-01-02).

@@ -63,14 +63,46 @@ class _RoomsMapState extends ConsumerState<RoomsMap> {
   bool _ready = false;
   bool _moved = false;
 
+  /// Changes when the phone is turned. The height alone also changes with the sentences below the map.
+  double? _width;
+
   /// Null while the rooms may be anywhere, or until a map that stands around a place knows its edges.
   MapArea? _area;
+
+  /// A person has chosen the part of the map, by the button or by opening a group: it stays there.
+  bool _searched = false;
 
   /// The room whose card stands at the bottom.
   SearchResultItem? _chosen;
 
   /// Stays while the next rooms load.
   SearchResultPage? _shown;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final width = MediaQuery.sizeOf(context).width;
+    if (_width != null && _width != width) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _turned());
+    }
+
+    _width = width;
+  }
+
+  /// Another part of the map is in sight: its rooms too, unless a person has moved the map and decides by the button.
+  void _turned() {
+    if (!mounted || !_ready || _moved || _area == null) {
+      return;
+    }
+
+    if (_chosen case final item?) {
+      _keepInSight(item);
+    } else if (widget.around case final around? when !_searched) {
+      _map.fitCamera(around);
+    }
+
+    setState(() => _area = MapArea.of(_map.camera.visibleBounds));
+  }
 
   @override
   void didUpdateWidget(RoomsMap old) {
@@ -112,25 +144,34 @@ class _RoomsMapState extends ConsumerState<RoomsMap> {
   }
 
   void _searchHere() => setState(() {
+    _searched = true;
     _area = MapArea.of(_map.camera.visibleBounds);
     _moved = false;
     _chosen = null;
   });
 
+  /// Not behind its own card, and whole: held sideways there is little room above the card.
+  void _keepInSight(SearchResultItem item) {
+    final camera = _map.camera;
+    final size = camera.nonRotatedSize;
+    final icon = _Pins.iconSize(context);
+    final top = icon.height / 2 + Space.xs;
+    final side = icon.width / 2 + Space.xs;
+    final at = camera.latLngToScreenOffset(item.area!);
+    final wanted = Offset(
+      at.dx.clamp(side, math.max(side, size.width - side)),
+      at.dy.clamp(top, math.max(top, size.height - _RoomCard.room)),
+    );
+    if (at != wanted) {
+      _map.move(camera.screenOffsetToLatLng(size.center(at - wanted)), camera.zoom);
+    }
+  }
+
   void _open(List<SearchResultItem> group) {
     final icon = _Pins.iconSize(context);
     if (group case [final item]) {
       setState(() => _chosen = item);
-      // Not behind its own card, and whole: held sideways there is little room above the card.
-      final camera = _map.camera;
-      final size = camera.nonRotatedSize;
-      final top = icon.height / 2 + Space.xs;
-      final at = camera.latLngToScreenOffset(item.area!).dy;
-      final wanted = at.clamp(top, math.max(top, size.height - _RoomCard.room));
-      if (at != wanted) {
-        _map.move(camera.screenOffsetToLatLng(size.center(Offset(0, at - wanted))), camera.zoom);
-      }
-
+      _keepInSight(item);
       return;
     }
 
@@ -146,6 +187,7 @@ class _RoomsMapState extends ConsumerState<RoomsMap> {
     final near = ad == null ? const <SearchResultItem>[] : besideAd(group, ad, zoom, icon);
     final others = [...group.where((item) => !near.contains(item))];
     if (groupForMap(others, zoom, icon).length + (near.isEmpty ? 0 : 1) > 1) {
+      _searched = true;
       _map.fitCamera(nearer);
       return;
     }
@@ -292,7 +334,10 @@ class _RoomsMapState extends ConsumerState<RoomsMap> {
                   liveRegion: true,
                   child: Text(
                     notes.join(' '),
-                    semanticsLabel: [if (rooms.isNotEmpty) l10n.searchResultCount(rooms.length), ...notes].join('. '),
+                    semanticsLabel: [
+                      if (rooms.isNotEmpty) '${l10n.searchResultCount(rooms.length)}.',
+                      ...notes,
+                    ].join(' '),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
