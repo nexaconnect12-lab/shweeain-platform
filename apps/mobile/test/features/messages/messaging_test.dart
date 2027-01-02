@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -21,6 +22,9 @@ import '../../helpers/fake_auth.dart';
 import '../../helpers/test_app.dart';
 
 /// Messaging, contact reveal and sharing (FR-MSG-01..03, FR-SHR-01; Phase 17).
+IconData get _shareSign =>
+    defaultTargetPlatform == TargetPlatform.iOS ? Icons.ios_share_outlined : Icons.share_outlined;
+
 void main() {
   FakeApi api0() => FakeApi(listings: [syntheticItem(1)], details: {listingId(1): syntheticDetail(1)});
 
@@ -990,6 +994,15 @@ void main() {
       expect(copied, '+65 8000 0001');
     });
 
+    testWidgets(
+      'the small share button beside WhatsApp has the share sign of Apple on the iPhone, its own on Android',
+      (tester) async {
+        await openDetail(tester, channels: ['in_app_chat', 'phone', 'whatsapp'], shown: ['whatsapp'], opened: []);
+        expect(find.descendant(of: find.byTooltip('Share'), matching: find.byIcon(_shareSign)), findsOneWidget);
+      },
+      variant: TargetPlatformVariant.mobile(),
+    );
+
     testWidgets('the WhatsApp button opens a chat with the advertiser that names the ad', (tester) async {
       final opened = <Uri>[];
       final api = await openDetail(
@@ -1155,6 +1168,20 @@ void main() {
         'Synthetic room 1, S\$801 a month (whole room)\nhttps://www.example/en/listings/${listingId(1)}',
       );
     });
+
+    testWidgets('the iPhone shows the share sign of Apple, Android its own', (tester) async {
+      await pumpApp(
+        tester,
+        start: AppRoutes.search,
+        api: api0(),
+        size: const Size(400, 1600),
+        overrides: [shareLinksProvider.overrideWithValue(ShareLinks(webBaseUrl: Uri.parse('https://www.example/')))],
+      );
+      await tapAndSettle(tester, find.byType(Card).first);
+      expect(find.widgetWithIcon(OutlinedButton, _shareSign), findsOneWidget);
+      await tapAndSettle(tester, find.text('Share'));
+      expect(find.widgetWithIcon(FilledButton, _shareSign), findsOneWidget);
+    }, variant: TargetPlatformVariant.mobile());
   });
 
   test('the live session ignores pings, unknown frames and bad JSON, and ends when the server closes', () async {

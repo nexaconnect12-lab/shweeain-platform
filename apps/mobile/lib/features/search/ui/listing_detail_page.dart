@@ -303,7 +303,7 @@ class _Detail extends ConsumerWidget {
     final share = Builder(
       builder: (button) => OutlinedButton.icon(
         onPressed: () => _share(button, ref, title),
-        icon: const Icon(Icons.share_outlined),
+        icon: Icon(Icons.adaptive.share_outlined),
         label: _ButtonText(l10n.detailShare),
       ),
     );
@@ -510,7 +510,7 @@ class _Detail extends ConsumerWidget {
                         builder: (button) => IconButton.outlined(
                           tooltip: l10n.detailShare,
                           onPressed: () => _share(button, ref, title),
-                          icon: const Icon(Icons.share_outlined),
+                          icon: Icon(Icons.adaptive.share_outlined),
                         ),
                       ),
                       Expanded(child: whatsAppButton),
