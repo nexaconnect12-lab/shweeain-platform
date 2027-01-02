@@ -14,7 +14,13 @@ namespace ShweEain.Search.Infrastructure;
 /// </summary>
 internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOptions options, TimeProvider clock) : ISearchReadModel, IListingLookup
 {
-    private const string Columns = """
+    /// <summary>
+    /// The ad shows its position. Every other type may be one household's own home: its ad names only the town (ADR-0034,
+    /// T-23), so it has no position in an answer and is never found by a map area, which would reveal it (K-228).
+    /// </summary>
+    private const string ShowsPosition = "r.property_type IN ('hdb', 'condo', 'apartment')";
+
+    private const string Columns = $"""
         r.listing_id, r.title_my, r.title_en, r.property_type, r.flat_type, r.arrangement, r.room_types,
         r.bathroom_types, r.furnishings, r.bed_types, r.price_amount, r.currency, r.price_basis, r.price_period,
         r.deposit_status, r.deposit_amount, r.deposit_amount_derived, r.agent_fee_status, r.agent_fee_amount,
@@ -23,8 +29,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         r.visitor_policy, r.pet_policy, r.available_from, r.min_lease_months, r.max_lease_months, r.amenity_ids,
         r.advertiser_type, r.contact_verified, r.photo_count, r.listed_at, r.updated_at, r.availability_confirmed_at,
         r.cover_photo_id, r.photo_ids, r.for_gender,
-        CASE WHEN r.property_type IN ('hdb', 'condo', 'apartment') THEN ST_Y(r.location::geometry) END AS map_lat,
-        CASE WHEN r.property_type IN ('hdb', 'condo', 'apartment') THEN ST_X(r.location::geometry) END AS map_lng
+        CASE WHEN {ShowsPosition} THEN ST_Y(r.location::geometry) END AS map_lat,
+        CASE WHEN {ShowsPosition} THEN ST_X(r.location::geometry) END AS map_lng
         """;
 
     /// <summary><see cref="Columns"/> and the distance from the searched point, which <see cref="Read"/> expects too.</summary>
@@ -384,6 +390,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         }
         if (f.Location?.Viewport is { South: { } south, West: { } west, North: { } north, East: { } east })
         {
+            clauses.Add(ShowsPosition);
             clauses.Add($"r.location && ST_MakeEnvelope({p.Add(west, NpgsqlDbType.Double)}, {p.Add(south, NpgsqlDbType.Double)}, {p.Add(east, NpgsqlDbType.Double)}, {p.Add(north, NpgsqlDbType.Double)}, 4326)::geography");
         }
 

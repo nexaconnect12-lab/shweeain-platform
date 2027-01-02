@@ -91,6 +91,61 @@ public sealed class SearchPublicPointTests(DatabaseFixture db)
         Assert.Single(all.Page!.Items.Select(i => i.NearestStation!.DistanceM).Distinct());
     }
 
+    /// <summary>
+    /// Ads of these types name only the town and show no position (ADR-0034, T-23). A map area would undo that: moving its
+    /// edges until the ad disappears gives the square it is in (K-228). So a map area never finds them, whatever else is asked.
+    /// </summary>
+    [Theory]
+    [InlineData("landed", "XM", false)]
+    [InlineData("shophouse", "XN", false)]
+    [InlineData("other", "XO", false)]
+    [InlineData("hdb", "XQ", true)]
+    public async Task A_map_area_finds_only_ads_that_show_their_position(string propertyType, string country, bool shown)
+    {
+        using var host = db.CreateSearchHost();
+        var station = 970_100 + country[1];
+        var (place, _, centre) = OneCell();
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ILocationIndexWriter>().UpsertStationAsync(country,
+            new TransitStationContract(station, "SYN-STN-" + country, new NameContract("Map Gate", null), new GeoContract(centre.Latitude + 0.002, centre.Longitude), Opened, null,
+                [new StationLineContract(country + "L", country + "1", 1)]), 1, default);
+        var ad = ListingIndexProjection.Build(SearchReadModelTests.Snapshot(country, "Home on a map") with
+        {
+            PropertyType = propertyType,
+            FlatType = propertyType == "hdb" ? "four_room" : "not_applicable",
+            Location = new PointContract(place.Lat, place.Lng),
+        });
+        await SearchReadModelTests.IndexAsync(host, ad);
+        var service = scope.ServiceProvider.GetRequiredService<SearchService>();
+
+        async Task ExpectAsync(SearchFilter filter, bool found, string reason)
+        {
+            var items = (await OkAsync(host, filter)).Page!.Items;
+            Assert.True(items.Count == (found ? 1 : 0), $"{reason}: {items.Count} in the results");
+            Assert.All(items, i => Assert.Equal(shown, i.ApproximateLocation is not null));
+            var count = (await service.CountAsync(filter, default)).Count;
+            Assert.True(count == (found ? 1 : 0), $"{reason}: counted {count}");
+        }
+
+        // The ad itself can be found, only not by a part of the map.
+        await ExpectAsync(new SearchFilter { Country = country }, true, "no place");
+        await ExpectAsync(new SearchFilter { Country = country, Location = new LocationFilter { Stations = [station] } }, true, "station");
+
+        var wide = new ViewportFilter { South = centre.Latitude - 0.02, West = centre.Longitude - 0.02, North = centre.Latitude + 0.02, East = centre.Longitude + 0.02 };
+        await ExpectAsync(new SearchFilter { Country = country, Location = new LocationFilter { Viewport = wide } }, shown, "map area");
+        await ExpectAsync(new SearchFilter { Country = country, PropertyTypes = [propertyType], Location = new LocationFilter { Viewport = wide } }, shown, "map area and property type");
+        foreach (var sort in new[] { SearchValues.BestMatch, SearchValues.NearestMrt })
+        {
+            await ExpectAsync(new SearchFilter { Country = country, Location = new LocationFilter { Stations = [station], Viewport = wide }, Sort = sort }, shown, "map area and station, " + sort);
+        }
+
+        await ExpectAsync(new SearchFilter { Country = country, Location = new LocationFilter { Point = new PointFilter { Lat = centre.Latitude, Lng = centre.Longitude, RadiusM = 500 }, Viewport = wide } }, shown, "map area and point");
+
+        // Moving an edge over the centre of the square changes the answer only for an ad that shows its square anyway.
+        await ExpectAsync(new SearchFilter { Country = country, Location = new LocationFilter { Viewport = wide with { South = centre.Latitude - 0.0001 } } }, shown, "edge just below the centre");
+        await ExpectAsync(new SearchFilter { Country = country, Location = new LocationFilter { Viewport = wide with { South = centre.Latitude + 0.0001 } } }, false, "edge just above the centre");
+    }
+
     [Fact]
     public async Task A_point_search_cannot_narrow_below_the_cell()
     {
