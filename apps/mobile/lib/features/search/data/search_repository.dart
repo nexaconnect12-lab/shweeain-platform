@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/map/map_config.dart';
 import '../../../core/settings/app_settings.dart';
 import 'room_store.dart';
 import 'search_filter.dart';
@@ -12,7 +13,8 @@ import 'search_models.dart';
 /// Search, transit and listing-detail calls. Screens and tests depend on this interface, never on HTTP.
 abstract interface class SearchRepository {
   /// [counted] false for a search nobody asked for: it stays out of the statistics (ADR-0024).
-  Future<SearchResultPage> search(SearchFilter filter, {String? cursor, int? size, bool counted = true});
+  /// [area] narrows it to a part of the map.
+  Future<SearchResultPage> search(SearchFilter filter, {String? cursor, int? size, bool counted = true, MapArea? area});
 
   /// The newest rooms; without internet those of the last time, if they are still kept.
   Future<NewestRooms> newest();
@@ -65,8 +67,13 @@ class HttpSearchRepository implements SearchRepository {
   final String? language;
 
   @override
-  Future<SearchResultPage> search(SearchFilter filter, {String? cursor, int? size, bool counted = true}) async =>
-      _page(await _search(filter, cursor: cursor, size: size, counted: counted));
+  Future<SearchResultPage> search(
+    SearchFilter filter, {
+    String? cursor,
+    int? size,
+    bool counted = true,
+    MapArea? area,
+  }) async => _page(await _search(filter, cursor: cursor, size: size, counted: counted, area: area));
 
   @override
   Future<NewestRooms> newest() async {
@@ -84,13 +91,26 @@ class HttpSearchRepository implements SearchRepository {
 
   static const _roomsKept = 10;
 
-  Future<Map<String, Object?>> _search(SearchFilter filter, {String? cursor, int? size, bool counted = true}) =>
-      _api.postJson(
-        '/search/v1/listings',
-        filter.toJson(country: country),
-        query: {'pageSize': '${size ?? pageSize}', 'cursor': ?cursor, if (!counted) 'counted': 'false'},
-        language: language,
-      );
+  Future<Map<String, Object?>> _search(
+    SearchFilter filter, {
+    String? cursor,
+    int? size,
+    bool counted = true,
+    MapArea? area,
+  }) {
+    final body = filter.toJson(country: country);
+    return _api.postJson(
+      '/search/v1/listings',
+      area == null
+          ? body
+          : {
+              ...body,
+              'location': {...?body['location'] as Map<String, Object?>?, 'viewport': area.toJson()},
+            },
+      query: {'pageSize': '${size ?? pageSize}', 'cursor': ?cursor, if (!counted) 'counted': 'false'},
+      language: language,
+    );
+  }
 
   static SearchResultPage _page(Map<String, Object?> json) {
     return _read(() {

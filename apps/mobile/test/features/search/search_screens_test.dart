@@ -997,12 +997,14 @@ void main() {
       expect(find.text('Contact the advertiser'), findsOneWidget);
     });
 
-    testWidgets('the nearest station opens on a map, by its English name', (tester) async {
+    testWidgets('without positions the nearest station opens in the browser, by its English name', (tester) async {
       final opened = <Uri>[];
+      final old = syntheticItem(1, changes: {'approximateLocation': null});
+      old['nearestStation'] = {...old['nearestStation']! as Map<String, Object?>}..remove('location');
       await pumpApp(
         tester,
         locale: const Locale('my'),
-        api: FakeApi(listings: [syntheticItem(1)], details: {listingId(1): syntheticDetail(1)}),
+        api: FakeApi(listings: [old], details: {listingId(1): syntheticDetail(1)}),
         start: AppRoutes.listing(listingId(1)),
         size: const Size(400, 2400),
         overrides: [

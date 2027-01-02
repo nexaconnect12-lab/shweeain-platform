@@ -227,7 +227,8 @@ internal sealed record SearchResultItem(
     DateTimeOffset? AvailabilityConfirmedAt,
     string? Score,
     NearestStationResponse? NearestStation,
-    int? DistanceFromPointM)
+    int? DistanceFromPointM,
+    MapPointResponse? ApproximateLocation)
 {
     public static SearchResultItem From(SearchItem i) => new(
         i.ListingId,
@@ -257,12 +258,19 @@ internal sealed record SearchResultItem(
         i.UpdatedAt,
         i.AvailabilityConfirmedAt,
         i.Score?.ToString("F4", CultureInfo.InvariantCulture),
-        i.NearestStation is { } s ? new NearestStationResponse(s.StationId, new TitleResponse(s.NameMy, s.NameEn), s.Codes, s.LineColours, s.DistanceM, true) : null,
-        i.DistanceFromPointM);
+        i.NearestStation is { } s ? new NearestStationResponse(s.StationId, new TitleResponse(s.NameMy, s.NameEn), s.Codes, s.LineColours, s.DistanceM, true, MapPointResponse.Of(s.Location)) : null,
+        i.DistanceFromPointM,
+        MapPointResponse.Of(i.ApproximateLocation));
 }
 
 /// <summary>MRT_SEARCH_DESIGN.md §4. <c>straightLine</c> is always true: the UI labels it "approx. straight-line distance" (FR-SRCH-03).</summary>
-internal sealed record NearestStationResponse(int StationId, TitleResponse Name, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM, bool StraightLine);
+internal sealed record NearestStationResponse(int StationId, TitleResponse Name, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM, bool StraightLine, MapPointResponse? Location);
+
+/// <summary>Five decimals, about a metre: of a listing the centre of its public grid cell, never the building (T-23, T-31).</summary>
+internal sealed record MapPointResponse(double Lat, double Lng)
+{
+    public static MapPointResponse? Of(MapPoint? p) => p is null ? null : new(Math.Round(p.Latitude, 5), Math.Round(p.Longitude, 5));
+}
 
 /// <summary><c>suggestions</c> is always present and empty in Phase 07 (relaxation suggestions, FR-SRCH-15, come later).</summary>
 internal sealed record SearchResponse(IReadOnlyList<SearchResultItem> Items, string? NextCursor, string Sort, DateTimeOffset AsOf, IReadOnlyList<object> Suggestions)

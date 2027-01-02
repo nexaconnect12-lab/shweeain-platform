@@ -218,6 +218,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stationOnMap => 'Show on map';
 
   @override
+  String get mapTitle => 'Map';
+
+  @override
+  String get mapOpen => 'Open the map';
+
+  @override
+  String get mapSearchHere => 'Search this area';
+
+  @override
+  String get mapAreaNote => 'The circle shows roughly where the room is, not the exact home.';
+
+  @override
+  String get mapRoughNote => 'The prices stand roughly where the rooms are, not at the exact home.';
+
+  @override
+  String get mapEmpty => 'No rooms match here. Move the map or use fewer filters.';
+
+  @override
+  String mapNotAll(int count) {
+    return 'Only the first $count rooms are shown. Zoom in and search the area to see more.';
+  }
+
+  @override
+  String mapWithoutPlace(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rooms are not on the map, because their ads name only the town.',
+      one: '1 room is not on the map, because its ad names only the town.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get badgePhoneVerified => 'Phone verified';
 
   @override

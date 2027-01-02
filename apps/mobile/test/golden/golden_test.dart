@@ -45,6 +45,7 @@ void main() {
               'lease': {'availableFrom': '2027-02-01', 'minMonths': null, 'maxMonths': null, 'termsStated': false},
               'contactVerified': false,
               'nearestStation': null,
+              'approximateLocation': {'lat': 1.38, 'lng': 103.87},
             },
           ),
         ],
@@ -53,6 +54,15 @@ void main() {
       await pumpApp(tester, api: api, locale: locale, themeMode: mode, size: const Size(412, 1400));
       final tag = '${locale.languageCode}_${mode.name}';
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/search_$tag.png'));
+
+      await tester.tap(find.byIcon(Icons.map_outlined));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/map_$tag.png'));
+      await tester.tap(find.text(r'S$801'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/map_card_$tag.png'));
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byType(Card).first);
       await tester.pumpAndSettle();

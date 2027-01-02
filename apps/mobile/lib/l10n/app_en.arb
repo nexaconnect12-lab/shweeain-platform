@@ -115,6 +115,28 @@
     }
   },
   "stationOnMap": "Show on map",
+  "mapTitle": "Map",
+  "mapOpen": "Open the map",
+  "mapSearchHere": "Search this area",
+  "mapAreaNote": "The circle shows roughly where the room is, not the exact home.",
+  "mapRoughNote": "The prices stand roughly where the rooms are, not at the exact home.",
+  "mapEmpty": "No rooms match here. Move the map or use fewer filters.",
+  "mapNotAll": "Only the first {count} rooms are shown. Zoom in and search the area to see more.",
+  "@mapNotAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapWithoutPlace": "{count, plural, =1{1 room is not on the map, because its ad names only the town.} other{{count} rooms are not on the map, because their ads name only the town.}}",
+  "@mapWithoutPlace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "badgePhoneVerified": "Phone verified",
   "badgeEmailVerified": "Email verified",
   "badgeIdentityVerified": "Identity verified",

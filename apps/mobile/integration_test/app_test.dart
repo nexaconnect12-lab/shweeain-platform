@@ -119,6 +119,12 @@ void main() {
     await app.see(find.text(title));
     expect(find.text('Bed space for working professionals'), findsNothing);
 
+    // On the map its price stands in the square of the home; the card of the icon opens the ad.
+    await app.tap(find.text(l10n.mapTitle));
+    await app.tap(find.text('S\$$rent'));
+    await app.see(find.text(title));
+    await app.back();
+
     // Its photos are swiped right on the card, without opening the ad.
     await app.see(find.text('1 / 2'));
     await tester.fling(find.byType(PageView).hitTestable(), const Offset(-300, 0), 1000);

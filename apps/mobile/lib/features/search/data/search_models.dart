@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart' show Color;
 
 import '../../../core/widgets/price_label.dart';
@@ -122,6 +123,15 @@ class LocalizedText {
   static String? _text(Object? value) => value is String && value.trim().isNotEmpty ? value : null;
 }
 
+/// Null when it is missing or not a place on earth.
+LatLng? parsePoint(Object? json) => switch (json) {
+  {'lat': final num lat, 'lng': final num lng} when lat.abs() <= 90 && lng.abs() <= 180 => LatLng(
+    lat.toDouble(),
+    lng.toDouble(),
+  ),
+  _ => null,
+};
+
 Color? parseLineColour(Object? value) {
   if (value is! String || !RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(value)) {
     return null;
@@ -138,6 +148,7 @@ class NearestStation {
     required this.codes,
     required this.colours,
     required this.distanceM,
+    this.location,
   });
 
   static NearestStation? fromJson(Object? json) {
@@ -161,6 +172,7 @@ class NearestStation {
       ],
       colours: [for (final colour in colours) parseLineColour(colour)],
       distanceM: distance,
+      location: parsePoint(json['location']),
     );
   }
 
@@ -171,6 +183,9 @@ class NearestStation {
 
   /// Straight-line distance, rounded by the server.
   final int distanceM;
+
+  /// Null from an older server.
+  final LatLng? location;
 }
 
 /// One search result (API_DESIGN §8). String enums keep their API values; `"unknown"` means not stated.
@@ -201,6 +216,7 @@ class SearchResultItem {
     this.listedAt,
     this.pointMeters,
     this.forGender = 'unknown',
+    this.area,
   });
 
   /// Null when the item cannot be shown honestly: no ID, unreadable price or a price basis this app does not know,
@@ -266,6 +282,7 @@ class SearchResultItem {
       ],
       nearestStation: NearestStation.fromJson(json['nearestStation']),
       pointMeters: json['distanceFromPointM'] as int?,
+      area: parsePoint(json['approximateLocation']),
     );
   }
 
@@ -305,6 +322,9 @@ class SearchResultItem {
 
   /// Straight line to the searched postal code, rounded by the server; null in other searches.
   final int? pointMeters;
+
+  /// The middle of the 150 m square the home is in, never the home; null when the ad names only the town.
+  final LatLng? area;
 }
 
 String _enum(Object? value) => value is String && value.isNotEmpty ? value : 'unknown';

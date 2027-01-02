@@ -6,6 +6,7 @@ abstract final class AppRoutes {
   /// The home page of the Search tab, with the results inside it.
   static const search = '/search';
   static const results = '$search/results';
+  static const resultsMap = '$search/map';
   static const saved = '/saved';
   static const post = '/post';
   static const messages = '/messages';

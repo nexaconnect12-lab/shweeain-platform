@@ -11,5 +11,8 @@ Future<void> main() => integrationDriver(
       stderr.writeln('The test did not reach its end (a timeout, or no test ran).');
       exit(1);
     }
+    // `flutter drive` also ends well when the app was closed from outside; the script looks for this file.
+    final proof = Platform.environment['E2E_FINISHED_FILE'];
+    if (proof != null) File(proof).writeAsStringSync('finished');
   },
 );

@@ -199,8 +199,13 @@ async function test(device) {
     if (built.applicationId !== appId) throw new Error(`The app was built as ${built.applicationId}, not ${appId}. Nothing was installed.`);
     const apk = path.join(work, 'app-e2e.apk');
     fs.copyFileSync(path.join(output, built.elements[0].outputFile), apk);
+    // Flutter also reports success when the app is closed from outside before the test ran: only this file counts.
+    const proof = path.join(work, 'finished.txt');
+    fs.rmSync(proof, { force: true });
+    process.env.E2E_FINISHED_FILE = proof;
     say(`Running the test on ${device}`);
     if (!flutter('drive', '--no-pub', '--driver=test_driver/integration_test.dart', `--use-application-binary=${apk}`, '-d', device)) throw new Error(`The app test failed. Logs of the services: ${work}`);
+    if (!fs.existsSync(proof)) throw new Error('The app test did not reach its end: the app was closed or never answered.');
     say('The app test passed');
   } finally {
     flutter('gen-l10n');   // a build writes the generated texts without formatting them; CI compares them formatted

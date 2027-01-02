@@ -485,6 +485,54 @@ abstract class AppLocalizations {
   /// **'Show on map'**
   String get stationOnMap;
 
+  /// No description provided for @mapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get mapTitle;
+
+  /// No description provided for @mapOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the map'**
+  String get mapOpen;
+
+  /// No description provided for @mapSearchHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Search this area'**
+  String get mapSearchHere;
+
+  /// No description provided for @mapAreaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The circle shows roughly where the room is, not the exact home.'**
+  String get mapAreaNote;
+
+  /// No description provided for @mapRoughNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The prices stand roughly where the rooms are, not at the exact home.'**
+  String get mapRoughNote;
+
+  /// No description provided for @mapEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rooms match here. Move the map or use fewer filters.'**
+  String get mapEmpty;
+
+  /// No description provided for @mapNotAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first {count} rooms are shown. Zoom in and search the area to see more.'**
+  String mapNotAll(int count);
+
+  /// No description provided for @mapWithoutPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 room is not on the map, because its ad names only the town.} other{{count} rooms are not on the map, because their ads name only the town.}}'**
+  String mapWithoutPlace(int count);
+
   /// No description provided for @badgePhoneVerified.
   ///
   /// In en, this message translates to:

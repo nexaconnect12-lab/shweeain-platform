@@ -1,0 +1,237 @@
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shweeain_mobile/core/map/map_config.dart';
+import 'package:shweeain_mobile/core/routing/app_routes.dart';
+import 'package:shweeain_mobile/features/search/data/search_models.dart';
+import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
+import 'package:shweeain_mobile/features/search/ui/place_map.dart';
+import 'package:shweeain_mobile/features/search/ui/results_map_page.dart';
+
+import '../../helpers/fake_api.dart';
+import '../../helpers/test_app.dart';
+
+Map<String, Object?> _at(int n, double lat, double lng, {Map<String, Object?> changes = const {}}) => syntheticItem(
+  n,
+  changes: {
+    'approximateLocation': {'lat': lat, 'lng': lng},
+    ...changes,
+  },
+);
+
+MapCamera _camera(WidgetTester tester) => MapCamera.of(tester.element(find.byType(TileLayer)));
+
+/// Notes which pictures the map asks for.
+class _Asked extends TileProvider {
+  _Asked(this.tiles);
+
+  final Set<TileCoordinates> tiles;
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
+    tiles.add(coordinates);
+    return MemoryImage(TileProvider.transparentImage);
+  }
+}
+
+Future<void> _openMap(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(TextButton, 'Map'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  test('positions are read only when they are places', () {
+    expect(parsePoint({'lat': 1.3, 'lng': 103}), const LatLng(1.3, 103));
+    for (final json in <Object?>[
+      null,
+      <String, Object?>{},
+      {'lat': '1.3', 'lng': 103.8},
+      {'lat': 91, 'lng': 103.8},
+      {'lat': 1.3, 'lng': 200},
+    ]) {
+      expect(parsePoint(json), isNull, reason: '$json');
+    }
+  });
+
+  test('the searched part of the map is one the server accepts', () {
+    final whole = MapArea.of(LatLngBounds(const LatLng(-10, 90), const LatLng(20, 120)));
+    expect((whole.south, whole.west, whole.north, whole.east), (1.16, 103.60, 1.48, 104.09));
+    expect(whole.north - whole.south, lessThanOrEqualTo(0.5));
+    expect(whole.east - whole.west, lessThanOrEqualTo(0.5));
+    for (final (lat, lng) in [(1.3, 103.8), (1.16, 103.6), (1.48, 104.09)]) {
+      final tiny = MapArea.of(LatLngBounds(LatLng(lat, lng), LatLng(lat + 0.0001, lng + 0.0001)));
+      expect(tiny.north - tiny.south, greaterThanOrEqualTo(0.005));
+      expect(tiny.east - tiny.west, greaterThanOrEqualTo(0.005));
+      expect(tiny.south, greaterThanOrEqualTo(1.16));
+      expect(tiny.north, lessThanOrEqualTo(1.4800001));
+    }
+  });
+
+  test('icons that would cover each other become one', () {
+    final items = [
+      for (final json in [_at(1, 1.30, 103.80), _at(2, 1.3001, 103.8001), _at(3, 1.40, 103.90)])
+        SearchResultItem.fromJson(json)!,
+    ];
+    expect([for (final g in groupForMap(items, 12, const Size(88, 48))) g.length], [2, 1]);
+    expect([for (final g in groupForMap(items, 3, const Size(88, 48))) g.length], [3]);
+  });
+
+  testWidgets('a map fetches only the pictures of the place it shows', (tester) async {
+    final tiles = <TileCoordinates>{};
+    final api = FakeApi(listings: [_at(1, 1.30, 103.75)]);
+    await pumpApp(tester, api: api, mapTiles: () => _Asked(tiles));
+    await _openMap(tester);
+    expect({for (final t in tiles) t.z}, {16}, reason: 'not the whole country first');
+    // 400 x 800 points of pictures with 256 points.
+    expect(tiles.length, inInclusiveRange(4, 15));
+  });
+
+  testWidgets('the small map of an ad fetches only what it shows', (tester) async {
+    final tiles = <TileCoordinates>{};
+    final item = syntheticItem(1);
+    await pumpApp(
+      tester,
+      api: FakeApi(listings: [item], details: {'${item['listingId']}': syntheticDetail(1)}),
+      size: const Size(400, 1600),
+      start: AppRoutes.listing('${item['listingId']}'),
+      mapTiles: () => _Asked(tiles),
+    );
+    expect({for (final t in tiles) t.z}, hasLength(1));
+    expect(tiles.length, inInclusiveRange(2, 6));
+  });
+
+  testWidgets('the results stand on a map with their price, and a tap shows a card that opens the ad', (tester) async {
+    final api = FakeApi(
+      listings: [
+        _at(1, 1.30, 103.75),
+        _at(2, 1.42, 103.90),
+        syntheticItem(3, changes: {'approximateLocation': null}),
+      ],
+    );
+    await pumpApp(tester, api: api);
+    await _openMap(tester);
+
+    expect(find.text(r'S$801'), findsOneWidget);
+    expect(find.text('whole room'), findsNWidgets(2), reason: 'a price never stands without its basis');
+    expect(find.textContaining('not at the exact home'), findsOneWidget);
+    expect(find.textContaining('1 room is not on the map'), findsOneWidget);
+    expect(find.text(MapConfig.attribution), findsOneWidget);
+    expect(find.text('Search this area'), findsNothing);
+    final request = api.requests.lastWhere((r) => r.url.path == '/search/v1/listings');
+    expect(request.url.queryParameters, {'pageSize': '50', 'counted': 'false'});
+
+    // The card changes with the icon, and a tap beside it puts it away.
+    await tester.tap(find.text(r'S$801'));
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic room 1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic room 1'), findsNothing);
+    await tester.tap(find.text(r'S$802'));
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic room 2'), findsOneWidget);
+    final camera = _camera(tester);
+    await tester.tap(find.text('Synthetic room 2'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ResultsMapPage), findsNothing);
+    expect(tester.widget<ListingDetailPage>(find.byType(ListingDetailPage)).id, listingId(2));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect((_camera(tester).center, _camera(tester).zoom), (camera.center, camera.zoom), reason: 'as it was left');
+    expect(find.text('Synthetic room 2'), findsOneWidget);
+  });
+
+  testWidgets('after moving the map that part can be searched', (tester) async {
+    final api = FakeApi(listings: [_at(1, 1.35, 103.80)]);
+    await pumpApp(tester, api: api);
+    await _openMap(tester);
+
+    await tester.drag(find.byType(FlutterMap), const Offset(-120, 90));
+    await tester.pumpAndSettle();
+    final before = _camera(tester).center;
+    await tester.tap(find.text('Search this area'));
+    await tester.pumpAndSettle();
+
+    final location = api.searchBodies.last['location']! as Map;
+    final viewport = location['viewport'] as Map;
+    expect(viewport['south'] as double, lessThan(before.latitude));
+    expect(viewport['north'] as double, greaterThan(before.latitude));
+    expect(_camera(tester).center, before, reason: 'the map stays where the person put it');
+    expect(find.text('Search this area'), findsNothing);
+  });
+
+  testWidgets('a group comes closer, and rooms of one square open as a list', (tester) async {
+    final api = FakeApi(
+      listings: [
+        _at(1, 1.3000, 103.8000),
+        _at(2, 1.3000, 103.8000),
+        _at(3, 1.3020, 103.8020),
+        _at(4, 1.4200, 103.9500),
+      ],
+    );
+    await pumpApp(tester, api: api);
+    await _openMap(tester);
+    final far = _camera(tester).zoom;
+
+    await tester.tap(find.text('3 rooms'));
+    await tester.pumpAndSettle();
+    expect(_camera(tester).zoom, greaterThan(far));
+
+    await tester.tap(find.text('2 rooms'));
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic room 1'), findsOneWidget);
+    await tester.tap(find.text('Synthetic room 1'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ListingDetailPage>(find.byType(ListingDetailPage)).id, listingId(1));
+  });
+
+  testWidgets('no rooms and a failed search are said', (tester) async {
+    final api = FakeApi();
+    await pumpApp(tester, api: api);
+    await _openMap(tester);
+    expect(find.textContaining('No rooms match here'), findsOneWidget);
+
+    api.offline = true;
+    await tester.drag(find.byType(FlutterMap), const Offset(-120, 90));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search this area'));
+    await tester.pumpAndSettle();
+    expect(find.text('Try again'), findsOneWidget);
+    api.offline = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('an ad shows its area and station on a small map that opens large', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final item = syntheticItem(1);
+    final api = FakeApi(listings: [item], details: {'${item['listingId']}': syntheticDetail(1)});
+    await pumpApp(tester, api: api, size: const Size(400, 1600), start: AppRoutes.listing('${item['listingId']}'));
+
+    expect(find.byType(PlaceMap), findsOneWidget);
+    expect(find.text('Show on map'), findsNothing);
+    final circle = tester.widget<CircleLayer<Object>>(find.byType(CircleLayer<Object>)).circles.single;
+    expect((circle.point, circle.radius, circle.useRadiusInMeter), (const LatLng(1.302, 103.802), 110, true));
+
+    expect(find.byIcon(Icons.fullscreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Open the map'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Map'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing, reason: 'the whole screen');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('an ad that names only the town shows the station alone', (tester) async {
+    final item = syntheticItem(1, changes: {'approximateLocation': null});
+    final api = FakeApi(listings: [item], details: {'${item['listingId']}': syntheticDetail(1)});
+    await pumpApp(tester, api: api, size: const Size(400, 1600), start: AppRoutes.listing('${item['listingId']}'));
+    expect(find.byType(PlaceMap), findsOneWidget);
+    expect(find.byType(CircleLayer<Object>), findsNothing);
+    expect(find.textContaining('The circle shows'), findsNothing);
+  });
+}

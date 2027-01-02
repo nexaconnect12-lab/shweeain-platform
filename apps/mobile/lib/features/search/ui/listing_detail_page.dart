@@ -38,6 +38,7 @@ import '../../saved/ui/saved_page.dart';
 import '../data/search_filter.dart';
 import '../data/search_models.dart';
 import '../state/search_state.dart';
+import 'place_map.dart';
 import 'search_labels.dart';
 import 'search_page.dart';
 import 'search_widgets.dart';
@@ -67,9 +68,9 @@ class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
     final item = widget.item;
     final detail = ref.watch(listingDetailProvider(id));
     // The detail API has no station data; search has. Without an answer the page simply does not name one.
-    final station = item == null ? ref.watch(listingCardProvider(id)).value?.nearestStation : item.nearestStation;
+    final card = item ?? ref.watch(listingCardProvider(id)).value;
     return switch (detail) {
-      AsyncData(:final value) => _Detail(listing: value, station: station, photosKey: _photos),
+      AsyncData(:final value) => _Detail(listing: value, card: card, photosKey: _photos),
       AsyncLoading() when item != null => _Preview(item: item, photosKey: _photos),
       AsyncError(isLoading: true) when item != null => _Preview(item: item, photosKey: _photos),
       // Without internet what the results showed is better than nothing.
@@ -135,13 +136,21 @@ class _Preview extends StatelessWidget {
         padding: _pagePadding,
         children: [
           ..._top(context, photos: photos, price: item.price, basis: item.basis, title: title, photosKey: photosKey),
-          if (item.nearestStation case final station?) _Nearest(station),
+          ..._place(item),
           Padding(padding: const EdgeInsets.all(Space.xl), child: below),
         ],
       ),
     );
   }
 }
+
+/// The nearest station and the map. Without positions (an older server) the station can be seen in the browser.
+List<Widget> _place(SearchResultItem? card) => [
+  if (card?.nearestStation case final station?) _Nearest(station),
+  if (card case SearchResultItem(:final area, nearestStation: final station)
+      when area != null || station?.location != null)
+    PlaceMap(area: area, station: station),
+];
 
 const _pagePadding = EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl);
 
@@ -206,12 +215,13 @@ class _Nearest extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               DistanceLabel(meters: station.distanceM),
-              TextButton.icon(
-                onPressed: () =>
-                    openPageOrShowAddress(context, ref, mapOf(station, station.name.resolve('en') ?? name)),
-                icon: const Icon(Icons.map_outlined),
-                label: Text(l10n.stationOnMap),
-              ),
+              if (station.location == null)
+                TextButton.icon(
+                  onPressed: () =>
+                      openPageOrShowAddress(context, ref, mapOf(station, station.name.resolve('en') ?? name)),
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(l10n.stationOnMap),
+                ),
             ],
           ),
         ],
@@ -266,10 +276,12 @@ class _SimilarRooms extends ConsumerWidget {
 }
 
 class _Detail extends ConsumerWidget {
-  const _Detail({required this.listing, required this.station, required this.photosKey});
+  const _Detail({required this.listing, required this.card, required this.photosKey});
 
   final ListingDetail listing;
-  final NearestStation? station;
+
+  /// What search knows of it: the nearest station and the area.
+  final SearchResultItem? card;
   final GlobalKey photosKey;
 
   @override
@@ -348,7 +360,7 @@ class _Detail extends ConsumerWidget {
             const SizedBox(height: Space.s),
             SizedBox(width: double.infinity, child: share),
           ],
-          if (station case final station?) _Nearest(station),
+          ..._place(card),
           const SizedBox(height: Space.l),
           KeyFacts(
             facts: [
@@ -484,7 +496,7 @@ class _Detail extends ConsumerWidget {
               value: Formatters.date(listing.availabilityConfirmedAt!.toLocal(), localeName),
             ),
           ],
-          if (station case final station?) _SimilarRooms(listing: listing, station: station),
+          if (card?.nearestStation case final station?) _SimilarRooms(listing: listing, station: station),
         ],
       ),
       bottomNavigationBar: large

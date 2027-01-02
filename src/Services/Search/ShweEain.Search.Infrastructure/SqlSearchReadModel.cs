@@ -22,11 +22,13 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         r.current_occupants, r.available_spaces, r.owner_staying, r.cooking_policy, r.smoking_policy,
         r.visitor_policy, r.pet_policy, r.available_from, r.min_lease_months, r.max_lease_months, r.amenity_ids,
         r.advertiser_type, r.contact_verified, r.photo_count, r.listed_at, r.updated_at, r.availability_confirmed_at,
-        r.cover_photo_id, r.photo_ids, r.for_gender
+        r.cover_photo_id, r.photo_ids, r.for_gender,
+        CASE WHEN r.property_type IN ('hdb', 'condo', 'apartment') THEN ST_Y(r.location::geometry) END AS map_lat,
+        CASE WHEN r.property_type IN ('hdb', 'condo', 'apartment') THEN ST_X(r.location::geometry) END AS map_lng
         """;
 
     /// <summary><see cref="Columns"/> and the distance from the searched point, which <see cref="Read"/> expects too.</summary>
-    private const int ColumnCount = 45;
+    private const int ColumnCount = 47;
 
     public async Task<ReadModelPage> QueryAsync(ReadModelQuery query, CancellationToken cancellationToken)
     {
@@ -196,7 +198,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
                     WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code),
               ARRAY(SELECT tl.colour::text FROM search.transit_station_line sl
                     LEFT JOIN search.transit_line tl ON tl.country_code = s.country_code AND tl.code = sl.line_code
-                    WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code)
+                    WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code),
+              ST_Y(s.location::geometry), ST_X(s.location::geometry)
             FROM unnest({ids}) AS x(id)
             {lateral}
             JOIN search.transit_station s ON s.station_id = ns.station_id
@@ -212,7 +215,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
                 var distance = (int)(Math.Round(reader.GetInt32(2) / (double)step, MidpointRounding.AwayFromZero) * step);
                 stations[reader.GetGuid(0)] = new NearestStation(
                     reader.GetInt32(1), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4),
-                    reader.GetFieldValue<string[]>(5), reader.GetFieldValue<string?[]>(6), distance);
+                    reader.GetFieldValue<string[]>(5), reader.GetFieldValue<string?[]>(6), distance,
+                    new MapPoint(reader.GetDouble(7), reader.GetDouble(8)));
             }
         }
 
@@ -724,8 +728,9 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             score,
             CoverPhotoId: r.IsDBNull(i + 1) ? null : r.GetGuid(i + 1),
             PhotoIds: r.GetFieldValue<Guid[]>(i + 2),
-            DistanceFromPointM: r.IsDBNull(i + 4) ? null : r.GetInt32(i + 4),
-            ForGender: r.GetString(i + 3));
+            DistanceFromPointM: r.IsDBNull(i + 6) ? null : r.GetInt32(i + 6),
+            ForGender: r.GetString(i + 3),
+            ApproximateLocation: r.IsDBNull(i + 4) ? null : new MapPoint(r.GetDouble(i + 4), r.GetDouble(i + 5)));
     }
 
     private static string? NullableString(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);

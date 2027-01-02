@@ -56,6 +56,8 @@ const privacyEn = {
     'If you choose "Sign in with Apple": Apple gives us your name, your email address (or a forwarding address, if you hide yours) and your account number there, and Apple knows that you sign in to TohEain. If you hide your address, our emails reach you through Apple. We never see your Apple password, and we send Apple nothing about what you do here. Apple also gives us a key for your sign-in. We keep it with your account for one purpose: when your account here is deleted, we use it to end the sign-in at Apple. You can also remove TohEain yourself in the settings of your Apple account, under "Sign in with Apple".',
   receiveWhatsApp:
     'If you confirm a WhatsApp number: you send us a WhatsApp message, so Meta (WhatsApp), also with servers outside Singapore, knows that this number wrote to TohEain. We use the number and the code in the message to confirm your contact and do not keep the message. If you tap WhatsApp in an ad, you leave TohEain, and the advertiser sees your number.',
+  receiveMaps:
+    'The maps in the app come from OneMap (Singapore Land Authority). When you look at one, OneMap receives your internet address and which part of the map you see, but not who you are, which ad you look at or where you are.',
   receiveAuthorities: 'Authorities, when the law requires it.',
   keepTitle: 'How long we keep it',
   keepAccountName: 'Account, with the record of what you accepted',
@@ -142,6 +144,8 @@ const privacyMy: PrivacyTexts = {
     '"Apple ဖြင့် အကောင့်ဝင်မည်" ကို ရွေးပါက - Apple က သင့်အမည်၊ အီးမေးလ်လိပ်စာ (လိပ်စာကို ဝှက်ထားပါက တစ်ဆင့်ပို့ပေးသော လိပ်စာ) နှင့် Apple အကောင့်နံပါတ်ကို ကျွန်ုပ်တို့အား ပေးသည်။ သင် TohEain သို့ အကောင့်ဝင်သည်ကို Apple က သိသည်။ လိပ်စာကို ဝှက်ထားပါက ကျွန်ုပ်တို့၏ အီးမေးလ်များသည် Apple မှတစ်ဆင့် သင့်ထံ ရောက်ပါမည်။ သင့် Apple စကားဝှက်ကို ကျွန်ုပ်တို့ မမြင်ရပါ။ ဤနေရာတွင် သင်လုပ်ဆောင်သည်များကို Apple သို့ မပို့ပါ။ သင့်အကောင့်ဝင်ခြင်းအတွက် သော့တစ်ခုကိုလည်း Apple က ကျွန်ုပ်တို့အား ပေးသည်။ ၎င်းကို သင့်အကောင့်နှင့်အတူ သိမ်းထားပြီး ရည်ရွယ်ချက်တစ်ခုတည်းအတွက်သာ သုံးသည် - ဤနေရာရှိ သင့်အကောင့်ကို ဖျက်သည့်အခါ Apple ရှိ အကောင့်ဝင်ခြင်းကို အဆုံးသတ်ရန် ဖြစ်သည်။ သင့် Apple အကောင့် ဆက်တင်များရှိ "Sign in with Apple" အောက်တွင် TohEain ကို သင်ကိုယ်တိုင်လည်း ဖယ်ရှားနိုင်ပါသည်။',
   receiveWhatsApp:
     'WhatsApp နံပါတ်ကို အတည်ပြုပါက - သင်သည် ကျွန်ုပ်တို့ထံ WhatsApp မက်ဆေ့ချ် ပို့ရသဖြင့် စင်ကာပူပြင်ပတွင်လည်း ဆာဗာများရှိသော Meta (WhatsApp) က ဤနံပါတ်မှ TohEain သို့ စာပို့သည်ကို သိသည်။ သင့်ဆက်သွယ်ရန်နံပါတ်ကို အတည်ပြုရန် မက်ဆေ့ချ်ပါ နံပါတ်နှင့် ကုဒ်ကိုသာ အသုံးပြုပြီး မက်ဆေ့ချ်ကို မသိမ်းပါ။ ကြော်ငြာတွင် WhatsApp ကို နှိပ်ပါက သင်သည် TohEain မှ ထွက်သွားပြီး ကြော်ငြာရှင်က သင့်နံပါတ်ကို မြင်ရမည်။',
+  receiveMaps:
+    'အက်ပ်ထဲရှိ မြေပုံများကို OneMap (Singapore Land Authority) က ပေးသည်။ မြေပုံကို ကြည့်သည့်အခါ OneMap က သင့်အင်တာနက်လိပ်စာနှင့် သင်ကြည့်နေသော မြေပုံအပိုင်းကို ရရှိသည်။ သင် မည်သူဖြစ်သည်၊ မည်သည့်ကြော်ငြာကို ကြည့်နေသည်၊ သင် မည်သည့်နေရာတွင် ရှိသည်ကို မရရှိပါ။',
   receiveAuthorities: 'ဥပဒေက တောင်းဆိုသည့်အခါ အာဏာပိုင်များ။',
   keepTitle: 'မည်မျှကြာ သိမ်းထားသနည်း',
   keepAccountName: 'အကောင့်နှင့် သင်သဘောတူထားသည်များ၏ မှတ်တမ်း',

@@ -35,5 +35,6 @@
 | 0031 | Members accept the terms of use before they post or write; the server enforces it | Accepted | 2026-12-27 |
 | 0032 | Suspended members download or delete their data through a link sent to the account's address | Proposed | 2026-12-27 |
 | 0033 | WhatsApp numbers are confirmed by a message to our own number; the button in ads shows only confirmed ones | Accepted | 2026-12-30 |
+| 0034 | Map in the app: OneMap pictures, ads at their 150 m square | Accepted | 2027-01-02 |
 
 The full rationale for each is in `ADR-00NN-*.md`. 0001–0009 were **Accepted** on 2026-12-16 when the owner approved Phase 00.

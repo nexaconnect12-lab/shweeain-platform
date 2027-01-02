@@ -87,6 +87,8 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
         // ≈ 111 m from the building point; measured from its public cell centre (K-42) and shown rounded to 50 m.
         Assert.Equal(150, station.GetProperty("distanceM").GetInt32());
         Assert.True(station.GetProperty("straightLine").GetBoolean());
+        Assert.Equal((1.301, 103.8), (station.GetProperty("location").GetProperty("lat").GetDouble(), station.GetProperty("location").GetProperty("lng").GetDouble()));
+        Assert.Equal(JsonValueKind.Number, body.GetProperty("items")[0].GetProperty("approximateLocation").GetProperty("lat").ValueKind);
 
         var (unknown, problem, _) = await PostAsync("/search/v1/listings/count", """{ "country": "QP", "location": { "stations": [940999] } }""");
         Assert.Equal(HttpStatusCode.BadRequest, unknown);

@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -146,6 +147,11 @@ void main() {
         testWidgets('$name: ${locale.languageCode} ${scale.toInt()}x', (tester) async {
           await open(tester, name, locale, size: const Size(320, 640), textScale: scale);
           check(tester);
+          // On a map the map is what people look at, not the note below it.
+          if (find.byType(FlutterMap).evaluate().isNotEmpty && name == 'results map') {
+            expect(tester.getSize(find.byType(FlutterMap)).height, greaterThanOrEqualTo(640 * 0.4));
+            return;
+          }
 
           final scrollables = find.byWidgetPredicate(
             (w) => w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical,

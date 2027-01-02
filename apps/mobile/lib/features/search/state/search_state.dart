@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/map/map_config.dart';
 import '../data/search_filter.dart';
 import '../data/search_models.dart';
 import '../data/search_repository.dart';
@@ -156,6 +157,16 @@ final areasProvider = FutureProvider<List<AreaOption>>(
 /// An ad opened from a link, a notification or a conversation: the results did not bring its nearest station.
 final listingCardProvider = FutureProvider.autoDispose.family<SearchResultItem?, String>(
   (ref, id) => ref.watch(searchRepositoryProvider).card(id),
+  retry: noRetry,
+);
+
+/// The most the server gives at once; a map with more is only crowded.
+const _onMap = 50;
+
+/// The rooms of a search for the map, in one part of it or anywhere. The same search again, so it is not counted.
+final mapRoomsProvider = FutureProvider.autoDispose.family<SearchResultPage, ({SearchFilter filter, MapArea? area})>(
+  (ref, search) =>
+      ref.watch(searchRepositoryProvider).search(search.filter, area: search.area, size: _onMap, counted: false),
   retry: noRetry,
 );
 

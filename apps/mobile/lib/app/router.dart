@@ -31,6 +31,7 @@ import '../features/search/ui/filters_page.dart';
 import '../features/search/ui/home_page.dart';
 import '../features/search/ui/listing_detail_page.dart';
 import '../features/search/ui/place_page.dart';
+import '../features/search/ui/results_map_page.dart';
 import '../features/search/ui/search_page.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/not_found_page.dart';
@@ -88,6 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, _) => const HomePage(),
                 routes: [
                   GoRoute(path: 'results', builder: (_, _) => const SearchPage()),
+                  GoRoute(path: 'map', builder: (_, _) => const ResultsMapPage()),
                   GoRoute(
                     path: 'listing/:id',
                     builder: (_, state) => _uuid.hasMatch(state.pathParameters['id'] ?? '')

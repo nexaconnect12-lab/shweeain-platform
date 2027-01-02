@@ -79,6 +79,7 @@ export default async function Privacy({ params }: Props) {
         <li>{t.receiveGoogle}</li>
         <li>{t.receiveApple}</li>
         <li>{t.receiveWhatsApp}</li>
+        <li>{t.receiveMaps}</li>
         <li>{t.receiveAuthorities}</li>
       </ul>
       <h2>{t.keepTitle}</h2>

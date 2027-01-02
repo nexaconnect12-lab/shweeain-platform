@@ -503,7 +503,9 @@ Map<String, Object?> syntheticItem(int n, {Map<String, Object?> changes = const 
     'lineColours': ['#D42E12', '#009645'],
     'distanceM': 450,
     'straightLine': true,
+    'location': {'lat': 1.3, 'lng': 103.8},
   },
+  'approximateLocation': {'lat': 1.302, 'lng': 103.802},
   ...changes,
 };
 

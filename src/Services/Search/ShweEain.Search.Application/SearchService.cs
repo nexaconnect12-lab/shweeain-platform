@@ -52,7 +52,14 @@ public sealed record SearchItem(
     Guid? CoverPhotoId = null,
     IReadOnlyList<Guid>? PhotoIds = null,
     int? DistanceFromPointM = null,
-    string ForGender = "unknown");
+    string ForGender = "unknown",
+    MapPoint? ApproximateLocation = null);
+
+/// <summary>
+/// A point for a map. Of a listing it is the centre of its public grid cell (<see cref="PublicPointGrid"/>), never the
+/// building, and absent when the property may be one household's own home: such ads name only the town (T-23).
+/// </summary>
+public sealed record MapPoint(double Latitude, double Longitude);
 
 /// <summary>
 /// The nearest open station (MRT_SEARCH_DESIGN.md §4): among the selected stations when stations or lines are given,
@@ -60,7 +67,7 @@ public sealed record SearchItem(
 /// (<c>Search:Location:DistanceDisplayStepMeters</c>). <c>LineColours</c> pairs with <c>Codes</c>; null when a line
 /// has not reached the replica yet.
 /// </summary>
-public sealed record NearestStation(int StationId, string NameEn, string? NameMy, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM);
+public sealed record NearestStation(int StationId, string NameEn, string? NameMy, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM, MapPoint? Location = null);
 
 /// <summary>Location inputs resolved against the replicated master data: the postal code's point and the local date.</summary>
 public sealed record ResolvedLocation(DateOnly Today, double? PostalLatitude = null, double? PostalLongitude = null);

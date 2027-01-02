@@ -218,6 +218,34 @@ class AppLocalizationsMy extends AppLocalizations {
   String get stationOnMap => 'မြေပုံတွင် ကြည့်ရန်';
 
   @override
+  String get mapTitle => 'မြေပုံ';
+
+  @override
+  String get mapOpen => 'မြေပုံ ဖွင့်ရန်';
+
+  @override
+  String get mapSearchHere => 'ဤနေရာတွင် ရှာမည်';
+
+  @override
+  String get mapAreaNote => 'စက်ဝိုင်းသည် အခန်းရှိရာ အနီးတစ်ဝိုက်ကိုသာ ပြထားပြီး အိမ်တည်နေရာ အတိအကျ မဟုတ်ပါ။';
+
+  @override
+  String get mapRoughNote => 'ဈေးနှုန်းများကို အခန်းရှိရာ အနီးတစ်ဝိုက်တွင် ပြထားပြီး အိမ်တည်နေရာ အတိအကျ မဟုတ်ပါ။';
+
+  @override
+  String get mapEmpty => 'ဤနေရာတွင် ကိုက်ညီသော အခန်း မရှိပါ။ မြေပုံကို ရွှေ့ပါ သို့မဟုတ် စစ်ထုတ်မှုများ လျှော့ပါ။';
+
+  @override
+  String mapNotAll(int count) {
+    return 'ပထမ အခန်း $count ခန်းကိုသာ ပြထားသည်။ ပိုမြင်ရန် မြေပုံကို ချဲ့ပြီး ထိုနေရာတွင် ရှာပါ။';
+  }
+
+  @override
+  String mapWithoutPlace(int count) {
+    return 'အခန်း $count ခန်းကို မြေပုံတွင် မပြထားပါ။ ၎င်းတို့၏ ကြော်ငြာများတွင် မြို့နယ်ကိုသာ ဖော်ပြထားသည်။';
+  }
+
+  @override
   String get badgePhoneVerified => 'ဖုန်းနံပါတ် အတည်ပြုပြီး';
 
   @override

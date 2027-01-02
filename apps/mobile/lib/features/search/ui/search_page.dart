@@ -165,6 +165,11 @@ class _SearchControls extends ConsumerWidget {
                 icon: const Icon(Icons.sort),
                 label: Text(SearchLabels.sort(l10n, filter.effectiveSort)),
               ),
+              TextButton.icon(
+                onPressed: () => context.push(AppRoutes.resultsMap),
+                icon: const Icon(Icons.map_outlined),
+                label: Text(l10n.mapTitle),
+              ),
             ],
           ),
         ],

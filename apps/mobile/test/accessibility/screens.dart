@@ -28,6 +28,7 @@ String _draft(int step) => '00000000-0000-7000-8000-0000000000d$step';
 Map<String, String> screens(FakeApi api) => {
   'home': AppRoutes.search,
   'results': AppRoutes.results,
+  'results map': AppRoutes.resultsMap,
   'listing': AppRoutes.listing(listingId(1)),
   'listing not found': AppRoutes.listing(listingId(9)),
   'filters': AppRoutes.searchFilters,

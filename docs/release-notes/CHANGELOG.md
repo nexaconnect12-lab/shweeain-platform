@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Fixed
+- The emulator test counts only when the test itself reported its end; `flutter drive` also ends well when the app is closed from outside (found 2027-01-02).
 - App: on a phone held sideways the keyboard hid the text field, because title and tabs took the rest of the screen; they now step aside while typing. "Show rooms" no longer covers the station found, and dragging these pages closes the keyboard.
 - App builds left `app_localizations.dart` unformatted, which failed the app check of `94b2b58` on GitHub; the release and emulator scripts now run `flutter gen-l10n` at the end. After any other build run it before a commit.
 
@@ -18,6 +19,8 @@
 - Search filters: "For gender" stands directly below the room type, and in the app it is open from the start; people overlooked it further down.
 
 ### Added
+- App: an ad shows the area of the room and its nearest station on a map inside the app, small in the page and on the whole screen after a tap; the results can be seen on a map with their prices, a card for each, and "Search this area" (ADR-0034; new packages `flutter_map` and `latlong2`). Map pictures are fetched four at a time, only for the place shown, and kept on the phone. Without positions from the server the old link to the browser stays.
+- Search API: `approximateLocation` of an ad (centre of its 150 m square; `null` for landed houses, shophouses and other property) and `nearestStation.location`.
 - Website: up to three similar rooms under an ad (same station, a quarter less to a quarter more, as in the app) and a link that shows the nearest station on a map.
 - Staff portal: feedback from the website can be deleted for good; the audit log keeps who and when, not what was written.
 - Staff portal, Settings: days after the move-in date, most days online (room ads and requests), days before we ask whether the room is still available, and days to answer. Needs migration `AdRuleDays`.
