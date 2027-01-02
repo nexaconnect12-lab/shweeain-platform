@@ -157,7 +157,7 @@ bash check-server.sh --show
 
 ## Backup
 
-`bash backup.sh <folder> <public-key.asc>` makes one encrypted set (databases, photos, key ring). How to create the key and how to restore: `docs/operations/DISASTER_RECOVERY.md`. Restoring onto a new server: "Restore onto a new server" below (tried with invented data only, K-196).
+`bash backup.sh <folder> <public-key.asc>` makes one encrypted set (databases, photos, key ring). How to create the key and how to restore: `docs/operations/DISASTER_RECOVERY.md`. Restoring onto a new server: "Restore onto a new server" below (practised with a real backup on 2027-01-02, K-196).
 
 **Every night on the server** (`crontab -e`, 03:00 Singapore time when the server runs on UTC):
 
@@ -242,6 +242,12 @@ bash restore.sh run ~/shweeain-TIME
 ```
 
 It checks the files, compares the row counts of every table, counts the photos, tries to decrypt every unit number, starts all services and asks the four addresses. The end shows the time of each step and `RESTORED`.
+
+Then rebuild the search list once: a backup older than the program lacks newer search details, and the check may say that some ads are "behind". No ads are deleted:
+
+```bash
+docker compose run --rm migrate rebuild-search-index --confirm shweeain@postgres
+```
 
 **6. Look at it yourself.** For practice, one PowerShell window makes the way in and stays open:
 

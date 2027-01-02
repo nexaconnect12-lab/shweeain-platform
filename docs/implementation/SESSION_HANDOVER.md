@@ -4,7 +4,11 @@
 
 **Started by owner 2026-12-26** on branch `feature/phase-22-android-beta` (holds the uncommitted work of session 47 too). Owner's choices: buys a domain; test server prepared now, rented later; simple icon drawn here; AI help off in the first test; both store accounts in the owner's own name, Google's is being checked.
 
-**Security check (2027-01-02), committed, not on the server:** fixes T-115 to T-118, see K-220. Server update: build `gateway core search web admin`, no migration; afterwards also `docker compose restart caddy` (Caddyfile changed). Then check that `/_next/image?url=…` answers 404 and a shared link still shows its picture. `SEARCH_ENGINES` stays empty until launch day (K-89 first).
+**Restore practice done (2027-01-02):** real backup on a rented server, about 36 minutes, passed; practice server deleted. Result and the one finding (search list: rebuild it after a restore) in `DISASTER_RECOVERY.md`, section 7. Left of K-196: `prepare real` with real addresses and e-mail.
+
+**App version 29 works on both Android phones** (owner, 2027-01-02); not uploaded to Google Play while build 9 is under review. Next number 30. iPhone build 5 (from `394e49a`) is next on the MacBook.
+
+**Security check (2027-01-02), on the server since 2027-01-02 (`394e49a`, GitHub checks passed), checked live from outside:** fixes T-115 to T-118, see K-220. `/_next/image` and the portal's sign-out address answer 404, pages, photos, header picture and pictures for shared links work. The limits themselves were not tried on the live server. `SEARCH_ENGINES` stays empty until launch day (K-89 first).
 
 **Built, not committed:** app icon (`apps/mobile/assets/icon`); `scripts/android` (upload key, signed release build); client addresses through trusted proxies (`Proxy:TrustedNetworks`); test server `infrastructure/server` with README (ADR-0028, proposed); SMTP settings in the realm file; `docs/store` (listing in two languages, data safety, privacy notice draft, icon, banner).
 

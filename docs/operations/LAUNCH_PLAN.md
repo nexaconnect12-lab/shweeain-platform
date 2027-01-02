@@ -8,7 +8,7 @@ Recommendation: the launch happens on the server that runs now, so accounts and 
 
 | # | What | Who | State on 2027-01-01 |
 |---|---|---|---|
-| 1 | A backup was restored on a second server and the time measured (K-196) | Owner, with help | Planned for 2027-01-02 |
+| 1 | A backup was restored on a second server and the time measured (K-196) | Owner, with help | Done 2027-01-02: about 36 minutes |
 | 2 | Lawyer's answers built in: terms, privacy notice, advertiser declarations (version 2), "For gender" and couples, name of the operator | Lawyer, then development | Waiting |
 | 3 | **A second person with the staff role.** Whoever removed an ad or suspended an account cannot decide the appeal against it; the portal refuses it. With one person, those appeals stay open. Also needed for holidays and illness | Owner | Open |
 | 4 | Google approved the test version; at least 12 testers took part for 14 days without a break; then "apply for production access". Google says its answer usually takes seven days or less | Owner | Waiting for Google |
