@@ -32,6 +32,22 @@ Myanmar:
 အမှားတွေ့ပါက support@toheain.com သို့ ရေးပါ။ ကျေးဇူးတင်ပါသည်။
 ```
 
+## TestFlight, iPhone build 11
+
+```text
+New: TohEain has a new app icon, two homes together. The Share buttons show the sign you know from other iPhone apps. When you turn the phone with the map of an ad open, the room and its station stay in view.
+
+Please try: look at the new icon on your Home Screen; open an ad and share it; open its map and turn the phone sideways and back. Right after the update, the old house may show for a moment when the app starts. That is normal.
+
+Something wrong? Write to support@toheain.com with your iPhone model, the app version (Account, at the bottom) and a screenshot.
+
+အသစ် - TohEain အက်ပ်၏ ပုံကို အိမ်နှစ်လုံး အတူရှိနေသော ပုံအသစ်ဖြင့် ပြောင်းထားပါသည်။ "မျှဝေရန်" ခလုတ်တွင် အခြား iPhone အက်ပ်များမှာကဲ့သို့ သင်္ကေတကို ပြထားပါသည်။ ကြော်ငြာ၏ မြေပုံကို ဖွင့်ထားစဉ် ဖုန်းကို လှည့်လျှင်လည်း အခန်းနှင့် အနီးဆုံး MRT ကို ဆက်မြင်ရပါသည်။
+
+စမ်းကြည့်ပေးပါ - ကြော်ငြာတစ်ခုကို ဖွင့်ပြီး မျှဝေကြည့်ပါ။ မြေပုံကို ဖွင့်ပြီး ဖုန်းကို ဘေးတိုက် လှည့်ကြည့်ပါ။ အက်ပ်ကို အသစ်တင်ပြီးနောက် ပထမဆုံး ဖွင့်ချိန်တွင် အိမ်ပုံအဟောင်း ခဏ ပေါ်နိုင်ပါသည်။
+
+အမှားတွေ့ပါက support@toheain.com သို့ ရေးပါ။
+```
+
 ## TestFlight, iPhone build 10
 
 ```text
