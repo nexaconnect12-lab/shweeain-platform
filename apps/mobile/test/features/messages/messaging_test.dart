@@ -271,6 +271,49 @@ void main() {
       return (api, c['id']! as String);
     }
 
+    testWidgets('every message of the other person gets answers to tap; the person sends them', (tester) async {
+      final api = api0();
+      api.messaging.addConversation(
+        role: 'owner',
+        subjectId: listingId(1),
+        texts: ['Can I cook at home?'],
+        mine: [false],
+      );
+      await open(tester, api: api);
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      // The ad's own words first.
+      await tapAndSettle(tester, find.text('Cooking: Light cooking'));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Cooking: Light cooking');
+      expect(find.text('When would you like to come?'), findsNothing);
+      expect(api.messaging.sent, isEmpty);
+
+      // Emptied: they are there again. Sent: nothing to answer any more.
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('When would you like to come?'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('When would you like to come?'));
+      await tapAndSettle(tester, find.byTooltip('Send'));
+      expect(api.messaging.sent.last.$2['body'], 'When would you like to come?');
+      expect(find.text('Cooking: Light cooking'), findsNothing);
+    });
+
+    testWidgets('who looks for a room gets other answers, and the ad is not loaded for them', (tester) async {
+      final api = api0();
+      api.messaging.addConversation(
+        subjectId: listingId(1),
+        texts: ['Hello', 'Please transfer the deposit today.'],
+        mine: [true, false],
+      );
+      await open(tester, api: api);
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      expect(find.text('I would like to see the room first.'), findsOneWidget);
+      expect(find.text('Yes, the room is still available.'), findsNothing);
+      expect(api.requests.where((r) => r.url.path.startsWith('/listings/v1/listings/')), isEmpty);
+    });
+
     testWidgets('sends a message and shows it; the composer empties', (tester) async {
       final (api, id) = await openThread(tester);
       await tester.enterText(find.byType(TextField), '  Can I view it on Saturday?  ');
@@ -825,6 +868,38 @@ void main() {
       },
     );
 
+    testWidgets('a chosen question shows what the ad already says, and nothing for what it does not say', (
+      tester,
+    ) async {
+      await openDetail(tester);
+      await tapAndSettle(tester, find.text('Contact the advertiser').first);
+      await tapAndSettle(tester, find.text('Message in the app'));
+      expect(find.text('The ad already says'), findsNothing);
+
+      await tapAndSettle(tester, find.text('When can I come and see the room?'));
+      expect(find.text('The ad already says'), findsNothing);
+
+      await tapAndSettle(tester, find.text('Can I cook at home?'));
+      expect(find.text('The ad already says'), findsOneWidget);
+      expect(find.text('Light cooking'), findsOneWidget);
+      expect(find.text('2 of 3'), findsNothing);
+
+      for (final question in [
+        'Is the room still available?',
+        'How many people live in the home?',
+        'Are water, electricity and Wi-Fi included in the rent?',
+      ]) {
+        await tapAndSettle(tester, find.text(question));
+      }
+
+      expect(find.text('Jan 15, 2027'), findsOneWidget);
+      expect(find.text('2 of 3'), findsOneWidget);
+      expect(find.text(r'About S$60 a month, paid separately'), findsOneWidget);
+
+      await tapAndSettle(tester, find.text('Can I cook at home?'));
+      expect(find.text('Light cooking'), findsNothing);
+    });
+
     testWidgets('a ready-made question that would make the message too long is not added', (tester) async {
       await openDetail(tester);
       await tapAndSettle(tester, find.text('Contact the advertiser').first);
@@ -1021,6 +1096,8 @@ void main() {
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           await expectLater(tester, meetsGuideline(textContrastGuideline));
           await tapAndSettle(tester, find.byType(ListTile).first);
+          final texts = AppLocalizations.of(tester.element(find.byType(ThreadPage)));
+          expect(find.text(texts.messagesAskViewing), findsOneWidget);
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           await expectLater(tester, meetsGuideline(textContrastGuideline));

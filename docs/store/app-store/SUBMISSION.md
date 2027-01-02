@@ -12,7 +12,7 @@ Status: **Draft 2027-01-01**, compared with Apple's App Review Guidelines of 202
 | An equally private sign-in next to Google (4.8) | Sign in with Apple is built; our button does not use Apple's logo (K-49), the owner should ask Apple in writing first |
 | Store texts, keywords, category, price, age 18+ | Filled in by the owner 2026-12-31 |
 | Screenshots | Two iPhone sizes, ten each; to be made again if the pages changed since. From April 2027 Apple also wants pictures of the iPhone Duo; not made yet |
-| Privacy answers | Filled in, published only after the lawyer. From build 6 add "Crash Data": not linked to the person, no tracking, App Functionality (errors of the app, 2027-01-02) |
+| Privacy answers | Filled in, published only after the lawyer. "Crash Data" is saved since 2027-01-02 (build 6): not linked to the person, no tracking, App Functionality (errors of the app, 2027-01-02) |
 | Account and notes for the reviewer (2.1) | Notes in section 3; account see section 4 |
 | Contact person: name, e-mail, phone number with +65 | **Owner**, only in App Store Connect |
 | Copyright line | **After the lawyer**: the final name of the operator |

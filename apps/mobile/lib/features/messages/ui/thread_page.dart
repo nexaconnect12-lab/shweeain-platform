@@ -13,14 +13,19 @@ import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/widgets/fact_row.dart';
 import '../../../core/widgets/fit_text.dart';
 import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../reports/data/report_repository.dart' show ReportSubject;
 import '../../reports/ui/report_sheet.dart';
+import '../../search/data/search_models.dart' show ListingDetail;
+import '../../search/state/search_state.dart';
+import '../../search/ui/search_labels.dart';
 import '../data/messaging_models.dart';
 import '../data/messaging_repository.dart';
+import '../data/reply_suggestions.dart';
 import '../state/messaging_state.dart';
 import 'message_actions.dart';
 import 'conversations_page.dart';
@@ -237,6 +242,14 @@ class _ThreadPageState extends ConsumerState<ThreadPage> {
                     : Composer(
                         replyTo: _replyTo,
                         editing: _editing,
+                        // Beside the keyboard of a phone held sideways the text field needs the room itself.
+                        suggestions: value.messages.isEmpty || page.maxHeight < 240
+                            ? null
+                            : (use) => _Suggestions(
+                                conversation: value.conversation,
+                                newest: value.messages.first,
+                                use: use,
+                              ),
                         onCancel: () => setState(() => _replyTo = _editing = null),
                         onSend: (text) async {
                           final notifier = ref.read(threadProvider(widget.id).notifier);
@@ -504,6 +517,7 @@ class Composer extends StatefulWidget {
     this.hint,
     this.replyTo,
     this.editing,
+    this.suggestions,
     this.onCancel,
   });
 
@@ -518,6 +532,9 @@ class Composer extends StatefulWidget {
 
   /// The message being edited: its text is in the field, and what was written before comes back afterwards.
   final ChatMessage? editing;
+
+  /// Answers to choose from, offered while nothing is written; gets what puts one into the field.
+  final Widget Function(ValueChanged<String> use)? suggestions;
 
   /// Stops answering or editing.
   final VoidCallback? onCancel;
@@ -570,6 +587,15 @@ class _ComposerState extends State<Composer> {
     }
 
     super.dispose();
+  }
+
+  /// The person can change the answer and sends it themselves.
+  void _use(String answer) {
+    _controller.value = TextEditingValue(
+      text: answer,
+      selection: TextSelection.collapsed(offset: answer.length),
+    );
+    _focus.requestFocus();
   }
 
   Future<void> _send() async {
@@ -625,6 +651,11 @@ class _ComposerState extends State<Composer> {
                     icon: const Icon(Icons.close),
                   ),
                 ],
+              ),
+            if (widget.suggestions case final suggestions? when widget.editing == null)
+              ValueListenableBuilder(
+                valueListenable: _controller,
+                builder: (_, value, _) => value.text.isEmpty ? suggestions(_use) : const SizedBox.shrink(),
               ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -798,9 +829,10 @@ class _ReportDialogState extends State<_ReportDialog> {
 /// Ready-made sentences for a first message. A tap puts one into the message, a second tap takes it out again; the
 /// person can change the text and sends it themselves.
 class _Starters extends StatelessWidget {
-  const _Starters({required this.kind, required this.text});
+  const _Starters({required this.kind, required this.subjectId, required this.text});
 
   final SubjectKind kind;
+  final String subjectId;
   final TextEditingController text;
 
   void _toggle(String sentence) {
@@ -849,7 +881,129 @@ class _Starters extends StatelessWidget {
             ],
           ),
         ),
+        if (kind == SubjectKind.listing)
+          ValueListenableBuilder(
+            valueListenable: text,
+            builder: (_, value, _) => _FromTheAd(id: subjectId, chosen: sentences.where(value.text.contains).toSet()),
+          ),
       ],
+    );
+  }
+}
+
+/// Label and value as on the ad's page; nothing for what the ad does not say.
+Map<ReplyTopic, (String, String)> _adAnswers(AppLocalizations l10n, ListingDetail ad) => {
+  if (SearchLabels.deposit(l10n, ad.depositStatus, ad.deposit, months: ad.depositMonths) case final value?)
+    ReplyTopic.payment: (l10n.factDeposit, value),
+  if ((ad.currentOccupants, ad.maxOccupancy) case (final current?, final max?))
+    ReplyTopic.people: (l10n.factOccupancy, l10n.occupancyValue(current, max)),
+  if (SearchLabels.utilities(l10n, ad.utilitiesStatus, ad.utilities) case final value?)
+    ReplyTopic.utilities: (l10n.factUtilities, value),
+  if (SearchLabels.cooking(l10n, ad.cooking) case final value?) ReplyTopic.cooking: (l10n.factCooking, value),
+};
+
+/// Up to three answers to the other person's newest message, in one row above the field. A tap puts one into the
+/// field; nothing is sent by itself.
+class _Suggestions extends ConsumerWidget {
+  const _Suggestions({required this.conversation, required this.newest, required this.use});
+
+  final Conversation conversation;
+  final ChatMessage newest;
+  final ValueChanged<String> use;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (newest.mine || newest.deleted) {
+      return const SizedBox.shrink();
+    }
+
+    final l10n = AppLocalizations.of(context);
+    final ownAd = conversation.subjectKind == SubjectKind.listing && !conversation.isStarter;
+    final topics = topicsOf(newest.body);
+    // Asked for only when the ad may hold the answer.
+    final ad = ownAd && topics.any(adTopics.contains)
+        ? ref.watch(listingDetailProvider(conversation.subjectId)).value
+        : null;
+    final answers = suggestReplies(
+      l10n,
+      topics,
+      offersRoom: ownAd || (conversation.subjectKind == SubjectKind.wantedRequest && conversation.isStarter),
+      fromAd: {
+        if (ad != null)
+          for (final MapEntry(key: topic, value: (label, value)) in _adAnswers(l10n, ad).entries)
+            topic: '$label: $value',
+      },
+    );
+    return Semantics(
+      container: true,
+      label: l10n.messagesAnswers,
+      explicitChildNodes: true,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(bottom: Space.s),
+        child: Row(
+          spacing: Space.s,
+          children: [for (final answer in answers) _Starter(sentence: answer, chosen: false, onTap: () => use(answer))],
+        ),
+      ),
+    );
+  }
+}
+
+/// What the ad itself says about the chosen questions, in the words of its page. Nothing for a question it does not
+/// answer, and nothing about visits: only the advertiser knows.
+class _FromTheAd extends ConsumerWidget {
+  const _FromTheAd({required this.id, required this.chosen});
+
+  final String id;
+  final Set<String> chosen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Usually still there from the ad's page; asked for only when a question is chosen.
+    final ad = chosen.isEmpty ? null : ref.watch(listingDetailProvider(id)).value;
+    if (ad == null) {
+      return const SizedBox.shrink();
+    }
+
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final answers = _adAnswers(l10n, ad);
+    final facts = [
+      if (chosen.contains(l10n.messagesAskAvailable)) ...[
+        (
+          l10n.factAvailableFrom,
+          Formatters.isNow(ad.availableFrom) ? l10n.availableNow : Formatters.date(ad.availableFrom, locale),
+        ),
+        if (ad.availabilityConfirmedAt case final at?) (l10n.factLastConfirmed, Formatters.date(at.toLocal(), locale)),
+      ],
+      if (chosen.contains(l10n.messagesAskPeople)) ?answers[ReplyTopic.people],
+      if (chosen.contains(l10n.messagesAskUtilities)) ?answers[ReplyTopic.utilities],
+      if (chosen.contains(l10n.messagesAskCooking)) ?answers[ReplyTopic.cooking],
+    ];
+    if (facts.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.l),
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.messagesAdSays, style: theme.textTheme.titleSmall),
+            for (final (label, value) in facts) FactRow(label: label, value: value),
+            const SizedBox(height: Space.xs),
+            Text(
+              l10n.messagesAdSaysHint,
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -963,7 +1117,10 @@ class _NewConversationPageState extends ConsumerState<NewConversationPage> {
                 if (title != null) Text(title, style: theme.textTheme.titleMedium),
                 const SizedBox(height: Space.s),
                 Text(kind == SubjectKind.listing ? l10n.messagesFirstHint : l10n.messagesFirstHintRequest),
-                if (signedIn) ...[const SizedBox(height: Space.l), _Starters(kind: kind, text: _text)],
+                if (signedIn) ...[
+                  const SizedBox(height: Space.l),
+                  _Starters(kind: kind, subjectId: subjectId, text: _text),
+                ],
               ],
             ),
           ),

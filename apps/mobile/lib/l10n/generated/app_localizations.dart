@@ -5705,6 +5705,114 @@ abstract class AppLocalizations {
   /// **'Tap to add to your message. You can change it before sending.'**
   String get messagesStarters;
 
+  /// No description provided for @messagesAdSays.
+  ///
+  /// In en, this message translates to:
+  /// **'The ad already says'**
+  String get messagesAdSays;
+
+  /// No description provided for @messagesAdSaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Is that enough? Tap the question again to take it out of your message.'**
+  String get messagesAdSaysHint;
+
+  /// No description provided for @messagesAnswerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, the room is still available.'**
+  String get messagesAnswerAvailable;
+
+  /// No description provided for @messagesAnswerViewing.
+  ///
+  /// In en, this message translates to:
+  /// **'When would you like to come?'**
+  String get messagesAnswerViewing;
+
+  /// No description provided for @messagesAnswerPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'How many people will stay?'**
+  String get messagesAnswerPeople;
+
+  /// No description provided for @messagesAnswerLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you, I will answer soon.'**
+  String get messagesAnswerLater;
+
+  /// No description provided for @messagesAnswerRented.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, the room is already rented.'**
+  String get messagesAnswerRented;
+
+  /// No description provided for @messagesAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested answers'**
+  String get messagesAnswers;
+
+  /// No description provided for @messagesAnswerWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes. Which day and time suits you?'**
+  String get messagesAnswerWhen;
+
+  /// No description provided for @messagesAnswerOtherDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, is another day possible?'**
+  String get messagesAnswerOtherDay;
+
+  /// No description provided for @messagesAnswerWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'You are welcome.'**
+  String get messagesAnswerWelcome;
+
+  /// No description provided for @messagesAnswerThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you.'**
+  String get messagesAnswerThanks;
+
+  /// No description provided for @messagesAnswerTellingThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for telling me.'**
+  String get messagesAnswerTellingThanks;
+
+  /// No description provided for @messagesAnswerSeeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'I would like to see the room first.'**
+  String get messagesAnswerSeeFirst;
+
+  /// No description provided for @messagesAnswerEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I come this evening?'**
+  String get messagesAnswerEvening;
+
+  /// No description provided for @messagesAnswerWeekend.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I come this weekend?'**
+  String get messagesAnswerWeekend;
+
+  /// No description provided for @messagesAnswerOnePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'One person.'**
+  String get messagesAnswerOnePerson;
+
+  /// No description provided for @messagesAnswerTwoPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Two people.'**
+  String get messagesAnswerTwoPeople;
+
   /// No description provided for @messagesAskAvailable.
   ///
   /// In en, this message translates to:

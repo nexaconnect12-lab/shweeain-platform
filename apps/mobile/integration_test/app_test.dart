@@ -157,6 +157,8 @@ void main() {
     await app.tap(find.text(title));
     await app.see(find.text(question));
 
+    await app.see(find.text(l10n.messagesAnswerAvailable));
+
     // With a reaction and a reply that quotes the question.
     final liked = find.byWidgetPredicate((w) => w is Text && w.semanticsLabel == l10n.messagesYou('👍'));
     await app.hold(find.text(question));
