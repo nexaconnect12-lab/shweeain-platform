@@ -97,27 +97,35 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2027-01-02: TestFlight build 11 uploaded, with the new icon
+
+- **Merged:** the PC's branch up to `e829dff` (`bf12e2c`); one conflict in `SESSION_HANDOVER.md`, the PC's newer text kept. Build 11 is made from `bf12e2c`.
+- **New for the iPhone since build 10:** the new icon and launch picture, Apple's share sign, the map of an ad when the phone is turned, single full stops for VoiceOver, tab names that never break.
+- **Checked:** format and analyze clean, 1036 app tests passed without the picture tests. Build: signature, 1.0.0 (11), iPhone only, push for production, links, Firebase file, privacy file, live addresses and no test addresses, new icon inside. In the simulator on the live server: map of an ad upright, sideways and back; the text for VoiceOver was read from the screen's tree, not by voice. Not tried on a real iPhone.
+- **App Store pictures:** all ten made again in both sizes; only `05-room` differs (share sign) and was replaced. It must be uploaded to App Store Connect by the owner.
+- **Uploaded** 2027-01-02 22:16, "Upload succeeded". Text for the testers: `docs/store/RELEASE_NOTES.md`. The next build is 12.
+- **Open:** the owner tries build 11 on the iPhone and gives it to the testers; the website and the sign-in page get the new icon with the next server update (the PC has the steps).
+
 ### 2027-01-02: The PC's work merged (4bf5ae0), no build made
 
 - **Merged without conflicts** (`dbfdc31`): Inter for English text on Android, the map of an ad when the phone is turned, single full stops for VoiceOver, tab names that never break with large text. The iPhone folders did not change.
 - **The iPhone looks the same:** format and analyze clean, 1036 app tests passed without the picture tests. Nine of the ten App Store pictures (6.3-inch size), made again, are exactly the same; `05-room` differs only at the Share icon. Home page and tab bar with the largest text, English and Myanmar, look as before. The map when turned and VoiceOver were not tried in the simulator this time; tests cover them.
-- **No build 11 for testers or the App Store** before a lawyer has checked the new icon for similar trademarks. Build 10 stays the newest.
-- **To do with build 11:** save the new `05-room` in both sizes. The iPhone app also carries the Inter file (0.9 MB), which it does not use.
+- **No build 11** before a lawyer has checked the new icon for similar trademarks (done the same day, see build 11). The iPhone app also carries the Inter file (0.9 MB), which it does not use.
 
-### 2027-01-02: New app icon, two homes together (not in a build yet, not for publishing yet)
+### 2027-01-02: New app icon, two homes together (in build 11)
 
 - **Owner's wish:** the old icon, a house with a door, looks almost like those of iMyanmarHouse and RoomHub. Compared with 18 similar apps in the App Store, by eye only. The owner chose "linked homes" out of four ideas and then version B: a gold home behind a cream one, on our green.
 - **Changed:** all icon sizes and the launch picture, drawn by `scripts/ios/make-icons.swift`. `scripts/ios/toheain-icon.svg` holds the same design as plain shapes for Android and the website.
 - **Checked:** right sizes, icons without transparency; in the simulator on the Home Screen, light and dark, and the launch screen. At the first start after the update the old launch picture showed for a moment, at the second no more. Not seen on a real iPhone.
-- **Before publishing:** a lawyer checks for similar trademarks.
-- **For the PC:** Android, the website, the sign-in page and the store pictures still show the old house, and ADR-0030 still says "The icon stays". All change together.
+- **Trademarks:** the lawyer checked the icon and it can be used (owner, 2027-01-02, ADR-0030).
+- **The PC has changed the rest** (`32a8137`): Android, website, sign-in page, store pictures, ADR-0030. All change together.
 
-### 2027-01-02: Apple's share sign on the iPhone (not in a build yet)
+### 2027-01-02: Apple's share sign on the iPhone (in build 11)
 
 - **Owner's wish:** the four share buttons (an ad, the small one beside WhatsApp, the sheet with the QR code, My ads) show the square with the arrow on the iPhone. Done with `Icons.adaptive.share_outlined`; no download. Android keeps its sign. All other icons stay Google's Material icons (owner's decision).
 - **Tested:** format and analyze clean, 1031 app tests passed without the picture tests. New tests check all four buttons as iPhone and as Android; with the old icon only the iPhone ones fail. Seen in the simulator: an ad and the sheet with the QR code. The button beside WhatsApp and the one in My ads are covered by the tests only.
 - **Shared files changed:** `share_sheet.dart`, `my_ads_page.dart`, `listing_detail_page.dart`, and the tests `messaging_test.dart` and `my_ads_test.dart`.
-- **To do with the next build:** App Store picture `05-room` (both sizes) still shows the old sign.
+- App Store picture `05-room` was made again with build 11.
 
 ### 2027-01-02: TestFlight build 10 uploaded, with the station of landed houses
 
