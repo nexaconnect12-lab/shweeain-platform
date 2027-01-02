@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { apiRequest, isApiError } from '@/lib/api/client';
 import type { AdminMe } from '@/lib/api/types';
 import { cookieNames, runtime } from '@/lib/server/runtime';
+import { isKeptFor, type KeptForm } from '@/lib/kept';
 import type { Flash, Session } from '@/lib/session/store';
 
 /** The current request's correlation ID (set or passed through by src/proxy.ts). */
@@ -91,4 +92,19 @@ export async function takeFlash(): Promise<Flash | null> {
   const flash = session.flash;
   session.flash = null;
   return flash;
+}
+
+/**
+ * What the form sent to `action` contained when it was refused, removed as it is read. Ask only when the form is
+ * shown: while its page cannot load, the values wait.
+ */
+export async function takeKept(action: string, part: string | null = null): Promise<KeptForm | null> {
+  const session = await currentSession();
+  const kept = session?.kept;
+  if (!kept || !isKeptFor(kept, action, part, Date.now())) {
+    return null;
+  }
+
+  session.kept = null;
+  return kept;
 }

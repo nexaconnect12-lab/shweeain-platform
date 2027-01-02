@@ -26,6 +26,7 @@ export async function removePhoto(request: NextRequest, id: string, photoId: str
 
   const page = `/listings/${id}`;
   return handleAction(request, page, async (ctx) => {
+    ctx.formPage = `${page}/photos/${photoId}`;
     await ctx.post(path`/admin/v1/listings/${id}/photos/${photoId}/remove`, reasonAndNote(ctx));
     return { flash: { kind: 'success', message: moderationText.photoRemoved }, redirectTo: page };
   });

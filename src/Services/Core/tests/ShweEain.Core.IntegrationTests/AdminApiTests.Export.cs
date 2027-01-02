@@ -355,6 +355,9 @@ public sealed partial class AdminApiTests
 
         public string? Token { get; private set; }
 
+        /// <summary>As on a server without <c>Export:SavedItemsKey</c>.</summary>
+        public bool NoKey { get; set; }
+
         public Task<IReadOnlyList<PersonalDataSection>> ReadAsync(string bearerToken, CancellationToken cancellationToken)
         {
             Token = bearerToken;
@@ -362,6 +365,11 @@ public sealed partial class AdminApiTests
                 ? throw new HttpRequestException("Search.Api is unavailable.")
                 : Task.FromResult<IReadOnlyList<PersonalDataSection>>([new("savedRooms", """[{ "listingId": "x" }]"""), new("savedSearches", "[]")]);
         }
+
+        public Task<IReadOnlyList<PersonalDataSection>?> ReadByLinkAsync(Guid userId, CancellationToken cancellationToken) =>
+            NoKey ? Task.FromResult<IReadOnlyList<PersonalDataSection>?>(null)
+            : Fail ? throw new HttpRequestException("Search.Api is unavailable.")
+            : Task.FromResult<IReadOnlyList<PersonalDataSection>?>([new("savedRooms", $$"""[{ "listingId": "{{userId}}" }]"""), new("savedSearches", "[]")]);
     }
 
     private sealed class FakeStorage : IMediaStorage

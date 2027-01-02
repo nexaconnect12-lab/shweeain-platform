@@ -513,7 +513,8 @@ Permission `profile.manage`; the account is always the token's subject.
 - **Recent sign-in** applies to the export and `POST /profile/v1/me/deletion`: the token's `auth_time` must be at most `RecentSignIn:MaxAgeMinutes` (5) old. Refreshing a token does not renew it; sign in with `prompt=login`.
 - **Not in the export:** ads and requests the person deleted, statistics, and records kept for safety or legal reasons.
 - A download that breaks off has no ZIP end record; treat it as failed.
-- Configuration `Export`: `SearchApiBaseUrl` (required), `RequireHttps`, `SearchApiTimeoutSeconds`, `MaxConcurrent`, `MaxMinutes`.
+- Configuration `Export`: `SearchApiBaseUrl` (required), `RequireHttps`, `SearchApiTimeoutSeconds`, `MaxConcurrent`, `MaxMinutes`, `SavedItemsKey` (the same value as Search.Api's `Search:CursorSigningKey`; for downloads by link, empty: without saved rooms and searches).
+- Between the services only: `POST /internal/v1/saved-items` on Search.Api, `{ userId, until, signature }` → 200 `{ savedRooms, savedSearches }`, else 404. The gateway does not forward it.
 
 ### Link for suspended members (ADR-0032)
 
@@ -522,7 +523,7 @@ Permission `profile.manage`; the account is always the token's subject.
 | `POST /admin/v1/users/find` | `users.view` | `{ email }` → 200 `{ userId }` for the exact address. Audited (`account.searched`) without it | 400 `admin.invalid_email`; 404 `admin.account_not_found`; 502 `admin.identity_provider_unavailable` |
 | `POST /admin/v1/users/{id}/data-link` | `reports.handle` | 200 `{ expiresAt }`; the link goes to the account's address. Audited (`account.data_link_sent`) | 409 `data_link.not_suspended`, `.sent_recently`, `.no_address`; 502 `data_link.mail_failed`; 503 `data_link.not_set_up` |
 | `POST /profile/v1/data-link/check` | none, `{ token }` | 200 `{ expiresAt, deletionScheduledFor }` | 404 `data_link.invalid` (also for the next three) |
-| `POST /profile/v1/data-link/export` | none, `{ token }` | 200 ZIP as above, without saved rooms and searches | 429 `data_link.download_limit`, `profile.export_busy`; 503 |
+| `POST /profile/v1/data-link/export` | none, `{ token }` | 200 ZIP as above | 429 `data_link.download_limit`, `profile.export_busy`; 503 |
 | `POST /profile/v1/data-link/deletion`, `/deletion/cancel` | none, `{ token }` | 200 as `check` | 409 `profile.no_deletion_pending`, `profile.deletion_in_progress` |
 
 ## 19. AI help with a room ad's text as built (Phase 18, ADR-0027)

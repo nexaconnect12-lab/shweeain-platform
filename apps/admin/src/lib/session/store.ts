@@ -1,4 +1,5 @@
 import { randomToken, sha256 } from '@/lib/crypto';
+import type { KeptForm } from '@/lib/kept';
 import type { TokenSet } from '@/lib/oidc/client';
 
 /** A one-time message shown on the next page (the result of an action). */
@@ -31,6 +32,8 @@ export interface Session {
   roles: string[];
   permissions: string[];
   flash: Flash | null;
+  /** The last refused form, until its page shows it again. */
+  kept: KeptForm | null;
 }
 
 export interface SessionLimits {
@@ -71,6 +74,7 @@ export class SessionStore {
       roles: [],
       permissions: [],
       flash: null,
+      kept: null,
     };
     this.sessions.set(session.key, session);
     return { id, session };

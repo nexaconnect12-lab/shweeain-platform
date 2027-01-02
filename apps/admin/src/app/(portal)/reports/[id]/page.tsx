@@ -7,7 +7,7 @@ import { isApiError } from '@/lib/api/client';
 import type { CaseDetail, ReportCase } from '@/lib/api/types';
 import { formatDateTime } from '@/lib/format';
 import { UUID } from '@/lib/server/actions';
-import { adminGet, currentAdmin } from '@/lib/server/session';
+import { adminGet, currentAdmin, takeKept } from '@/lib/server/session';
 import { common, label, OUTCOMES, reportText } from '@/lib/strings';
 
 export const metadata: Metadata = { title: reportText.caseTitle };
@@ -59,6 +59,8 @@ export default async function CasePage({ params }: Props) {
 
   const c = detail.case;
   const canHandle = me.permissions.includes('reports.handle') && c.status === 'open';
+  const resolve = canHandle ? await takeKept(`/reports/${c.id}/decide`, 'resolve') : null;
+  const dismiss = canHandle ? await takeKept(`/reports/${c.id}/decide`, 'dismiss') : null;
   return (
     <>
       <PageHeader title={reportText.caseTitle}>
@@ -95,8 +97,8 @@ export default async function CasePage({ params }: Props) {
             <p className="hint">{reportText.resolveHint}</p>
             <CsrfField token={session.csrfToken} />
             <input type="hidden" name="decision" value="resolve" />
-            <CodeSelect id="outcome" name="outcome" text={common.outcome} codes={OUTCOMES} group="outcome" />
-            <NoteField id="resolve-note" />
+            <CodeSelect id="outcome" name="outcome" text={common.outcome} codes={OUTCOMES} group="outcome" kept={resolve} />
+            <NoteField id="resolve-note" kept={resolve} />
             <button type="submit">{reportText.resolve}</button>
           </form>
           <form method="post" action={`/reports/${c.id}/decide`} className="decision">
@@ -104,7 +106,7 @@ export default async function CasePage({ params }: Props) {
             <p className="hint">{reportText.dismissHint}</p>
             <CsrfField token={session.csrfToken} />
             <input type="hidden" name="decision" value="dismiss" />
-            <NoteField id="dismiss-note" />
+            <NoteField id="dismiss-note" kept={dismiss} />
             <button type="submit" className="button-secondary">
               {reportText.dismiss}
             </button>

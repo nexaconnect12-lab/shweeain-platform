@@ -71,6 +71,7 @@ services:
       Media__S3__CreateBucket: "true"
       Export__SearchApiBaseUrl: http://search:8080
       Export__RequireHttps: "false"   # inside the private container network
+      Export__SavedItemsKey: ${SEARCH_CURSOR_KEY:?set in .env}   # saved rooms in a suspended member's download (K-204)
       Email__Host: ${SMTP_HOST:?set in .env}   # the link for suspended members to their data (ADR-0032)
       Email__Port: ${SMTP_PORT:-587}
       Email__From: ${SMTP_FROM:?set in .env}

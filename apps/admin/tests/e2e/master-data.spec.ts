@@ -62,6 +62,8 @@ test('a refused, a conflicting and an unchanged save are explained', async ({ wa
   await page.getByLabel('Latitude').fill('103.72');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText('more than 10 km from every other station');
+  await expect(page.getByLabel('Latitude')).toHaveValue('103.72'); // what was typed stays in the form
+  await page.getByLabel('Latitude').fill('1.3');
 
   // Someone else saves while this page is open.
   await page.getByLabel('English name').fill('Alder North');
@@ -72,6 +74,7 @@ test('a refused, a conflicting and an unchanged save are explained', async ({ wa
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText('Someone else changed this record in the meantime.');
   await expect(page.getByLabel('English name')).toHaveValue('Alder East');
+  await expect(page.getByText('Your form said: Alder North')).toBeVisible();
 });
 
 test('staff without the right can look but not change', async ({ watched: page }) => {

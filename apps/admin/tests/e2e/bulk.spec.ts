@@ -60,6 +60,8 @@ test('nothing ticked, too many, and forms without the confirmation or token chan
   expect([back.status(), back.headers().location]).toEqual([303, `${PORTAL}/listings/reject?id=${LISTING}`]);
   await page.reload();
   await expect(page.locator('main').getByRole('alert')).toHaveText('Confirm that you have checked the ads.');
+  await expect(page.getByLabel(/^Reason/)).toHaveValue('scam'); // what was chosen stays, the confirmation does not
+  await expect(page.getByLabel(/I have checked these ads/)).not.toBeChecked();
   expect((await apiCalls(page)).filter((c) => c.method === 'POST')).toEqual([]);
 });
 

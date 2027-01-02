@@ -67,9 +67,8 @@ public sealed partial class AdminApiTests
             Assert.Equal(_identity.Emails[person.Subject], data.GetProperty("account").GetProperty("email").GetString());
             Assert.Single(data.GetProperty("listings").EnumerateArray());
 
-            // Not in the file, and it says so: never an empty list as if nothing was saved.
-            Assert.False(data.TryGetProperty("savedRooms", out _));
-            Assert.Contains("saved rooms and searches are not in it", Encoding.UTF8.GetString(Bytes(zip, "README.txt")), StringComparison.Ordinal);
+            Assert.Equal(person.Subject, Assert.Single(data.GetProperty("savedRooms").EnumerateArray()).GetProperty("listingId").GetGuid());
+            Assert.DoesNotContain("without signing in", Encoding.UTF8.GetString(Bytes(zip, "README.txt")), StringComparison.Ordinal);
         }
 
         var deletion = await SendAsync(HttpMethod.Post, $"{LinkPath}/deletion", null, body);
@@ -87,6 +86,27 @@ public sealed partial class AdminApiTests
         await db.ExecuteAsync("admin", $"DELETE FROM profile.user_profile WHERE user_id = '{person.Subject}'");
         Assert.Equal(0L, await CountAsync("profile.data_link", $"user_id = '{person.Subject}'"));
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{LinkPath}/check", null, body)).Status);
+    }
+
+    [Fact]
+    public async Task Saved_rooms_missing_from_a_download_are_named_and_a_failure_is_an_error_that_costs_no_download()
+    {
+        _settings["DataLink:MaxDownloads"] = "1";
+        var (person, admin) = await SuspendedAsync("en");
+        await SendLinkAsync(person, admin);
+        var token = TokenOf(_mail.Sent[0].Text, "en");
+        _saved.Fail = true;
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, await UseAsync("export", token));
+        _saved.Fail = false;
+
+        // Without the key: not in the file, and it says so, never an empty list as if nothing was saved.
+        _saved.NoKey = true;
+        using var client = Factory.CreateClient();
+        using var response = await client.PostAsync($"{LinkPath}/export", new StringContent(JsonSerializer.Serialize(new { token }), Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var zip = new ZipArchive(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
+        Assert.False(JsonDocument.Parse(Bytes(zip, "data.json")).RootElement.TryGetProperty("savedRooms", out _));
+        Assert.Contains("saved rooms and searches are not in it", Encoding.UTF8.GetString(Bytes(zip, "README.txt")), StringComparison.Ordinal);
     }
 
     [Fact]

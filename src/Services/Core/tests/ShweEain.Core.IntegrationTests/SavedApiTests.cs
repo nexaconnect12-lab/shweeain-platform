@@ -11,6 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SearchApi::ShweEain.Search.Api.Listings;
+using ShweEain.BuildingBlocks.Hosting.Security;
 using ShweEain.Search.Application;
 using ShweEain.Search.Infrastructure;
 using ShweEain.Testing;
@@ -27,6 +28,7 @@ public sealed class SavedApiTests(DatabaseFixture db) : IDisposable
 {
     private const string Listings = "/search/v1/saved-listings";
     private const string Searches = "/search/v1/saved-searches";
+    private static readonly string Key = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()); // synthetic
     private readonly ApiFactory _factory = new(db);
 
     public void Dispose() => _factory.Dispose();
@@ -57,6 +59,37 @@ public sealed class SavedApiTests(DatabaseFixture db) : IDisposable
         return (response.StatusCode, body, raw, response.Headers.CacheControl?.ToString());
     }
 
+    private static ShweEain.Core.Api.Export.SearchApiSavedItemsReader Reader(HttpClient http, string? key = null) =>
+        new(http, Microsoft.Extensions.Options.Options.Create(new ShweEain.Core.Api.Export.ExportOptions { SavedItemsKey = key ?? Key }), new FixedClock(DatabaseFixture.Now));
+
+    private static string Canonical(JsonElement json) => JsonSerializer.Serialize(json);
+
+    [Fact]
+    public async Task Saved_items_without_a_token_need_a_ticket_that_is_fresh_unchanged_and_for_that_person()
+    {
+        var key = SavedItemsTicket.Key(Key)!;
+        var good = SavedItemsTicket.Create(key, Guid.CreateVersion7(), DatabaseFixture.Now);
+        var answer = await SendAsync(HttpMethod.Post, SavedItemsTicket.Path, null, JsonSerializer.Serialize(good, JsonSerializerOptions.Web));
+        Assert.Equal((HttpStatusCode.OK, "no-store"), (answer.Status, answer.CacheControl));
+
+        foreach (var bad in new[]
+        {
+            good with { UserId = Guid.CreateVersion7() },
+            good with { Until = good.Until + 60 },
+            good with { Signature = Convert.ToBase64String(new byte[32]) },
+            good with { Signature = "x" },
+            good with { Signature = null! },
+            SavedItemsTicket.Create(key, good.UserId, DatabaseFixture.Now.AddMinutes(-3)),
+            SavedItemsTicket.Create(new byte[32], good.UserId, DatabaseFixture.Now),
+        })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, SavedItemsTicket.Path, null, JsonSerializer.Serialize(bad, JsonSerializerOptions.Web))).Status);
+        }
+
+        // A signed-in person gets no further with their own token.
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, SavedItemsTicket.Path, User().Token, JsonSerializer.Serialize(good with { Signature = "x" }, JsonSerializerOptions.Web))).Status);
+    }
+
     /// <summary>Runs the matcher until its queues are empty (the shared database holds candidates of other tests).</summary>
     internal static async Task MatchAsync(IHost search)
     {
@@ -78,7 +111,7 @@ public sealed class SavedApiTests(DatabaseFixture db) : IDisposable
         var second = ListingIndexProjection.Build(Snapshot("QV", "Second room"));
         await IndexAsync(search, first);
         await IndexAsync(search, second);
-        var (_, token) = User();
+        var (subject, token) = User();
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Get, Listings, null)).Status);
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Put, $"{Listings}/{first.ListingId}", token)).Status);
@@ -104,10 +137,18 @@ public sealed class SavedApiTests(DatabaseFixture db) : IDisposable
         _factory.Services.GetRequiredService<AlertOptions>().SavedListingsPageSize = 1;
         using (var http = _factory.CreateClient())
         {
-            var exported = (await new ShweEain.Core.Api.Export.SearchApiSavedItemsReader(http).ReadAsync(token, CancellationToken.None)).ToDictionary(p => p.Name, p => JsonDocument.Parse(p.Json).RootElement);
+            var exported = (await Reader(http).ReadAsync(token, CancellationToken.None)).ToDictionary(p => p.Name, p => JsonDocument.Parse(p.Json).RootElement);
             Assert.Equal(new[] { first.ListingId, second.ListingId }.Order(), exported["savedRooms"].EnumerateArray().Select(r => r.GetProperty("listingId").GetGuid()).Order());
             Assert.Equal("Near work", Assert.Single(exported["savedSearches"].EnumerateArray()).GetProperty("name").GetString());
-            await Assert.ThrowsAsync<HttpRequestException>(() => new ShweEain.Core.Api.Export.SearchApiSavedItemsReader(http).ReadAsync("wrong", CancellationToken.None));
+            await Assert.ThrowsAsync<HttpRequestException>(() => Reader(http).ReadAsync("wrong", CancellationToken.None));
+
+            // For a link, where there is no token: the same lists, with a ticket signed by the key both services have (K-204).
+            var byLink = (await Reader(http).ReadByLinkAsync(subject, CancellationToken.None))!.ToDictionary(p => p.Name, p => p.Json);
+            Assert.Equal(Canonical(exported["savedRooms"]), Canonical(JsonDocument.Parse(byLink["savedRooms"]).RootElement));
+            Assert.Equal(Canonical(exported["savedSearches"]), Canonical(JsonDocument.Parse(byLink["savedSearches"]).RootElement));
+            Assert.All(await Reader(http).ReadByLinkAsync(Guid.CreateVersion7(), CancellationToken.None) ?? [], part => Assert.Equal("[]", part.Json));
+            Assert.Null(await Reader(http, key: "").ReadByLinkAsync(subject, CancellationToken.None));
+            await Assert.ThrowsAsync<HttpRequestException>(() => Reader(http, key: Convert.ToBase64String(new byte[32])).ReadByLinkAsync(subject, CancellationToken.None));
         }
 
         _factory.Services.GetRequiredService<AlertOptions>().SavedListingsPageSize = 50;
@@ -294,6 +335,7 @@ public sealed class SavedApiTests(DatabaseFixture db) : IDisposable
                 ["Redis:Port"] = "1",
                 ["Redis:Password"] = "unused",
                 ["Auth:Authority"] = TestTokens.Issuer,
+                ["Search:CursorSigningKey"] = Key,
             }));
             builder.ConfigureTestServices(services =>
             {

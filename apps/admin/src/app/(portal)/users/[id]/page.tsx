@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation';
 import { Badge, CsrfField, ErrorNotice, Facts, Field, IdLink, NoPermission, NoteField, PageHeader, StateLabel, TableScroll } from '@/components/ui';
 import { isApiError } from '@/lib/api/client';
 import type { AdminUser } from '@/lib/api/types';
+import { keptField } from '@/lib/kept';
 import { formatDateTime, orUnknown } from '@/lib/format';
 import { UUID } from '@/lib/server/actions';
-import { adminGet, currentAdmin } from '@/lib/server/session';
+import { adminGet, currentAdmin, takeKept } from '@/lib/server/session';
 import { appealText, common, label, reportText, userText } from '@/lib/strings';
 
 export const metadata: Metadata = { title: userText.title };
@@ -83,6 +84,8 @@ export default async function UserPage({ params }: Props) {
     me.permissions.includes('reports.handle') &&
     user.userId !== me.userId &&
     !user.appeals.some((a) => a.subjectKind === 'suspension' && Date.parse(a.decisionAt) === Date.parse(active.suspendedAt));
+  const unsuspend = canSuspend && suspended ? await takeKept(`/users/${user.userId}/actions`, 'unsuspend') : null;
+  const appeal = canRecord ? await takeKept(`/users/${user.userId}/actions`, 'appeal') : null;
   return (
     <>
       <PageHeader title={`${userText.title}: ${user.displayName ?? user.userId}`}>
@@ -128,7 +131,7 @@ export default async function UserPage({ params }: Props) {
             <p className="hint">{userText.unsuspendHint}</p>
             <CsrfField token={session.csrfToken} />
             <input type="hidden" name="action" value="unsuspend" />
-            <NoteField id="unsuspend-note" />
+            <NoteField id="unsuspend-note" kept={unsuspend} />
             <button type="submit">{userText.unsuspend}</button>
           </form>
           {active ? (
@@ -152,10 +155,10 @@ export default async function UserPage({ params }: Props) {
             <CsrfField token={session.csrfToken} />
             <input type="hidden" name="action" value="appeal" />
             <Field id="appeal-date" label={appealText.receivedOn} hint={appealText.receivedOnHint} required>
-              <input id="appeal-date" name="receivedOn" type="date" required aria-describedby="appeal-date-hint" />
+              <input id="appeal-date" name="receivedOn" type="date" required aria-describedby="appeal-date-hint" defaultValue={keptField(appeal, 'receivedOn').value} />
             </Field>
             <Field id="appeal-text" label={appealText.recordText} hint={appealText.recordTextHint} required>
-              <textarea id="appeal-text" name="explanation" rows={5} maxLength={1000} required aria-describedby="appeal-text-hint" />
+              <textarea id="appeal-text" name="explanation" rows={5} maxLength={1000} required aria-describedby="appeal-text-hint" defaultValue={keptField(appeal, 'explanation').value} />
             </Field>
             <button type="submit">{appealText.recordButton}</button>
           </form>

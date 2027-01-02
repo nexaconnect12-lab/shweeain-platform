@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { apiRequest, errorMessage, isApiError } from '@/lib/api/client';
 import { CSRF_FIELD, csrfMatches, sameOrigin } from '@/lib/csrf';
+import { keepForm } from '@/lib/kept';
 import { cookieNames, runtime } from '@/lib/server/runtime';
 import type { Flash, Session } from '@/lib/session/store';
 import { authText } from '@/lib/strings';
@@ -31,6 +32,8 @@ export interface ActionContext {
   form: FormData;
   /** Text field, trimmed; empty is null. */
   text(name: string): string | null;
+  /** The page of this form when that is not the fallback: where a refused form is shown again. */
+  formPage: string | null;
   /** POSTs to the admin API with the session's token and this request's correlation ID. */
   post<T>(path: string, body?: unknown): Promise<T | null>;
 }
@@ -43,7 +46,8 @@ export interface ActionResult {
 
 /**
  * Runs a state-changing form POST: same-origin check, session, size limit, CSRF token tied to the session, fresh
- * access token. API errors become a readable message on `fallback` (the page the form was on); a 401 ends the session.
+ * access token. API errors become a readable message on `fallback` (the page the form was on), which shows what was
+ * typed again (`takeKept`); a 401 ends the session.
  */
 export async function handleAction(request: NextRequest, fallback: string, run: (ctx: ActionContext) => Promise<ActionResult>): Promise<Response> {
   const { config, store, oidc } = runtime();
@@ -84,6 +88,7 @@ export async function handleAction(request: NextRequest, fallback: string, run: 
   const context: ActionContext = {
     session,
     form,
+    formPage: null,
     text(name) {
       const value = form.get(name);
       return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
@@ -94,6 +99,7 @@ export async function handleAction(request: NextRequest, fallback: string, run: 
   try {
     const result = await run(context);
     session.flash = result.flash;
+    session.kept = null;
     return seeOther(result.redirectTo);
   } catch (error) {
     if (isApiError(error) && error.status === 401) {
@@ -102,7 +108,11 @@ export async function handleAction(request: NextRequest, fallback: string, run: 
     }
 
     session.flash = { kind: 'error', message: (error instanceof Error && error.name === 'ActionInputError') ? error.message : errorMessage(error) };
-    return seeOther(fallback);
+    const [status, code] = isApiError(error) ? [error.status, error.code ?? ''] : [0, ''];
+    session.kept = keepForm(request.nextUrl.pathname, form, status === 409 && code.endsWith('.changed'), now);
+    // Not allowed, gone, already decided or partly done: the form's own page may no longer fit.
+    const over = [403, 404, 409].includes(status) || code === 'admin.enforcement_failed';
+    return seeOther(context.formPage !== null && !over ? context.formPage : fallback);
   }
 }
 

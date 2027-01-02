@@ -23,6 +23,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     if (kind === 'suspend') {
+      ctx.formPage = ctx.text('from') === 'suspend' ? `${userPage}/suspend` : null; // not for "apply again" on the account's page
       const reason = ctx.text('reason');
       if (!reason || !(SUSPENSION_REASONS as readonly string[]).includes(reason)) {
         throw new ActionInputError(errorText.reasonRequired);

@@ -2,6 +2,8 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Fixed
+- The download by link for suspended members has the saved rooms and searches too (K-204).
+- Staff portal: when saving is refused, what was typed stays in the form, in every form; confirmations are ticked anew. When somebody else saved first, the fields show the current values and below them what the form said (K-187, K-189).
 - App: with large text on a small phone, the tab names "Messages" and "Account" no longer break in the middle of the word; titles of unread chats and notifications are bold in Myanmar too.
 - App, map: the large map of an ad asked for the rooms of almost the whole country first (found and corrected with iPhone build 9; in Android versions 35 and 36). Turning the phone looks for the rooms that come into sight and keeps the ad or the chosen price there; a screen reader reads one full stop between the sentences below the map.
 - App, map: a tap on an icon with several rooms always does something: it pulls them apart or opens their list (rooms in neighbouring squares stayed stuck; found with iPhone build 8, in Android version 33 too). The card of a room goes when a group is tapped; held sideways, the chosen price is whole.

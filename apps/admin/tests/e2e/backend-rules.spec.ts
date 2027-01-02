@@ -1,4 +1,4 @@
-import { API, apiCalls, CASE_LISTING, CASE_OWN, csrfToken, expect, LISTING, LISTING_PAUSED, OIDC, PHOTO_HIDDEN, PHOTOS, PORTAL, signIn, STAFF, SUSPENDED_ADMIN, test, USER_IDP_FAILS } from './fixtures';
+import { API, apiCalls, CASE_LISTING, CASE_OWN, csrfToken, expect, LISTING, LISTING_PAUSED, OIDC, PHOTO_HIDDEN, PHOTOS, PORTAL, signIn, STAFF, SUSPENDED_ADMIN, test, USER, USER_IDP_FAILS } from './fixtures';
 
 test('a suspended administrator sees why every admin call is refused', async ({ watched: page }) => {
   await page.request.post(`${OIDC}/__next`, { data: { sub: SUSPENDED_ADMIN } });
@@ -130,4 +130,21 @@ test('a note the API refuses (admin.note_invalid_characters) is explained', asyn
   expect(response.status()).toBe(303);
   await page.reload();
   await expect(page.locator('main').getByRole('alert')).toHaveText('The note contains unsupported characters.');
+  await expect(page.locator('#dismiss-note')).toHaveValue('Synthetic\u0007note');
+  await expect(page.locator('#resolve-note')).toHaveValue(''); // only the form that was sent
+  await page.reload();
+  await expect(page.locator('#dismiss-note')).toHaveValue('');
+});
+
+test('a refused suspension comes back with its reason and note, without the confirmation', async ({ watched: page }) => {
+  await signIn(page, `/users/${USER}/suspend`);
+  await page.locator('form.decision').evaluate((f: HTMLFormElement) => (f.noValidate = true));
+  await page.getByLabel(/^Reason/).selectOption('fake_listings');
+  await page.locator('#suspend-note').fill('Synthetic note');
+  await page.locator('form.decision').getByRole('button').click();
+  await expect(page.locator('main').getByRole('alert')).toHaveText('Tick the confirmation box to suspend the account.');
+  await expect(page).toHaveURL(`${PORTAL}/users/${USER}/suspend`);
+  await expect(page.getByLabel(/^Reason/)).toHaveValue('fake_listings');
+  await expect(page.locator('#suspend-note')).toHaveValue('Synthetic note');
+  await expect(page.locator('#confirm')).not.toBeChecked();
 });

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { errorMessage } from '@/lib/api/client';
 import type { LocalText } from '@/lib/api/types';
 import { CSRF_FIELD } from '@/lib/csrf';
+import { type KeptForm, keptField } from '@/lib/kept';
 import type { Flash } from '@/lib/session/store';
 import { common, label } from '@/lib/strings';
 
@@ -96,7 +97,21 @@ export function IdLink({ href, id }: { href: string; id: string }) {
   );
 }
 
-export function Field({ id, label: text, hint, children, required }: { id: string; label: string; hint?: string; children: ReactNode; required?: boolean }) {
+/** The IDs of the texts that explain a field. */
+export function describedBy(id: string, hint?: string | null, typed?: string | null): string | undefined {
+  return [hint ? `${id}-hint` : '', typed != null ? `${id}-typed` : ''].filter(Boolean).join(' ') || undefined;
+}
+
+/** After a conflict: what the refused form said where the current value is another one. */
+export function Typed({ id, text }: { id: string; text?: string | null }) {
+  return text == null ? null : (
+    <p className="typed" id={`${id}-typed`}>
+      {common.formSaid(text)}
+    </p>
+  );
+}
+
+export function Field({ id, label: text, hint, children, required, typed }: { id: string; label: string; hint?: string; children: ReactNode; required?: boolean; typed?: string | null }) {
   return (
     <div className="field">
       <label htmlFor={id}>
@@ -109,22 +124,23 @@ export function Field({ id, label: text, hint, children, required }: { id: strin
         </p>
       ) : null}
       {children}
+      <Typed id={id} text={typed} />
     </div>
   );
 }
 
-export function NoteField({ id, required = false }: { id: string; required?: boolean }) {
+export function NoteField({ id, required = false, kept = null }: { id: string; required?: boolean; kept?: KeptForm | null }) {
   return (
     <Field id={id} label={common.note} hint={common.noteHint} required={required}>
-      <textarea id={id} name="note" rows={3} maxLength={1000} aria-describedby={`${id}-hint`} required={required} />
+      <textarea id={id} name="note" rows={3} maxLength={1000} aria-describedby={`${id}-hint`} required={required} defaultValue={keptField(kept, 'note').value} />
     </Field>
   );
 }
 
-export function CodeSelect({ id, name, text, codes, group }: { id: string; name: string; text: string; codes: readonly string[]; group: string }) {
+export function CodeSelect({ id, name, text, codes, group, kept = null }: { id: string; name: string; text: string; codes: readonly string[]; group: string; kept?: KeptForm | null }) {
   return (
     <Field id={id} label={text} required>
-      <select id={id} name={name} required defaultValue="">
+      <select id={id} name={name} required defaultValue={keptField(kept, name).value}>
         <option value="" disabled>
           {common.chooseOne}
         </option>

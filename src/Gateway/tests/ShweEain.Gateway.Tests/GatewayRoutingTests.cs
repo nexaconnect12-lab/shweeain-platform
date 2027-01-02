@@ -109,6 +109,7 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
     [InlineData("/admin/v1/users")]          // the admin API is reached only from the admin portal, never through the public gateway (ADR-0018)
     [InlineData("/admin/v1/listings/review")]
     [InlineData("/moderation/v1/listings")]  // the Phase 13 moderation API moved to /admin/v1 (Phase 20)
+    [InlineData("/internal/v1/saved-items")] // Search.Api answers it to Core.Api only (K-204)
     [InlineData("/unknown")]
     [InlineData("/searchx/v1")]       // prefix must match a whole path segment
     public async Task Unknown_routes_are_404_problem_details(string path)

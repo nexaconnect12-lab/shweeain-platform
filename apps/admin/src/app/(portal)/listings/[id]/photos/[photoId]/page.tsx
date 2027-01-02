@@ -5,7 +5,7 @@ import { CodeSelect, CsrfField, ErrorNotice, NoPermission, NoteField, PageHeader
 import { isApiError } from '@/lib/api/client';
 import type { ListingModeration } from '@/lib/api/types';
 import { UUID } from '@/lib/server/actions';
-import { adminGet, currentAdmin } from '@/lib/server/session';
+import { adminGet, currentAdmin, takeKept } from '@/lib/server/session';
 import { common, MODERATION_REASONS, moderationText } from '@/lib/strings';
 
 export const metadata: Metadata = { title: moderationText.photoRemoveTitle };
@@ -46,20 +46,22 @@ export default async function RemovePhotoPage({ params }: Props) {
     notFound();
   }
 
+  const action = `/listings/${id}/photos/${photoId}/remove`;
+  const kept = await takeKept(action);
   return (
     <>
       <PageHeader title={moderationText.photoRemoveTitle}>
         <p>{view.listing.title.en ?? view.listing.title.my ?? id}</p>
       </PageHeader>
-      <form method="post" action={`/listings/${id}/photos/${photoId}/remove`} className="decision panel">
+      <form method="post" action={action} className="decision panel">
         <div className="photos">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/photos/${photoId}/medium`} alt={moderationText.photoAlt(index + 1, photos.length)} />
         </div>
         <p>{moderationText.photoRemoveBody}</p>
         <CsrfField token={session.csrfToken} />
-        <CodeSelect id="photo-reason" name="reason" text={common.reason} codes={MODERATION_REASONS} group="moderationReason" />
-        <NoteField id="photo-note" />
+        <CodeSelect id="photo-reason" name="reason" text={common.reason} codes={MODERATION_REASONS} group="moderationReason" kept={kept} />
+        <NoteField id="photo-note" kept={kept} />
         <div className="actions">
           <button type="submit" className="button-danger">
             {moderationText.photoRemove}

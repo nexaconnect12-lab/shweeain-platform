@@ -38,13 +38,19 @@ test('values outside the limits, refusals and conflicts are explained', async ({
   await page.getByLabel('Reminder before the end').fill('10');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText('Choose fewer reminder days than days online.');
+  await expect(days).toHaveValue('10'); // what was typed stays in the form
+  await expect(page.getByLabel('Reminder before the end')).toHaveValue('10');
 
   await days.fill('60');
   await page.getByRole('group', { name: 'Room ads' }).getByLabel('Most days online').fill('30');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText('“Most days online” cannot be fewer than “Days online”.');
+  await expect(days).toHaveValue('60');
 
   // Someone else saves while this page is open.
+  await days.fill('50');
+  await page.getByRole('group', { name: 'Room ads' }).getByLabel('Most days online').fill('100');
+  await page.getByRole('group', { name: 'Room ads' }).getByLabel('Ads a moderator checks').selectOption('all');
   await page.request.post(`${PORTAL}/settings/save`, {
     headers: { Origin: PORTAL },
     form: {
@@ -54,7 +60,35 @@ test('values outside the limits, refusals and conflicts are explained', async ({
   });
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText('Someone else changed the settings in the meantime.');
+  // The other person's values, and below those that differ what this form said.
   await expect(days).toHaveValue('60');
+  await expect(days).toHaveAccessibleDescription(/Your form said: 50$/);
+  await expect(page.getByText('Your form said: 100')).toBeVisible();
+  await expect(page.getByText('Your form said: Every ad')).toBeVisible();
+  await expect(page.getByText('Your form said: ticked')).toBeVisible();
+  await expect(page.getByText(/^Your form said/)).toHaveCount(5);
+  await page.reload();
+  await expect(page.getByText(/^Your form said/)).toHaveCount(0);
+});
+
+test('a save in between is noticed after a refusal too', async ({ watched: page }) => {
+  await signIn(page, '/settings');
+  const save = page.getByRole('button', { name: 'Save AI settings' });
+  const budget = page.getByLabel('Budget per month in US$');
+  await page.evaluate(() => document.querySelectorAll('form').forEach((f) => (f.noValidate = true)));
+  await budget.fill('');
+  await page.getByLabel('Offer AI help in the app').uncheck();
+  await save.click();
+  await expect(page.locator('main').getByRole('alert')).toBeVisible();
+  await expect(budget).toHaveValue('');
+  await expect(page.getByLabel('Offer AI help in the app')).not.toBeChecked();
+  await page.request.post(`${PORTAL}/settings/ai`, { headers: { Origin: PORTAL }, form: { csrf: await csrfToken(page), revision: '0', aiEnabled: 'yes', aiMonthlyBudgetUsd: '9', aiRequestsPerDay: '5' } });
+  await budget.fill('7');
+  await save.click();
+  await expect(page.locator('main').getByRole('alert')).toContainText('Someone else changed the settings in the meantime.');
+  await expect(budget).toHaveValue('9');
+  await expect(page.getByText('Your form said: 7')).toBeVisible();
+  await expect(page.getByText('Your form said: not ticked')).toBeVisible();
 });
 
 test('an administrator changes the AI help settings', async ({ watched: page }) => {

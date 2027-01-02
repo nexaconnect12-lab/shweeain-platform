@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { AppLink as Link } from '@/components/AppLink';
 import { CodeSelect, CsrfField, NoteField, PageHeader } from '@/components/ui';
 import { chosenIds } from '@/lib/bulk';
+import { takeKept } from '@/lib/server/session';
 import { bulkText, common, MODERATION_REASONS, moderationText } from '@/lib/strings';
 
 type Kind = 'listings' | 'wanted';
@@ -38,7 +39,7 @@ export function ChooseCell({ id, title }: { id: string; title: string }) {
 }
 
 /** The confirmation step: which ads, one reason, and an explicit confirmation. */
-export function RejectSeveral({ kind, waiting, limit, query, csrf }: { kind: Kind; waiting: WaitingAd[]; limit: number; query: string | string[] | undefined; csrf: string }) {
+export async function RejectSeveral({ kind, waiting, limit, query, csrf }: { kind: Kind; waiting: WaitingAd[]; limit: number; query: string | string[] | undefined; csrf: string }) {
   const ids = chosenIds(query);
   const ads = waiting.filter((ad) => ids.includes(ad.id));
   const gone = ids.length - ads.length;
@@ -57,6 +58,7 @@ export function RejectSeveral({ kind, waiting, limit, query, csrf }: { kind: Kin
     );
   }
 
+  const kept = await takeKept(`/${kind}/reject/submit`);
   return (
     <>
       <PageHeader title={bulkText.title} />
@@ -76,8 +78,8 @@ export function RejectSeveral({ kind, waiting, limit, query, csrf }: { kind: Kin
           ))}
         </ul>
         <CsrfField token={csrf} />
-        <CodeSelect id="bulk-reason" name="reason" text={common.reason} codes={MODERATION_REASONS} group="moderationReason" />
-        <NoteField id="bulk-note" />
+        <CodeSelect id="bulk-reason" name="reason" text={common.reason} codes={MODERATION_REASONS} group="moderationReason" kept={kept} />
+        <NoteField id="bulk-note" kept={kept} />
         <p className="hint">{moderationText.rejectHint}</p>
         <div className="field checkbox">
           <input id="confirm" name="confirm" type="checkbox" value="yes" required />

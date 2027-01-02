@@ -28,6 +28,7 @@ app.UseRateLimiter();
 app.MapSearchEndpoints();
 app.MapTransitEndpoints();
 app.MapSavedEndpoints();
+app.MapInternalSavedEndpoints();
 app.MapStatisticsEndpoints();
 
 await app.RunAsync().ConfigureAwait(false);

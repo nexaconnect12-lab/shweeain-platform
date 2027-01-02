@@ -30,6 +30,12 @@ internal sealed class ExportOptions
     /// <summary>The call carries the person's token. Only turn off in Development or on a private network.</summary>
     public bool RequireHttps { get; set; } = true;
 
+    /// <summary>
+    /// Base64, the same as Search.Api's <c>Search:CursorSigningKey</c>: for downloads by link, where there is no token of
+    /// the person (K-204). Empty: those downloads come without saved rooms and searches, and say so.
+    /// </summary>
+    public string? SavedItemsKey { get; set; }
+
     /// <summary>Exports running at the same time in this process, besides one per person.</summary>
     [Range(1, 50)] public int MaxConcurrent { get; set; } = 2;
 
@@ -64,13 +70,16 @@ internal sealed class ExportGate(IOptions<ExportOptions> options)
     }
 }
 
-/// <summary>Saved rooms and searches of the caller. The caller's own token is passed on, so Search.Api decides what they may see.</summary>
 internal interface ISavedItemsReader
 {
+    /// <summary>Saved rooms and searches of the caller. The caller's own token is passed on, so Search.Api decides what they may see.</summary>
     Task<IReadOnlyList<PersonalDataSection>> ReadAsync(string bearerToken, CancellationToken cancellationToken);
+
+    /// <summary>The same for somebody who cannot sign in, whose link was checked before; null when no key is configured.</summary>
+    Task<IReadOnlyList<PersonalDataSection>?> ReadByLinkAsync(Guid userId, CancellationToken cancellationToken);
 }
 
-internal sealed class SearchApiSavedItemsReader(HttpClient http) : ISavedItemsReader
+internal sealed class SearchApiSavedItemsReader(HttpClient http, IOptions<ExportOptions> options, TimeProvider clock) : ISavedItemsReader
 {
     /// <summary>More pages than the most saved rooms allowed can need; stops a cursor that never ends.</summary>
     private const int MaxPages = 200;
@@ -102,6 +111,19 @@ internal sealed class SearchApiSavedItemsReader(HttpClient http) : ISavedItemsRe
         return [new PersonalDataSection("savedRooms", rooms.ToJsonString()), new PersonalDataSection("savedSearches", searches["items"]!.ToJsonString())];
     }
 
+    public async Task<IReadOnlyList<PersonalDataSection>?> ReadByLinkAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        if (SavedItemsTicket.Key(options.Value.SavedItemsKey) is not { } key)
+        {
+            return null;
+        }
+
+        using var response = await http.PostAsJsonAsync(new Uri(SavedItemsTicket.Path[1..], UriKind.Relative), SavedItemsTicket.Create(key, userId, clock.GetUtcNow()), cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        var items = JsonNode.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false)) ?? throw new JsonException("Empty answer.");
+        return [new PersonalDataSection("savedRooms", items["savedRooms"]!.ToJsonString()), new PersonalDataSection("savedSearches", items["savedSearches"]!.ToJsonString())];
+    }
+
     private async Task<JsonNode> GetAsync(string path, string bearerToken, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
@@ -131,11 +153,11 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
             sections.AddRange(await source.ReadAsync(request, cancellationToken).ConfigureAwait(false));
         }
 
-        // Search.Api answers only the person's own token; somebody who cannot sign in has none (K-204).
-        if (bearerToken is not null)
-        {
-            sections.AddRange(await saved.ReadAsync(bearerToken, cancellationToken).ConfigureAwait(false));
-        }
+        // Somebody with a link cannot sign in and has no token (K-204).
+        var savedItems = bearerToken is null
+            ? await saved.ReadByLinkAsync(userId, cancellationToken).ConfigureAwait(false)
+            : await saved.ReadAsync(bearerToken, cancellationToken).ConfigureAwait(false);
+        sections.AddRange(savedItems ?? []);
         var shown = sections.Where(s => s.Name is "listings" or "listingDrafts").SelectMany(s => PhotoIds(s.Json)).ToHashSet();
         var photos = await media.ListForExportAsync(userId, shown, cancellationToken).ConfigureAwait(false);
         sections.Add(new PersonalDataSection("photos", JsonSerializer.Serialize(photos, JsonSerializerOptions.Web)));
@@ -164,7 +186,7 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
             json.WriteEndObject();
         }
 
-        return new PreparedExport(userId, now, buffer.ToArray(), [.. photos.Select(p => p.Id)], WithoutSaved: bearerToken is null);
+        return new PreparedExport(userId, now, buffer.ToArray(), [.. photos.Select(p => p.Id)], WithoutSaved: savedItems is null);
     }
 
     private static List<Guid> PhotoIds(string ads)
@@ -283,7 +305,7 @@ internal sealed class DataExport(IEnumerable<IPersonalDataSource> sources, IEnum
         ဤဖိုင်တွင် ကိုယ်ရေးအချက်အလက်များ ပါဝင်သဖြင့် လုံခြုံစွာ သိမ်းဆည်းပါ။ မမျှဝေပါနှင့်။
         """;
 
-    /// <summary>For a download without signing in. Draft Myanmar wording (D-20).</summary>
+    /// <summary>For a download without signing in on a server without <see cref="ExportOptions.SavedItemsKey"/>. Draft Myanmar wording (D-20).</summary>
     private const string WithoutSavedNote = """
 
 
@@ -303,6 +325,7 @@ internal static partial class DataExportEndpoints
     {
         builder.Services.AddOptions<ExportOptions>().Bind(builder.Configuration.GetSection(ExportOptions.SectionName)).ValidateDataAnnotations()
             .Validate(o => !o.RequireHttps || o.SearchApiBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase), "Export:SearchApiBaseUrl must be https unless Export:RequireHttps is false (the call carries the person's token).")
+            .Validate(o => string.IsNullOrEmpty(o.SavedItemsKey) || SavedItemsTicket.Key(o.SavedItemsKey) is not null, "Export:SavedItemsKey must be base64 of at least 32 bytes.")
             .ValidateOnStart();
         builder.Services.AddSingleton<ExportGate>();
         builder.Services.AddOptions<RecentSignInOptions>().Bind(builder.Configuration.GetSection(RecentSignInOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();

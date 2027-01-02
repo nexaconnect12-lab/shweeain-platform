@@ -15,5 +15,5 @@ Status: **Proposed** (built 2026-12-27 on the owner's word "Build it"; the desig
 
 **Consequences:**
 - Whoever gets hold of the e-mail within 72 hours can download the data or ask for deletion. A deletion waits 14 days and can be cancelled with a new link.
-- Saved rooms and searches are not in this download, because Search.Api answers only the person's own sign-in; the file and the page say so (K-204).
+- Saved rooms and searches (added 2027-01-02, K-204): Search.Api answers only the person's own sign-in, which is missing here. Core.Api therefore sends a ticket: the person's ID and an end two minutes away, signed with a key derived from `SEARCH_CURSOR_KEY`, which both services get (`Export:SavedItemsKey`, `Search:CursorSigningKey`). `POST /internal/v1/saved-items` is not forwarded by the gateway and answers 404 without a valid ticket. Without the key the download comes without them and the file says so. Rejected: letting Core.Api read the tables of search, and a service account in Keycloak (a change of the live sign-in server for one reading).
 - Staff with `users.view` can learn whether an address has an account. Each search is recorded.

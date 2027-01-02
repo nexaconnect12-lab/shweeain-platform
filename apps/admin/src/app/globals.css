@@ -324,6 +324,11 @@ thead th {
   font-weight: 600;
 }
 
+.typed {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+
 .flash {
   padding: 0.75rem 1rem;
   border-radius: 6px;

@@ -6,7 +6,7 @@ import { isApiError } from '@/lib/api/client';
 import type { AppealDetail } from '@/lib/api/types';
 import { formatDateTime } from '@/lib/format';
 import { UUID } from '@/lib/server/actions';
-import { adminGet, currentAdmin } from '@/lib/server/session';
+import { adminGet, currentAdmin, takeKept } from '@/lib/server/session';
 import { appealText, common, label } from '@/lib/strings';
 
 export const metadata: Metadata = { title: appealText.appeal };
@@ -45,6 +45,9 @@ export default async function AppealPage({ params }: Props) {
   const a = detail.appeal;
   const suspension = a.subjectKind === 'suspension';
   const page = subjectPages[a.subjectKind];
+  const deciding = a.status === 'open' && !detail.blocked;
+  const accept = deciding ? await takeKept(`/appeals/${a.id}/decide`, 'accept') : null;
+  const decline = deciding ? await takeKept(`/appeals/${a.id}/decide`, 'decline') : null;
   const account = (userId: string) => <IdLink href={`/users/${userId}`} id={userId} />;
   return (
     <>
@@ -93,7 +96,7 @@ export default async function AppealPage({ params }: Props) {
                 <p className="hint">{suspension ? appealText.acceptSuspensionHint : appealText.acceptAdHint}</p>
                 <CsrfField token={session.csrfToken} />
                 <input type="hidden" name="decision" value="accept" />
-                <NoteField id="accept-note" />
+                <NoteField id="accept-note" kept={accept} />
                 <button type="submit">{appealText.accept}</button>
               </form>
               <form method="post" action={`/appeals/${a.id}/decide`} className="decision">
@@ -101,7 +104,7 @@ export default async function AppealPage({ params }: Props) {
                 <p className="hint">{suspension ? appealText.declineSuspensionHint : appealText.declineAdHint}</p>
                 <CsrfField token={session.csrfToken} />
                 <input type="hidden" name="decision" value="decline" />
-                <NoteField id="decline-note" />
+                <NoteField id="decline-note" kept={decline} />
                 <button type="submit" className="button-danger">
                   {appealText.decline}
                 </button>
