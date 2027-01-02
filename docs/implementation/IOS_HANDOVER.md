@@ -97,6 +97,20 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2027-01-02: TestFlight build 7 uploaded
+
+- **Number:** the owner asked for build 6, which is already with the testers; Apple accepts a number only once, so this is 7.
+- **Merged** `feature/phase-22-android-beta` into this branch, no conflicts: `3696a73` (Android version 31) and `5e9ac9b` (version 32). The changes of version 30 were in build 6.
+- `flutter gen-l10n` changes nothing, format and analyze clean, 982 app tests passed without the picture tests.
+- **Built** from the merge `ed86a51` with `--build-number=7`, live server addresses, archived and exported as for build 6. The file is in `apps/mobile/build/testflight/export-7`, not in Git. New since build 6: photos two at a time with "Try again"; similar rooms under an ad; "Show on map" for the nearest station; the newest rooms of the last time without internet; suggested answers in the chat; "The ad already says" in a first message.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (7), iPhone only, notifications set to `production`, website links, Firebase settings, encryption answer, privacy file unchanged, live server addresses and no test addresses.
+- **Simulator, iPhone 18 Pro, live server, signed out:** similar rooms and "More rooms near Serangoon" stand under an ad. "Show on map" opens Safari with the right station (no Google Maps app there); Google first shows a hint for its own app, "Go back to web" is meant to close it. On Safari's very first start in this simulator the page stayed blank, afterwards it loaded twice.
+- **Without a connection** (looked at before version 32 was merged, which does not touch these pages; the app with a server address that leads nowhere, over the stored data): the home page shows the kept rooms with their photos, the time and "Try again"; an ad opened from there shows photo, price and station with "No connection" below.
+- **Chat, with an invented account and no server:** to "how many people live there? Can I come to view tomorrow?" the advertiser gets "People living there: 2 of 3" from the ad and "Yes. Which day and time suits you?"; a tap puts the answer into the field and sends nothing. In a first message, a chosen question shows what the ad already says.
+- **Not tried:** uploading photos and "Try again" on an iPhone (covered by tests only), suggested answers on the live server, the map button on a phone with the Google Maps app (K-225), the new texts in Myanmar, build 7 on a real iPhone.
+- **Uploaded** 2027-01-02 13:18 with the owner's yes; Apple reported "Upload succeeded". Not given to the outside testers yet; the owner tries it first and adds it to their group. The next upload needs number 8 or higher.
+- **Shared files changed:** none.
+
 ### 2027-01-02: TestFlight build 6 uploaded
 
 - **Merged** `feature/phase-22-android-beta` (`db1b629`) into this branch, no conflicts. `flutter gen-l10n` changes nothing, format and analyze clean, 964 app tests passed without the picture tests.
@@ -107,7 +121,7 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 - **Simulator, iPhone 18 Pro, live server, signed out:** the app starts; an ad opened from the list shows photo, price and nearest MRT; an ad opened from a website link names its nearest MRT too; photos are in the app's own temporary folder, and after a restart the same files were used and not written again.
 - **For K-223, lines of an iPhone error:** the iPhone build is not obfuscated, unlike Android, so the lines should come with readable names and line numbers and need no `flutter symbolize`. Seen in a small release program on the Mac, whose lines pass the app's filter; not seen from an iPhone yet.
 - **Not tried:** a real error report (only release builds send them, so not in the simulator), an ad held back because of a name.
-- **Uploaded** 2027-01-02 12:22 with the owner's yes; Apple reported "Upload succeeded". "Crash Data" is saved in the privacy answers in App Store Connect (owner, 2027-01-02); the answers are to be published only after the lawyer. The next upload needs number 7 or higher.
+- **Uploaded** 2027-01-02 12:22 with the owner's yes; Apple reported "Upload succeeded". "Crash Data" is saved in the privacy answers in App Store Connect (owner, 2027-01-02); the answers are to be published only after the lawyer.
 - **Tested by the owner on the iPhone, 2027-01-02:** still signed in; ads open at once with their nearest MRT, also from a notification or link; the hint about names is in the text step of Post. Afterwards the owner gave build 6 to the outside testers; it shows "Testing".
 - **Shared files changed:** none.
 
