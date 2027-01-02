@@ -31,13 +31,14 @@ Find a room near your MRT station, or offer yours. Clear prices, chat without gi
 rent,rental,flat,hdb,condo,mrt,myanmar,burmese,roommate,flatmate,housemate,tenant,bedspace,lease
 ```
 
-## Description (1437 of 4000)
+## Description (1540 of 4000)
 
 ```text
 TohEain helps the Myanmar community in Singapore find and offer rooms for rent, in Myanmar and English.
 
 FIND A ROOM
 • Search by MRT station, area, postal code, price, room type and move-in date
+• See rooms on a map with their prices
 • See clearly what the price covers: per person, per bed, the whole room or the whole unit
 • Details that are not known are shown as "Not stated"
 • Save rooms, and save searches to hear about new ones
@@ -64,6 +65,7 @@ You can look for rooms without an account. To chat or post, sign in. You can dow
 တို့အိမ်သည် စင်ကာပူရှိ မြန်မာများ အခန်းငှားရန်နှင့် ငှားရမ်းရန် ကူညီပေးသော အက်ပ် ဖြစ်ပါသည်။ မြန်မာနှင့် အင်္ဂလိပ် နှစ်ဘာသာဖြင့် အသုံးပြုနိုင်ပါသည်။
 
 • MRT ဘူတာ၊ နေရာ၊ ဈေးနှုန်း၊ အခန်းအမျိုးအစားနှင့် ပြောင်းဝင်မည့်ရက်အလိုက် ရှာနိုင်ပါသည်
+• အခန်းများကို မြေပုံပေါ်တွင် ဈေးနှုန်းနှင့်အတူ ကြည့်နိုင်ပါသည်
 • ဓာတ်ပုံများနှင့်အတူ တစ်ဆင့်ချင်း ကြော်ငြာတင်နိုင်ပါသည်
 • ဖုန်းနံပါတ် မပေးဘဲ အက်ပ်ထဲတွင် စကားပြောနိုင်ပါသည်
 

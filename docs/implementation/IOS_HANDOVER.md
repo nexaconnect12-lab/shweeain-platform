@@ -97,6 +97,23 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2027-01-02: TestFlight build 8 prepared, not uploaded
+
+- **Upload held** by the owner's decision, 2027-01-02, until the PC has fixed the stuck groups of the map (below). Then merge, build again and upload; the number 8 is still free, Apple has not received this build.
+- **Merged** `feature/phase-22-android-beta` (`a82649b`, Android version 33: the map, ADR-0034) into this branch, no conflicts. Eleven packages for the map were downloaded from pub.dev with the owner's yes (about 8 MB, the versions of `pubspec.lock`).
+- `flutter gen-l10n` changes nothing, format and analyze clean, 1005 app tests passed without the picture tests.
+- **Built** from `a82649b` with `--build-number=8`, live server addresses, archived and exported as for build 7. The file is in `apps/mobile/build/testflight/export-8`, not in Git.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (8), iPhone only, notifications set to `production`, website links, Firebase settings, encryption answer, privacy file unchanged, no text that asks for the location, live server addresses and no test addresses.
+- **Map in the simulator** (iPhone 18 Pro, live server, signed out, real OneMap pictures): small map on an ad and its enlarge icon; "Map" above the results; a price, its card, the ad and back to the same map; a group; "Search this area"; zoom with two fingers; dark theme; held sideways (the map keeps clear of the camera cut-out). Swiping from the left edge closes the large map.
+- **Time of the first map** (read from a screen recording, a picture every quarter or half second): on an ad complete within about 1 s of the tap, with nothing stored; the results map within about half a second. The simulator uses the Mac's fast connection: **not measured on an iPhone**.
+- **MISTAKE FOUND, for the PC to fix (Android too): a group of rooms can be stuck.** `_open` in `results_map_page.dart` pulls a group apart while the zoom is below 17, but `_fit` zooms to 16 at most. Rooms in neighbouring squares still share one icon at 16, so a tap on it does nothing, every time, and the list of the rooms never opens. Seen on the live server near Serangoon: "11 rooms" of the 18. Zooming in with two fingers first helps. Idea: for a group let `_fit` go up to `MapConfig.maxZoom`, with a test for two neighbouring squares.
+- **Small, for the PC:** the card of a chosen room stays when a group elsewhere is tapped and its room is no longer in sight. Held sideways, the chosen price is cut off a little at the upper edge of the map.
+- **App Store pictures made again** with `bash scripts/ios/store-screenshots.sh`: it still fits the new numbers (16 pictures per size); only its header changed, since the map and its logo come from OneMap. Ten per size as before, in `docs/store/app-store/screenshots`: `04-map` is new, `07-rent` is gone. Not uploaded to Apple.
+- **For the PC:** the script now takes about 10 minutes per size instead of a few. The shared test ends every picture with `tester.pump(const Duration(seconds: 30))` for the map's timers, and on a simulator that is real waiting. Idea: wait that long only when a map was on the page.
+- **Store text:** the map line of Google Play added to the App Store description in English and Myanmar (1540 of 4000 characters).
+- **For "What to Test":** the text "TestFlight, iPhone build 8" in `docs/store/RELEASE_NOTES.md`; its Myanmar words for the map and "Search this area" are the ones of the app.
+- **Shared files changed:** none.
+
 ### 2027-01-02: TestFlight build 7 uploaded
 
 - **Number:** the owner asked for build 6, which is already with the testers; Apple accepts a number only once, so this is 7.
