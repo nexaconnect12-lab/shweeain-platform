@@ -13,7 +13,7 @@ Status: **Accepted** (owner, 2026-12-26)
 - The realm file is only read by an empty Keycloak. An existing one needs the new redirect addresses and names by hand (`infrastructure/docker/README.md`).
 - Older documents, reviews and the changelog keep the old name.
 
-**New icon, 2027-01-02 (owner's choice, not published yet):** two homes together, a gold one behind a cream one, on a green that darkens downwards (`#14757B` to `#0A4549`).
+**New icon, 2027-01-02 (owner's choice; pictures of Android, website, sign-in page and stores approved the same day; not published yet):** two homes together, a gold one behind a cream one, on a green that darkens downwards (`#14757B` to `#0A4549`).
 - **Why:** the old house with a door looks almost like the icons of iMyanmarHouse and RoomHub. Compared by eye only.
 - **Design:** `apps/mobile/assets/icon/app_icon.svg`, the same shapes as `scripts/ios/toheain-icon.svg`. `scripts/brand/make-pictures.mjs` draws the picture files for Android, the sign-in page and the stores; `scripts/ios/make-icons.swift` those of the iPhone. The Android drawables and `apps/web/src/lib/logo.ts` hold the same shapes: change all of them together.
 - **Notification icon:** one colour, the gap between the homes twice as wide, because 24 dp are very small.
