@@ -212,7 +212,7 @@ class _Nearest extends ConsumerWidget {
             spacing: Space.m,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              DistanceLabel(meters: station.distanceM),
+              if (station.distanceM case final meters?) DistanceLabel(meters: meters),
               if (station.location == null)
                 TextButton.icon(
                   onPressed: () =>

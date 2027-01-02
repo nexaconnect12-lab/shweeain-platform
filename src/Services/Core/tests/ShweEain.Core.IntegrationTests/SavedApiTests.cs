@@ -131,6 +131,29 @@ public sealed class SavedApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal([second.ListingId], (await SendAsync(HttpMethod.Get, $"{Listings}/ids", token)).Body.GetProperty("ids").EnumerateArray().Select(e => e.GetGuid()));
     }
 
+    [Theory]
+    [InlineData("XR", """{ "viewport": { "south": 1.28, "west": 103.78, "north": 1.32, "east": 103.82 } }""")]
+    [InlineData("XT", """{ "point": { "lat": 1.30, "lng": 103.80, "radiusM": 1000 } }""")]
+    public async Task A_saved_place_never_tells_of_an_ad_that_names_only_the_town(string country, string location)
+    {
+        using var search = db.CreateSearchHost();
+        var created = await SendAsync(HttpMethod.Post, Searches, User().Token, $$"""{ "name": "Place", "filter": { "country": "{{country}}", "location": {{location}} }, "frequency": "instant" }""");
+        Assert.True(created.Status == HttpStatusCode.Created, created.Raw);
+        var id = created.Body.GetProperty("id").GetGuid();
+
+        // All at the same place. An alert about the house would say that it is there (K-228, K-229).
+        var flat = ListingIndexProjection.Build(Snapshot(country));
+        await IndexAsync(search, flat);
+        foreach (var type in new[] { "landed", "shophouse", "other" })
+        {
+            await IndexAsync(search, ListingIndexProjection.Build(Snapshot(country) with { PropertyType = type }));
+        }
+
+        await MatchAsync(search);
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM alert.alert_delivery WHERE saved_search_id = '{id}' AND listing_id = '{flat.ListingId}'"));
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM alert.alert_delivery WHERE saved_search_id = '{id}'"));
+    }
+
     [Fact]
     public async Task Saved_searches_are_validated_limited_and_alert_once_per_new_fitting_listing()
     {

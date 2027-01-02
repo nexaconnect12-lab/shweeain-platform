@@ -79,8 +79,15 @@ Used in `POST /search/v1/listings`, `GET` query string form, saved searches and 
 | `maxDistanceM` | One of 250, 500, 800, 1000, 1500, 2000, or absent = "any" (up to the precomputed max, 2 000 m) | Only valid with stations or lines. Default when stations are given: 1 000 m |
 | `areas` | `area_id = ANY(areas ∪ descendants)` | OR |
 | `postalCode` | Resolved to a point; then `point` semantics with default radius 1 000 m | 400 field error if the postal code is unknown. Radius `Search:Location:PostalCodeRadiusMeters` |
-| `point` | `ST_DWithin(location, point, radiusM)` | `radiusM` 150–5 000 (`MinPointRadiusMeters`, at least the public point cell, K-42) `point.postalCode` (3–12 letters or digits) is only the name of the point, kept with a saved search; it filters nothing (2026-12-28). App and website search near a postal code this way: the point comes from `POST /location/v1/search-points` |
-| `viewport` | `location && ST_MakeEnvelope(...)` | Map view only. Min and max span configurable (T-31) |
+| `point` | `ST_DWithin(location, point, radiusM)` | `radiusM` 150–5 000 (`MinPointRadiusMeters`, at least the public point cell, K-42) `point.postalCode` (3–12 letters or digits) is only the name of the point, kept with a saved search; it filters nothing (2026-12-28). Never finds landed houses, shophouses and other property (K-229). App and website search near a postal code this way: the point comes from `POST /location/v1/search-points` |
+| `viewport` | `property_type IN ('hdb', 'condo', 'apartment') AND location && ST_MakeEnvelope(...)` | Map view only. Min and max span configurable (T-31). Never finds landed houses, shophouses and other property, in results, count and alerts: their ads name only the town (ADR-0034, K-228) |
+
+**Ads that name only the town (2027-01-02, ADR-0034, K-228, K-229).** Landed houses, shophouses and other property have no position in an answer, and no search measures anything to them:
+- `viewport`, `point` and `postalCode` never find them. Together with stations or areas (OR) they are found by the station or area alone.
+- `stations` and `lines` find them within `DefaultStationDistanceMeters` (1 000 m) or not at all: a smaller `maxDistanceM` leaves them out, a larger one adds none. Otherwise trying the distances would give a ring around each station.
+- `nearestStation` is always their nearest station of all, also when others were chosen, with `distanceM: null`; `distanceFromPointM` is `null`.
+- `nearest_mrt` and `nearest_point` put them last; the proximity of `best_match` is always 0.5 for them (the answer contains the score, and the cursor can be read).
+- Count, saved-search alerts and Room Wanted matching use the same rule.
 
 **Approximate public point (Phase 21, owner decision 2026-12-21, K-33/K-42).** `location` in the read model is never the building point: the indexer stores the centre of a fixed grid cell of `SearchIndexer:PublicPointCellMeters` (default 150 m; see `PublicPointGrid`). Every location predicate above, station distances, proximity and `nearest_mrt` are measured from that centre, so two listings in one cell are indistinguishable and no query narrows a listing below its cell. `MinPointRadiusMeters` must be at least the cell size (Search.Api readiness check `search-public-point-grid`). A station distance near the `maxDistanceM` boundary is decided on the cell centre (up to about 106 m from the building for 150 m cells); this is intended.
 
@@ -197,7 +204,7 @@ Every sort ends with `listing_id` as tie-breaker (G-10).
 
 - §3.1 implemented. `maxDistanceM` defaults to `Search:Location:DefaultStationDistanceMeters` (1 000) when stations or lines are given; the "absent = any" reading above is not used. Allowed values `DistanceOptionsMeters`, none above `MaxStationDistanceMeters` (validated at startup).
 - Limits (`Search:Location`): stations, lines and areas are counted **before** duplicates are removed; line codes are 2–4 letters (upper-cased); point radius `MinPointRadiusMeters`–`MaxPointRadiusMeters`; viewport between `MinViewportSpanDegrees` and `MaxViewportSpanDegrees` on each axis; an empty `location` object is an error.
-- Unknown or not-open stations, unknown lines, unknown areas and unknown postal codes → 400 with the field (`location.stations` …). Station distances compare whole metres (inclusive); circles compare the exact distance; the viewport is `&&` on geography.
+- Unknown or not-open stations, unknown lines, unknown areas and unknown postal codes → 400 with the field (`location.stations` …). Station distances compare whole metres (inclusive); circles compare the exact distance; the viewport is `&&` on geography and leaves out ads that show no position (2027-01-02, K-228).
 - `nearest_mrt` requires stations or lines; with an OR of areas or circles, listings matched without a selected station sort last; their `nearestStation` is the nearest open station within 2 km, or `null` (2026-12-25). Ties break by `listing_id`.
 - Normalisation (before the filter hash): stations and areas de-duplicated and sorted, lines upper-cased, postal code without spaces and upper-cased, default `maxDistanceM` filled in.
 

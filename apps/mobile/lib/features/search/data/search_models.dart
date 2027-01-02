@@ -147,7 +147,7 @@ class NearestStation {
     required this.name,
     required this.codes,
     required this.colours,
-    required this.distanceM,
+    this.distanceM,
     this.location,
   });
 
@@ -158,7 +158,7 @@ class NearestStation {
 
     final id = json['stationId'];
     final distance = json['distanceM'];
-    if (id is! int || distance is! int) {
+    if (id is! int) {
       return null;
     }
 
@@ -171,7 +171,7 @@ class NearestStation {
           if (code is String) code,
       ],
       colours: [for (final colour in colours) parseLineColour(colour)],
-      distanceM: distance,
+      distanceM: distance is int ? distance : null,
       location: parsePoint(json['location']),
     );
   }
@@ -181,8 +181,8 @@ class NearestStation {
   final List<String> codes;
   final List<Color?> colours;
 
-  /// Straight-line distance, rounded by the server.
-  final int distanceM;
+  /// Straight-line distance, rounded by the server; null when the ad names only the town.
+  final int? distanceM;
 
   /// Null from an older server.
   final LatLng? location;
