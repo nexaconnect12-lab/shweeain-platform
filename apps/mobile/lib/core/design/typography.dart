@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 /// Family name of the bundled Noto Sans Myanmar (OFL, ADR-0007).
 const myanmarFontFamily = 'NotoSansMyanmar';
 
+/// Family name of the bundled Inter (OFL), for Latin text on Android.
+const interFontFamily = 'Inter';
+
 /// The name by which iOS gives its own font.
 const appleFontFamily = '.AppleSystemUIFont';
 
@@ -11,15 +14,17 @@ const appleFontFamily = '.AppleSystemUIFont';
 /// names for small text (`CupertinoSystemText`), and the Myanmar font has Latin letters too.
 List<String> get fontFallback => [if (defaultTargetPlatform == TargetPlatform.iOS) appleFontFamily, myanmarFontFamily];
 
+/// The family of every style: Inter on Android; null keeps the one that Material names, Apple's own font on iOS.
+String? get latinFontFamily => defaultTargetPlatform == TargetPlatform.android ? interFontFamily : null;
+
 /// Material 3 sizes, weights and line heights for Latin text.
 final _geometry = Typography.material2021().englishLike;
 
 /// Adds the Myanmar font to every style and sets the line heights of a script.
 ///
-/// Latin text is Roboto on Android, bundled because newer Android versions do
-/// not offer it by name, and San Francisco on iOS. Myanmar glyphs always come
+/// Latin text is Inter on Android, bundled, and San Francisco on iOS. Myanmar glyphs always come
 /// from the bundled Myanmar font, so they render the same on every device.
-/// The bundled font is variable, so each style sets its `wght` axis. Myanmar
+/// The bundled fonts are variable, so each style sets its `wght` axis. Myanmar
 /// stacks medials and tone marks above and below the base letter, so its lines
 /// need more height than Latin ones (NFR-I18N-01). Sizes come from Material's
 /// geometry, because a [ThemeData] only gets them inside [MaterialApp].
@@ -34,7 +39,11 @@ TextTheme scriptTextTheme(TextTheme base, {required bool myanmar}) {
     final size = merged.fontSize ?? 14;
     return merged.copyWith(
       fontFamilyFallback: fontFallback,
-      fontVariations: [FontVariation.weight(weight.value.toDouble())],
+      fontVariations: [
+        FontVariation.weight(weight.value.toDouble()),
+        // Inter has narrower shapes for larger text, from 14 to 32.
+        if (latinFontFamily == interFontFamily) FontVariation('opsz', size.clamp(14, 32).toDouble()),
+      ],
       height: myanmar ? myanmarLineHeight(size) : geometry?.height,
       // Letters stand in the middle of their line, level with the icons beside them.
       leadingDistribution: TextLeadingDistribution.even,
@@ -62,8 +71,13 @@ TextTheme scriptTextTheme(TextTheme base, {required bool myanmar}) {
 
 /// [style] with [weight], keeping the variable font's `wght` axis in step.
 /// Use this instead of `copyWith(fontWeight: ...)` on theme styles.
-TextStyle withWeight(TextStyle style, FontWeight weight) =>
-    style.copyWith(fontWeight: weight, fontVariations: [FontVariation.weight(weight.value.toDouble())]);
+TextStyle withWeight(TextStyle style, FontWeight weight) => style.copyWith(
+  fontWeight: weight,
+  fontVariations: [
+    FontVariation.weight(weight.value.toDouble()),
+    ...?style.fontVariations?.where((v) => v.axis != 'wght'),
+  ],
+);
 
 /// Line height (multiple of the font size) for Myanmar text of [fontSize].
 double myanmarLineHeight(double fontSize) => switch (fontSize) {

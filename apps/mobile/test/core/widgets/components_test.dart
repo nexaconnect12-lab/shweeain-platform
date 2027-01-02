@@ -44,7 +44,7 @@ void main() {
       await pumpComponent(tester, const PriceLabel(amount: 900, basis: PriceBasis.perRoom));
       final style = tester.widget<Text>(find.text(r'S$900 / month')).style!;
       expect(style.fontWeight, FontWeight.w700);
-      expect(style.fontVariations, [const FontVariation.weight(700)]);
+      expect(style.fontVariations, contains(const FontVariation.weight(700)));
     });
 
     test('maps every API basis value and refuses unknown ones', () {

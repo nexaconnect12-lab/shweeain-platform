@@ -167,7 +167,7 @@ Future<void> pumpComponent(
 /// The strings of [locale], for assertions.
 Future<AppLocalizations> stringsFor(Locale locale) => AppLocalizations.delegate.load(locale);
 
-/// Loads the app's fonts (Roboto and Noto Sans Myanmar), so that golden images
+/// Loads the app's fonts (Inter and Noto Sans Myanmar), so that golden images
 /// show real glyphs instead of boxes, the same ones as on an Android phone.
 Future<void> loadAppFonts() async {
   final manifest = json.decode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>;

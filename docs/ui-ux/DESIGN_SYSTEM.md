@@ -47,7 +47,7 @@ The rendered screens are also checked with Flutter's `textContrastGuideline` in 
 
 ## 3. Typography
 
-- **Latin:** Roboto on Android, San Francisco on iOS, with Material 3 sizes. Roboto (regular, medium, bold; Apache 2.0, `assets/fonts/roboto/`) is in the app, because Android 17 does not offer it by name and text then fell back to the Myanmar font.
+- **Latin:** Inter on Android, San Francisco on iOS, with Material 3 sizes. Inter 4 (SIL OFL 1.1, `assets/fonts/inter/`, ADR-0007) is in the app; it replaced Roboto on 2027-01-02. It is a variable font: each style sets its `wght` axis and, on Android, `opsz` (the size, 14 to 32), which makes headings narrower. Change a weight with `withWeight`, never with `fontWeight` alone (test on every page).
 - **Myanmar:** the bundled **Noto Sans Myanmar** (SIL OFL 1.1, `assets/fonts/noto_sans_myanmar/`, ADR-0007) as the
   fallback of every style, so Myanmar renders the same on every device. It is a variable font; each style sets its
   `wght` axis.

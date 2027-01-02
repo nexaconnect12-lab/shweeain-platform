@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/typography.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_picture.dart';
@@ -130,7 +131,7 @@ class _InboxTile extends ConsumerWidget {
       label: item.read ? null : l10n.inboxUnread,
       child: ListTile(
         leading: Icon(icon, color: item.read ? null : theme.colorScheme.primary),
-        title: Text(title, style: item.read ? null : const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(title, style: item.read ? null : withWeight(theme.textTheme.bodyLarge!, FontWeight.w600)),
         subtitle: Text('$subtitle\n${Formatters.date(item.createdAt.toLocal(), language)}'),
         isThreeLine: true,
         trailing: item.read ? null : Badge(backgroundColor: theme.colorScheme.primary, smallSize: 10),
