@@ -495,7 +495,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
         Builder(
           builder: (button) => OutlinedButton.icon(
             onPressed: () => _share(button, ad),
-            icon: const Icon(Icons.share_outlined),
+            icon: Icon(Icons.adaptive.share_outlined),
             label: Text(l10n.adActionShare),
           ),
         ),
