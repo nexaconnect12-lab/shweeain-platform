@@ -2,6 +2,7 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Fixed
+- App: with large text on a small phone, the tab names "Messages" and "Account" no longer break in the middle of the word; titles of unread chats and notifications are bold in Myanmar too.
 - App, map: the large map of an ad asked for the rooms of almost the whole country first (found and corrected with iPhone build 9; in Android versions 35 and 36). Turning the phone looks for the rooms that come into sight and keeps the ad or the chosen price there; a screen reader reads one full stop between the sentences below the map.
 - App, map: a tap on an icon with several rooms always does something: it pulls them apart or opens their list (rooms in neighbouring squares stayed stuck; found with iPhone build 8, in Android version 33 too). The card of a room goes when a group is tapped; held sideways, the chosen price is whole.
 - App with a screen reader: a chat message is one stop (who, text, time); a new message, the card of a tapped price on the map and the number of rooms are said when they appear; unread numbers are heard once; the map has a name; the gear in the notifications says "Notification settings" (K-179).
@@ -16,6 +17,7 @@
 - Limits for the WhatsApp address, for photos read from the API and for whole IPv6 networks (T-116, T-117); every API answer says `X-Content-Type-Options: nosniff`; the portal's sign-out address for Keycloak is closed to the internet (T-118).
 
 ### Changed
+- App, Android: English text is in Inter (SIL OFL 1.1) instead of Roboto, which is no longer in the app. Myanmar text stays Noto Sans Myanmar, the iPhone keeps Apple's font. Google Play pictures made again (not uploaded).
 - App: an ad opens at once with the photo, price and title from the results while the rest loads; photos stay on the phone for three days, so they show again without a download.
 - Search engines: `SEARCH_ENGINES=allow` in the server's `.env` lets them show the website on launch day; empty means no, as before.
 - Reports: harassment, offensive content and the new reason "Danger or threat" (ads, requests, chats) are urgent like scams: first in the staff portal and due within 24 hours; the others are due within 48 hours instead of 72. Migrations `ReportReasonDanger` (Admin, Messaging).
