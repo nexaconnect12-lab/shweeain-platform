@@ -1,16 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The mark of assets/icon/app_icon.svg for the status bar: white on transparent, cropped to the house. -->
+<!-- The mark of assets/icon/app_icon.svg for the status bar: white on transparent, cropped to the homes. The gap between them
+     is twice as wide as in the design, because 24 dp are very small. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="56"
-    android:viewportHeight="56">
+    android:viewportWidth="750"
+    android:viewportHeight="750">
     <group
-        android:translateX="-26"
-        android:translateY="-25">
+        android:translateX="-136"
+        android:translateY="-134">
         <path
             android:fillColor="#FFFFFFFF"
             android:fillType="evenOdd"
-            android:pathData="M54,30 L79,52 L75,56.5 L72,53.9 V76 H36 V53.9 L33,56.5 L29,52 Z M48,76 V65 A6,6 0 0 1 60,65 V76 Z" />
+            android:pathData="M443.1,176.9 L565.2,274.1 L485.1,338.1 L412,279.9 L266,396.1 L266,572 L304,572 L304,672 L216,672 C188.4,672 166,649.6 166,622 L166,372 C166,356.8 172.9,342.4 184.9,332.9 L380.9,176.9 C399.1,162.4 424.9,162.4 443.1,176.9 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M637.2,333 L837.2,493 C849.1,502.4 856,516.8 856,532 L856,802 C856,829.6 833.6,852 806,852 L406,852 C378.4,852 356,829.6 356,802 L356,532 C356,516.8 362.9,502.4 374.8,493 L574.8,333 C593,318.3 619,318.3 637.2,333 Z M456,556 L456,752 L756,752 L756,556 L606,436 Z" />
     </group>
 </vector>
