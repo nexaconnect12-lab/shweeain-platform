@@ -7,6 +7,7 @@ import { privacyTexts } from '@/i18n/privacy';
 import { termsTexts } from '@/i18n/terms';
 import { hasPrivacyNotice, readConfig } from '@/lib/config';
 import { type Lang, otherLang } from '@/lib/languages';
+import { LOGO_BACK_HOME, LOGO_CREAM, LOGO_FRONT_HOME, LOGO_GOLD } from '@/lib/logo';
 import { LanguageName } from './LanguageName';
 import { LanguageSwitch } from './LanguageSwitch';
 
@@ -16,13 +17,16 @@ export function SiteHeader({ lang, d }: { lang: Lang; d: Dictionary }) {
     <header className="site-header">
       <div className="container header-row">
         <Link href={`/${lang}`} className="brand">
-          <svg viewBox="18 18 72 72" width="36" height="36" aria-hidden="true">
-            <rect x="18" y="18" width="72" height="72" rx="16" fill="#0f5e63" />
-            <path
-              fill="#f2c14e"
-              fillRule="evenodd"
-              d="M54,30 L79,52 L75,56.5 L72,53.9 V76 H36 V53.9 L33,56.5 L29,52 Z M48,76 V65 A6,6 0 0 1 60,65 V76 Z"
-            />
+          <svg viewBox="0 0 1024 1024" width="36" height="36" aria-hidden="true">
+            <defs>
+              <linearGradient id="logo-green" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#14757B" />
+                <stop offset="1" stopColor="#0A4549" />
+              </linearGradient>
+            </defs>
+            <rect width="1024" height="1024" rx="228" fill="url(#logo-green)" />
+            <path fill={LOGO_GOLD} fillRule="evenodd" d={LOGO_BACK_HOME} />
+            <path fill={LOGO_CREAM} fillRule="evenodd" d={LOGO_FRONT_HOME} />
           </svg>
           {d.appTitle}
         </Link>
