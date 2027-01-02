@@ -148,6 +148,79 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ShweEain.Admin.Domain.AppError", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Build")
+                        .HasColumnType("integer")
+                        .HasColumnName("build");
+
+                    b.Property<long>("Count")
+                        .HasColumnType("bigint")
+                        .HasColumnName("count");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<DateTimeOffset>("FirstSeen")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("LastSeen")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen");
+
+                    b.Property<string>("Page")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("page");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("platform");
+
+                    b.Property<string>("Trace")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("trace");
+
+                    b.HasKey("Id")
+                        .HasName("pk_app_error");
+
+                    b.HasIndex("Fingerprint")
+                        .IsUnique()
+                        .HasDatabaseName("ux_app_error_fingerprint");
+
+                    b.HasIndex("FirstSeen")
+                        .HasDatabaseName("ix_app_error_first_seen");
+
+                    b.HasIndex("LastSeen")
+                        .HasDatabaseName("ix_app_error_last_seen");
+
+                    b.ToTable("app_error", "admin", t =>
+                        {
+                            t.HasCheckConstraint("ck_app_error_count", "count >= 1 AND build >= 1");
+
+                            t.HasCheckConstraint("ck_app_error_platform", "platform IN ('android', 'ios')");
+                        });
+                });
+
             modelBuilder.Entity("ShweEain.Admin.Domain.Appeal", b =>
                 {
                     b.Property<Guid>("Id")

@@ -93,8 +93,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (_, state) => _uuid.hasMatch(state.pathParameters['id'] ?? '')
                         ? ListingDetailPage(
                             id: state.pathParameters['id']!,
-                            // The nearest station is known only from the results; the detail API does not send it.
-                            station: state.extra is NearestStation ? state.extra! as NearestStation : null,
+                            // What the results already showed of it, so that the page opens at once.
+                            item: state.extra is SearchResultItem ? state.extra! as SearchResultItem : null,
                           )
                         : const NotFoundPage(),
                   ),

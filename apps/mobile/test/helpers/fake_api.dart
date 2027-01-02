@@ -62,6 +62,9 @@ class FakeApi {
   /// When set, requests for later pages (with a cursor) wait for it: lets a test change the filter meanwhile.
   Completer<void>? holdLaterPages;
 
+  /// When set, the answer for an ad waits for it.
+  Completer<void>? holdDetail;
+
   /// When set, the answer for a postal code waits for it.
   Completer<void>? holdPostal;
 
@@ -269,6 +272,12 @@ class FakeApi {
       return _json({'items': syntheticLines});
     }
 
+    final card = RegExp(r'^/search/v1/listings/([0-9a-f-]{36})$').firstMatch(path)?.group(1);
+    if (card != null) {
+      final item = listings.where((l) => l['listingId'] == card).firstOrNull;
+      return item == null ? _json({'status': 404, 'code': 'search.listing_not_found'}, 404) : _json(item);
+    }
+
     final detail = RegExp(r'^/listings/v1/listings/([0-9a-f-]{36})$').firstMatch(path);
     if (detail != null) {
       final id = detail.group(1)!;
@@ -276,6 +285,7 @@ class FakeApi {
         return _json({'status': 410, 'code': 'listing.no_longer_available'}, 410);
       }
 
+      await holdDetail?.future;
       final body = details[id];
       return body == null ? _json({'status': 404, 'code': 'listing.not_found'}, 404) : _json(body);
     }

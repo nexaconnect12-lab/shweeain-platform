@@ -60,6 +60,8 @@ public static class AdminModule
         builder.Services.AddScoped<AppealService>();
         builder.Services.AddScoped<IFeedbackRepository, FeedbackRepository>();
         builder.Services.AddScoped<FeedbackService>();
+        builder.Services.AddScoped<IAppErrorRepository, AppErrorRepository>();
+        builder.Services.AddScoped<AppErrorService>();
         builder.Services.AddScoped<IStaffNoticeRepository, StaffNoticeRepository>();
         builder.Services.AddScoped<StaffNoticeService>();
 

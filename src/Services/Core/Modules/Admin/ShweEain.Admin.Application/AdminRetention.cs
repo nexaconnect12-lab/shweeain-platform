@@ -118,6 +118,9 @@ public interface IAdminRetention
     /// <summary>Erases feedback written before the time, done or not, with its screenshot.</summary>
     Task<int> EraseFeedbackAsync(DateTimeOffset writtenBefore, CancellationToken cancellationToken);
 
+    /// <summary>Erases errors of the app that were last seen before the time.</summary>
+    Task<int> EraseAppErrorsAsync(DateTimeOffset lastSeenBefore, CancellationToken cancellationToken);
+
     Task BlockIdentityAsync(BlockedIdentity identity, CancellationToken cancellationToken);
 
     Task<SuspensionReason?> FindBlockedIdentityAsync(string emailHash, DateTimeOffset now, CancellationToken cancellationToken);
@@ -247,6 +250,9 @@ public sealed class AdminRetentionService(IAdminRepository repository, IAdminRet
 
     public Task<int> EraseFeedbackAsync(DateTimeOffset writtenBefore, CancellationToken cancellationToken) =>
         AuditedAsync("feedback", ct => retention.EraseFeedbackAsync(writtenBefore, ct), cancellationToken);
+
+    public Task<int> EraseAppErrorsAsync(DateTimeOffset lastSeenBefore, CancellationToken cancellationToken) =>
+        AuditedAsync("app_errors", ct => retention.EraseAppErrorsAsync(lastSeenBefore, ct), cancellationToken);
 
     private Task<int> AuditedAsync(string target, Func<CancellationToken, Task<int>> erase, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(async ct =>

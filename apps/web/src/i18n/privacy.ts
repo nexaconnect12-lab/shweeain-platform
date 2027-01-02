@@ -7,7 +7,7 @@ import type { Lang } from '@/lib/languages';
 // scripts/myanmar-review.mjs reads the two objects: plain strings only.
 
 /** The day this wording became valid (Singapore). Change it with every change of meaning. */
-export const PRIVACY_VALID_FROM = '2026-12-30';
+export const PRIVACY_VALID_FROM = '2027-01-02';
 
 const privacyEn = {
   title: 'Privacy notice',
@@ -41,6 +41,8 @@ const privacyEn = {
   reportsText: 'To keep people safe.',
   feedbackName: 'Feedback you send on the website: your message, and a screenshot and email address if you add them',
   feedbackText: 'To improve TohEain and to answer you. Only our staff see it. Location and other hidden details are removed from the screenshot.',
+  errorsName: 'If the app fails: where in the program it happened, on which kind of page, the app version, and Android or iPhone',
+  errorsText: 'To find and repair errors. We do not keep who it was or anything you typed.',
   internetName: 'Internet address and times of sign-ins and requests',
   internetText: 'Security and limits against misuse.',
   notCollected: "We count searches without knowing who made them. We do not read your device's location, contacts or files, show third-party ads, or sell data.",
@@ -72,6 +74,8 @@ const privacyEn = {
   keepReports: 'Two years after the case is closed',
   keepFeedbackName: 'Feedback from the website, with the screenshot',
   keepFeedback: '180 days',
+  keepErrorsName: 'Errors of the app',
+  keepErrors: '90 days after the error last happened',
   keepSuspendedName: 'Suspended accounts: record, and a scrambled code of the email address',
   keepSuspended: 'Two years',
   keepLogName: 'Security log of account actions (account number, no name)',
@@ -122,6 +126,8 @@ const privacyMy: PrivacyTexts = {
   reportsText: 'အသုံးပြုသူများ ဘေးကင်းစေရန်။',
   feedbackName: 'ဝဘ်ဆိုက်တွင် သင်ပို့သော အကြံပြုချက်များ - သင့်စာ၊ သင်ထည့်ပါက မျက်နှာပြင်ဓာတ်ပုံနှင့် အီးမေးလ်လိပ်စာ',
   feedbackText: 'တို့အိမ်ကို ပိုကောင်းအောင် ပြုလုပ်ရန်နှင့် သင့်ကို အကြောင်းပြန်ရန်။ ကျွန်ုပ်တို့၏ ဝန်ထမ်းများသာ မြင်နိုင်သည်။ ဓာတ်ပုံမှ တည်နေရာနှင့် အခြား ဝှက်ထားသော အချက်အလက်များကို ဖယ်ရှားသည်။',
+  errorsName: 'အက်ပ် ချို့ယွင်းပါက - ပရိုဂရမ်၏ မည်သည့်နေရာတွင် ဖြစ်သည်၊ မည်သည့်စာမျက်နှာအမျိုးအစားတွင် ဖြစ်သည်၊ အက်ပ်ဗားရှင်း၊ Android သို့မဟုတ် iPhone',
+  errorsText: 'ချို့ယွင်းချက်များကို ရှာဖွေပြင်ဆင်ရန်။ မည်သူ့ဖုန်းဖြစ်သည်နှင့် သင်ရေးထားသောစာများကို မသိမ်းပါ။',
   internetName: 'အင်တာနက်လိပ်စာ (IP) နှင့် အကောင့်ဝင်ချိန်၊ တောင်းဆိုချိန်များ',
   internetText: 'လုံခြုံရေးနှင့် အလွဲသုံးမှုကို ကန့်သတ်ရန်။',
   notCollected:
@@ -154,6 +160,8 @@ const privacyMy: PrivacyTexts = {
   keepReports: 'ကိစ္စ ပိတ်ပြီးနောက် နှစ်နှစ်',
   keepFeedbackName: 'ဝဘ်ဆိုက်မှ ပို့သော အကြံပြုချက်များနှင့် ပူးတွဲဓာတ်ပုံ',
   keepFeedback: 'ရက် 180',
+  keepErrorsName: 'အက်ပ် ချို့ယွင်းချက်များ',
+  keepErrors: 'နောက်ဆုံး ဖြစ်ပြီးနောက် ရက် 90',
   keepSuspendedName: 'ဆိုင်းငံ့ခံရသော အကောင့်များ - မှတ်တမ်းနှင့် အီးမေးလ်လိပ်စာ၏ ပြန်ဖတ်၍မရသော ကုဒ်',
   keepSuspended: 'နှစ်နှစ်',
   keepLogName: 'အကောင့်လုပ်ဆောင်ချက် လုံခြုံရေးမှတ်တမ်း (အကောင့်နံပါတ်သာ ပါပြီး အမည် မပါ)',

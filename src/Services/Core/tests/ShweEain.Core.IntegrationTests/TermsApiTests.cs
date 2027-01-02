@@ -36,7 +36,7 @@ public sealed class TermsApiTests(DatabaseFixture db)
         "UpdateMyProfile", "AcceptTerms", "BlockAdvertiser", "Unblock", "RequestAccountDeletion", "CancelAccountDeletion", "SignOutEverywhere", "ExportMyData",
         "CheckDataLink", "ExportByDataLink", "RequestDeletionByDataLink", "CancelDeletionByDataLink",
         "SetUpAdvertiserProfile", "AcceptDeclarations", "AddContact", "UpdateContact", "RemoveContact", "SendVerificationCode", "ConfirmVerificationCode", "StartWhatsAppCheck", "ReceiveWhatsAppMessages",
-        "GenerateListingText", "FindSearchPoint", "SendFeedback",
+        "GenerateListingText", "FindSearchPoint", "SendFeedback", "ReportAppError",
     ];
 
     [Fact]

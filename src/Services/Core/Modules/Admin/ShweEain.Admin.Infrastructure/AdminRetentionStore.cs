@@ -59,6 +59,9 @@ internal sealed class AdminRetentionStore(AdminDbContext db) : IAdminRetention
     public Task<int> EraseFeedbackAsync(DateTimeOffset writtenBefore, CancellationToken cancellationToken) =>
         db.Feedback.Where(f => f.CreatedAt < writtenBefore).ExecuteDeleteAsync(cancellationToken);
 
+    public Task<int> EraseAppErrorsAsync(DateTimeOffset lastSeenBefore, CancellationToken cancellationToken) =>
+        db.AppErrors.Where(e => e.LastSeen < lastSeenBefore).ExecuteDeleteAsync(cancellationToken);
+
     public Task BlockIdentityAsync(BlockedIdentity identity, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlAsync($"""
             INSERT INTO admin.blocked_identity (email_hash, reason, created_at, expires_at)

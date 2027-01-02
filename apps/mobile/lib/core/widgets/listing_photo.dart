@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../api/api_config.dart';
+import '../api/photo_store.dart';
 import '../design/tokens.dart';
 
 /// The sizes the API serves (ADR-0013): longest side 320, 800 and 1600 pixels.
@@ -32,8 +33,10 @@ class ListingPhoto extends ConsumerWidget {
     }
 
     final root = base.path.endsWith('/') ? base : base.replace(path: '${base.path}/');
-    return Image.network(
-      root.resolve('media/v1/photos/${Uri.encodeComponent(id)}/${size.name}').toString(),
+    final url = root.resolve('media/v1/photos/${Uri.encodeComponent(id)}/${size.name}').toString();
+    final store = ref.watch(photoStoreProvider);
+    return Image(
+      image: store == null ? NetworkImage(url) : StoredPhoto(url, name: '$id-${size.name}', store: store),
       fit: fit,
       frameBuilder: (_, child, frame, _) => frame == null ? meanwhile ?? placeholder(Icons.photo_outlined) : child,
       errorBuilder: (_, _, _) => meanwhile ?? placeholder(Icons.broken_image_outlined),

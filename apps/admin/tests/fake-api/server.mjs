@@ -399,6 +399,12 @@ async function readJson(req) {
 
 const MODERATION_REASONS = ['misleading', 'prohibited', 'duplicate', 'discriminatory', 'scam', 'poor_quality', 'already_rented', 'other'];
 
+/** Errors inside the app (AppErrorEndpoints.cs). */
+const APP_ERRORS = [
+  { id: id('0000000a', 1), platform: 'android', build: 30, kind: 'type_error', page: '/search/listing/:id', trace: "build_id: '0123456789abcdef'\n#00 abs 00000000004a2b10 virt 00000000004a2b10 _kDartIsolateSnapshotInstructions+0x1e2b10", count: 7, firstSeen: '2026-12-21T01:00:00Z', lastSeen: '2026-12-22T01:00:00Z' },
+  { id: id('0000000a', 2), platform: 'ios', build: 6, kind: 'unreadable_answer', page: '/saved', trace: '#0      f (package:shweeain_mobile/a.dart:1:2)', count: 1, firstSeen: '2026-12-20T01:00:00Z', lastSeen: '2026-12-20T01:00:00Z' },
+];
+
 /** Feedback from the website (FeedbackEndpoints.cs): a page of one. */
 function feedbackSeed() {
   const base = { email: null, language: 'my', hasScreenshot: false, createdAt: '2026-12-21T01:00:00Z', status: 'new', doneBy: null, doneAt: null };
@@ -608,6 +614,7 @@ createServer(async (req, res) => {
     return send(res, 204);
   }
 
+  if (p === '/admin/v1/app-errors') return send(res, 200, { items: APP_ERRORS });
   if (p === '/admin/v1/feedback' || p.startsWith('/admin/v1/feedback/')) return feedback(req, res, url, p.slice('/admin/v1/feedback'.length), who, corr);
   if (p === '/admin/v1/appeals' || p.startsWith('/admin/v1/appeals/')) return appeals(req, res, url, p.slice('/admin/v1/appeals'.length), body, who, corr);
   if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})\/appeals$/.exec(p)) && req.method === 'POST') {

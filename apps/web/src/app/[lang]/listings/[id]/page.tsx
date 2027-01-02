@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AmenityFacts } from '@/components/Amenities';
 import { Facts } from '@/components/Facts';
+import { NearestStation } from '@/components/NearestStation';
 import { Photos } from '@/components/Photos';
 import { ShareButton } from '@/components/ShareButton';
 import { dictionary, format } from '@/i18n/dictionary';
-import { getAmenities, getListing } from '@/lib/api';
+import { getAmenities, getListing, getResultCard } from '@/lib/api';
 import { readConfig } from '@/lib/config';
 import { date, decimal, isNow, localized, money } from '@/lib/format';
 import * as L from '@/lib/labels';
@@ -73,7 +74,9 @@ export default async function ListingPage({ params }: Props) {
   const d = dictionary(lang);
   const l = result.data;
   const amenityIds = l.amenityIds ?? [];
-  const amenities = amenityIds.length > 0 ? await getAmenities() : { ok: true as const, data: [] };
+  // The station comes from search, which may not know a new ad yet: then the page simply does not name one.
+  const [amenities, card] = await Promise.all([amenityIds.length > 0 ? getAmenities() : { ok: true as const, data: [] }, getResultCard(l.id)]);
+  const station = card.ok ? card.data.nearestStation : null;
   const currency = l.price.currency;
   const title = localized(l.title, lang) ?? d.detailUntitled;
   const description = localized(l.description, lang);
@@ -96,6 +99,7 @@ export default async function ListingPage({ params }: Props) {
         <strong>{format(d.pricePerMonth, { price: money(l.price.amount, currency) })}</strong>
       </p>
       <p className="muted">{format(d.priceBasisLabel, { basis: L.basis(d, l.price.basis) ?? ns })}</p>
+      {station && <NearestStation station={station} lang={lang} d={d} />}
       <p>
         <ShareButton url={`${config.siteUrl}/${lang}/listings/${l.id}`} title={title} label={d.detailShare} copied={d.shareCopied} />
       </p>

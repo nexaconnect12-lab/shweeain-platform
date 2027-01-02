@@ -19,6 +19,7 @@ export const nav = {
   reports: 'Reports',
   appeals: 'Appeals',
   feedback: 'Feedback',
+  appErrors: 'App errors',
   users: 'Users',
   masterData: 'MRT and amenities',
   settings: 'Settings',
@@ -282,6 +283,19 @@ export const feedbackText = {
   markDone: 'Mark as done',
   markedDone: 'Feedback marked as done.',
   empty: 'No feedback here.',
+} as const;
+
+export const appErrorText = {
+  title: 'App errors',
+  intro: 'Places where the app failed on somebody’s phone, the last seen first. Nothing says whose phone it was. Each is deleted 90 days after it was last seen.',
+  error: 'Error',
+  page: 'Page',
+  version: 'App version',
+  count: 'Times',
+  first: 'First seen',
+  last: 'Last seen',
+  details: 'For the developer',
+  empty: 'No errors reported.',
 } as const;
 
 export const appealText = {
@@ -647,6 +661,8 @@ export const labels: Record<string, Record<string, string>> = {
     fake_listings: 'Fake listings',
     other: 'Other',
   },
+  appPlatform: { android: 'Android', ios: 'iPhone' },
+  appErrorKind: { unreadable_answer: 'Answer of the server not understood' },
   feedbackStatus: { new: 'New', done: 'Done' },
   feedbackTopic: { problem: 'A problem', idea: 'An idea', other: 'Something else' },
   appealStatus: { open: 'Open', accepted: 'Accepted', declined: 'Declined', closed: 'Closed without a decision' },

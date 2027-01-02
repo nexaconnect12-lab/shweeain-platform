@@ -378,6 +378,7 @@ One job in Core.Api (`Retention` section, hourly) erases what is past its period
 | Report cases, their reports and the copied message text | 2 years after closing (minimum 1 year) | `ClosedCaseDays` |
 | Appeals | 2 years after closing (minimum 1 year); the explanation is erased with the account | `ClosedAppealDays` |
 | Feedback from the website, with its screenshot | 180 days after it was sent, done or not | `FeedbackDays` |
+| Errors inside the app | 90 days after the error was last seen | `AppErrorDays` |
 | Suspensions | 2 years after lifting or account deletion (minimum 1 year) | `SuspensionDays` |
 | Code of a suspended person's e-mail address | 2 years | `BlockedIdentity:RetentionDays` |
 | Published outbox rows | 7 days | `PublishedRetentionDays` |
@@ -396,6 +397,7 @@ Migrations:
 - `AdminAppeals` (ADR-0025): `appeal (id PK, subject_kind, subject_id, user_id, decision_reason, decision_by, decision_at, channel, recorded_by, explanation, created_at, due_at, status, closed_at, closed_by, note)`; one per decision (`ux_appeal_decision`), and `ck_appeal_decider` refuses a decision by the person who made the first one. Function `admin.erase_closed_appeals` never erases an appeal closed less than 365 days ago.
 - `Feedback`: `feedback (id PK, topic, text, email, language, has_screenshot, created_at, status new|done, done_by, done_at)` and `feedback_screenshot (feedback_id PK/FK cascade, jpeg)`. The picture is in the database, not in object storage, so that both go together. No link to an account. `shweeain_core` may read, add and delete both, and update only `status`, `done_by`, `done_at`.
 - `StaffNotices` (K-219): `staff_notice (kind, item_id PK, notified_at, reminded_at, gone_at)`, what staff were told by e-mail. No person and no text; a row goes a day after the item stopped waiting.
+- `AppErrors` (2027-01-02): `app_error (id PK, fingerprint unique, platform, build, kind, page, trace, count, first_seen, last_seen)`, one row per error and app version. No account, no address, no message of the error. The runtime role may change only `count` and `last_seen`.
 - `WantedAreas`: `wanted.wanted_ad.area_ids`, empty for existing requests, at most 20 (`ck_wanted_ad_sets`).
 - `WantedPreferredAmenities`: `wanted.wanted_ad.preferred_amenity_ids`, empty for existing requests, at most 20 (`ck_wanted_ad_sets`).
 - `WantedRemovedAt`: `wanted.wanted_ad.removed_at`, set when a moderator removes a request. `ListingRestored`: the history action `restored`.

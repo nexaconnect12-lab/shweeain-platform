@@ -306,6 +306,7 @@ test.describe('listing page', () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://localhost:3100/en/listings/${listingId(3)}`);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Synthetic room 3');
     await expect(page.getByText('Posted Dec 1, 2026 · Ad number 100003 · Views: 25')).toBeVisible();
+    await expect(page.locator('.station')).toContainText('Nearest MRT: ');
     const agentFee = page.locator('.fact').filter({ hasText: 'Agent fee' });
     await expect(agentFee.locator('dd')).toHaveText('Not stated');
     await expect(page.locator('.fact').filter({ hasText: 'Deposit' }).locator('dd')).toHaveText('1 month of rent');

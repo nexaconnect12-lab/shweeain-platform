@@ -35,6 +35,8 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
 
     public DbSet<FeedbackScreenshot> FeedbackScreenshots => Set<FeedbackScreenshot>();
 
+    public DbSet<AppError> AppErrors => Set<AppError>();
+
     public DbSet<StaffNotice> StaffNotices => Set<StaffNotice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -225,6 +227,28 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
         g.Property(x => x.FeedbackId).HasColumnName("feedback_id").ValueGeneratedNever();
         g.Property(x => x.Jpeg).HasColumnName("jpeg");
         g.HasOne<Feedback>().WithOne().HasForeignKey<FeedbackScreenshot>(x => x.FeedbackId).HasConstraintName("fk_feedback_screenshot").OnDelete(DeleteBehavior.Cascade);
+
+        // Errors inside the app: nothing says whose phone it was.
+        var ae = modelBuilder.Entity<AppError>();
+        ae.ToTable("app_error", t =>
+        {
+            t.HasCheckConstraint("ck_app_error_platform", EnumText.CheckSql<AppPlatform>("platform"));
+            t.HasCheckConstraint("ck_app_error_count", "count >= 1 AND build >= 1");
+        });
+        ae.HasKey(x => x.Id).HasName("pk_app_error");
+        ae.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        ae.Property(x => x.Fingerprint).HasColumnName("fingerprint").HasMaxLength(64);
+        ae.Property(x => x.Platform).HasColumnName("platform").HasMaxLength(10).HasConversion(EnumText.Converter<AppPlatform>());
+        ae.Property(x => x.Build).HasColumnName("build");
+        ae.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(AppError.MaxKindLength);
+        ae.Property(x => x.Page).HasColumnName("page").HasMaxLength(AppError.MaxPageLength);
+        ae.Property(x => x.Trace).HasColumnName("trace").HasMaxLength(AppError.MaxTraceLength);
+        ae.Property(x => x.Count).HasColumnName("count");
+        ae.Property(x => x.FirstSeen).HasColumnName("first_seen");
+        ae.Property(x => x.LastSeen).HasColumnName("last_seen");
+        ae.HasIndex(x => x.Fingerprint).IsUnique().HasDatabaseName("ux_app_error_fingerprint");
+        ae.HasIndex(x => x.LastSeen).HasDatabaseName("ix_app_error_last_seen");
+        ae.HasIndex(x => x.FirstSeen).HasDatabaseName("ix_app_error_first_seen");
 
         // What staff were told by e-mail (K-219).
         var w = modelBuilder.Entity<StaffNotice>();

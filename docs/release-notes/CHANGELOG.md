@@ -10,6 +10,7 @@
 - Limits for the WhatsApp address, for photos read from the API and for whole IPv6 networks (T-116, T-117); every API answer says `X-Content-Type-Options: nosniff`; the portal's sign-out address for Keycloak is closed to the internet (T-118).
 
 ### Changed
+- App: an ad opens at once with the photo, price and title from the results while the rest loads; photos stay on the phone for three days, so they show again without a download.
 - Search engines: `SEARCH_ENGINES=allow` in the server's `.env` lets them show the website on launch day; empty means no, as before.
 - Reports: harassment, offensive content and the new reason "Danger or threat" (ads, requests, chats) are urgent like scams: first in the staff portal and due within 24 hours; the others are due within 48 hours instead of 72. Migrations `ReportReasonDanger` (Admin, Messaging).
 - Search is quicker when many people search at once: an area alone reads the ads once instead of twice, and one search uses one database process (K-184).
@@ -17,6 +18,8 @@
 - Search filters: "For gender" stands directly below the room type, and in the app it is open from the start; people overlooked it further down.
 
 ### Added
+- Errors inside the app are reported to our own server without saying whose phone it was, and listed in the staff portal under "App errors"; erased 90 days after they last happened. Privacy notice and the stores' data answers changed. Migration `AppErrors` (Admin), section `AppErrors`, `Retention:AppErrorDays` (T-119, K-223).
+- The nearest MRT station is on every ad page, also when it was opened from a link, a notification or a chat, and on the website.
 - Ads and room requests whose text seems to name a person wait for a moderator (`name_in_text`, setting `PersonNames`), in English and Myanmar. The app's hints ask members to leave names out.
 - Launch plan and ready-made support replies in English and Myanmar (`docs/operations/`).
 - App Store: checklist, notes for Apple's reviewer and rules for answering reports (`docs/store/app-store/SUBMISSION.md`), draft.

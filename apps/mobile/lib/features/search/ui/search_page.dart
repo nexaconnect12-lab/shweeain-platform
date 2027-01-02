@@ -358,7 +358,7 @@ class ResultCard extends StatelessWidget {
     final language = Localizations.localeOf(context).languageCode;
     return ListingCard(
       data: cardData(item, l10n, language, near: near),
-      onTap: () => context.push(AppRoutes.listing(item.listingId), extra: item.nearestStation),
+      onTap: () => context.push(AppRoutes.listing(item.listingId), extra: item),
       action: SaveRoomButton(listingId: item.listingId, onPhoto: true),
     );
   }

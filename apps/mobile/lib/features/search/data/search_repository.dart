@@ -27,6 +27,9 @@ abstract interface class SearchRepository {
   Future<SelectedPoint?> findPostalCode(String code);
 
   Future<ListingDetail> listing(String id);
+
+  /// One ad as the results show it, with its nearest station; null when search does not show it (yet).
+  Future<SearchResultItem?> card(String id);
 }
 
 class HttpSearchRepository implements SearchRepository {
@@ -154,6 +157,23 @@ class HttpSearchRepository implements SearchRepository {
 
     final detail = _read(() => ListingDetail.fromJson(json));
     return detail ?? (throw const ApiException(ApiFailure.server));
+  }
+
+  @override
+  Future<SearchResultItem?> card(String id) async {
+    if (!_uuid.hasMatch(id)) {
+      return null;
+    }
+
+    try {
+      return SearchResultItem.fromJson(await _api.getJson('/search/v1/listings/$id', language: language));
+    } on ApiException catch (e) {
+      if (e.failure == ApiFailure.notFound) {
+        return null;
+      }
+
+      rethrow;
+    }
   }
 
   static final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', caseSensitive: false);

@@ -45,6 +45,7 @@ export default async function Privacy({ params }: Props) {
     [t.acceptedName, t.acceptedText],
     [t.reportsName, t.reportsText],
     [t.feedbackName, t.feedbackText],
+    [t.errorsName, t.errorsText],
     [t.internetName, t.internetText],
   ];
   const kept = [
@@ -56,6 +57,7 @@ export default async function Privacy({ params }: Props) {
     [t.keepNoticesName, t.keepNotices],
     [t.keepReportsName, t.keepReports],
     [t.keepFeedbackName, t.keepFeedback],
+    [t.keepErrorsName, t.keepErrors],
     [t.keepSuspendedName, t.keepSuspended],
     [t.keepLogName, t.keepLog],
     [t.keepBackupsName, t.keepBackups],

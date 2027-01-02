@@ -28,6 +28,7 @@ TohEain is run by [owner's name], Singapore. Questions, or requests about your d
 | Your acceptance of the terms of use and of the advertiser declarations: which version, and when | To know that you agreed to them, and to ask you again when they change |
 | Reports and staff decisions | To keep people safe |
 | Feedback you send on the website: your message, and a screenshot and email address if you add them | To improve TohEain and to answer you. Only our staff see it. Location and other hidden details are removed from the screenshot. |
+| If the app fails: where in the program it happened, on which kind of page, the app version, and Android or iPhone | To find and repair errors. We do not keep who it was or anything you typed. |
 | Internet address and times of sign-ins and requests | Security and limits against misuse |
 
 We count searches without knowing who made them. We do not read your device's location, contacts or files, show third-party ads, or sell data.
@@ -47,6 +48,7 @@ Anyone can see published ads and requests. Companies that work for us: DigitalOc
 | Messages | One year after the last message |
 | Reports with the reported content | Two years after the case is closed |
 | Feedback from the website, with the screenshot | 180 days |
+| Errors of the app | 90 days after the error last happened |
 | Suspended accounts: record, and a scrambled code of the e-mail address | Two years |
 | Security log of account actions (account number, no name) | Seven years |
 | Backups | Up to 14 days |

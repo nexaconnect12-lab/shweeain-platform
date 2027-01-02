@@ -5,7 +5,7 @@ import * as L from '@/lib/labels';
 import type { Lang } from '@/lib/languages';
 import { cardPhotos } from '@/lib/photos';
 import type { SearchItem } from '@/lib/types';
-import { LineDot } from './LineDot';
+import { NearestStation } from './NearestStation';
 import { NoPhoto } from './NoPhoto';
 import { CardPhotos } from './PhotoStrip';
 
@@ -31,15 +31,7 @@ export function ListingCard({ item, lang, d, near }: { item: SearchItem; lang: L
       </p>
       {details.length > 0 && <p className="muted">{details.join(' · ')}</p>}
       {near && typeof item.distanceFromPointM === 'number' && <p className="station">{L.fromPostalCode(d, item.distanceFromPointM, near)}</p>}
-      {station && (
-        <p className="station">
-          {station.lineColours.map((c, i) => (
-            <LineDot key={i} colour={c} />
-          ))}{' '}
-          {format(d.nearestStation, { station: localized(station.name, lang) ?? station.codes.join(' / ') })} ·{' '}
-          {L.distance(d, station.distanceM)}
-        </p>
-      )}
+      {station && <NearestStation station={station} lang={lang} d={d} />}
       <p className="muted">{L.available(d, lang, item.lease.availableFrom)}</p>
       {item.listedAt && <p className="muted">{L.withAge(d, format(d.cardListedOn, { date: date(item.listedAt, lang) }), item.listedAt)}</p>}
       <p className="tags">

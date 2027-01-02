@@ -916,6 +916,69 @@ void main() {
       expect(find.text('Synthetic Avenue 1'), findsOneWidget);
     });
 
+    testWidgets('opens at once with what the results showed, and keeps the photo swiped to', (tester) async {
+      final photos = [for (var i = 1; i <= 3; i++) '00000000-0000-7000-8000-00000000090$i'];
+      final api = FakeApi(
+        listings: [
+          syntheticItem(1, changes: {'coverPhotoId': photos.first, 'photoIds': photos, 'photoCount': 3}),
+        ],
+        details: {
+          listingId(1): syntheticDetail(
+            1,
+            changes: {
+              'photos': [
+                for (final id in photos) {'id': id},
+              ],
+            },
+          ),
+        },
+      )..holdDetail = Completer<void>();
+      await pumpApp(tester, api: api, size: const Size(400, 2400));
+      await tester.tap(find.text('Synthetic room 1'));
+      // The ring turns until the answer is there, so nothing settles.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final page = find.byType(ListingDetailPage);
+      Finder onPage(Finder finder) => find.descendant(of: page, matching: finder);
+      expect(onPage(find.text(r'S$801 / month')), findsOneWidget);
+      expect(onPage(find.text('Nearest MRT: Synthetic Harbourside')), findsOneWidget);
+      expect(onPage(find.byType(CircularProgressIndicator)), findsOneWidget);
+      expect(find.text('Contact the advertiser'), findsNothing);
+      await tester.drag(onPage(find.byType(PageView)), const Offset(-400, 0));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(onPage(find.text('2 / 3')), findsOneWidget);
+
+      api.holdDetail!.complete();
+      await tester.pumpAndSettle();
+      expect(onPage(find.byType(CircularProgressIndicator)), findsNothing);
+      expect(find.text('Contact the advertiser'), findsOneWidget);
+      expect(onPage(find.text('2 / 3')), findsOneWidget);
+      // The results knew the station already.
+      expect(api.requests.where((r) => r.url.path == '/search/v1/listings/${listingId(1)}'), isEmpty);
+    });
+
+    testWidgets('an ad that ended meanwhile says so instead of what the results showed', (tester) async {
+      final api = FakeApi(listings: [syntheticItem(1)])..gone.add(listingId(1));
+      await pumpApp(tester, api: api);
+      await tester.tap(find.byType(Card).first);
+      await tester.pumpAndSettle();
+      expect(find.text(r'S$801 / month'), findsNothing);
+      expect(find.text('Back to results'), findsOneWidget);
+    });
+
+    testWidgets('opened from a link it names the nearest station; without one it still opens', (tester) async {
+      for (final known in [true, false]) {
+        final api = FakeApi(listings: [if (known) syntheticItem(1)], details: {listingId(1): syntheticDetail(1)});
+        await pumpApp(tester, api: api, start: AppRoutes.listing(listingId(1)), size: const Size(400, 2400));
+        expect(find.text('Nearest MRT: Synthetic Harbourside'), known ? findsOneWidget : findsNothing);
+        expect(find.text('About 450 m (straight line)'), known ? findsOneWidget : findsNothing);
+        expect(find.text('Contact the advertiser'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('a long description opens with "Read more"; a short one has no button', (tester) async {
       Future<void> open(String text) async {
         await pumpApp(

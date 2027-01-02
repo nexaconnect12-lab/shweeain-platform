@@ -58,7 +58,7 @@ Only after Google Play offers the version to everybody: `bash app-version.sh new
 ## 5. The first two weeks
 
 - Morning, noon and evening: staff portal and support mailbox. Urgent reports within 24 hours, other reports within 2 days, appeals within 7 days, e-mails to support within 2 days (proposal).
-- Once a day: server alerts, backup, crash reports in Google Play and App Store Connect, reviews in the stores.
+- Once a day: server alerts, backup, "App errors" in the staff portal, crash reports in Google Play and App Store Connect, reviews in the stores.
 - Write down every problem with date, phone and app version. One correction at a time; no new functions.
 - After two weeks: decide whether "Every ad" can go back to "Only ads that the automatic check flags".
 - After four weeks: look at the numbers in the portal (new ads, messages, reports, searches without a result) and choose the next step.

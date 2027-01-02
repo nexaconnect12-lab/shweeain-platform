@@ -153,6 +153,12 @@ final areasProvider = FutureProvider<List<AreaOption>>(
   retry: noRetry,
 );
 
+/// An ad opened from a link, a notification or a conversation: the results did not bring its nearest station.
+final listingCardProvider = FutureProvider.autoDispose.family<SearchResultItem?, String>(
+  (ref, id) => ref.watch(searchRepositoryProvider).card(id),
+  retry: noRetry,
+);
+
 final listingDetailProvider = FutureProvider.autoDispose.family<ListingDetail, String>(
   (ref, id) => ref.watch(searchRepositoryProvider).listing(id),
   retry: noRetry,

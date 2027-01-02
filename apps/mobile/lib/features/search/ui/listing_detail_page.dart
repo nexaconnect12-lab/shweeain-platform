@@ -40,20 +40,34 @@ import '../state/search_state.dart';
 import 'search_labels.dart';
 
 /// A public listing. Unknown values read "Not stated". Contact needs sign-in and messaging (Phases 12 and 17).
-class ListingDetailPage extends ConsumerWidget {
-  const ListingDetailPage({super.key, required this.id, this.station});
+class ListingDetailPage extends ConsumerStatefulWidget {
+  const ListingDetailPage({super.key, required this.id, this.item});
 
   final String id;
 
-  /// From the search result; the detail API has no station data.
-  final NearestStation? station;
+  /// What the results showed of it: stands there until the rest has arrived. Null when opened from a link, a
+  /// notification or a conversation.
+  final SearchResultItem? item;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ListingDetailPage> createState() => _ListingDetailPageState();
+}
+
+class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
+  /// Keeps the photo a person swiped to while the rest of the page arrives.
+  final _photos = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final id = widget.id;
+    final item = widget.item;
     final detail = ref.watch(listingDetailProvider(id));
+    // The detail API has no station data; search has. Without an answer the page simply does not name one.
+    final station = item == null ? ref.watch(listingCardProvider(id)).value?.nearestStation : item.nearestStation;
     return switch (detail) {
-      AsyncData(:final value) => _Detail(listing: value, station: station),
+      AsyncData(:final value) => _Detail(listing: value, station: station, photosKey: _photos),
+      AsyncLoading() when item != null => _Preview(item: item, photosKey: _photos),
       AsyncError(:final error) => PageScaffold(
         appBar: AppBar(
           actions: [ReportHiddenAdButton(error: error, subject: ReportSubject.listing, subjectId: id)],
@@ -87,11 +101,84 @@ class _Unavailable extends StatelessWidget {
   );
 }
 
+/// The top of the page with what the results already know, looking as it will when everything is there.
+class _Preview extends StatelessWidget {
+  const _Preview({required this.item, required this.photosKey});
+
+  final SearchResultItem item;
+  final GlobalKey photosKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final title = item.title.resolve(Localizations.localeOf(context).languageCode) ?? l10n.detailUntitled;
+    final photos = item.photoIds.isEmpty ? [?item.coverPhotoId] : item.photoIds;
+    return PageScaffold(
+      appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      body: ListView(
+        padding: _pagePadding,
+        children: [
+          ..._top(context, photos: photos, price: item.price, basis: item.basis, title: title, photosKey: photosKey),
+          ..._nearest(context, item.nearestStation),
+          const Padding(padding: EdgeInsets.all(Space.xl), child: Loading()),
+        ],
+      ),
+    );
+  }
+}
+
+const _pagePadding = EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl);
+
+List<Widget> _top(
+  BuildContext context, {
+  required List<String> photos,
+  required Money price,
+  required PriceBasis basis,
+  required String title,
+  required GlobalKey photosKey,
+}) => [
+  if (photos.isNotEmpty)
+    _Photos(key: photosKey, ids: photos)
+  else
+    // Lower than photos are: there is nothing to look at.
+    ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: const AspectRatio(aspectRatio: 2, child: NoPhoto()),
+    ),
+  const SizedBox(height: Space.m),
+  PriceLabel(amount: price.amount, basis: basis, currency: price.currency, prominent: true),
+  const SizedBox(height: Space.s),
+  Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+];
+
+List<Widget> _nearest(BuildContext context, NearestStation? station) {
+  final name = station?.name.resolve(Localizations.localeOf(context).languageCode);
+  if (station == null || name == null) {
+    return const [];
+  }
+
+  return [
+    const SizedBox(height: Space.m),
+    Wrap(
+      spacing: Space.xs,
+      runSpacing: Space.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (var i = 0; i < station.codes.length; i++)
+          StationCode(code: station.codes[i], colour: i < station.colours.length ? station.colours[i] : null),
+        Text(AppLocalizations.of(context).nearestStation(name), style: Theme.of(context).textTheme.bodyMedium),
+      ],
+    ),
+    DistanceLabel(meters: station.distanceM),
+  ];
+}
+
 class _Detail extends ConsumerWidget {
-  const _Detail({required this.listing, required this.station});
+  const _Detail({required this.listing, required this.station, required this.photosKey});
 
   final ListingDetail listing;
   final NearestStation? station;
+  final GlobalKey photosKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -101,7 +188,6 @@ class _Detail extends ConsumerWidget {
     final localeName = Localizations.localeOf(context).toLanguageTag();
     final title = listing.title.resolve(language) ?? l10n.detailUntitled;
     final description = listing.description.resolve(language);
-    final station = this.station;
     final about = [
       if (listing.postedAt case final posted?)
         withAge(l10n, l10n.detailPosted(Formatters.date(posted.toLocal(), localeName)), posted),
@@ -149,25 +235,16 @@ class _Detail extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl),
+        padding: _pagePadding,
         children: [
-          if (listing.photoIds.isNotEmpty)
-            _Photos(ids: listing.photoIds)
-          else
-            // Lower than photos are: there is nothing to look at.
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: const AspectRatio(aspectRatio: 2, child: NoPhoto()),
-            ),
-          const SizedBox(height: Space.m),
-          PriceLabel(
-            amount: listing.price.amount,
+          ..._top(
+            context,
+            photos: listing.photoIds,
+            price: listing.price,
             basis: listing.basis,
-            currency: listing.price.currency,
-            prominent: true,
+            title: title,
+            photosKey: photosKey,
           ),
-          const SizedBox(height: Space.s),
-          Semantics(header: true, child: Text(title, style: theme.textTheme.titleLarge)),
           if (about.isNotEmpty) ...[
             const SizedBox(height: Space.xs),
             Text(about, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
@@ -179,20 +256,7 @@ class _Detail extends ConsumerWidget {
             const SizedBox(height: Space.s),
             SizedBox(width: double.infinity, child: share),
           ],
-          if (station != null && station.name.resolve(language) != null) ...[
-            const SizedBox(height: Space.m),
-            Wrap(
-              spacing: Space.xs,
-              runSpacing: Space.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (var i = 0; i < station.codes.length; i++)
-                  StationCode(code: station.codes[i], colour: i < station.colours.length ? station.colours[i] : null),
-                Text(l10n.nearestStation(station.name.resolve(language)!), style: theme.textTheme.bodyMedium),
-              ],
-            ),
-            DistanceLabel(meters: station.distanceM),
-          ],
+          ..._nearest(context, station),
           const SizedBox(height: Space.l),
           KeyFacts(
             facts: [
@@ -472,7 +536,7 @@ class _Section extends StatelessWidget {
 
 /// The listing's photos, swiped sideways, with the position ("1 / 3") when there are several and an icon to see one large.
 class _Photos extends StatefulWidget {
-  const _Photos({required this.ids});
+  const _Photos({super.key, required this.ids});
 
   final List<String> ids;
 

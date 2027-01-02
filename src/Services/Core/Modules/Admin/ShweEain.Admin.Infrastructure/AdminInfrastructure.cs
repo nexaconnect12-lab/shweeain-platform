@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ShweEain.BuildingBlocks.Infrastructure.Persistence;
 using ShweEain.Admin.Application;
 using ShweEain.Admin.Domain;
 using ShweEain.Admin.Infrastructure.Persistence;
@@ -251,6 +252,25 @@ internal sealed class FeedbackRepository(AdminDbContext db) : IFeedbackRepositor
     }
 
     public Task<int> CountNewAsync(CancellationToken cancellationToken) => db.Feedback.CountAsync(f => f.Status == FeedbackStatus.New, cancellationToken);
+}
+
+internal sealed class AppErrorRepository(AdminDbContext db) : IAppErrorRepository
+{
+    public async Task<bool> SeeAgainAsync(AppError seen, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync($"UPDATE admin.app_error SET count = count + 1, last_seen = {seen.LastSeen} WHERE fingerprint = {seen.Fingerprint}", cancellationToken).ConfigureAwait(false) > 0;
+
+    public Task AddAsync(AppError seen, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlAsync($"""
+            INSERT INTO admin.app_error (id, fingerprint, platform, build, kind, page, trace, count, first_seen, last_seen)
+            VALUES ({seen.Id}, {seen.Fingerprint}, {EnumText.ToText(seen.Platform)}, {seen.Build}, {seen.Kind}, {seen.Page}, {seen.Trace}, {seen.Count}, {seen.FirstSeen}, {seen.LastSeen})
+            ON CONFLICT (fingerprint) DO UPDATE SET count = app_error.count + 1, last_seen = EXCLUDED.last_seen
+            """, cancellationToken);
+
+    public Task<int> CountNewSinceAsync(DateTimeOffset since, CancellationToken cancellationToken) =>
+        db.AppErrors.CountAsync(e => e.FirstSeen > since, cancellationToken);
+
+    public async Task<IReadOnlyList<AppError>> ListAsync(int limit, CancellationToken cancellationToken) =>
+        await db.AppErrors.AsNoTracking().OrderByDescending(e => e.LastSeen).ThenByDescending(e => e.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
 }
 
 internal sealed class StaffNoticeRepository(AdminDbContext db) : IStaffNoticeRepository

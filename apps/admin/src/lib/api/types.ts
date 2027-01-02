@@ -133,6 +133,23 @@ export interface Feedback {
   doneAt: string | null;
 }
 
+/** An error inside the app; nothing says whose phone it was. */
+export interface AppErrorItem {
+  id: string;
+  platform: string;
+  build: number;
+  kind: string;
+  page: string;
+  trace: string;
+  count: number;
+  firstSeen: string;
+  lastSeen: string;
+}
+
+export interface AppErrorList {
+  items: AppErrorItem[];
+}
+
 export interface FeedbackPage {
   items: Feedback[];
   nextCursor: string | null;
