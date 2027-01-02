@@ -4,6 +4,7 @@ import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/widgets/listing_card.dart';
 import 'package:shweeain_mobile/core/widgets/price_label.dart';
 import 'package:shweeain_mobile/features/search/data/recent_search_store.dart';
+import 'package:shweeain_mobile/features/search/data/room_store.dart';
 import 'package:shweeain_mobile/features/search/data/search_filter.dart';
 import 'package:shweeain_mobile/features/search/ui/filters_page.dart';
 import 'package:shweeain_mobile/features/search/ui/home_page.dart';
@@ -12,6 +13,22 @@ import 'package:shweeain_mobile/features/search/ui/search_page.dart';
 import '../../helpers/fake_api.dart';
 import '../../helpers/fake_auth.dart';
 import '../../helpers/test_app.dart';
+
+class _Rooms implements RoomStore {
+  ({DateTime at, List<Object?> items})? kept;
+
+  @override
+  Duration get keep => const Duration(days: 3);
+
+  @override
+  Future<({DateTime at, List<Object?> items})?> read() async => kept;
+
+  @override
+  Future<void> write(List<Object?> items) async => kept = (at: DateTime(2027, 1, 2, 9, 30), items: items);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 const _hillview = SelectedStation(id: 102, nameEn: 'Synthetic Hillview', nameMy: null);
 
@@ -55,6 +72,41 @@ void main() {
       expect(find.text('Something went wrong'), findsOneWidget);
       await tap(tester, find.text('Try again'));
       expect(find.byType(ListingCard), findsOneWidget);
+    });
+
+    testWidgets('without internet the last rooms stand there with their time, until there is a connection', (
+      tester,
+    ) async {
+      final rooms = _Rooms();
+      final overrides = [roomStoreProvider.overrideWithValue(rooms)];
+      Future<void> start(FakeApi api) =>
+          pumpApp(tester, api: api, start: AppRoutes.search, size: const Size(400, 4000), overrides: overrides);
+
+      await start(FakeApi(listings: [for (var i = 1; i <= 12; i++) syntheticItem(i)]));
+      expect(rooms.kept!.items, hasLength(10));
+      expect(find.textContaining('No connection'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+
+      final api = FakeApi(listings: [syntheticItem(20)])..offline = true;
+      await start(api);
+      expect(find.textContaining('These rooms are from Jan 2, 2027, 09:30'), findsOneWidget);
+      expect(find.text('Synthetic room 1'), findsOneWidget);
+      expect(find.text('See all rooms'), findsNothing);
+
+      api.offline = false;
+      await tap(tester, find.text('Try again'));
+      expect(find.textContaining('No connection'), findsNothing);
+      expect(find.text('Synthetic room 20'), findsOneWidget);
+      expect(find.text('Synthetic room 1'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+
+      // A fault of the server is not "no connection".
+      await start(
+        FakeApi()
+          ..failStatus = 500
+          ..failTimes = 1,
+      );
+      expect(find.text('Something went wrong'), findsOneWidget);
     });
 
     testWidgets('a search from the bar is there to continue, and a new one starts empty', (tester) async {

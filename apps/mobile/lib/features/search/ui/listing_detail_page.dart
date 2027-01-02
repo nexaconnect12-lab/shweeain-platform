@@ -35,9 +35,12 @@ import '../../my_ads/data/my_ads_repository.dart';
 import '../../reports/data/report_repository.dart';
 import '../../reports/ui/report_sheet.dart';
 import '../../saved/ui/saved_page.dart';
+import '../data/search_filter.dart';
 import '../data/search_models.dart';
 import '../state/search_state.dart';
 import 'search_labels.dart';
+import 'search_page.dart';
+import 'search_widgets.dart';
 
 /// A public listing. Unknown values read "Not stated". Contact needs sign-in and messaging (Phases 12 and 17).
 class ListingDetailPage extends ConsumerStatefulWidget {
@@ -68,6 +71,13 @@ class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
     return switch (detail) {
       AsyncData(:final value) => _Detail(listing: value, station: station, photosKey: _photos),
       AsyncLoading() when item != null => _Preview(item: item, photosKey: _photos),
+      AsyncError(isLoading: true) when item != null => _Preview(item: item, photosKey: _photos),
+      // Without internet what the results showed is better than nothing.
+      AsyncError(:final error) when item != null && _noConnection(error) => _Preview(
+        item: item,
+        photosKey: _photos,
+        below: ApiErrorView(error: error, onRetry: () => ref.invalidate(listingDetailProvider(id))),
+      ),
       AsyncError(:final error) => PageScaffold(
         appBar: AppBar(
           actions: [ReportHiddenAdButton(error: error, subject: ReportSubject.listing, subjectId: id)],
@@ -82,6 +92,9 @@ class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
     };
   }
 }
+
+bool _noConnection(Object error) =>
+    const {ApiFailure.offline, ApiFailure.timeout}.contains(ApiErrorView.failureOf(error));
 
 class _Unavailable extends StatelessWidget {
   const _Unavailable({required this.title, required this.message});
@@ -103,9 +116,12 @@ class _Unavailable extends StatelessWidget {
 
 /// The top of the page with what the results already know, looking as it will when everything is there.
 class _Preview extends StatelessWidget {
-  const _Preview({required this.item, required this.photosKey});
+  const _Preview({required this.item, required this.photosKey, this.below = const Loading()});
 
   final SearchResultItem item;
+
+  /// In place of the rest of the page.
+  final Widget below;
   final GlobalKey photosKey;
 
   @override
@@ -119,8 +135,8 @@ class _Preview extends StatelessWidget {
         padding: _pagePadding,
         children: [
           ..._top(context, photos: photos, price: item.price, basis: item.basis, title: title, photosKey: photosKey),
-          ..._nearest(context, item.nearestStation),
-          const Padding(padding: EdgeInsets.all(Space.xl), child: Loading()),
+          if (item.nearestStation case final station?) _Nearest(station),
+          Padding(padding: const EdgeInsets.all(Space.xl), child: below),
         ],
       ),
     );
@@ -151,26 +167,102 @@ List<Widget> _top(
   Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
 ];
 
-List<Widget> _nearest(BuildContext context, NearestStation? station) {
-  final name = station?.name.resolve(Localizations.localeOf(context).languageCode);
-  if (station == null || name == null) {
-    return const [];
-  }
+class _Nearest extends ConsumerWidget {
+  const _Nearest(this.station);
 
-  return [
-    const SizedBox(height: Space.m),
-    Wrap(
-      spacing: Space.xs,
-      runSpacing: Space.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
+  final NearestStation station;
+
+  /// The station, never the home: an ad does not say where that is. By name, because the server sends no position.
+  static Uri mapOf(NearestStation station, String name) => Uri.https('www.google.com', '/maps/search/', {
+    'api': '1',
+    'query': [name, 'MRT Station', if (station.codes.isNotEmpty) '(${station.codes.join('/')})', 'Singapore'].join(' '),
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final name = station.name.resolve(Localizations.localeOf(context).languageCode);
+    if (name == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (var i = 0; i < station.codes.length; i++)
+                StationCode(code: station.codes[i], colour: i < station.colours.length ? station.colours[i] : null),
+              Text(l10n.nearestStation(name), style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+          Wrap(
+            spacing: Space.m,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              DistanceLabel(meters: station.distanceM),
+              TextButton.icon(
+                onPressed: () =>
+                    openPageOrShowAddress(context, ref, mapOf(station, station.name.resolve('en') ?? name)),
+                icon: const Icon(Icons.map_outlined),
+                label: Text(l10n.stationOnMap),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Rooms near the same station at a similar price, for somebody whom this one does not suit. Nothing at all when
+/// there are none or the search fails.
+class _SimilarRooms extends ConsumerWidget {
+  const _SimilarRooms({required this.listing, required this.station});
+
+  final ListingDetail listing;
+  final NearestStation station;
+
+  /// A quarter less to a quarter more, in the same way of paying; for women or men only when this one is.
+  SearchFilter get _filter => SearchFilter(
+    stations: {SelectedStation(id: station.stationId, nameEn: station.name.en, nameMy: station.name.my)},
+    priceBasis: listing.basis,
+    priceMin: (listing.price.amount * 0.75).floor(),
+    priceMax: (listing.price.amount * 1.25).ceil(),
+    forGender: const {'male', 'female'}.contains(listing.forGender) ? listing.forGender : null,
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final filter = _filter;
+    final rooms = ref.watch(similarRoomsProvider((id: listing.id, filter: filter))).value ?? const [];
+    final name = station.name.resolve(Localizations.localeOf(context).languageCode);
+    if (rooms.isEmpty || name == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < station.codes.length; i++)
-          StationCode(code: station.codes[i], colour: i < station.colours.length ? station.colours[i] : null),
-        Text(AppLocalizations.of(context).nearestStation(name), style: Theme.of(context).textTheme.bodyMedium),
+        _Section(l10n.similarRoomsTitle),
+        for (final item in rooms)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.m),
+            child: ResultCard(item: item),
+          ),
+        OutlinedButton(
+          onPressed: () => openResults(context, ref, filter),
+          child: _ButtonText(l10n.similarRoomsMore(name)),
+        ),
       ],
-    ),
-    DistanceLabel(meters: station.distanceM),
-  ];
+    );
+  }
 }
 
 class _Detail extends ConsumerWidget {
@@ -256,7 +348,7 @@ class _Detail extends ConsumerWidget {
             const SizedBox(height: Space.s),
             SizedBox(width: double.infinity, child: share),
           ],
-          ..._nearest(context, station),
+          if (station case final station?) _Nearest(station),
           const SizedBox(height: Space.l),
           KeyFacts(
             facts: [
@@ -392,6 +484,7 @@ class _Detail extends ConsumerWidget {
               value: Formatters.date(listing.availabilityConfirmedAt!.toLocal(), localeName),
             ),
           ],
+          if (station case final station?) _SimilarRooms(listing: listing, station: station),
         ],
       ),
       bottomNavigationBar: large

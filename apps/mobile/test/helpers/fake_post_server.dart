@@ -10,6 +10,9 @@ class FakePostServer {
   final Map<String, Map<String, Object?>> drafts = {};
   final Map<String, List<int>> photos = {};
   final List<String> uploadTypes = [];
+
+  /// Answers of the next uploads, instead of taking the photo.
+  final List<(int, String)> failUploads = [];
   int _ids = 0;
 
   /// When set, the next save answers 409 `listing.draft_version_conflict` (an edit on another device).
@@ -109,6 +112,11 @@ class FakePostServer {
     if (path == '/media/v1/photos' && method == 'POST') {
       final type = request.headers['Content-Type'] ?? request.headers['content-type'] ?? '';
       uploadTypes.add(type);
+      if (failUploads.isNotEmpty) {
+        final (status, code) = failUploads.removeAt(0);
+        return _problem(status, code);
+      }
+
       if (!{'image/jpeg', 'image/png', 'image/webp'}.contains(type)) {
         return _problem(415, 'media.unsupported_type');
       }

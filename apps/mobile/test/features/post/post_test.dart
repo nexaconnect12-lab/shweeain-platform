@@ -27,7 +27,10 @@ class _FakePicker implements PhotoPicker {
   @override
   Future<List<PickedPhoto>> pick({required int max}) async {
     picks++;
-    return [for (var i = 0; i < count && i < max; i++) PickedPhoto(Uint8List.fromList(_png), 'image/png')];
+    // The last byte tells them apart; what stands after the picture is ignored.
+    return [
+      for (var i = 0; i < count && i < max; i++) PickedPhoto(Uint8List.fromList([..._png, i]), 'image/png'),
+    ];
   }
 }
 
@@ -399,6 +402,102 @@ void main() {
       await autosave(tester);
       expect((saves(api).last['data']! as Map)['photoIds'], [ids[0]]);
       expect(api.post.photos.keys, [ids[0]]);
+    });
+
+    Future<FakeApi> openPhotos(WidgetTester tester, {required int count, FakeApi? server}) async {
+      final api = server ?? FakeApi();
+      api.post.drafts['00000000-0000-7000-8000-00000000aaaa'] = {
+        'id': '00000000-0000-7000-8000-00000000aaaa',
+        'version': 1,
+        'data': {'step': 6},
+        'unit': null,
+      };
+      await openPost(tester, api: api, picker: _FakePicker()..count = count);
+      await tester.tap(find.text('Untitled ad'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add photos'));
+      await tester.pump();
+      await tester.pump();
+      return api;
+    }
+
+    /// The photos of the draft as last saved, by their place in the picker.
+    List<int> order(FakeApi api) => [
+      for (final id in (saves(api).last['data']! as Map)['photoIds']! as List) api.post.photos[id]!.last,
+    ];
+
+    testWidgets('two photos go up at once and keep the order they were picked in', (tester) async {
+      final server = FakeApi();
+      server.holdUploads.addAll([for (var i = 0; i < 4; i++) Completer<void>()]);
+      final api = await openPhotos(tester, count: 4, server: server);
+      int asked() => api.requests.where((r) => r.url.path == '/media/v1/photos').length;
+      expect(asked(), 2);
+      expect(find.text('0 of 4 photos uploaded'), findsOneWidget);
+
+      // The second overtakes the first, and the fourth the third.
+      for (final (i, done) in [(1, 1), (2, 2), (3, 3)]) {
+        server.holdUploads[i].complete();
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('$done of 4 photos uploaded'), findsOneWidget);
+      }
+
+      expect(asked(), 4);
+      server.holdUploads[0].complete();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('photos uploaded'), findsNothing);
+      await autosave(tester);
+      expect(order(api), [0, 1, 2, 3]);
+    });
+
+    testWidgets('photos that did not arrive can be tried again, also after another step; refused ones cannot', (
+      tester,
+    ) async {
+      final server = FakeApi();
+      server.post.failUploads.addAll([(503, 'media.busy'), (422, 'media.invalid'), (500, 'x')]);
+      final api = await openPhotos(tester, count: 4, server: server);
+      await tester.pumpAndSettle();
+      expect(find.text('2 photos were not uploaded.'), findsOneWidget);
+      expect(find.text('1 photo could not be added.'), findsOneWidget);
+      await autosave(tester);
+      expect(order(api), hasLength(1));
+
+      await next(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 photos were not uploaded.'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('not uploaded'), findsNothing);
+      await autosave(tester);
+      expect(order(api), hasLength(3));
+    });
+
+    testWidgets('photos that did not arrive can be left out', (tester) async {
+      final server = FakeApi();
+      server.post.failUploads.add((500, 'x'));
+      final api = await openPhotos(tester, count: 1, server: server);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave out'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('not uploaded'), findsNothing);
+      expect(api.post.photos, isEmpty);
+    });
+
+    testWidgets('leaving the ad while photos go up loses none', (tester) async {
+      final server = FakeApi();
+      server.holdUploads.addAll([Completer<void>(), Completer<void>()]);
+      final api = await openPhotos(tester, count: 2, server: server);
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      for (final hold in server.holdUploads) {
+        hold.complete();
+      }
+
+      await autosave(tester);
+      await autosave(tester);
+      expect(order(api), [0, 1]);
     });
 
     testWidgets('the photo limit comes from the server; without it the usual one is shown', (tester) async {

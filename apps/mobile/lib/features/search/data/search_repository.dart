@@ -5,12 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/settings/app_settings.dart';
+import 'room_store.dart';
 import 'search_filter.dart';
 import 'search_models.dart';
 
 /// Search, transit and listing-detail calls. Screens and tests depend on this interface, never on HTTP.
 abstract interface class SearchRepository {
-  Future<SearchResultPage> search(SearchFilter filter, {String? cursor});
+  /// [counted] false for a search nobody asked for: it stays out of the statistics (ADR-0024).
+  Future<SearchResultPage> search(SearchFilter filter, {String? cursor, int? size, bool counted = true});
+
+  /// The newest rooms; without internet those of the last time, if they are still kept.
+  Future<NewestRooms> newest();
 
   Future<int> count(SearchFilter filter);
 
@@ -32,12 +37,16 @@ abstract interface class SearchRepository {
   Future<SearchResultItem?> card(String id);
 }
 
+/// [keptAt] says when they were loaded, if that was not now.
+typedef NewestRooms = ({List<SearchResultItem> items, DateTime? keptAt});
+
 class HttpSearchRepository implements SearchRepository {
   HttpSearchRepository(
     this._api, {
     required this.country,
     required this.pageSize,
     this.language,
+    this.rooms,
     bool Function()? signedIn,
   }) : signedIn = signedIn ?? _never;
 
@@ -45,6 +54,8 @@ class HttpSearchRepository implements SearchRepository {
 
   /// Whether a user is signed in now (read on each call, so signing in does not rebuild the repository).
   final bool Function() signedIn;
+
+  final RoomStore? rooms;
 
   final ApiClient _api;
 
@@ -54,13 +65,34 @@ class HttpSearchRepository implements SearchRepository {
   final String? language;
 
   @override
-  Future<SearchResultPage> search(SearchFilter filter, {String? cursor}) async {
-    final json = await _api.postJson(
-      '/search/v1/listings',
-      filter.toJson(country: country),
-      query: {'pageSize': '$pageSize', 'cursor': ?cursor},
-      language: language,
-    );
+  Future<SearchResultPage> search(SearchFilter filter, {String? cursor, int? size, bool counted = true}) async =>
+      _page(await _search(filter, cursor: cursor, size: size, counted: counted));
+
+  @override
+  Future<NewestRooms> newest() async {
+    try {
+      final json = await _search(const SearchFilter(sort: 'latest'));
+      final page = _page(json);
+      await rooms?.write((json['items']! as List).take(_roomsKept).toList());
+      return (items: page.items, keptAt: null);
+    } on ApiException catch (e) {
+      final kept = e.failure == ApiFailure.offline || e.failure == ApiFailure.timeout ? await rooms?.read() : null;
+      final items = [for (final item in kept?.items ?? const <Object?>[]) ?SearchResultItem.fromJson(item)];
+      return items.isEmpty ? throw e : (items: items, keptAt: kept!.at);
+    }
+  }
+
+  static const _roomsKept = 10;
+
+  Future<Map<String, Object?>> _search(SearchFilter filter, {String? cursor, int? size, bool counted = true}) =>
+      _api.postJson(
+        '/search/v1/listings',
+        filter.toJson(country: country),
+        query: {'pageSize': '${size ?? pageSize}', 'cursor': ?cursor, if (!counted) 'counted': 'false'},
+        language: language,
+      );
+
+  static SearchResultPage _page(Map<String, Object?> json) {
     return _read(() {
       final raw = json['items'] as List;
       final items = [for (final item in raw) ?SearchResultItem.fromJson(item)];
@@ -202,6 +234,7 @@ final searchRepositoryProvider = Provider<SearchRepository>((ref) {
     country: searchCountry,
     pageSize: searchPageSize.clamp(1, 50),
     language: locale?.languageCode,
+    rooms: ref.watch(roomStoreProvider),
     signedIn: () => ref.read(authControllerProvider).signedIn,
   );
 });

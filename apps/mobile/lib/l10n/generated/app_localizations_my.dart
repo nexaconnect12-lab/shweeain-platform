@@ -215,6 +215,9 @@ class AppLocalizationsMy extends AppLocalizations {
   }
 
   @override
+  String get stationOnMap => 'မြေပုံတွင် ကြည့်ရန်';
+
+  @override
   String get badgePhoneVerified => 'ဖုန်းနံပါတ် အတည်ပြုပြီး';
 
   @override
@@ -313,6 +316,19 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get homeSeeAll => 'အခန်းအားလုံး ကြည့်ရန်';
+
+  @override
+  String homeKept(String time) {
+    return 'အင်တာနက် မရှိပါ။ ဤအခန်းများသည် $time က စာရင်းဖြစ်သည်။ ပြောင်းလဲသွားခြင်း သို့မဟုတ် မရှိတော့ခြင်း ဖြစ်နိုင်ပါသည်။';
+  }
+
+  @override
+  String get similarRoomsTitle => 'ဆင်တူသော အခန်းများ';
+
+  @override
+  String similarRoomsMore(String station) {
+    return '$station အနီးရှိ အခန်းများ ထပ်ကြည့်ရန်';
+  }
 
   @override
   String get homeEmpty => 'အခန်း မရှိသေးပါ။ မကြာမီ ပြန်ကြည့်ပါ။';
@@ -1599,6 +1615,19 @@ class AppLocalizationsMy extends AppLocalizations {
   String photosFailed(int count) {
     return 'ဓာတ်ပုံ $count ပုံ ထည့်၍ မရပါ။';
   }
+
+  @override
+  String photosUploading(int done, int total) {
+    return 'ဓာတ်ပုံ $total ပုံအနက် $done ပုံ တင်ပြီးပါပြီ';
+  }
+
+  @override
+  String photosNotUploaded(int count) {
+    return 'ဓာတ်ပုံ $count ပုံ မတင်ရသေးပါ။';
+  }
+
+  @override
+  String get photosLeaveOut => 'ချန်ထားမည်';
 
   @override
   String get photoCover => 'မျက်နှာဖုံးပုံ';

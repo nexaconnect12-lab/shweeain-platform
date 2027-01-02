@@ -147,6 +147,7 @@ void main() {
     await app.tap(find.text(l10n.contactMessage));
     await app.send(question);
     await app.acceptTerms();
+    await app.sent();
     await app.see(find.text(question));
     await app.signOut();
 
@@ -164,6 +165,7 @@ void main() {
     await app.hold(find.text(question));
     await app.tap(find.text(l10n.messagesReply));
     await app.send(answer);
+    await app.sent();
     await app.see(find.text(answer));
     await app.see(find.text(l10n.messagesOther(question)));
 
@@ -197,6 +199,7 @@ void main() {
 
     // Deleted for everyone: a note stays, also after loading it again.
     await app.send('A mistake $number');
+    await app.sent();
     await app.see(find.text('A mistake $number'));
     await app.hold(find.text('A mistake $number'));
     await app.tap(find.text(l10n.messagesDeleteForAll));
@@ -337,6 +340,9 @@ class _App {
     await tester.enterText(field, text);
     await tap(find.byTooltip(l10n.messagesSend));
   }
+
+  /// Waits until the last message is on the server: until then its text stands in the field, where [see] finds it too.
+  Future<void> sent() => see(find.byWidgetPredicate((w) => w is EditableText && w.controller.text.isEmpty));
 
   Future<void> signIn(String member) async {
     _FormAuthenticator.member = member;

@@ -118,8 +118,8 @@ final searchResultsProvider = AsyncNotifierProvider<SearchResultsNotifier, Searc
 );
 
 /// The newest rooms for the home page, whatever was searched before.
-final newestRoomsProvider = FutureProvider<List<SearchResultItem>>(
-  (ref) async => (await ref.watch(searchRepositoryProvider).search(const SearchFilter(sort: 'latest'))).items,
+final newestRoomsProvider = FutureProvider<NewestRooms>(
+  (ref) => ref.watch(searchRepositoryProvider).newest(),
   retry: noRetry,
 );
 
@@ -158,6 +158,18 @@ final listingCardProvider = FutureProvider.autoDispose.family<SearchResultItem?,
   (ref, id) => ref.watch(searchRepositoryProvider).card(id),
   retry: noRetry,
 );
+
+const _similarShown = 3;
+
+/// Other rooms for somebody who reads an ad. Asked for when that part of the page is reached.
+final similarRoomsProvider = FutureProvider.autoDispose
+    .family<List<SearchResultItem>, ({String id, SearchFilter filter})>((ref, like) async {
+      // One more than shown: the ad itself is among them.
+      final page = await ref
+          .watch(searchRepositoryProvider)
+          .search(like.filter, size: _similarShown + 1, counted: false);
+      return page.items.where((item) => item.listingId != like.id).take(_similarShown).toList();
+    }, retry: noRetry);
 
 final listingDetailProvider = FutureProvider.autoDispose.family<ListingDetail, String>(
   (ref, id) => ref.watch(searchRepositoryProvider).listing(id),

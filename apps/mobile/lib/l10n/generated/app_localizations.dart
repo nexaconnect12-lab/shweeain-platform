@@ -479,6 +479,12 @@ abstract class AppLocalizations {
   /// **'Nearest MRT: {station}'**
   String nearestStation(String station);
 
+  /// No description provided for @stationOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get stationOnMap;
+
   /// No description provided for @badgePhoneVerified.
   ///
   /// In en, this message translates to:
@@ -658,6 +664,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See all rooms'**
   String get homeSeeAll;
+
+  /// No description provided for @homeKept.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. These rooms are from {time}. They may have changed or be gone.'**
+  String homeKept(String time);
+
+  /// No description provided for @similarRoomsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar rooms'**
+  String get similarRoomsTitle;
+
+  /// No description provided for @similarRoomsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More rooms near {station}'**
+  String similarRoomsMore(String station);
 
   /// No description provided for @homeEmpty.
   ///
@@ -3002,8 +3026,26 @@ abstract class AppLocalizations {
   /// No description provided for @photosFailed.
   ///
   /// In en, this message translates to:
-  /// **'{count} photos could not be added.'**
+  /// **'{count, plural, =1{1 photo} other{{count} photos}} could not be added.'**
   String photosFailed(int count);
+
+  /// No description provided for @photosUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} photos uploaded'**
+  String photosUploading(int done, int total);
+
+  /// No description provided for @photosNotUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo was not uploaded.} other{{count} photos were not uploaded.}}'**
+  String photosNotUploaded(int count);
+
+  /// No description provided for @photosLeaveOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out'**
+  String get photosLeaveOut;
 
   /// No description provided for @photoCover.
   ///

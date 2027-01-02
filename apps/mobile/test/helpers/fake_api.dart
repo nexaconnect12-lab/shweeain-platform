@@ -62,6 +62,10 @@ class FakeApi {
   /// When set, requests for later pages (with a cursor) wait for it: lets a test change the filter meanwhile.
   Completer<void>? holdLaterPages;
 
+  /// The n-th photo upload waits for the n-th of these.
+  final List<Completer<void>> holdUploads = [];
+  int _uploads = 0;
+
   /// When set, the answer for an ad waits for it.
   Completer<void>? holdDetail;
 
@@ -129,6 +133,10 @@ class FakeApi {
         RegExp(r'^/listings/v1/listings/[0-9a-f-]{36}/shares$').hasMatch(path) ||
         path.startsWith('/media/v1/') ||
         path.startsWith('/location/v1/postal-codes/')) {
+      if (path == '/media/v1/photos' && _uploads++ < holdUploads.length) {
+        await holdUploads[_uploads - 1].future;
+      }
+
       final (status, body) = post.handle(request);
       return switch (body) {
         _ when status == 204 => http.Response('', 204),

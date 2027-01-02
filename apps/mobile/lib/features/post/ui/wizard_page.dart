@@ -113,6 +113,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
     final l10n = AppLocalizations.of(context);
     final editor = ref.read(listingEditorProvider(widget.draftId).notifier);
     setState(() => _saving = true);
+    await editor.photosArrived();
     final saved = await editor.flush();
     if (!mounted) {
       return;
@@ -224,7 +225,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       WizardStep.offer => _OfferStep(data: state.data, editor: _editor, locked: widget.editing),
       WizardStep.moveIn => _MoveInStep(data: state.data, editor: _editor),
       WizardStep.amenities => _AmenitiesStep(data: state.data, editor: _editor),
-      WizardStep.photos => _PhotosStep(data: state.data, editor: _editor),
+      WizardStep.photos => _PhotosStep(data: state.data, uploads: state.uploads, editor: _editor),
       WizardStep.text => _TextStep(state: state, editor: _editor, steps: steps, onGo: _go),
       WizardStep.contact => _ContactStep(data: state.data, editor: _editor),
       WizardStep.preview => _PreviewStep(draftId: widget.draftId, onFix: _fix, onBack: () => _go(WizardStep.contact)),
@@ -1039,9 +1040,10 @@ class _AmenitiesStep extends StatelessWidget {
 // 7. Photos (FR-LST-04): pick, upload, reorder; the first is the cover.
 
 class _PhotosStep extends ConsumerStatefulWidget {
-  const _PhotosStep({required this.data, required this.editor});
+  const _PhotosStep({required this.data, required this.uploads, required this.editor});
 
   final DraftData data;
+  final PhotoUploads uploads;
   final DraftEditor editor;
 
   @override
@@ -1049,26 +1051,23 @@ class _PhotosStep extends ConsumerStatefulWidget {
 }
 
 class _PhotosStepState extends ConsumerState<_PhotosStep> {
-  bool _uploading = false;
-
   Future<void> _add() async {
-    final l10n = AppLocalizations.of(context);
     final max = ref.read(maxPhotosProvider).value ?? defaultMaxPhotos;
     final room = max - widget.data.photoIds.length;
     final picked = await ref.read(photoPickerProvider).pick(max: room);
-    if (picked.isEmpty || !mounted) {
-      return;
+    if (picked.isNotEmpty && mounted) {
+      await _sayRefused(widget.editor.addPhotos(picked, limit: max));
     }
+  }
 
-    setState(() => _uploading = true);
-    final failed = await widget.editor.addPhotos(picked, limit: max);
-    if (!mounted) {
-      return;
-    }
+  Future<void> _retry() =>
+      _sayRefused(widget.editor.retryPhotos(limit: ref.read(maxPhotosProvider).value ?? defaultMaxPhotos));
 
-    setState(() => _uploading = false);
-    if (failed > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.photosFailed(failed))));
+  Future<void> _sayRefused(Future<int> uploading) async {
+    final refused = await uploading;
+    if (mounted && refused > 0) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).photosFailed(refused))));
     }
   }
 
@@ -1076,6 +1075,7 @@ class _PhotosStepState extends ConsumerState<_PhotosStep> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final ids = widget.data.photoIds;
+    final uploads = widget.uploads;
     final max = ref.watch(maxPhotosProvider).value ?? defaultMaxPhotos;
     final theme = Theme.of(context);
 
@@ -1091,14 +1091,41 @@ class _PhotosStepState extends ConsumerState<_PhotosStep> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton.tonalIcon(
-              onPressed: _uploading || ids.length >= max ? null : _add,
+              onPressed: uploads.running || ids.length >= max ? null : _add,
               icon: const Icon(Icons.add_photo_alternate_outlined),
               label: Text(l10n.photosAdd),
             ),
             Text(l10n.photosCount(ids.length, max)),
           ],
         ),
-        if (_uploading) const LinearProgressIndicator(),
+        if (uploads.running) ...[
+          LinearProgressIndicator(
+            value: uploads.done == 0 ? null : uploads.done / uploads.total,
+            semanticsLabel: l10n.photosUploading(uploads.done, uploads.total),
+          ),
+          ExcludeSemantics(child: Text(l10n.photosUploading(uploads.done, uploads.total))),
+        ] else if (uploads.failed.isNotEmpty)
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.m),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Space.s,
+                children: [
+                  Semantics(liveRegion: true, child: Text(l10n.photosNotUploaded(uploads.failed.length))),
+                  Wrap(
+                    spacing: Space.s,
+                    runSpacing: Space.xs,
+                    children: [
+                      FilledButton.tonal(onPressed: _retry, child: Text(l10n.tryAgain)),
+                      TextButton(onPressed: widget.editor.leaveOutFailedPhotos, child: Text(l10n.photosLeaveOut)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (ids.isNotEmpty)
           ReorderableListView(
             shrinkWrap: true,

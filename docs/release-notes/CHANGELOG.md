@@ -18,6 +18,10 @@
 - Search filters: "For gender" stands directly below the room type, and in the app it is open from the start; people overlooked it further down.
 
 ### Added
+- App: photos of an ad go up two at a time with "x of y"; photos that did not arrive wait with "Try again" and "Leave out", also after changing the step, and publishing waits for photos on their way.
+- App: up to three similar rooms under an ad (same station, same way of paying, a quarter less to a quarter more). Not counted in the search statistics.
+- App: "Show on map" beside the nearest station opens the station in Google Maps, never the home (K-225).
+- App: without internet the home page shows the rooms of the last time with their time, and an ad from a list shows what is known (K-224).
 - Errors inside the app are reported to our own server without saying whose phone it was, and listed in the staff portal under "App errors"; erased 90 days after they last happened. Privacy notice and the stores' data answers changed. Migration `AppErrors` (Admin), section `AppErrors`, `Retention:AppErrorDays` (T-119, K-223).
 - The nearest MRT station is on every ad page, also when it was opened from a link, a notification or a chat, and on the website.
 - Ads and room requests whose text seems to name a person wait for a moderator (`name_in_text`, setting `PersonNames`), in English and Myanmar. The app's hints ask members to leave names out.

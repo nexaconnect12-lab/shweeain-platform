@@ -215,6 +215,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get stationOnMap => 'Show on map';
+
+  @override
   String get badgePhoneVerified => 'Phone verified';
 
   @override
@@ -313,6 +316,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSeeAll => 'See all rooms';
+
+  @override
+  String homeKept(String time) {
+    return 'No connection. These rooms are from $time. They may have changed or be gone.';
+  }
+
+  @override
+  String get similarRoomsTitle => 'Similar rooms';
+
+  @override
+  String similarRoomsMore(String station) {
+    return 'More rooms near $station';
+  }
 
   @override
   String get homeEmpty => 'No rooms yet. Please look again soon.';
@@ -1607,8 +1623,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String photosFailed(int count) {
-    return '$count photos could not be added.';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count photos', one: '1 photo');
+    return '$_temp0 could not be added.';
   }
+
+  @override
+  String photosUploading(int done, int total) {
+    return '$done of $total photos uploaded';
+  }
+
+  @override
+  String photosNotUploaded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos were not uploaded.',
+      one: '1 photo was not uploaded.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get photosLeaveOut => 'Leave out';
 
   @override
   String get photoCover => 'Cover photo';
