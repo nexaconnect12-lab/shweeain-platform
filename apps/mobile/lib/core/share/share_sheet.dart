@@ -45,7 +45,7 @@ Future<void> showShareSheet(BuildContext context, {required Uri link, required F
                       Navigator.of(sheet).pop();
                       await shareLink();
                     },
-                    icon: const Icon(Icons.share_outlined),
+                    icon: Icon(Icons.adaptive.share_outlined),
                     label: Text(l10n.shareSheetLink),
                   ),
                 ),

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
@@ -272,6 +273,18 @@ void main() {
       expect(sharer.texts.single, isNot(contains('990002')));
       expect(api.post.ads.shares[_active], 1);
     });
+
+    testWidgets('the iPhone shows the share sign of Apple, Android its own', (tester) async {
+      final api = FakeApi();
+      api.post.ads.add(_active, title: 'Live room');
+      await openMyAds(tester, api);
+      await openAd(tester, 'Live room');
+      final apple = defaultTargetPlatform == TargetPlatform.iOS;
+      expect(
+        find.widgetWithIcon(OutlinedButton, apple ? Icons.ios_share_outlined : Icons.share_outlined),
+        findsOneWidget,
+      );
+    }, variant: TargetPlatformVariant.mobile());
 
     testWidgets('a rejected ad shows why and can be sent for review again', (tester) async {
       final api = FakeApi();

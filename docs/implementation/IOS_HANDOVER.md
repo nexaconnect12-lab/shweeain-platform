@@ -38,7 +38,7 @@ Missing or unknown:
 1. **First build.** Done 2026-12-30 for the simulator (debug), without errors and without CocoaPods. Signed release build on a real iPhone: same day, see the log.
 2. **Firebase settings.** There is no `GoogleService-Info.plist` (git-ignored), and `Firebase.initializeApp()` runs at start (`lib/features/notifications/data/firebase_push_source.dart`). On Android a missing file means "no push"; the iPhone app starts without it too (simulator, 2026-12-30; Firebase logs that the file is missing). Push itself: see 6.
 3. **Sign-in.** Done in the simulator 2026-12-30: `CFBundleURLTypes` added for `com.toheain.app:/oauthredirect`; sign-in and sign-out worked for the owner. Open: which ways to sign in were tried (password, Google, Apple) is not noted. Real iPhone: password sign-in and sign-out worked for the owner the same day.
-4. **Icon and launch screen.** Done 2026-12-30: both were still Flutter's, now TohEain's (`scripts/ios/make-icons.swift`). Look approved by the owner the same day. Open: dark and tinted icon versions (optional).
+4. **Icon and launch screen.** Done 2026-12-30: both were still Flutter's, now TohEain's (`scripts/ios/make-icons.swift`). Look approved by the owner the same day. New design on 2027-01-02, see the log. Open: dark and tinted icon versions (optional).
 5. **Signing.** Development signing works since 2026-12-30 (automatic, by Xcode). The team ID is only in `ios/Flutter/Signing.xcconfig`, git-ignored; do not choose a team in the Xcode project, that writes it into a public file. Open: signing for TestFlight and the App Store.
 6. **Push**: key for Apple's push service in Firebase, capability, permission question (all done); picture in the notification (built 2026-12-31, works on the owner's iPhone, see the log). A real iPhone is needed for a reliable check.
 7. **Room links** (K-132): iPhone part built 2026-12-31, see the log. The website part is on the server (PC, 2026-12-31, listing pages only; K-84). Works on the owner's iPhone with build 4 (2026-12-31).
@@ -96,6 +96,21 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 ## Log of the MacBook (newest first)
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
+
+### 2027-01-02: New app icon, two homes together (not in a build yet, not for publishing yet)
+
+- **Owner's wish:** the old icon, a house with a door, looks almost like those of iMyanmarHouse and RoomHub. Compared with 18 similar apps in the App Store, by eye only. The owner chose "linked homes" out of four ideas and then version B: a gold home behind a cream one, on our green.
+- **Changed:** all icon sizes and the launch picture, drawn by `scripts/ios/make-icons.swift`. `scripts/ios/toheain-icon.svg` holds the same design as plain shapes for Android and the website.
+- **Checked:** right sizes, icons without transparency; in the simulator on the Home Screen, light and dark, and the launch screen. At the first start after the update the old launch picture showed for a moment, at the second no more. Not seen on a real iPhone.
+- **Before publishing:** a lawyer checks for similar trademarks.
+- **For the PC:** Android, the website, the sign-in page and the store pictures still show the old house, and ADR-0030 still says "The icon stays". All change together.
+
+### 2027-01-02: Apple's share sign on the iPhone (not in a build yet)
+
+- **Owner's wish:** the four share buttons (an ad, the small one beside WhatsApp, the sheet with the QR code, My ads) show the square with the arrow on the iPhone. Done with `Icons.adaptive.share_outlined`; no download. Android keeps its sign. All other icons stay Google's Material icons (owner's decision).
+- **Tested:** format and analyze clean, 1031 app tests passed without the picture tests. New tests check all four buttons as iPhone and as Android; with the old icon only the iPhone ones fail. Seen in the simulator: an ad and the sheet with the QR code. The button beside WhatsApp and the one in My ads are covered by the tests only.
+- **Shared files changed:** `share_sheet.dart`, `my_ads_page.dart`, `listing_detail_page.dart`, and the tests `messaging_test.dart` and `my_ads_test.dart`.
+- **To do with the next build:** App Store picture `05-room` (both sizes) still shows the old sign.
 
 ### 2027-01-02: TestFlight build 10 uploaded, with the station of landed houses
 
