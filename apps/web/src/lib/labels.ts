@@ -1,5 +1,5 @@
 import { type Dictionary, format } from '@/i18n/dictionary';
-import { decimal, meters, money } from './format';
+import { date, decimal, isNow, kilometres, meters, money } from './format';
 
 // Words for API values, as in the app's SearchLabels. Null means "not stated" (unknown, or a value this site does not
 // know yet): pages show "Not stated", never a guess.
@@ -38,6 +38,12 @@ export const propertyType = pick({
 });
 
 export const cooking = pick({ full: 'cookingFull', light: 'cookingLight', none: 'cookingNone' });
+export const gender = pick({ male: 'genderMale', female: 'genderFemale', both: 'genderBoth' });
+/** Said on a room's card only when it is not open to everybody. */
+export const genderOnly = pick({ male: 'genderMaleOnly', female: 'genderFemaleOnly' });
+export const couples = pick({ yes: 'couplesWelcome', no: 'couplesNot' });
+export const aircon = pick({ any_time: 'airconAnyTime', limited_hours: 'airconLimitedHours' });
+export const floor = pick({ low: 'floorLow', middle: 'floorMiddle', high: 'floorHigh' });
 export const policy = pick({ allowed: 'valueAllowed', restricted: 'valueRestricted', not_allowed: 'valueNotAllowed' });
 export const yesNo = pick({ yes: 'valueYes', no: 'valueNo' });
 export const bathroom = pick({ attached: 'bathroomAttached', shared: 'bathroomShared' });
@@ -57,6 +63,7 @@ export const sort = pick({
   price_desc: 'sortPriceDesc',
   lowest_move_in: 'sortLowestMoveIn',
   nearest_mrt: 'sortNearestMrt',
+  nearest_point: 'sortNearestPoint',
   latest: 'sortLatest',
 });
 
@@ -76,7 +83,14 @@ export const advertiserType = pick({ owner: 'advertiserTypeOwner', authorised_te
 export function distance(d: Dictionary, metres: number): string {
   return metres < 1000
     ? format(d.distanceMeters, { meters: meters(metres) })
-    : format(d.distanceKilometres, { kilometres: new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(metres / 1000) });
+    : format(d.distanceKilometres, { kilometres: kilometres(metres) });
+}
+
+/** "About 900 m from 560123" or "About 1.4 km from 560123". */
+export function fromPostalCode(d: Dictionary, metres: number, code: string): string {
+  return metres < 1000
+    ? format(d.postalDistanceMeters, { meters: meters(metres), code })
+    : format(d.postalDistanceKilometres, { km: kilometres(metres), code });
 }
 
 /** A search distance choice: "Within 800 m", "Within 1.5 km", "Any (up to 2 km)". */
@@ -107,6 +121,10 @@ export function utilities(d: Dictionary, status: string, amount: number | null, 
   return amount !== null ? format(d.utilitiesSeparateAmount, { amount: money(amount, currency) }) : d.utilitiesSeparate;
 }
 
+/** "Available from Jan 15, 2027", or "Available now" once that day has come. */
+export const available = (d: Dictionary, lang: 'my' | 'en', from: string): string =>
+  isNow(from) ? d.availableNow : format(d.listingAvailable, { date: date(from, lang) });
+
 /** Lease length. Plural forms are not in the shared strings, so this builds them (as the app's ICU messages do). */
 export function lease(d: Dictionary, lang: 'my' | 'en', min: number | null, max: number | null): string | null {
   const atLeast = (n: number) => (lang === 'my' ? `အနည်းဆုံး ${n} လ` : n === 1 ? 'At least 1 month' : `At least ${n} months`);
@@ -115,4 +133,15 @@ export function lease(d: Dictionary, lang: 'my' | 'en', min: number | null, max:
   if (max === null) return atLeast(min!);
   if (min === null) return upTo(max);
   return min === max ? atLeast(min) : format(d.leaseRange, { min, max });
+}
+
+/** `text`, a sentence with the date of `at`, with how long ago that was in its first seven days; older ads show the date alone. */
+export function withAge(d: Dictionary, text: string, at: string, now = Date.now()): string {
+  const hours = Math.floor((now - Date.parse(at)) / 3_600_000);
+  if (!(hours >= 0 && hours < 7 * 24)) {
+    return text;
+  }
+
+  const ago = hours === 0 ? d.agoNow : hours < 24 ? format(d.agoHours, { count: hours }) : format(d.agoDays, { count: Math.floor(hours / 24) });
+  return `${text} (${ago})`;
 }

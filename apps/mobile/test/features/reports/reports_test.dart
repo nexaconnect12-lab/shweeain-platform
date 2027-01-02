@@ -67,7 +67,7 @@ void main() {
     test('every reason has its wire code', () {
       expect(
         [for (final r in AdReportReason.values) r.wire],
-        ['scam', 'wrong_information', 'already_rented', 'offensive', 'discriminatory', 'other'],
+        ['scam', 'danger', 'wrong_information', 'already_rented', 'offensive', 'discriminatory', 'other'],
       );
     });
 

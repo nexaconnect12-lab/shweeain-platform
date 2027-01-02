@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dictionary, format } from '@/i18n/dictionary';
-import { date, localized, money, safeColour } from '@/lib/format';
+import { date, isNow, localized, money, safeColour } from '@/lib/format';
 import * as L from '@/lib/labels';
 
 const en = dictionary('en');
@@ -16,9 +16,25 @@ describe('format', () => {
 
   it('formats dates with Latin digits in both languages', () => {
     expect(date('2027-01-15', 'en')).toMatch(/15/);
+    // 15 January starts in Singapore at 16:00 UTC the day before.
+    expect(isNow('2027-01-15', new Date('2027-01-14T15:59:00Z'))).toBe(false);
+    expect(isNow('2027-01-15', new Date('2027-01-14T16:00:00Z'))).toBe(true);
     expect(date('2027-01-15', 'my')).toMatch(/15/);
     expect(date('2027-01-15', 'my')).toMatch(/2027/);
     expect(date('not a date', 'en')).toBe('not a date');
+  });
+
+  it('says how long ago an ad was posted, in its first seven days only', () => {
+    const at = '2026-12-29T10:00:00Z';
+    const after = (hours: number) => L.withAge(en, 'Listed', at, Date.parse(at) + hours * 3_600_000);
+    expect(after(0.9)).toBe('Listed (just now)');
+    expect(after(18.5)).toBe('Listed (18h ago)');
+    expect(after(24)).toBe('Listed (1d ago)');
+    expect(after(7 * 24 - 0.1)).toBe('Listed (6d ago)');
+    expect(after(7 * 24)).toBe('Listed');
+    expect(after(-1)).toBe('Listed');
+    expect(L.withAge(en, 'Listed', 'not a date')).toBe('Listed');
+    expect(L.withAge(my, 'x', at, Date.parse(at) + 18 * 3_600_000)).toBe('x (18 နာရီက)');
   });
 
   it('falls back to the other language, and never shows blank text', () => {

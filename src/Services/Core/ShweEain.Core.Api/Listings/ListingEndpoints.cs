@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using ShweEain.Core.Api.Media;
+using ShweEain.BuildingBlocks.Hosting;
 using ShweEain.BuildingBlocks.Hosting.Security;
 using Microsoft.Extensions.Options;
 using ShweEain.Core.Api.Admin;
@@ -12,7 +13,7 @@ namespace ShweEain.Core.Api.Listings;
 /// Public listing endpoint (API_DESIGN.md §6, Phase 06 scope: read only). <c>GET /listings/v1/listings/{id}</c> returns
 /// an active listing; drafts, listings under review, rejected and paused listings are 404 (they were never or are not
 /// now public); rented, expired, archived and removed listings are 410 so links and search engines drop them
-/// (FR-LST-13). Write endpoints arrive with authentication (Phase 11/13). Phase 14 counts a view for every listing
+/// (FR-LST-13); of an ad that expired or was rented, the 410 also says the area. Write endpoints arrive with authentication (Phase 11/13). Phase 14 counts a view for every listing
 /// answered (not the advertiser's own, when they send their token) and offers <c>POST …/{id}/shares</c> for share taps;
 /// only the listing, the day and the counts are kept.
 /// </summary>
@@ -21,7 +22,7 @@ internal static class ListingEndpoints
     public static IEndpointRouteBuilder MapListingEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/listings/v1").WithTags("Listings");
-        group.MapGet("/listings/{id:guid}", GetListingAsync).WithName("GetListing");
+        group.MapGet("/listings/{id:guid}", GetListingAsync).WithName("GetListing").RequireRateLimiting(DraftEndpoints.DetailPolicy);
         group.MapPost("/listings/{id:guid}/shares", ShareAsync).WithName("CountListingShare").RequireRateLimiting(DraftEndpoints.SharePolicy);
         // Reference data: not personal, the same for everyone, answered from memory.
         group.MapGet("/amenities", AmenitiesAsync).WithName("ListAmenities");
@@ -48,13 +49,13 @@ internal static class ListingEndpoints
         var result = await listings.GetPublicListingAsync(id, cancellationToken).ConfigureAwait(false);
         if (result.Listing is { } found && found.Snapshot.AdvertiserId != user.Id)
         {
-            stats.RecordView(id, ClientKey(http.Connection.RemoteIpAddress));
+            stats.RecordView(id, ClientAddress.Key(http.Connection.RemoteIpAddress));
         }
 
         return result.Outcome switch
         {
             PublicListingOutcome.Found => TypedResults.Ok(PublicListingResponse.From(result.Listing!)),
-            PublicListingOutcome.Gone => Problem(StatusCodes.Status410Gone, "listing.no_longer_available", "This listing is no longer available."),
+            PublicListingOutcome.Gone => Problem(StatusCodes.Status410Gone, "listing.no_longer_available", "This listing is no longer available.", result.AreaId),
             _ => Problem(StatusCodes.Status404NotFound, "listing.not_found", "Listing not found."),
         };
     }
@@ -71,35 +72,16 @@ internal static class ListingEndpoints
         return TypedResults.NoContent();
     }
 
-    /// <summary>
-    /// The caller for the per-client view limit: the IPv4 address, or the /64 prefix of an IPv6 address (one home or
-    /// device network). Kept in memory for a minute only. Behind a proxy this is the proxy until forwarded headers are
-    /// configured with hosting (K-85).
-    /// </summary>
-    internal static string? ClientKey(System.Net.IPAddress? address)
+    private static ProblemHttpResult Problem(int status, string code, string title, int? areaId = null)
     {
-        if (address is null)
+        var extensions = new Dictionary<string, object?> { ["code"] = code };
+        if (areaId is not null)
         {
-            return null;
+            extensions["areaId"] = areaId;
         }
 
-        if (address.IsIPv4MappedToIPv6)
-        {
-            address = address.MapToIPv4();
-        }
-
-        if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
-        {
-            return address.ToString();
-        }
-
-        var bytes = address.GetAddressBytes();
-        Array.Clear(bytes, 8, 8);
-        return new System.Net.IPAddress(bytes).ToString();
+        return TypedResults.Problem(statusCode: status, title: title, extensions: extensions);
     }
-
-    private static ProblemHttpResult Problem(int status, string code, string title) =>
-        TypedResults.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?> { ["code"] = code });
 }
 
 internal sealed record TextResponse(string? My, string? En);
@@ -109,9 +91,10 @@ internal sealed record ListingPhotoResponse(Guid Id, PhotoUrls Urls);
 
 /// <summary>
 /// The advertiser as tenants see it (Phase 12): type, an agent's CEA number with <c>ceaNumberStatus: declared</c>
-/// (format-checked only, not checked against the CEA register, K-76) and the "contact verified" badge. No ID or name.
+/// (format-checked only, not checked against the CEA register, K-76) and the "contact verified" badge. <c>contacts</c> are the kinds
+/// (never the values) that signed-in people can open. No ID or name.
 /// </summary>
-internal sealed record ListingAdvertiserResponse(string Type, string? CeaNumber, string? CeaNumberStatus, bool ContactVerified)
+internal sealed record ListingAdvertiserResponse(string Type, string? CeaNumber, string? CeaNumberStatus, bool ContactVerified, IReadOnlyList<string> Contacts)
 {
     public static ListingAdvertiserResponse From(PublicAdvertiserInfo info) => new(
         info.Type switch
@@ -122,7 +105,8 @@ internal sealed record ListingAdvertiserResponse(string Type, string? CeaNumber,
         },
         info.CeaNumber,
         info.CeaNumber is null ? null : "declared",
-        info.ContactVerified);
+        info.ContactVerified,
+        info.Contacts);
 }
 
 internal sealed record PriceResponse(decimal Amount, string Currency, string Basis, string Period);
@@ -135,10 +119,13 @@ internal sealed record OccupancyResponse(int? Max, int? Current, int? Available)
 
 internal sealed record LeaseResponse(DateOnly AvailableFrom, int? MinMonths, int? MaxMonths);
 
-internal sealed record HouseRulesResponse(string Cooking, string Smoking, string Visitors, string Pets);
+internal sealed record HouseRulesResponse(string Cooking, string Smoking, string Visitors, string Pets, string ForGender, string Couples, string Aircon);
 
-/// <summary>Street and building name only: block, postal code and the map point are not public (K-70, T-46).</summary>
-internal sealed record AddressResponse(string Street, string? Building);
+/// <summary>
+/// Street and building name only: block, postal code and the map point are not public (K-70, T-46). Of a landed house,
+/// a shophouse or another kind of home both are null and <c>town</c> is given, when known (K-33).
+/// </summary>
+internal sealed record AddressResponse(string? Street, string? Building, TextResponse? Town);
 
 internal sealed record RoomResponse(string RoomType, string BathroomType, string BedType, string Furnishing, int? MaxOccupancy);
 
@@ -149,6 +136,7 @@ internal sealed record RoomResponse(string RoomType, string BathroomType, string
 /// </summary>
 internal sealed record PublicListingResponse(
     Guid Id,
+    long Number,
     string CountryCode,
     string State,
     TextResponse Title,
@@ -174,13 +162,16 @@ internal sealed record PublicListingResponse(
     DateTimeOffset? PublishedAt,
     DateTimeOffset? RepostedAt,
     DateTimeOffset? ExpiresAt,
-    DateTimeOffset? AvailabilityConfirmedAt)
+    DateTimeOffset? AvailabilityConfirmedAt,
+    int? Views,
+    string FloorLevel)
 {
     public static PublicListingResponse From(PublicListingView view)
     {
         var s = view.Snapshot;
         return new PublicListingResponse(
             s.ListingId,
+            view.Number,
             s.CountryCode,
             s.State,
             new TextResponse(s.TitleMy, s.TitleEn),
@@ -197,16 +188,18 @@ internal sealed record PublicListingResponse(
             new AmountTermsResponse(s.UtilitiesStatus, s.UtilitiesAmount),
             new OccupancyResponse(s.MaxOccupancy, s.CurrentOccupants, s.AvailableSpaces),
             new LeaseResponse(s.AvailableFrom, s.MinLeaseMonths, s.MaxLeaseMonths),
-            new HouseRulesResponse(s.CookingPolicy, s.SmokingPolicy, s.VisitorPolicy, s.PetPolicy),
+            new HouseRulesResponse(s.CookingPolicy, s.SmokingPolicy, s.VisitorPolicy, s.PetPolicy, s.ForGender ?? "unknown", s.Couples ?? "unknown", s.Aircon ?? "unknown"),
             s.AmenityIds,
-            new AddressResponse(view.Street, view.Building),
+            new AddressResponse(view.Street, view.Building, view.Town is { } town ? new TextResponse(town.My, town.En) : null),
             view.ContactChannels,
             view.Advertiser is { } a ? ListingAdvertiserResponse.From(a) : null,
             [.. view.PhotoIds.Select(id => new ListingPhotoResponse(id, MediaEndpoints.Urls(id)))],
             s.PublishedAt,
             s.RepostedAt,
             s.ExpiresAt,
-            s.AvailabilityConfirmedAt);
+            s.AvailabilityConfirmedAt,
+            view.Views,
+            s.Floor ?? "unknown");
     }
 }
 

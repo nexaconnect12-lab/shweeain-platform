@@ -24,6 +24,7 @@ abstract final class MyAdsLabels {
     'held_for_review' => l10n.historyHeldForReview,
     'resubmitted' => l10n.historyResubmitted,
     'paused' => l10n.historyPaused,
+    'paused_without_answer' => l10n.historyPausedWithoutAnswer,
     'resumed' => l10n.historyResumed,
     'marked_rented' => l10n.historyMarkedRented,
     'expired' => l10n.historyExpired,

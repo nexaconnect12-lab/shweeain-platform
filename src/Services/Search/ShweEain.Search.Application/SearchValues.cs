@@ -16,6 +16,12 @@ public static class SearchValues
     public static readonly IReadOnlySet<string> CookingPolicies = Set("full", "light", "none");
     public static readonly IReadOnlySet<string> HouseRulePolicies = Set("allowed", "restricted", "not_allowed");
     public static readonly IReadOnlySet<string> YesNo = Set("yes", "no");
+
+    /// <summary>What an ad can say. A searcher picks one of <see cref="SearcherGenders"/>; an ad for both fits either.</summary>
+    public static readonly IReadOnlySet<string> OfferGenders = Set("male", "female", ForBoth);
+    public static readonly IReadOnlySet<string> SearcherGenders = Set("male", "female");
+    public const string ForBoth = "both";
+
     public static readonly IReadOnlySet<string> AdvertiserTypes = Set("owner", "authorised_tenant", "agent");
 
     public const string BestMatch = "best_match";
@@ -23,13 +29,16 @@ public static class SearchValues
     public const string PriceDesc = "price_desc";
     public const string LowestMoveIn = "lowest_move_in";
     public const string NearestMrt = "nearest_mrt";
+
+    /// <summary>Nearest to <c>location.point</c> first.</summary>
+    public const string NearestPoint = "nearest_point";
     public const string Latest = "latest";
     public const string RecentlyUpdated = "recently_updated";
     public const string EarliestAvailable = "earliest_available";
     public const string FewestOccupants = "fewest_occupants";
     public const string RecentlyConfirmed = "recently_confirmed";
 
-    public static readonly IReadOnlySet<string> Sorts = Set(BestMatch, PriceAsc, PriceDesc, LowestMoveIn, NearestMrt, Latest, RecentlyUpdated, EarliestAvailable, FewestOccupants, RecentlyConfirmed);
+    public static readonly IReadOnlySet<string> Sorts = Set(BestMatch, PriceAsc, PriceDesc, LowestMoveIn, NearestMrt, NearestPoint, Latest, RecentlyUpdated, EarliestAvailable, FewestOccupants, RecentlyConfirmed);
 
     private static HashSet<string> Set(params string[] values) => new(values, StringComparer.Ordinal);
 }

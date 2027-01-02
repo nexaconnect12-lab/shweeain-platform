@@ -13,6 +13,8 @@ import '../../../core/share/sharer.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -34,7 +36,7 @@ class MyAdsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final ads = ref.watch(myAdsProvider).keepingData;
-    Widget scaffold(Widget body) => Scaffold(
+    Widget scaffold(Widget body) => PageScaffold(
       appBar: AppBar(title: FitText(l10n.myAdsTitle)),
       body: body,
     );
@@ -55,7 +57,7 @@ class MyAdsPage extends ConsumerWidget {
         ),
       ),
       AsyncError(:final error) => scaffold(ApiErrorView(error: error, onRetry: () => ref.invalidate(myAdsProvider))),
-      _ => scaffold(const Center(child: CircularProgressIndicator())),
+      _ => scaffold(const Loading()),
     };
   }
 }
@@ -71,49 +73,58 @@ class _MyAdTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final expiry = _expiryLine(l10n, ad);
 
-    return InkWell(
-      onTap: () => context.push(AppRoutes.myAd(ad.id)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.m),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: Space.m,
-          children: [
-            SizedBox.square(dimension: 64, child: PhotoThumbnail(id: ad.coverPhotoId)),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Space.xs,
-                children: [
-                  Text(
-                    ad.title(l10n.localeName) ?? l10n.draftUntitled,
-                    style: theme.textTheme.titleSmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  _StateChip(state: ad.state),
-                  Text(_price(l10n, ad), style: theme.textTheme.bodyMedium),
-                  if (expiry != null)
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => context.push(AppRoutes.myAd(ad.id)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.m),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.m,
+            children: [
+              SizedBox.square(dimension: 64, child: PhotoThumbnail(id: ad.coverPhotoId)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Space.xs,
+                  children: [
                     Text(
-                      expiry,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: ad.expiresSoon || ad.state == 'expired' ? theme.colorScheme.error : null,
-                      ),
+                      ad.title(l10n.localeName) ?? l10n.draftUntitled,
+                      style: theme.textTheme.titleSmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  if (ad.live) Text(l10n.adViews(ad.views30Days), style: theme.textTheme.bodySmall),
-                  if (ad.can('repost') && _repostOpen(ad))
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: FilledButton.tonalIcon(
-                        onPressed: () => repostAd(context, ref, ad),
-                        icon: const Icon(Icons.refresh),
-                        label: Text(l10n.adActionRepost),
+                    _StateChip(state: ad.state),
+                    if (ad.asked)
+                      Text(
+                        l10n.adAskTitle,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
                       ),
-                    ),
-                ],
+                    Text(_price(l10n, ad), style: theme.textTheme.bodyMedium),
+                    if (expiry != null)
+                      Text(
+                        expiry,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: ad.expiresSoon || ad.state == 'expired' ? theme.colorScheme.error : null,
+                        ),
+                      ),
+                    if (ad.live) Text(l10n.adViews(ad.views30Days), style: theme.textTheme.bodySmall),
+                    if (ad.number case final number?) Text(l10n.adNumber('$number'), style: theme.textTheme.bodySmall),
+                    if (ad.can('repost') && _repostOpen(ad))
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => repostAd(context, ref, ad),
+                          icon: const Icon(Icons.refresh),
+                          label: Text(l10n.adActionRepost),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -425,7 +436,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(myAdProvider(widget.id)).keepingData;
-    Widget scaffold(Widget body) => Scaffold(
+    Widget scaffold(Widget body) => PageScaffold(
       appBar: AppBar(title: FitText(l10n.myAdsTitle)),
       body: body,
     );
@@ -435,7 +446,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
       AsyncError(:final error) => scaffold(
         ApiErrorView(error: error, onRetry: () => ref.invalidate(myAdProvider(widget.id))),
       ),
-      _ => scaffold(const Center(child: CircularProgressIndicator())),
+      _ => scaffold(const Loading()),
     };
   }
 
@@ -450,7 +461,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
       ?expiry,
       if (ad.state == 'pending_review') l10n.adPendingMessage,
       if (ad.state == 'rejected') l10n.adRejectedMessage,
-      if (ad.state == 'paused') l10n.adPausedMessage,
+      if (ad.state == 'paused' && !ad.pausedWithoutAnswer) l10n.adPausedMessage,
       if (ad.can('repost') && repostAt != null && repostAt.isAfter(DateTime.now()))
         l10n.adRepostAvailableOn(_date(l10n, repostAt)),
     ];
@@ -474,7 +485,7 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
           icon: const Icon(Icons.edit_outlined),
           label: Text(l10n.adActionEdit),
         ),
-      if (ad.can('confirm_availability'))
+      if (ad.can('confirm_availability') && !ad.asked)
         OutlinedButton.icon(
           onPressed: enabled ? () => _command(MyAdCommand.confirmAvailability, done: l10n.adConfirmed) : null,
           icon: const Icon(Icons.event_available_outlined),
@@ -506,13 +517,13 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
           icon: const Icon(Icons.pause_circle_outline),
           label: Text(l10n.adActionPause),
         ),
-      if (ad.can('resume'))
+      if (ad.can('resume') && !ad.pausedWithoutAnswer)
         OutlinedButton.icon(
           onPressed: enabled ? () => _command(MyAdCommand.resume) : null,
           icon: const Icon(Icons.play_circle_outline),
           label: Text(l10n.adActionResume),
         ),
-      if (ad.can('mark_rented'))
+      if (ad.can('mark_rented') && !ad.asked)
         OutlinedButton.icon(
           onPressed: enabled ? _markRented : null,
           icon: const Icon(Icons.key_outlined),
@@ -563,6 +574,16 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
             ],
           ),
           const SizedBox(height: Space.m),
+          if (ad.asked) ...[
+            _Question(
+              ad: ad,
+              onAvailable: enabled
+                  ? () => _command(MyAdCommand.confirmAvailability, done: ad.live ? l10n.adConfirmed : null)
+                  : null,
+              onRented: enabled ? _markRented : null,
+            ),
+            const SizedBox(height: Space.m),
+          ],
           for (final note in notes)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.xs),
@@ -580,6 +601,45 @@ class _MyAdPageState extends ConsumerState<MyAdPage> {
           const SizedBox(height: Space.xl),
           _HistorySection(id: ad.id),
         ],
+      ),
+    );
+  }
+}
+
+/// "Is the room still available?", with the two answers. Also shown when the ad was paused without an answer.
+class _Question extends StatelessWidget {
+  const _Question({required this.ad, required this.onAvailable, required this.onRented});
+
+  final MyListing ad;
+  final VoidCallback? onAvailable;
+  final VoidCallback? onRented;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final by = ad.answerBy;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Space.s,
+          children: [
+            Semantics(header: true, child: Text(l10n.adAskTitle, style: theme.textTheme.titleMedium)),
+            Text(by == null ? l10n.adPausedWithoutAnswerMessage : l10n.adAskMessage(_date(l10n, by))),
+            Wrap(
+              spacing: Space.s,
+              runSpacing: Space.s,
+              children: [
+                FilledButton(onPressed: onAvailable, child: Text(l10n.adActionConfirmAvailability)),
+                OutlinedButton(onPressed: onRented, child: Text(l10n.adAnswerRented)),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -695,6 +755,10 @@ class _HistorySection extends ConsumerWidget {
   }
 
   static String _historyTitle(AppLocalizations l10n, String action, ListingHistoryItem item) {
+    if (item.changes.contains('photo_removed')) {
+      return l10n.historyPhotoRemoved;
+    }
+
     final changes = [for (final c in item.changes) ?MyAdsLabels.change(l10n, c)];
     final price = item.priceAmount;
     return [

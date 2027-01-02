@@ -21,7 +21,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-need docker gpg sha256sum tar dotnet diff
+need docker gpg sha256sum tar diff
+[ -n "${SHWEEAIN_TOOLS_COMPOSE_SERVICE:-}" ] || need dotnet
 [ -f "$from/backup.txt" ] || fail "--from must be a backup set (a folder with backup.txt)."
 from=$(cd "$from" && pwd)
 grep -qx 'format=1' "$from/backup.txt" || fail "Unknown backup format."
@@ -74,6 +75,7 @@ tools photos-verify >&2 || photos=$?
 taken_at=$(sed -n 's/^taken_at=//p' "$from/backup.txt")
 say "Restored the state of $taken_at."
 [ "$photos" = 0 ] || say "WARNING: some photos are missing (listed above)."
+[ -z "${SHWEEAIN_TOOLS_COMPOSE_SERVICE:-}" ] || exit 0   # infrastructure/server/restore.sh does the next steps itself
 cat >&2 <<NEXT
 Next steps (docs/operations/DISASTER_RECOVERY.md, "After the restore"), before users come back:
   1. Core.Tools migrate, if the code is newer than the backup.

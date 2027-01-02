@@ -5,49 +5,81 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error_view.dart';
+import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/format/age.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/share/share_links.dart';
 import '../../../core/share/share_sheet.dart';
 import '../../../core/share/sharer.dart';
+import '../../../core/share/web_page.dart';
+import '../../../core/share/whatsapp.dart';
 import '../../../core/widgets/distance_label.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fact_row.dart';
 import '../../../core/widgets/key_facts.dart';
 import '../../../core/widgets/listing_photo.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/long_text.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/photo_viewer.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/station_code.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../amenities/amenity_widgets.dart';
+import '../../messages/data/messaging_repository.dart';
 import '../../messages/ui/contact_sheet.dart';
 import '../../my_ads/data/my_ads_repository.dart';
 import '../../reports/data/report_repository.dart';
 import '../../reports/ui/report_sheet.dart';
 import '../../saved/ui/saved_page.dart';
+import '../data/search_filter.dart';
 import '../data/search_models.dart';
 import '../state/search_state.dart';
+import 'place_map.dart';
 import 'search_labels.dart';
+import 'search_page.dart';
+import 'search_widgets.dart';
 
 /// A public listing. Unknown values read "Not stated". Contact needs sign-in and messaging (Phases 12 and 17).
-class ListingDetailPage extends ConsumerWidget {
-  const ListingDetailPage({super.key, required this.id, this.station});
+class ListingDetailPage extends ConsumerStatefulWidget {
+  const ListingDetailPage({super.key, required this.id, this.item});
 
   final String id;
 
-  /// From the search result; the detail API has no station data.
-  final NearestStation? station;
+  /// What the results showed of it: stands there until the rest has arrived. Null when opened from a link, a
+  /// notification or a conversation.
+  final SearchResultItem? item;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ListingDetailPage> createState() => _ListingDetailPageState();
+}
+
+class _ListingDetailPageState extends ConsumerState<ListingDetailPage> {
+  /// Keeps the photo a person swiped to while the rest of the page arrives.
+  final _photos = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final id = widget.id;
+    final item = widget.item;
     final detail = ref.watch(listingDetailProvider(id));
+    // The detail API has no station data; search has. Without an answer the page simply does not name one.
+    final card = item ?? ref.watch(listingCardProvider(id)).value;
     return switch (detail) {
-      AsyncData(:final value) => _Detail(listing: value, station: station),
-      AsyncError(:final error) => Scaffold(
+      AsyncData(:final value) => _Detail(listing: value, card: card, photosKey: _photos),
+      AsyncLoading() when item != null => _Preview(item: item, photosKey: _photos),
+      AsyncError(isLoading: true) when item != null => _Preview(item: item, photosKey: _photos),
+      // Without internet what the results showed is better than nothing.
+      AsyncError(:final error) when item != null && _noConnection(error) => _Preview(
+        item: item,
+        photosKey: _photos,
+        below: ApiErrorView(error: error, onRetry: () => ref.invalidate(listingDetailProvider(id))),
+      ),
+      AsyncError(:final error) => PageScaffold(
         appBar: AppBar(
           actions: [ReportHiddenAdButton(error: error, subject: ReportSubject.listing, subjectId: id)],
         ),
@@ -57,13 +89,13 @@ class ListingDetailPage extends ConsumerWidget {
           _ => ApiErrorView(error: error, onRetry: () => ref.invalidate(listingDetailProvider(id))),
         },
       ),
-      _ => Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
+      _ => PageScaffold(appBar: AppBar(), body: const Loading()),
     };
   }
 }
+
+bool _noConnection(Object error) =>
+    const {ApiFailure.offline, ApiFailure.timeout}.contains(ApiErrorView.failureOf(error));
 
 class _Unavailable extends StatelessWidget {
   const _Unavailable({required this.title, required this.message});
@@ -83,11 +115,172 @@ class _Unavailable extends StatelessWidget {
   );
 }
 
-class _Detail extends ConsumerWidget {
-  const _Detail({required this.listing, required this.station});
+/// The top of the page with what the results already know, looking as it will when everything is there.
+class _Preview extends StatelessWidget {
+  const _Preview({required this.item, required this.photosKey, this.below = const Loading()});
+
+  final SearchResultItem item;
+
+  /// In place of the rest of the page.
+  final Widget below;
+  final GlobalKey photosKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final title = item.title.resolve(Localizations.localeOf(context).languageCode) ?? l10n.detailUntitled;
+    final photos = item.photoIds.isEmpty ? [?item.coverPhotoId] : item.photoIds;
+    return PageScaffold(
+      appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      body: ListView(
+        padding: _pagePadding,
+        children: [
+          ..._top(context, photos: photos, price: item.price, basis: item.basis, title: title, photosKey: photosKey),
+          ..._place(item),
+          Padding(padding: const EdgeInsets.all(Space.xl), child: below),
+        ],
+      ),
+    );
+  }
+}
+
+/// The nearest station and the map. Without positions (an older server) the station can be seen in the browser.
+List<Widget> _place(SearchResultItem? card) => [
+  if (card?.nearestStation case final station?) _Nearest(station),
+  if (card != null && (card.area != null || card.nearestStation?.location != null)) PlaceMap(room: card),
+];
+
+const _pagePadding = EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl);
+
+List<Widget> _top(
+  BuildContext context, {
+  required List<String> photos,
+  required Money price,
+  required PriceBasis basis,
+  required String title,
+  required GlobalKey photosKey,
+}) => [
+  if (photos.isNotEmpty)
+    _Photos(key: photosKey, ids: photos)
+  else
+    // Lower than photos are: there is nothing to look at.
+    ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: const AspectRatio(aspectRatio: 2, child: NoPhoto()),
+    ),
+  const SizedBox(height: Space.m),
+  PriceLabel(amount: price.amount, basis: basis, currency: price.currency, prominent: true),
+  const SizedBox(height: Space.s),
+  Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+];
+
+class _Nearest extends ConsumerWidget {
+  const _Nearest(this.station);
+
+  final NearestStation station;
+
+  /// The station, never the home: an ad does not say where that is. By name, because the server sends no position.
+  static Uri mapOf(NearestStation station, String name) => Uri.https('www.google.com', '/maps/search/', {
+    'api': '1',
+    'query': [name, 'MRT Station', if (station.codes.isNotEmpty) '(${station.codes.join('/')})', 'Singapore'].join(' '),
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final name = station.name.resolve(Localizations.localeOf(context).languageCode);
+    if (name == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (var i = 0; i < station.codes.length; i++)
+                StationCode(code: station.codes[i], colour: i < station.colours.length ? station.colours[i] : null),
+              Text(l10n.nearestStation(name), style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+          Wrap(
+            spacing: Space.m,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              DistanceLabel(meters: station.distanceM),
+              if (station.location == null)
+                TextButton.icon(
+                  onPressed: () =>
+                      openPageOrShowAddress(context, ref, mapOf(station, station.name.resolve('en') ?? name)),
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(l10n.stationOnMap),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Rooms near the same station at a similar price, for somebody whom this one does not suit. Nothing at all when
+/// there are none or the search fails.
+class _SimilarRooms extends ConsumerWidget {
+  const _SimilarRooms({required this.listing, required this.station});
 
   final ListingDetail listing;
-  final NearestStation? station;
+  final NearestStation station;
+
+  /// A quarter less to a quarter more, in the same way of paying; for women or men only when this one is.
+  SearchFilter get _filter => SearchFilter(
+    stations: {SelectedStation(id: station.stationId, nameEn: station.name.en, nameMy: station.name.my)},
+    priceBasis: listing.basis,
+    priceMin: (listing.price.amount * 0.75).floor(),
+    priceMax: (listing.price.amount * 1.25).ceil(),
+    forGender: const {'male', 'female'}.contains(listing.forGender) ? listing.forGender : null,
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final filter = _filter;
+    final rooms = ref.watch(similarRoomsProvider((id: listing.id, filter: filter))).value ?? const [];
+    final name = station.name.resolve(Localizations.localeOf(context).languageCode);
+    if (rooms.isEmpty || name == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Section(l10n.similarRoomsTitle),
+        for (final item in rooms)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.m),
+            child: ResultCard(item: item),
+          ),
+        OutlinedButton(
+          onPressed: () => openResults(context, ref, filter),
+          child: _ButtonText(l10n.similarRoomsMore(name)),
+        ),
+      ],
+    );
+  }
+}
+
+class _Detail extends ConsumerWidget {
+  const _Detail({required this.listing, required this.card, required this.photosKey});
+
+  final ListingDetail listing;
+
+  /// What search knows of it: the nearest station and the area.
+  final SearchResultItem? card;
+  final GlobalKey photosKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -97,7 +290,12 @@ class _Detail extends ConsumerWidget {
     final localeName = Localizations.localeOf(context).toLanguageTag();
     final title = listing.title.resolve(language) ?? l10n.detailUntitled;
     final description = listing.description.resolve(language);
-    final station = this.station;
+    final about = [
+      if (listing.postedAt case final posted?)
+        withAge(l10n, l10n.detailPosted(Formatters.date(posted.toLocal(), localeName)), posted),
+      if (listing.number case final number?) l10n.adNumber('$number'),
+      if (listing.views case final views?) l10n.detailViews('$views'),
+    ].join(' · ');
     // The facts of an only room stand in the panel on top; several rooms each have their own below.
     final single = listing.rooms.length == 1 ? listing.rooms.single : null;
     // With large text a bar with both buttons would cover the page (K-146), so they stand below the price instead.
@@ -106,17 +304,25 @@ class _Detail extends ConsumerWidget {
       builder: (button) => OutlinedButton.icon(
         onPressed: () => _share(button, ref, title),
         icon: const Icon(Icons.share_outlined),
-        label: Text(l10n.detailShare),
+        label: _ButtonText(l10n.detailShare),
       ),
     );
+    // Only contacts that are really shown; an older server does not say which these are.
+    final channels = switch (listing.advertiser?.contacts) {
+      final kinds? => [if (listing.contactChannels.contains('in_app_chat')) 'in_app_chat', ...kinds],
+      null => listing.contactChannels,
+    };
+    final whatsApp = listing.advertiser?.contacts?.contains('whatsapp') ?? false;
+    void openContact() => showContactSheet(context, listingId: listing.id, title: title, channels: channels);
     final contact = FilledButton.icon(
-      onPressed: () =>
-          showContactSheet(context, listingId: listing.id, title: title, channels: listing.contactChannels),
+      onPressed: openContact,
       icon: const Icon(Icons.chat_bubble_outline),
-      label: Text(l10n.detailContact),
+      // Beside the WhatsApp button there is only room for a short word.
+      label: _ButtonText(whatsApp && !large ? l10n.wantedMessage : l10n.detailContact),
     );
+    final whatsAppButton = _WhatsAppButton(listing: listing, title: title, signedOut: openContact);
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
@@ -131,37 +337,28 @@ class _Detail extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl),
+        padding: _pagePadding,
         children: [
-          if (listing.photoIds.isNotEmpty) ...[_Photos(ids: listing.photoIds), const SizedBox(height: Space.m)],
-          PriceLabel(
-            amount: listing.price.amount,
+          ..._top(
+            context,
+            photos: listing.photoIds,
+            price: listing.price,
             basis: listing.basis,
-            currency: listing.price.currency,
-            prominent: true,
+            title: title,
+            photosKey: photosKey,
           ),
-          const SizedBox(height: Space.s),
-          Semantics(header: true, child: Text(title, style: theme.textTheme.titleLarge)),
+          if (about.isNotEmpty) ...[
+            const SizedBox(height: Space.xs),
+            Text(about, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ],
           if (large) ...[
             const SizedBox(height: Space.m),
             SizedBox(width: double.infinity, child: contact),
+            if (whatsApp) ...[const SizedBox(height: Space.s), SizedBox(width: double.infinity, child: whatsAppButton)],
             const SizedBox(height: Space.s),
             SizedBox(width: double.infinity, child: share),
           ],
-          if (station != null && station.name.resolve(language) != null) ...[
-            const SizedBox(height: Space.m),
-            Wrap(
-              spacing: Space.xs,
-              runSpacing: Space.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (var i = 0; i < station.codes.length; i++)
-                  StationCode(code: station.codes[i], colour: i < station.colours.length ? station.colours[i] : null),
-                Text(l10n.nearestStation(station.name.resolve(language)!), style: theme.textTheme.bodyMedium),
-              ],
-            ),
-            DistanceLabel(meters: station.distanceM),
-          ],
+          ..._place(card),
           const SizedBox(height: Space.l),
           KeyFacts(
             facts: [
@@ -192,7 +389,9 @@ class _Detail extends ConsumerWidget {
               (
                 icon: Icons.event_outlined,
                 label: l10n.factAvailableFrom,
-                value: Formatters.date(listing.availableFrom, localeName),
+                value: Formatters.isNow(listing.availableFrom)
+                    ? l10n.availableNow
+                    : Formatters.date(listing.availableFrom, localeName),
               ),
               (
                 icon: Icons.date_range_outlined,
@@ -212,6 +411,8 @@ class _Detail extends ConsumerWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: VerificationBadge(kind: VerificationKind.contact),
               ),
+              const SizedBox(height: Space.xs),
+              Text(l10n.badgeContactVerifiedNote, style: theme.textTheme.bodySmall),
             ],
           ],
           _Section(l10n.detailAbout),
@@ -243,6 +444,7 @@ class _Detail extends ConsumerWidget {
             label: l10n.factFloorArea,
             value: listing.floorAreaSqm == null ? null : l10n.floorAreaValue(Formatters.decimal(listing.floorAreaSqm!)),
           ),
+          if (SearchLabels.floor(l10n, listing.floor) case final floor?) FactRow(label: l10n.floorLabel, value: floor),
           FactRow(label: l10n.factOwnerStaying, value: SearchLabels.yesNo(l10n, listing.ownerStaying)),
           FactRow(label: l10n.factSpaces, value: listing.availableSpaces?.toString()),
           if (listing.rooms.isNotEmpty) _Section(l10n.detailRooms),
@@ -266,6 +468,12 @@ class _Detail extends ConsumerWidget {
           _Section(l10n.wizardStepAmenities),
           AmenityFacts(ids: listing.amenityIds),
           _Section(l10n.detailRules),
+          if (SearchLabels.gender(l10n, listing.forGender) case final gender?)
+            FactRow(label: l10n.forGenderLabel, value: gender),
+          if (SearchLabels.couples(l10n, listing.couples) case final couples?)
+            FactRow(label: l10n.couplesLabel, value: couples),
+          if (SearchLabels.aircon(l10n, listing.aircon) case final aircon?)
+            FactRow(label: l10n.airconLabel, value: aircon),
           FactRow(label: l10n.factCooking, value: SearchLabels.cooking(l10n, listing.cooking)),
           FactRow(label: l10n.factSmoking, value: SearchLabels.policy(l10n, listing.smoking)),
           FactRow(label: l10n.factVisitors, value: SearchLabels.policy(l10n, listing.visitors)),
@@ -273,6 +481,7 @@ class _Detail extends ConsumerWidget {
           _Section(l10n.detailLocation),
           if (listing.street != null) Text(listing.street!, style: theme.textTheme.bodyLarge),
           if (listing.building != null) Text(listing.building!, style: theme.textTheme.bodyMedium),
+          if (listing.town?.resolve(language) case final town?) Text(town, style: theme.textTheme.bodyLarge),
           const SizedBox(height: Space.xs),
           Text(
             l10n.detailLocationNote,
@@ -285,6 +494,7 @@ class _Detail extends ConsumerWidget {
               value: Formatters.date(listing.availabilityConfirmedAt!.toLocal(), localeName),
             ),
           ],
+          if (card?.nearestStation case final station?) _SimilarRooms(listing: listing, station: station),
         ],
       ),
       bottomNavigationBar: large
@@ -295,7 +505,17 @@ class _Detail extends ConsumerWidget {
                 child: Row(
                   spacing: Space.m,
                   children: [
-                    share,
+                    if (whatsApp) ...[
+                      Builder(
+                        builder: (button) => IconButton.outlined(
+                          tooltip: l10n.detailShare,
+                          onPressed: () => _share(button, ref, title),
+                          icon: const Icon(Icons.share_outlined),
+                        ),
+                      ),
+                      Expanded(child: whatsAppButton),
+                    ] else
+                      share,
                     Expanded(child: contact),
                   ],
                 ),
@@ -332,6 +552,72 @@ class _Detail extends ConsumerWidget {
   }
 }
 
+/// Opens a WhatsApp chat with the advertiser, with a first message that names the ad. The number comes from the server
+/// on tap and counts towards the person's daily limit, as in the contact sheet; signed out, [signedOut] asks to sign in.
+class _WhatsAppButton extends ConsumerStatefulWidget {
+  const _WhatsAppButton({required this.listing, required this.title, required this.signedOut});
+
+  final ListingDetail listing;
+  final String title;
+  final VoidCallback signedOut;
+
+  @override
+  ConsumerState<_WhatsAppButton> createState() => _WhatsAppButtonState();
+}
+
+class _WhatsAppButtonState extends ConsumerState<_WhatsAppButton> {
+  bool _busy = false;
+
+  Future<void> _open() async {
+    if (!ref.read(authControllerProvider).signedIn) {
+      widget.signedOut();
+      return;
+    }
+
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final link = ref.read(shareLinksProvider).listing(widget.listing.id, Localizations.localeOf(context).languageCode);
+    setState(() => _busy = true);
+    try {
+      final shown = await ref.read(messagingRepositoryProvider).revealContact(widget.listing.id);
+      final number = shown.where((c) => c.kind == 'whatsapp').firstOrNull?.value;
+      if (number == null) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.contactNone))); // hidden since the page was loaded
+      } else if (mounted) {
+        final text = [l10n.whatsAppAdText(widget.title), if (link != null) '$link'].join('\n');
+        await openPageOrShowAddress(context, ref, whatsAppLink(number, text));
+      }
+    } on Exception catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(contactRevealError(l10n, e))));
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: _busy ? null : _open,
+    icon: const Icon(Icons.chat_outlined),
+    label: const _ButtonText('WhatsApp'),
+  );
+}
+
+/// The words of a button at the bottom, with some room above and below for when they take two lines (Myanmar, large
+/// text): a button has none of its own. One line fits into its usual height as before.
+class _ButtonText extends StatelessWidget {
+  const _ButtonText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Space.s),
+    child: Text(text),
+  );
+}
+
 class _Section extends StatelessWidget {
   const _Section(this.text);
 
@@ -353,7 +639,7 @@ class _Section extends StatelessWidget {
 
 /// The listing's photos, swiped sideways, with the position ("1 / 3") when there are several and an icon to see one large.
 class _Photos extends StatefulWidget {
-  const _Photos({required this.ids});
+  const _Photos({super.key, required this.ids});
 
   final List<String> ids;
 

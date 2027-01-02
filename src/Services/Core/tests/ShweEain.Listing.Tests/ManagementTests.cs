@@ -282,11 +282,11 @@ public sealed class ManagementTests
         var property = Build.Property();
         var listing = Build.Active(property);
 
-        var changes = listing.ChangeOffer(property, Build.Terms(property, price: 850m, minLease: 3), Build.Clean, Later);
+        var changes = listing.ChangeOffer(property, Build.Terms(property, price: 850m, minLease: 3), Build.Clean, Later, Build.Settings);
         Assert.Equal([ListingChange.Price, ListingChange.Availability], changes);
         Assert.IsType<ListingPriceChanged>(Assert.Single(listing.DomainEvents));
 
-        Assert.Empty(listing.ChangeOffer(property, Build.Terms(property, price: 850m, minLease: 3), Build.Clean, Later));
+        Assert.Empty(listing.ChangeOffer(property, Build.Terms(property, price: 850m, minLease: 3), Build.Clean, Later, Build.Settings));
 
         listing.RecordEdit(changes, Later);
         Assert.Equal(ListingAction.Edited, listing.History[^1].Action);
@@ -302,10 +302,10 @@ public sealed class ManagementTests
         listing.ExpireIfDue(Build.Now.AddDays(31));
         listing.AcceptChanges();
 
-        Assert.Equal([ListingChange.Price], listing.ChangeOffer(property, Build.Terms(property, price: 800m), null, Later));
+        Assert.Equal([ListingChange.Price], listing.ChangeOffer(property, Build.Terms(property, price: 800m), null, Later, Build.Settings));
         Assert.Empty(listing.DomainEvents);
         Assert.Equal("listing.offer_identity_locked", Assert.Throws<ListingDomainException>(
-            () => listing.ChangeOffer(property, Build.Terms(property, rooms: [property.Rooms[1].Id]), null, Later)).Code);
+            () => listing.ChangeOffer(property, Build.Terms(property, rooms: [property.Rooms[1].Id]), null, Later, Build.Settings)).Code);
     }
 
     [Fact]

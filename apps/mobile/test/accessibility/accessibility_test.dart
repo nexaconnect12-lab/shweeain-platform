@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -71,6 +72,44 @@ void main() {
     }
   });
 
+  group('the words of tabs are whole up to the largest text of an iPhone', () {
+    setUpAll(loadAppFonts);
+
+    for (final name in ['place', 'saved']) {
+      for (final locale in locales) {
+        testWidgets('$name: ${locale.languageCode}', (tester) async {
+          for (final scale in [1.0, 2.0, 3.12]) {
+            await open(tester, name, locale, size: const Size(393, 852), textScale: scale);
+            expect(tester.takeException(), isNull);
+            final words = find.descendant(of: find.byType(Tab), matching: find.byType(RichText));
+            expect(words, findsAtLeast(2));
+            for (final word in tester.renderObjectList<RenderParagraph>(words)) {
+              final reason = '${word.text.toPlainText()} at $scale';
+              expect(
+                word.size.height,
+                greaterThanOrEqualTo(word.getMaxIntrinsicHeight(double.infinity)),
+                reason: reason,
+              );
+              expect(word.size.width, greaterThanOrEqualTo(word.getMaxIntrinsicWidth(double.infinity)), reason: reason);
+            }
+            await tester.pumpWidget(const SizedBox());
+          }
+        });
+      }
+    }
+  });
+
+  for (final (name, text) in [('home', 'Synthetic room 1'), ('requests', 'Harbour Town'), ('my ads', 'Live room')]) {
+    testWidgets('$name: a card says that it is a button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, name, const Locale('en'));
+      final card = tester.getSemantics(find.textContaining(text).first).getSemanticsData();
+      expect(card.flagsCollection.isButton, isTrue);
+      expect(card.hasAction(SemanticsAction.tap), isTrue);
+      handle.dispose();
+    });
+  }
+
   group('text on a small phone, at normal and double size', () {
     // The real fonts: the test font is much wider. Contrast is checked above without them (their smooth edges mislead
     // the contrast guideline).
@@ -108,6 +147,11 @@ void main() {
         testWidgets('$name: ${locale.languageCode} ${scale.toInt()}x', (tester) async {
           await open(tester, name, locale, size: const Size(320, 640), textScale: scale);
           check(tester);
+          // On a map the map is what people look at, not the note below it.
+          if (find.byType(FlutterMap).evaluate().isNotEmpty && name == 'results map') {
+            expect(tester.getSize(find.byType(FlutterMap)).height, greaterThanOrEqualTo(640 * 0.4));
+            return;
+          }
 
           final scrollables = find.byWidgetPredicate(
             (w) => w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical,
@@ -147,8 +191,23 @@ void main() {
   testWidgets('screen readers hear who wrote each message', (tester) async {
     final handle = tester.ensureSemantics();
     await open(tester, 'conversation', const Locale('en'));
-    expect(find.bySemanticsLabel(RegExp('^You: .*Seen')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('^The other person: ')), findsOneWidget);
+    // Who, what and when in one stop; the newest one is said when it arrives.
+    final mine = tester.getSemantics(find.bySemanticsLabel('You: Hello')).getSemanticsData();
+    expect(mine.value, endsWith('Seen'));
+    expect(mine.flagsCollection.isLiveRegion, isFalse);
+    final theirs = tester.getSemantics(find.bySemanticsLabel('The other person: Hi')).getSemanticsData();
+    expect(theirs.value, contains('2026'));
+    expect(theirs.flagsCollection.isLiveRegion, isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('unread numbers are heard once, with what they count', (tester) async {
+    final handle = tester.ensureSemantics();
+    await open(tester, 'messages', const Locale('en'));
+    Iterable<String> heard() => tester.semantics.simulatedAccessibilityTraversal().map((n) => n.label);
+    expect(heard().where((l) => l.startsWith('1 unread message\n')), hasLength(2), reason: 'the row and the tab');
+    await open(tester, 'home', const Locale('en'));
+    expect(heard().where((l) => l.split('\n').contains('1')), isEmpty);
     handle.dispose();
   });
 }

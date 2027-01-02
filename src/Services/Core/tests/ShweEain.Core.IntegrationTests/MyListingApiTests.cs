@@ -8,7 +8,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using ShweEain.Core.Api.Notifications;
 using ShweEain.Listing.Application;
+using ShweEain.Profile.Application;
 using ShweEain.Testing;
 
 namespace ShweEain.Core.IntegrationTests;
@@ -100,6 +103,18 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task An_edit_adding_an_offensive_word_hides_the_listing_until_a_moderator_looks()
+    {
+        var (token, id) = await PublishedAsync();
+        var (version, data) = await LoadAsync(token, id);
+        data["text"]!["descriptionEn"] = "No bitches please.";
+        var edited = await EditAsync(token, id, version, data);
+        Assert.True(edited.Body.GetProperty("heldForReview").GetBoolean(), edited.Raw);
+        Assert.Contains("offensive_word_in_text", Strings(edited.Body.GetProperty("reviewReasons")));
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Status);
+    }
+
+    [Fact]
     public async Task An_edit_adding_contact_details_hides_the_listing_until_a_moderator_approves_it_keeping_its_expiry()
     {
         var (token, id) = await PublishedAsync();
@@ -145,6 +160,57 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Whom_the_room_is_for_is_unknown_until_said_and_can_be_changed_and_taken_back()
+    {
+        var (token, id) = await PublishedAsync();
+        async Task<string?> PublicAsync() =>
+            (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body.GetProperty("houseRules").GetProperty("forGender").GetString();
+
+        Assert.Equal("unknown", await PublicAsync());
+        foreach (var value in new[] { "male", "both", "female", null })
+        {
+            var (version, data) = await LoadAsync(token, id);
+            data["offer"]!["forGender"] = value;
+            var edited = await EditAsync(token, id, version, data);
+            Assert.True(edited.Status == HttpStatusCode.OK, edited.Raw);
+            Assert.False(edited.Body.GetProperty("heldForReview").GetBoolean());
+            Assert.Equal(value ?? "unknown", await PublicAsync());
+            Assert.Equal(value ?? "unknown", (string?)(await LoadAsync(token, id)).Data["offer"]!["forGender"]);
+        }
+
+        var (last, wrong) = await LoadAsync(token, id);
+        wrong["offer"]!["forGender"] = "anyone";
+        Assert.Equal(HttpStatusCode.BadRequest, (await EditAsync(token, id, last, wrong)).Status);
+    }
+
+    [Theory]
+    [InlineData("couples", "houseRules.couples", "yes", "no", "perhaps")]
+    [InlineData("aircon", "houseRules.aircon", "any_time", "limited_hours", "always")]
+    [InlineData("floor", "floorLevel", "low", "high", "12")]
+    public async Task Couples_aircon_and_floor_are_unknown_until_said_and_can_be_changed_and_taken_back(string field, string shownAt, string first, string second, string wrong)
+    {
+        var (token, id) = await PublishedAsync();
+        async Task<string?> PublicAsync() =>
+            shownAt.Split('.').Aggregate((await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body, (at, name) => at.GetProperty(name)).GetString();
+
+        Assert.Equal("unknown", await PublicAsync());
+        foreach (var value in new[] { first, second, null })
+        {
+            var (version, data) = await LoadAsync(token, id);
+            data["offer"]![field] = value;
+            var edited = await EditAsync(token, id, version, data);
+            Assert.True(edited.Status == HttpStatusCode.OK, edited.Raw);
+            Assert.False(edited.Body.GetProperty("heldForReview").GetBoolean());
+            Assert.Equal(value ?? "unknown", await PublicAsync());
+            Assert.Equal(value ?? "unknown", (string?)(await LoadAsync(token, id)).Data["offer"]![field]);
+        }
+
+        var (last, refused) = await LoadAsync(token, id);
+        refused["offer"]![field] = wrong;
+        Assert.Equal(HttpStatusCode.BadRequest, (await EditAsync(token, id, last, refused)).Status);
+    }
+
+    [Fact]
     public async Task Pause_resume_rented_and_repost_with_confirmed_price_and_cooldown()
     {
         var (token, id) = await PublishedAsync();
@@ -160,7 +226,15 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal("listing.repost_cooldown", cooldown.Body.GetProperty("code").GetString());
 
         Assert.Equal("rented", (await SendAsync(HttpMethod.Post, $"{Mine}/{id}/mark-rented", token)).Body.GetProperty("state").GetString());
-        Assert.Equal(HttpStatusCode.Gone, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Status);
+        // The page of a rented room can offer others in its area; nothing else of the ad is told, and nothing at all once it is put away.
+        var gone = await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null);
+        Assert.Equal(HttpStatusCode.Gone, gone.Status);
+        Assert.Equal(
+            await db.ScalarAsync<int>("admin", "SELECT area_id FROM location.postal_lookup WHERE country_code = 'SG' AND postal_code = '990002'"),
+            gone.Body.GetProperty("areaId").GetInt32());
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET state = 'archived' WHERE id = '{id}'");
+        Assert.False((await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body.TryGetProperty("areaId", out _));
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET state = 'rented' WHERE id = '{id}'");
 
         var missing = await SendAsync(HttpMethod.Post, $"{Mine}/{id}/repost", token, """{ "priceAmount": 999 }""");
         Assert.Equal(HttpStatusCode.BadRequest, missing.Status);
@@ -244,10 +318,82 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task The_public_ad_has_its_number_and_its_views_once_there_are_enough()
+    {
+        var (token, id) = await PublishedAsync();
+        var (_, other) = await PublishedAsync();
+        var number = Assert.Single((await SendAsync(HttpMethod.Get, Mine, token)).Body.GetProperty("items").EnumerateArray()).GetProperty("number").GetInt64();
+        Assert.True(number > 100_000);
+
+        await db.ExecuteAsync("admin", $"INSERT INTO listing.listing_daily_stat (listing_id, day, views, shares) VALUES ('{id}', DATE '{DatabaseFixture.Now.AddDays(-40):yyyy-MM-dd}', 9, 0)");
+        var few = (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body;
+        Assert.Equal(number, few.GetProperty("number").GetInt64());
+        Assert.Equal(JsonValueKind.Null, few.GetProperty("views").ValueKind);
+
+        await FlushStatsAsync();
+        Assert.Equal(10, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Body.GetProperty("views").GetInt32());
+
+        var another = (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{other}", null)).Body;
+        Assert.NotEqual(number, another.GetProperty("number").GetInt64());
+        Assert.Equal(JsonValueKind.Null, another.GetProperty("views").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_push_may_say_of_an_ad_what_the_public_sees()
+    {
+        var (_, id) = await PublishedAsync();
+        await using var scope = Factory.Services.CreateAsyncScope();
+        using var answers = new SearchAnswer();
+        using var http = new HttpClient(answers) { BaseAddress = new Uri("http://search.test/") };
+        NotificationListingDirectory Directory(string web) => new(
+            scope.ServiceProvider.GetRequiredService<ListingService>(), http, new DataLinkOptions { WebBaseUrl = web }, NullLogger<NotificationListingDirectory>.Instance);
+
+        var ad = (await Directory("https://web.example.test/").FindAsync(id, withStation: true, CancellationToken.None))!;
+        Assert.True(ad.Live);
+        Assert.NotNull(ad.Price);
+        Assert.Equal("Synthetic Hill", ad.Station);
+        Assert.StartsWith($"https://web.example.test/previews/my/{id}.jpg?v=", ad.PictureMy, StringComparison.Ordinal);
+        Assert.Null(ad.CoverPhoto);
+        var (cover, second) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET photo_ids = ARRAY['{cover}', '{second}']::uuid[] WHERE id = '{id}'");
+        Assert.Equal($"https://web.example.test/photos/{cover}/medium.jpg", (await Directory("https://web.example.test/").FindAsync(id, withStation: false, CancellationToken.None))!.CoverPhoto);
+        Assert.Equal($"/search/v1/listings/{id}", answers.Path);
+
+        // Without the search service or a public website the push has fewer details, but it goes out.
+        answers.Down = true;
+        var plain = (await Directory("http://localhost:3000").FindAsync(id, withStation: true, CancellationToken.None))!;
+        Assert.Equal((ad.TitleEn, null, null), (plain.TitleEn, plain.Station, plain.PictureEn));
+        Assert.Null(plain.CoverPhoto);
+
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET state = 'removed' WHERE id = '{id}'");
+        var removed = (await Directory("https://web.example.test").FindAsync(id, withStation: true, CancellationToken.None))!;
+        Assert.False(removed.Live);
+        Assert.Equal((null, null, null), (removed.Price, removed.Station, removed.PictureEn));
+        Assert.Null(removed.CoverPhoto);
+        Assert.Null(await Directory("https://web.example.test").FindAsync(Guid.CreateVersion7(), withStation: true, CancellationToken.None));
+    }
+
+    private sealed class SearchAnswer : HttpMessageHandler
+    {
+        public string? Path { get; private set; }
+
+        public bool Down { get; set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Path = request.RequestUri!.AbsolutePath;
+            return Down
+                ? throw new HttpRequestException("down")
+                : Task.FromResult(new HttpResponseMessage { Content = new StringContent("""{ "nearestStation": { "name": { "en": "Synthetic Hill", "my": null } } }""") });
+        }
+    }
+
+    [Fact]
     public async Task The_expiry_reminder_is_raised_once_and_shown_in_My_Ads()
     {
         var (token, id) = await PublishedAsync();
-        _clock.Now = DatabaseFixture.Now.AddDays(27.5);
+        // Online until a week after the move-in date (15 January), 36 days after posting.
+        _clock.Now = DatabaseFixture.Now.AddDays(33.5);
 
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
@@ -260,6 +406,67 @@ public sealed class MyListingApiTests(DatabaseFixture db) : IDisposable
         var payload = await db.ScalarAsync<string>("admin", $"SELECT payload::text FROM listing.outbox WHERE aggregate_id = '{id}' AND event_type = 'listing.expiry_reminder_due'");
         Assert.DoesNotContain("unit", payload, StringComparison.OrdinalIgnoreCase);
         Assert.True(Assert.Single((await SendAsync(HttpMethod.Get, Mine, token)).Body.GetProperty("items").EnumerateArray()).GetProperty("expiresSoon").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Without_an_answer_whether_the_room_is_still_available_the_ad_is_paused_and_one_tap_brings_it_back()
+    {
+        var (token, id) = await PublishedAsync();
+        // Every ad of the shared database is older by then; only this one is looked at.
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET expires_at = '{DatabaseFixture.Now.AddDays(80):O}' WHERE id = '{id}'");
+        async Task RunAsync(double days)
+        {
+            _clock.Now = DatabaseFixture.Now.AddDays(days);
+            await using var scope = Factory.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ListingService>().CheckAvailabilityAsync(CancellationToken.None);
+        }
+
+        static bool Asked(JsonElement ad) => ad.TryGetProperty("answerBy", out var by) && by.ValueKind != JsonValueKind.Null;
+        async Task<JsonElement> MineAsync() => Assert.Single((await SendAsync(HttpMethod.Get, Mine, token)).Body.GetProperty("items").EnumerateArray());
+
+        await RunAsync(0);
+        Assert.False(Asked(await MineAsync()));
+
+        await RunAsync(14.5);
+        await RunAsync(15);
+        var asked = await MineAsync();
+        Assert.Equal("active", asked.GetProperty("state").GetString());
+        Assert.Equal(DatabaseFixture.Now.AddDays(21.5), asked.GetProperty("answerBy").GetDateTimeOffset());
+        Assert.False(asked.GetProperty("pausedWithoutAnswer").GetBoolean());
+
+        await RunAsync(22);
+        var paused = await MineAsync();
+        Assert.Equal("paused", paused.GetProperty("state").GetString());
+        Assert.True(paused.GetProperty("pausedWithoutAnswer").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Status);
+        Assert.Equal("ask,paused", await db.ScalarAsync<string>("admin",
+            $"SELECT string_agg(payload->'data'->>'step', ',' ORDER BY id) FROM listing.outbox WHERE aggregate_id = '{id}' AND event_type = 'listing.availability_check_due'"));
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM listing.outbox WHERE aggregate_id = '{id}' AND event_type = 'listing.paused'"));
+
+        var back = await SendAsync(HttpMethod.Post, $"{Mine}/{id}/confirm-availability", token);
+        Assert.Equal("active", back.Body.GetProperty("state").GetString());
+        Assert.False(Asked(back.Body));
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{id}", null)).Status);
+    }
+
+    [Fact]
+    public async Task On_the_move_in_date_the_advertiser_is_asked()
+    {
+        var (_, id) = await PublishedAsync();
+        await db.ExecuteAsync("admin", $"""
+            UPDATE listing.listing SET expires_at = '{DatabaseFixture.Now.AddDays(80):O}' WHERE id = '{id}';
+            UPDATE listing.rental_offer SET available_from = '{DatabaseFixture.Now.AddDays(6):yyyy-MM-dd}' WHERE listing_id = '{id}';
+            """);
+        await using var scope = Factory.Services.CreateAsyncScope();
+        async Task<bool> AskedAsync(double days)
+        {
+            _clock.Now = DatabaseFixture.Now.AddDays(days);
+            await scope.ServiceProvider.GetRequiredService<ListingService>().CheckAvailabilityAsync(CancellationToken.None);
+            return await db.ScalarAsync<bool>("admin", $"SELECT availability_asked_at IS NOT NULL FROM listing.listing WHERE id = '{id}'");
+        }
+
+        Assert.False(await AskedAsync(5));
+        Assert.True(await AskedAsync(6));
     }
 
     [Fact]

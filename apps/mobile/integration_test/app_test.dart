@@ -25,7 +25,7 @@ import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 /// Two things are replaced, because no test can tap them: the browser of the sign-in (the real Keycloak pages are filled
 /// in over HTTP, [_FormAuthenticator]) and Android's photo chooser. Everything else is the app as people use it.
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final l10n = lookupAppLocalizations(const Locale('en'));
 
   testWidgets('a member posts a room, another finds it and writes, and gets an answer', (tester) async {
@@ -83,7 +83,8 @@ void main() {
     await app.next();
     await app.type(l10n.titleEnLabel, title);
     await app.next();
-    await app.choose(l10n.contactChannelsLabel, l10n.contactInAppChat);
+    // The chat is always on, so nothing needs to be chosen here.
+    await app.see(find.text(l10n.contactChatAlways));
     await app.next();
     await app.tap(find.widgetWithText(FilledButton, l10n.publishButton));
     await app.see(find.text(l10n.publishedLiveTitle));
@@ -94,20 +95,35 @@ void main() {
     await app.tab(l10n.tabSearch);
     await app.refreshUntil(find.text(title));
 
+    // Near a postal code: about 2.4 km away, so not within the 2 km offered first, but within 3 km, with the distance.
+    await app.tap(find.text(l10n.placeSearchLabel));
+    await app.tap(find.widgetWithText(Tab, l10n.postalCodeLabel));
+    await tester.enterText(find.widgetWithText(TextField, l10n.postalCodeLabel), '990001');
+    await app.see(find.text(l10n.filtersShowCount(1)));
+    await app.tap(find.text(l10n.searchDistanceKilometres('3')));
+    await app.tap(find.text(l10n.filtersShowCount(3)));
+    await app.see(find.text(l10n.sortNearestPoint));
+    // The distance first: the title is also on the page before, which is still there while this one slides in.
+    await app.scrollTo(find.textContaining(RegExp(r'^About 2\.\d km from 990001')));
+    await app.scrollTo(find.text(title));
+    await app.back();
+
     // The filters: what the ad states finds it, and leaves out the made-up rooms, which have no photos.
     await app.scrollTo(find.text(l10n.homeSeeAll));
     await app.tap(find.text(l10n.homeSeeAll));
     await app.tap(find.text(l10n.searchFilters));
     await app.filter(l10n.factBathroom, [l10n.bathroomShared]);
-    await app.filter(l10n.filterAdvertiser, [
-      l10n.advertiserTypeOwner,
-      l10n.badgeContactVerified,
-      l10n.filterHasPhotos,
-    ]);
+    await app.filter(l10n.filterAdvertiser, [l10n.advertiserTypeOwner, l10n.filterHasPhotos]);
     await app.see(find.textContaining(RegExp(r'^Show \d+ room')));
     await app.tap(find.byType(ShowRoomsButton));
     await app.see(find.text(title));
     expect(find.text('Bed space for working professionals'), findsNothing);
+
+    // On the map its price stands in the square of the home; the card of the icon opens the ad.
+    await app.tap(find.text(l10n.mapTitle));
+    await app.tap(find.text('S\$$rent'));
+    await app.see(find.text(title));
+    await app.back();
 
     // Its photos are swiped right on the card, without opening the ad.
     await app.see(find.text('1 / 2'));
@@ -116,7 +132,16 @@ void main() {
     expect(find.text(l10n.detailContact), findsNothing);
 
     // What the ad does not state never matches. The server counts, so it knows every one of these filters.
-    await app.tap(find.text(l10n.searchFiltersActive(4)));
+    await app.tap(find.text(l10n.searchFiltersActive(3)));
+
+    // Search words: every one must be in the title or the town name.
+    final words = find.widgetWithText(TextField, l10n.filterWords);
+    for (final (text, rooms) in [('$number xylophone', 0), ('synthetic $number', 1), ('xylophone', 0), ('', 1)]) {
+      await tester.ensureVisible(words);
+      await tester.enterText(words, text);
+      await app.see(find.text(l10n.filtersShowCount(rooms)));
+    }
+
     await app.filter(l10n.factFurnishing, [l10n.furnishingFull]);
     await app.filter(l10n.factBed, [l10n.bedQueen]);
     await app.filter(l10n.detailRules, [l10n.valueNotAllowed, l10n.valueNo]);
@@ -128,6 +153,7 @@ void main() {
     await app.tap(find.text(l10n.contactMessage));
     await app.send(question);
     await app.acceptTerms();
+    await app.sent();
     await app.see(find.text(question));
     await app.signOut();
 
@@ -136,14 +162,65 @@ void main() {
     await app.tab(l10n.tabMessages);
     await app.tap(find.text(title));
     await app.see(find.text(question));
+
+    await app.see(find.text(l10n.messagesAnswerAvailable));
+
+    // With a reaction and a reply that quotes the question.
+    final liked = find.byWidgetPredicate((w) => w is Text && w.semanticsLabel == l10n.messagesYou('👍'));
+    await app.hold(find.text(question));
+    await app.tap(find.text('👍'));
+    await app.see(liked);
+    await app.hold(find.text(question));
+    await app.tap(find.text(l10n.messagesReply));
     await app.send(answer);
+    await app.sent();
     await app.see(find.text(answer));
+    await app.see(find.text(l10n.messagesOther(question)));
 
     // Closed and opened again: still signed in, with a renewed token, and the messages are there.
     await app.start();
     await app.tab(l10n.tabMessages);
     await app.tap(find.text(title));
     await app.see(find.text(answer));
+    await app.see(find.text(l10n.messagesOther(question)));
+    await app.see(liked);
+
+    // Edited: the new text is there with a note.
+    final edited = '$answer It has a window.';
+    await app.hold(find.text(answer));
+    await app.tap(find.text(l10n.messagesEdit));
+    await tester.enterText(find.byType(TextField), edited);
+    await app.tap(find.byTooltip(l10n.saveButton));
+    await app.see(find.text(edited));
+    await app.see(find.textContaining(l10n.messagesEdited));
+
+    // Deleted for this person: gone, also after loading it again.
+    await app.hold(find.text(edited));
+    await app.tap(find.text(l10n.messagesDeleteForMe));
+    await app.tap(find.widgetWithText(FilledButton, l10n.messagesDeleteForMe));
+    await app.gone(find.text(edited));
+    await app.start();
+    await app.tab(l10n.tabMessages);
+    await app.tap(find.text(title));
+    await app.see(find.text(question));
+    expect(find.text(edited), findsNothing);
+
+    // Deleted for everyone: a note stays, also after loading it again.
+    await app.send('A mistake $number');
+    await app.sent();
+    await app.see(find.text('A mistake $number'));
+    await app.hold(find.text('A mistake $number'));
+    await app.tap(find.text(l10n.messagesDeleteForAll));
+    await app.tap(find.widgetWithText(FilledButton, l10n.messagesDeleteForAll));
+    await app.see(find.text(l10n.messagesDeleted));
+    await app.start();
+    await app.tab(l10n.tabMessages);
+    await app.tap(find.text(title));
+    await app.see(find.text(l10n.messagesDeleted));
+    expect(find.text('A mistake $number'), findsNothing);
+
+    // Without this the computer's side does not call the run passed: Flutter reports a timeout as a success.
+    binding.reportData = {'finished': true};
   }, timeout: const Timeout(Duration(minutes: 8)));
 }
 
@@ -186,7 +263,29 @@ class _App {
   }
 
   /// Waits for [finder], scrolls to it, waits until nothing covers or moves it, and taps it.
-  Future<void> tap(Finder finder) async {
+  Future<void> tap(Finder finder) => _press(finder, tester.tap);
+
+  /// The same with a long press.
+  Future<void> hold(Finder finder) => _press(finder, (target) async {
+    // The opened sheet cancels the touch, which the test tool drops as if it came from the emulator's screen; the
+    // message would then wait for the end of that touch and ignore the next one.
+    final binding = IntegrationTestWidgetsFlutterBinding.instance..shouldPropagateDevicePointerEvents = true;
+    await tester.longPress(target);
+    binding.shouldPropagateDevicePointerEvents = false;
+  });
+
+  Future<void> gone(Finder finder) async {
+    final end = DateTime.now().add(const Duration(seconds: 15));
+    while (finder.evaluate().isNotEmpty) {
+      if (DateTime.now().isAfter(end)) {
+        fail('Still on the screen: $finder');
+      }
+
+      await wait();
+    }
+  }
+
+  Future<void> _press(Finder finder, Future<void> Function(FinderBase<Element>) press) async {
     await see(finder);
     final end = DateTime.now().add(const Duration(seconds: 15));
     Offset? before;
@@ -198,7 +297,7 @@ class _App {
         final free = target.hitTestable().evaluate().isNotEmpty;
         final at = target.evaluate().isEmpty ? null : tester.getCenter(target);
         if (free && at != null && at == before) {
-          await tester.tap(target);
+          await press(target);
           await wait(300);
           return;
         }
@@ -249,6 +348,9 @@ class _App {
     await tester.enterText(field, text);
     await tap(find.byTooltip(l10n.messagesSend));
   }
+
+  /// Waits until the last message is on the server: until then its text stands in the field, where [see] finds it too.
+  Future<void> sent() => see(find.byWidgetPredicate((w) => w is EditableText && w.controller.text.isEmpty));
 
   Future<void> signIn(String member) async {
     _FormAuthenticator.member = member;

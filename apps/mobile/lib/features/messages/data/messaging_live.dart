@@ -16,12 +16,37 @@ class LiveMessage extends LiveEvent {
   final ChatMessage message;
 }
 
+/// A message was edited or deleted for everyone.
+class LiveChanged extends LiveEvent {
+  const LiveChanged(this.message);
+
+  final ChatMessage message;
+}
+
 /// The other person has read a conversation up to [seq].
 class LiveRead extends LiveEvent {
   const LiveRead(this.conversationId, this.seq);
 
   final String conversationId;
   final int seq;
+}
+
+/// Someone in the conversation set, changed or removed their reaction to a message.
+class LiveReaction extends LiveEvent {
+  const LiveReaction(this.conversationId, this.messageId, {required this.mine, required this.other});
+
+  final String conversationId;
+  final String messageId;
+  final MessageReaction? mine;
+  final MessageReaction? other;
+}
+
+/// The person deleted a message for themselves (here or on another device).
+class LiveHidden extends LiveEvent {
+  const LiveHidden(this.conversationId, this.messageId);
+
+  final String conversationId;
+  final String messageId;
 }
 
 /// A text WebSocket. Behind an interface so tests never open a socket.
@@ -69,7 +94,8 @@ class _IoLiveSocket implements LiveSocket {
 }
 
 /// The SignalR JSON protocol, the little of it the app needs: the handshake, pings both ways, and the server's
-/// `message` and `read` invocations. The app never calls the hub; everything it does goes through the HTTP API.
+/// invocations (`message`, `changed`, `read`, `reaction`, `hidden`). The app never calls the hub; everything it does goes through
+/// the HTTP API.
 class LiveSession {
   LiveSession._(this._socket, this._events);
 
@@ -167,9 +193,29 @@ class LiveSession {
             if (message != null) {
               _events.add(LiveMessage(message));
             }
+          case 'changed':
+            final message = ChatMessage.fromJson(first);
+            if (message != null) {
+              _events.add(LiveChanged(message));
+            }
           case 'read':
             if (first is Map && first['conversationId'] is String && first['seq'] is num) {
               _events.add(LiveRead(first['conversationId']! as String, (first['seq']! as num).toInt()));
+            }
+          case 'reaction':
+            if (first is Map && first['conversationId'] is String && first['messageId'] is String) {
+              _events.add(
+                LiveReaction(
+                  first['conversationId']! as String,
+                  first['messageId']! as String,
+                  mine: MessageReaction.parse(first['myReaction']),
+                  other: MessageReaction.parse(first['otherReaction']),
+                ),
+              );
+            }
+          case 'hidden':
+            if (first is Map && first['conversationId'] is String && first['messageId'] is String) {
+              _events.add(LiveHidden(first['conversationId']! as String, first['messageId']! as String));
             }
         }
       case 7:

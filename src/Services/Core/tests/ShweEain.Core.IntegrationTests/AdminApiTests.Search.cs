@@ -31,8 +31,12 @@ public sealed partial class AdminApiTests
         Assert.Equal([held], FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q={held}", token)));
         Assert.Equal([first], FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q={Uri.EscapeDataString($"https://example.test/en/listings/{first}")}", token)));
 
+        // So does its number.
+        var number = await db.ScalarAsync<long>("admin", $"SELECT number FROM listing.listing WHERE id = '{held}'");
+        Assert.Equal([held], FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q={number}", token)));
+
         // Words, in any case; % and _ are ordinary characters.
-        Assert.Contains(first, FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q=ROOM%20near", token)));
+        Assert.Contains(first, await FoundOnAllPagesAsync($"{Path}?q=ROOM%20near", token));
         Assert.Empty(FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q=Common%25MRT", token)));
         Assert.Empty(FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q=Common_room", token)));
 
@@ -91,13 +95,27 @@ public sealed partial class AdminApiTests
         var found = await SendAsync(HttpMethod.Get, $"{Path}?q={seeker.Subject}", token);
         Assert.Equal([id], FoundIds(found));
         Assert.Equal(seeker.Subject, found.Body.GetProperty("items")[0].GetProperty("ownerId").GetGuid());
-        Assert.Contains(id, FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q=quiet%20NURSE", token)));
+        Assert.Contains(id, await FoundOnAllPagesAsync($"{Path}?q=quiet%20NURSE", token));
         Assert.Empty(FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q=quiet%25nurse", token)));
         Assert.Empty(FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?state=paused&q={seeker.Subject}", token)));
 
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"{Path}/{id}/remove", token, """{ "reason": "duplicate" }""")).Status);
         Assert.Empty(FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q={seeker.Subject}", token)));
         Assert.Equal([id], FoundIds(await SendAsync(HttpMethod.Get, $"{Path}?q={id}", token)));
+    }
+
+    /// <summary>Words also match the ads of other tests. The clock stands still, so the page an ad is on is chance.</summary>
+    private async Task<List<Guid>> FoundOnAllPagesAsync(string path, string token)
+    {
+        var page = await SendAsync(HttpMethod.Get, path, token);
+        var found = FoundIds(page);
+        while (page.Body.GetProperty("nextCursor").GetString() is { } cursor)
+        {
+            page = await SendAsync(HttpMethod.Get, $"{path}&cursor={cursor}", token);
+            found.AddRange(FoundIds(page));
+        }
+
+        return found;
     }
 
     private static List<Guid> FoundIds(Response answer)

@@ -50,10 +50,27 @@ class FakeApi {
   /// Photos per ad (`GET /listings/v1/limits`).
   int maxPhotos = 12;
 
+  /// Android builds of `GET /profile/v1/app-versions`; 0: the server says nothing.
+  int newestBuild = 0;
+  int oldestBuild = 0;
+
+  /// The same for the iPhone, newest and oldest; null: the server has no entry for it.
+  (int, int)? iosBuilds;
+
   final List<http.Request> requests = [];
 
   /// When set, requests for later pages (with a cursor) wait for it: lets a test change the filter meanwhile.
   Completer<void>? holdLaterPages;
+
+  /// The n-th photo upload waits for the n-th of these.
+  final List<Completer<void>> holdUploads = [];
+  int _uploads = 0;
+
+  /// When set, the answer for an ad waits for it.
+  Completer<void>? holdDetail;
+
+  /// When set, the answer for a postal code waits for it.
+  Completer<void>? holdPostal;
 
   /// When true, every later page repeats the first page with a new cursor (a misbehaving server).
   bool repeatPages = false;
@@ -116,6 +133,10 @@ class FakeApi {
         RegExp(r'^/listings/v1/listings/[0-9a-f-]{36}/shares$').hasMatch(path) ||
         path.startsWith('/media/v1/') ||
         path.startsWith('/location/v1/postal-codes/')) {
+      if (path == '/media/v1/photos' && _uploads++ < holdUploads.length) {
+        await holdUploads[_uploads - 1].future;
+      }
+
       final (status, body) = post.handle(request);
       return switch (body) {
         _ when status == 204 => http.Response('', 204),
@@ -161,6 +182,13 @@ class FakeApi {
       final (status, body) = reports.handle(request, signedIn: auth != null && auth.startsWith('Bearer '));
       // The API answers 202 Accepted without a body.
       return status == 202 ? http.Response('', 202) : _json(body ?? const {}, status);
+    }
+
+    if (path == '/profile/v1/app-versions') {
+      return _json({
+        'android': {'newestBuild': newestBuild, 'oldestBuild': oldestBuild},
+        if (iosBuilds case (final newest, final oldest)) 'ios': {'newestBuild': newest, 'oldestBuild': oldest},
+      });
     }
 
     if (path.startsWith('/profile/v1/')) {
@@ -224,6 +252,14 @@ class FakeApi {
       });
     }
 
+    if (path == '/location/v1/search-points' && request.method == 'POST') {
+      final code = (jsonDecode(request.body) as Map)['postalCode'];
+      await holdPostal?.future;
+      return code == '999999'
+          ? _json({'status': 404, 'code': 'location.postal_code_not_found'}, 404)
+          : _json({'countryCode': 'SG', 'postalCode': code, 'latitude': 1.301, 'longitude': 103.812});
+    }
+
     if (path == '/listings/v1/limits') {
       return _json({'maxPhotos': maxPhotos});
     }
@@ -244,6 +280,12 @@ class FakeApi {
       return _json({'items': syntheticLines});
     }
 
+    final card = RegExp(r'^/search/v1/listings/([0-9a-f-]{36})$').firstMatch(path)?.group(1);
+    if (card != null) {
+      final item = listings.where((l) => l['listingId'] == card).firstOrNull;
+      return item == null ? _json({'status': 404, 'code': 'search.listing_not_found'}, 404) : _json(item);
+    }
+
     final detail = RegExp(r'^/listings/v1/listings/([0-9a-f-]{36})$').firstMatch(path);
     if (detail != null) {
       final id = detail.group(1)!;
@@ -251,6 +293,7 @@ class FakeApi {
         return _json({'status': 410, 'code': 'listing.no_longer_available'}, 410);
       }
 
+      await holdDetail?.future;
       final body = details[id];
       return body == null ? _json({'status': 404, 'code': 'listing.not_found'}, 404) : _json(body);
     }
@@ -298,6 +341,8 @@ const _filterKeys = {
   'visitors',
   'pets',
   'ownerStaying',
+  'forGender',
+  'couplesWelcome',
   'availability',
   'recentlyConfirmedDays',
   'requiredAmenities',
@@ -341,6 +386,15 @@ Map<String, List<String>> validateSearch(Map<String, Object?> body, Map<String, 
     add('location.maxDistanceM', 'Only with stations or lines, one of the options.');
   }
 
+  final point = location?['point'] as Map<String, Object?>?;
+  if (point != null && (point['lat'] is! num || point['lng'] is! num)) {
+    add('location.point', 'lat and lng are required.');
+  }
+  final radius = point?['radiusM'];
+  if (point != null && (radius is! int || radius < 150 || radius > 5000)) {
+    add('location.point.radiusM', 'Between 150 and 5000.');
+  }
+
   final price = body['price'] as Map<String, Object?>?;
   if (price != null && price['basis'] == null) {
     add('price.basis', 'A price filter needs a pricing basis.');
@@ -349,6 +403,9 @@ Map<String, List<String>> validateSearch(Map<String, Object?> body, Map<String, 
   final sort = body['sort'] ?? 'best_match';
   if (sort == 'nearest_mrt' && !hasStations) {
     add('sort', 'nearest_mrt needs stations or lines.');
+  }
+  if (sort == 'nearest_point' && point == null) {
+    add('sort', 'nearest_point needs a point.');
   }
   if ((sort == 'price_asc' || sort == 'price_desc') && price?['basis'] == null) {
     add('sort', 'Sorting by price needs price.basis.');
@@ -446,7 +503,9 @@ Map<String, Object?> syntheticItem(int n, {Map<String, Object?> changes = const 
     'lineColours': ['#D42E12', '#009645'],
     'distanceM': 450,
     'straightLine': true,
+    'location': {'lat': 1.3, 'lng': 103.8},
   },
+  'approximateLocation': {'lat': 1.302, 'lng': 103.802},
   ...changes,
 };
 
@@ -549,6 +608,8 @@ Map<String, Object?> syntheticDetail(int n, {Map<String, Object?> changes = cons
   'repostedAt': null,
   'expiresAt': '2027-01-01T00:00:00Z',
   'availabilityConfirmedAt': null,
+  'number': 100000 + n,
+  'views': 25,
   ...changes,
 };
 
@@ -563,6 +624,30 @@ class FakeProfileServer {
   int declarationsVersion = 1;
   int? acceptedVersion;
   bool emailVerified = false;
+
+  /// The user's blocks as the server lists them; undone ones are kept in [unblocked].
+  final List<Map<String, Object?>> blocks = [];
+  final List<String> unblocked = [];
+
+  void addBlock(
+    int n, {
+    String? kind = 'listing',
+    String role = 'starter',
+    String? titleEn = 'Common room near Bishan',
+    String? conversationId,
+  }) => blocks.add({
+    'blockId': '00000000-0000-7000-8000-00000000b${'$n'.padLeft(3, '0')}',
+    'listingId': null,
+    'createdAt': '2026-12-28T02:00:00Z',
+    if (kind != null)
+      'conversation': {
+        'id': conversationId ?? '00000000-0000-7000-8000-00000000c${'$n'.padLeft(3, '0')}',
+        'role': role,
+        'subjectKind': kind,
+        'titleEn': titleEn,
+        'titleMy': null,
+      },
+  });
 
   /// The terms of use (ADR-0031): 0 = none required.
   int termsVersion = 0;
@@ -589,6 +674,17 @@ class FakeProfileServer {
 
   /// When true, sending a code answers 503 (no provider).
   bool codesUnavailable = false;
+
+  /// When true, WhatsApp numbers are confirmed by a message to us; [whatsAppArrives] is Meta delivering it.
+  bool whatsAppChecks = false;
+  void whatsAppArrives() {
+    for (final c in contacts.where((c) => c['kind'] == 'whatsapp')) {
+      c
+        ..['verified'] = true
+        ..['canVerifyByWhatsApp'] = false;
+    }
+  }
+
   String? lastCode;
   int _attempts = 0;
   int _ids = 0;
@@ -604,7 +700,7 @@ class FakeProfileServer {
     },
   ];
 
-  bool get _contactVerified => emailVerified || contacts.any((c) => c['verified'] == true);
+  bool get _contactVerified => contacts.any((c) => c['verified'] == true && c['showOnListings'] == true);
 
   Map<String, Object?> get _view => {
     'advertiserType': advertiserType,
@@ -618,6 +714,8 @@ class FakeProfileServer {
     },
     'emailVerified': emailVerified,
     'contactVerified': _contactVerified,
+    'contactChecksAvailable': !codesUnavailable,
+    'whatsAppChecksAvailable': whatsAppChecks,
     'contacts': contacts,
     // As the server: a planned deletion stops publishing.
     'readyToPublish': acceptedVersion == declarationsVersion && deletionScheduledFor == null,
@@ -646,6 +744,27 @@ class FakeProfileServer {
     final recent = int.parse(auth.split('-').last) > staleTokens;
     if (!recent && method == 'POST' && {'/profile/v1/me/deletion', '/profile/v1/me/export'}.contains(path)) {
       return _problem(403, 'auth.recent_sign_in_required');
+    }
+
+    if (path == '/profile/v1/me/blocks' && method == 'GET') {
+      return (
+        200,
+        {
+          'items': [...blocks],
+        },
+      );
+    }
+
+    if (path.startsWith('/profile/v1/me/blocks/') && method == 'DELETE') {
+      final id = path.split('/').last;
+      final before = blocks.length;
+      blocks.removeWhere((b) => b['blockId'] == id);
+      if (blocks.length == before) {
+        return _problem(404, 'profile.block_not_found');
+      }
+
+      unblocked.add(id);
+      return (204, null);
     }
 
     if (path == '/profile/v1/me/deletion') {
@@ -727,14 +846,16 @@ class FakeProfileServer {
         'showOnListings': body['showOnListings'],
         'verified': false,
         'verifiedAt': null,
-        'canVerify': kind != 'telegram',
+        'canVerify': kind != 'telegram' && !codesUnavailable,
         'codeExpiresAt': null,
+        'canVerifyByWhatsApp': kind == 'whatsapp' && whatsAppChecks,
       };
       contacts.add(contact);
       return (201, contact);
     }
 
-    final match = RegExp(r'^/profile/v1/me/contacts/([0-9a-f-]{36})(/verification(/confirm)?)?$').firstMatch(path);
+    final match = RegExp(r'^/profile/v1/me/contacts/([0-9a-f-]{36})(/verification(/confirm)?|/whatsapp-check)?$')
+        .firstMatch(path);
     final contact = match == null ? null : contacts.where((c) => c['id'] == match.group(1)).firstOrNull;
     if (match == null || contact == null) {
       return _problem(404, 'profile.contact_not_found');
@@ -748,6 +869,10 @@ class FakeProfileServer {
     if (match.group(2) == null && method == 'DELETE') {
       contacts.remove(contact);
       return (204, null);
+    }
+
+    if (match.group(2) == '/whatsapp-check' && method == 'POST') {
+      return (200, {'number': '6580000000', 'code': '135790', 'expiresAt': '2026-12-19T02:10:00Z'});
     }
 
     if (match.group(3) == null && method == 'POST') {

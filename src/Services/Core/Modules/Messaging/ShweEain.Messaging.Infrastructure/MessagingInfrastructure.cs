@@ -17,10 +17,34 @@ internal sealed class MessagingRepository(MessagingDbContext db) : IMessagingRep
     public Task<Conversation?> FindBySubjectAsync(SubjectKind kind, Guid subjectId, Guid starterId, CancellationToken cancellationToken) =>
         db.Conversations.AsNoTracking().SingleOrDefaultAsync(c => c.SubjectKind == kind && c.SubjectId == subjectId && c.StarterId == starterId, cancellationToken);
 
+    public async Task<IReadOnlyList<Conversation>> ListPinnedAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Conversations.AsNoTracking()
+            .Where(c => (c.StarterId == userId && c.StarterPinnedAt != null) || (c.OwnerId == userId && c.OwnerPinnedAt != null))
+            .OrderByDescending(c => c.LastMessageAt).ThenByDescending(c => c.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<StarredRecord>> StarredAsync(Guid userId, DateTimeOffset? beforeAt, Guid? beforeId, int limit, CancellationToken cancellationToken)
+    {
+        // The plain "has a star" condition is what the partial index ix_message_starred covers.
+        var query =
+            from c in db.Conversations.AsNoTracking()
+            join m in db.Messages.AsNoTracking() on c.Id equals m.ConversationId
+            where (c.StarterId == userId || c.OwnerId == userId) && (m.SenderStarredAt != null || m.RecipientStarredAt != null)
+            select new { c, m, At = m.SenderId == userId ? m.SenderStarredAt : m.RecipientStarredAt };
+        query = query.Where(x => x.At != null);
+        if (beforeAt is { } at && beforeId is { } id)
+        {
+            query = query.Where(x => EF.Functions.LessThan(ValueTuple.Create(x.At!.Value, x.m.Id), ValueTuple.Create(at, id)));
+        }
+
+        var found = await query.OrderByDescending(x => x.At).ThenByDescending(x => x.m.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. found.Select(x => new StarredRecord(x.c, x.m))];
+    }
+
     public async Task<IReadOnlyList<Conversation>> ListConversationsAsync(Guid userId, DateTimeOffset? beforeAt, Guid? beforeId, int limit, CancellationToken cancellationToken)
     {
         var query = db.Conversations.AsNoTracking()
-            .Where(c => (c.StarterId == userId && c.StarterHiddenAt == null) || (c.OwnerId == userId && c.OwnerHiddenAt == null));
+            .Where(c => (c.StarterId == userId && c.StarterHiddenAt == null && c.StarterPinnedAt == null) || (c.OwnerId == userId && c.OwnerHiddenAt == null && c.OwnerPinnedAt == null));
         if (beforeAt is { } at && beforeId is { } id)
         {
             query = query.Where(c => EF.Functions.LessThan(ValueTuple.Create(c.LastMessageAt, c.Id), ValueTuple.Create(at, id)));
@@ -29,7 +53,15 @@ internal sealed class MessagingRepository(MessagingDbContext db) : IMessagingRep
         return await query.OrderByDescending(c => c.LastMessageAt).ThenByDescending(c => c.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, Message>> LastMessagesAsync(IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Conversation>> ListConversationsWithAsync(Guid userId, IReadOnlyCollection<Guid> otherIds, CancellationToken cancellationToken) =>
+        otherIds.Count == 0
+            ? []
+            : await db.Conversations.AsNoTracking()
+                .Where(c => (c.StarterId == userId && otherIds.Contains(c.OwnerId)) || (c.OwnerId == userId && otherIds.Contains(c.StarterId)))
+                .OrderByDescending(c => c.LastMessageAt).ThenByDescending(c => c.Id)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyDictionary<Guid, Message>> LastMessagesAsync(Guid viewerId, IReadOnlyCollection<Guid> conversationIds, CancellationToken cancellationToken)
     {
         if (conversationIds.Count == 0)
         {
@@ -39,15 +71,18 @@ internal sealed class MessagingRepository(MessagingDbContext db) : IMessagingRep
         var ids = conversationIds.ToArray();
         var last = await db.Messages.FromSql($"""
             SELECT m.* FROM messaging.conversation c
-            JOIN messaging.message m ON m.conversation_id = c.id AND m.seq = c.last_seq
+            CROSS JOIN LATERAL (
+                SELECT * FROM messaging.message
+                WHERE conversation_id = c.id AND NOT (CASE WHEN sender_id = {viewerId} THEN hidden_for_sender ELSE hidden_for_recipient END)
+                ORDER BY seq DESC LIMIT 1) m
             WHERE c.id = ANY({ids})
             """).AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
         return last.ToDictionary(m => m.ConversationId);
     }
 
-    public async Task<IReadOnlyList<Message>> MessagesAsync(Guid conversationId, long? beforeSeq, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Message>> MessagesAsync(Guid viewerId, Guid conversationId, long? beforeSeq, int limit, CancellationToken cancellationToken)
     {
-        var query = db.Messages.AsNoTracking().Where(m => m.ConversationId == conversationId);
+        var query = db.Messages.AsNoTracking().Where(m => m.ConversationId == conversationId && !(m.SenderId == viewerId ? m.HiddenForSender : m.HiddenForRecipient));
         if (beforeSeq is { } before)
         {
             query = query.Where(m => m.Seq < before);
@@ -56,8 +91,14 @@ internal sealed class MessagingRepository(MessagingDbContext db) : IMessagingRep
         return await query.OrderByDescending(m => m.Seq).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<Message?> FindMessageAsync(Guid conversationId, Guid messageId, CancellationToken cancellationToken) =>
-        db.Messages.AsNoTracking().SingleOrDefaultAsync(m => m.ConversationId == conversationId && m.Id == messageId, cancellationToken);
+    public async Task<IReadOnlyDictionary<long, Message>> MessagesAtAsync(Guid conversationId, IReadOnlyCollection<long> seqs, CancellationToken cancellationToken) =>
+        seqs.Count == 0
+            ? new Dictionary<long, Message>()
+            : await db.Messages.AsNoTracking().Where(m => m.ConversationId == conversationId && seqs.Contains(m.Seq))
+                .ToDictionaryAsync(m => m.Seq, cancellationToken).ConfigureAwait(false);
+
+    public Task<Message?> FindMessageAsync(Guid conversationId, Guid messageId, bool forUpdate, CancellationToken cancellationToken) =>
+        (forUpdate ? db.Messages : db.Messages.AsNoTracking()).SingleOrDefaultAsync(m => m.ConversationId == conversationId && m.Id == messageId, cancellationToken);
 
     public async Task<IReadOnlyList<Message>> LatestFromAsync(Guid conversationId, Guid senderId, int limit, CancellationToken cancellationToken) =>
         await db.Messages.AsNoTracking().Where(m => m.ConversationId == conversationId && m.SenderId == senderId)
@@ -108,6 +149,14 @@ internal sealed class MessagingRepository(MessagingDbContext db) : IMessagingRep
     public void AddConversation(Conversation conversation) => db.Conversations.Add(conversation);
 
     public void AddMessage(Message message) => db.Messages.Add(message);
+
+    public void AddEdit(MessageEdit edit) => db.MessageEdits.Add(edit);
+
+    public async Task<ILookup<Guid, MessageEdit>> EditsAsync(IReadOnlyCollection<Guid> messageIds, CancellationToken cancellationToken) =>
+        (messageIds.Count == 0
+            ? []
+            : await db.MessageEdits.AsNoTracking().Where(e => messageIds.Contains(e.MessageId)).OrderBy(e => e.Number).ToListAsync(cancellationToken).ConfigureAwait(false))
+        .ToLookup(e => e.MessageId);
 
     public void AddReport(ConversationReport report) => db.Reports.Add(report);
 

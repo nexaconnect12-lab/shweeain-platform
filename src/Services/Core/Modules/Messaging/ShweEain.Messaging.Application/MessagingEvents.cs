@@ -74,6 +74,7 @@ public static class MessagingEvents
         ReportReason.Spam => "spam",
         ReportReason.Scam => "scam",
         ReportReason.Harassment => "harassment",
+        ReportReason.Danger => "danger",
         _ => "other",
     };
 }

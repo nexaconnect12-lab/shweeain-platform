@@ -16,6 +16,7 @@ enum ReportSubject {
 /// Why an ad is reported, with its wire code.
 enum AdReportReason {
   scam('scam'),
+  danger('danger'),
   wrongInformation('wrong_information'),
   alreadyRented('already_rented'),
   offensive('offensive'),

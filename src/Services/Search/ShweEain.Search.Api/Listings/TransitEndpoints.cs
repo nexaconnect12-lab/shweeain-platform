@@ -17,7 +17,7 @@ internal static class TransitEndpoints
         group.MapGet("/lines", LinesAsync).RequireRateLimiting(SearchEndpoints.SearchPolicy);
         group.MapGet("/directory", DirectoryAsync).RequireRateLimiting(SearchEndpoints.SearchPolicy);
         app.MapGet("/search/v1/areas", AreasAsync).RequireRateLimiting(SearchEndpoints.SearchPolicy);
-        app.MapGet("/search/v1/sitemap/listings", SitemapAsync).RequireRateLimiting(SearchEndpoints.SearchPolicy);
+        app.MapGet("/search/v1/sitemap/listings", SitemapAsync).RequireRateLimiting(SearchEndpoints.SitemapPolicy);
         return app;
     }
 

@@ -123,6 +123,12 @@ namespace ShweEain.Notification.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("expiry_reminders");
 
+                    b.Property<bool>("MessageText")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("message_text");
+
                     b.Property<bool>("Messages")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")

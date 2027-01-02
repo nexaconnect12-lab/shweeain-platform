@@ -57,6 +57,32 @@ public enum HouseRulePolicy
     NotAllowed = 3,
 }
 
+/// <summary>Whom the offer is for, as the advertiser states it; <see cref="Unknown"/> is shown as nothing, never as "both".</summary>
+public enum OfferGender
+{
+    Unknown = 0,
+    Male = 1,
+    Female = 2,
+    Both = 3,
+}
+
+/// <summary>When the air-con may be used. A room without one leaves it open and has no "aircon" amenity.</summary>
+public enum AirconUse
+{
+    Unknown = 0,
+    AnyTime = 1,
+    LimitedHours = 2,
+}
+
+/// <summary>Roughly how high the home is. The exact floor is part of the unit number, which is not public.</summary>
+public enum FloorLevel
+{
+    Unknown = 0,
+    Low = 1,
+    Middle = 2,
+    High = 3,
+}
+
 /// <summary>A monthly price with its basis (never a bare number).</summary>
 public sealed record Price
 {
@@ -195,13 +221,22 @@ public sealed record LeaseTerms(DateOnly AvailableFrom, Known<int> MinMonths, Kn
     }
 }
 
-public sealed record HouseRules(CookingPolicy Cooking, HouseRulePolicy Smoking, HouseRulePolicy Visitors, HouseRulePolicy Pets)
+/// <param name="Couples">Whether a couple may take the offer.</param>
+public sealed record HouseRules(
+    CookingPolicy Cooking,
+    HouseRulePolicy Smoking,
+    HouseRulePolicy Visitors,
+    HouseRulePolicy Pets,
+    OfferGender ForGender = OfferGender.Unknown,
+    YesNoUnknown Couples = YesNoUnknown.Unknown,
+    AirconUse Aircon = AirconUse.Unknown)
 {
     public static readonly HouseRules Unknown = new(CookingPolicy.Unknown, HouseRulePolicy.Unknown, HouseRulePolicy.Unknown, HouseRulePolicy.Unknown);
 
     internal void Validate()
     {
-        if (!Enum.IsDefined(Cooking) || !Enum.IsDefined(Smoking) || !Enum.IsDefined(Visitors) || !Enum.IsDefined(Pets))
+        if (!Enum.IsDefined(Cooking) || !Enum.IsDefined(Smoking) || !Enum.IsDefined(Visitors) || !Enum.IsDefined(Pets) || !Enum.IsDefined(ForGender)
+            || !Enum.IsDefined(Couples) || !Enum.IsDefined(Aircon))
         {
             throw new ListingDomainException("listing.house_rules_invalid", "Unknown house rule value.");
         }
@@ -219,7 +254,8 @@ public sealed record OfferTerms(
     Occupancy Occupancy,
     LeaseTerms Lease,
     HouseRules Rules,
-    IReadOnlyList<int> AmenityIds)
+    IReadOnlyList<int> AmenityIds,
+    FloorLevel Floor = FloorLevel.Unknown)
 {
     public const int MaxAmenities = 50;
 
@@ -239,6 +275,10 @@ public sealed record OfferTerms(
         Occupancy.Validate();
         Lease.Validate();
         Rules.Validate();
+        if (!Enum.IsDefined(Floor))
+        {
+            throw new ListingDomainException("listing.floor_level_invalid", "Unknown floor level.");
+        }
 
         // DOMAIN_MODEL.md, Price: per_bed only with bed spaces; per_property only for an entire property.
         if (Price.Basis == PriceBasis.PerBed && Arrangement != Arrangement.BedSpace)
@@ -322,9 +362,11 @@ public sealed class RentalOffer
 
     public LeaseTerms Lease => new(AvailableFrom, Known.From(MinLeaseMonths), Known.From(MaxLeaseMonths));
 
-    public HouseRules Rules => new(CookingPolicy, SmokingPolicy, VisitorPolicy, PetPolicy);
+    public HouseRules Rules => new(CookingPolicy, SmokingPolicy, VisitorPolicy, PetPolicy, ForGender, Couples, Aircon);
 
     public IReadOnlyList<int> AmenityIds => _amenityIds;
+
+    public FloorLevel Floor { get; private set; }
 
     // Stored values (one column each); the properties above rebuild the value objects.
     internal decimal PriceAmount { get; private set; }
@@ -367,6 +409,12 @@ public sealed class RentalOffer
 
     internal HouseRulePolicy PetPolicy { get; private set; }
 
+    internal OfferGender ForGender { get; private set; }
+
+    internal YesNoUnknown Couples { get; private set; }
+
+    internal AirconUse Aircon { get; private set; }
+
     internal static RentalOffer Create(Guid listingId, OfferTerms terms)
     {
         var offer = new RentalOffer { ListingId = listingId };
@@ -388,11 +436,13 @@ public sealed class RentalOffer
         (MaxOccupancy, CurrentOccupants) = (terms.Occupancy.Max.AsNullable(), terms.Occupancy.Current.AsNullable());
         (AvailableFrom, MinLeaseMonths, MaxLeaseMonths) = (terms.Lease.AvailableFrom, terms.Lease.MinMonths.AsNullable(), terms.Lease.MaxMonths.AsNullable());
         (CookingPolicy, SmokingPolicy, VisitorPolicy, PetPolicy) = (terms.Rules.Cooking, terms.Rules.Smoking, terms.Rules.Visitors, terms.Rules.Pets);
+        (ForGender, Couples, Aircon) = (terms.Rules.ForGender, terms.Rules.Couples, terms.Rules.Aircon);
+        Floor = terms.Floor;
         _amenityIds = [.. terms.AmenityIds.Order()];
     }
 
     public OfferTerms ToTerms() =>
-        new(Arrangement, RoomIds, Price, Deposit, AgentFee, Utilities, Occupancy, Lease, Rules, AmenityIds);
+        new(Arrangement, RoomIds, Price, Deposit, AgentFee, Utilities, Occupancy, Lease, Rules, AmenityIds, Floor);
 }
 
 /// <summary>snake_case wire values of enums (the same text as the database and the API).</summary>

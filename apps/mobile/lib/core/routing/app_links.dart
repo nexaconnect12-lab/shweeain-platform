@@ -1,13 +1,9 @@
-/// Incoming Android App Links and iOS universal links (FR-SHR-01, ADR-0017). Built and tested, but switched off: the
-/// app declares no links until the domain and the signing details exist (K-84, T-39), so nothing calls this yet.
+/// Incoming Android App Links and iOS universal links (FR-SHR-01, ADR-0017; link_opener.dart).
 ///
 /// Only `https` links to the configured website host are accepted, and only the listing page in either language,
 /// `/<my|en>/listings/<uuid>`. Anything else returns null and is never shown or logged.
 abstract final class AppLinks {
   static final _uuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
-
-  /// Whether the app handles links at all. Changing this needs the platform files and owner approval (T-39).
-  static const enabled = false;
 
   /// The listing ID a link opens, or null.
   static String? listingId(Uri link, Uri? website) {

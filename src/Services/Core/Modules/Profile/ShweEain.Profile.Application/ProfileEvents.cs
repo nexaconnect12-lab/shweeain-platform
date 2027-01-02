@@ -17,7 +17,7 @@ public static class ProfileEvents
     /// <summary>The account was deleted. Version = last block-list version + 1. Replicas delete everything about the user.</summary>
     public const string AccountDeleted = "profile.account_deleted";
 
-    /// <summary>The advertiser's type or "contact verified" state changed (Phase 12). A snapshot of both.</summary>
+    /// <summary>The advertiser's type or the kinds of contact tenants can see changed (Phase 12, K-79). A snapshot of both.</summary>
     public const string AdvertiserChanged = "profile.advertiser_changed";
 
     public const string NormalPriority = "normal";
@@ -28,7 +28,8 @@ public static class ProfileEvents
 
     public sealed record AccountDeletedData(Guid UserId);
 
-    public sealed record AdvertiserChangedData(Guid UserId, string AdvertiserType, bool ContactVerified);
+    /// <summary><c>VerifiedChannels</c> uses the names of a listing's contact channels, so Search can match the two.</summary>
+    public sealed record AdvertiserChangedData(Guid UserId, string AdvertiserType, bool ContactVerified, IReadOnlyList<string> VerifiedChannels);
 
     public static OutboxMessage ForBlocks(Guid userId, long version, IEnumerable<UserBlock> blocks, DateTimeOffset now, string? correlationId)
     {
@@ -37,14 +38,27 @@ public static class ProfileEvents
         return Envelope(BlocksChanged, userId, version, now, correlationId, new BlocksChangedData(userId, blocked));
     }
 
-    public static OutboxMessage ForAdvertiser(Guid userId, long version, AdvertiserKind kind, bool contactVerified, DateTimeOffset now, string? correlationId) =>
-        Envelope(AdvertiserChanged, userId, version, now, correlationId, new AdvertiserChangedData(userId, EnumTexts.Advertiser(kind), contactVerified));
+    public static OutboxMessage ForAdvertiser(Guid userId, long version, AdvertiserKind kind, IReadOnlyList<ContactKind> visibleContacts, DateTimeOffset now, string? correlationId)
+    {
+        ArgumentNullException.ThrowIfNull(visibleContacts);
+        return Envelope(AdvertiserChanged, userId, version, now, correlationId, new AdvertiserChangedData(
+            userId, EnumTexts.Advertiser(kind), visibleContacts.Count > 0, [.. visibleContacts.Select(EnumTexts.Contact)]));
+    }
 
     public static OutboxMessage ForDeletion(Guid userId, long version, DateTimeOffset now, string? correlationId) =>
         Envelope(AccountDeleted, userId, version, now, correlationId, new AccountDeletedData(userId));
 
     private static class EnumTexts
     {
+        public static string Contact(ContactKind kind) => kind switch
+        {
+            ContactKind.Phone => "phone",
+            ContactKind.Whatsapp => "whatsapp",
+            ContactKind.Telegram => "telegram",
+            ContactKind.Viber => "viber",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+
         public static string Advertiser(AdvertiserKind kind) => kind switch
         {
             AdvertiserKind.Owner => "owner",

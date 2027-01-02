@@ -3,7 +3,31 @@ using System.Text;
 namespace ShweEain.Wanted.Domain;
 
 /// <summary>Lifecycle settings from configuration (<c>Wanted</c> section); never hard-coded.</summary>
-public sealed record WantedSettings(TimeSpan Validity, TimeSpan RepostCooldown, WantedReviewMode ReviewMode);
+public sealed record WantedSettings(TimeSpan Validity, TimeSpan RepostCooldown, WantedReviewMode ReviewMode)
+{
+    /// <summary>A request stays online until this long after its move-in date, when that is later than <see cref="Validity"/>.</summary>
+    public TimeSpan AfterMoveIn { get; init; }
+
+    /// <summary>The longest a request stays online after one post or repost; never less than <see cref="Validity"/>.</summary>
+    public TimeSpan MaxValidity
+    {
+        get => field > Validity ? field : Validity;
+        init;
+    }
+
+    /// <summary>The time zone of "today" and of move-in dates.</summary>
+    public TimeZoneInfo Zone { get; init; } = TimeZoneInfo.Utc;
+
+    /// <summary>The same rule as for room ads (INV-05). Without a move-in date only the validity counts.</summary>
+    public DateTimeOffset EndOf(DateTimeOffset postedAt, DateOnly? moveIn)
+    {
+        var untilMoveIn = moveIn is { } date ? TimeSpan.FromDays(date.DayNumber - LocalDate(postedAt).DayNumber) + AfterMoveIn : TimeSpan.Zero;
+        var days = untilMoveIn > Validity ? untilMoveIn : Validity;
+        return postedAt + (days < MaxValidity ? days : MaxValidity);
+    }
+
+    public DateOnly LocalDate(DateTimeOffset at) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, Zone).DateTime);
+}
 
 /// <summary>
 /// A Room Wanted request or roommate ad (DOMAIN_MODEL.md §5, ADR-0015). The owner is a signed-in user; the ad never
@@ -16,7 +40,8 @@ public sealed class WantedAd
     public static readonly IReadOnlySet<WantedReviewReason> ContentReasons = new HashSet<WantedReviewReason>
     {
         WantedReviewReason.ContactDetailsInText, WantedReviewReason.LinkInText, WantedReviewReason.UnitNumberInText,
-        WantedReviewReason.ProtectedAttributeInText,
+        WantedReviewReason.ProtectedAttributeInText, WantedReviewReason.OffensiveWordInText,
+        WantedReviewReason.NameInText,
     };
 
     private static readonly HashSet<WantedState> Editable = new()
@@ -177,7 +202,15 @@ public sealed class WantedAd
             return false;
         }
 
+        var moveIn = _moveIn;
         Apply(content);
+        if (_moveIn != moveIn && State is WantedState.Active or WantedState.Paused && FreshAt is { } posted)
+        {
+            // A date that has passed counts as today, so correcting an old one never ends the request at once.
+            var today = settings.LocalDate(now);
+            ExpiresAt = settings.EndOf(posted, _moveIn > today ? _moveIn : today);
+        }
+
         SetFlags(ReasonsFor(contentReasons, settings, changed));
         var held = NeedsReviewBeforeShowing(settings);
         if (held && State == WantedState.Active)
@@ -263,7 +296,7 @@ public sealed class WantedAd
         RepostedAt = now;
         FreshAt = now;
         RepostCount++;
-        ExpiresAt = now + settings.Validity;
+        ExpiresAt = settings.EndOf(now, _moveIn);
         State = NeedsReviewBeforeShowing(settings) ? WantedState.PendingReview : WantedState.Active;
         Touch(now);
     }
@@ -483,7 +516,7 @@ public sealed class WantedAd
         State = WantedState.Active;
         PublishedAt ??= now;
         FreshAt = now;
-        ExpiresAt = now + settings.Validity;
+        ExpiresAt = settings.EndOf(now, _moveIn);
     }
 
     private void Apply(WantedContent content)
@@ -519,10 +552,10 @@ public sealed class WantedAd
                 : throw new WantedDomainException("wanted.listing_required", "Choose the listing of the room you are filling.");
         }
 
-        var channels = (content.ContactChannels ?? []).Distinct().Order().ToList();
-        if (channels.Count == 0 || channels.Any(c => !Enum.IsDefined(c)))
+        var channels = WithChat(content.ContactChannels);
+        if (channels.Any(c => !Enum.IsDefined(c)))
         {
-            throw new WantedDomainException("wanted.contact_required", "Choose how people may contact you.");
+            throw new WantedDomainException("wanted.contact_channel_invalid", "Unknown contact channel.");
         }
 
         _aboutMe = [.. content.Lifestyle.AboutMe];
@@ -559,7 +592,13 @@ public sealed class WantedAd
         && content.LinkedListingId == LinkedListingId
         && content.Lifestyle.SameAs(Lifestyle)
         && content.Text.My == DescriptionMy && content.Text.En == DescriptionEn
-        && (content.ContactChannels ?? []).Distinct().Order().SequenceEqual(ContactChannels);
+        && WithChat(content.ContactChannels).SequenceEqual(ContactChannels);
+
+    /// <summary>
+    /// The chat in the app is always offered: a request never shows a number, so without the chat nobody could answer it (K-211).
+    /// </summary>
+    private static List<ContactChannel> WithChat(IReadOnlyList<ContactChannel>? channels) =>
+        [.. (channels ?? []).Append(ContactChannel.InAppChat).Distinct().Order()];
 
     private void SetFlags(IEnumerable<WantedReviewReason> reasons) => _reviewFlags = [.. reasons.Distinct().Order().Select(Wire.Of)];
 

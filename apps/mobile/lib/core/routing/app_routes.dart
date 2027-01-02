@@ -1,19 +1,22 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
 
 /// Route paths, shared by features without importing the router itself.
-/// Incoming app links stay switched off (Phase 17, T-39): these are reached only from inside the app. The parser for
-/// listing links is ready in app_links.dart.
+/// They are reached only from inside the app: a website link opens a listing and nothing else (app_links.dart, T-39).
 abstract final class AppRoutes {
   /// The home page of the Search tab, with the results inside it.
   static const search = '/search';
   static const results = '$search/results';
+  static const resultsMap = '$search/map';
   static const saved = '/saved';
   static const post = '/post';
   static const messages = '/messages';
   static const account = '/account';
 
   /// A conversation (Phase 17), inside the Messages tab.
-  static String conversation(String id) => '$messages/$id';
+  /// [at] is the position of a message to scroll to.
+  static String conversation(String id, {int? at}) => at == null ? '$messages/$id' : '$messages/$id?at=$at';
+
+  static const starred = '$messages/starred';
 
   /// The first message about a listing or room request (`listing` or `wanted_request`), above the tabs.
   static String newMessage(String kind, String subjectId) => '/compose/$kind/$subjectId';
@@ -48,6 +51,9 @@ abstract final class AppRoutes {
   static const inbox = '$search/notifications';
   static const notificationSettings = '$account/notifications';
 
+  /// Whom the user blocked, inside the Account tab.
+  static const blockedPeople = '$account/blocked';
+
   /// Data export and account deletion, inside the Account tab.
   static const accountData = '$account/data';
 
@@ -63,6 +69,7 @@ abstract final class AppRoutes {
 
   /// A listing opened from the results, inside the Search tab.
   static String listing(String id) => '$search/listing/$id';
+  static String listingMap(String id) => '${listing(id)}/map';
 
   /// The design-system gallery is a review tool: debug and profile builds only.
   static const galleryAvailable = !kReleaseMode;

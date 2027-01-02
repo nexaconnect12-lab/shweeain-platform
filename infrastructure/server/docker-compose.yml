@@ -77,6 +77,11 @@ services:
       Email__Username: ${SMTP_USER:?set in .env}
       Email__Password: ${SMTP_PASSWORD:?set in .env}
       DataLink__WebBaseUrl: https://${DOMAIN}
+      StaffNotices__To: ${ALERT_EMAIL:-${SUPPORT_EMAIL:?set in .env}}   # "2 room ads waiting in the staff portal" (K-219)
+      StaffNotices__PortalUrl: https://staff.${DOMAIN}
+      StaffNotices__CollectMinutes: ${STAFF_NOTICE_MINUTES:-60}
+      StaffNotices__QuietFromHour: ${STAFF_NOTICE_QUIET_FROM:-22}
+      StaffNotices__QuietUntilHour: ${STAFF_NOTICE_QUIET_UNTIL:-8}
       BlockedIdentity__Key: ${BLOCKED_IDENTITY_KEY:?set in .env}
       DataProtection__KeysPath: /keys
       DataProtection__Certificate__Path: /run/secrets/keyring
@@ -84,9 +89,21 @@ services:
       Location__OneMap__Email: ${ONEMAP_EMAIL:-}
       Location__OneMap__Password: ${ONEMAP_PASSWORD:-}
       Location__OneMap__SearchesPerDay: ${ADDRESS_LOOKUPS_PER_DAY:-500}   # new addresses, all members together (K-25)
+      Location__OneMap__SearchersPercent: ${ADDRESS_LOOKUPS_SEARCH_PERCENT:-40}   # share of it for searches (K-156)
+      AppVersions__Android__NewestBuild: ${ANDROID_NEWEST_BUILD:-0}   # app-version.sh; 0: no notice
+      AppVersions__Android__OldestBuild: ${ANDROID_OLDEST_BUILD:-0}
+      AppVersions__Ios__NewestBuild: ${IPHONE_NEWEST_BUILD:-0}
+      AppVersions__Ios__OldestBuild: ${IPHONE_OLDEST_BUILD:-0}
+      Profile__DeletionWorkerEnabled: ${DELETION_WORKER_ENABLED:-true}   # false for some days after a restore
       Push__Enabled: ${PUSH_ENABLED:-false}   # docs/operations/PUSH_SETUP.md
       Push__Fcm__ProjectId: ${FIREBASE_PROJECT_ID:-}
       Push__Fcm__CredentialsFile: /run/secrets/firebase
+      WhatsApp__Enabled: ${WHATSAPP_ENABLED:-false}   # docs/operations/WHATSAPP_SETUP.md
+      WhatsApp__Number: ${WHATSAPP_NUMBER:-}
+      WhatsApp__PhoneNumberId: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WhatsApp__AppSecret: ${WHATSAPP_APP_SECRET:-}
+      WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
+      WhatsApp__AccessToken: ${WHATSAPP_ACCESS_TOKEN:-}
       Ai__Enabled: "false"   # owner, 2026-12-26: off for the first test
     secrets: [keyring, firebase]
     volumes: ["core-keys:/keys"]
@@ -156,12 +173,22 @@ services:
   web:
     <<: *service
     build: { context: ../.., dockerfile: infrastructure/server/Dockerfile.web, args: { APP: web } }
+    # One copy uses one processor. Caddy sends a visitor always to the same copy, which counts their requests.
+    deploy: { replicas: "${WEB_COPIES:-2}" }
     environment:
       SHWEEAIN_API_URL: http://gateway:8080
       SHWEEAIN_SITE_URL: https://${DOMAIN}
-      SHWEEAIN_SITE_INDEXING: deny   # a test server never appears in search engines
+      SHWEEAIN_TRUSTED_PROXY_HOPS: "1"   # Caddy names the visitor; the API's limits then count each one
+      SHWEEAIN_PAGES_PER_MINUTE: ${WEB_PAGES_PER_MINUTE:-120}   # per visitor; 0: no limit
+      SHWEEAIN_BACKGROUND_PER_MINUTE: ${WEB_BACKGROUND_PER_MINUTE:-600}   # photos and what pages load by themselves
+      SHWEEAIN_SITE_INDEXING: ${SEARCH_ENGINES:-deny}   # "allow" on launch day only (LAUNCH_PLAN.md)
       SHWEEAIN_PRIVACY_CONTACT: ${SUPPORT_EMAIL:?set in .env}
       SHWEEAIN_OPERATOR_NAME: ${OPERATOR_NAME:?set in .env}
+      # Lets Android open room links in the app (/.well-known/assetlinks.json); without fingerprints there is no file.
+      SHWEEAIN_ANDROID_PACKAGE: com.toheain.app
+      SHWEEAIN_ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
+      # The same for the iPhone (/.well-known/apple-app-site-association); without the team ID there is no file.
+      SHWEEAIN_APPLE_APP_ID: ${APPLE_TEAM_ID:+${APPLE_TEAM_ID}.com.toheain.app}
 
   admin:
     <<: *service
@@ -259,9 +286,19 @@ services:
       SHWEEAIN_SUPPORT_EMAIL: ${SUPPORT_EMAIL}
       SHWEEAIN_APPEAL_DAYS: "30"
       SHWEEAIN_WEBSITE_URL: https://${DOMAIN}
+      # Read by google-sign-in.sh, which switches "Sign in with Google" on.
+      SHWEEAIN_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-configured}
+      SHWEEAIN_GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-not-configured}
+      # Read by apple-sign-in.sh, which switches "Sign in with Apple" on.
+      SHWEEAIN_APPLE_SERVICES_ID: ${APPLE_SERVICES_ID:-}
+      SHWEEAIN_APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      SHWEEAIN_APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      SHWEEAIN_APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
     volumes:
       - ../keycloak:/opt/keycloak/data/import:ro
       - ../keycloak-themes/shweeain:/opt/keycloak/themes/shweeain:ro
+      - ../keycloak-providers/apple-identity-provider-1.18.0.jar:/opt/keycloak/providers/apple-identity-provider.jar:ro
+      - ../keycloak-providers/end-apple-sign-in-1.0.0.jar:/opt/keycloak/providers/end-apple-sign-in.jar:ro
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:

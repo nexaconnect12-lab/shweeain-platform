@@ -133,6 +133,34 @@ describe('listing and Room Wanted decisions', () => {
   });
 });
 
+describe('removing one photo', () => {
+  const PHOTO = '00000005-0000-7000-8000-000000000001';
+  const remove = async (fields: Record<string, string>, photoId = PHOTO) => {
+    const { POST } = await import('@/app/(portal)/listings/[id]/photos/[photoId]/remove/route');
+    return POST(request(`/listings/${ID}/photos/${photoId}/remove`, fields), { params: Promise.resolve({ id: ID, photoId }) });
+  };
+
+  it('sends the reason and note and returns to the ad', async () => {
+    const response = await remove({ reason: 'prohibited', note: ' Shows a face ' });
+    expect(location(response)).toBe(`/listings/${ID}`);
+    expect(calls).toEqual([{ url: `${API}/admin/v1/listings/${ID}/photos/${PHOTO}/remove`, method: 'POST', body: { reason: 'prohibited', note: 'Shows a face' } }]);
+    expect(session().flash).toEqual({ kind: 'success', message: 'Photo removed.' });
+  });
+
+  it('refuses before any call without a reason or with a photo ID that is not a UUID', async () => {
+    await remove({});
+    expect(session().flash).toEqual({ kind: 'error', message: 'Choose a reason.' });
+    expect((await remove({ reason: 'scam' }, 'not-a-uuid')).status).toBe(404);
+    expect(calls).toEqual([]);
+  });
+
+  it('says when the photo is already gone', async () => {
+    answer = problem(404, 'listing.photo_not_found', 'Not shown.');
+    await remove({ reason: 'scam' });
+    expect(session().flash).toEqual({ kind: 'error', message: 'The ad no longer shows this photo.' });
+  });
+});
+
 describe('report case decisions', () => {
   it('resolve sends the outcome and note; dismiss sends the note only', async () => {
     await reports(request(`/reports/${ID}/decide`, { decision: 'resolve', outcome: 'content_removed', note: 'Removed' }), params());

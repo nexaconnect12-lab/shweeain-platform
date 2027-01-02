@@ -4,13 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_controller.dart';
+import '../../../core/map/map_config.dart';
 import '../../../core/settings/app_settings.dart';
+import 'room_store.dart';
 import 'search_filter.dart';
 import 'search_models.dart';
 
 /// Search, transit and listing-detail calls. Screens and tests depend on this interface, never on HTTP.
 abstract interface class SearchRepository {
-  Future<SearchResultPage> search(SearchFilter filter, {String? cursor});
+  /// [counted] false for a search nobody asked for: it stays out of the statistics (ADR-0024).
+  /// [area] narrows it to a part of the map.
+  Future<SearchResultPage> search(SearchFilter filter, {String? cursor, int? size, bool counted = true, MapArea? area});
+
+  /// The newest rooms; without internet those of the last time, if they are still kept.
+  Future<NewestRooms> newest();
 
   Future<int> count(SearchFilter filter);
 
@@ -23,8 +30,17 @@ abstract interface class SearchRepository {
 
   Future<List<AreaOption>> areas();
 
+  /// The approximate point of a postal code; null when there is no such code.
+  Future<SelectedPoint?> findPostalCode(String code);
+
   Future<ListingDetail> listing(String id);
+
+  /// One ad as the results show it, with its nearest station; null when search does not show it (yet).
+  Future<SearchResultItem?> card(String id);
 }
+
+/// [keptAt] says when they were loaded, if that was not now.
+typedef NewestRooms = ({List<SearchResultItem> items, DateTime? keptAt});
 
 class HttpSearchRepository implements SearchRepository {
   HttpSearchRepository(
@@ -32,6 +48,7 @@ class HttpSearchRepository implements SearchRepository {
     required this.country,
     required this.pageSize,
     this.language,
+    this.rooms,
     bool Function()? signedIn,
   }) : signedIn = signedIn ?? _never;
 
@@ -39,6 +56,8 @@ class HttpSearchRepository implements SearchRepository {
 
   /// Whether a user is signed in now (read on each call, so signing in does not rebuild the repository).
   final bool Function() signedIn;
+
+  final RoomStore? rooms;
 
   final ApiClient _api;
 
@@ -48,13 +67,52 @@ class HttpSearchRepository implements SearchRepository {
   final String? language;
 
   @override
-  Future<SearchResultPage> search(SearchFilter filter, {String? cursor}) async {
-    final json = await _api.postJson(
+  Future<SearchResultPage> search(
+    SearchFilter filter, {
+    String? cursor,
+    int? size,
+    bool counted = true,
+    MapArea? area,
+  }) async => _page(await _search(filter, cursor: cursor, size: size, counted: counted, area: area));
+
+  @override
+  Future<NewestRooms> newest() async {
+    try {
+      final json = await _search(const SearchFilter(sort: 'latest'));
+      final page = _page(json);
+      await rooms?.write((json['items']! as List).take(_roomsKept).toList());
+      return (items: page.items, keptAt: null);
+    } on ApiException catch (e) {
+      final kept = e.failure == ApiFailure.offline || e.failure == ApiFailure.timeout ? await rooms?.read() : null;
+      final items = [for (final item in kept?.items ?? const <Object?>[]) ?SearchResultItem.fromJson(item)];
+      return items.isEmpty ? throw e : (items: items, keptAt: kept!.at);
+    }
+  }
+
+  static const _roomsKept = 10;
+
+  Future<Map<String, Object?>> _search(
+    SearchFilter filter, {
+    String? cursor,
+    int? size,
+    bool counted = true,
+    MapArea? area,
+  }) {
+    final body = filter.toJson(country: country);
+    return _api.postJson(
       '/search/v1/listings',
-      filter.toJson(country: country),
-      query: {'pageSize': '$pageSize', 'cursor': ?cursor},
+      area == null
+          ? body
+          : {
+              ...body,
+              'location': {...?body['location'] as Map<String, Object?>?, 'viewport': area.toJson()},
+            },
+      query: {'pageSize': '${size ?? pageSize}', 'cursor': ?cursor, if (!counted) 'counted': 'false'},
       language: language,
     );
+  }
+
+  static SearchResultPage _page(Map<String, Object?> json) {
     return _read(() {
       final raw = json['items'] as List;
       final items = [for (final item in raw) ?SearchResultItem.fromJson(item)];
@@ -103,6 +161,29 @@ class HttpSearchRepository implements SearchRepository {
   }
 
   @override
+  Future<SelectedPoint?> findPostalCode(String code) async {
+    try {
+      final json = await _api.postJson('/location/v1/search-points', {
+        'country': country,
+        'postalCode': code,
+      }, language: language);
+      return _read<SelectedPoint>(
+        () => SelectedPoint(
+          code: json['postalCode']! as String,
+          latitude: (json['latitude']! as num).toDouble(),
+          longitude: (json['longitude']! as num).toDouble(),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (e.failure == ApiFailure.notFound || e.failure == ApiFailure.invalid) {
+        return null;
+      }
+
+      rethrow;
+    }
+  }
+
+  @override
   Future<ListingDetail> listing(String id) async {
     // IDs are UUIDs; anything else never reaches the URL.
     if (!_uuid.hasMatch(id)) {
@@ -128,6 +209,23 @@ class HttpSearchRepository implements SearchRepository {
 
     final detail = _read(() => ListingDetail.fromJson(json));
     return detail ?? (throw const ApiException(ApiFailure.server));
+  }
+
+  @override
+  Future<SearchResultItem?> card(String id) async {
+    if (!_uuid.hasMatch(id)) {
+      return null;
+    }
+
+    try {
+      return SearchResultItem.fromJson(await _api.getJson('/search/v1/listings/$id', language: language));
+    } on ApiException catch (e) {
+      if (e.failure == ApiFailure.notFound) {
+        return null;
+      }
+
+      rethrow;
+    }
   }
 
   static final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', caseSensitive: false);
@@ -156,6 +254,7 @@ final searchRepositoryProvider = Provider<SearchRepository>((ref) {
     country: searchCountry,
     pageSize: searchPageSize.clamp(1, 50),
     language: locale?.languageCode,
+    rooms: ref.watch(roomStoreProvider),
     signedIn: () => ref.read(authControllerProvider).signedIn,
   );
 });

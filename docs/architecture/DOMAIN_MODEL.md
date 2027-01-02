@@ -36,7 +36,7 @@ classDiagram
     Utilities  Included|Separate(amount?)|Unknown
     Occupancy  max, current, available
     Terms  availableFrom, minLeaseMonths, maxLeaseMonths
-    HouseRules  cooking, smoking, visitors, pets…
+    HouseRules  cooking, smoking, visitors, pets, for gender (male, female, both), couples, air-con use…
     AmenityIds
   }
   class Listing {
@@ -45,7 +45,7 @@ classDiagram
     Title, Description  (my, en)
     MediaIds ordered, cover
     ContactPreferences
-    PublishedAt, ExpiresAt, AvailabilityConfirmedAt
+    PublishedAt, ExpiresAt, AvailabilityConfirmedAt, AvailabilityAskedAt
     Version
   }
   Property "1" *-- "1..*" Room
@@ -88,6 +88,7 @@ stateDiagram-v2
   Rejected --> Draft : edit
   Active --> Paused : pause
   Paused --> Active : resume
+  Active --> Paused : no answer whether still available (7 days)
   Active --> Rented : mark rented
   Paused --> Rented : mark rented
   Active --> Expired : validity elapsed
@@ -113,9 +114,9 @@ stateDiagram-v2
 | INV-02 | At most one listing in state `Active`, `Paused` or `PendingReview` per rental offer. Offer identity is `offer_key = hash(property_id, sorted room_ids, arrangement)`. Bed spaces in one room are one offer: a single bed-space listing per room carries all its spaces in `available_spaces` |
 | INV-03 | Repost requires explicit confirmation of current price and availability in the same command, keeps `ListingId`, and appends to repost history |
 | INV-04 | Repost of an `Active` listing is rejected while `now < lastRepostedAt + RepostCooldown` (configuration, default 24 h) |
-| INV-05 | `ExpiresAt = PublishedAt (or RepostedAt) + ValidityPeriod` (configuration, default 30 days) |
+| INV-05 | `ExpiresAt` = the later of `PublishedAt (or RepostedAt) + ValidityPeriod` (30 days) and the move-in date + `DaysAfterMoveIn` (7), but never later than `PublishedAt (or RepostedAt) + MaxValidityDays` (90); all configuration. A new move-in date moves it; ads published before 2026-12-30 keep theirs until edited or reposted. Room requests follow the same rule |
 | INV-06 | Occupancy caps apply to the **whole property**, not to one offer. On publish, resume and repost, the `PropertyOccupancyPolicy` domain service sums `max_occupancy` across all the property's live offers (including the one being published) plus `Property.OtherOccupants` (people living there who are not advertised, including the owner household when `OwnerStaying = Yes`). If the total exceeds the regulatory rule in force for the country, property type and size band (ADR-0008), publishing is **blocked** with an explanation. If an offer's `max_occupancy` is unknown, or no approved rule applies, publishing proceeds and the listing is flagged for review. The check runs inside the publish transaction with a lock on the property row, so two concurrent publishes cannot both pass |
-| INV-07 | Every HDB listing (all arrangements) must satisfy the minimum lease from rule data (`min_lease_months`, currently 6, C-01). HDB room rental (arrangement ≠ EntireProperty) also requires `OwnerStaying = Yes`. Other HDB eligibility rules are added as rule data after legal review (C-01, D-19) |
+| INV-07 | Every HDB listing (all arrangements) must satisfy the minimum lease from rule data (`min_lease_months`, currently 6, C-01). HDB room rental (arrangement ≠ EntireProperty) must say whether the owner lives there; yes and no both pass (owner, 2026-12-30, K-212). Other HDB eligibility rules are added as rule data after legal review (C-01, D-19) |
 | INV-08 | Only `Draft` and `Rejected` listings are edited freely. Editing an `Active` listing's price, availability or occupancy raises a specific event; other edits raise `ListingUpdated` |
 | INV-09 | An advertiser of type Agent must have a CEA registration number on the profile before publishing (C-05) |
 | INV-10 | The unit number is stored but never part of the public projection unless the advertiser opts in |
@@ -199,7 +200,7 @@ Built in Phase 16 in the Search service (schema `alert`, ADR-0016).
 |---|---|
 | `Conversation` | id, subject (listing or Room Wanted request, by ID), starter, owner (never the same person), title snapshot, last message time and sequence, per-side read position, last-notified position and time, and hidden time. One per subject and starter. `Append` moves the sender's read position and says whether to notify; `MarkRead` never moves back; `Hide` lasts until the next message |
 | `Message` | id, conversation, sequence, sender, text (`MessageText`: trimmed, NFC, 1–2000 characters, no control, format or separator characters except line feed, tab, ZWJ and ZWNJ), sent at |
-| `ConversationReport` | reporter (a participant), reported user (the other one), conversation, optional message, reason (`spam`, `scam`, `harassment`, `other`), details, copied evidence. Moderation comes with Phase 20 |
+| `ConversationReport` | reporter (a participant), reported user (the other one), conversation, optional message, reason (`spam`, `scam`, `harassment`, `danger`, `other`), details, copied evidence. Moderation comes with Phase 20 |
 | `ContactReveal` | (user, listing) key, advertiser, revealed at — counts reveals for the daily limit; holds no contact value |
 
 Policies: starting needs a subject that offers in-app chat and a verified email; blocks apply both ways to starting and sending; people closing their account cannot start or send; daily limits for new conversations and reveals.

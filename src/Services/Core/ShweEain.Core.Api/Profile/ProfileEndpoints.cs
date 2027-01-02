@@ -7,7 +7,10 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 using ShweEain.BuildingBlocks.Hosting;
 using ShweEain.BuildingBlocks.Hosting.Security;
+using ShweEain.Core.Api.Moderation;
 using ShweEain.BuildingBlocks.Infrastructure.Persistence;
+using ShweEain.Messaging.Application;
+using ShweEain.Messaging.Domain;
 using ShweEain.Profile.Application;
 using ShweEain.Profile.Domain;
 using ShweEain.Profile.Infrastructure;
@@ -49,6 +52,7 @@ internal static class ProfileEndpoints
     public const string SensitivePolicy = "profile-sensitive";
     public const string CodePolicy = "profile-code";
     public const string DataLinkPolicy = "profile-data-link";
+    public const string WhatsAppPolicy = "profile-whatsapp";
 
     /// <summary>
     /// Per-user limits (the token's subject; the client IP for requests without one, which the permission check then
@@ -68,6 +72,13 @@ internal static class ProfileEndpoints
             limiter.AddPolicy(SensitivePolicy, context => Window(context, "s", Limits(context).SensitivePerHour, TimeSpan.FromHours(1)));
             limiter.AddPolicy(ExportPolicy, context => Window(context, "x", Limits(context).ExportsPerDay, TimeSpan.FromDays(1)));
             limiter.AddPolicy(DataLinkPolicy, context => Window(context, "l", Limits(context).DataLinkCallsPerMinute, TimeSpan.FromMinutes(1)));
+            limiter.AddPolicy(WhatsAppPolicy, context =>
+            {
+                var limits = Limits(context);
+                return RateLimitPartition.Get($"wa:{ClientAddress.Key(context.Connection.RemoteIpAddress)}", _ => RateLimiter.CreateChained(
+                    new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions { PermitLimit = limits.WhatsAppDeliveriesPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }),
+                    new ConcurrencyLimiter(new ConcurrencyLimiterOptions { PermitLimit = limits.WhatsAppDeliveriesAtOnce, QueueLimit = 0 })));
+            });
             limiter.AddPolicy(CodePolicy, context => Window(context, "c", Limits(context).CodeRequestsPerHour, TimeSpan.FromHours(1)));
         });
         return builder;
@@ -78,14 +89,14 @@ internal static class ProfileEndpoints
     private static RateLimitPartition<string> Window(HttpContext context, string policy, int permits, TimeSpan window)
     {
         var subject = context.User.FindFirst(KeycloakClaims.Subject)?.Value;
-        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{context.Connection.RemoteIpAddress}";
+        var key = subject is not null ? $"{policy}:u:{subject}" : $"{policy}:ip:{ClientAddress.Key(context.Connection.RemoteIpAddress)}";
         return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = window, QueueLimit = 0 });
     }
 
     private static Task<IResult> GetAsync(ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken) =>
         HandleAsync(async () => TypedResults.Ok(ProfileResponse.From(await profiles.GetAsync(UserId(user), cancellationToken).ConfigureAwait(false))));
 
-    private static async Task<IResult> UpdateAsync(HttpRequest request, ICurrentUser user, ProfileService profiles, TermsGate terms, CancellationToken cancellationToken)
+    private static async Task<IResult> UpdateAsync(HttpRequest request, ICurrentUser user, ProfileService profiles, TermsGate terms, OffensiveWords words, CancellationToken cancellationToken)
     {
         var (update, errors) = await ProfileUpdateReader.ReadAsync(request, cancellationToken).ConfigureAwait(false);
         if (update is null)
@@ -97,6 +108,11 @@ internal static class ProfileEndpoints
         if (update is { SetDisplayName: true, DisplayName: not null } && !await terms.AcceptedAsync(UserId(user), cancellationToken).ConfigureAwait(false))
         {
             return TermsGate.Refusal();
+        }
+
+        if (update.SetDisplayName && words.IsOffensive(update.DisplayName))
+        {
+            return Problem(StatusCodes.Status400BadRequest, "profile.display_name_offensive", "The display name has a word that is not allowed.");
         }
 
         return await HandleAsync(async () => TypedResults.Ok(ProfileResponse.From(await profiles.UpdateAsync(UserId(user), update, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false);
@@ -114,11 +130,23 @@ internal static class ProfileEndpoints
         return await HandleAsync(async () => TypedResults.Ok(TermsResponse.From(await profiles.AcceptTermsAsync(UserId(user), version, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false);
     }
 
-    private static Task<IResult> ListBlocksAsync(ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken) =>
+    /// <summary>
+    /// The caller's blocks, each with a conversation the two people had, so the caller can tell who it is: there are no
+    /// names in TohEain. It shows only what the caller's own conversation list shows, never an account ID (T-35).
+    /// </summary>
+    private static Task<IResult> ListBlocksAsync(ICurrentUser user, ProfileService profiles, IProfileRepository repository, IMessagingRepository messaging, CancellationToken cancellationToken) =>
         HandleAsync(async () =>
         {
             var blocks = await profiles.ListBlocksAsync(UserId(user), cancellationToken).ConfigureAwait(false);
-            return TypedResults.Ok(new BlockListResponse([.. blocks.Select(BlockResponse.From)]));
+            var others = (await repository.ListBlocksAsync(UserId(user), cancellationToken).ConfigureAwait(false)).ToDictionary(b => b.Id, b => b.BlockedUserId);
+            var conversations = (await messaging.ListConversationsWithAsync(UserId(user), others.Values, cancellationToken).ConfigureAwait(false))
+                .ToLookup(c => c.OtherThan(UserId(user)));
+            return TypedResults.Ok(new BlockListResponse([.. blocks.Select(block =>
+            {
+                var had = others.TryGetValue(block.BlockId, out var other) ? conversations[other] : [];
+                var conversation = had.FirstOrDefault(c => c.SubjectId == block.ListingId) ?? had.FirstOrDefault();
+                return BlockResponse.From(block) with { Conversation = conversation is null ? null : BlockConversationResponse.From(conversation, UserId(user)) };
+            })]));
         });
 
     private static async Task<IResult> BlockAsync(HttpContext http, ICurrentUser user, ProfileService profiles, CancellationToken cancellationToken)
@@ -168,6 +196,10 @@ internal static class ProfileEndpoints
             await identity.SignOutEverywhereAsync(UserId(user), cancellationToken).ConfigureAwait(false);
             await AuditOwnAsync(admin, user, http, AuditActions.SessionsRevoked, cancellationToken).ConfigureAwait(false);
             return TypedResults.NoContent();
+        }
+        catch (StaffAccountProtectedException)
+        {
+            return Problem(StatusCodes.Status409Conflict, "profile.staff_account", "Staff accounts are signed out by an administrator on the server.");
         }
         catch (Exception ex) when (ex is IdentityProviderException or HttpRequestException
                                    || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
@@ -426,7 +458,20 @@ internal sealed record ProfileResponse(
 
 internal sealed record BlockResponse(Guid BlockId, Guid? ListingId, DateTimeOffset CreatedAt)
 {
+    /// <summary>In the list only: the conversation about the blocked listing, else the latest one; null when none is left.</summary>
+    public BlockConversationResponse? Conversation { get; init; }
+
     public static BlockResponse From(BlockView view) => new(view.BlockId, view.ListingId, view.CreatedAt);
+}
+
+internal sealed record BlockConversationResponse(Guid Id, string Role, string SubjectKind, string? TitleEn, string? TitleMy)
+{
+    public static BlockConversationResponse From(Conversation conversation, Guid userId) => new(
+        conversation.Id,
+        conversation.StarterId == userId ? "starter" : "owner",
+        EnumText.ToText(conversation.SubjectKind),
+        conversation.TitleEn,
+        conversation.TitleMy);
 }
 
 internal sealed record BlockListResponse(IReadOnlyList<BlockResponse> Items);
@@ -452,6 +497,14 @@ public sealed class ProfileRateLimitOptions
 
     /// <summary>Calls with a data link per address and minute. The website calls for everybody, so this is one limit for all its visitors.</summary>
     [Range(1, 10_000)] public int DataLinkCallsPerMinute { get; set; } = 60;
+
+    /// <summary>
+    /// Deliveries to the WhatsApp address per sender address. A delivery can have 3 MB and is read before its signature
+    /// can be checked (T-116). Meta repeats a refused one later, so a busy minute loses nothing.
+    /// </summary>
+    [Range(1, 100_000)] public int WhatsAppDeliveriesPerMinute { get; set; } = 300;
+
+    [Range(1, 1_000)] public int WhatsAppDeliveriesAtOnce { get; set; } = 10;
 }
 
 /// <summary>The terms of use on this server (requiredVersion 0: none) and what the caller accepted.</summary>

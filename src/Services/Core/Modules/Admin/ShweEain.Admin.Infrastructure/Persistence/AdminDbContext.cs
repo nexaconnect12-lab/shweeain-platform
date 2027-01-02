@@ -31,6 +31,14 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
 
     public DbSet<Appeal> Appeals => Set<Appeal>();
 
+    public DbSet<Feedback> Feedback => Set<Feedback>();
+
+    public DbSet<FeedbackScreenshot> FeedbackScreenshots => Set<FeedbackScreenshot>();
+
+    public DbSet<AppError> AppErrors => Set<AppError>();
+
+    public DbSet<StaffNotice> StaffNotices => Set<StaffNotice>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -190,6 +198,69 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
         a.HasIndex(x => new { x.ActorId, x.Sequence }).HasDatabaseName("ix_audit_log_actor");
         a.HasIndex(x => new { x.TargetId, x.Sequence }).HasDatabaseName("ix_audit_log_target");
 
+        // Feedback from the website: nobody's account is attached.
+        var f = modelBuilder.Entity<Feedback>();
+        f.ToTable("feedback", t =>
+        {
+            t.HasCheckConstraint("ck_feedback_topic", EnumText.CheckSql<FeedbackTopic>("topic"));
+            t.HasCheckConstraint("ck_feedback_status", EnumText.CheckSql<FeedbackStatus>("status"));
+            t.HasCheckConstraint("ck_feedback_language", "language IN ('my', 'en')");
+            t.HasCheckConstraint("ck_feedback_done", "(status = 'done') = (done_at IS NOT NULL) AND (status = 'done') = (done_by IS NOT NULL)");
+        });
+        f.HasKey(x => x.Id).HasName("pk_feedback");
+        f.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        f.Property(x => x.Topic).HasColumnName("topic").HasMaxLength(20).HasConversion(EnumText.Converter<FeedbackTopic>());
+        f.Property(x => x.Text).HasColumnName("text").HasMaxLength(Domain.Feedback.MaxTextLength);
+        f.Property(x => x.Email).HasColumnName("email").HasMaxLength(Domain.Feedback.MaxEmailLength);
+        f.Property(x => x.Language).HasColumnName("language").HasMaxLength(2);
+        f.Property(x => x.HasScreenshot).HasColumnName("has_screenshot");
+        f.Property(x => x.CreatedAt).HasColumnName("created_at");
+        f.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).HasConversion(EnumText.Converter<FeedbackStatus>());
+        f.Property(x => x.DoneBy).HasColumnName("done_by");
+        f.Property(x => x.DoneAt).HasColumnName("done_at");
+        f.HasIndex(x => new { x.Status, x.CreatedAt, x.Id }).HasDatabaseName("ix_feedback_queue");
+        f.HasIndex(x => x.CreatedAt).HasDatabaseName("ix_feedback_created");
+
+        var g = modelBuilder.Entity<FeedbackScreenshot>();
+        g.ToTable("feedback_screenshot");
+        g.HasKey(x => x.FeedbackId).HasName("pk_feedback_screenshot");
+        g.Property(x => x.FeedbackId).HasColumnName("feedback_id").ValueGeneratedNever();
+        g.Property(x => x.Jpeg).HasColumnName("jpeg");
+        g.HasOne<Feedback>().WithOne().HasForeignKey<FeedbackScreenshot>(x => x.FeedbackId).HasConstraintName("fk_feedback_screenshot").OnDelete(DeleteBehavior.Cascade);
+
+        // Errors inside the app: nothing says whose phone it was.
+        var ae = modelBuilder.Entity<AppError>();
+        ae.ToTable("app_error", t =>
+        {
+            t.HasCheckConstraint("ck_app_error_platform", EnumText.CheckSql<AppPlatform>("platform"));
+            t.HasCheckConstraint("ck_app_error_count", "count >= 1 AND build >= 1");
+        });
+        ae.HasKey(x => x.Id).HasName("pk_app_error");
+        ae.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        ae.Property(x => x.Fingerprint).HasColumnName("fingerprint").HasMaxLength(64);
+        ae.Property(x => x.Platform).HasColumnName("platform").HasMaxLength(10).HasConversion(EnumText.Converter<AppPlatform>());
+        ae.Property(x => x.Build).HasColumnName("build");
+        ae.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(AppError.MaxKindLength);
+        ae.Property(x => x.Page).HasColumnName("page").HasMaxLength(AppError.MaxPageLength);
+        ae.Property(x => x.Trace).HasColumnName("trace").HasMaxLength(AppError.MaxTraceLength);
+        ae.Property(x => x.Count).HasColumnName("count");
+        ae.Property(x => x.FirstSeen).HasColumnName("first_seen");
+        ae.Property(x => x.LastSeen).HasColumnName("last_seen");
+        ae.HasIndex(x => x.Fingerprint).IsUnique().HasDatabaseName("ux_app_error_fingerprint");
+        ae.HasIndex(x => x.LastSeen).HasDatabaseName("ix_app_error_last_seen");
+        ae.HasIndex(x => x.FirstSeen).HasDatabaseName("ix_app_error_first_seen");
+
+        // What staff were told by e-mail (K-219).
+        var w = modelBuilder.Entity<StaffNotice>();
+        w.ToTable("staff_notice", t => t.HasCheckConstraint("ck_staff_notice_kind", EnumText.CheckSql<WaitingKind>("kind")));
+        w.HasKey(x => new { x.Kind, x.ItemId }).HasName("pk_staff_notice");
+        w.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(20).HasConversion(EnumText.Converter<WaitingKind>());
+        w.Property(x => x.ItemId).HasColumnName("item_id");
+        w.Property(x => x.NotifiedAt).HasColumnName("notified_at");
+        w.Property(x => x.RemindedAt).HasColumnName("reminded_at");
+        w.Property(x => x.GoneAt).HasColumnName("gone_at");
+        w.Ignore(x => x.LastNoticeAt);
+
         // AI help (ADR-0027): the same pattern as the ad rules below.
         var h = modelBuilder.Entity<AiSettingsVersion>();
         h.ToTable("ai_settings", t => t.HasCheckConstraint("ck_ai_settings_range",
@@ -216,6 +287,10 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
                 AND {Between("listing_max_drafts", Domain.AdRules.MaxDrafts)} AND {Between("listing_max_photos", Domain.AdRules.MaxPhotos)}
                 AND {Between("wanted_validity_days", Domain.AdRules.ValidityDays)} AND {Between("wanted_repost_hours", Domain.AdRules.RepostHours)}
                 AND {Between("wanted_max_open_ads", Domain.AdRules.MaxOpenAds)}
+                AND {Between("listing_days_after_move_in", Domain.AdRules.DaysAfterMoveIn)} AND {Between("wanted_days_after_move_in", Domain.AdRules.DaysAfterMoveIn)}
+                AND {Between("listing_max_validity_days", Domain.AdRules.MaxValidityDays)} AND listing_max_validity_days >= listing_validity_days
+                AND {Between("wanted_max_validity_days", Domain.AdRules.MaxValidityDays)} AND wanted_max_validity_days >= wanted_validity_days
+                AND {Between("listing_check_days", Domain.AdRules.CheckDays)} AND {Between("listing_answer_days", Domain.AdRules.AnswerDays)}
                 """.ReplaceLineEndings(" "));
         });
         v.HasKey(x => x.Id).HasName("pk_ad_rules");
@@ -235,6 +310,12 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
             r.Property(x => x.WantedRepostHours).HasColumnName("wanted_repost_hours");
             r.Property(x => x.WantedReview).HasColumnName("wanted_review").HasMaxLength(20).HasConversion(EnumText.Converter<AdReviewMode>());
             r.Property(x => x.WantedMaxOpenAds).HasColumnName("wanted_max_open_ads");
+            r.Property(x => x.ListingDaysAfterMoveIn).HasColumnName("listing_days_after_move_in");
+            r.Property(x => x.ListingMaxValidityDays).HasColumnName("listing_max_validity_days");
+            r.Property(x => x.ListingCheckDays).HasColumnName("listing_check_days");
+            r.Property(x => x.ListingAnswerDays).HasColumnName("listing_answer_days");
+            r.Property(x => x.WantedDaysAfterMoveIn).HasColumnName("wanted_days_after_move_in");
+            r.Property(x => x.WantedMaxValidityDays).HasColumnName("wanted_max_validity_days");
         });
 
         static string Between(string column, AdRuleLimit limit) => $"{column} >= {limit.Min} AND {column} <= {limit.Max}"; // not BETWEEN: PostgreSQL writes that back differently after a restore

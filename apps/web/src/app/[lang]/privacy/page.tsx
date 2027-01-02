@@ -6,7 +6,7 @@ import { PRIVACY_VALID_FROM, privacyTexts } from '@/i18n/privacy';
 import { hasPrivacyNotice, readConfig } from '@/lib/config';
 import { date } from '@/lib/format';
 import { isLang } from '@/lib/languages';
-import { alternates, robots } from '@/lib/seo';
+import { alternates, robots, social } from '@/lib/seo';
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: t.meta,
     alternates: alternates(lang, PATH),
     robots: robots(readConfig(), 'page'),
-    openGraph: { title: t.title, description: t.meta, url: `/${lang}${PATH}` },
+    ...social(lang, { title: t.title, description: t.meta, path: PATH }),
   };
 }
 
@@ -41,17 +41,23 @@ export default async function Privacy({ params }: Props) {
     [t.messagesName, t.messagesText],
     [t.savedName, t.savedText],
     [t.pushName, t.pushText],
+    [t.postalName, t.postalText],
     [t.acceptedName, t.acceptedText],
     [t.reportsName, t.reportsText],
+    [t.feedbackName, t.feedbackText],
+    [t.errorsName, t.errorsText],
     [t.internetName, t.internetText],
   ];
   const kept = [
     [t.keepAccountName, format(t.keepAccount, { days: config.deletionGraceDays, max: config.deletionMaxDays })],
+    [t.keepUnconfirmedName, t.keepUnconfirmed],
     [t.keepDraftsName, t.keepDrafts],
     [t.keepAdsName, t.keepAds],
     [t.keepMessagesName, t.keepMessages],
     [t.keepNoticesName, t.keepNotices],
     [t.keepReportsName, t.keepReports],
+    [t.keepFeedbackName, t.keepFeedback],
+    [t.keepErrorsName, t.keepErrors],
     [t.keepSuspendedName, t.keepSuspended],
     [t.keepLogName, t.keepLog],
     [t.keepBackupsName, t.keepBackups],
@@ -70,6 +76,10 @@ export default async function Privacy({ params }: Props) {
       <ul>
         <li>{t.receivePublic}</li>
         <li>{t.receiveCompanies}</li>
+        <li>{t.receiveGoogle}</li>
+        <li>{t.receiveApple}</li>
+        <li>{t.receiveWhatsApp}</li>
+        <li>{t.receiveMaps}</li>
         <li>{t.receiveAuthorities}</li>
       </ul>
       <h2>{t.keepTitle}</h2>

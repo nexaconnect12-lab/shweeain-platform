@@ -28,6 +28,8 @@ class FakeMyAdsServer {
     String state = 'active',
     String title = 'Common room near Test Central',
     bool expiresSoon = false,
+    String? answerBy,
+    bool pausedWithoutAnswer = false,
     bool repostOpen = true,
     String availableFrom = '2026-12-01',
     int views = 0,
@@ -40,6 +42,8 @@ class FakeMyAdsServer {
       'state': state,
       'title': title,
       'expiresSoon': expiresSoon,
+      'answerBy': answerBy,
+      'pausedWithoutAnswer': pausedWithoutAnswer,
       'repostOpen': repostOpen,
       'availableFrom': availableFrom,
       'priceAmount': 850,
@@ -70,7 +74,7 @@ class FakeMyAdsServer {
 
   static List<String> commandsOf(Map<String, Object?> l) => switch (l['state']) {
     'active' => ['edit', 'pause', 'mark_rented', 'confirm_availability', 'repost', 'archive'],
-    'paused' => ['edit', 'resume', 'mark_rented', 'archive', 'delete'],
+    'paused' => ['edit', 'resume', 'mark_rented', 'confirm_availability', 'archive', 'delete'],
     'expired' => ['edit', 'repost', 'archive', 'delete'],
     'rented' => ['edit', 'repost', 'archive', 'delete'],
     'pending_review' => ['archive', 'delete'],
@@ -101,6 +105,9 @@ class FakeMyAdsServer {
       'reviewReasons': l['reviewReasons'],
       'commands': commandsOf(l),
       'views30Days': l['views'],
+      'number': 100001,
+      'answerBy': live ? l['answerBy'] : null,
+      'pausedWithoutAnswer': l['state'] == 'paused' && l['pausedWithoutAnswer'] == true,
       'updatedAt': '2026-12-20T02:00:00Z',
     };
   }
@@ -200,7 +207,11 @@ class FakeMyAdsServer {
       case ('POST', 'resubmit'):
         return move('resubmit', 'pending_review');
       case ('POST', 'confirm-availability'):
-        return move('confirm_availability', listing['state']! as String);
+        final back = listing['pausedWithoutAnswer'] == true;
+        listing
+          ..['answerBy'] = null
+          ..['pausedWithoutAnswer'] = false;
+        return move('confirm_availability', back ? 'active' : listing['state']! as String);
       case ('POST', 'repost'):
         if (!(listing['repostOpen']! as bool)) {
           return _problem(409, 'listing.repost_cooldown');
@@ -219,6 +230,13 @@ class FakeMyAdsServer {
           200,
           {
             'items': [
+              {
+                'at': '2026-12-11T02:00:00Z',
+                'action': 'edited',
+                'stateAfter': 'active',
+                'changes': ['photo_removed'],
+                'priceAmount': null,
+              },
               {
                 'at': '2026-12-10T02:00:00Z',
                 'action': 'edited',

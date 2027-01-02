@@ -156,6 +156,7 @@ void main() {
           data: ListingCardData(title: 'Bed space', priceAmount: 420, priceBasis: PriceBasis.perBed),
         ),
       );
+      expect(find.text('No photo available'), findsOneWidget);
       expect(find.text('Room type: Not stated'), findsOneWidget);
       expect(find.text('Rental arrangement: Not stated'), findsOneWidget);
       expect(find.text('Available from: Not stated'), findsOneWidget);

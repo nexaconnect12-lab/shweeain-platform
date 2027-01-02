@@ -7,7 +7,7 @@ import { getLines, getStations } from '@/lib/api';
 import { readConfig } from '@/lib/config';
 import { decimal, localized } from '@/lib/format';
 import { isLang } from '@/lib/languages';
-import { alternates, robots } from '@/lib/seo';
+import { alternates, robots, social } from '@/lib/seo';
 import { slugFor, stationSlugs } from '@/lib/slug';
 import { stationsByLine } from '@/lib/stations';
 
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: d.metaMrtIndexDescription,
     alternates: alternates(lang, '/mrt'),
     robots: robots(readConfig(), 'page'),
-    openGraph: { title: d.mrtIndexTitle, description: d.metaMrtIndexDescription, url: `/${lang}/mrt` },
+    ...social(lang, { title: d.mrtIndexTitle, description: d.metaMrtIndexDescription, path: '/mrt' }),
   };
 }
 
@@ -53,7 +53,8 @@ export default async function MrtIndex({ params }: Props) {
               const code = line ? s.lines.find((l) => l.lineCode === line.code)?.stationCode : s.lines[0]?.stationCode;
               return slug ? (
                 <li key={s.stationId}>
-                  <Link href={`/${lang}/mrt/${slug}`}>
+                  {/* No loading ahead: that would be about 190 requests for one look at this page. */}
+                  <Link href={`/${lang}/mrt/${slug}`} prefetch={false}>
                     {code && <span className="code">{code}</span>} {localized(s.name, lang)}
                   </Link>
                 </li>

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart' show Color;
 
 import '../../../core/widgets/price_label.dart';
@@ -14,10 +15,16 @@ abstract final class SearchOptions {
   static const beds = ['single', 'super_single', 'queen', 'king', 'bunk', 'none'];
   static const houseRules = ['allowed', 'restricted', 'not_allowed'];
   static const yesNo = ['yes', 'no'];
+
+  /// What a searcher picks; rooms for both fit either.
+  static const genders = ['male', 'female'];
   static const advertiserTypes = ['owner', 'authorised_tenant', 'agent'];
 
   /// The largest group size and sharing the server accepts.
   static const maxPeople = 8;
+
+  /// Letters in the search words.
+  static const maxKeywordLength = 100;
 
   /// Straight-line distance choices in metres (agreement §6), plus "any", which is the largest distance the server
   /// precomputes ([anyDistance], 2 km): the server has no unlimited distance, so "any" says "up to 2 km".
@@ -28,6 +35,10 @@ abstract final class SearchOptions {
   static const distances = [250, 500, 800, 1000, 1500];
   static const anyDistance = 2000;
   static const defaultDistance = 1000;
+
+  /// Straight-line distance choices from a postal code, up to `Search:Location:MaxPointRadiusMeters`.
+  static const pointDistances = [1000, 2000, 3000, 5000];
+  static const defaultPointDistance = 2000;
   static const maxStations = 30;
   static const maxLines = 10;
   static const maxAreas = 20;
@@ -38,7 +49,15 @@ abstract final class SearchOptions {
   /// Station suggestions per request (the API allows 1 to 20).
   static const suggestionLimit = 10;
 
-  static const sorts = ['best_match', 'price_asc', 'price_desc', 'lowest_move_in', 'nearest_mrt', 'latest'];
+  static const sorts = [
+    'best_match',
+    'price_asc',
+    'price_desc',
+    'lowest_move_in',
+    'nearest_mrt',
+    'nearest_point',
+    'latest',
+  ];
 
   /// Sorts the server accepts only with a price basis.
   static const priceSorts = {'price_asc', 'price_desc'};
@@ -104,6 +123,15 @@ class LocalizedText {
   static String? _text(Object? value) => value is String && value.trim().isNotEmpty ? value : null;
 }
 
+/// Null when it is missing or not a place on earth.
+LatLng? parsePoint(Object? json) => switch (json) {
+  {'lat': final num lat, 'lng': final num lng} when lat.abs() <= 90 && lng.abs() <= 180 => LatLng(
+    lat.toDouble(),
+    lng.toDouble(),
+  ),
+  _ => null,
+};
+
 Color? parseLineColour(Object? value) {
   if (value is! String || !RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(value)) {
     return null;
@@ -120,6 +148,7 @@ class NearestStation {
     required this.codes,
     required this.colours,
     required this.distanceM,
+    this.location,
   });
 
   static NearestStation? fromJson(Object? json) {
@@ -143,6 +172,7 @@ class NearestStation {
       ],
       colours: [for (final colour in colours) parseLineColour(colour)],
       distanceM: distance,
+      location: parsePoint(json['location']),
     );
   }
 
@@ -153,6 +183,9 @@ class NearestStation {
 
   /// Straight-line distance, rounded by the server.
   final int distanceM;
+
+  /// Null from an older server.
+  final LatLng? location;
 }
 
 /// One search result (API_DESIGN §8). String enums keep their API values; `"unknown"` means not stated.
@@ -181,6 +214,9 @@ class SearchResultItem {
     required this.nearestStation,
     this.photoIds = const [],
     this.listedAt,
+    this.pointMeters,
+    this.forGender = 'unknown',
+    this.area,
   });
 
   /// Null when the item cannot be shown honestly: no ID, unreadable price or a price basis this app does not know,
@@ -235,6 +271,7 @@ class SearchResultItem {
       leaseTermsStated: (json['lease'] as Map?)?['termsStated'] == true,
       availableSpaces: occupancy['availableSpaces'] as int?,
       cooking: _enum(houseRules['cooking']),
+      forGender: _enum(houseRules['forGender']),
       contactVerified: json['contactVerified'] == true,
       listedAt: DateTime.tryParse('${json['listedAt']}'),
       photoCount: json['photoCount'] is int ? json['photoCount']! as int : null,
@@ -244,6 +281,8 @@ class SearchResultItem {
           if (photo is String) photo,
       ],
       nearestStation: NearestStation.fromJson(json['nearestStation']),
+      pointMeters: json['distanceFromPointM'] as int?,
+      area: parsePoint(json['approximateLocation']),
     );
   }
 
@@ -263,6 +302,9 @@ class SearchResultItem {
   final bool leaseTermsStated;
   final int? availableSpaces;
   final String cooking;
+
+  /// `male`, `female` or `both`; `unknown` also when the server does not send it yet.
+  final String forGender;
   final bool contactVerified;
 
   /// Null when the response did not say (never read as zero).
@@ -277,6 +319,12 @@ class SearchResultItem {
   /// All photos in display order; empty when the response did not name them, even if there is a cover.
   final List<String> photoIds;
   final NearestStation? nearestStation;
+
+  /// Straight line to the searched postal code, rounded by the server; null in other searches.
+  final int? pointMeters;
+
+  /// The middle of the 150 m square the home is in, never the home; null when the ad names only the town.
+  final LatLng? area;
 }
 
 String _enum(Object? value) => value is String && value.isNotEmpty ? value : 'unknown';
@@ -398,7 +446,7 @@ class ListingRoom {
 /// What a listing shows about its advertiser: the type, an agent's CEA number (declared by the agent, not checked
 /// against the register) and the "contact verified" badge. Never an ID or a name.
 class ListingAdvertiser {
-  const ListingAdvertiser({required this.type, required this.ceaNumber, required this.contactVerified});
+  const ListingAdvertiser({required this.type, required this.ceaNumber, required this.contactVerified, this.contacts});
 
   static const types = {'owner', 'authorised_tenant', 'agent'};
 
@@ -407,6 +455,10 @@ class ListingAdvertiser {
       type: type,
       ceaNumber: type == 'agent' && json['ceaNumber'] is String ? json['ceaNumber']! as String : null,
       contactVerified: verified,
+      contacts: switch (json['contacts']) {
+        final List<Object?> kinds => [...kinds.whereType<String>()],
+        _ => null,
+      },
     ),
     _ => null,
   };
@@ -414,6 +466,9 @@ class ListingAdvertiser {
   final String type;
   final String? ceaNumber;
   final bool contactVerified;
+
+  /// The kinds of contact this ad really shows to signed-in people (confirmed and allowed); null from an older server.
+  final List<String>? contacts;
 }
 
 /// The public listing (API_DESIGN §7). It has no contact details and no unit number.
@@ -444,13 +499,21 @@ class ListingDetail {
     required this.availableFrom,
     required this.minLeaseMonths,
     required this.maxLeaseMonths,
+    this.forGender = 'unknown',
+    this.couples = 'unknown',
+    this.aircon = 'unknown',
+    this.floor = 'unknown',
     required this.cooking,
     required this.smoking,
     required this.visitors,
     required this.pets,
     required this.street,
     required this.building,
+    this.town,
     required this.availabilityConfirmedAt,
+    this.number,
+    this.postedAt,
+    this.views,
     this.advertiser,
     this.photoIds = const [],
     this.contactChannels = const [],
@@ -518,13 +581,21 @@ class ListingDetail {
       availableFrom: availableFrom,
       minLeaseMonths: lease['minMonths'] as int?,
       maxLeaseMonths: lease['maxMonths'] as int?,
+      forGender: _enum(rules['forGender']),
+      couples: _enum(rules['couples']),
+      aircon: _enum(rules['aircon']),
+      floor: _enum(json['floorLevel']),
       cooking: _enum(rules['cooking']),
       smoking: _enum(rules['smoking']),
       visitors: _enum(rules['visitors']),
       pets: _enum(rules['pets']),
       street: address['street'] is String ? address['street']! as String : null,
       building: address['building'] is String ? address['building']! as String : null,
+      town: address['town'] is Map ? LocalizedText.fromJson(address['town']) : null,
       availabilityConfirmedAt: DateTime.tryParse('${json['availabilityConfirmedAt']}'),
+      number: json['number'] is int ? json['number']! as int : null,
+      postedAt: DateTime.tryParse('${json['repostedAt'] ?? json['publishedAt']}'),
+      views: json['views'] is int ? json['views']! as int : null,
       advertiser: ListingAdvertiser.fromJson(json['advertiser']),
       photoIds: [
         for (final photo in (json['photos'] as List? ?? const []))
@@ -576,6 +647,14 @@ class ListingDetail {
   final DateTime availableFrom;
   final int? minLeaseMonths;
   final int? maxLeaseMonths;
+
+  /// Whom the room is for (`male`, `female`, `both`); `unknown` when the ad does not say.
+  final String forGender;
+
+  /// Whether couples are welcome, when the air-con may be used and how high the home is; `unknown` when not said.
+  final String couples;
+  final String aircon;
+  final String floor;
   final String cooking;
   final String smoking;
   final String visitors;
@@ -584,7 +663,19 @@ class ListingDetail {
   /// Street and building only: the public API returns nothing more (K-70).
   final String? street;
   final String? building;
+
+  /// In place of street and building when the home may be one household's own, such as a landed house (K-33).
+  final LocalizedText? town;
   final DateTime? availabilityConfirmedAt;
+
+  /// The number people name the ad by.
+  final int? number;
+
+  /// The latest posting or reposting.
+  final DateTime? postedAt;
+
+  /// Null while there are only a few.
+  final int? views;
 }
 
 /// Groups [stations] by line. Within a line the main codes come first (EW1, EW2 before the branch CG1), then by number,

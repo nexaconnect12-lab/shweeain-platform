@@ -1,6 +1,10 @@
 namespace ShweEain.Search.Application;
 
-/// <summary>One search result (no contact data, no advertiser ID). Enum values are snake_case; null means unknown.</summary>
+/// <summary>
+/// One search result (no contact data, no advertiser ID). Enum values are snake_case; null means unknown.
+/// <c>DistanceFromPointM</c>: straight line to the searched point in steps of <c>Search:Location:PointDistanceStepMeters</c>,
+/// null without a point.
+/// </summary>
 public sealed record SearchItem(
     Guid ListingId,
     string? TitleMy,
@@ -46,7 +50,16 @@ public sealed record SearchItem(
     decimal? Score,
     NearestStation? NearestStation = null,
     Guid? CoverPhotoId = null,
-    IReadOnlyList<Guid>? PhotoIds = null);
+    IReadOnlyList<Guid>? PhotoIds = null,
+    int? DistanceFromPointM = null,
+    string ForGender = "unknown",
+    MapPoint? ApproximateLocation = null);
+
+/// <summary>
+/// A point for a map. Of a listing it is the centre of its public grid cell (<see cref="PublicPointGrid"/>), never the
+/// building, and absent when the property may be one household's own home: such ads name only the town (T-23).
+/// </summary>
+public sealed record MapPoint(double Latitude, double Longitude);
 
 /// <summary>
 /// The nearest open station (MRT_SEARCH_DESIGN.md §4): among the selected stations when stations or lines are given,
@@ -54,7 +67,7 @@ public sealed record SearchItem(
 /// (<c>Search:Location:DistanceDisplayStepMeters</c>). <c>LineColours</c> pairs with <c>Codes</c>; null when a line
 /// has not reached the replica yet.
 /// </summary>
-public sealed record NearestStation(int StationId, string NameEn, string? NameMy, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM);
+public sealed record NearestStation(int StationId, string NameEn, string? NameMy, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM, MapPoint? Location = null);
 
 /// <summary>Location inputs resolved against the replicated master data: the postal code's point and the local date.</summary>
 public sealed record ResolvedLocation(DateOnly Today, double? PostalLatitude = null, double? PostalLongitude = null);
@@ -79,6 +92,13 @@ public interface ISearchReadModel
     /// (SEARCH_FILTER_SPECIFICATION.md §4: inactive or unknown IDs are a 400).
     /// </summary>
     Task<LocationResolution> ResolveLocationAsync(string countryCode, LocationFilter location, DateOnly today, CancellationToken cancellationToken);
+}
+
+/// <summary>One listing as search shows it.</summary>
+public interface IListingLookup
+{
+    /// <summary>Null when search does not show the listing (not live, expired or not indexed yet).</summary>
+    Task<SearchItem?> FindAsync(Guid listingId, CancellationToken cancellationToken);
 }
 
 public enum SearchOutcome

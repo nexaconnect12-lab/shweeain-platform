@@ -31,7 +31,10 @@ $options = @(
     "--dart-define=SHWEEAIN_API_BASE_URL=$($ApiUrl.AbsoluteUri.TrimEnd('/'))",
     "--dart-define=SHWEEAIN_AUTH_ISSUER=$($IssuerUrl.AbsoluteUri.TrimEnd('/'))"
 )
-if ($WebUrl) { $options += "--dart-define=SHWEEAIN_WEB_BASE_URL=$($WebUrl.AbsoluteUri.TrimEnd('/'))" }
+if ($WebUrl) {
+    $options += "--dart-define=SHWEEAIN_WEB_BASE_URL=$($WebUrl.AbsoluteUri.TrimEnd('/'))"
+    $options += "--android-project-arg=shweeainAppLinkHost=$($WebUrl.Host)"   # its room links open in the app
+}
 if ($NdkVersion) { $options += "--android-project-arg=shweeainNdkVersion=$NdkVersion" }
 if ($KeyProperties) { $options += "--android-project-arg=shweeainKeyProperties=$($keyFile.Replace('\', '/'))" }
 
@@ -43,6 +46,8 @@ try {
     }
 }
 finally {
+    # A build writes the generated texts without formatting them; CI compares them formatted.
+    flutter gen-l10n | Out-Null
     Pop-Location
 }
 Write-Host "Bundle for Google Play: $mobile\build\app\outputs\bundle\release\app-release.aab"

@@ -85,6 +85,8 @@ function extras() {
     (f) => { f.furnishing = ['full']; },
     (f) => { f.contactVerified = true; },
     (f) => { f.pets = ['allowed']; },
+    (f) => { f.forGender = pick(['male', 'female']); },
+    (f) => { f.couplesWelcome = true; },
   ];
   const f = {};
   sample(options, 1 + Math.floor(Math.random() * 3)).forEach((o) => o(f));

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/map/map_config.dart';
 import '../data/search_filter.dart';
 import '../data/search_models.dart';
 import '../data/search_repository.dart';
@@ -118,8 +119,8 @@ final searchResultsProvider = AsyncNotifierProvider<SearchResultsNotifier, Searc
 );
 
 /// The newest rooms for the home page, whatever was searched before.
-final newestRoomsProvider = FutureProvider<List<SearchResultItem>>(
-  (ref) async => (await ref.watch(searchRepositoryProvider).search(const SearchFilter(sort: 'latest'))).items,
+final newestRoomsProvider = FutureProvider<NewestRooms>(
+  (ref) => ref.watch(searchRepositoryProvider).newest(),
   retry: noRetry,
 );
 
@@ -152,6 +153,34 @@ final areasProvider = FutureProvider<List<AreaOption>>(
   (ref) => ref.watch(searchRepositoryProvider).areas(),
   retry: noRetry,
 );
+
+/// An ad opened from a link, a notification or a conversation: the results did not bring its nearest station.
+final listingCardProvider = FutureProvider.autoDispose.family<SearchResultItem?, String>(
+  (ref, id) => ref.watch(searchRepositoryProvider).card(id),
+  retry: noRetry,
+);
+
+/// The most the server gives at once; a map with more is only crowded.
+const _onMap = 50;
+
+/// The rooms of a search for the map, in one part of it or anywhere. The same search again, so it is not counted.
+final mapRoomsProvider = FutureProvider.autoDispose.family<SearchResultPage, ({SearchFilter filter, MapArea? area})>(
+  (ref, search) =>
+      ref.watch(searchRepositoryProvider).search(search.filter, area: search.area, size: _onMap, counted: false),
+  retry: noRetry,
+);
+
+const _similarShown = 3;
+
+/// Other rooms for somebody who reads an ad. Asked for when that part of the page is reached.
+final similarRoomsProvider = FutureProvider.autoDispose
+    .family<List<SearchResultItem>, ({String id, SearchFilter filter})>((ref, like) async {
+      // One more than shown: the ad itself is among them.
+      final page = await ref
+          .watch(searchRepositoryProvider)
+          .search(like.filter, size: _similarShown + 1, counted: false);
+      return page.items.where((item) => item.listingId != like.id).take(_similarShown).toList();
+    }, retry: noRetry);
 
 final listingDetailProvider = FutureProvider.autoDispose.family<ListingDetail, String>(
   (ref, id) => ref.watch(searchRepositoryProvider).listing(id),

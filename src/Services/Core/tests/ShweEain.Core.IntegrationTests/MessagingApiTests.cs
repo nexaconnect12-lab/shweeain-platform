@@ -8,8 +8,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ShweEain.Listing.Infrastructure.Persistence.Migrations;
+using ShweEain.Notification.Application;
 using ShweEain.Profile.Application;
 using ShweEain.Testing;
+using ShweEain.Wanted.Infrastructure.Persistence.Migrations;
 
 namespace ShweEain.Core.IntegrationTests;
 
@@ -24,6 +27,7 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
     private const string Conversations = "/messaging/v1/conversations";
     private static readonly int[] FirstRoom = [0];
     private static readonly int[] NoStations = [];
+    private static readonly int[] PinnedThenNewest = [0, 5, 4, 3, 2, 1];
     private static readonly string[] NoStrings = [];
     private static readonly string[] NightShifts = ["works_night_shifts"];
     private static readonly string[] QuietHome = ["quiet_home"];
@@ -96,6 +100,44 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Conversations}/{id}/messages", stranger.Token)).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", stranger.Token, """{ "body": "hi" }""")).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/report", stranger.Token, """{ "reason": "spam" }""")).Status);
+    }
+
+    [Fact]
+    public async Task A_push_gets_the_newest_message_its_reader_has_not_read()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        var tenant = User();
+        var id = (await StartAsync(tenant, "listing", listingId, "First")).Body.GetProperty("conversation").GetProperty("id").GetGuid();
+        async Task<string?> UnreadAsync(Guid reader)
+        {
+            await using var scope = Factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<INotificationMessageDirectory>().NewestUnreadAsync(reader, id, CancellationToken.None);
+        }
+
+        async Task<string> SendTextAsync(string body)
+        {
+            var sent = await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", tenant.Token, JsonSerializer.Serialize(new { body }));
+            Assert.Equal(HttpStatusCode.Created, sent.Status);
+            return $"{Conversations}/{id}/messages/{sent.Body.GetProperty("message").GetProperty("id").GetGuid()}";
+        }
+
+        Assert.Equal("First", await UnreadAsync(advertiser.Subject));
+        Assert.Null(await UnreadAsync(tenant.Subject));
+        Assert.Null(await UnreadAsync(User().Subject));
+
+        // As it is now: edited, and never one its sender deleted for everyone.
+        var second = await SendTextAsync("Secnod");
+        await SendAsync(HttpMethod.Put, second, tenant.Token, """{ "body": "Second" }""");
+        Assert.Equal("Second", await UnreadAsync(advertiser.Subject));
+        await SendAsync(HttpMethod.Delete, second, tenant.Token);
+        Assert.Equal("First", await UnreadAsync(advertiser.Subject));
+
+        await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/read", advertiser.Token, """{ "seq": 2 }""");
+        Assert.Null(await UnreadAsync(advertiser.Subject));
+        await SendTextAsync("Third");
+        Assert.Equal("Third", await UnreadAsync(advertiser.Subject));
+        await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/block", advertiser.Token);
+        Assert.Null(await UnreadAsync(advertiser.Subject));
     }
 
     [Fact]
@@ -190,7 +232,48 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
-    public async Task Contact_reveal_returns_verified_consented_channels_and_is_counted_per_day()
+    public async Task The_block_list_names_the_conversation_and_unblocking_lets_both_write_again()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        var otherListing = await PublishAsync(advertiser, ["in_app_chat"]);
+        var tenant = User();
+        var first = (await StartAsync(tenant, "listing", listingId, "About the first")).Body.GetProperty("conversation").GetProperty("id").GetGuid();
+        var latest = (await StartAsync(tenant, "listing", otherListing, "About the second")).Body.GetProperty("conversation").GetProperty("id").GetGuid();
+
+        // The tenant met the advertiser through the first listing: that conversation is shown, also once it is hidden.
+        await SendAsync(HttpMethod.Post, $"{Conversations}/{first}/block", tenant.Token);
+        await SendAsync(HttpMethod.Post, $"{Conversations}/{first}/hide", tenant.Token);
+        var mine = await SendAsync(HttpMethod.Get, "/profile/v1/me/blocks", tenant.Token);
+        var block = Assert.Single(mine.Body.GetProperty("items").EnumerateArray());
+        Assert.Equal(first, block.GetProperty("conversation").GetProperty("id").GetGuid());
+        Assert.Equal("starter", block.GetProperty("conversation").GetProperty("role").GetString());
+        Assert.Equal("listing", block.GetProperty("conversation").GetProperty("subjectKind").GetString());
+        Assert.False(string.IsNullOrEmpty(block.GetProperty("conversation").GetProperty("titleEn").GetString()));
+        Assert.DoesNotContain(advertiser.Subject.ToString(), mine.Raw, StringComparison.OrdinalIgnoreCase);
+
+        // The test clock stands still: make one conversation older.
+        await db.ExecuteAsync("admin", $"UPDATE messaging.conversation SET last_message_at = last_message_at - interval '1 hour' WHERE id = '{first}'");
+
+        // The advertiser learns nothing from it; their own block has no source listing and shows the latest conversation.
+        Assert.Empty((await SendAsync(HttpMethod.Get, "/profile/v1/me/blocks", advertiser.Token)).Body.GetProperty("items").EnumerateArray());
+        await SendAsync(HttpMethod.Post, $"{Conversations}/{latest}/block", advertiser.Token);
+        var theirs = Assert.Single((await SendAsync(HttpMethod.Get, "/profile/v1/me/blocks", advertiser.Token)).Body.GetProperty("items").EnumerateArray());
+        Assert.Equal(latest, theirs.GetProperty("conversation").GetProperty("id").GetGuid());
+        Assert.Equal("owner", theirs.GetProperty("conversation").GetProperty("role").GetString());
+
+        // Writing works again only when neither blocks the other.
+        const string body = """{ "body": "Hello again" }""";
+        var offensive = await SendAsync(HttpMethod.Post, $"{Conversations}/{latest}/messages", tenant.Token, """{ "body": "Fuck you" }""");
+        Assert.Equal(HttpStatusCode.BadRequest, offensive.Status);
+        Assert.Equal("messaging.message_offensive", offensive.Body.GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, $"/profile/v1/me/blocks/{block.GetProperty("blockId").GetGuid()}", tenant.Token)).Status);
+        Assert.Equal("messaging.blocked", (await SendAsync(HttpMethod.Post, $"{Conversations}/{latest}/messages", tenant.Token, body)).Body.GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, $"/profile/v1/me/blocks/{theirs.GetProperty("blockId").GetGuid()}", advertiser.Token)).Status);
+        Assert.True((await SendAsync(HttpMethod.Post, $"{Conversations}/{latest}/messages", tenant.Token, body)).Status is HttpStatusCode.OK or HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task Contact_reveal_returns_verified_consented_offeredand_is_counted_per_day()
     {
         var advertiser = User();
         await BecomeAdvertiserAsync(advertiser);
@@ -242,6 +325,197 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Messages_can_be_answered_reacted_to_and_deleted_for_oneself()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        var tenant = User();
+        var started = await StartAsync(tenant, "listing", listingId, "Is it free?");
+        var id = started.Body.GetProperty("conversation").GetProperty("id").GetGuid();
+        var first = started.Body.GetProperty("message").GetProperty("id").GetGuid();
+        using var socket = await ConnectHubAsync(tenant.Token);
+
+        var reply = await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", advertiser.Token, JsonSerializer.Serialize(new { body = "Yes", replyToId = first }));
+        Assert.True(reply.Status == HttpStatusCode.Created, reply.Raw);
+        Assert.Equal("Is it free?", reply.Body.GetProperty("message").GetProperty("replyTo").GetProperty("body").GetString());
+        Assert.True((await ReceiveInvocationAsync(socket, "message")).GetProperty("replyTo").GetProperty("mine").GetBoolean());
+
+        var reaction = $"{Conversations}/{id}/messages/{first}/reaction";
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Put, reaction, advertiser.Token, """{ "reaction": "like" }""")).Status);
+        var live = await ReceiveInvocationAsync(socket, "reaction");
+        Assert.Equal(first, live.GetProperty("messageId").GetGuid());
+        Assert.Equal("like", live.GetProperty("otherReaction").GetString());
+        Assert.Equal(JsonValueKind.Null, live.GetProperty("myReaction").ValueKind);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Put, reaction, advertiser.Token, """{ "reaction": "<b>" }""")).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, reaction, User().Token, """{ "reaction": "like" }""")).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Put, reaction, null, """{ "reaction": "like" }""")).Status);
+
+        // The service itself cannot change what was written.
+        var changed = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.ExecuteAsync("shweeain_core", $"UPDATE messaging.message SET body = 'x' WHERE id = '{first}'"));
+        Assert.Equal("42501", changed.SqlState);
+
+        // Their own reactions are in the advertiser's data.
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            var sources = scope.ServiceProvider.GetServices<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataSource>().Single(s => s.GetType().Name == "MessagingPersonalData");
+            var sections = await sources.ReadAsync(new(advertiser.Subject, DatabaseFixture.Now), CancellationToken.None);
+            Assert.Contains(sections, s => s.ToString()!.Contains("chatReactions", StringComparison.Ordinal) && s.ToString()!.Contains("like", StringComparison.Ordinal));
+        }
+
+        // The newest message, deleted by the tenant: gone from their page, list and quotes; the advertiser keeps it.
+        var second = reply.Body.GetProperty("message").GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages/{second}/hide", User().Token)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages/{second}/hide", tenant.Token)).Status);
+        Assert.Equal(second, (await ReceiveInvocationAsync(socket, "hidden")).GetProperty("messageId").GetGuid());
+        var mine = Assert.Single((await SendAsync(HttpMethod.Get, $"{Conversations}/{id}/messages", tenant.Token)).Body.GetProperty("items").EnumerateArray());
+        Assert.Equal("like", mine.GetProperty("otherReaction").GetString());
+        Assert.Equal("Is it free?", (await SendAsync(HttpMethod.Get, Conversations, tenant.Token)).Body.GetProperty("items")[0].GetProperty("lastMessage").GetString());
+        Assert.Equal(2, (await SendAsync(HttpMethod.Get, $"{Conversations}/{id}/messages", advertiser.Token)).Body.GetProperty("items").GetArrayLength());
+        Assert.Equal("Yes", (await SendAsync(HttpMethod.Get, Conversations, advertiser.Token)).Body.GetProperty("items")[0].GetProperty("lastMessage").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", tenant.Token, JsonSerializer.Serialize(new { body = "?", replyToId = second }))).Status);
+    }
+
+    [Fact]
+    public async Task Conversations_can_be_pinned_and_messages_starred_for_oneself_only()
+    {
+        var tenant = User();
+        var conversations = new List<(Caller Advertiser, Guid Id, Guid Message)>();
+        for (var i = 0; i < 6; i++)
+        {
+            var (advertiser, listingId) = await PublishedListingAsync();
+            var started = await StartAsync(tenant, "listing", listingId, $"Question {i}");
+            conversations.Add((advertiser, started.Body.GetProperty("conversation").GetProperty("id").GetGuid(), started.Body.GetProperty("message").GetProperty("id").GetGuid()));
+            _clock.Now = _clock.Now.AddMinutes(1);
+        }
+
+        string Pin(int i) => $"{Conversations}/{conversations[i].Id}/pin";
+        string Star(int i) => $"{Conversations}/{conversations[i].Id}/messages/{conversations[i].Message}/star";
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Put, Pin(i), tenant.Token)).Status);
+        }
+
+        var refused = await SendAsync(HttpMethod.Put, Pin(5), tenant.Token);
+        Assert.Equal((HttpStatusCode.Conflict, "messaging.pin_limit"), (refused.Status, refused.Body.GetProperty("code").GetString()));
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, Pin(0), User().Token)).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Put, Pin(0), null)).Status);
+        for (var i = 1; i < 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, Pin(i), tenant.Token)).Status);
+        }
+
+        var list = (await SendAsync(HttpMethod.Get, Conversations, tenant.Token)).Body.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal([.. PinnedThenNewest.Select(i => conversations[i].Id)], list.Select(c => c.GetProperty("id").GetGuid()));
+        Assert.Equal([true, false, false, false, false, false], list.Select(c => c.GetProperty("pinned").GetBoolean()));
+        Assert.False((await SendAsync(HttpMethod.Get, Conversations, conversations[0].Advertiser.Token)).Body.GetProperty("items")[0].GetProperty("pinned").GetBoolean());
+
+        // Stars, latest first, page by page.
+        using var factory = Factory.WithWebHostBuilder(b => b.UseSetting("Messaging:StarredPageSize", "2"));
+        using var client = factory.CreateClient();
+        foreach (var i in new[] { 2, 0, 4 })
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Put, Star(i), tenant.Token)).Status);
+            _clock.Now = _clock.Now.AddMinutes(1);
+        }
+
+        var texts = new List<string?>();
+        string? cursor = null;
+        do
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/messaging/v1/starred" + (cursor is null ? "" : $"?cursor={cursor}"));
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tenant.Token);
+            using var response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var page = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+            texts.AddRange(page.GetProperty("items").EnumerateArray().Select(s => s.GetProperty("message").GetProperty("body").GetString()));
+            cursor = page.GetProperty("nextCursor").GetString();
+        }
+        while (cursor is not null);
+        Assert.Equal(["Question 4", "Question 0", "Question 2"], texts);
+
+        var starred = (await SendAsync(HttpMethod.Get, "/messaging/v1/starred", tenant.Token)).Body.GetProperty("items")[0];
+        Assert.Equal(("listing", "starter", "Common room near the MRT"), (starred.GetProperty("subjectKind").GetString(), starred.GetProperty("role").GetString(), starred.GetProperty("titleEn").GetString()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Get, "/messaging/v1/starred?cursor=x", tenant.Token)).Status);
+        Assert.Equal(0, (await SendAsync(HttpMethod.Get, "/messaging/v1/starred", conversations[4].Advertiser.Token)).Body.GetProperty("items").GetArrayLength());
+        Assert.False((await SendAsync(HttpMethod.Get, $"{Conversations}/{conversations[4].Id}/messages", conversations[4].Advertiser.Token)).Body.GetProperty("items")[0].GetProperty("starred").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, Star(0), User().Token)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, Star(0), tenant.Token)).Status);
+        Assert.Equal(2, (await SendAsync(HttpMethod.Get, "/messaging/v1/starred", tenant.Token)).Body.GetProperty("items").GetArrayLength());
+
+        // Both are in the tenant's data and not in the advertiser's.
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var source = scope.ServiceProvider.GetServices<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataSource>().Single(s => s.GetType().Name == "MessagingPersonalData");
+        foreach (var (person, has) in new[] { (tenant.Subject, true), (conversations[0].Advertiser.Subject, false) })
+        {
+            var sections = (await source.ReadAsync(new(person, DatabaseFixture.Now), CancellationToken.None)).Select(s => s.ToString()!).ToList();
+            Assert.Equal(has, sections.Single(s => s.Contains("chatStars", StringComparison.Ordinal)).Contains("starredAt", StringComparison.Ordinal));
+            Assert.Equal(has, System.Text.RegularExpressions.Regex.IsMatch(sections.Single(s => s.Contains("startedByMe", StringComparison.Ordinal)), "\"pinnedAt\": \"2"));
+        }
+    }
+
+    [Fact]
+    public async Task Messages_can_be_edited_and_deleted_for_everyone_and_every_version_stays_for_reports()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        var tenant = User();
+        var started = await StartAsync(tenant, "listing", listingId, "Hello");
+        var id = started.Body.GetProperty("conversation").GetProperty("id").GetGuid();
+        using var socket = await ConnectHubAsync(tenant.Token);
+        var sent = await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/messages", advertiser.Token, JsonSerializer.Serialize(new { body = "Pay first" }));
+        var message = sent.Body.GetProperty("message").GetProperty("id").GetGuid();
+        Assert.Equal(JsonValueKind.String, sent.Body.GetProperty("message").GetProperty("editableUntil").ValueKind);
+        Assert.Equal(JsonValueKind.Null, (await ReceiveInvocationAsync(socket, "message")).GetProperty("editableUntil").ValueKind);
+        var url = $"{Conversations}/{id}/messages/{message}";
+
+        foreach (var text in new[] { "Pay soon", "See it first" })
+        {
+            var edited = await SendAsync(HttpMethod.Put, url, advertiser.Token, JsonSerializer.Serialize(new { body = text }));
+            Assert.True(edited.Status == HttpStatusCode.OK, edited.Raw);
+            var live = await ReceiveInvocationAsync(socket, "changed");
+            Assert.Equal((text, true, false), (live.GetProperty("body").GetString(), live.GetProperty("edited").GetBoolean(), live.GetProperty("mine").GetBoolean()));
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Put, url, tenant.Token, """{ "body": "x" }""")).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Put, url, null, """{ "body": "x" }""")).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Put, url, advertiser.Token, """{ "body": " " }""")).Status);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Delete, url, tenant.Token)).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(HttpMethod.Delete, url, null)).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, url, advertiser.Token)).Status);
+        Assert.True((await ReceiveInvocationAsync(socket, "changed")).GetProperty("deleted").GetBoolean());
+        var page = await SendAsync(HttpMethod.Get, $"{Conversations}/{id}/messages", tenant.Token);
+        Assert.DoesNotContain("Pay", page.Raw, StringComparison.Ordinal);
+        Assert.DoesNotContain("See it", page.Raw, StringComparison.Ordinal);
+        Assert.True((await SendAsync(HttpMethod.Get, Conversations, tenant.Token)).Body.GetProperty("items")[0].GetProperty("lastMessageDeleted").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"{Conversations}/{id}/report", tenant.Token, """{ "reason": "scam" }""")).Status);
+        Assert.Equal("Pay first\n[edited] Pay soon\n[edited] See it first\n[deleted by the sender]",
+            await db.ScalarAsync<string>("admin", $"SELECT evidence FROM messaging.report WHERE conversation_id = '{id}'"));
+
+        // The service can neither change nor remove an old version.
+        foreach (var sql in new[] { $"UPDATE messaging.message_edit SET body = 'x' WHERE message_id = '{message}'", $"DELETE FROM messaging.message_edit WHERE message_id = '{message}'" })
+        {
+            Assert.Equal("42501", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.ExecuteAsync("shweeain_core", sql))).SqlState);
+        }
+
+        // Everything the sender wrote is in their data, also what they deleted.
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            var source = scope.ServiceProvider.GetServices<ShweEain.BuildingBlocks.Infrastructure.Persistence.IPersonalDataPages>().Single(p => p.FileName == "messages.json");
+            var pages = new List<string>();
+            await foreach (var part in source.ReadAsync(advertiser.Subject, CancellationToken.None))
+            {
+                pages.Add(part);
+            }
+
+            Assert.All(["Pay first", "Pay soon", "See it first"], text => Assert.Contains(text, string.Concat(pages), StringComparison.Ordinal));
+        }
+
+        // The conversation goes with the account, with every version.
+        await db.ExecuteAsync("shweeain_core", $"DELETE FROM messaging.conversation WHERE id = '{id}'");
+        Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM messaging.message_edit WHERE message_id = '{message}'"));
+    }
+
+    [Fact]
     public async Task New_conversations_are_limited_per_day()
     {
         var advertiser = User();
@@ -257,15 +531,46 @@ public sealed class MessagingApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
-    public async Task A_listing_without_in_app_chat_cannot_be_messaged()
+    public async Task A_room_request_can_always_be_messaged_also_when_the_chat_was_not_chosen()
+    {
+        var (advertiser, _) = await PublishedListingAsync();
+        var json = WantedRequest();
+        Assert.Contains("\"in_app_chat\"", json, StringComparison.Ordinal);
+        var posted = await SendAsync(HttpMethod.Post, "/wanted/v1/my-requests", User().Token, json.Replace("\"in_app_chat\"", "\"viber\"", StringComparison.Ordinal));
+        Assert.True(posted.Status == HttpStatusCode.Created, posted.Raw);
+        var id = posted.Body.GetProperty("ad").GetProperty("id").GetGuid();
+        Assert.Equal(["in_app_chat", "viber"], posted.Body.GetProperty("ad").GetProperty("contactChannels").EnumerateArray().Select(c => c.GetString()));
+
+        // A request from before the chat was always offered gets it from the migration, first in the list and only once.
+        await db.ExecuteAsync("admin", $"UPDATE wanted.wanted_ad SET contact_channels = '{{phone,viber}}' WHERE id = '{id}'");
+        Assert.Equal(HttpStatusCode.Conflict, (await StartAsync(advertiser, "wanted_request", id, "Hi")).Status);
+        await db.ExecuteAsync("admin", WantedChatAlwaysOffered.AddChat);
+        await db.ExecuteAsync("admin", WantedChatAlwaysOffered.AddChat);
+        Assert.Equal("in_app_chat,phone,viber", await db.ScalarAsync<string>("admin", $"SELECT array_to_string(contact_channels, ',') FROM wanted.wanted_ad WHERE id = '{id}'"));
+        Assert.Equal(HttpStatusCode.Created, (await StartAsync(advertiser, "wanted_request", id, "Hi")).Status);
+    }
+
+    [Fact]
+    public async Task A_listing_can_always_be_messaged_also_when_only_a_phone_number_was_chosen()
     {
         var advertiser = User();
         await BecomeAdvertiserAsync(advertiser);
-        await AddContactAsync(advertiser, "phone", "9876 5432", show: true, verify: true);
-        var listingId = await PublishAsync(advertiser, ["phone"]);
-        var refused = await StartAsync(User(), "listing", listingId, "Hi");
-        Assert.Equal(HttpStatusCode.Conflict, refused.Status);
-        Assert.Equal("messaging.chat_not_offered", refused.Body.GetProperty("code").GetString());
+        foreach (var channels in new string[][] { ["phone"], [] })
+        {
+            var listingId = await PublishAsync(advertiser, channels);
+            var started = await StartAsync(User(), "listing", listingId, "Hi");
+            Assert.True(started.Status == HttpStatusCode.Created, started.Raw);
+        }
+
+        // An ad from before the chat was always offered gets it from the migration, first in the list and only once.
+        var old = await PublishAsync(advertiser, ["phone"]);
+        var offered = $"SELECT array_to_string(contact_channels, ',') FROM listing.listing WHERE id = '{old}'";
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET contact_channels = '{{phone,viber}}' WHERE id = '{old}'");
+        Assert.Equal(HttpStatusCode.Conflict, (await StartAsync(User(), "listing", old, "Hi")).Status);
+        await db.ExecuteAsync("admin", ChatAlwaysOffered.AddChat);
+        await db.ExecuteAsync("admin", ChatAlwaysOffered.AddChat);
+        Assert.Equal("in_app_chat,phone,viber", await db.ScalarAsync<string>("admin", offered));
+        Assert.Equal(HttpStatusCode.Created, (await StartAsync(User(), "listing", old, "Hi")).Status);
     }
 
     [Fact]

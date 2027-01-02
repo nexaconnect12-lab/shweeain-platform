@@ -7,12 +7,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/advertiser_models.dart';
 import '../data/advertiser_repository.dart';
 import '../state/advertiser_state.dart';
 import 'advertiser_labels.dart';
+import 'whatsapp_check.dart';
 
 /// Adds a phone number or messaging account. The server normalises and checks the value; showing it on listings is
 /// the advertiser's explicit choice (PDPA purpose).
@@ -43,11 +46,16 @@ class _AddContactPageState extends ConsumerState<AddContactPage> {
       _error = null;
     });
     try {
-      await ref
+      final contact = await ref
           .read(advertiserControllerProvider.notifier)
           .addContact(_kind, _value.text.trim(), showOnListings: _show);
       if (mounted) {
-        context.pop();
+        // Tenants see it only once it is confirmed, so that is the next step.
+        if (contact.canVerifyByWhatsApp) {
+          context.pushReplacement(AppRoutes.advertiserVerifyContact(contact.id));
+        } else {
+          context.pop();
+        }
       }
     } on Exception catch (e) {
       if (mounted) {
@@ -66,7 +74,7 @@ class _AddContactPageState extends ConsumerState<AddContactPage> {
     final theme = Theme.of(context);
     final phone = _kind.isPhoneNumber;
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.contactAdd)),
       body: ListView(
         padding: const EdgeInsets.all(Space.l),
@@ -220,13 +228,23 @@ class _VerifyContactPageState extends ConsumerState<VerifyContactPage> {
     final theme = Theme.of(context);
     final profile = ref.watch(advertiserControllerProvider).value;
     final contact = profile?.contacts.where((c) => c.id == widget.contactId).firstOrNull;
+    if (contact != null && contact.canVerifyByWhatsApp) {
+      return PageScaffold(
+        appBar: AppBar(title: FitText(l10n.verifyTitle)),
+        body: ListView(
+          padding: const EdgeInsets.all(Space.l),
+          children: [WhatsAppCheck(contact: contact)],
+        ),
+      );
+    }
+
     final started = _started;
     final wait = _resendSeconds;
     final time = started == null
         ? null
         : MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(started.expiresAt.toLocal()));
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.verifyTitle)),
       body: ListView(
         padding: const EdgeInsets.all(Space.l),

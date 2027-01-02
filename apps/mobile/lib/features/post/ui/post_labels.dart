@@ -23,13 +23,16 @@ extension WizardStepLabels on WizardStep {
   /// The step that asks for [field] (a path in the draft such as `offer.priceAmount`).
   static WizardStep forField(String? field) {
     final f = field ?? '';
-    if (f.startsWith('property')) return WizardStep.property;
+    if (f.startsWith('property') || f.startsWith('offer.floor')) return WizardStep.property;
     if (f.startsWith('rooms')) return WizardStep.rooms;
     if (f.startsWith('offer.availableFrom') ||
         f.startsWith('offer.minLease') ||
         f.startsWith('offer.maxLease') ||
         f.startsWith('offer.maxOccupancy') ||
         f.startsWith('offer.currentOccupants') ||
+        f.startsWith('offer.forGender') ||
+        f.startsWith('offer.couples') ||
+        f.startsWith('offer.aircon') ||
         f.startsWith('offer.cooking') ||
         f.startsWith('offer.smoking') ||
         f.startsWith('offer.visitors') ||
@@ -64,7 +67,7 @@ abstract final class PostLabels {
     }
 
     return switch (problem.code) {
-      'listing.hdb_owner_must_stay' => 'property.ownerStaying',
+      'listing.owner_staying_required' => 'property.ownerStaying',
       'listing.other_occupants_invalid' => 'property.otherOccupants',
       'listing.rooms_required' || 'listing.too_many_rooms' => 'rooms',
       'listing.rooms_arrangement_mismatch' => 'offer.roomIndexes',
@@ -133,6 +136,8 @@ abstract final class PostLabels {
     'contact_details_in_text' => l10n.reviewContactInText,
     'link_in_text' => l10n.reviewLinkInText,
     'unit_number_in_text' => l10n.reviewUnitInText,
+    'offensive_word_in_text' => l10n.reviewOffensiveWord,
+    'name_in_text' => l10n.reviewNameInText,
     'possible_duplicate' => l10n.reviewDuplicate,
     'first_listing' => l10n.reviewFirstListing,
     'review_all' => l10n.reviewAll,
@@ -157,7 +162,7 @@ abstract final class PostLabels {
     'listing.declarations_required' ||
     'listing.advertiser_suspended' => l10n.problemAdvertiserNotReady,
     'listing.amenities_invalid' => l10n.problemAmenityRetired,
-    'listing.hdb_owner_must_stay' => l10n.problemHdbOwnerMustStay,
+    'listing.owner_staying_required' => l10n.problemOwnerStayingRequired,
     _ => problem.message,
   };
 

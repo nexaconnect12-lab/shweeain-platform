@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/api/api_config.dart';
 import 'package:shweeain_mobile/core/auth/authenticator.dart';
+import 'package:shweeain_mobile/core/share/web_page.dart';
 import 'package:shweeain_mobile/core/widgets/verification_badge.dart';
 import 'package:shweeain_mobile/features/advertiser/data/advertiser_models.dart';
 import 'package:shweeain_mobile/features/advertiser/data/advertiser_repository.dart';
@@ -16,6 +18,15 @@ import '../../helpers/fake_api.dart';
 import '../../helpers/fake_auth.dart';
 import '../../helpers/test_app.dart';
 
+Map<String, Object?> _phone({bool verified = false, bool show = true, bool canVerify = true}) => {
+  'id': '00000000-0000-7000-8000-000000000099',
+  'kind': 'phone',
+  'value': '+6591234567',
+  'showOnListings': show,
+  'verified': verified,
+  'canVerify': canVerify,
+};
+
 void main() {
   /// Opens the Account tab, signed in (a stored session) unless [signedIn] is false.
   Future<FakeApi> openAccount(
@@ -23,6 +34,7 @@ void main() {
     bool signedIn = true,
     FakeAuthenticator? authenticator,
     Locale locale = const Locale('en'),
+    List<Override> overrides = const [],
   }) async {
     final api = FakeApi();
     await pumpApp(
@@ -32,6 +44,7 @@ void main() {
       size: const Size(400, 1600),
       tokenStore: MemoryTokenStore(refreshToken: signedIn ? 'stored' : null),
       authenticator: authenticator,
+      overrides: overrides,
     );
     await tester.tap(find.text('Account').last);
     await tester.pumpAndSettle();
@@ -169,8 +182,82 @@ void main() {
       await tester.tap(find.text('Confirm'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Contact verified'), findsWidgets);
+      expect(find.text('Contact number confirmed'), findsWidgets);
+      expect(
+        find.text('Your ads show this badge when they offer a contact that you confirmed and show.'),
+        findsOneWidget,
+      );
       expect(find.byType(VerificationBadge), findsWidgets);
+      expect(find.text('Verify'), findsNothing);
+    });
+
+    testWidgets('a WhatsApp number is confirmed by a message to us', (tester) async {
+      final opened = <Uri>[];
+      final api = await openAccount(
+        tester,
+        overrides: [
+          openWebPageProvider.overrideWithValue((page) async {
+            opened.add(page);
+            return true;
+          }),
+        ],
+      );
+      api.profile
+        ..advertiserType = 'owner'
+        ..codesUnavailable = true
+        ..whatsAppChecks = true;
+      await openAdvertiser(tester);
+      expect(find.textContaining('after you confirm it with a message to us'), findsOneWidget);
+      await tester.tap(find.text('Add contact'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('WhatsApp'));
+      await tester.enterText(find.byType(TextField), '9123 4567');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      // Straight on to confirming it.
+      expect(find.textContaining('Send us a WhatsApp message from +6591234567'), findsOneWidget);
+      await tester.tap(find.text('Confirm on WhatsApp'));
+      await tester.pumpAndSettle();
+      expect(opened.single.path, '/6580000000');
+      expect(opened.single.queryParameters['text'], contains('135790'));
+      expect(find.text('Waiting for your message...'), findsOneWidget);
+
+      await tester.tap(find.text('I have sent it'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('has not arrived yet'), findsOneWidget);
+
+      api.profile.whatsAppArrives();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.text('Contact verified'), findsOneWidget);
+      expect(find.text('Contact number confirmed'), findsWidgets);
+      expect(find.text('Verify'), findsNothing);
+    });
+
+    testWidgets('a confirmed e-mail address or a hidden contact earns no badge for the ads', (tester) async {
+      final api = await openAccount(tester);
+      api.profile
+        ..advertiserType = 'owner'
+        ..emailVerified = true
+        ..contacts.add(_phone(verified: true, show: false));
+      await openAdvertiser(tester);
+
+      expect(find.text('Email verified'), findsOneWidget);
+      expect(find.text('Contact number confirmed'), findsNothing);
+      expect(find.textContaining('Tenants see a contact only after you confirm it'), findsOneWidget);
+    });
+
+    testWidgets('while numbers cannot be checked the page says that tenants do not see them', (tester) async {
+      final api = await openAccount(tester);
+      api.profile
+        ..advertiserType = 'owner'
+        ..codesUnavailable = true
+        ..contacts.add(_phone(canVerify: false));
+      await openAdvertiser(tester);
+
+      expect(find.textContaining('We cannot check phone numbers yet'), findsOneWidget);
       expect(find.text('Verify'), findsNothing);
     });
 
@@ -179,14 +266,7 @@ void main() {
       api.profile
         ..advertiserType = 'owner'
         ..codesUnavailable = true
-        ..contacts.add({
-          'id': '00000000-0000-7000-8000-000000000099',
-          'kind': 'phone',
-          'value': '+6591234567',
-          'showOnListings': true,
-          'verified': false,
-          'canVerify': true,
-        });
+        ..contacts.add(_phone());
       await openAdvertiser(tester);
       await tester.tap(find.text('Verify'));
       await tester.pumpAndSettle();
@@ -208,6 +288,8 @@ void main() {
         tokenStore: MemoryTokenStore(refreshToken: 'stored'),
       );
       await tester.tap(find.text('အကောင့်').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('ကြော်ငြာရှင် ပရိုဖိုင်'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('ကြော်ငြာရှင် ပရိုဖိုင်'));
       await tester.pumpAndSettle();
@@ -296,6 +378,8 @@ void main() {
       expect(find.byType(ListingDetailPage), findsOneWidget);
       expect(find.text('Property agent'), findsOneWidget);
       expect(find.text('CEA R123456A (declared by the agent)'), findsOneWidget);
+      expect(find.text('Contact number confirmed'), findsOneWidget);
+      expect(find.textContaining('We did not check the person or the room.'), findsOneWidget);
     });
 
     test('an owner never shows a CEA number, and unknown advertiser data is left out', () {

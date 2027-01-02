@@ -39,11 +39,12 @@ using ShweEain.Search.Infrastructure;
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- outbox-unpark listing|location|profile   (relay retries rows the broker refused)
 //   dotnet run --project src/Services/Core/ShweEain.Core.Tools -- outbox-replay --since <UTC time>   (send events published since then again, after a restore)
 //   photos-export > photos.tar | photos-import < photos.tar | photos-verify [--delete-orphans]   (used by scripts/backup, docs/operations/DISASTER_RECOVERY.md)
+//   unit-numbers-verify   (after a restore: can the key ring decrypt every stored unit number? shows only counts)
 // The search and outbox commands print their target database and write an audit log line before they change anything.
 // Environment defaults to Development (local stack); set DOTNET_ENVIRONMENT for others.
 // Exit codes: 0 success, 1 invalid dataset, 2 usage or configuration error, 3 database or file error,
 // 4 reconcile-search (without --fix) found the index ahead of a listing (a forged or replayed event, THREAT_MODEL T-26),
-// 5 photos-verify found photos missing or damaged.
+// 5 photos-verify found photos missing or damaged, 6 unit-numbers-verify found numbers the key ring cannot decrypt.
 
 var settings = new HostApplicationBuilderSettings
 {
@@ -286,8 +287,16 @@ try
                 return verified.Complete ? 0 : 5;
             }
 
+        case "unit-numbers-verify" when args.Length == 1:
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                var (stored, unreadable) = await RecoveryOperations.VerifyUnitNumbersAsync(scope.ServiceProvider, cancellation.Token).ConfigureAwait(false);
+                Console.WriteLine($"Encrypted unit numbers {stored}: {unreadable} cannot be read with this key ring.");
+                return unreadable == 0 ? 0 : 6;
+            }
+
         default:
-            Console.Error.WriteLine("Usage: ShweEain.Core.Tools migrate | import-location <dataset.json> | publish-location | publish-profile-blocks | import-reference <dataset.json> | seed-listings | reconcile-search [--fix] | rebuild-search-index --confirm <database>@<host> | outbox-unpark listing|location|profile | outbox-replay --since <UTC time> | photos-export | photos-import | photos-verify [--delete-orphans]");
+            Console.Error.WriteLine("Usage: ShweEain.Core.Tools migrate | import-location <dataset.json> | publish-location | publish-profile-blocks | import-reference <dataset.json> | seed-listings | reconcile-search [--fix] | rebuild-search-index --confirm <database>@<host> | outbox-unpark listing|location|profile | outbox-replay --since <UTC time> | photos-export | photos-import | photos-verify [--delete-orphans] | unit-numbers-verify");
             return 2;
     }
 }

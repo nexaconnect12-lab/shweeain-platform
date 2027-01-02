@@ -30,6 +30,9 @@ public enum ReportReason
     Discriminatory,
     Spam,
     Harassment,
+
+    /// <summary>Danger to a person, or a threat.</summary>
+    Danger,
     Other,
 }
 
@@ -182,13 +185,19 @@ public sealed class UserReport
     /// <summary>Reasons a person can choose for a listing or request (conversation reasons come from Messaging).</summary>
     public static readonly IReadOnlySet<ReportReason> ContentReasons = new HashSet<ReportReason>
     {
-        ReportReason.Scam, ReportReason.WrongInformation, ReportReason.AlreadyRented, ReportReason.Offensive, ReportReason.Discriminatory, ReportReason.Other,
+        ReportReason.Scam, ReportReason.Danger, ReportReason.WrongInformation, ReportReason.AlreadyRented, ReportReason.Offensive, ReportReason.Discriminatory, ReportReason.Other,
     };
 
     /// <summary>Reasons Messaging sends (ADR-0017).</summary>
     public static readonly IReadOnlySet<ReportReason> ConversationReasons = new HashSet<ReportReason>
     {
-        ReportReason.Spam, ReportReason.Scam, ReportReason.Harassment, ReportReason.Other,
+        ReportReason.Spam, ReportReason.Scam, ReportReason.Harassment, ReportReason.Danger, ReportReason.Other,
+    };
+
+    /// <summary>Reasons staff look at first (owner, 2027-01-01): money, threats, insults and sexual content.</summary>
+    public static readonly IReadOnlySet<ReportReason> UrgentReasons = new HashSet<ReportReason>
+    {
+        ReportReason.Scam, ReportReason.Danger, ReportReason.Harassment, ReportReason.Offensive,
     };
 
     public static UserReport Create(Guid id, ReportCase reportCase, Guid reporterId, ReportReason reason, string? details, Guid? sourceReportId, DateTimeOffset now)
@@ -230,8 +239,8 @@ public sealed class UserReport
 }
 
 /// <summary>
-/// The moderators' unit of work: every open report about one subject and one reported person. A scam report makes the
-/// case urgent and brings its due time forward (D-15: 24 hours). Closed cases stay as the record; a new report then
+/// The moderators' unit of work: every open report about one subject and one reported person. An urgent reason
+/// (<see cref="UserReport.UrgentReasons"/>) makes the case urgent and brings its due time forward (D-15: 24 hours). Closed cases stay as the record; a new report then
 /// opens a new case.
 /// </summary>
 public sealed class ReportCase
@@ -257,7 +266,7 @@ public sealed class ReportCase
 
     public CaseStatus Status { get; private set; }
 
-    /// <summary>0 = urgent (a scam report), 1 = normal. Ascending order puts urgent cases first.</summary>
+    /// <summary>0 = urgent (<see cref="UserReport.UrgentReasons"/>), 1 = normal. Ascending order puts urgent cases first.</summary>
     public int Priority { get; private set; }
 
     public DateTimeOffset OpenedAt { get; private set; }
@@ -321,7 +330,7 @@ public sealed class ReportCase
             LastReportAt = reportedAt;
         }
 
-        var urgent = reason == ReportReason.Scam;
+        var urgent = UserReport.UrgentReasons.Contains(reason);
         if (urgent)
         {
             Priority = 0;

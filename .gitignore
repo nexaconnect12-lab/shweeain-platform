@@ -71,4 +71,5 @@ logs/
 
 # Test server: secrets, and the root certificate of a local trial
 infrastructure/server/secrets/
+infrastructure/server/root.crt*
 infrastructure/server/trial/

@@ -18,7 +18,7 @@ Status: **Approved by owner 2026-12-16 (Phase 01).** Implementation: Phase 09. A
 | **F** Freshness | `exp(−ln2 · ageDays / halfLife)`, age = `asOf − max(availability_confirmed_at, reposted_at, published_at)`; `halfLife` 7 days. `asOf` is fixed per query and carried in the cursor (`SEARCH_FILTER_SPECIFICATION.md` §6) | 0.35 |
 | **P** Proximity | With stations/point: `1 − distance / maxDistance`. Without: 0.5 for all (neutral) | 0.25 |
 | **C** Completeness | `completeness_score` from the indexer: share of optional structured fields that are known (not `unknown`), photo count (capped at 5), both languages present | 0.20 |
-| **T** Trust | contact verified 0.5 + identity verified 0.5 | 0.10 |
+| **T** Trust | contact verified (a confirmed contact this ad offers, K-79) 0.5 + identity verified 0.5 | 0.10 |
 | **S** Soft preferences | Share of the user's soft preferences met (v1: none — reserved; weight redistributed proportionally) | 0.10 |
 
 Score is rounded to 4 decimals before sorting, then `listing_id` breaks ties.

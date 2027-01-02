@@ -16,6 +16,7 @@ public sealed class AdvertiserService(
     IVerificationCodeSender sender,
     ProfileOptions profileOptions,
     AdvertiserOptions options,
+    WhatsAppOptions whatsApp,
     TimeProvider clock)
 {
     /// <summary>The declarations in force (shown before the advertiser accepts them).</summary>
@@ -73,7 +74,7 @@ public sealed class AdvertiserService(
 
             advertisers.AddContact(contact);
             state.Contacts.Add(contact);
-            return Task.FromResult(ContactView.From(contact, now));
+            return Task.FromResult(ContactView.From(contact, now, sender.IsAvailable, whatsApp.Enabled));
         }, null, cancellationToken);
 
     /// <summary>Null when the user has no such contact.</summary>
@@ -82,7 +83,7 @@ public sealed class AdvertiserService(
         {
             var contact = state.Contacts.FirstOrDefault(c => c.Id == contactId);
             contact?.SetShowOnListings(showOnListings, now);
-            return Task.FromResult(contact is null ? null : ContactView.From(contact, now));
+            return Task.FromResult(contact is null ? null : ContactView.From(contact, now, sender.IsAvailable, whatsApp.Enabled));
         }, null, cancellationToken);
 
     /// <summary>Returns false when the user has no such contact. Removing the last verified contact can clear the badge.</summary>
@@ -158,7 +159,7 @@ public sealed class AdvertiserService(
         {
             var contact = Contact(state, contactId);
             var result = contact.Confirm(code, now, options.Rules);
-            return Task.FromResult((result, ContactView.From(contact, now)));
+            return Task.FromResult((result, ContactView.From(contact, now, sender.IsAvailable, whatsApp.Enabled)));
         }, correlationId, cancellationToken).ConfigureAwait(false);
 
         return check switch
@@ -169,6 +170,53 @@ public sealed class AdvertiserService(
             CodeCheck.TooManyAttempts => throw new ProfileDomainException("profile.code_attempts", "Too many wrong codes; ask for a new one."),
             _ => throw new ProfileDomainException("profile.code_missing", "Ask for a code first."),
         };
+    }
+
+    /// <summary>
+    /// Starts confirming a WhatsApp number by a message from it (ADR-0033). The code goes back to the caller, who sends it
+    /// to us in WhatsApp; it proves nothing by itself and is refused by <see cref="ConfirmVerificationAsync"/>.
+    /// </summary>
+    /// <exception cref="VerificationUnavailableException">We have no WhatsApp number (yet).</exception>
+    public Task<WhatsAppCheckStarted> StartWhatsAppCheckAsync(Guid userId, Guid contactId, bool emailVerified, CancellationToken cancellationToken) =>
+        !whatsApp.Enabled
+            ? throw new VerificationUnavailableException()
+            : RunAsync(userId, emailVerified, requireAdvertiser: true, (state, now, _) =>
+            {
+                var contact = Contact(state, contactId);
+                var code = VerificationCodes.Create();
+                contact.StartMessageCheck(code, now, options.Rules.CodeLifetime, whatsApp.MaxCodesPerDay);
+                return Task.FromResult(new WhatsAppCheckStarted(whatsApp.Number, code, contact.CodeExpiresAt!.Value));
+            }, null, cancellationToken);
+
+    /// <summary>A message with <paramref name="code"/> came from <paramref name="number"/>, as WhatsApp itself says.</summary>
+    internal async Task<MessageCheckResult> ConfirmByMessageAsync(string number, string code, string? correlationId, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var justNow = now - options.Rules.CodeLifetime;
+        var already = false;
+        foreach (var userId in await advertisers.FindMessageCheckUsersAsync(number, now, justNow, cancellationToken).ConfigureAwait(false))
+        {
+            try
+            {
+                var (confirmed, before, language) = await RunAsync(userId, emailVerified: false, requireAdvertiser: true, (state, at, _) =>
+                {
+                    var contact = state.Contacts.FirstOrDefault(c => c.Kind == ContactKind.Whatsapp && c.Value == number);
+                    return Task.FromResult((contact?.ConfirmByMessage(code, at) ?? false, contact?.VerifiedAt > justNow, state.Profile.Language));
+                }, correlationId, cancellationToken).ConfigureAwait(false);
+                if (confirmed)
+                {
+                    return new MessageCheckResult(MessageCheck.Confirmed, language);
+                }
+
+                already |= before;
+            }
+            catch (ProfileDomainException)
+            {
+                // The account was deleted meanwhile: nothing to confirm there.
+            }
+        }
+
+        return new MessageCheckResult(already ? MessageCheck.AlreadyConfirmed : MessageCheck.NoMatch);
     }
 
     /// <summary>For the Listing module at publish time. Null when the user is not an advertiser (or has no profile).</summary>
@@ -186,7 +234,7 @@ public sealed class AdvertiserService(
             advertiser.Kind,
             advertiser.CeaNumber is not null,
             advertiser.HasAcceptedDeclarations(declarations.Current(clock.GetUtcNow()).Version),
-            ContactVerified(advertiser, contacts),
+            VisibleContacts(contacts).Count > 0,
             profile.Restricted);
     }
 
@@ -200,11 +248,15 @@ public sealed class AdvertiserService(
         }
 
         var contacts = await advertisers.ListContactsAsync(userId, cancellationToken).ConfigureAwait(false);
-        return new PublicAdvertiserView(advertiser.Kind, advertiser.CeaNumber, ContactVerified(advertiser, contacts));
+        return new PublicAdvertiserView(advertiser.Kind, advertiser.CeaNumber, VisibleContacts(contacts));
     }
 
-    internal static bool ContactVerified(AdvertiserProfile advertiser, IEnumerable<ContactMethod> contacts) =>
-        advertiser.EmailVerifiedAt is not null || contacts.Any(c => c.IsVerified);
+    /// <summary>
+    /// The kinds of contact that earn an ad the "contact verified" badge when it offers them. A confirmed e-mail address
+    /// does not count: every account has one and tenants never see it (K-79).
+    /// </summary>
+    internal static IReadOnlyList<ContactKind> VisibleContacts(IEnumerable<ContactMethod> contacts) =>
+        [.. contacts.Where(c => c.VisibleToTenants).Select(c => c.Kind).Distinct().Order()];
 
     private static ContactMethod Contact(State state, Guid contactId) =>
         state.Contacts.FirstOrDefault(c => c.Id == contactId)
@@ -212,7 +264,7 @@ public sealed class AdvertiserService(
 
     /// <summary>
     /// Runs <paramref name="work"/> on the locked profile with the advertiser data loaded. Before and after, the parts
-    /// Search shows (type, contact verified) are compared; a difference writes <c>profile.advertiser_changed</c> in the
+    /// Search shows (type, kinds of visible contacts) are compared; a difference writes <c>profile.advertiser_changed</c> in the
     /// same transaction.
     /// </summary>
     private Task<T> RunAsync<T>(
@@ -231,13 +283,14 @@ public sealed class AdvertiserService(
             }
 
             var contacts = advertiser is null ? [] : (await advertisers.ListContactsAsync(userId, ct).ConfigureAwait(false)).ToList();
-            (AdvertiserKind Kind, bool Verified)? before = advertiser is null ? null : (advertiser.Kind, ContactVerified(advertiser, contacts));
+            var before = advertiser?.Kind;
+            var visibleBefore = VisibleContacts(contacts);
             if (emailVerified)
             {
                 advertiser?.MarkEmailVerified(now);
             }
 
-            var state = new State(profile, advertiser, contacts, declarations.Current(now), now);
+            var state = new State(profile, advertiser, contacts, declarations.Current(now), now, sender.IsAvailable, whatsApp.Enabled);
             var result = await work(state, now, ct).ConfigureAwait(false);
 
             if (state.Advertiser is { } after && emailVerified)
@@ -245,16 +298,16 @@ public sealed class AdvertiserService(
                 after.MarkEmailVerified(now);
             }
 
-            if (state.Advertiser is { } current && before != (current.Kind, ContactVerified(current, state.Contacts)))
+            if (state.Advertiser is { } current && (before != current.Kind || !visibleBefore.SequenceEqual(VisibleContacts(state.Contacts))))
             {
                 repository.AddOutbox(ProfileEvents.ForAdvertiser(
-                    userId, profile.NextBlocksVersion(), current.Kind, ContactVerified(current, state.Contacts), now, correlationId));
+                    userId, profile.NextBlocksVersion(), current.Kind, VisibleContacts(state.Contacts), now, correlationId));
             }
 
             return result;
         }, cancellationToken);
 
-    private sealed class State(UserProfile profile, AdvertiserProfile? advertiser, List<ContactMethod> contacts, DeclarationSet declarations, DateTimeOffset now)
+    private sealed class State(UserProfile profile, AdvertiserProfile? advertiser, List<ContactMethod> contacts, DeclarationSet declarations, DateTimeOffset now, bool codesAvailable, bool whatsApp)
     {
         public UserProfile Profile { get; } = profile;
 
@@ -277,9 +330,11 @@ public sealed class AdvertiserService(
                 a.CeaNumber,
                 status,
                 a.EmailVerifiedAt is not null,
-                ContactVerified(a, Contacts),
-                [.. Contacts.OrderBy(c => c.CreatedAt).Select(c => ContactView.From(c, now))],
-                status.UpToDate && !Profile.Restricted);
+                VisibleContacts(Contacts).Count > 0,
+                [.. Contacts.OrderBy(c => c.CreatedAt).Select(c => ContactView.From(c, now, codesAvailable, whatsApp))],
+                status.UpToDate && !Profile.Restricted,
+                codesAvailable,
+                whatsApp);
         }
     }
 }

@@ -48,10 +48,10 @@ public sealed class SearchReadModelTests(DatabaseFixture db)
     {
         using var host = db.CreateSearchHost();
         const string C = "QA";
-        var a = ListingIndexProjection.Build(Snapshot(C, "Bright room near NTU") with { AvailabilityConfirmedAt = Now.AddDays(-2) });
+        var a = ListingIndexProjection.Build(Snapshot(C, "Bright room near NTU") with { AvailabilityConfirmedAt = Now.AddDays(-2), ForGender = "female", Couples = "yes" });
         var b = ListingIndexProjection.Build(Snapshot(C) with
         {
-            PropertyType = "hdb", FlatType = "four_room", Arrangement = "shared_room", OwnerStaying = "yes",
+            PropertyType = "hdb", FlatType = "four_room", Arrangement = "shared_room", OwnerStaying = "yes", ForGender = "both", Couples = "no",
             Rooms = [new RoomContract(Guid.CreateVersion7(), "common", "shared", "single", "partial", 4)],
             Price = new PriceContract(600m, "SGD", "per_person", "monthly"),
             DepositStatus = "none", DepositAmount = null, AgentFeeStatus = "required", AgentFeeAmount = 300m, UtilitiesStatus = "included", UtilitiesAmount = null,
@@ -104,6 +104,12 @@ public sealed class SearchReadModelTests(DatabaseFixture db)
         await Expect(new SearchFilter { Pets = ["allowed", "restricted", "not_allowed"] });
         await Expect(new SearchFilter { OwnerStaying = "yes" }, b);
         await Expect(new SearchFilter { OwnerStaying = "no" }, a);
+        await Expect(new SearchFilter { ForGender = "female" }, a, b);
+        await Expect(new SearchFilter { ForGender = "male" }, b);
+        await Expect(new SearchFilter { CouplesWelcome = true }, a);
+        await Expect(new SearchFilter { CouplesWelcome = false }, a, b, c);
+        var shown = (await SearchAsync(host, new SearchFilter { Country = C }, pageSize: 50)).Page!.Items.ToDictionary(i => i.ListingId, i => i.ForGender);
+        Assert.Equal(("female", "both", "unknown"), (shown[a.ListingId], shown[b.ListingId], shown[c.ListingId]));
         await Expect(new SearchFilter { Availability = new AvailabilityFilter { MoveIn = new DateOnly(2027, 1, 15) } }, a, c);
         await Expect(new SearchFilter { Availability = new AvailabilityFilter { MoveIn = new DateOnly(2027, 1, 15), FlexibleDays = 17 } }, a, b, c);
         await Expect(new SearchFilter { Availability = new AvailabilityFilter { LeaseMonths = 6 } }, a, c);
@@ -247,6 +253,85 @@ public sealed class SearchReadModelTests(DatabaseFixture db)
         await Expect(new SearchFilter { Visitors = ["allowed", "restricted", "not_allowed"] }, months);
         await Expect(new SearchFilter { RoomTypes = ["common"], BathroomTypes = ["shared"], BedTypes = ["single"] }, months, justOutside);
         await Expect(new SearchFilter { Price = new PriceFilter { Basis = "per_room", Min = 1000m, Max = 1000m } }, months, justOutside);
+    }
+
+    [Fact]
+    public async Task Every_search_word_must_fit_the_title_the_town_or_a_station_near()
+    {
+        using var host = db.CreateSearchHost();
+        const string C = "QW";
+        ListingIndexDocument Titled(string? en, string? my = null) => ListingIndexProjection.Build(Snapshot(C) with { TitleEn = en, TitleMy = my });
+        var master = Titled("Master room for one lady");
+        var common = Titled("Common room, near the park");
+        var women = Titled(null, "အမျိုးသမီး တစ်ဦးတည်း နေရန်");
+        var men = Titled(null, "အမျိုးသား အခန်းငှားရန်");
+        var bed = Titled("Bed space 100% new");
+        foreach (var d in new[] { master, common, women, men, bed })
+        {
+            await IndexAsync(host, d);
+        }
+
+        // Made-up towns: the common room and the women's room are in one, the bed space in the other.
+        await db.ExecuteAsync("admin", $"""
+            INSERT INTO search.area (area_id, country_code, key, type, parent_id, name_en, name_my, last_version) VALUES
+              (990100, '{C}', 'qw-region', 'region', NULL, 'Westland Region', 'အနောက်ပိုင်း', 1),
+              (990101, '{C}', 'qw-harbour', 'planning_area', 990100, 'Clemenhill West', 'ကလီမင်', 1),
+              (990102, '{C}', 'qw-bedok', 'planning_area', 990100, 'Bedrock East', NULL, 1);
+            UPDATE search.room_listing_index SET area_id = 990101 WHERE listing_id IN ('{common.ListingId}', '{women.ListingId}');
+            UPDATE search.room_listing_index SET area_id = 990102 WHERE listing_id = '{bed.ListingId}';
+            INSERT INTO search.transit_station (station_id, country_code, key, name_en, name_my, location, opened_on, closed_on, last_version) VALUES
+              (990201, '{C}', 'qw-near', 'Commonhaven', 'ဘူဂစ်လေး', ST_SetSRID(ST_MakePoint(103.8, 1.3), 4326)::geography, '2020-01-01', NULL, 1),
+              (990202, '{C}', 'qw-future', 'Futuria', NULL, ST_SetSRID(ST_MakePoint(103.8, 1.3), 4326)::geography, '2099-01-01', NULL, 1);
+            INSERT INTO search.listing_station_distance (listing_id, station_id, distance_m) VALUES
+              ('{master.ListingId}', 990201, 1000), ('{women.ListingId}', 990201, 1001), ('{master.ListingId}', 990202, 100);
+            """);
+
+        async Task Expect(string keywords, params ListingIndexDocument[] expected)
+        {
+            var ids = await IdsAsync(host, new SearchFilter { Country = C, Keywords = keywords });
+            Assert.True(expected.Select(e => e.ListingId).Order().SequenceEqual(ids.Order()), $"'{keywords}' found {ids.Count} rooms, not the {expected.Length} expected.");
+        }
+
+        // Every word counts; one shared word is not enough.
+        await Expect("master room", master);
+        await Expect("room", master, common);
+        await Expect("ROOM, lady", master);
+        await Expect("master bed");
+
+        // The town, in both languages, also together with a word of the title; not the region above it.
+        await Expect("Clemenhill", common, women);
+        await Expect("Clemenhill common", common);
+        await Expect("ကလီမင်", common, women);
+        await Expect("clemenhill west", common, women);
+        await Expect("Westland");
+
+        // An open station within the usual distance, also with a word of the title.
+        await Expect("Commonhaven", master);
+        await Expect("commonhaven lady", master);
+        await Expect("commonhaven park");
+        await Expect("ဘူဂစ်", master);
+        await Expect("Futuria");
+
+        // Similar to a whole word, not to a part of one: "common" is not Commonhaven, near which the master room is.
+        await Expect("common", common);
+
+        // A typing mistake in a long English word, never in a short one: "bed" is not "Bedrock", and here not "bad".
+        await Expect("clemnhill", common, women);
+        await Expect("comon", common);
+        await Expect("bed", bed);
+        await Expect("bad");
+
+        // Myanmar words as they are written: men are not women.
+        await Expect("အမျိုးသား", men);
+        await Expect("အမျိုးသမီး", women);
+        await Expect("အခန်း", men);
+
+        // Signs are text, not commands or wildcards; words without a meaning of their own narrow nothing.
+        await Expect("-room", master, common);
+        await Expect("%အခန်း");
+        await Expect("အမျိုး_ား");
+        await Expect("the park", common);
+        await Expect("lady' OR 1=1 --");
     }
 
     [Fact]

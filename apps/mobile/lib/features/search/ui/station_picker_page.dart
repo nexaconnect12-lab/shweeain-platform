@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/station_code.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/search_filter.dart';
@@ -35,11 +37,11 @@ class _StationPickerPageState extends State<StationPickerPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.stationPickerTitle),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(_selection), child: Text(l10n.stationPickerDone)),
+          TextButton(onPressed: () => Navigator.of(context).pop(_selection), child: FitText(l10n.stationPickerDone)),
         ],
       ),
       body: StationPicker(
@@ -145,6 +147,7 @@ class _StationPickerState extends ConsumerState<StationPicker> {
     final language = Localizations.localeOf(context).languageCode;
 
     return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(bottom: Space.xl),
       children: [
         Padding(
@@ -259,10 +262,7 @@ class _Lines extends ConsumerWidget {
         ],
       ),
       AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(transitLinesProvider)),
-      _ => const Padding(
-        padding: EdgeInsets.all(Space.l),
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      _ => const Padding(padding: EdgeInsets.all(Space.l), child: Loading()),
     };
   }
 }
@@ -290,10 +290,7 @@ class _LineStations extends ConsumerWidget {
       ],
     ),
     AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(stationsByLineProvider)),
-    _ => const Padding(
-      padding: EdgeInsets.all(Space.l),
-      child: Center(child: CircularProgressIndicator()),
-    ),
+    _ => const Padding(padding: EdgeInsets.all(Space.l), child: Loading()),
   };
 }
 
@@ -351,10 +348,7 @@ class _Suggestions extends ConsumerWidget {
         error: error,
         onRetry: () => ref.invalidate(stationSuggestionsProvider(query)),
       ),
-      _ => const Padding(
-        padding: EdgeInsets.all(Space.l),
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      _ => const Padding(padding: EdgeInsets.all(Space.l), child: Loading()),
     };
   }
 }

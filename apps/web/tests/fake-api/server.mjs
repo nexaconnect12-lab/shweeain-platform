@@ -67,8 +67,8 @@ function item(n) {
     utilities: 'included',
     costEstimate: { monthly: null, moveIn: null, complete: false },
     occupancy: { max: 2, current: 1, availableSpaces: 1 },
-    houseRules: { ownerStaying: 'yes', cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'unknown' },
-    lease: { availableFrom: '2027-01-15', minMonths: 6, maxMonths: null, termsStated: true },
+    houseRules: { ownerStaying: 'yes', cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'unknown', forGender: ['unknown', 'female', 'male', 'both'][n] ?? 'unknown' },
+    lease: { availableFrom: n === 2 ? '2026-01-15' : '2040-01-15', minMonths: 6, maxMonths: null, termsStated: true },
     amenityIds: [],
     advertiserType: n % 3 === 0 ? 'agent' : 'owner',
     contactVerified: n % 2 === 0,
@@ -86,13 +86,16 @@ function item(n) {
 function detail(n) {
   return {
     id: listingId(n),
+    number: 100000 + n,
+    views: n === 3 ? 25 : null,
     countryCode: 'SG',
     state: 'active',
     title: { en: `Synthetic room ${n}`, my: `ဆင်သက်တစ် အခန်း ${n}` },
     description: { en: 'A synthetic description.\nSecond line <script>window.__xss = 1</script>', my: null },
-    propertyType: 'hdb',
-    flatType: 'four_room',
+    propertyType: n === 7 ? 'landed' : 'hdb',
+    flatType: n === 7 ? 'not_applicable' : 'four_room',
     floorAreaSqm: 90.5,
+    ...(n === 1 && { floorLevel: 'high' }),
     ownerStaying: 'yes',
     arrangement: 'whole_room',
     rooms: [{ roomType: 'common', bathroomType: 'shared', bedType: 'single', furnishing: 'full', maxOccupancy: 1 }],
@@ -101,13 +104,14 @@ function detail(n) {
     agentFee: { status: 'unknown', amount: null },
     utilities: { status: 'separate', amount: 60 },
     occupancy: { max: 3, current: 2, available: 1 },
-    lease: { availableFrom: '2027-01-15', minMonths: 6, maxMonths: 12 },
-    houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'not_allowed' },
+    lease: { availableFrom: n === 2 ? '2026-01-15' : '2040-01-15', minMonths: 6, maxMonths: 12 },
+    houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'not_allowed', forGender: n === 1 ? 'female' : 'unknown', ...(n === 1 && { couples: 'yes', aircon: 'limited_hours' }) },
     amenityIds: n === 1 ? [6, 9] : [],
-    address: { street: 'Synthetic Avenue 1', building: 'Synthetic Court' },
-    contactChannels: ['in_app_chat'],
+    // Item 7 is a landed house: the API gives only its town.
+    address: n === 7 ? { street: null, building: null, town: { en: 'Synthetic Town', my: 'ဆင်သက်တစ် မြို့' } } : { street: 'Synthetic Avenue 1', building: 'Synthetic Court', town: null },
+    contactChannels: n === 3 ? ['in_app_chat', 'whatsapp'] : ['in_app_chat'],
     photos: photosOf(n).map((id) => ({ id })),
-    advertiser: { type: 'agent', ceaNumber: 'R000000Z', ceaNumberStatus: 'declared', contactVerified: true },
+    advertiser: { type: 'agent', ceaNumber: 'R000000Z', ceaNumberStatus: 'declared', contactVerified: true, ...(n === 3 && { contacts: ['whatsapp'] }) },
     publishedAt: '2026-12-01T00:00:00Z',
     repostedAt: null,
     expiresAt: '2027-01-01T00:00:00Z',
@@ -125,15 +129,33 @@ function send(res, status, body, headers = {}) {
 
 const problem = (status, code) => ({ type: 'about:blank', status, code, title: code });
 
+/** Who each call was made for: the X-Forwarded-For the website sent, or null. */
+const visitors = [];
+/** What the feedback form sent. */
+const feedback = [];
+
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${port}`);
   const key = `${req.method} ${url.pathname}`;
   stats[key] = (stats[key] ?? 0) + 1;
+  const visitor = req.headers['x-forwarded-for'] ?? null;
+  if (!url.pathname.startsWith('/__')) visitors.push([key, visitor]);
   let body = '';
   req.on('data', (chunk) => (body += chunk));
   req.on('end', () => {
     if (key === 'GET /__stats') return send(res, 200, stats);
+    if (key === 'GET /__visitors') return send(res, 200, visitors);
+    // A visitor who has used up the limit.
+    if (visitor === '203.0.113.99') return setTimeout(() => send(res, 429, problem(429, 'rate_limited')), 1000);
     if (key === 'GET /__searches') return send(res, 200, searches);
+    if (key === 'POST /feedback/v1') {
+      const field = (name) => new RegExp(`name="${name}"(?:; filename="([^"]*)")?[^\\r]*(?:\\r\\n[^\\r]+)*\\r\\n\\r\\n([\\s\\S]*?)\\r\\n--`).exec(body);
+      const text = field('text')?.[2];
+      if (text === 'fail') return send(res, 429, problem(429, 'feedback.daily_limit'));
+      feedback.push({ topic: field('topic')?.[2], text, email: field('email')?.[2], language: field('language')?.[2], screenshot: field('screenshot')?.[1] ?? null, website: field('website') !== null });
+      return send(res, 201, {});
+    }
+    if (key === 'GET /__feedback') return send(res, 200, feedback);
     const remove = /^\/__remove\/([0-9a-f-]{36})$/.exec(url.pathname);
     if (req.method === 'POST' && remove) {
       removed.add(remove[1]);
@@ -142,6 +164,12 @@ const server = createServer((req, res) => {
     if (key === 'GET /search/v1/transit/directory') return url.searchParams.get('country') === 'SG' ? send(res, 200, { items: stations }) : send(res, 400, problem(400, 'search.invalid_query'));
     if (key === 'GET /search/v1/areas') return send(res, 200, { items: areas });
     if (key === 'GET /listings/v1/amenities') return send(res, 200, { groups: amenityGroups });
+    if (key === 'POST /location/v1/search-points') {
+      const { postalCode } = JSON.parse(body);
+      if (postalCode === '999999') return send(res, 404, problem(404, 'location.postal_code_not_found'));
+      if (postalCode === '888888') return send(res, 503, problem(503, 'location.address_service_unavailable'));
+      return send(res, 200, { countryCode: 'SG', postalCode, latitude: 1.301, longitude: 103.812 });
+    }
     if (key === 'GET /search/v1/transit/lines') return send(res, 200, { items: lines });
     if (key === 'GET /search/v1/sitemap/listings') {
       const page = Number(url.searchParams.get('page') ?? 0);
@@ -149,6 +177,9 @@ const server = createServer((req, res) => {
       const items = page === 0 ? Array.from({ length: TOTAL }, (_, i) => ({ listingId: listingId(i + 1), updatedAt: '2026-12-01T00:00:00Z' })) : [];
       return send(res, 200, { items, page, pageCount: 1, pageSize: 10000 });
     }
+
+    const card = /^\/search\/v1\/listings\/00000000-0000-7000-8000-0*(\d+)$/.exec(url.pathname);
+    if (req.method === 'GET' && card) return send(res, 200, item(Number(card[1])));
 
     if (key === 'POST /search/v1/listings') {
       let filter;
@@ -165,7 +196,10 @@ const server = createServer((req, res) => {
       if (filter?.location?.stations?.includes(105)) return send(res, 200, { items: [], nextCursor: null, sort: filter.sort, asOf: '2026-12-20T00:00:00Z', suggestions: [] });
       if (filter?.location?.stations?.includes(106)) return send(res, 429, problem(429, 'rate_limited'));
       const from = cursor === 'c2' ? 20 : 0;
-      const items = Array.from({ length: Math.min(20, TOTAL - from) }, (_, i) => item(from + i + 1));
+      const items = Array.from({ length: Math.min(20, TOTAL - from) }, (_, i) => ({
+        ...item(from + i + 1),
+        distanceFromPointM: filter?.location?.point ? 900 + (from + i) * 100 : null,
+      }));
       return send(res, 200, { items, nextCursor: cursor === 'c2' ? null : 'c2', sort: filter.sort, asOf: '2026-12-20T00:00:00Z', suggestions: [] });
     }
 
@@ -179,7 +213,7 @@ const server = createServer((req, res) => {
 
     const m = /^\/listings\/v1\/listings\/([0-9a-f-]{36})$/.exec(url.pathname);
     if (req.method === 'GET' && m) {
-      if (m[1] === GONE_ID || removed.has(m[1])) return send(res, 410, problem(410, 'listing.no_longer_available'));
+      if (m[1] === GONE_ID || removed.has(m[1])) return send(res, 410, { ...problem(410, 'listing.no_longer_available'), ...(m[1] === GONE_ID && { areaId: 3 }) });
       if (m[1] === FAILING_ID) return send(res, 503, problem(503, 'unavailable'));
       if (m[1] === NO_BASIS_ID) return send(res, 200, { ...detail(3), id: NO_BASIS_ID, price: { amount: 900, currency: 'SGD', basis: 'unknown', period: 'monthly' } });
       const n = Number(m[1].slice(-12));

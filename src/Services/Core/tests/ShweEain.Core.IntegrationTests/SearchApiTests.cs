@@ -87,6 +87,8 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
         // ≈ 111 m from the building point; measured from its public cell centre (K-42) and shown rounded to 50 m.
         Assert.Equal(150, station.GetProperty("distanceM").GetInt32());
         Assert.True(station.GetProperty("straightLine").GetBoolean());
+        Assert.Equal((1.301, 103.8), (station.GetProperty("location").GetProperty("lat").GetDouble(), station.GetProperty("location").GetProperty("lng").GetDouble()));
+        Assert.Equal(JsonValueKind.Number, body.GetProperty("items")[0].GetProperty("approximateLocation").GetProperty("lat").ValueKind);
 
         var (unknown, problem, _) = await PostAsync("/search/v1/listings/count", """{ "country": "QP", "location": { "stations": [940999] } }""");
         Assert.Equal(HttpStatusCode.BadRequest, unknown);
@@ -146,6 +148,52 @@ public sealed class SearchApiTests(DatabaseFixture db) : IDisposable
         Assert.Empty(JsonDocument.Parse(await past.Content.ReadAsStringAsync()).RootElement.GetProperty("items").EnumerateArray());
         using var negative = await client.GetAsync(new Uri("/search/v1/sitemap/listings?country=QS&page=-1", UriKind.Relative));
         Assert.Equal(HttpStatusCode.BadRequest, negative.StatusCode);
+    }
+
+    [Fact]
+    public async Task Sitemap_pages_are_reused_for_a_while_and_have_their_own_limit()
+    {
+        using var host = db.CreateSearchHost();
+        await IndexAsync(host, ListingIndexProjection.Build(Snapshot("QV")));
+        using var factory = new ApiFactory(db, new Dictionary<string, string?> { ["Search:SitemapRequestsPerMinute"] = "3" });
+        using var client = factory.CreateClient();
+        async Task<int> CountAsync(string country)
+        {
+            using var response = await client.GetAsync(new Uri("/search/v1/sitemap/listings?country=" + country, UriKind.Relative));
+            return response.IsSuccessStatusCode
+                ? JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("items").GetArrayLength()
+                : -(int)response.StatusCode;
+        }
+
+        Assert.Equal(1, await CountAsync("QV"));
+        await IndexAsync(host, ListingIndexProjection.Build(Snapshot("QV")));
+        Assert.Equal(1, await CountAsync("QV"));
+        Assert.Equal(0, await CountAsync("QX"));
+        Assert.Equal(-429, await CountAsync("QV"));
+        using var search = await client.GetAsync(new Uri("/search/v1/areas?country=QV", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, search.StatusCode);
+    }
+
+    [Fact]
+    public async Task One_listing_is_found_as_a_card_only_while_search_shows_it()
+    {
+        using var host = db.CreateSearchHost();
+        var visible = ListingIndexProjection.Build(Snapshot("QU"));
+        await IndexAsync(host, visible);
+        var expired = ListingIndexProjection.Build(Snapshot("QU") with { ExpiresAt = DatabaseFixture.Now.AddDays(-1) });
+        await IndexAsync(host, expired);
+
+        using var client = _factory.CreateClient();
+        using var found = await client.GetAsync(new Uri($"/search/v1/listings/{visible.ListingId}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, found.StatusCode);
+        var card = JsonDocument.Parse(await found.Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal(visible.ListingId, card.GetProperty("listingId").GetGuid());
+        Assert.True(card.TryGetProperty("nearestStation", out _));
+        foreach (var id in new[] { expired.ListingId, Guid.NewGuid() })
+        {
+            using var missing = await client.GetAsync(new Uri($"/search/v1/listings/{id}", UriKind.Relative));
+            Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        }
     }
 
     [Fact]

@@ -151,6 +151,44 @@ void main() {
       expect(detail.photoIds, isEmpty);
     });
 
+    test('says whom the room is for only when the ad does', () {
+      expect(ListingDetail.fromJson(syntheticDetail(2))!.forGender, 'unknown');
+      final said = ListingDetail.fromJson(
+        syntheticDetail(
+          2,
+          changes: {
+            'houseRules': {'forGender': 'female'},
+          },
+        ),
+      )!;
+      expect(said.forGender, 'female');
+    });
+
+    test('says couples, air-con and floor only when the ad does (an older server sends none of them)', () {
+      final old = ListingDetail.fromJson(syntheticDetail(2))!;
+      expect((old.couples, old.aircon, old.floor), ('unknown', 'unknown', 'unknown'));
+      final said = ListingDetail.fromJson(
+        syntheticDetail(
+          2,
+          changes: {
+            'floorLevel': 'high',
+            'houseRules': {'couples': 'yes', 'aircon': 'limited_hours'},
+          },
+        ),
+      )!;
+      expect((said.couples, said.aircon, said.floor), ('yes', 'limited_hours', 'high'));
+    });
+
+    test('has the number, the latest posting and the views, or nothing where the server says nothing', () {
+      final detail = ListingDetail.fromJson(syntheticDetail(2, changes: {'repostedAt': '2026-12-10T00:00:00Z'}))!;
+      expect((detail.number, detail.postedAt, detail.views), (100002, DateTime.utc(2026, 12, 10), 25));
+
+      final old = ListingDetail.fromJson(
+        syntheticDetail(2, changes: {'number': null, 'publishedAt': null, 'views': null}),
+      )!;
+      expect((old.number, old.postedAt, old.views), (null, null, null));
+    });
+
     test('keeps the photo order and drops photo IDs it cannot trust (Phase 13)', () {
       final detail = ListingDetail.fromJson(
         syntheticDetail(
@@ -215,10 +253,13 @@ void main() {
         groupSize: 2,
         maxSharing: 3,
         ownerStaying: 'no',
+        forGender: 'female',
+        couplesWelcome: true,
         contactVerified: true,
         hasPhotos: true,
         amenities: {7, 3},
         moveIn: DateTime(2027, 2, 3),
+        keywords: 'condo pool',
         sort: 'price_asc',
       );
       expect(filter.toJson(country: 'SG'), {
@@ -229,6 +270,7 @@ void main() {
           'lines': ['SHL'],
           'maxDistanceM': 800,
         },
+        'keywords': 'condo pool',
         'price': {'basis': 'per_person', 'min': 500, 'max': 900},
         'maxDeposit': 1000,
         'noAgentFee': true,
@@ -246,13 +288,15 @@ void main() {
         'groupSize': 2,
         'maxSharing': 3,
         'ownerStaying': 'no',
+        'forGender': 'female',
+        'couplesWelcome': true,
         'contactVerified': true,
         'hasPhotos': true,
         'requiredAmenities': [3, 7],
         'availability': {'moveIn': '2027-02-03'},
         'sort': 'price_asc',
       });
-      expect(filter.activeFilterCount, 21);
+      expect(filter.activeFilterCount, 24);
 
       // A saved search comes back with every filter it was saved with (orders and names are not stored).
       expect(savedFilterFromJson(filter.toJson(country: 'SG')), filter.copyWith(sort: 'best_match'));
@@ -270,6 +314,13 @@ void main() {
         'maxDistanceM': 1000,
       });
       expect(json['price'], {'basis': 'per_bed'});
+    });
+
+    test('search words are trimmed, without control characters; blank text is no filter', () {
+      expect(SearchFilter.words('  condo\u0000pool\n'), 'condo pool');
+      expect(SearchFilter.words(' \t '), isNull);
+      expect(SearchFilter.words('ကလီမန်တီ '), 'ကလီမန်တီ');
+      expect(const SearchFilter().toJson(country: 'SG').containsKey('keywords'), isFalse);
     });
 
     test('nearest MRT without a station falls back to the default order', () {
@@ -292,6 +343,8 @@ void main() {
         },
         lines: {for (var i = 0; i < SearchOptions.maxLines; i++) 'L${String.fromCharCode(65 + i)}'},
         maxDistanceM: SearchOptions.anyDistance,
+        near: const SelectedPoint(code: '560123', latitude: 1.301, longitude: 103.812),
+        nearM: SearchOptions.pointDistances.last,
         priceBasis: PriceBasis.perRoom,
         priceMin: 1,
         priceMax: 2,
@@ -311,6 +364,8 @@ void main() {
         groupSize: SearchOptions.maxPeople,
         maxSharing: 1,
         ownerStaying: 'yes',
+        forGender: SearchOptions.genders.last,
+        couplesWelcome: true,
         contactVerified: true,
         hasPhotos: true,
         moveIn: DateTime(2027),
@@ -332,10 +387,13 @@ void main() {
       expect(location['DistanceOptionsMeters'], [...SearchOptions.distances, SearchOptions.anyDistance]);
       expect(location['MaxStationDistanceMeters'], SearchOptions.anyDistance);
       expect(location['DefaultStationDistanceMeters'], SearchOptions.defaultDistance);
+      expect(SearchOptions.pointDistances, contains(SearchOptions.defaultPointDistance));
+      expect(SearchOptions.pointDistances.last, lessThanOrEqualTo(location['MaxPointRadiusMeters'] as int));
       expect(location['MaxStations'], SearchOptions.maxStations);
       expect(location['MaxLines'], SearchOptions.maxLines);
       expect(location['MaxAreas'], SearchOptions.maxAreas);
       expect((settings['Search'] as Map)['MaxRequiredAmenities'], SearchOptions.maxAmenities);
+      expect((settings['Search'] as Map)['MaxKeywordLength'], SearchOptions.maxKeywordLength);
     });
 
     test('the choices are exactly the values the server accepts (contract)', () {
@@ -354,6 +412,7 @@ void main() {
       expect(SearchOptions.beds.toSet(), server('BedTypes'));
       expect(SearchOptions.houseRules.toSet(), server('HouseRulePolicies'));
       expect(SearchOptions.yesNo.toSet(), server('YesNo'));
+      expect(SearchOptions.genders.toSet(), server('SearcherGenders'));
       expect(SearchOptions.advertiserTypes.toSet(), server('AdvertiserTypes'));
 
       final rules = File('../../src/Services/Search/ShweEain.Search.Application/SearchFilterValidator.cs')
@@ -372,6 +431,24 @@ void main() {
       ).toSearchFilter();
       expect((search(1, null).groupSize, search(1, null).maxSharing), (null, null));
       expect((search(3, 4).groupSize, search(3, 4).maxSharing), (3, 4));
+    });
+
+    test('a postal code sends its point and distance, nearest first, and reads back from a saved search', () {
+      const point = SelectedPoint(code: '560123', latitude: 1.301, longitude: 103.812);
+      final filter = const SearchFilter().withPoint(point, 3000);
+      final json = filter.toJson(country: 'SG');
+      expect(json['location'], {
+        'point': {'lat': 1.301, 'lng': 103.812, 'radiusM': 3000, 'postalCode': '560123'},
+      });
+      expect(json['sort'], 'nearest_point');
+      final saved = savedFilterFromJson(jsonDecode(jsonEncode(json)))!;
+      expect((saved.near, saved.nearM, saved.effectiveSort), (point, 3000, 'nearest_point'));
+
+      // Another order stays; without the postal code the default order is used.
+      expect(const SearchFilter(sort: 'latest').withPoint(point, null).effectiveSort, 'latest');
+      final without = filter.withPoint(null, null);
+      expect((without.nearM, without.effectiveSort, without.hasLocation), (null, 'best_match', false));
+      expect(const SearchFilter().withPoint(point, null).nearDistanceM, SearchOptions.defaultPointDistance);
     });
 
     test('areas alone are a location without a distance or a nearest-station order', () {

@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/widgets/above_keyboard.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../saved/state/saved_state.dart';
 import '../data/search_filter.dart';
@@ -13,10 +16,11 @@ import '../state/recent_searches.dart';
 import '../state/search_state.dart';
 import 'area_picker_page.dart';
 import 'filters_page.dart';
+import 'postal_picker.dart';
 import 'search_widgets.dart';
 import 'station_picker_page.dart';
 
-/// Where to search: MRT stations and lines, areas, or an earlier search. "Show N rooms" applies the choice; closing
+/// Where to search: MRT stations and lines, areas, near a postal code, or an earlier search. "Show N rooms" applies the choice; closing
 /// the page keeps the old one.
 class PlacePage extends ConsumerStatefulWidget {
   const PlacePage({super.key, this.fresh = false});
@@ -32,6 +36,7 @@ class _PlacePageState extends ConsumerState<PlacePage> {
   late SearchFilter _draft = widget.fresh ? const SearchFilter() : ref.read(searchFilterProvider);
   late SearchFilter _counted = _draft;
   Timer? _countTimer;
+  bool _lookingUp = false;
 
   @override
   void dispose() {
@@ -62,40 +67,76 @@ class _PlacePageState extends ConsumerState<PlacePage> {
     );
   }
 
+  /// Going to another tab closes the keyboard: it belongs to a field that is then out of sight. Depth 0 are the tabs
+  /// themselves, not a list or a field in one of them.
+  bool _tabMoved(ScrollStartNotification start) {
+    if (start.depth == 0) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final stations = _draft.stations.length + _draft.lines.length;
+    final tabs = tabHeight(context);
     String counted(String label, int count) => count == 0 ? label : '$label ($count)';
 
     return DefaultTabController(
-      length: 3,
-      initialIndex: !_draft.hasStations && _draft.areas.isNotEmpty ? 1 : 0,
-      child: Scaffold(
+      length: 4,
+      initialIndex: _draft.hasStations
+          ? 0
+          : _draft.areas.isNotEmpty
+          ? 1
+          : _draft.near != null
+          ? 2
+          : 0,
+      child: PageScaffold(
         appBar: AppBar(
           title: FitText(l10n.placePickerTitle),
           bottom: TabBar(
+            // Sideways when needed: four tabs of equal width would make their words too small to read.
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
-              Tab(child: FitText(counted(l10n.searchStationsShort, stations))),
-              Tab(child: FitText(counted(l10n.searchAreasShort, _draft.areas.length))),
-              Tab(child: FitText(l10n.placeRecentTab)),
+              Tab(height: tabs, text: counted(l10n.searchStationsShort, stations)),
+              Tab(height: tabs, text: counted(l10n.searchAreasShort, _draft.areas.length)),
+              Tab(height: tabs, text: counted(l10n.postalCodeLabel, _draft.near == null ? 0 : 1)),
+              Tab(height: tabs, text: l10n.placeRecentTab),
             ],
           ),
         ),
-        body: TabBarView(
-          children: [
-            StationPicker(initial: StationSelection.of(_draft), onChanged: _stationsChanged),
-            AreaPicker(
-              initial: _draft.areas,
-              onChanged: (areas) => _change(_draft.copyWith(areas: areas)),
-            ),
-            const _EarlierSearches(),
-          ],
+        body: NotificationListener<ScrollStartNotification>(
+          onNotification: _tabMoved,
+          child: TabBarView(
+            children: [
+              StationPicker(initial: StationSelection.of(_draft), onChanged: _stationsChanged),
+              AreaPicker(
+                initial: _draft.areas,
+                onChanged: (areas) => _change(_draft.copyWith(areas: areas)),
+              ),
+              PostalPicker(
+                initial: _draft.near,
+                meters: _draft.nearDistanceM,
+                onChanged: (point, meters) => _change(_draft.withPoint(point, meters)),
+                onLookingUp: (value) => setState(() => _lookingUp = value),
+              ),
+              const _EarlierSearches(),
+            ],
+          ),
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(Space.l),
-            child: ShowRoomsButton(filter: _counted, enabled: true, onPressed: () => openResults(context, ref, _draft)),
+        bottomNavigationBar: AboveKeyboard(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(Space.l),
+              child: ShowRoomsButton(
+                filter: _counted,
+                // Waits for a postal code that is being looked up, which would otherwise be left out unseen.
+                enabled: !_lookingUp,
+                onPressed: () => openResults(context, ref, _draft),
+              ),
+            ),
           ),
         ),
       ),

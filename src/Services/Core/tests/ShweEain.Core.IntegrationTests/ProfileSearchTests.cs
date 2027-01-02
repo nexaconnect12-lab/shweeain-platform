@@ -66,30 +66,39 @@ public sealed class ProfileSearchTests(DatabaseFixture db, RabbitMqFixture rabbi
     public async Task The_advertiser_replica_keeps_its_own_version_and_updates_indexed_listings()
     {
         using var host = db.CreateSearchHost();
-        var early = ListingIndexProjection.Build(Snapshot("QV"));
+        var early = ListingIndexProjection.Build(Snapshot("QV")) with { ContactChannels = ["in_app_chat", "phone"] };
         var user = early.AdvertiserId;
         await IndexAsync(host, early);
         Assert.Equal("unknown", await AdvertiserTypeAsync(early.ListingId));
 
         // Blocks and advertiser events share the user's counter but not their "last applied" version.
         Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.ReplaceBlocksAsync(user, 3, [], default)));
-        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 2, "owner", false, default)));
+        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 2, "owner", [], default)));
         Assert.Equal("owner", await AdvertiserTypeAsync(early.ListingId));
-        Assert.Equal(IndexOutcome.Stale, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 1, "agent", true, default)));
-        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 4, "agent", true, default)));
+        Assert.Equal(IndexOutcome.Stale, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 1, "agent", ["phone"], default)));
+        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 4, "agent", ["phone", "viber"], default)));
         Assert.Equal("agent", await AdvertiserTypeAsync(early.ListingId));
         Assert.True(await db.ScalarAsync<bool>("admin", $"SELECT contact_verified FROM search.room_listing_index WHERE listing_id = '{early.ListingId}'"));
 
+        // Another ad of the same person that offers only the chat has no badge (K-79).
+        var chatOnly = ListingIndexProjection.Build(Snapshot("QV")) with { AdvertiserId = user, ContactChannels = ["in_app_chat"] };
+        await IndexAsync(host, chatOnly);
+        Assert.False(await db.ScalarAsync<bool>("admin", $"SELECT contact_verified FROM search.room_listing_index WHERE listing_id = '{chatOnly.ListingId}'"));
+
         // A listing indexed later takes the replica's values, not the "unknown" of the listing event.
-        var late = ListingIndexProjection.Build(Snapshot("QV")) with { AdvertiserId = user };
+        var late = ListingIndexProjection.Build(Snapshot("QV")) with { AdvertiserId = user, ContactChannels = ["viber"] };
         await IndexAsync(host, late);
         Assert.Equal("agent", await AdvertiserTypeAsync(late.ListingId));
-        Assert.Equal(2L, await CountByAsync("""{ "country": "QV", "advertiserTypes": ["agent"], "contactVerified": true }""", late.ListingId, early.ListingId));
+        Assert.Equal(2L, await CountByAsync("""{ "country": "QV", "advertiserTypes": ["agent"], "contactVerified": true }""", late.ListingId, early.ListingId, chatOnly.ListingId));
+
+        // Hiding the phone number takes the badge from the ad that offered only that one.
+        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 5, "agent", ["viber"], default)));
+        Assert.Equal(1L, await CountByAsync("""{ "country": "QV", "advertiserTypes": ["agent"], "contactVerified": true }""", late.ListingId, early.ListingId, chatOnly.ListingId));
 
         // The deletion removes the replica and stops later advertiser events.
-        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.DeleteUserAsync(user, 5, default)));
+        Assert.Equal(IndexOutcome.Applied, await WriteAsync(host, w => w.DeleteUserAsync(user, 6, default)));
         Assert.Equal(0L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM search.advertiser WHERE user_id = '{user}'"));
-        Assert.Equal(IndexOutcome.Stale, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 6, "owner", false, default)));
+        Assert.Equal(IndexOutcome.Stale, await WriteAsync(host, w => w.ApplyAdvertiserAsync(user, 7, "owner", [], default)));
     }
 
     [Fact]
@@ -182,13 +191,29 @@ public sealed class ProfileSearchTests(DatabaseFixture db, RabbitMqFixture rabbi
                 Assert.True(await scope.ServiceProvider.GetRequiredService<AccountDeletionService>().DeleteAsync(user, CancellationToken.None));
             }
 
-            // The advertiser's type reaches the advertiser replica the same way.
+            // The advertiser's type reaches the advertiser replica the same way; a confirmed e-mail address earns no badge.
             await using (var scope = core.Services.CreateAsyncScope())
             {
                 await scope.ServiceProvider.GetRequiredService<AdvertiserService>().SetupAsync(advertiser, ShweEain.Profile.Domain.AdvertiserKind.Owner, null, true, null, CancellationToken.None);
             }
 
-            await Eventually(async () => await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM search.advertiser WHERE user_id = '{advertiser}' AND advertiser_type = 'owner' AND contact_verified") == 1, "the advertiser in the search replica");
+            await Eventually(async () => await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM search.advertiser WHERE user_id = '{advertiser}' AND advertiser_type = 'owner' AND NOT contact_verified") == 1, "the advertiser in the search replica");
+
+            // Showing a confirmed contact does (K-79).
+            ContactView contact;
+            await using (var scope = core.Services.CreateAsyncScope())
+            {
+                var advertisers = scope.ServiceProvider.GetRequiredService<AdvertiserService>();
+                contact = await advertisers.AddContactAsync(advertiser, ShweEain.Profile.Domain.ContactKind.Phone, "91234567", false, true, CancellationToken.None);
+                await db.ScalarAsync<long>("admin", $"WITH u AS (UPDATE profile.contact_channel SET verified_at = now() WHERE id = '{contact.Id}' RETURNING 1) SELECT count(*) FROM u");
+            }
+
+            await using (var scope = core.Services.CreateAsyncScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<AdvertiserService>().UpdateContactAsync(advertiser, contact.Id, true, true, CancellationToken.None);
+            }
+
+            await Eventually(async () => await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM search.advertiser WHERE user_id = '{advertiser}' AND contact_verified AND verified_channels = '{{phone}}'") == 1, "the confirmed contact in the search replica");
 
             await Eventually(async () => await db.ScalarAsync<bool>("admin", $"SELECT COALESCE((SELECT deleted FROM search.user_block_state WHERE user_id = '{user}'), false)"), "the account deletion in the search replica");
             Assert.Equal(0L, await BlockCountAsync(user));

@@ -70,6 +70,11 @@ The owner answered the scope questions on 2026-12-20:
   The app says "views", not "visitors" (K-108).
 - Soft-deleted ads keep their photos public only while Active, which they never are again (ADR-0013 rule), so deletion stops public exposure at once.
 
+**Changed 2026-12-30 (owner's decision, Phase 22):**
+- The validity follows the move-in date: 30 days, or 7 days after the move-in date when that is later, at most 90 days after publication or repost. An edit of the move-in date therefore can move the end, but never past the 90 days, so an ad still cannot be kept fresh without a repost.
+- Every `Listing:AvailabilityCheckDays` (14, 0 = off) and on the move-in date the advertiser is asked whether the room is still available; not within `AvailabilityCheckMinDays` (3) of posting or an answer, nor when the ad ends within the time to answer. No answer within `AvailabilityAnswerDays` (7) pauses the ad; "Still available" shows it again.
+- The question travels as an `expiry_reminder` with `step`, so app versions before build 20 show a reminder that opens the ad.
+
 **Alternatives rejected:**
 - Every edit to review: the owner chose re-checking with review for flagged edits only; holding clean price changes would push advertisers to delete and repost.
 - Approval restarting the validity: it turns resubmission into a repost that skips the cooldown.

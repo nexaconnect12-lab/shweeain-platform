@@ -2,16 +2,19 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AmenityFacts } from '@/components/Amenities';
 import { Facts } from '@/components/Facts';
+import { NearestStation } from '@/components/NearestStation';
 import { Photos } from '@/components/Photos';
 import { ShareButton } from '@/components/ShareButton';
+import { SimilarRooms } from '@/components/SimilarRooms';
 import { dictionary, format } from '@/i18n/dictionary';
-import { getAmenities, getListing } from '@/lib/api';
+import { getAmenities, getListing, getResultCard } from '@/lib/api';
 import { readConfig } from '@/lib/config';
-import { date, decimal, localized, money } from '@/lib/format';
+import { date, decimal, isNow, localized, money } from '@/lib/format';
 import * as L from '@/lib/labels';
 import { isLang } from '@/lib/languages';
 import { showablePrice } from '@/lib/price';
-import { alternates, robots } from '@/lib/seo';
+import { alternates, robots, social } from '@/lib/seo';
+import { mapOf } from '@/lib/similar';
 
 type Props = { params: Promise<{ lang: string; id: string }> };
 
@@ -22,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const config = readConfig();
   const result = await getListing(id);
   if (!result.ok || result.data.countryCode !== config.country || !showablePrice(result.data.price)) {
-    return { title: d.detailNotFoundTitle, robots: robots(config, 'hidden') };
+    return { title: !result.ok && result.error === 'gone' ? d.detailGoneTitle : d.detailNotFoundTitle, robots: robots(config, 'hidden') };
   }
 
   const l = result.data;
@@ -32,15 +35,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     basis: L.basis(d, l.price.basis) ?? d.notStated,
     arrangement: L.arrangement(d, l.arrangement) ?? d.notStated,
     property: L.propertyType(d, l.propertyType) ?? d.notStated,
-    date: date(l.lease.availableFrom, lang),
+    available: L.available(d, lang, l.lease.availableFrom),
   });
   const path = `/listings/${l.id}`;
+  // A new address when price or cover photo change: social media keep a picture as long as its address stays.
+  const version = [l.price.amount, l.price.basis, l.photos?.[0]?.id.slice(-8)].filter(Boolean).join('-');
   return {
     title,
     description,
     alternates: alternates(lang, path),
     robots: robots(config, 'page'),
-    openGraph: { title, description, url: `/${lang}${path}`, type: 'website' },
+    ...social(lang, { title, description, path, picture: `${l.id}.jpg?v=${encodeURIComponent(version)}` }),
   };
 }
 
@@ -71,20 +76,37 @@ export default async function ListingPage({ params }: Props) {
   const d = dictionary(lang);
   const l = result.data;
   const amenityIds = l.amenityIds ?? [];
-  const amenities = amenityIds.length > 0 ? await getAmenities() : { ok: true as const, data: [] };
+  // The station comes from search, which may not know a new ad yet: then the page simply does not name one.
+  const [amenities, card] = await Promise.all([amenityIds.length > 0 ? getAmenities() : { ok: true as const, data: [] }, getResultCard(l.id)]);
+  const station = card.ok ? card.data.nearestStation : null;
   const currency = l.price.currency;
   const title = localized(l.title, lang) ?? d.detailUntitled;
   const description = localized(l.description, lang);
   const ns = d.notStated;
+  const stated = (rows: [string, string | null][]) => rows.filter((r): r is [string, string] => r[1] !== null);
   const advertiser = l.advertiser;
+  const place = [l.address.building, l.address.street].filter(Boolean).join(', ') || (l.address.town ? localized(l.address.town, lang) : null);
+  const posted = l.repostedAt ?? l.publishedAt;
+  const about = [
+    posted && L.withAge(d, format(d.detailPosted, { date: date(posted, lang) }), posted),
+    l.number && format(d.adNumber, { number: l.number }),
+    l.views && format(d.detailViews, { count: l.views }),
+  ].filter(Boolean);
   return (
     <article className="container listing">
       <h1>{title}</h1>
+      {about.length > 0 && <p className="muted">{about.join(' · ')}</p>}
       <Photos photos={l.photos ?? []} d={d} />
       <p className="price large">
         <strong>{format(d.pricePerMonth, { price: money(l.price.amount, currency) })}</strong>
       </p>
       <p className="muted">{format(d.priceBasisLabel, { basis: L.basis(d, l.price.basis) ?? ns })}</p>
+      {station && (
+        <div className="on-map">
+          <NearestStation station={station} lang={lang} d={d} />
+          <a href={mapOf(station)} rel="noopener noreferrer">{d.stationOnMap}</a>
+        </div>
+      )}
       <p>
         <ShareButton url={`${config.siteUrl}/${lang}/listings/${l.id}`} title={title} label={d.detailShare} copied={d.shareCopied} />
       </p>
@@ -110,6 +132,7 @@ export default async function ListingPage({ params }: Props) {
             [d.factFlatType, L.flatType(d, l.flatType)],
             [d.factFloorArea, l.floorAreaSqm === null ? null : format(d.floorAreaValue, { area: decimal(l.floorAreaSqm) })],
             [d.filterArrangement, L.arrangement(d, l.arrangement)],
+            ...stated([[d.floorLabel, L.floor(d, l.floorLevel ?? 'unknown')]]),
             [d.factOwnerStaying, L.yesNo(d, l.ownerStaying)],
             [
               d.factOccupancy,
@@ -151,6 +174,11 @@ export default async function ListingPage({ params }: Props) {
         <Facts
           notStated={ns}
           rows={[
+            ...stated([
+              [d.forGenderLabel, L.gender(d, l.houseRules.forGender ?? 'unknown')],
+              [d.couplesLabel, L.couples(d, l.houseRules.couples ?? 'unknown')],
+              [d.airconLabel, L.aircon(d, l.houseRules.aircon ?? 'unknown')],
+            ]),
             [d.factCooking, L.cooking(d, l.houseRules.cooking)],
             [d.factSmoking, L.policy(d, l.houseRules.smoking)],
             [d.factVisitors, L.policy(d, l.houseRules.visitors)],
@@ -164,7 +192,7 @@ export default async function ListingPage({ params }: Props) {
         <Facts
           notStated={ns}
           rows={[
-            [d.factAvailableFrom, date(l.lease.availableFrom, lang)],
+            [d.factAvailableFrom, isNow(l.lease.availableFrom) ? d.availableNow : date(l.lease.availableFrom, lang)],
             [d.factLease, L.lease(d, lang, l.lease.minMonths, l.lease.maxMonths) ?? d.leaseTermsNotStated],
             ...(l.availabilityConfirmedAt ? ([[d.factLastConfirmed, date(l.availabilityConfirmedAt, lang)]] as [string, string][]) : []),
           ]}
@@ -178,7 +206,7 @@ export default async function ListingPage({ params }: Props) {
 
       <section aria-labelledby="location">
         <h2 id="location">{d.detailLocation}</h2>
-        <p>{[l.address.building, l.address.street].filter(Boolean).join(', ')}</p>
+        {place && <p>{place}</p>}
         <p className="muted">{d.detailLocationNote}</p>
       </section>
 
@@ -189,14 +217,22 @@ export default async function ListingPage({ params }: Props) {
             {L.advertiserType(d, advertiser.type) ?? d.notStated}
             {advertiser.type === 'agent' && advertiser.ceaNumber && <> · {format(d.ceaNumberDeclared, { number: advertiser.ceaNumber })}</>}
           </p>
-          {advertiser.contactVerified && <p className="tag verified">✓ {d.badgeContactVerified}</p>}
+          {advertiser.contactVerified && (
+            <>
+              <p className="tag verified">✓ {d.badgeContactVerified}</p>
+              <p className="muted">{d.badgeContactVerifiedNote}</p>
+            </>
+          )}
         </section>
       )}
 
       <section aria-labelledby="contact" className="notice">
         <h2 id="contact">{d.detailContact}</h2>
         <p>{d.footerApp}</p>
+        {advertiser?.contacts?.includes('whatsapp') && <p>{d.contactWhatsApp}</p>}
       </section>
+
+      {station && <SimilarRooms listing={l} station={station} lang={lang} d={d} />}
     </article>
   );
 }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -9,9 +10,11 @@ import 'package:shweeain_mobile/app/app.dart';
 import 'package:shweeain_mobile/app/router.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/api/api_config.dart';
+import 'package:shweeain_mobile/core/app_info/app_update.dart';
 import 'package:shweeain_mobile/core/auth/auth_config.dart';
 import 'package:shweeain_mobile/core/auth/authenticator.dart';
 import 'package:shweeain_mobile/core/design/theme.dart';
+import 'package:shweeain_mobile/core/map/map_config.dart';
 import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/settings/app_settings.dart';
 import 'package:shweeain_mobile/core/settings/app_settings_store.dart';
@@ -61,6 +64,23 @@ class MemoryAppSettingsStore implements AppSettingsStore {
   Future<void> write(AppSettings settings) async => text = AppSettingsCodec.encode(settings);
 }
 
+/// The version whose update notice was put away.
+class MemoryNoticeStore implements UpdateNoticeStore {
+  int build = 0;
+
+  @override
+  Future<int> read() async => build;
+
+  @override
+  Future<void> write(int value) async => build = value;
+}
+
+/// Empty map pictures: tests never ask the map's maker.
+class _NoTiles extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) => MemoryImage(TileProvider.transparentImage);
+}
+
 /// Sets the test surface (logical pixels) and the text scale; resets both.
 void setSurface(WidgetTester tester, Size size, {double textScale = 1}) {
   tester.view
@@ -92,7 +112,9 @@ Future<void> pumpApp(
   ExportFiles? exportFiles,
   RecentSearchStore? recentSearches,
   AppSettingsStore? settingsStore,
+  UpdateNoticeStore? updateNotice,
   String start = AppRoutes.results,
+  TileProvider Function()? mapTiles,
   List<Override> overrides = const [],
 }) async {
   setSurface(tester, size, textScale: textScale);
@@ -111,7 +133,9 @@ Future<void> pumpApp(
         exportFilesProvider.overrideWithValue(exportFiles ?? NoExportFiles()),
         startLocationProvider.overrideWithValue(start),
         recentSearchStoreProvider.overrideWithValue(recentSearches ?? MemoryRecentSearchStore()),
+        updateNoticeStoreProvider.overrideWithValue(updateNotice ?? MemoryNoticeStore()),
         liveSocketFactoryProvider.overrideWithValue(fake.live),
+        mapTilesProvider.overrideWithValue(mapTiles ?? _NoTiles.new),
         ...overrides,
       ],
       child: const ShweEainApp(),

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ShweEain.BuildingBlocks.Infrastructure.Persistence;
 using ShweEain.Admin.Application;
 using ShweEain.Admin.Domain;
 using ShweEain.Admin.Infrastructure.Persistence;
@@ -202,6 +203,90 @@ internal sealed class AppealRepository(AdminDbContext db) : IAppealRepository
 
     public Task<AuditEntry?> LastAuditOfAsync(string action, string targetId, CancellationToken cancellationToken) =>
         db.Audit.AsNoTracking().Where(a => a.TargetId == targetId && a.Action == action).OrderByDescending(a => a.Sequence).FirstOrDefaultAsync(cancellationToken);
+}
+
+internal sealed class FeedbackRepository(AdminDbContext db) : IFeedbackRepository
+{
+    public void Add(Feedback feedback) => db.Feedback.Add(feedback);
+
+    public void Add(FeedbackScreenshot screenshot) => db.FeedbackScreenshots.Add(screenshot);
+
+    public void Remove(Feedback feedback) => db.Feedback.Remove(feedback); // the database deletes the screenshot with it
+
+    public Task<Feedback?> FindAsync(Guid id, bool lockForUpdate, CancellationToken cancellationToken) =>
+        lockForUpdate
+            ? db.Feedback.FromSql($"SELECT * FROM admin.feedback WHERE id = {id} FOR UPDATE").FirstOrDefaultAsync(cancellationToken)
+            : db.Feedback.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
+
+    public Task<byte[]?> FindScreenshotAsync(Guid id, CancellationToken cancellationToken) =>
+        db.FeedbackScreenshots.Where(s => s.FeedbackId == id).Select(s => s.Jpeg).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Feedback>> ListAsync(FeedbackStatus status, AppealCursor? after, int limit, CancellationToken cancellationToken)
+    {
+        var query = db.Feedback.AsNoTracking().Where(f => f.Status == status);
+        if (status == FeedbackStatus.New)
+        {
+            if (after is { } a)
+            {
+                query = query.Where(x => x.CreatedAt > a.CreatedAt || (x.CreatedAt == a.CreatedAt && x.Id.CompareTo(a.Id) > 0));
+            }
+
+            query = query.OrderBy(x => x.CreatedAt).ThenBy(x => x.Id);
+        }
+        else
+        {
+            if (after is { } b)
+            {
+                query = query.Where(x => x.CreatedAt < b.CreatedAt || (x.CreatedAt == b.CreatedAt && x.Id.CompareTo(b.Id) < 0));
+            }
+
+            query = query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id);
+        }
+
+        return await query.Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<(int All, int Screenshots)> CountSinceAsync(DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        var counted = await db.Feedback.Where(f => f.CreatedAt > since).GroupBy(_ => 1)
+            .Select(g => new { All = g.Count(), Screenshots = g.Count(f => f.HasScreenshot) }).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return (counted?.All ?? 0, counted?.Screenshots ?? 0);
+    }
+
+    public Task<int> CountNewAsync(CancellationToken cancellationToken) => db.Feedback.CountAsync(f => f.Status == FeedbackStatus.New, cancellationToken);
+}
+
+internal sealed class AppErrorRepository(AdminDbContext db) : IAppErrorRepository
+{
+    public async Task<bool> SeeAgainAsync(AppError seen, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync($"UPDATE admin.app_error SET count = count + 1, last_seen = {seen.LastSeen} WHERE fingerprint = {seen.Fingerprint}", cancellationToken).ConfigureAwait(false) > 0;
+
+    public Task AddAsync(AppError seen, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlAsync($"""
+            INSERT INTO admin.app_error (id, fingerprint, platform, build, kind, page, trace, count, first_seen, last_seen)
+            VALUES ({seen.Id}, {seen.Fingerprint}, {EnumText.ToText(seen.Platform)}, {seen.Build}, {seen.Kind}, {seen.Page}, {seen.Trace}, {seen.Count}, {seen.FirstSeen}, {seen.LastSeen})
+            ON CONFLICT (fingerprint) DO UPDATE SET count = app_error.count + 1, last_seen = EXCLUDED.last_seen
+            """, cancellationToken);
+
+    public Task<int> CountNewSinceAsync(DateTimeOffset since, CancellationToken cancellationToken) =>
+        db.AppErrors.CountAsync(e => e.FirstSeen > since, cancellationToken);
+
+    public async Task<IReadOnlyList<AppError>> ListAsync(int limit, CancellationToken cancellationToken) =>
+        await db.AppErrors.AsNoTracking().OrderByDescending(e => e.LastSeen).ThenByDescending(e => e.Id).Take(limit).ToListAsync(cancellationToken).ConfigureAwait(false);
+}
+
+internal sealed class StaffNoticeRepository(AdminDbContext db) : IStaffNoticeRepository
+{
+    private const int TurnLockClass = 1803;
+
+    public async Task TakeTurnAsync(CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({TurnLockClass}, 0)", cancellationToken).ConfigureAwait(false);
+
+    public Task<List<StaffNotice>> AllAsync(CancellationToken cancellationToken) => db.StaffNotices.ToListAsync(cancellationToken);
+
+    public void Add(StaffNotice notice) => db.StaffNotices.Add(notice);
+
+    public void Remove(StaffNotice notice) => db.StaffNotices.Remove(notice);
 }
 
 internal sealed class AdminUnitOfWork(AdminDbContext db) : IAdminUnitOfWork

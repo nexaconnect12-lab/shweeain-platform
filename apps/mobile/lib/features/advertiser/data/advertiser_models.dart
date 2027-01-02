@@ -40,6 +40,7 @@ class ContactChannel {
     required this.showOnListings,
     required this.verified,
     required this.canVerify,
+    this.canVerifyByWhatsApp = false,
     this.codeExpiresAt,
   });
 
@@ -50,6 +51,7 @@ class ContactChannel {
     showOnListings: json['showOnListings']! as bool,
     verified: json['verified']! as bool,
     canVerify: json['canVerify']! as bool,
+    canVerifyByWhatsApp: json['canVerifyByWhatsApp'] == true,
     codeExpiresAt: _date(json['codeExpiresAt']),
   );
 
@@ -63,6 +65,9 @@ class ContactChannel {
 
   /// False for Telegram until a code channel exists for it.
   final bool canVerify;
+
+  /// Can be confirmed by sending us a WhatsApp message from this number.
+  final bool canVerifyByWhatsApp;
 
   /// Set while a sent code can still be entered.
   final DateTime? codeExpiresAt;
@@ -88,6 +93,8 @@ class AdvertiserProfile {
     required this.contactVerified,
     required this.contacts,
     required this.readyToPublish,
+    this.contactChecksAvailable = true,
+    this.whatsAppChecksAvailable = false,
   });
 
   factory AdvertiserProfile.fromJson(Map<String, Object?> json) {
@@ -104,6 +111,8 @@ class AdvertiserProfile {
       contactVerified: json['contactVerified']! as bool,
       contacts: [for (final c in json['contacts']! as List) ContactChannel.fromJson(c as Map<String, Object?>)],
       readyToPublish: json['readyToPublish']! as bool,
+      contactChecksAvailable: json['contactChecksAvailable'] != false,
+      whatsAppChecksAvailable: json['whatsAppChecksAvailable'] == true,
     );
   }
 
@@ -113,9 +122,17 @@ class AdvertiserProfile {
   final String? ceaNumber;
   final DeclarationStatus declarations;
   final bool emailVerified;
+
+  /// At least one contact is confirmed and shown, so ads that offer it carry the badge.
   final bool contactVerified;
   final List<ContactChannel> contacts;
   final bool readyToPublish;
+
+  /// False while the server cannot send codes: then tenants see no contact that is not confirmed yet.
+  final bool contactChecksAvailable;
+
+  /// WhatsApp numbers can be confirmed with a message to us.
+  final bool whatsAppChecksAvailable;
 }
 
 class DeclarationItem {
@@ -154,6 +171,17 @@ class VerificationStarted {
 
   final DateTime expiresAt;
   final DateTime resendAfter;
+}
+
+/// Our WhatsApp number (digits) and the code the message to it must contain.
+class WhatsAppCheckStarted {
+  const WhatsAppCheckStarted({required this.number, required this.code});
+
+  factory WhatsAppCheckStarted.fromJson(Map<String, Object?> json) =>
+      WhatsAppCheckStarted(number: json['number']! as String, code: json['code']! as String);
+
+  final String number;
+  final String code;
 }
 
 DateTime? _date(Object? value) => switch (value) {

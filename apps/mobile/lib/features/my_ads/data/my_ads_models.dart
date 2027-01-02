@@ -24,6 +24,9 @@ class MyListing {
     required this.commands,
     required this.views30Days,
     required this.updatedAt,
+    this.number,
+    this.answerBy,
+    this.pausedWithoutAnswer = false,
   });
 
   factory MyListing.fromJson(Map<String, Object?> json) {
@@ -52,6 +55,9 @@ class MyListing {
       commands: {for (final c in json['commands']! as List) c as String},
       views30Days: (json['views30Days']! as num).toInt(),
       updatedAt: DateTime.parse(json['updatedAt']! as String),
+      number: json['number'] is int ? json['number']! as int : null,
+      answerBy: time('answerBy'),
+      pausedWithoutAnswer: json['pausedWithoutAnswer'] == true,
     );
   }
 
@@ -87,6 +93,18 @@ class MyListing {
   final Set<String> commands;
   final int views30Days;
   final DateTime updatedAt;
+
+  /// The number people name the ad by, for example to support.
+  final int? number;
+
+  /// Until when the advertiser should say whether the room is still available; null when they are not asked now.
+  final DateTime? answerBy;
+
+  /// Paused because that question was not answered. "Still available" shows the ad again.
+  final bool pausedWithoutAnswer;
+
+  /// Whether the question is open.
+  bool get asked => answerBy != null || pausedWithoutAnswer;
 
   bool can(String command) => commands.contains(command);
 

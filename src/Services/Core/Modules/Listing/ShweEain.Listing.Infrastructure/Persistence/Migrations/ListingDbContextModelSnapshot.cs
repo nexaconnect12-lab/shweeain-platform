@@ -155,6 +155,10 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("advertiser_id");
 
+                    b.Property<DateTimeOffset?>("AvailabilityAskedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("availability_asked_at");
+
                     b.Property<DateTimeOffset?>("AvailabilityConfirmedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("availability_confirmed_at");
@@ -194,6 +198,14 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ExpiryReminderAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expiry_reminder_at");
+
+                    b.Property<long>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("number");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Number"));
+                    NpgsqlPropertyBuilderExtensions.HasIdentityOptions(b.Property<long>("Number"), 100001L, null, null, null, null, null);
 
                     b.Property<string>("OfferKey")
                         .IsRequired()
@@ -268,6 +280,10 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                     b.HasIndex("ExpiresAt")
                         .HasDatabaseName("ix_listing_expires_at_live")
                         .HasFilter("state IN ('active', 'paused')");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ux_listing_number");
 
                     b.HasIndex("OfferKey")
                         .IsUnique()
@@ -352,7 +368,7 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
 
                     b.ToTable("listing_history", "listing", t =>
                         {
-                            t.HasCheckConstraint("ck_listing_history_action", "action IN ('submitted', 'approved', 'rejected', 'edited', 'held_for_review', 'resubmitted', 'paused', 'resumed', 'marked_rented', 'expired', 'reposted', 'availability_confirmed', 'archived', 'removed', 'deleted', 'restored')");
+                            t.HasCheckConstraint("ck_listing_history_action", "action IN ('submitted', 'approved', 'rejected', 'edited', 'held_for_review', 'resubmitted', 'paused', 'resumed', 'marked_rented', 'expired', 'reposted', 'availability_confirmed', 'archived', 'removed', 'deleted', 'restored', 'paused_without_answer')");
 
                             t.HasCheckConstraint("ck_listing_history_changes", "cardinality(changes) <= 10");
 
@@ -582,6 +598,12 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("agent_fee_status");
 
+                    b.Property<string>("Aircon")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("aircon");
+
                     b.PrimitiveCollection<int[]>("AmenityIds")
                         .IsRequired()
                         .HasColumnType("integer[]")
@@ -602,6 +624,12 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("cooking_policy");
+
+                    b.Property<string>("Couples")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("couples");
 
                     b.Property<string>("Currency")
                         .IsRequired()
@@ -627,6 +655,18 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("deposit_status");
+
+                    b.Property<string>("Floor")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("floor_level");
+
+                    b.Property<string>("ForGender")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("for_gender");
 
                     b.Property<int?>("MaxLeaseMonths")
                         .HasColumnType("integer")
@@ -700,17 +740,25 @@ namespace ShweEain.Listing.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_rental_offer_agent_fee_status", "agent_fee_status IN ('unknown', 'required', 'none')");
 
+                            t.HasCheckConstraint("ck_rental_offer_aircon", "aircon IN ('unknown', 'any_time', 'limited_hours')");
+
                             t.HasCheckConstraint("ck_rental_offer_arrangement", "arrangement IN ('whole_room', 'shared_room', 'bed_space', 'entire_property')");
 
                             t.HasCheckConstraint("ck_rental_offer_basis_arrangement", "(price_basis <> 'per_bed' OR arrangement = 'bed_space') AND (price_basis <> 'per_property' OR arrangement = 'entire_property')");
 
                             t.HasCheckConstraint("ck_rental_offer_cooking", "cooking_policy IN ('unknown', 'full', 'light', 'none')");
 
+                            t.HasCheckConstraint("ck_rental_offer_couples", "couples IN ('unknown', 'yes', 'no')");
+
                             t.HasCheckConstraint("ck_rental_offer_currency", "currency ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_rental_offer_deposit", "(deposit_status = 'required') = (deposit_amount IS NOT NULL OR deposit_months IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_rental_offer_deposit_status", "deposit_status IN ('unknown', 'required', 'none')");
+
+                            t.HasCheckConstraint("ck_rental_offer_floor_level", "floor_level IN ('unknown', 'low', 'middle', 'high')");
+
+                            t.HasCheckConstraint("ck_rental_offer_for_gender", "for_gender IN ('unknown', 'male', 'female', 'both')");
 
                             t.HasCheckConstraint("ck_rental_offer_lease", "(min_lease_months IS NULL OR min_lease_months >= 1) AND (max_lease_months IS NULL OR max_lease_months >= 1) AND (min_lease_months IS NULL OR max_lease_months IS NULL OR min_lease_months <= max_lease_months)");
 

@@ -161,9 +161,9 @@ function aiHelp(req, res, body, who, corr) {
 let adRules;
 const adRulesSeed = () => ({
   revision: 0, changedAt: null, changedBy: null,
-  listing: { validityDays: 30, repostHours: 24, reminderDays: 3, review: 'flagged', reviewFirstAd: true, maxDrafts: 10, maxPhotos: 12 },
-  wanted: { validityDays: 30, repostHours: 24, review: 'flagged', maxOpenAds: 3 },
-  limits: { validityDays: { min: 7, max: 90 }, repostHours: { min: 1, max: 168 }, reminderDays: { min: 0, max: 14 }, maxDrafts: { min: 1, max: 50 }, maxPhotos: { min: 1, max: 30 }, maxOpenAds: { min: 1, max: 20 } },
+  listing: { validityDays: 30, repostHours: 24, reminderDays: 3, review: 'flagged', reviewFirstAd: true, maxDrafts: 10, maxPhotos: 12, daysAfterMoveIn: 7, maxDays: 90, checkDays: 14, answerDays: 7 },
+  wanted: { validityDays: 30, repostHours: 24, review: 'flagged', maxOpenAds: 3, daysAfterMoveIn: 7, maxDays: 90 },
+  limits: { validityDays: { min: 7, max: 90 }, repostHours: { min: 1, max: 168 }, reminderDays: { min: 0, max: 14 }, maxDrafts: { min: 1, max: 50 }, maxPhotos: { min: 1, max: 30 }, maxOpenAds: { min: 1, max: 20 }, daysAfterMoveIn: { min: 0, max: 30 }, maxDays: { min: 7, max: 180 }, checkDays: { min: 0, max: 60 }, answerDays: { min: 1, max: 30 } },
 });
 function settings(req, res, body, who, corr) {
   if (who.sub === VIEWER) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
@@ -171,6 +171,7 @@ function settings(req, res, body, who, corr) {
   const { revision, listing, wanted, ...rest } = body ?? {};
   const same = (a, b) => JSON.stringify(Object.keys(a ?? {}).sort()) === JSON.stringify(Object.keys(b).sort());
   if (Object.keys(rest).length > 0 || !Number.isInteger(revision) || !same(listing, adRules.listing) || !same(wanted, adRules.wanted)) return send(res, 400, { title: 'Invalid.', status: 400, errors: { rules: ['Every rule is required.'] } });
+  if (listing.maxDays < listing.validityDays || wanted.maxDays < wanted.validityDays) return problem(res, 422, 'settings.max_days_too_short', 'Too short.');
   if (listing.reminderDays >= listing.validityDays) return problem(res, 422, 'settings.reminder_too_long', 'Too long.');
   if (revision !== adRules.revision) return problem(res, 409, 'settings.changed', 'Someone else changed the rules.');
   adRules = { ...adRules, revision: revision + 1, changedAt: '2026-12-25T02:00:00Z', changedBy: who.sub, listing, wanted };
@@ -214,6 +215,7 @@ function listing(n, listingState, advertiserId, reasons, photos = []) {
     advertiserId,
     listing: {
       id: id('00000000', n),
+      number: 100000 + n,
       countryCode: 'SG',
       state: listingState,
       title: { en: `Synthetic room ${n}`, my: `ဆင်သက်တစ် အခန်း ${n}` },
@@ -221,6 +223,7 @@ function listing(n, listingState, advertiserId, reasons, photos = []) {
       propertyType: 'hdb',
       flatType: 'four_room',
       floorAreaSqm: null,
+      floorLevel: 'high',
       ownerStaying: 'yes',
       arrangement: 'whole_room',
       rooms: [{ roomType: 'common', bathroomType: 'shared', bedType: 'single', furnishing: 'full', maxOccupancy: 1 }],
@@ -230,7 +233,7 @@ function listing(n, listingState, advertiserId, reasons, photos = []) {
       utilities: { status: 'separate', amount: 60 },
       occupancy: { max: 2, current: 1, available: 1 },
       lease: { availableFrom: '2027-01-15', minMonths: 6, maxMonths: null },
-      houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'unknown' },
+      houseRules: { cooking: 'light', smoking: 'not_allowed', visitors: 'unknown', pets: 'unknown', forGender: 'female', couples: 'yes', aircon: 'limited_hours' },
       amenityIds: [],
       address: { street: 'Synthetic Street 1', building: null },
       contactChannels: ['in_app_chat'],
@@ -274,6 +277,7 @@ function reset() {
   verifications = [];
   state = {
     appeals: appealSeed(),
+    feedback: feedbackSeed(),
     listings: new Map([
       [LISTING, listing(1, 'pending_review', USER, ['first_listing', 'contact_details_in_text'], PHOTOS)],
       [LISTING_2, listing(2, 'pending_review', USER, ['duplicate_suspected'])],
@@ -396,6 +400,50 @@ async function readJson(req) {
 
 const MODERATION_REASONS = ['misleading', 'prohibited', 'duplicate', 'discriminatory', 'scam', 'poor_quality', 'already_rented', 'other'];
 
+/** Errors inside the app (AppErrorEndpoints.cs). */
+const APP_ERRORS = [
+  { id: id('0000000a', 1), platform: 'android', build: 30, kind: 'type_error', page: '/search/listing/:id', trace: "build_id: '0123456789abcdef'\n#00 abs 00000000004a2b10 virt 00000000004a2b10 _kDartIsolateSnapshotInstructions+0x1e2b10", count: 7, firstSeen: '2026-12-21T01:00:00Z', lastSeen: '2026-12-22T01:00:00Z' },
+  { id: id('0000000a', 2), platform: 'ios', build: 6, kind: 'unreadable_answer', page: '/saved', trace: '#0      f (package:shweeain_mobile/a.dart:1:2)', count: 1, firstSeen: '2026-12-20T01:00:00Z', lastSeen: '2026-12-20T01:00:00Z' },
+];
+
+/** Feedback from the website (FeedbackEndpoints.cs): a page of one. */
+function feedbackSeed() {
+  const base = { email: null, language: 'my', hasScreenshot: false, createdAt: '2026-12-21T01:00:00Z', status: 'new', doneBy: null, doneAt: null };
+  return [
+    { ...base, id: id('00000009', 1), topic: 'problem', text: 'Synthetic: the map is empty.\n<b>မြေပုံ မပေါ်ပါ။</b>', email: 'someone@example.test', hasScreenshot: true },
+    { ...base, id: id('00000009', 2), topic: 'idea', text: 'Synthetic: show the lift.', language: 'en' },
+  ];
+}
+function feedback(req, res, url, rest, who, corr) {
+  if (req.method === 'GET' && rest === '') {
+    const all = state.feedback.filter((f) => f.status === (url.searchParams.get('status') ?? 'new'));
+    const start = Number((url.searchParams.get('cursor') ?? 'page-0').replace('page-', ''));
+    return send(res, 200, { items: all.slice(start, start + 1), nextCursor: start + 1 < all.length ? `page-${start + 1}` : null });
+  }
+
+  const m = /^\/([0-9a-f-]{36})(?:\/(screenshot|done|delete))?$/.exec(rest);
+  const found = m && state.feedback.find((f) => f.id === m[1]);
+  if (!found || (m[2] === 'screenshot' && !found.hasScreenshot)) return problem(res, 404, 'feedback.not_found', 'Feedback not found.');
+  if (req.method === 'GET' && m[2] === 'screenshot') {
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+    return res.end(JPEG);
+  }
+
+  if (req.method === 'POST' && m[2] === 'delete') {
+    state.feedback = state.feedback.filter((f) => f !== found);
+    audit(who.sub, 'feedback.deleted', 'feedback', m[1], null, null, corr);
+    res.writeHead(204);
+    return res.end();
+  }
+
+  if (req.method === 'POST' && m[2] === 'done' && found.status === 'new') {
+    Object.assign(found, { status: 'done', doneBy: who.sub, doneAt: new Date().toISOString() });
+    audit(who.sub, 'feedback.done', 'feedback', m[1], null, null, corr);
+  }
+
+  return send(res, 200, found);
+}
+
 /** Appeals (AppealEndpoints.cs): a page of one, and nobody decides about their own decision. */
 function appealSeed() {
   const base = { userId: USER, decisionReason: 'scam', decisionAt: '2026-12-20T01:00:00Z', channel: 'app', createdAt: '2026-12-21T01:00:00Z', dueAt: '2026-12-28T01:00:00Z', overdue: false, status: 'open', closedAt: null };
@@ -506,6 +554,7 @@ createServer(async (req, res) => {
       urgentCases: open.filter((c) => c.urgent).length,
       overdueCases: open.filter((c) => c.overdue).length,
       openAppeals: state.appeals.filter((a) => a.appeal.status === 'open').length,
+      newFeedback: state.feedback.filter((f) => f.status === 'new').length,
       overdueAppeals: state.appeals.filter((a) => a.appeal.overdue).length,
       activeSuspensions: state.suspensions.filter((s) => s.active).length,
     });
@@ -537,6 +586,18 @@ createServer(async (req, res) => {
 
   if ((m = /^\/admin\/v1\/(listings|wanted)\/reject$/.exec(p)) && req.method === 'POST') return rejectSeveral(res, m[1] === 'listings', body, who, corr);
 
+  if ((m = /^\/admin\/v1\/listings\/([0-9a-f-]{36})\/photos\/([0-9a-f-]{36})\/remove$/.exec(p)) && req.method === 'POST') {
+    const item = state.listings.get(m[1]);
+    if (!item) return problem(res, 404, 'listing.not_found', 'Not found.');
+    if (item.advertiserId === who.sub) return problem(res, 403, 'listing.own_listing', 'You cannot moderate your own ad.');
+    if (!MODERATION_REASONS.includes(body?.reason)) return send(res, 400, { title: 'One or more validation errors occurred.', status: 400, errors: { reason: ['reason is misleading, prohibited, …'] } });
+    if (!['active', 'pending_review'].includes(item.state)) return problem(res, 409, 'listing.invalid_state', 'Invalid state.');
+    if (!item.listing.photos.some((x) => x.id === m[2])) return problem(res, 404, 'listing.photo_not_found', 'The listing does not show this photo.');
+    item.listing.photos = item.listing.photos.filter((x) => x.id !== m[2]);
+    audit(who.sub, 'listing.photo_removed', 'listing', m[1], body.reason, `photo ${m[2]}${body.note ? `: ${body.note}` : ''}`, corr);
+    return send(res, 204);
+  }
+
   if ((m = /^\/admin\/v1\/(listings|wanted)\/([0-9a-f-]{36})\/(approve|reject|remove)$/.exec(p)) && req.method === 'POST') {
     const isListing = m[1] === 'listings';
     const item = (isListing ? state.listings : state.wanted).get(m[2]);
@@ -561,6 +622,8 @@ createServer(async (req, res) => {
     return send(res, 204);
   }
 
+  if (p === '/admin/v1/app-errors') return send(res, 200, { items: APP_ERRORS });
+  if (p === '/admin/v1/feedback' || p.startsWith('/admin/v1/feedback/')) return feedback(req, res, url, p.slice('/admin/v1/feedback'.length), who, corr);
   if (p === '/admin/v1/appeals' || p.startsWith('/admin/v1/appeals/')) return appeals(req, res, url, p.slice('/admin/v1/appeals'.length), body, who, corr);
   if ((m = /^\/admin\/v1\/users\/([0-9a-f-]{36})\/appeals$/.exec(p)) && req.method === 'POST') {
     const active = state.suspensions.find((s) => s.userId === m[1] && s.active);

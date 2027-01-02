@@ -45,6 +45,12 @@ public interface IAdvertiserRepository
 
     Task<IReadOnlyList<ContactMethod>> ListContactsAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Who has this WhatsApp number (<c>+</c> and digits) with a code that still runs or a confirmation after
+    /// <paramref name="confirmedAfter"/>; the newest codes first, only a few.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> FindMessageCheckUsersAsync(string number, DateTimeOffset now, DateTimeOffset confirmedAfter, CancellationToken cancellationToken);
+
     void AddAdvertiser(AdvertiserProfile advertiser);
 
     void AddContact(ContactMethod contact);
@@ -109,9 +115,11 @@ public sealed record ContactView(
     bool ShowOnListings,
     DateTimeOffset? VerifiedAt,
     bool CanVerify,
-    DateTimeOffset? CodeExpiresAt)
+    DateTimeOffset? CodeExpiresAt,
+    bool CanVerifyByWhatsApp)
 {
-    public static ContactView From(ContactMethod contact, DateTimeOffset now)
+    /// <summary><see cref="CanVerify"/> is also false while no code can be sent (D-09), so the app offers no check that must fail. <see cref="CanVerifyByWhatsApp"/>: by sending us a message (ADR-0033).</summary>
+    public static ContactView From(ContactMethod contact, DateTimeOffset now, bool codesAvailable, bool whatsApp)
     {
         ArgumentNullException.ThrowIfNull(contact);
         return new ContactView(
@@ -120,8 +128,9 @@ public sealed record ContactView(
             contact.Value,
             contact.ShowOnListings,
             contact.VerifiedAt,
-            contact.CanVerify,
-            contact.CodeExpiresAt is { } expires && expires > now ? expires : null);
+            contact.CanVerify && codesAvailable,
+            contact.CodeExpiresAt is { } expires && expires > now ? expires : null,
+            whatsApp && contact is { Kind: ContactKind.Whatsapp, IsVerified: false });
     }
 }
 
@@ -131,8 +140,9 @@ public sealed record DeclarationStatus(int CurrentVersion, int? AcceptedVersion,
 }
 
 /// <summary>
-/// The caller's advertiser profile. <see cref="ContactVerified"/> drives the "Contact verified" badge: a verified
-/// e-mail address (Keycloak) or a verified phone or messaging contact. <see cref="ReadyToPublish"/> covers what the
+/// The caller's advertiser profile. <see cref="ContactVerified"/>: at least one contact is confirmed and shown, so ads that
+/// offer it carry the badge (K-79). <see cref="ContactChecksAvailable"/> is false while no code can be sent (D-09): then
+/// tenants see none of the unconfirmed contacts, only in-app chat. <see cref="ReadyToPublish"/> covers what the
 /// profile contributes to INV-01 and INV-09 (current declarations accepted; agents have a CEA number).
 /// </summary>
 public sealed record AdvertiserView(
@@ -142,12 +152,14 @@ public sealed record AdvertiserView(
     bool EmailVerified,
     bool ContactVerified,
     IReadOnlyList<ContactView> Contacts,
-    bool ReadyToPublish);
+    bool ReadyToPublish,
+    bool ContactChecksAvailable,
+    bool WhatsAppChecksAvailable);
 
 public sealed record VerificationStarted(DateTimeOffset ExpiresAt, DateTimeOffset ResendAfter);
 
 /// <summary>What the Listing module needs at publish time (INV-01 declarations, INV-09 CEA number), through Core.Api (ADR-0011).</summary>
 public sealed record AdvertiserStandingView(AdvertiserKind Kind, bool HasCeaNumber, bool DeclarationsAccepted, bool ContactVerified, bool AccountClosing);
 
-/// <summary>What tenants may see about an advertiser on a listing: the type, an agent's declared CEA number and the badge.</summary>
-public sealed record PublicAdvertiserView(AdvertiserKind Kind, string? CeaNumber, bool ContactVerified);
+/// <summary>What tenants may see about an advertiser on a listing: the type, an agent's declared CEA number and the kinds of contact tenants can see.</summary>
+public sealed record PublicAdvertiserView(AdvertiserKind Kind, string? CeaNumber, IReadOnlyList<ContactKind> VisibleContacts);

@@ -46,15 +46,16 @@ internal static class SettingsEndpoints
             if (body is not
                 {
                     Revision: { } revision,
-                    Listing: { ValidityDays: { } validity, RepostHours: { } repost, ReminderDays: { } reminder, ReviewFirstAd: { } first, MaxDrafts: { } drafts, MaxPhotos: { } photos } l,
-                    Wanted: { ValidityDays: { } wantedValidity, RepostHours: { } wantedRepost, MaxOpenAds: { } open } w,
+                    Listing: { ValidityDays: { } validity, RepostHours: { } repost, ReminderDays: { } reminder, ReviewFirstAd: { } first, MaxDrafts: { } drafts, MaxPhotos: { } photos,
+                        DaysAfterMoveIn: { } after, MaxDays: { } most, CheckDays: { } check, AnswerDays: { } answer } l,
+                    Wanted: { ValidityDays: { } wantedValidity, RepostHours: { } wantedRepost, MaxOpenAds: { } open, DaysAfterMoveIn: { } wantedAfter, MaxDays: { } wantedMost } w,
                 }
                 || AdminCodes.Parse<AdReviewMode>(l.Review ?? string.Empty) is not { } review || AdminCodes.Parse<AdReviewMode>(w.Review ?? string.Empty) is not { } wantedReview)
             {
                 return AdminEndpoints.Invalid("rules", "revision and every rule are required; review is flagged or all.");
             }
 
-            var rules = new AdRules(validity, repost, reminder, review, first, drafts, photos, wantedValidity, wantedRepost, wantedReview, open);
+            var rules = new AdRules(validity, repost, reminder, review, first, drafts, photos, wantedValidity, wantedRepost, wantedReview, open, after, most, check, answer, wantedAfter, wantedMost);
             var (saved, summary) = await admin.SaveAdRulesAsync(AdminEndpoints.Actor(user, http), state.Defaults, revision, rules, ct).ConfigureAwait(false);
             state.Apply(saved);
             return TypedResults.Ok(new AdRulesChangeResponse(summary));
@@ -62,10 +63,10 @@ internal static class SettingsEndpoints
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-internal sealed record ListingRules(int? ValidityDays, int? RepostHours, int? ReminderDays, string? Review, bool? ReviewFirstAd, int? MaxDrafts, int? MaxPhotos);
+internal sealed record ListingRules(int? ValidityDays, int? RepostHours, int? ReminderDays, string? Review, bool? ReviewFirstAd, int? MaxDrafts, int? MaxPhotos, int? DaysAfterMoveIn, int? MaxDays, int? CheckDays, int? AnswerDays);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-internal sealed record WantedRules(int? ValidityDays, int? RepostHours, string? Review, int? MaxOpenAds);
+internal sealed record WantedRules(int? ValidityDays, int? RepostHours, string? Review, int? MaxOpenAds, int? DaysAfterMoveIn, int? MaxDays);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record AdRulesRequest(long? Revision, ListingRules? Listing, WantedRules? Wanted);
@@ -73,7 +74,9 @@ internal sealed record AdRulesRequest(long? Revision, ListingRules? Listing, Wan
 /// <summary><c>Summary</c> is null when the saved values were already the current ones.</summary>
 internal sealed record AdRulesChangeResponse(string? Summary);
 
-internal sealed record AdRuleLimits(AdRuleLimit ValidityDays, AdRuleLimit RepostHours, AdRuleLimit ReminderDays, AdRuleLimit MaxDrafts, AdRuleLimit MaxPhotos, AdRuleLimit MaxOpenAds);
+internal sealed record AdRuleLimits(
+    AdRuleLimit ValidityDays, AdRuleLimit RepostHours, AdRuleLimit ReminderDays, AdRuleLimit MaxDrafts, AdRuleLimit MaxPhotos, AdRuleLimit MaxOpenAds,
+    AdRuleLimit DaysAfterMoveIn, AdRuleLimit MaxDays, AdRuleLimit CheckDays, AdRuleLimit AnswerDays);
 
 /// <summary>Revision 0 with no change time: nobody saved rules yet, these are the server's configured ones.</summary>
 internal sealed record AdRulesResponse(long Revision, DateTimeOffset? ChangedAt, Guid? ChangedBy, ListingRules Listing, WantedRules Wanted, AdRuleLimits Limits)
@@ -85,9 +88,11 @@ internal sealed record AdRulesResponse(long Revision, DateTimeOffset? ChangedAt,
             saved?.Id ?? 0,
             saved?.ChangedAt,
             saved?.ChangedBy,
-            new ListingRules(r.ListingValidityDays, r.ListingRepostHours, r.ListingReminderDays, AdminCodes.Of(r.ListingReview), r.ListingReviewFirst, r.ListingMaxDrafts, r.ListingMaxPhotos),
-            new WantedRules(r.WantedValidityDays, r.WantedRepostHours, AdminCodes.Of(r.WantedReview), r.WantedMaxOpenAds),
-            new AdRuleLimits(AdRules.ValidityDays, AdRules.RepostHours, AdRules.ReminderDays, AdRules.MaxDrafts, AdRules.MaxPhotos, AdRules.MaxOpenAds));
+            new ListingRules(r.ListingValidityDays, r.ListingRepostHours, r.ListingReminderDays, AdminCodes.Of(r.ListingReview), r.ListingReviewFirst, r.ListingMaxDrafts, r.ListingMaxPhotos,
+                r.ListingDaysAfterMoveIn, r.ListingMaxValidityDays, r.ListingCheckDays, r.ListingAnswerDays),
+            new WantedRules(r.WantedValidityDays, r.WantedRepostHours, AdminCodes.Of(r.WantedReview), r.WantedMaxOpenAds, r.WantedDaysAfterMoveIn, r.WantedMaxValidityDays),
+            new AdRuleLimits(AdRules.ValidityDays, AdRules.RepostHours, AdRules.ReminderDays, AdRules.MaxDrafts, AdRules.MaxPhotos, AdRules.MaxOpenAds,
+                AdRules.DaysAfterMoveIn, AdRules.MaxValidityDays, AdRules.CheckDays, AdRules.AnswerDays));
     }
 }
 

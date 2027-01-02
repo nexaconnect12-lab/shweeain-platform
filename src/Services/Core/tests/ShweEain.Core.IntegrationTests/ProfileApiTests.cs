@@ -184,6 +184,13 @@ public sealed class ProfileApiTests(DatabaseFixture db) : IDisposable
         var (status, body, _) = await SendAsync(HttpMethod.Post, "/sessions/revoke", Token(failing));
         Assert.Equal(HttpStatusCode.BadGateway, status);
         Assert.Equal("profile.identity_provider_unavailable", body.GetProperty("code").GetString());
+
+        // Staff are signed out on the server only (T-90): trying again would not help, so it is said differently.
+        var staff = Guid.CreateVersion7();
+        _identity.Staff.Add(staff);
+        (status, body, _) = await SendAsync(HttpMethod.Post, "/sessions/revoke", Token(staff));
+        Assert.Equal(HttpStatusCode.Conflict, status);
+        Assert.Equal("profile.staff_account", body.GetProperty("code").GetString());
     }
 
     [Fact]
@@ -331,6 +338,8 @@ public sealed class ProfileApiTests(DatabaseFixture db) : IDisposable
 
         public HashSet<Guid> Failing { get; } = [];
 
+        public HashSet<Guid> Staff { get; } = [];
+
         public Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken)
         {
             if (Failing.Contains(userId))
@@ -351,6 +360,11 @@ public sealed class ProfileApiTests(DatabaseFixture db) : IDisposable
             if (Failing.Contains(userId))
             {
                 throw new IdentityProviderException("Simulated identity provider failure.");
+            }
+
+            if (Staff.Contains(userId))
+            {
+                throw new StaffAccountProtectedException("Simulated staff account.");
             }
 
             SignedOut.Add(userId);

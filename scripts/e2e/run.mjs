@@ -164,10 +164,15 @@ function adb(...args) {
 function emulator() {
   const found = adb('devices').split('\n').map((line) => line.trim().split(/\s+/)).filter(([id, state]) => id?.startsWith('emulator-') && state === 'device').map(([id]) => id);
   if (found.length === 0) throw new Error('No emulator is running. Start one: flutter emulators --launch Pixel_10a');
-  return found[0];
+  // Another project's emulator may run beside ours: E2E_DEVICE chooses.
+  const wanted = process.env.E2E_DEVICE;
+  if (wanted && !found.includes(wanted)) throw new Error(`${wanted} is not running. Running: ${found.join(', ')}`);
+  if (!wanted && found.length > 1) throw new Error(`Several emulators run (${found.join(', ')}). Choose one: E2E_DEVICE=${found[0]}`);
+  return wanted ?? found[0];
 }
 
 async function test(device) {
+  await until(`Android on ${device}`, () => adb('-s', device, 'shell', 'getprop', 'sys.boot_completed').trim() === '1' && adb('-s', device, 'shell', 'pm', 'list', 'packages', 'android').includes('package:android'), 180);
   const s = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
   const forwarded = [ports.gateway, ports.keycloak];
   for (const port of forwarded) adb('-s', device, 'reverse', `tcp:${port}`, `tcp:${port}`);
@@ -194,10 +199,16 @@ async function test(device) {
     if (built.applicationId !== appId) throw new Error(`The app was built as ${built.applicationId}, not ${appId}. Nothing was installed.`);
     const apk = path.join(work, 'app-e2e.apk');
     fs.copyFileSync(path.join(output, built.elements[0].outputFile), apk);
+    // Flutter also reports success when the app is closed from outside before the test ran: only this file counts.
+    const proof = path.join(work, 'finished.txt');
+    fs.rmSync(proof, { force: true });
+    process.env.E2E_FINISHED_FILE = proof;
     say(`Running the test on ${device}`);
     if (!flutter('drive', '--no-pub', '--driver=test_driver/integration_test.dart', `--use-application-binary=${apk}`, '-d', device)) throw new Error(`The app test failed. Logs of the services: ${work}`);
+    if (!fs.existsSync(proof)) throw new Error('The app test did not reach its end: the app was closed or never answered.');
     say('The app test passed');
   } finally {
+    flutter('gen-l10n');   // a build writes the generated texts without formatting them; CI compares them formatted
     for (const port of forwarded) { try { adb('-s', device, 'reverse', '--remove', `tcp:${port}`); } catch { /* already gone */ } }
     if (adb('-s', device, 'shell', 'pm', 'list', 'packages', appId).includes(`package:${appId}`)) adb('-s', device, 'uninstall', appId);
   }

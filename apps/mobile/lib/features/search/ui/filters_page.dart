@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/widgets/above_keyboard.dart';
 import '../../../core/widgets/choice_dropdown.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -36,6 +38,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
   late SearchFilter _draft;
   late SearchFilter _counted;
   Timer? _countTimer;
+  late final TextEditingController _words;
   late final TextEditingController _min;
   late final TextEditingController _max;
   late final TextEditingController _deposit;
@@ -45,6 +48,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
     super.initState();
     _draft = ref.read(searchFilterProvider);
     _counted = _draft;
+    _words = TextEditingController(text: _draft.keywords ?? '');
     _min = TextEditingController(text: _draft.priceMin?.toString() ?? '');
     _max = TextEditingController(text: _draft.priceMax?.toString() ?? '');
     _deposit = TextEditingController(text: _draft.maxDeposit?.toString() ?? '');
@@ -53,6 +57,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
   @override
   void dispose() {
     _countTimer?.cancel();
+    _words.dispose();
     _min.dispose();
     _max.dispose();
     _deposit.dispose();
@@ -72,6 +77,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
   static int? _amount(String text) => text.isEmpty ? null : int.tryParse(text);
 
   void _reset() {
+    _words.clear();
     _min.clear();
     _max.clear();
     _deposit.clear();
@@ -111,13 +117,14 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
     String? rule(String title, Set<String> chosen) =>
         chosen.isEmpty ? null : '$title: ${chosen.map((v) => SearchLabels.policy(l10n, v)).nonNulls.join(' / ')}';
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.searchFilters),
-        actions: [TextButton(onPressed: _reset, child: Text(l10n.filtersReset))],
+        actions: [TextButton(onPressed: _reset, child: FitText(l10n.filtersReset))],
       ),
       // Not a lazy list: a group scrolled out of sight must stay open.
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.only(bottom: Space.l),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -125,6 +132,21 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
             Padding(
               padding: const EdgeInsets.all(Space.l),
               child: Text(l10n.filtersUnknownNote, style: theme.textTheme.bodyMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l),
+              child: TextField(
+                controller: _words,
+                textInputAction: TextInputAction.search,
+                inputFormatters: [LengthLimitingTextInputFormatter(SearchOptions.maxKeywordLength)],
+                decoration: InputDecoration(
+                  label: FitText(l10n.filterWords),
+                  prefixIcon: const Icon(Icons.search),
+                  helperText: l10n.filterWordsHint,
+                  helperMaxLines: 8,
+                ),
+                onChanged: (text) => _change((d) => d.copyWith(keywords: () => SearchFilter.words(text))),
+              ),
             ),
             _Group(
               title: l10n.filterPrice,
@@ -232,6 +254,27 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
               ],
             ),
             _Group(
+              title: l10n.forGenderLabel,
+              summary: names([if (_draft.forGender case final gender?) SearchLabels.gender(l10n, gender)]),
+              open: true, // people overlooked it further down
+              children: [
+                Wrap(
+                  spacing: Space.s,
+                  runSpacing: Space.s,
+                  children: [
+                    for (final value in [null, ...SearchOptions.genders])
+                      ChoiceChip(
+                        label: Text(value == null ? l10n.wantedAny : SearchLabels.gender(l10n, value)!),
+                        selected: _draft.forGender == value,
+                        onSelected: (_) => _change((d) => d.copyWith(forGender: () => value)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: Space.s),
+                Text(l10n.filterForGenderHint, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+            _Group(
               title: l10n.factBathroom,
               summary: names(_draft.bathrooms.map((v) => SearchLabels.bathroom(l10n, v))),
               children: [
@@ -285,6 +328,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                 if (_draft.groupSize != null) '${l10n.wantedPeopleLabel}: ${l10n.wantedPeople(_draft.groupSize!)}',
                 if (_draft.maxSharing != null)
                   '${l10n.wantedMaxSharingLabel}: ${l10n.wantedPeople(_draft.maxSharing!)}',
+                if (_draft.couplesWelcome) l10n.filterCouples,
               ]),
               children: [
                 _Label(l10n.wantedPeopleLabel),
@@ -304,6 +348,12 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                     (null, l10n.wantedAny),
                     for (var n = 1; n <= SearchOptions.maxPeople; n++) (n, l10n.wantedPeople(n)),
                   ],
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.filterCouples),
+                  value: _draft.couplesWelcome,
+                  onChanged: (value) => _change((d) => d.copyWith(couplesWelcome: value)),
                 ),
               ],
             ),
@@ -428,12 +478,15 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
                   labelOf: (value) => SearchLabels.advertiserType(l10n, value),
                   onChanged: (values) => _change((d) => d.copyWith(advertiserTypes: values)),
                 ),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.badgeContactVerified),
-                  value: _draft.contactVerified,
-                  onChanged: (value) => _change((d) => d.copyWith(contactVerified: value)),
-                ),
+                // Offered again when numbers can be checked (D-09, K-79); until then only to switch it off, for
+                // filters saved earlier.
+                if (_draft.contactVerified)
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.badgeContactVerified),
+                    value: _draft.contactVerified,
+                    onChanged: (value) => _change((d) => d.copyWith(contactVerified: value)),
+                  ),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.filterHasPhotos),
@@ -445,10 +498,12 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.l),
-          child: ShowRoomsButton(filter: _counted, enabled: !_rangeInvalid, onPressed: _apply),
+      bottomNavigationBar: AboveKeyboard(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(Space.l),
+            child: ShowRoomsButton(filter: _counted, enabled: !_rangeInvalid, onPressed: _apply),
+          ),
         ),
       ),
     );
@@ -456,7 +511,7 @@ class _FiltersPageState extends ConsumerState<FiltersPage> {
 }
 
 /// A group of filters that opens and closes. One in use is ticked and says what was chosen; it starts open, as do the
-/// two most used ([open]).
+/// most important ones ([open]).
 class _Group extends StatelessWidget {
   const _Group({required this.title, required this.summary, required this.children, this.open = false});
 
@@ -521,7 +576,11 @@ class ShowRoomsButton extends ConsumerWidget {
     final count = enabled ? ref.watch(searchCountProvider(filter)).value : null;
     return FilledButton(
       onPressed: enabled ? onPressed : null,
-      child: Text(count == null ? l10n.filtersShow : l10n.filtersShowCount(count)),
+      child: Semantics(
+        // The number changes while somebody chooses elsewhere on the page.
+        liveRegion: count != null,
+        child: Text(count == null ? l10n.filtersShow : l10n.filtersShowCount(count)),
+      ),
     );
   }
 }

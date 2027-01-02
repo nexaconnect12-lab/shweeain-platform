@@ -1,3 +1,4 @@
+using ShweEain.BuildingBlocks.Infrastructure.Persistence;
 using ShweEain.Listing.Application;
 using ShweEain.Listing.Domain;
 using ShweEain.Profile.Application;
@@ -32,9 +33,9 @@ internal sealed class ProfileAdvertiserDirectory(AdvertiserService advertisers) 
             ? new AdvertiserStanding(Map(s.Kind), s.HasCeaNumber, IsSuspended: s.AccountClosing, s.DeclarationsAccepted)
             : null;
 
-    public async Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, CancellationToken cancellationToken) =>
+    public async Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, IReadOnlyCollection<string> offeredChannels, CancellationToken cancellationToken) =>
         await advertisers.GetPublicAsync(advertiserId, cancellationToken).ConfigureAwait(false) is { } p
-            ? new PublicAdvertiserInfo(Map(p.Kind), p.CeaNumber, p.ContactVerified)
+            ? new PublicAdvertiserInfo(Map(p.Kind), p.CeaNumber, [.. p.VisibleContacts.Select(EnumText.ToText).Where(offeredChannels.Contains)])
             : null;
 
     internal static AdvertiserType Map(ShweEain.Profile.Domain.AdvertiserKind kind) => kind switch

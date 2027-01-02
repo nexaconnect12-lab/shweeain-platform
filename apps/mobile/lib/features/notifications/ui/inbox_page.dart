@@ -10,6 +10,8 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_picture.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/notification_models.dart';
@@ -29,7 +31,7 @@ class InboxPage extends ConsumerWidget {
     final inbox = signedIn ? ref.watch(inboxProvider) : null;
     final hasUnread = (inbox?.value?.unreadCount ?? 0) > 0;
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.inboxTitle),
         actions: [
@@ -41,7 +43,7 @@ class InboxPage extends ConsumerWidget {
             ),
           if (signedIn)
             IconButton(
-              tooltip: l10n.notificationSettingsTitle,
+              tooltip: l10n.notificationSettingsOpen,
               icon: const Icon(Icons.settings_outlined),
               onPressed: () => context.push(AppRoutes.notificationSettings),
             ),
@@ -81,7 +83,7 @@ class InboxPage extends ConsumerWidget {
           ),
         ),
         AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(inboxProvider)),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       },
     );
   }
@@ -104,7 +106,11 @@ class _InboxTile extends ConsumerWidget {
         item.title(language) ?? l10n.inboxSavedSearchMessage,
       ),
       NotificationKind.wantedMatch => (Icons.person_search_outlined, l10n.inboxWantedTitle, l10n.inboxWantedMessage),
-      NotificationKind.expiryReminder => (Icons.schedule, l10n.inboxExpiryTitle, l10n.inboxExpiryMessage),
+      NotificationKind.expiryReminder => switch (item.step) {
+        'ask' => (Icons.event_available_outlined, l10n.adAskTitle, l10n.inboxAskMessage),
+        'paused' => (Icons.pause_circle_outline, l10n.inboxPausedTitle, l10n.inboxPausedMessage),
+        _ => (Icons.schedule, l10n.inboxExpiryTitle, l10n.inboxExpiryMessage),
+      },
       NotificationKind.moderationNotice => (
         item.decision == 'restored' ? Icons.verified_user_outlined : Icons.gpp_maybe_outlined,
         _moderationTitle(l10n, item),
@@ -144,6 +150,7 @@ bool _isRequest(InboxItem item) => item.subjectKind == 'wanted_request';
 /// Any decision this app does not know reads as removed (the strongest outcome), so a newer one is never understated.
 String _moderationTitle(AppLocalizations l10n, InboxItem item) => switch ((_isRequest(item), item.decision)) {
   (false, 'rejected') => l10n.inboxModerationListingRejectedTitle,
+  (false, 'photo_removed') => l10n.inboxModerationListingPhotoTitle,
   (false, 'restored') => l10n.inboxModerationListingRestoredTitle,
   (false, 'appeal_declined') => l10n.inboxModerationListingDeclinedTitle,
   (false, _) => l10n.inboxModerationListingRemovedTitle,
@@ -194,7 +201,9 @@ class _BellButton extends ConsumerWidget {
     return IconButton(
       tooltip: unread > 0 ? l10n.inboxBellUnread(unread) : l10n.inboxTitle,
       onPressed: () => context.push(AppRoutes.inbox),
-      icon: Badge.count(count: unread, isLabelVisible: unread > 0, child: const Icon(Icons.notifications_none)),
+      icon: ExcludeSemantics(
+        child: Badge.count(count: unread, isLabelVisible: unread > 0, child: const Icon(Icons.notifications_none)),
+      ),
     );
   }
 }
@@ -220,7 +229,7 @@ class NotificationSettingsPage extends ConsumerWidget {
       }
     }
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.notificationSettingsTitle)),
       body: switch (preferences) {
         AsyncData(:final value) => ListView(
@@ -258,6 +267,12 @@ class NotificationSettingsPage extends ConsumerWidget {
               value: value.messages,
               onChanged: value.pushEnabled ? (v) => change((n) => n.change(messages: v)) : null,
             ),
+            SwitchListTile(
+              title: Text(l10n.notificationMessageText),
+              subtitle: Text(l10n.notificationMessageTextHint),
+              value: value.messageText,
+              onChanged: value.pushEnabled && value.messages ? (v) => change((n) => n.change(messageText: v)) : null,
+            ),
             if (mayBeStopped)
               _PhoneSettingsCard(
                 title: l10n.notificationHelpTitle,
@@ -270,7 +285,7 @@ class NotificationSettingsPage extends ConsumerWidget {
           error: error,
           onRetry: () => ref.invalidate(notificationPreferencesProvider),
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       },
     );
   }

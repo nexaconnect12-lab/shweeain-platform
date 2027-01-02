@@ -1,6 +1,6 @@
 # Google Play: data safety answers (draft)
 
-Status: **Draft 2026-12-26**, for the first test with AI help **off** and phone notifications **on** from build 6. The owner gives the answers in Play Console and is responsible for them. Check again before AI help, analytics or crash reports are switched on.
+Status: **Draft 2026-12-26**, for the first test with AI help **off** and phone notifications **on** from build 6. The owner gives the answers in Play Console and is responsible for them. **Changed 2027-01-02 for version 30: crash logs and diagnostics are collected. Change the answers in Play Console together with the upload of version 30, not before.** Check again before AI help or analytics are switched on.
 
 | Question | Answer | Why |
 |---|---|---|
@@ -8,7 +8,7 @@ Status: **Draft 2026-12-26**, for the first test with AI help **off** and phone 
 | Is all data encrypted in transit? | Yes | Release builds accept only https |
 | Can users create an account? | Yes, with e-mail and password | |
 | Can users request deletion? | Yes, in the app and through the web page | ADR-0020 |
-| Is data shared with third parties? | No | Hosting, e-mail and notification (Google Firebase) providers work for TohEain. What people publish or send to others is their own action. **Check before sending:** the postal code of an offered room goes to OneMap (Singapore Land Authority) without anything that names the member (ADR-0029) |
+| Is data shared with third parties? | No | Hosting, e-mail and notification (Google Firebase) providers work for TohEain. What people publish or send to others is their own action. **Check before sending:** the postal code of an offered room, or one that someone searches near, goes to OneMap (Singapore Land Authority) without anything that names the member (ADR-0029). From version 33 the app also loads map pictures straight from OneMap, which sees the phone's internet address and the part of the map, never the device's location (ADR-0034) |
 
 | Data type | Collected | Required? | Purpose |
 |---|---|---|---|
@@ -25,7 +25,8 @@ Status: **Draft 2026-12-26**, for the first test with AI help **off** and phone 
 | Other actions (saved rooms, blocked members, contact details opened) | Yes | Optional | App functionality, security |
 | Device or other IDs (Firebase installation ID) | Yes | Optional: only when the person allows notifications | App functionality |
 | Approximate or precise location | No | | The app has no location permission |
-| Financial info, health, contacts, calendar, files, audio, web history, installed apps, crash logs, diagnostics | No | | Not in the app |
+| Crash logs, diagnostics (from version 30: where the program failed, kind of page, app version; not linked to a person) | Yes | Required | Analytics (Google's word for finding and repairing errors) |
+| Financial info, health, contacts, calendar, files, audio, web history, installed apps | No | | Not in the app |
 
 Searches are also counted without a person (ADR-0024).
 

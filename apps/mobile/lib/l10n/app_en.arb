@@ -49,6 +49,7 @@
   "dialogRemove": "Remove",
   "factRoomType": "Room type",
   "factAvailableFrom": "Available from",
+  "availableNow": "Available now",
   "factCooking": "Cooking",
   "valueAllowed": "Allowed",
   "valueNotAllowed": "Not allowed",
@@ -113,6 +114,34 @@
       }
     }
   },
+  "stationOnMap": "Show on map",
+  "mapTitle": "Map",
+  "mapOpen": "Open the map",
+  "mapSearchHere": "Search this area",
+  "mapAreaNote": "The circle shows roughly where the room is, not the exact home.",
+  "mapRoughNote": "The prices stand roughly where the rooms are, not at the exact home.",
+  "mapEmpty": "No rooms match here. Move the map or use fewer filters.",
+  "mapThisRoom": "This room",
+  "mapNearbyNote": "The prices are other rooms.",
+  "mapNearbyEmpty": "No other rooms in this area. Move the map to look somewhere else.",
+  "mapNearbyFailed": "Other rooms could not be loaded.",
+  "mapOnlyTown": "This ad names only the town, so its room is not on the map.",
+  "mapNotAll": "Only the first {count} rooms are shown. Zoom in and search the area to see more.",
+  "@mapNotAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapWithoutPlace": "{count, plural, =1{1 room is not on the map, because its ad names only the town.} other{{count} rooms are not on the map, because their ads name only the town.}}",
+  "@mapWithoutPlace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "badgePhoneVerified": "Phone verified",
   "badgeEmailVerified": "Email verified",
   "badgeIdentityVerified": "Identity verified",
@@ -124,7 +153,49 @@
   "notFoundAction": "Go to search",
   "emptySampleTitle": "No rooms match yet",
   "emptySampleMessage": "Try a longer distance or fewer filters.",
-  "placeSearchLabel": "MRT station, line or area",
+  "placeSearchLabel": "MRT station, area or postal code",
+  "postalSearchHint": "For example the postal code of your workplace or school. Rooms near it are shown, the nearest first.",
+  "postalSearchUnavailable": "Postal codes cannot be looked up right now. Choose an MRT station or area, or try again later.",
+  "postalNear": "Near {code}",
+  "@postalNear": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "postalDistanceNote": "Straight-line distance from {code}, approximate",
+  "@postalDistanceNote": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "postalDistanceMeters": "About {meters} m from {code}",
+  "@postalDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "postalDistanceKilometres": "About {km} km from {code}",
+  "@postalDistanceKilometres": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "placeAnyNote": "Shows rooms that fit any one of the chosen places.",
+  "sortNearestPoint": "Nearest to the postal code",
   "placePickerTitle": "Where to search",
   "placeRecentTab": "Recent",
   "placeRecentEmpty": "Your searches will appear here.",
@@ -135,6 +206,23 @@
   "homeContinueTitle": "Continue your search",
   "homeNewestTitle": "Newest rooms",
   "homeSeeAll": "See all rooms",
+  "homeKept": "No connection. These rooms are from {time}. They may have changed or be gone.",
+  "@homeKept": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "similarRoomsTitle": "Similar rooms",
+  "similarRoomsMore": "More rooms near {station}",
+  "@similarRoomsMore": {
+    "placeholders": {
+      "station": {
+        "type": "String"
+      }
+    }
+  },
   "homeEmpty": "No rooms yet. Please look again soon.",
   "recentClear": "Clear",
   "priceUpTo": "up to {price}",
@@ -262,6 +350,7 @@
   "errorNotConfiguredTitle": "Search is not set up",
   "errorNotConfiguredMessage": "This build of the app has no server address.",
   "tryAgain": "Try again",
+  "loading": "Loading",
   "loadMoreFailed": "Could not load more rooms.",
   "resultsEnd": "That is all the rooms for this search.",
   "stationPickerTitle": "MRT stations and lines",
@@ -279,6 +368,8 @@
     }
   },
   "filtersUnknownNote": "When you choose a value, listings that do not state it are not shown.",
+  "filterWords": "Search words",
+  "filterWordsHint": "Looks in the title, the town and the MRT stations near the room, for example \"condo\" or \"Bugis\".",
   "filterPrice": "Monthly price",
   "filterPriceBasisHelp": "Prices are only compared with the same basis. Choose what the price covers.",
   "filterPriceAny": "Any price",
@@ -349,11 +440,55 @@
   },
   "flatExecutive": "Executive flat",
   "flatJumbo": "Jumbo flat",
-  "badgeContactVerified": "Contact verified",
+  "badgeContactVerified": "Contact number confirmed",
+  "badgeContactVerifiedNote": "The advertiser confirmed a contact number of this ad with a code. We did not check the person or the room.",
   "leaseTermsNotStated": "Lease terms not stated",
   "detailUntitled": "Room for rent",
   "detailShare": "Share",
   "detailContact": "Contact the advertiser",
+  "agoNow": "just now",
+  "agoHours": "{count}h ago",
+  "@agoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agoDays": "{count}d ago",
+  "@agoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailPosted": "Posted {date}",
+  "@detailPosted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adNumber": "Ad number {number}",
+  "@adNumber": {
+    "description": "The number people name an ad by, for example to support.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "detailViews": "Views: {count}",
+  "@detailViews": {
+    "description": "How often the ad was opened; shown only from about ten on.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "detailCosts": "Costs",
   "detailPlace": "The place",
   "detailRooms": "Rooms",
@@ -561,7 +696,7 @@
   "contactValuePhoneHelp": "For example +65 9123 4567. Singapore numbers can be entered without +65.",
   "contactValueTelegramLabel": "Telegram user name",
   "contactShowOnListings": "Show on my listings",
-  "contactShowOnListingsHint": "Tenants see this contact on your ads. You can change this at any time.",
+  "contactShowOnListingsHint": "Tenants see this contact on your ads once it is confirmed. You can change this at any time.",
   "contactHidden": "Not shown on listings",
   "contactVerify": "Verify",
   "contactNotVerifiable": "Cannot be verified yet",
@@ -620,8 +755,9 @@
   "@notReadyRestricted": {
     "description": "The declarations are accepted, but a planned deletion or a suspension stops publishing. Uses the texts of deleteAccountCancel and accountDataTitle."
   },
-  "contactVerifiedHint": "Your ads show this badge because your e-mail address or a contact is verified.",
-  "contactUnverifiedHint": "Verify a contact to show the contact verified badge on your ads.",
+  "contactVerifiedHint": "Your ads show this badge when they offer a contact that you confirmed and show.",
+  "contactUnverifiedHint": "Tenants see a contact only after you confirm it with a code. Ads that offer it then also show a badge.",
+  "contactChecksUnavailable": "We cannot check phone numbers yet, so tenants do not see these contacts. They can message you in the app.",
   "actionFailed": "That did not work. Try again.",
   "detailAdvertiser": "Posted by",
   "wizardStepLocation": "Where is it?",
@@ -699,11 +835,20 @@
   "postalCodeHint": "We use it to find the address and nearby MRT stations. It is never shown on the ad.",
   "postalLookUp": "Find",
   "appVersionTitle": "App version",
+  "updateReadyTitle": "A new version is ready",
+  "updateReadyMessage": "Update TohEain to get the latest improvements and fixes.",
+  "updateAction": "Update",
+  "updateNotNow": "Not now",
+  "updateNeededTitle": "Please update TohEain",
+  "updateNeededMessage": "This version can no longer be used. Update it in Google Play to continue. Your ads, messages and saved rooms are kept.",
+  "updateNeededMessageApple": "This version can no longer be used. Update it in the App Store to continue. Your ads, messages and saved rooms are kept.",
+  "updateStoreClosed": "Google Play did not open. Open it and look for TohEain.",
+  "updateStoreClosedApple": "The App Store did not open. Open it and look for TohEain.",
   "dataSourcesTitle": "Station and address data",
   "dataSourcesNotice": "Contains information from Train Station Codes and Chinese Names, LTA MRT Station Exit and Master Plan 2025 Planning Area Boundary accessed on 26 December 2026 from LTA DataMall and data.gov.sg, and addresses from OneMap (Singapore Land Authority), which is made available under the terms of the Singapore Open Data Licence version 1.0.",
   "postalUnavailable": "The address search is not available right now. Try again in a few minutes.",
   "postalNotFound": "This postal code was not found. Check it and try again.",
-  "postalAddressPrivate": "The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.",
+  "postalAddressPrivate": "The ad shows the street, the building name and the nearest station. For a landed house, a shophouse or \"Other property\" it shows only the town and the nearest station. It never shows the block, unit number or postal code.",
   "nearbyStationsTitle": "Nearby MRT stations",
   "unitNumberLabel": "Unit number (private)",
   "unitNumberHint": "Stored encrypted and never shown to anyone. Optional.",
@@ -711,7 +856,7 @@
   "propertyTypeLabel": "Type of home",
   "flatTypeLabel": "HDB flat type",
   "ownerStayingLabel": "Does the owner live there?",
-  "ownerStayingHdbHint": "To rent out rooms in an HDB flat, the owner must live in the flat.",
+  "ownerStayingHdbHint": "If the owner does not live there, HDB must have approved renting out the whole flat.",
   "otherOccupantsLabel": "Other people living there",
   "otherOccupantsHint": "Not counting the tenants of this ad. Leave empty if you prefer not to say.",
   "roomsIntro": "Add the rooms of the home that tenants should know about.",
@@ -753,6 +898,26 @@
   "occupancyHint": "How many may stay, and how many already stay.",
   "occupancyMaxLabel": "Most",
   "occupancyCurrentLabel": "Already living",
+  "forGenderLabel": "For gender",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderBoth": "Both",
+  "genderMaleOnly": "Male only",
+  "genderFemaleOnly": "Female only",
+  "filterForGenderHint": "Rooms for both are shown too.",
+  "couplesLabel": "Couples",
+  "couplesWelcome": "Welcome",
+  "couplesNot": "Not possible",
+  "filterCouples": "Couples welcome",
+  "airconLabel": "Air-con use",
+  "airconHint": "Leave empty if the room has no air-con.",
+  "airconAnyTime": "Any time",
+  "airconLimitedHours": "Certain hours only",
+  "floorLabel": "Floor",
+  "floorHint": "About how high the home is. The exact floor is not shown.",
+  "floorLow": "Low",
+  "floorMiddle": "Middle",
+  "floorHigh": "High",
   "cookingLabel": "Cooking",
   "smokingLabel": "Smoking",
   "visitorsLabel": "Visitors",
@@ -771,7 +936,7 @@
       }
     }
   },
-  "photosFailed": "{count} photos could not be added.",
+  "photosFailed": "{count, plural, =1{1 photo} other{{count} photos}} could not be added.",
   "@photosFailed": {
     "placeholders": {
       "count": {
@@ -779,6 +944,26 @@
       }
     }
   },
+  "photosUploading": "{done} of {total} photos uploaded",
+  "@photosUploading": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "photosNotUploaded": "{count, plural, =1{1 photo was not uploaded.} other{{count} photos were not uploaded.}}",
+  "@photosNotUploaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosLeaveOut": "Leave out",
   "photoCover": "Cover photo",
   "photoNumber": "Photo {number}",
   "@photoNumber": {
@@ -804,7 +989,7 @@
   "photoUnsupported": "This file is not a photo the app can use. Use JPEG, PNG or WebP.",
   "photoStorageUnavailable": "Photos cannot be saved right now. Try again later.",
   "textIntro": "Write a title in Myanmar, English or both. The app can write a first version from your answers.",
-  "textNoContactHint": "Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.",
+  "textNoContactHint": "Do not put names of people, phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.",
   "templateWrite": "Write it for me",
   "templateReplaceTitle": "Replace your text?",
   "templateReplaceMessage": "The titles and descriptions in both languages are written again from your answers.",
@@ -859,6 +1044,22 @@
         "type": "String"
       },
       "station": {
+        "type": "String"
+      }
+    }
+  },
+  "templateTitleForMale": "Looking for a male roommate in {room}",
+  "@templateTitleForMale": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "templateTitleForFemale": "Looking for a female roommate in {room}",
+  "@templateTitleForFemale": {
+    "placeholders": {
+      "room": {
         "type": "String"
       }
     }
@@ -938,6 +1139,14 @@
       }
     }
   },
+  "templateForGender": "For gender: {value}",
+  "@templateForGender": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "templateCooking": "Cooking: {value}",
   "@templateCooking": {
     "placeholders": {
@@ -970,6 +1179,23 @@
       }
     }
   },
+  "templateCouples": "Couples are welcome.",
+  "templateAircon": "Air-con: {value}",
+  "@templateAircon": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "templateFloor": "Floor: {value}",
+  "@templateFloor": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "templateOwnerStaying": "The owner lives in the home.",
   "templateStation": "Near {value} MRT station.",
   "@templateStation": {
@@ -980,7 +1206,8 @@
     }
   },
   "contactChannelsLabel": "How can tenants contact you?",
-  "contactChannelsHint": "Your numbers come from your advertiser profile; verified contacts earn a badge.",
+  "contactChannelsHint": "Tenants can always write to you in the app. You can offer other contacts too. They come from your advertiser profile, and tenants see one only after you confirmed it with a code.",
+  "contactChatAlways": "Chat in the app: always on",
   "contactInAppChat": "Chat in the app",
   "previewProblemsTitle": "Still needed before publishing",
   "previewReady": "Ready to publish. It goes live at once.",
@@ -1036,7 +1263,7 @@
   "problemTooManyPhotos": "The ad has too many photos. Remove some under Photos.",
   "problemPhotoMissing": "A photo is no longer available. Remove it and add it again.",
   "problemAdvertiserNotReady": "Finish your advertiser profile and accept the current declarations first.",
-  "problemHdbOwnerMustStay": "Rooms in an HDB flat can be rented out only while the owner lives there.",
+  "problemOwnerStayingRequired": "Say whether the owner lives in the flat.",
   "publishBlocked": "Something still stops publishing. Check the list and try again.",
   "publishButton": "Publish",
   "publishForReview": "Send for review",
@@ -1049,6 +1276,8 @@
   "reviewContactInText": "The text has contact details.",
   "reviewLinkInText": "The text has a link.",
   "reviewUnitInText": "The text has a unit number.",
+  "reviewOffensiveWord": "The text has a word that may offend people.",
+  "reviewNameInText": "The text may have a person's name.",
   "reviewDuplicate": "It looks like another ad.",
   "reviewFirstListing": "It is your first ad.",
   "reviewAll": "All new ads are checked at the moment.",
@@ -1100,6 +1329,17 @@
   "adReviewReasonsTitle": "Why it waits for review",
   "adRejectedMessage": "A moderator did not approve this ad. Change it, then send it for review again.",
   "adPendingMessage": "A moderator checks this ad before it shows in search.",
+  "adAskTitle": "Is the room still available?",
+  "adAskMessage": "Please answer by {date}. Without an answer the ad will be paused.",
+  "@adAskMessage": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adPausedWithoutAnswerMessage": "Your ad is paused because you did not answer. If the room is still available, one tap shows it again.",
+  "adAnswerRented": "Rented",
   "adPausedMessage": "Paused ads are hidden from search until you show them again.",
   "adActionRepost": "Repost",
   "adActionEdit": "Edit",
@@ -1150,6 +1390,7 @@
   "historyHeldForReview": "Sent for review",
   "historyResubmitted": "Sent for review again",
   "historyPaused": "Paused",
+  "historyPausedWithoutAnswer": "Paused, no answer whether the room is still available",
   "historyResumed": "Shown again",
   "historyMarkedRented": "Marked as rented",
   "historyExpired": "Expired",
@@ -1304,7 +1545,7 @@
   "wantedAmenitiesHint": "Owners see these. Rooms that do not state them are still found for you.",
   "wantedLifestyleHint": "Only everyday habits. Do not ask for or describe race, religion, nationality, gender or age.",
   "wantedDescriptionLabel": "A few words",
-  "wantedDescriptionHint": "Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.",
+  "wantedDescriptionHint": "Write in Myanmar, English or both. No names of people, phone numbers or links: requests that have them wait for a check.",
   "wantedDescriptionMy": "In Myanmar",
   "wantedDescriptionEn": "In English",
   "wantedDescriptionRequired": "Write a few words about yourself in Myanmar or English.",
@@ -1410,7 +1651,10 @@
   "inboxWantedTitle": "Someone is looking for a room like yours",
   "inboxWantedMessage": "A new room request fits one of your ads.",
   "inboxExpiryTitle": "Your ad expires soon",
-  "inboxExpiryMessage": "Repost it or confirm it is still available to keep it live.",
+  "inboxExpiryMessage": "Repost it to keep it online, or mark it as rented.",
+  "inboxAskMessage": "Tap to answer. Without an answer the ad will be paused.",
+  "inboxPausedTitle": "Your ad is paused",
+  "inboxPausedMessage": "Still available? Tap to show it again.",
   "inboxUnread": "Unread",
   "inboxBellUnread": "{count, plural, =1{Notifications, 1 unread} other{Notifications, {count} unread}}",
   "@inboxBellUnread": {
@@ -1421,6 +1665,7 @@
     }
   },
   "notificationSettingsTitle": "Notifications",
+  "notificationSettingsOpen": "Notification settings",
   "notificationSettingsSubtitle": "Alerts on this phone",
   "notificationSettingsIntro": "Choose which alerts come to your phone. Your inbox keeps all of them.",
   "notificationBlocked": "Your phone does not show notifications from TohEain. Allow them in the phone's settings.",
@@ -1431,7 +1676,7 @@
   "notificationQuietHours": "None between 22:00 and 08:00 Singapore time.",
   "notificationSavedSearches": "New rooms for saved searches",
   "notificationWanted": "People looking for a room like yours",
-  "notificationExpiry": "Ads about to expire",
+  "notificationExpiry": "Reminders about my ads",
   "messagesSignInMessage": "Sign in to message advertisers and people looking for rooms. Messaging is free.",
   "messagesEmptyTitle": "No messages yet",
   "messagesEmptyMessage": "Open a room or a room request and tap Message to start a conversation.",
@@ -1466,6 +1711,7 @@
   "messagesHide": "Remove from list",
   "messagesHidden": "Conversation removed. It comes back if a new message arrives.",
   "messagesErrorBlocked": "You cannot message this person.",
+  "messagesErrorOffensive": "Not sent: the message has a word that is not allowed. Change it and send it again.",
   "messagesErrorLimit": "You have started the most conversations allowed today. Try again tomorrow.",
   "messagesErrorUnverified": "Verify your email address before contacting someone new.",
   "messagesErrorOwnAd": "This is your own ad, so you cannot contact yourself about it.",
@@ -1478,6 +1724,42 @@
   "messagesCannotSend": "You can no longer send messages in this conversation.",
   "messagesLoadOlder": "Show earlier messages",
   "messagesSeen": "Seen",
+  "messagesOptions": "Message options",
+  "messagesReply": "Reply",
+  "messagesCancelReply": "Cancel the reply",
+  "messagesReactWith": "React with {emoji}",
+  "@messagesReactWith": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesDeleteForMe": "Delete for me",
+  "messagesDeleteTitle": "Delete this message for you?",
+  "messagesDeleteMessage": "You will not see it any more. The other person still can.",
+  "messagesQuoteDeleted": "You deleted this message",
+  "messagesActionFailed": "That did not work. Try again.",
+  "messagesErrorGone": "This message is no longer here.",
+  "messagesEdit": "Edit",
+  "messagesEditing": "Edit message",
+  "messagesCancelEdit": "Stop editing",
+  "messagesEdited": "Edited",
+  "messagesDeleteForAll": "Delete for everyone",
+  "messagesDeleteAllTitle": "Delete this message for both of you?",
+  "messagesDeleteAllMessage": "You will both see \"This message was deleted\". If the other person reports this chat, our staff can still read it.",
+  "messagesDeleted": "This message was deleted",
+  "messagesErrorEditClosed": "This message can no longer be edited.",
+  "messagesPin": "Pin to the top",
+  "messagesUnpin": "Unpin from the top",
+  "messagesPinned": "Pinned",
+  "messagesErrorPinLimit": "You cannot pin any more chats. Unpin one first.",
+  "messagesStar": "Add a star",
+  "messagesUnstar": "Remove the star",
+  "messagesStarred": "With a star",
+  "messagesStarredTitle": "Starred messages",
+  "messagesStarredEmptyTitle": "No starred messages yet",
+  "messagesStarredEmptyMessage": "Press and hold a message in a chat and tap \"Add a star\", for example on an address or a viewing time. You find it here again. Only you can see your stars.",
   "messagesSafety": "Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.",
   "messagesComposerHint": "Write a message",
   "messagesSend": "Send",
@@ -1489,7 +1771,7 @@
   "messagesBlock": "Block",
   "messagesBlockConfirmTitle": "Block this person?",
   "messagesBlockConfirmMessage": "Neither of you will be able to message the other.",
-  "messagesBlocked": "Blocked.",
+  "messagesBlocked": "Blocked. To undo this, go to Account, then Blocked people.",
   "messagesReportSent": "Thank you. We will review your report.",
   "messagesReportTitle": "Why are you reporting this?",
   "messagesReportSpam": "Spam",
@@ -1500,10 +1782,66 @@
   "messagesNewTitle": "New message",
   "messagesFirstHint": "Introduce yourself and ask about the room. Your email and phone number are not shared.",
   "messagesFirstHintRequest": "Tell them about your room. Your email and phone number are not shared.",
+  "messagesStarters": "Tap to add to your message. You can change it before sending.",
+  "messagesAdSays": "The ad already says",
+  "messagesAdSaysHint": "Is that enough? Tap the question again to take it out of your message.",
+  "messagesAnswerAvailable": "Yes, the room is still available.",
+  "messagesAnswerViewing": "When would you like to come?",
+  "messagesAnswerPeople": "How many people will stay?",
+  "messagesAnswerLater": "Thank you, I will answer soon.",
+  "messagesAnswerRented": "Sorry, the room is already rented.",
+  "messagesAnswers": "Suggested answers",
+  "messagesAnswerWhen": "Yes. Which day and time suits you?",
+  "messagesAnswerOtherDay": "Sorry, is another day possible?",
+  "messagesAnswerWelcome": "You are welcome.",
+  "messagesAnswerThanks": "Thank you.",
+  "messagesAnswerTellingThanks": "Thank you for telling me.",
+  "messagesAnswerSeeFirst": "I would like to see the room first.",
+  "messagesAnswerEvening": "Can I come this evening?",
+  "messagesAnswerWeekend": "Can I come this weekend?",
+  "messagesAnswerOnePerson": "One person.",
+  "messagesAnswerTwoPeople": "Two people.",
+  "messagesAskAvailable": "Is the room still available?",
+  "messagesAskViewing": "When can I come and see the room?",
+  "messagesAskPeople": "How many people live in the home?",
+  "messagesAskUtilities": "Are water, electricity and Wi-Fi included in the rent?",
+  "messagesAskCooking": "Can I cook at home?",
+  "messagesOfferRoom": "I have a room for rent. Are you still looking?",
+  "messagesOfferMoveIn": "When would you like to move in?",
+  "messagesOfferViewing": "Would you like to come and see the room?",
   "contactTitle": "Contact the advertiser",
   "contactSignIn": "Sign in to message the advertiser or see their contact details.",
   "contactMessage": "Message in the app",
   "contactShowDetails": "Show contact details",
+  "whatsAppCheckButton": "Confirm on WhatsApp",
+  "whatsAppCheckIntro": "Send us a WhatsApp message from {value}, so that we know the number is yours. The message is written for you: just press Send, then come back here.",
+  "@whatsAppCheckIntro": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "whatsAppCheckWaiting": "Waiting for your message...",
+  "whatsAppCheckAgain": "I have sent it",
+  "whatsAppCheckNotYet": "Your message has not arrived yet. Send it from this number, without changing the text.",
+  "whatsAppCheckText": "I want to confirm this WhatsApp number for my TohEain account. Code: {code}",
+  "@whatsAppCheckText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "contactWhatsAppHint": "Tenants see a WhatsApp number after you confirm it with a message to us. We cannot check other numbers yet, so tenants do not see them.",
+  "whatsAppAdText": "Hello, I saw your ad on TohEain: {title}",
+  "@whatsAppAdText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "contactNone": "No contact details are available for this room.",
   "contactDetailsNote": "Shown with the consent of the advertiser. Do not pay before you have seen the room.",
   "contactCopy": "Copy",
@@ -1514,12 +1852,15 @@
   "shareQrHint": "Someone nearby can scan this to open the room.",
   "shareSheetLink": "Share link",
   "wantedMessage": "Message",
-  "wantedContactNote": "Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.",
+  "wantedContactNote": "Your name and contact details are never shown on a request. Members can message you in the app.",
   "notificationMessages": "New messages",
+  "notificationMessageText": "Show message text",
+  "notificationMessageTextHint": "Turn this off if other people can see your phone.",
   "messagesErrorTooLong": "The message is too long. Shorten it and try again.",
   "reportAction": "Report this ad",
   "reportTitle": "Why are you reporting this ad?",
   "reportReasonScam": "Scam or fraud",
+  "reportReasonDanger": "Danger or threat",
   "reportReasonWrongInformation": "Wrong information",
   "reportReasonAlreadyRented": "Already rented",
   "reportReasonOffensive": "Offensive",
@@ -1575,6 +1916,7 @@
       }
     }
   },
+  "helpTitle": "Help and safety",
   "privacyNoticeTitle": "Privacy notice",
   "privacyNoticeSubtitle": "Opens our website in the browser",
   "termsTitle": "Terms of use",
@@ -1609,7 +1951,7 @@
     }
   },
   "deleteAccountKept": "What we keep: ads and messages that someone reported, and reports you sent, while they are needed; a record of the deletion and of account actions; and, if the account was suspended, the record of it and a scrambled code of the e-mail address.",
-  "deleteAccountDelay": "It can take longer in some cases, but at most {days} days after your request.",
+  "deleteAccountDelay": "It can take longer in some cases, but at most {days} days after your request. We send you an e-mail when it is done.",
   "@deleteAccountDelay": {
     "placeholders": {
       "days": {
@@ -1628,7 +1970,7 @@
     }
   },
   "deleteAccountPendingTitle": "Your account will be deleted",
-  "deleteAccountPendingMessage": "Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts.",
+  "deleteAccountPendingMessage": "Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts. We send you an e-mail when it is done.",
   "@deleteAccountPendingMessage": {
     "placeholders": {
       "date": {
@@ -1685,5 +2027,29 @@
   "appealDeclined": "Someone else looked again. The ad stays removed. This decision is final.",
   "appealClosed": "Your request is closed.",
   "appealTooLate": "The time to ask for another review is over.",
-  "appealErrorAlreadyMade": "You already asked for another review of this ad."
+  "appealErrorAlreadyMade": "You already asked for another review of this ad.",
+  "blockedTitle": "Blocked people",
+  "blockedSubtitle": "See who you blocked, or unblock them",
+  "blockedMessage": "You and these people cannot message each other, and you do not see their ads in search.",
+  "blockedEmptyTitle": "You have not blocked anyone",
+  "blockedEmptyMessage": "To block someone, open your conversation with them and choose Block from the menu.",
+  "blockedUnknown": "Blocked person",
+  "blockedAdvertiser": "The person who posted this ad",
+  "blockedWroteAboutAd": "A person who wrote to you about this ad",
+  "blockedSeeker": "The person looking for a room",
+  "blockedWroteAboutRequest": "A person who wrote to you about your request",
+  "blockedOn": "Blocked on {date}",
+  "@blockedOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "blockedSeeMessages": "See messages",
+  "unblockButton": "Unblock",
+  "unblockConfirmTitle": "Unblock this person?",
+  "unblockConfirmMessage": "You can message each other again, unless they blocked you too. You will also see their ads in search again.",
+  "unblockDone": "Unblocked.",
+  "inboxModerationListingPhotoTitle": "A photo was removed from your listing",
+  "noPhoto": "No photo available",
+  "historyPhotoRemoved": "A moderator removed a photo"
 }

@@ -16,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using ShweEain.BuildingBlocks.Hosting.Security;
+using ShweEain.Profile.Application;
 using ShweEain.Profile.Infrastructure;
 
 namespace ShweEain.Core.IntegrationTests;
@@ -135,6 +136,58 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         await admin.DeleteUserAsync(userId, CancellationToken.None);
     }
 
+    private static readonly string[] PasswordAction = ["UPDATE_PASSWORD"];
+    private static readonly string[] HighestRole = ["super_admin"];
+
+    /// <summary>What a stolen secret of the account service is worth (T-38, T-90), with the real scripts of the server.</summary>
+    [Fact]
+    public async Task The_account_admin_client_gives_no_roles_and_leaves_staff_alone_until_they_are_removed()
+    {
+        var (memberId, _, _) = await keycloak.CreateUserAsync();
+        var (staffId, staffEmail, _) = await keycloak.CreateUserAsync();
+        Assert.Contains("No role was given", await keycloak.ServerScriptAsync("add-staff.sh", expectedExit: 1, staffEmail, "moderator"));
+        await keycloak.SetUpCodeAsync(staffId);
+        Assert.Contains("Step 2 done", await keycloak.ServerScriptAsync("add-staff.sh", 0, staffEmail, "moderator"));
+        var admin = keycloak.IdentityAdmin(keycloak.AccountAdminSecret);
+        Assert.Contains("moderator", (await admin.RealmRolesAsync(staffId, CancellationToken.None))!);
+        await Assert.ThrowsAsync<StaffAccountProtectedException>(() => admin.SetEnabledAsync(staffId, false, CancellationToken.None));
+        await Assert.ThrowsAsync<StaffAccountProtectedException>(() => admin.SignOutEverywhereAsync(staffId, CancellationToken.None));
+        await Assert.ThrowsAsync<StaffAccountProtectedException>(() => admin.DeleteUserAsync(staffId, CancellationToken.None));
+
+        var role = await keycloak.RoleAsync("moderator");
+        var group = await keycloak.GroupAsync("staff-accounts");
+        async Task RefusedAsync(HttpMethod method, string path, object? body = null) =>
+            Assert.Equal(HttpStatusCode.Forbidden, await keycloak.AsAccountServiceAsync(method, path, body));
+        await RefusedAsync(HttpMethod.Post, $"/users/{memberId}/role-mappings/realm", new[] { role });
+        await RefusedAsync(HttpMethod.Post, $"/users/{staffId}/role-mappings/realm", new[] { role });
+        await RefusedAsync(HttpMethod.Delete, $"/users/{staffId}/groups/{group}");
+        await RefusedAsync(HttpMethod.Put, $"/users/{memberId}/groups/{group}", new { });
+        await RefusedAsync(HttpMethod.Put, $"/users/{staffId}/reset-password", new { type = "password", value = "Synthetic-only-1", temporary = false });
+        await RefusedAsync(HttpMethod.Put, $"/users/{staffId}/execute-actions-email", PasswordAction);
+        await RefusedAsync(HttpMethod.Post, $"/users/{staffId}/federated-identity/google", new { userId = "x", userName = "x" });
+        foreach (var credential in (await keycloak.CredentialsAsync(staffId)).EnumerateArray())
+        {
+            await RefusedAsync(HttpMethod.Delete, $"/users/{staffId}/credentials/{credential.GetProperty("id").GetString()}");
+        }
+
+        await RefusedAsync(HttpMethod.Put, "", new { registrationAllowed = false });
+        await RefusedAsync(HttpMethod.Get, "/clients");
+
+        // An account it makes itself gets no role either, whatever it asks for.
+        var made = "made-" + Guid.NewGuid().ToString("N")[..8] + "@example.test";
+        await keycloak.AsAccountServiceAsync(HttpMethod.Post, "/users", new { username = made, email = made, enabled = true, realmRoles = HighestRole });
+        if (await admin.FindByEmailAsync(made, CancellationToken.None) is { } madeId)
+        {
+            Assert.DoesNotContain("staff", (await admin.RealmRolesAsync(madeId, CancellationToken.None))!);
+        }
+
+        Assert.Contains("ordinary member", await keycloak.ServerScriptAsync("remove-staff.sh", 0, staffEmail));
+        Assert.DoesNotContain("staff", (await admin.RealmRolesAsync(staffId, CancellationToken.None))!);
+        await admin.SetEnabledAsync(staffId, false, CancellationToken.None);
+        await admin.DeleteUserAsync(staffId, CancellationToken.None);
+        Assert.False(await keycloak.UserExistsAsync(staffId));
+    }
+
     [Fact]
     public async Task The_account_admin_client_reads_roles_and_disables_and_enables_a_user_keeping_their_details()
     {
@@ -163,6 +216,52 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
         await admin.SetEnabledAsync(userId, true, CancellationToken.None);
         Assert.True((await keycloak.UserAsync(userId)).GetProperty("enabled").GetBoolean());
         await admin.SetEnabledAsync(Guid.NewGuid(), false, CancellationToken.None); // unknown users are ignored
+    }
+
+    [Fact]
+    public async Task Only_old_registrations_nobody_confirmed_are_deleted()
+    {
+        var old = DateTimeOffset.UtcNow.AddDays(-8);
+        var unconfirmed = await keycloak.CreateUnconfirmedAsync(old);
+        var recent = await keycloak.CreateUnconfirmedAsync(DateTimeOffset.UtcNow.AddDays(-6));
+        var suspended = await keycloak.CreateUnconfirmedAsync(old, enabled: false);
+        var staff = await keycloak.CreateUnconfirmedAsync(old);
+        await keycloak.AssignRealmRoleAsync(staff, "moderator");
+        var confirmed = await keycloak.CreateUnconfirmedAsync(old, verified: true);
+        IUnconfirmedAccounts accounts = keycloak.IdentityAdmin(keycloak.AccountAdminSecret);
+        var before = DateTimeOffset.UtcNow.AddDays(-7);
+
+        var listed = await accounts.ListAsync(before, CancellationToken.None);
+        Assert.Contains(unconfirmed, listed);
+        Assert.DoesNotContain(recent, listed);
+        Assert.DoesNotContain(suspended, listed);
+        Assert.DoesNotContain(confirmed, listed);
+
+        // Deleting looks again, so somebody who confirmed in the meantime stays.
+        Assert.True(await accounts.DeleteAsync(unconfirmed, before, CancellationToken.None));
+        foreach (var kept in new[] { recent, suspended, staff, confirmed })
+        {
+            Assert.False(await accounts.DeleteAsync(kept, before, CancellationToken.None));
+            Assert.True(await keycloak.UserExistsAsync(kept));
+        }
+
+        Assert.False(await keycloak.UserExistsAsync(unconfirmed));
+        Assert.False(await accounts.DeleteAsync(unconfirmed, before, CancellationToken.None));
+        Assert.NotEmpty(await keycloak.ClientCredentialsTokenAsync()); // the technical account still works
+    }
+
+    [Fact]
+    public async Task Unconfirmed_registrations_are_found_on_every_page()
+    {
+        var made = new List<Guid>();
+        for (var i = 0; i < 105; i++)
+        {
+            made.Add(await keycloak.CreateUnconfirmedAsync(DateTimeOffset.UtcNow.AddDays(-30)));
+        }
+
+        IUnconfirmedAccounts accounts = keycloak.IdentityAdmin(keycloak.AccountAdminSecret);
+        var listed = await accounts.ListAsync(DateTimeOffset.UtcNow.AddDays(-20), CancellationToken.None);
+        Assert.Empty(made.Except(listed));
     }
 
     [Fact]
@@ -411,6 +510,170 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
     }
 
     [Fact]
+    public async Task A_new_person_signs_in_with_Google_without_a_password_and_can_confirm_and_delete()
+    {
+        var email = await keycloak.CreateGooglePersonAsync();
+        using var browser = Browser();
+        var first = await TokensAsync(browser, email, string.Empty);
+        var access = new JsonWebToken(first.GetProperty("access_token").GetString());
+        var userId = Guid.Parse(access.Subject);
+        Assert.Equal(["user"], KeycloakClaims.RealmRoles(access.GetClaim("realm_access").Value));
+        var user = await keycloak.UserAsync(userId);
+        Assert.Equal(email, user.GetProperty("email").GetString());
+        Assert.True(user.GetProperty("emailVerified").GetBoolean());
+
+        // The export and the deletion ask for a recent sign-in: Google counts, a password does not exist.
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        var second = new JsonWebToken((await TokensAsync(browser, email, "&prompt=login")).GetProperty("access_token").GetString());
+        Assert.Equal(access.Subject, second.Subject);
+        Assert.True(AuthTime(second) > AuthTime(access));
+
+        await keycloak.IdentityAdmin(keycloak.AccountAdminSecret).DeleteUserAsync(userId, CancellationToken.None);
+        Assert.False(await keycloak.UserExistsAsync(userId));
+
+        static long AuthTime(JsonWebToken token) => long.Parse(token.GetClaim("auth_time").Value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    [Fact]
+    public async Task Google_with_the_address_of_an_account_gets_in_only_after_the_link_in_the_email()
+    {
+        var (userId, username, password) = await keycloak.CreateUserAsync();
+        await keycloak.CreateGooglePersonAsync(username);
+        using var browser = Browser();
+        using var answer = await GoogleAsync(browser, MobileAuthorize("&ui_locales=my"), username);
+        var page = await answer.Content.ReadAsStringAsync();
+        Assert.Contains("အကောင့် ရှိပြီးသား ဖြစ်ပါသည်", PageText(page), StringComparison.Ordinal);
+        Assert.Equal(0, await keycloak.LinkCountAsync(userId));
+
+        using var asked = await browser.PostAsync(new Uri(new Uri(keycloak.BaseUrl), WebUtility.HtmlDecode(AnyFormAction().Match(page).Groups[1].Value)), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["submitAction"] = "linkAccount",
+        }));
+        var sent = await FollowToPageAsync(browser, asked);
+        Assert.Contains("သင့်အီးမေးလ်ကို စစ်ဆေးပါ", PageText(sent), StringComparison.Ordinal);
+        Assert.Contains(username, PageText(sent), StringComparison.Ordinal);
+        Assert.Contains("id=\"link-continue\"", sent, StringComparison.Ordinal);
+        Assert.Contains("id=\"link-not-yet\"", sent, StringComparison.Ordinal);
+        Assert.Equal(0, await keycloak.LinkCountAsync(userId));
+
+        using var opened = await browser.GetAsync(new Uri(await keycloak.ActionLinkSentToAsync(username)));
+        using var done = await FollowAsync(browser, opened);
+        Assert.StartsWith(RedirectUri, done.Headers.Location?.ToString() ?? PageText(await done.Content.ReadAsStringAsync()), StringComparison.Ordinal);
+        Assert.Equal(1, await keycloak.LinkCountAsync(userId));
+
+        // Both ways lead to the same account now.
+        using var later = Browser();
+        Assert.Equal(userId.ToString(), new JsonWebToken((await TokensAsync(later, username, string.Empty)).GetProperty("access_token").GetString()).Subject);
+        Assert.Equal(userId.ToString(), new JsonWebToken((await SignInAsync(username, password)).GetProperty("access_token").GetString()).Subject);
+    }
+
+    /// <summary>The page about the e-mail has one button for the password; Keycloak's "Try another way" was taken for a failure.</summary>
+    [Fact]
+    public async Task Google_with_the_address_of_an_account_can_be_connected_with_the_password()
+    {
+        var (userId, username, password) = await keycloak.CreateUserAsync();
+        await keycloak.CreateGooglePersonAsync(username);
+        using var browser = Browser();
+        using var answer = await GoogleAsync(browser, MobileAuthorize("&ui_locales=en"), username);
+        async Task<HttpResponseMessage> SendAsync(string page, Dictionary<string, string> fields) => await FollowAsync(browser, await browser.PostAsync(
+            new Uri(new Uri(keycloak.BaseUrl), WebUtility.HtmlDecode(AnyFormAction().Match(page).Groups[1].Value)), new FormUrlEncodedContent(fields)));
+
+        using var asked = await SendAsync(await answer.Content.ReadAsStringAsync(), new() { ["submitAction"] = "linkAccount" });
+        var sent = await asked.Content.ReadAsStringAsync();
+        Assert.Contains("Check your email", PageText(sent), StringComparison.Ordinal);
+        using var chosen = await SendAsync(sent, new() { ["authenticationExecution"] = PasswordWay().Match(sent).Groups[1].Value });
+        var form = await chosen.Content.ReadAsStringAsync();
+
+        using var wrong = await SendAsync(form, new() { ["username"] = username, ["password"] = "wrong-" + password });
+        Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+        Assert.Equal(0, await keycloak.LinkCountAsync(userId));
+
+        using var done = await SendAsync(await wrong.Content.ReadAsStringAsync(), new() { ["username"] = username, ["password"] = password });
+        Assert.StartsWith(RedirectUri, done.Headers.Location?.ToString() ?? PageText(await done.Content.ReadAsStringAsync()), StringComparison.Ordinal);
+        Assert.Equal(1, await keycloak.LinkCountAsync(userId));
+    }
+
+    [Fact]
+    public async Task Google_does_not_get_staff_around_the_code_and_does_not_let_suspended_people_in()
+    {
+        var (staffId, staff, _) = await keycloak.CreateUserAsync();
+        await keycloak.LinkAsync(staffId, await keycloak.CreateGooglePersonAsync(staff));
+        await keycloak.AssignRealmRoleAsync(staffId, "moderator");
+        using (var browser = Browser())
+        {
+            using var refused = await GoogleAsync(browser, MobileAuthorize(), staff);
+            await AssertRefusedForStaffAsync(browser, refused);
+        }
+
+        await EnrolAsync(staffId, staff);
+        using (var browser = Browser())
+        {
+            using var code = await GoogleAsync(browser, MobileAuthorize(), staff);
+            Assert.Contains("name=\"otp\"", await code.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        var (memberId, member, _) = await keycloak.CreateUserAsync();
+        await keycloak.LinkAsync(memberId, await keycloak.CreateGooglePersonAsync(member));
+        await keycloak.IdentityAdmin(keycloak.AccountAdminSecret).SetEnabledAsync(memberId, false, CancellationToken.None);
+        using (var browser = Browser())
+        {
+            using var suspended = await GoogleAsync(browser, MobileAuthorize(), member);
+            Assert.Contains(KeycloakFixture.SupportEmail, PageText(await suspended.Content.ReadAsStringAsync()), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>"Sign in with Google" on the sign-in page, then the stand-in's own sign-in page unless it still knows the person.</summary>
+    private async Task<HttpResponseMessage> GoogleAsync(HttpClient browser, string authorize, string email)
+    {
+        var page = await browser.GetStringAsync(new Uri(authorize));
+        var button = WebUtility.HtmlDecode(BrokerLink().Match(page).Groups[1].Value);
+        Assert.False(string.IsNullOrEmpty(button), "No Google button: " + PageText(page));
+        var answer = await FollowAsync(browser, await browser.GetAsync(new Uri(new Uri(keycloak.BaseUrl), button)));
+        if (answer.StatusCode != HttpStatusCode.OK)
+        {
+            return answer;
+        }
+
+        var action = WebUtility.HtmlDecode(FormAction().Match(await answer.Content.ReadAsStringAsync()).Groups[1].Value);
+        Assert.Contains("/realms/standin/", action, StringComparison.Ordinal);
+        return await FollowAsync(browser, await browser.PostAsync(new Uri(action), new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["username"] = email,
+            ["password"] = KeycloakFixture.GooglePassword,
+        })));
+    }
+
+    private async Task<JsonElement> TokensAsync(HttpClient browser, string email, string extra)
+    {
+        var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
+        using var answer = await GoogleAsync(browser, MobileAuthorize(extra, verifier), email);
+        var location = answer.Headers.Location?.ToString() ?? PageText(await answer.Content.ReadAsStringAsync());
+        Assert.StartsWith(RedirectUri, location, StringComparison.Ordinal);
+        using var exchange = await keycloak.Http.PostAsync(keycloak.TokenEndpoint, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["client_id"] = "shweeain-mobile",
+            ["code"] = Uri.UnescapeDataString(CodeParameter().Match(location).Groups[1].Value),
+            ["redirect_uri"] = RedirectUri,
+            ["code_verifier"] = verifier,
+        }));
+        var raw = await exchange.Content.ReadAsStringAsync();
+        Assert.True(exchange.IsSuccessStatusCode, raw);
+        return JsonDocument.Parse(raw).RootElement.Clone();
+    }
+
+    /// <summary>Follows redirects until a page or the way back to the app.</summary>
+    private static async Task<HttpResponseMessage> FollowAsync(HttpClient browser, HttpResponseMessage response)
+    {
+        for (var i = 0; i < 12 && response.StatusCode is HttpStatusCode.Found or HttpStatusCode.SeeOther && response.Headers.Location!.Scheme == Uri.UriSchemeHttp; i++)
+        {
+            response = await browser.GetAsync(response.Headers.Location);
+        }
+
+        return response;
+    }
+
+    [Fact]
     public async Task Registering_sends_the_email_confirmation_through_the_configured_mail_server()
     {
         using var browser = new HttpClient(new CookieJar(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
@@ -467,7 +730,7 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
 
         Assert.Contains($"lang=\"{language}\"", page, StringComparison.Ordinal);
         Assert.Contains(title, PageText(page), StringComparison.Ordinal);
-        Assert.Contains("css/shweeain.css", page, StringComparison.Ordinal);
+        Assert.Contains("css/toheain-3.css", page, StringComparison.Ordinal);
         foreach (var name in (string[])["English", "မြန်မာ"])
         {
             Assert.Contains(name, PageText(page), StringComparison.Ordinal);
@@ -697,13 +960,14 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
     /// </summary>
     private sealed class CookieJar(HttpMessageHandler inner) : DelegatingHandler(inner)
     {
-        private readonly Dictionary<string, string> _cookies = [];
+        private readonly Dictionary<(string Name, string Path), string> _cookies = []; // by path: every realm has its own
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (_cookies.Count > 0)
+            var sent = _cookies.Where(c => request.RequestUri!.AbsolutePath.StartsWith(c.Key.Path, StringComparison.Ordinal)).ToList();
+            if (sent.Count > 0)
             {
-                request.Headers.Add("Cookie", string.Join("; ", _cookies.Select(c => $"{c.Key}={c.Value}")));
+                request.Headers.Add("Cookie", string.Join("; ", sent.Select(c => $"{c.Key.Name}={c.Value}")));
             }
 
             var response = await base.SendAsync(request, cancellationToken);
@@ -714,13 +978,14 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
                     var pair = cookie.Split(';', 2)[0];
                     var at = pair.IndexOf('=', StringComparison.Ordinal);
                     var (name, value) = (pair[..at].Trim(), pair[(at + 1)..].Trim());
+                    var path = Regex.Match(cookie, "(?i);\\s*path=([^;]+)") is { Success: true } found ? found.Groups[1].Value.Trim() : "/";
                     if (value.Length == 0 || cookie.Contains("Max-Age=0", StringComparison.OrdinalIgnoreCase))
                     {
-                        _cookies.Remove(name);
+                        _cookies.Remove((name, path));
                     }
                     else
                     {
-                        _cookies[name] = value;
+                        _cookies[(name, path)] = value;
                     }
                 }
             }
@@ -747,6 +1012,12 @@ public sealed partial class KeycloakTests(KeycloakFixture keycloak) : IClassFixt
     [GeneratedRegex("action=\"([^\"]*/login-actions/[^\"]*)\"")]
     private static partial Regex AnyFormAction();
 
+    [GeneratedRegex("href=\"([^\"]*/broker/google-standin/login[^\"]*)\"")]
+    private static partial Regex BrokerLink();
+
+    [GeneratedRegex("name=\"authenticationExecution\" value=\"([^\"]+)\"")]
+    private static partial Regex PasswordWay();
+
     [GeneratedRegex("name=\"totpSecret\"[^>]*value=\"([^\"]+)\"")]
     private static partial Regex TotpSecret();
 
@@ -768,6 +1039,8 @@ public sealed class KeycloakFixture : IAsyncLifetime
     private INetwork? _network;
     private IContainer? _container;
     private IContainer? _mailpit;
+
+    public FakeApple Apple { get; } = new();
 
     public string AccountAdminSecret { get; } = "secret-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
 
@@ -823,10 +1096,176 @@ public sealed class KeycloakFixture : IAsyncLifetime
                 File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak", "shweeain-realm.json")),
                 FilePath.Of("/opt/keycloak/data/import/shweeain-realm.json"))
             .WithResourceMapping(DirectoryPath.Of(ThemeDirectory), DirectoryPath.Of("/opt/keycloak/themes/shweeain"))
+            .WithResourceMapping(
+                File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak-providers", "apple-identity-provider-1.18.0.jar")),
+                FilePath.Of("/opt/keycloak/providers/apple-identity-provider.jar"))
+            .WithResourceMapping(
+                File.ReadAllBytes(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak-providers", "end-apple-sign-in-1.0.0.jar")),
+                FilePath.Of("/opt/keycloak/providers/end-apple-sign-in.jar"))
+            .WithEnvironment("SHWEEAIN_APPLE_SERVICES_ID", FakeApple.ServicesId)
+            .WithEnvironment("SHWEEAIN_APPLE_TEAM_ID", FakeApple.TeamId)
+            .WithEnvironment("SHWEEAIN_APPLE_KEY_ID", FakeApple.KeyId)
+            .WithEnvironment("SHWEEAIN_APPLE_PRIVATE_KEY", Apple.PrivateKey)
+            // Keycloak's calls to Apple end at the stand-in.
+            .WithResourceMapping(Encoding.ASCII.GetBytes(Apple.CertificatePem), FilePath.Of("/opt/keycloak/conf/truststores/fake-apple.pem"))
+            .WithExtraHost("fake-apple", "host-gateway")
+            .WithEnvironment("KC_SPI_CONNECTIONS_HTTP_CLIENT__DEFAULT__PROXY_MAPPINGS", $@"appleid\.apple\.com;http://fake-apple:{Apple.Port}")
             .WithPortBinding(HttpPort, true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(HttpPort).ForPath("/realms/shweeain/.well-known/openid-configuration")))
             .Build();
         await _container.StartAsync();
+        await RunInsideAsync(await File.ReadAllTextAsync(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak", "limit-account-admin.sh")), 0);
+        await AddGoogleStandInAsync();
+    }
+
+    /// <summary>The part of a server script that runs inside the Keycloak container.</summary>
+    public async Task<string> ServerScriptAsync(string name, int expectedExit, params string[] arguments)
+    {
+        var text = await File.ReadAllTextAsync(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "server", name));
+        return await RunInsideAsync(text.Split("<<'INSIDE'\n")[1].Split("\nINSIDE")[0], expectedExit, arguments);
+    }
+
+    private async Task<string> RunInsideAsync(string script, int expectedExit, params string[] arguments)
+    {
+        var result = await _container!.ExecAsync(["bash", "-c", script, "script", .. arguments]);
+        Assert.True(result.ExitCode == expectedExit, $"{result.ExitCode}: {result.Stdout}{result.Stderr}");
+        return result.Stdout + result.Stderr;
+    }
+
+    public Task<JsonElement> CredentialsAsync(Guid userId) => GetAsync($"/shweeain/users/{userId}/credentials");
+
+    public Task<JsonElement> RoleAsync(string name) => GetAsync("/shweeain/roles/" + name);
+
+    public async Task<string> GroupAsync(string name) => (await GetAsync($"/shweeain/groups?exact=true&search={name}"))[0].GetProperty("id").GetString()!;
+
+    /// <summary>Gives the account a one-time code generator, as if its owner had set one up.</summary>
+    public async Task SetUpCodeAsync(Guid userId)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, new Uri($"{BaseUrl}/admin/realms/shweeain/users/{userId}"))
+        {
+            Content = JsonContent.Create(new
+            {
+                credentials = new[]
+                {
+                    new
+                    {
+                        type = "otp",
+                        userLabel = "synthetic",
+                        secretData = """{"value":"synthetic-only-secret"}""",
+                        credentialData = """{"subType":"totp","digits":6,"counter":0,"period":30,"algorithm":"HmacSHA1"}""",
+                    },
+                },
+            }),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await MasterAdminTokenAsync());
+        using var response = await Http.SendAsync(request);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    /// <summary>A call to the admin API with the token of the account service.</summary>
+    public async Task<HttpStatusCode> AsAccountServiceAsync(HttpMethod method, string path, object? body)
+    {
+        using var request = new HttpRequestMessage(method, new Uri($"{BaseUrl}/admin/realms/shweeain{path}"));
+        request.Content = body is null ? null : JsonContent.Create(body);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await ClientCredentialsTokenAsync());
+        using var response = await Http.SendAsync(request);
+        return response.StatusCode;
+    }
+
+    public const string GooglePassword = "Synthetic-only-12345";
+
+    /// <summary>
+    /// A second realm in the place of Google, with the flows the checked-in realm sets for the real one. Google's own
+    /// addresses are fixed in Keycloak, so the real provider cannot be tried without Google.
+    /// </summary>
+    private async Task AddGoogleStandInAsync()
+    {
+        using var realm = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(DatabaseFixture.RepositoryRoot, "infrastructure", "keycloak", "shweeain-realm.json")));
+        var google = realm.RootElement.GetProperty("identityProviders").EnumerateArray().Single(p => p.GetProperty("alias").GetString() == "google");
+        await PostAsync("", new { realm = "standin", enabled = true, sslRequired = "none" });
+        await PostAsync("/standin/clients", new { clientId = "toheain", secret = "synthetic", publicClient = false, fullScopeAllowed = false, redirectUris = new[] { BaseUrl + "/realms/shweeain/broker/google-standin/endpoint" } });
+        var inside = $"http://localhost:{HttpPort}/realms/standin/protocol/openid-connect";
+        await PostAsync("/shweeain/identity-provider/instances", new
+        {
+            alias = "google-standin",
+            displayName = "Google",
+            providerId = "oidc",
+            enabled = true,
+            trustEmail = google.GetProperty("trustEmail").GetBoolean(),
+            firstBrokerLoginFlowAlias = google.GetProperty("firstBrokerLoginFlowAlias").GetString(),
+            postBrokerLoginFlowAlias = google.GetProperty("postBrokerLoginFlowAlias").GetString(),
+            config = new Dictionary<string, string>
+            {
+                ["clientId"] = "toheain",
+                ["clientSecret"] = "synthetic",
+                ["clientAuthMethod"] = "client_secret_post",
+                ["authorizationUrl"] = BaseUrl + "/realms/standin/protocol/openid-connect/auth",
+                ["tokenUrl"] = inside + "/token",
+                ["jwksUrl"] = inside + "/certs",
+                ["useJwksUrl"] = "true",
+                ["validateSignature"] = "true",
+                ["issuer"] = BaseUrl + "/realms/standin",
+                ["disableUserInfo"] = "true",
+                ["defaultScope"] = "openid profile email",
+                ["syncMode"] = "IMPORT",
+            },
+        });
+    }
+
+    /// <summary>A registration of another day, by default never confirmed.</summary>
+    public async Task<Guid> CreateUnconfirmedAsync(DateTimeOffset registered, bool enabled = true, bool verified = false)
+    {
+        var email = "registered-" + Guid.NewGuid().ToString("N")[..10] + "@example.test";
+        await PostAsync("/shweeain/users", new { username = email, email, enabled, emailVerified = verified, createdTimestamp = registered.ToUnixTimeMilliseconds() });
+        var user = (await GetAsync($"/shweeain/users?exact=true&username={Uri.EscapeDataString(email)}"))[0];
+        Assert.Equal(registered.ToUnixTimeMilliseconds(), user.GetProperty("createdTimestamp").GetInt64());
+        return user.GetProperty("id").GetGuid();
+    }
+
+    /// <summary>Somebody with an account at the stand-in for Google. Returns the e-mail address.</summary>
+    public async Task<string> CreateGooglePersonAsync(string? email = null)
+    {
+        email ??= "google-" + Guid.NewGuid().ToString("N")[..10] + "@example.test";
+        await PostAsync("/standin/users", new
+        {
+            username = email,
+            email,
+            firstName = "Synthetic",
+            lastName = "Person",
+            enabled = true,
+            emailVerified = true,
+            credentials = new[] { new { type = "password", value = GooglePassword, temporary = false } },
+        });
+        return email;
+    }
+
+    /// <summary>Connects an account with the person at the stand-in, as after the confirmation by e-mail.</summary>
+    public async Task LinkAsync(Guid userId, string email)
+    {
+        var person = (await GetAsync($"/standin/users?exact=true&username={Uri.EscapeDataString(email)}"))[0].GetProperty("id").GetString();
+        await PostAsync($"/shweeain/users/{userId}/federated-identity/google-standin", new { userId = person, userName = email });
+    }
+
+    public async Task<int> LinkCountAsync(Guid userId) => (await GetAsync($"/shweeain/users/{userId}/federated-identity")).GetArrayLength();
+
+    /// <summary>Links the account to another provider, as Keycloak did before it kept tokens.</summary>
+    public Task LinkAsync(Guid userId, string provider, string subject) => PostAsync($"/shweeain/users/{userId}/federated-identity/{provider}", new { userId = subject, userName = subject });
+
+    private async Task PostAsync(string path, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"{BaseUrl}/admin/realms{path}")) { Content = JsonContent.Create(body) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await MasterAdminTokenAsync());
+        using var response = await Http.SendAsync(request);
+        Assert.True(response.IsSuccessStatusCode, $"{path}: {response.StatusCode} {await response.Content.ReadAsStringAsync()}");
+    }
+
+    private async Task<JsonElement> GetAsync(string path)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"{BaseUrl}/admin/realms{path}"));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await MasterAdminTokenAsync());
+        using var response = await Http.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
     }
 
     public async Task DisposeAsync()
@@ -846,6 +1285,8 @@ public sealed class KeycloakFixture : IAsyncLifetime
         {
             await _network.DisposeAsync();
         }
+
+        await Apple.DisposeAsync();
     }
 
     internal KeycloakIdentityAdmin IdentityAdmin(string secret) => new(

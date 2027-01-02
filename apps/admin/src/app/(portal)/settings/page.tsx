@@ -88,6 +88,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader title={nav.settings}>
         <p>{settingsText.intro}</p>
+        <p>{settingsText.helpPage}</p>
         <p className="hint">{rules.changedAt ? settingsText.changed(formatDateTime(rules.changedAt), rules.changedBy ?? common.unknown) : settingsText.neverChanged}</p>
       </PageHeader>
       {/* A new revision remounts the form, so it shows the saved values. */}

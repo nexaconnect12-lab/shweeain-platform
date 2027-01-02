@@ -19,6 +19,7 @@ enum ReportReason {
   spam('spam'),
   scam('scam'),
   harassment('harassment'),
+  danger('danger'),
   other('other');
 
   const ReportReason(this.wire);
@@ -42,6 +43,8 @@ class Conversation {
     this.titleMy,
     this.lastMessage,
     this.lastMessageMine = false,
+    this.lastMessageDeleted = false,
+    this.pinned = false,
     this.canSend,
   });
 
@@ -56,11 +59,17 @@ class Conversation {
   final DateTime lastMessageAt;
   final String? lastMessage;
   final bool lastMessageMine;
+
+  /// The last message was deleted for everyone, so it has no text.
+  final bool lastMessageDeleted;
   final int unread;
   final int lastSeq;
 
   /// The newest message the other person has read.
   final int otherReadSeq;
+
+  /// The person keeps it at the top of their list; the other person does not know.
+  final bool pinned;
 
   /// Whether the caller can write here now (null in the list: checked when the conversation is opened).
   final bool? canSend;
@@ -76,6 +85,8 @@ class Conversation {
     DateTime? lastMessageAt,
     String? lastMessage,
     bool? lastMessageMine,
+    bool? lastMessageDeleted,
+    bool? pinned,
     bool? canSend,
   }) => Conversation(
     id: id,
@@ -87,9 +98,11 @@ class Conversation {
     lastMessageAt: lastMessageAt ?? this.lastMessageAt,
     lastMessage: lastMessage ?? this.lastMessage,
     lastMessageMine: lastMessageMine ?? this.lastMessageMine,
+    lastMessageDeleted: lastMessageDeleted ?? this.lastMessageDeleted,
     unread: unread ?? this.unread,
     lastSeq: lastSeq ?? this.lastSeq,
     otherReadSeq: otherReadSeq ?? this.otherReadSeq,
+    pinned: pinned ?? this.pinned,
     canSend: canSend ?? this.canSend,
   );
 
@@ -127,12 +140,52 @@ class Conversation {
       lastMessageAt: at,
       lastMessage: json['lastMessage'] as String?,
       lastMessageMine: json['lastMessageMine'] == true,
+      lastMessageDeleted: json['lastMessageDeleted'] == true,
       unread: unread.toInt(),
       lastSeq: lastSeq.toInt(),
       otherReadSeq: otherReadSeq.toInt(),
+      pinned: json['pinned'] == true,
       canSend: json['canSend'] as bool?,
     );
   }
+}
+
+/// The emoji a message can be answered with; a fixed set, the same as the server's.
+enum MessageReaction {
+  like('👍'),
+  love('❤️'),
+  laugh('😂'),
+  wow('😮'),
+  sad('😢'),
+  thanks('🙏');
+
+  const MessageReaction(this.emoji);
+
+  final String emoji;
+
+  /// Null for none, and for one this version of the app does not know.
+  static MessageReaction? parse(Object? value) => values.where((r) => r.name == value).firstOrNull;
+}
+
+/// The message another one answers: its beginning, or null when the person deleted it for themselves.
+class QuotedMessage {
+  const QuotedMessage({required this.id, required this.mine, this.body, this.deleted = false});
+
+  final String? id;
+  final bool mine;
+
+  /// Null when the person deleted it for themselves, or its sender for everyone ([deleted]).
+  final String? body;
+  final bool deleted;
+
+  static QuotedMessage? fromJson(Object? json) => json is Map
+      ? QuotedMessage(
+          id: json['id'] as String?,
+          mine: json['mine'] == true,
+          body: json['body'] as String?,
+          deleted: json['deleted'] == true,
+        )
+      : null;
 }
 
 class ChatMessage {
@@ -143,6 +196,13 @@ class ChatMessage {
     required this.mine,
     required this.body,
     required this.sentAt,
+    this.replyTo,
+    this.myReaction,
+    this.otherReaction,
+    this.edited = false,
+    this.deleted = false,
+    this.editableUntil,
+    this.starred = false,
   });
 
   final String id;
@@ -151,6 +211,62 @@ class ChatMessage {
   final bool mine;
   final String body;
   final DateTime sentAt;
+  final QuotedMessage? replyTo;
+  final MessageReaction? myReaction;
+  final MessageReaction? otherReaction;
+  final bool edited;
+
+  /// Its sender deleted it for everyone: there is no text any more.
+  final bool deleted;
+
+  /// Until when the person can edit it, by the server's clock and rules; null when they cannot.
+  final DateTime? editableUntil;
+
+  /// The person marked it, to find it again; the other person does not know.
+  final bool starred;
+
+  bool canEdit(DateTime now) => editableUntil?.isAfter(now) ?? false;
+
+  ChatMessage withReactions({required MessageReaction? mine, required MessageReaction? other}) =>
+      _with(replyTo: replyTo, myReaction: mine, otherReaction: other);
+
+  ChatMessage withQuote(QuotedMessage quote) =>
+      _with(replyTo: quote, myReaction: myReaction, otherReaction: otherReaction);
+
+  ChatMessage withStar({required bool starred}) =>
+      _with(replyTo: replyTo, myReaction: myReaction, otherReaction: otherReaction, starred: starred);
+
+  ChatMessage _with({
+    required QuotedMessage? replyTo,
+    required MessageReaction? myReaction,
+    required MessageReaction? otherReaction,
+    bool? starred,
+  }) => ChatMessage(
+    id: id,
+    conversationId: conversationId,
+    seq: seq,
+    mine: mine,
+    body: body,
+    sentAt: sentAt,
+    replyTo: replyTo,
+    myReaction: myReaction,
+    otherReaction: otherReaction,
+    edited: edited,
+    deleted: deleted,
+    editableUntil: editableUntil,
+    starred: starred ?? this.starred,
+  );
+
+  /// What stays of it when its sender deletes it for everyone.
+  ChatMessage asDeleted() => ChatMessage(
+    id: id,
+    conversationId: conversationId,
+    seq: seq,
+    mine: mine,
+    body: '',
+    sentAt: sentAt,
+    deleted: true,
+  );
 
   static ChatMessage? fromJson(Object? json) {
     if (json is! Map) {
@@ -173,6 +289,13 @@ class ChatMessage {
       mine: json['mine'] == true,
       body: body,
       sentAt: at,
+      replyTo: QuotedMessage.fromJson(json['replyTo']),
+      myReaction: MessageReaction.parse(json['myReaction']),
+      otherReaction: MessageReaction.parse(json['otherReaction']),
+      edited: json['edited'] == true,
+      deleted: json['deleted'] == true,
+      editableUntil: DateTime.tryParse('${json['editableUntil']}'),
+      starred: json['starred'] == true,
     );
   }
 }
@@ -181,6 +304,50 @@ class ConversationPage {
   const ConversationPage({required this.items, this.nextCursor});
 
   final List<Conversation> items;
+  final String? nextCursor;
+}
+
+/// A message with the person's star and what its conversation is about.
+class StarredMessage {
+  const StarredMessage({
+    required this.subjectKind,
+    required this.isStarter,
+    required this.message,
+    this.titleEn,
+    this.titleMy,
+  });
+
+  final SubjectKind subjectKind;
+  final bool isStarter;
+  final String? titleEn;
+  final String? titleMy;
+  final ChatMessage message;
+
+  String? title(String language) => language == 'my' ? (titleMy ?? titleEn) : (titleEn ?? titleMy);
+
+  static StarredMessage? fromJson(Object? json) {
+    if (json is! Map) {
+      return null;
+    }
+
+    final kind = SubjectKind.parse(json['subjectKind']);
+    final message = ChatMessage.fromJson(json['message']);
+    return kind == null || message == null
+        ? null
+        : StarredMessage(
+            subjectKind: kind,
+            isStarter: json['role'] == 'starter',
+            titleEn: json['titleEn'] as String?,
+            titleMy: json['titleMy'] as String?,
+            message: message,
+          );
+  }
+}
+
+class StarredPage {
+  const StarredPage({required this.items, this.nextCursor});
+
+  final List<StarredMessage> items;
   final String? nextCursor;
 }
 

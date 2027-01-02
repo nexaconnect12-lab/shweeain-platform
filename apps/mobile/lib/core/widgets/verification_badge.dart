@@ -6,7 +6,7 @@ import '../design/tokens.dart';
 /// What was checked. Each badge names exactly one check (agreement §8: a badge
 /// shows only what was actually verified).
 enum VerificationKind {
-  /// At least one contact channel was verified (what search knows; the detail says which).
+  /// The ad offers a contact number that the advertiser confirmed with a code and shows (K-79).
   contact,
   phone,
   email,

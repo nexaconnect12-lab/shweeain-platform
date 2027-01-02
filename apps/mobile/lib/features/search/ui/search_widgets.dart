@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
+import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/search_filter.dart';
+import '../data/search_models.dart';
 import '../state/recent_searches.dart';
 import '../state/search_state.dart';
 import 'search_labels.dart';
@@ -40,6 +42,62 @@ class PlaceSearchBar extends StatelessWidget {
         icon: Icon(Icons.search, color: scheme.primary),
         label: Text(AppLocalizations.of(context).placeSearchLabel),
       ),
+    );
+  }
+}
+
+/// Distances to choose one of. Wrapped, not scrolled sideways: the chosen one is always on screen.
+class DistanceChoices extends StatelessWidget {
+  const DistanceChoices({
+    super.key,
+    required this.note,
+    required this.options,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String note;
+  final List<int> options;
+  final String Function(int meters) label;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(note, style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: Space.xs),
+      Wrap(
+        spacing: Space.s,
+        runSpacing: Space.s,
+        children: [
+          for (final meters in options)
+            ChoiceChip(label: Text(label(meters)), selected: selected == meters, onSelected: (_) => onSelected(meters)),
+        ],
+      ),
+    ],
+  );
+}
+
+/// The distances from the searched postal code.
+class PostalDistanceChoices extends StatelessWidget {
+  const PostalDistanceChoices({super.key, required this.code, required this.selected, required this.onSelected});
+
+  final String code;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return DistanceChoices(
+      note: l10n.postalDistanceNote(code),
+      options: SearchOptions.pointDistances,
+      label: (meters) => l10n.searchDistanceKilometres(Formatters.decimal(meters / 1000)),
+      selected: selected,
+      onSelected: onSelected,
     );
   }
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { AppLink as Link } from '@/components/AppLink';
 import { ModerationForms } from '@/components/ModerationForms';
 import { ErrorNotice, Facts, IdLink, LocalTextView, NoPermission, PageHeader, StateLabel, TableScroll } from '@/components/ui';
 import { isApiError } from '@/lib/api/client';
@@ -23,6 +24,7 @@ function listingFacts(l: PublicListing): [string, string][] {
     [moderationText.price, `${money(l.price.amount, currency)} · ${label('basis', l.price.basis)} · ${label('period', l.price.period)}`],
     [moderationText.propertyType, `${label('propertyType', l.propertyType)} · ${label('flatType', l.flatType)}`],
     [moderationText.floorArea, l.floorAreaSqm === null ? common.unknown : moderationText.floorAreaText(l.floorAreaSqm)],
+    [moderationText.floorLevel, label('floorLevel', l.floorLevel ?? 'unknown')],
     [moderationText.arrangement, label('arrangement', l.arrangement)],
     [moderationText.ownerStaying, label('answer', l.ownerStaying)],
     [moderationText.deposit, l.deposit.months !== null ? moderationText.depositMonths(label('terms', l.deposit.status), l.deposit.months) : terms(l.deposit, currency)],
@@ -31,6 +33,9 @@ function listingFacts(l: PublicListing): [string, string][] {
     [moderationText.occupancy, moderationText.occupancyText(orUnknown(l.occupancy.max), orUnknown(l.occupancy.current), orUnknown(l.occupancy.available))],
     [moderationText.availableFrom, formatDate(l.lease.availableFrom)],
     [moderationText.lease, moderationText.leaseText(orUnknown(l.lease.minMonths), orUnknown(l.lease.maxMonths))],
+    [moderationText.forGender, label('gender', l.houseRules.forGender ?? 'unknown')],
+    [moderationText.couples, label('couples', l.houseRules.couples ?? 'unknown')],
+    [moderationText.aircon, label('aircon', l.houseRules.aircon ?? 'unknown')],
     [
       moderationText.houseRules,
       moderationText.houseRulesText(label('policy', l.houseRules.cooking), label('policy', l.houseRules.smoking), label('policy', l.houseRules.visitors), label('policy', l.houseRules.pets)),
@@ -50,7 +55,7 @@ function listingFacts(l: PublicListing): [string, string][] {
 const PHOTO_STATES = ['pending_review', 'active'];
 
 /** Shown above the decision: a moderator must see the photos before publishing them. */
-function Photos({ photos, state }: { photos: { id: string }[]; state: string }) {
+function Photos({ listingId, photos, state }: { listingId: string; photos: { id: string }[]; state: string }) {
   return (
     <section aria-labelledby="photos-heading" className="panel">
       <h2 id="photos-heading">{moderationText.photosHeading(photos.length)}</h2>
@@ -65,6 +70,9 @@ function Photos({ photos, state }: { photos: { id: string }[]; state: string }) 
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/photos/${encodeURIComponent(p.id)}/medium`} alt={moderationText.photoAlt(i + 1, photos.length)} />
                 </a>
+                <Link href={`/listings/${listingId}/photos/${p.id}`} aria-label={moderationText.photoRemoveNumber(i + 1, photos.length)}>
+                  {moderationText.photoRemove}
+                </Link>
               </li>
             ))}
           </ul>
@@ -110,13 +118,14 @@ export default async function ListingDetailPage({ params }: Props) {
         <Facts
           items={[
             [common.id, <span className="mono" key="id">{id}</span>],
+            [moderationText.number, l.number ?? common.none],
             [common.state, <StateLabel key="state" state={view.state} />],
             [moderationText.reviewReasons, view.reviewReasons.length > 0 ? view.reviewReasons.map((r) => label('reviewReason', r)).join(', ') : common.none],
             [moderationText.advertiser, me.permissions.includes('users.view') ? <IdLink key="adv" href={`/users/${view.advertiserId}`} id={view.advertiserId} /> : <span className="mono">{view.advertiserId}</span>],
           ]}
         />
       </PageHeader>
-      {me.permissions.includes('listing.moderate') && l.photos.length > 0 ? <Photos photos={l.photos} state={view.state} /> : null}
+      {me.permissions.includes('listing.moderate') && l.photos.length > 0 ? <Photos listingId={id} photos={l.photos} state={view.state} /> : null}
       {me.permissions.includes('listing.moderate') ? <ModerationForms kind="listings" id={id} state={view.state} csrf={session.csrfToken} /> : null}
       <section aria-labelledby="public-heading" className="panel">
         <h2 id="public-heading">{moderationText.publicView}</h2>

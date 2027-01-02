@@ -28,6 +28,7 @@ String _draft(int step) => '00000000-0000-7000-8000-0000000000d$step';
 Map<String, String> screens(FakeApi api) => {
   'home': AppRoutes.search,
   'results': AppRoutes.results,
+  'results map': AppRoutes.resultsMap,
   'listing': AppRoutes.listing(listingId(1)),
   'listing not found': AppRoutes.listing(listingId(9)),
   'filters': AppRoutes.searchFilters,
@@ -59,6 +60,7 @@ Map<String, String> screens(FakeApi api) => {
   'add contact': AppRoutes.advertiserAddContact,
   'verify contact': AppRoutes.advertiserVerifyContact(_contact),
   'notification settings': AppRoutes.notificationSettings,
+  'blocked people': AppRoutes.blockedPeople,
   'account data': AppRoutes.accountData,
   'terms': AppRoutes.terms,
   'not found': '/no-such-page',
@@ -81,8 +83,12 @@ FakeApi filledApi() {
       'verifiedAt': null,
       'codeExpiresAt': null,
     });
+  api.profile
+    ..addBlock(1)
+    ..addBlock(2, kind: 'wanted_request', role: 'owner', titleEn: null)
+    ..addBlock(3, kind: null);
   api.post.ads
-    ..add(_ad, title: 'Live room', expiresSoon: true, views: 7)
+    ..add(_ad, title: 'Live room', expiresSoon: true, views: 7, answerBy: '2026-12-27T02:00:00Z')
     ..add(_oldAd, state: 'expired', title: 'Old room')
     ..add(_removedAd, state: 'removed', title: 'Removed room');
   api.appeals

@@ -31,6 +31,7 @@ export default async function DashboardPage() {
     { label: dashboardText.overdueCases, value: String(data.overdueCases), tone: data.overdueCases > 0 ? 'overdue' : undefined },
     { label: dashboardText.openAppeals, value: String(data.openAppeals), href: has('reports.view') ? '/appeals' : undefined },
     { label: dashboardText.overdueAppeals, value: String(data.overdueAppeals), tone: data.overdueAppeals > 0 ? 'overdue' : undefined },
+    { label: dashboardText.newFeedback, value: String(data.newFeedback), href: has('reports.view') ? '/feedback' : undefined },
     { label: dashboardText.activeSuspensions, value: String(data.activeSuspensions) },
   ];
   return (

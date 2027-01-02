@@ -20,7 +20,8 @@ public sealed record OfferInput(
     Occupancy Occupancy,
     LeaseTerms Lease,
     HouseRules Rules,
-    IReadOnlyList<int> AmenityIds);
+    IReadOnlyList<int> AmenityIds,
+    FloorLevel Floor = FloorLevel.Unknown);
 
 public sealed record ListingText(string? TitleMy, string? TitleEn, string? DescriptionMy, string? DescriptionEn);
 
@@ -35,13 +36,20 @@ public enum PublicListingOutcome
     Gone,
 }
 
-public sealed record PublicListingResult(PublicListingOutcome Outcome, PublicListingView? Listing = null);
+/// <param name="AreaId">The area an ended listing was in, so its page can offer others there.</param>
+public sealed record PublicListingResult(PublicListingOutcome Outcome, PublicListingView? Listing = null, int? AreaId = null);
+
+/// <summary><c>Live</c>: online now, so everybody may see it.</summary>
+public sealed record ListingSummary(Guid Id, Guid AdvertiserId, bool Live, string? TitleEn, string? TitleMy, PricePayload Price, DateTimeOffset UpdatedAt, Guid? CoverPhotoId);
 
 /// <summary>
 /// What anyone may see of an active listing (no advertiser ID, contact details, unit number or review data).
 /// <see cref="Advertiser"/> is null when the advertiser's profile is not known (Phase 12 composes it).
+/// Of a home that may be a single household's own, <see cref="Street"/> and <see cref="Building"/> are null and
+/// <see cref="Town"/> stands for them (K-33); moderators get the full address.
+/// <see cref="Views"/> is null while there are fewer than <see cref="ListingOptions.PublicViewsFrom"/>.
 /// </summary>
-public sealed record PublicListingView(ListingSnapshot Snapshot, string PostalCode, string? Block, string Street, string? Building, string? DescriptionMy, string? DescriptionEn, IReadOnlyList<string> ContactChannels, PublicAdvertiserInfo? Advertiser = null)
+public sealed record PublicListingView(ListingSnapshot Snapshot, string PostalCode, string? Block, string? Street, string? Building, string? DescriptionMy, string? DescriptionEn, IReadOnlyList<string> ContactChannels, PublicAdvertiserInfo? Advertiser = null, TownName? Town = null, long Number = 0, int? Views = null)
 {
     /// <summary>Photo IDs in display order (the snapshot's list); the first is the cover.</summary>
     public IReadOnlyList<Guid> PhotoIds => Snapshot.PhotoIds ?? [];
@@ -60,6 +68,7 @@ public sealed partial class ListingService(
     IAdvertiserDirectory advertisers,
     IListingMediaDirectory media,
     IListingRetentionHolds holds,
+    IListingTextScreen screen,
     IUnitNumberProtector unitNumbers,
     ListingOptions options,
     TimeProvider clock)
@@ -131,7 +140,7 @@ public sealed partial class ListingService(
         {
             var terms = await ToTermsAsync(property, offer, listing.Offer.AmenityIds, ct).ConfigureAwait(false);
             var compliance = listing.IsLive ? await EvaluateAsync(listing, property, terms, ct).ConfigureAwait(false) : null;
-            listing.ChangeOffer(property, terms, compliance, now);
+            listing.ChangeOffer(property, terms, compliance, now, options.ToSettings());
         }, cancellationToken);
     }
 
@@ -358,6 +367,10 @@ public sealed partial class ListingService(
     internal Task RemoveAsync(Guid listingId, string reasonCode, CancellationToken cancellationToken) =>
         RunAsync(null, listingId, false, (listing, _, now, _) => Sync(() => listing.Remove(reasonCode, now)), cancellationToken);
 
+    /// <summary>Moderation takes one photo out (no advertiser check).</summary>
+    internal Task RemovePhotoAsync(Guid listingId, Guid photoId, CancellationToken cancellationToken) =>
+        RunAsync(null, listingId, false, (listing, _, now, _) => Sync(() => listing.RemovePhotoByModerator(photoId, now)), cancellationToken);
+
     /// <summary>
     /// Expires listings whose validity has elapsed (INV-05), at most one batch per call, each in its own transaction so a
     /// listing being edited at the same time is skipped (and picked up next run) instead of rolling back the batch.
@@ -449,11 +462,28 @@ public sealed partial class ListingService(
     /// <summary>Listings republished per transaction.</summary>
     public const int RepublishBatchSize = 100;
 
+    /// <summary>Title, price and state of one listing in any state but draft, for texts about it; null when there is none.</summary>
+    public Task<ListingSummary?> FindSummaryAsync(Guid listingId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(async ct =>
+            await repository.FindListingAsync(listingId, ct).ConfigureAwait(false) is { } listing && listing.State != ListingState.Draft
+                ? new ListingSummary(
+                    listing.Id,
+                    listing.AdvertiserId,
+                    listing.State == ListingState.Active && listing.ExpiresAt > clock.GetUtcNow(),
+                    listing.Title?.En,
+                    listing.Title?.My,
+                    new PricePayload(listing.Offer.Price.Money.Amount, listing.Offer.Price.Money.Currency, WireText.Of(listing.Offer.Price.Basis), WireText.Of(listing.Offer.Price.Period)),
+                    listing.UpdatedAt,
+                    listing.PhotoIds.Count > 0 ? listing.PhotoIds[0] : null)
+                : null, cancellationToken);
+
     /// <summary>Public detail: active listings only; 404 for drafts and hidden ones, 410 once no longer available.</summary>
     /// <summary>The listing as anyone may see it, with what is public about its advertiser (read after the listing transaction).</summary>
     public async Task<PublicListingResult> GetPublicListingAsync(Guid listingId, CancellationToken cancellationToken)
     {
         Guid advertiserId = default;
+        var hideAddress = false;
+        (string Country, string PostalCode)? endedAt = null;
         var result = await unitOfWork.ExecuteAsync(async ct =>
         {
             var listing = await repository.FindListingAsync(listingId, ct).ConfigureAwait(false);
@@ -466,6 +496,13 @@ public sealed partial class ListingService(
                 || (listing.State == ListingState.Active && listing.ExpiresAt <= clock.GetUtcNow());
             if (gone)
             {
+                // Only of ads that ended normally: nothing about one that was removed, or closed with its owner's account.
+                if (listing.State is not (ListingState.Archived or ListingState.Removed) && listing.DeletedAt is null
+                    && await repository.FindPropertyAsync(listing.PropertyId, false, ct).ConfigureAwait(false) is { } ended)
+                {
+                    endedAt = (ended.CountryCode, ended.Address.PostalCode);
+                }
+
                 return new PublicListingResult(PublicListingOutcome.Gone);
             }
 
@@ -476,17 +513,32 @@ public sealed partial class ListingService(
 
             var property = await repository.FindPropertyAsync(listing.PropertyId, false, ct).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("A listing's property is missing.");
-            var view = ViewOf(listing, property);
+            var views = (await repository.ViewTotalsAsync([listing.Id], StatsToday().AddDays(-options.StatsRetentionDays), ct).ConfigureAwait(false)).GetValueOrDefault(listing.Id);
+            var view = ViewOf(listing, property) with { Views = views >= options.PublicViewsFrom ? views : null };
             advertiserId = listing.AdvertiserId;
+            hideAddress = property.MayBeSingleHome;
             return new PublicListingResult(PublicListingOutcome.Found, view);
         }, cancellationToken).ConfigureAwait(false);
 
         if (result.Listing is not { } found)
         {
-            return result;
+            return endedAt is { } place
+                ? result with { AreaId = (await location.FindTownAsync(place.Country, place.PostalCode, cancellationToken).ConfigureAwait(false))?.AreaId }
+                : result;
         }
 
-        var advertiser = await advertisers.FindPublicAsync(advertiserId, cancellationToken).ConfigureAwait(false);
+        if (hideAddress)
+        {
+            found = found with
+            {
+                Block = null,
+                Street = null,
+                Building = null,
+                Town = await location.FindTownAsync(found.Snapshot.CountryCode, found.PostalCode, cancellationToken).ConfigureAwait(false),
+            };
+        }
+
+        var advertiser = await advertisers.FindPublicAsync(advertiserId, found.ContactChannels, cancellationToken).ConfigureAwait(false);
         return result with { Listing = found with { Advertiser = advertiser } };
     }
 
@@ -498,7 +550,8 @@ public sealed partial class ListingService(
         property.Address.Building,
         listing.Description?.My,
         listing.Description?.En,
-        listing.ContactChannels.Select(WireText.Of).ToList());
+        listing.ContactChannels.Select(WireText.Of).ToList(),
+        Number: listing.Number);
 
     internal Task<(IReadOnlyDictionary<DateOnly, int> Published, IReadOnlyDictionary<DateOnly, int> Rented)> CountPerDayAsync(DateTimeOffset start, DateTimeOffset until, string timeZone, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(ct => repository.CountPerDayAsync(start, until, timeZone, ct), cancellationToken);
@@ -585,7 +638,7 @@ public sealed partial class ListingService(
     {
         foreach (var domainEvent in listing.DomainEvents)
         {
-            var needsSnapshot = domainEvent is not (ListingPaused or ListingMarkedRented or ListingExpired or ListingRemoved or ListingHeldForReview or ListingExpiryReminderDue);
+            var needsSnapshot = domainEvent is not (ListingPaused or ListingMarkedRented or ListingExpired or ListingRemoved or ListingHeldForReview or ListingExpiryReminderDue or ListingAvailabilityCheckDue);
             if (needsSnapshot && property is null)
             {
                 throw new InvalidOperationException("Snapshot events need the property.");
@@ -625,7 +678,7 @@ public sealed partial class ListingService(
             throw new ListingDomainException("listing.amenities_invalid", $"Unknown or retired amenities: {string.Join(", ", invalid)}.");
         }
 
-        return new OfferTerms(input.Arrangement, input.RoomIds, price, input.Deposit, input.AgentFee, input.Utilities, input.Occupancy, input.Lease, input.Rules, input.AmenityIds);
+        return new OfferTerms(input.Arrangement, input.RoomIds, price, input.Deposit, input.AgentFee, input.Utilities, input.Occupancy, input.Lease, input.Rules, input.AmenityIds, input.Floor);
     }
 
     /// <param name="occupancyPropertyId">The stored property whose other live listings count (K-97: a check of a new listing for a known home); default the listing's property.</param>
@@ -664,7 +717,7 @@ public sealed partial class ListingService(
 }
 
 /// <summary>
-/// Moderator commands (approve, reject, remove), kept apart from <see cref="ListingService"/> so an advertiser-facing
+/// Moderator commands (approve, reject, remove, remove one photo), kept apart from <see cref="ListingService"/> so an advertiser-facing
 /// endpoint cannot reach a command that skips the ownership check (security review L1). The admin API (Phase 20,
 /// ADR-0018) records each decision in the audit log and tells the advertiser.
 /// </summary>
@@ -720,6 +773,13 @@ public sealed class ListingModerationService(ListingService listings, IAdvertise
     {
         _ = await RequireOthersAsync(listingId, moderatorId, cancellationToken).ConfigureAwait(false);
         await listings.RemoveAsync(listingId, reasonCode, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Takes one photo out of a listing that is live or in review; not the moderator's own (<c>listing.own_listing</c>).</summary>
+    public async Task RemovePhotoAsync(Guid listingId, Guid photoId, Guid moderatorId, CancellationToken cancellationToken)
+    {
+        _ = await RequireOthersAsync(listingId, moderatorId, cancellationToken).ConfigureAwait(false);
+        await listings.RemovePhotoAsync(listingId, photoId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Whose removed listing it is; null when it is not removed or the advertiser deleted it (ADR-0025).</summary>

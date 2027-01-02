@@ -66,7 +66,13 @@ public sealed class AdRuleState(IOptions<ListingOptions> listing, IOptions<Wante
         w.ValidityDays,
         w.RepostCooldownHours,
         w.ReviewMode switch { WantedReviewMode.All => AdReviewMode.All, WantedReviewMode.None => AdReviewMode.Off, _ => AdReviewMode.Flagged },
-        w.MaxOpenAds);
+        w.MaxOpenAds,
+        l.DaysAfterMoveIn,
+        l.MaxValidityDays,
+        l.AvailabilityCheckDays,
+        l.AvailabilityAnswerDays,
+        w.DaysAfterMoveIn,
+        w.MaxValidityDays);
 
     private sealed record Snapshot(long Revision, ListingOptions Listing, WantedOptions Wanted)
     {
@@ -81,6 +87,10 @@ public sealed class AdRuleState(IOptions<ListingOptions> listing, IOptions<Wante
                 o.ReviewFirstListing = rules.ListingReviewFirst;
                 o.MaxDrafts = rules.ListingMaxDrafts;
                 o.MaxPhotos = rules.ListingMaxPhotos;
+                o.DaysAfterMoveIn = rules.ListingDaysAfterMoveIn;
+                o.MaxValidityDays = rules.ListingMaxValidityDays;
+                o.AvailabilityCheckDays = rules.ListingCheckDays;
+                o.AvailabilityAnswerDays = rules.ListingAnswerDays;
             }),
             wanted.With(o =>
             {
@@ -88,6 +98,8 @@ public sealed class AdRuleState(IOptions<ListingOptions> listing, IOptions<Wante
                 o.RepostCooldownHours = rules.WantedRepostHours;
                 o.ReviewMode = rules.WantedReview switch { AdReviewMode.All => WantedReviewMode.All, AdReviewMode.Off => WantedReviewMode.None, _ => WantedReviewMode.Flagged };
                 o.MaxOpenAds = rules.WantedMaxOpenAds;
+                o.DaysAfterMoveIn = rules.WantedDaysAfterMoveIn;
+                o.MaxValidityDays = rules.WantedMaxValidityDays;
             }));
     }
 }

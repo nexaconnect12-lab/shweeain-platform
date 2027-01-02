@@ -9,6 +9,8 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/listing_card.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/verification_badge.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../notifications/ui/inbox_page.dart';
@@ -29,26 +31,21 @@ class SearchPage extends ConsumerWidget {
 
     // Results are shown only for the current filter: while a new filter loads, the old results disappear.
     final List<Widget> body = switch (results) {
-      AsyncValue(isLoading: true) => [
-        const Padding(
-          padding: EdgeInsets.all(Space.xxl),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ],
+      AsyncValue(isLoading: true) => [const Padding(padding: EdgeInsets.all(Space.xxl), child: Loading())],
       AsyncError(:final error) => [ApiErrorView(error: error, onRetry: () => ref.invalidate(searchResultsProvider))],
       AsyncData(:final value) when value.items.isEmpty => [const _NoResults()],
       AsyncData(:final value) => [
         for (final item in value.items)
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.m),
-            child: ResultCard(item: item),
+            child: ResultCard(item: item, near: ref.watch(searchFilterProvider).near?.code),
           ),
         _ResultsFooter(results: value),
       ],
       _ => const [],
     };
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.searchTitle),
         actions: [
@@ -92,12 +89,22 @@ class _SearchControls extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const PlaceSearchBar(),
-          if (filter.hasLocation) ...[
+          if (filter.hasLocation || filter.keywords != null) ...[
             const SizedBox(height: Space.s),
             Wrap(
               spacing: Space.s,
               runSpacing: Space.s,
               children: [
+                if (filter.keywords case final words?)
+                  _RemovableChip(
+                    label: SearchLabels.quoted(words),
+                    onRemove: () => notifier.update((f) => f.copyWith(keywords: () => null)),
+                  ),
+                if (filter.near case final point?)
+                  _RemovableChip(
+                    label: l10n.postalNear(point.code),
+                    onRemove: () => notifier.update((f) => f.withPoint(null, null)),
+                  ),
                 for (final line in filter.lines.toList()..sort())
                   _RemovableChip(
                     label: l10n.stationLineLabel(line),
@@ -117,27 +124,27 @@ class _SearchControls extends ConsumerWidget {
                   ),
               ],
             ),
-            if (filter.hasStations && filter.areas.isNotEmpty) ...[
+            if (filter.placeKinds > 1) ...[
               const SizedBox(height: Space.s),
-              Text(l10n.areaOrStationNote, style: theme.textTheme.bodySmall),
+              Text(filter.near == null ? l10n.areaOrStationNote : l10n.placeAnyNote, style: theme.textTheme.bodySmall),
             ],
           ],
           if (filter.hasStations) ...[
             const SizedBox(height: Space.m),
-            Text(l10n.searchDistanceNote, style: theme.textTheme.bodySmall),
-            const SizedBox(height: Space.xs),
-            // Wrapped, not scrolled sideways: the chosen distance is always on screen.
-            Wrap(
-              spacing: Space.s,
-              runSpacing: Space.s,
-              children: [
-                for (final meters in [...SearchOptions.distances, SearchOptions.anyDistance])
-                  ChoiceChip(
-                    label: Text(SearchLabels.distance(l10n, meters)),
-                    selected: filter.distanceM == meters,
-                    onSelected: (_) => notifier.update((f) => f.copyWith(maxDistanceM: () => meters)),
-                  ),
-              ],
+            DistanceChoices(
+              note: l10n.searchDistanceNote,
+              options: const [...SearchOptions.distances, SearchOptions.anyDistance],
+              label: (meters) => SearchLabels.distance(l10n, meters),
+              selected: filter.distanceM,
+              onSelected: (meters) => notifier.update((f) => f.copyWith(maxDistanceM: () => meters)),
+            ),
+          ],
+          if (filter.near case final point?) ...[
+            const SizedBox(height: Space.m),
+            PostalDistanceChoices(
+              code: point.code,
+              selected: filter.nearDistanceM,
+              onSelected: (meters) => notifier.update((f) => f.copyWith(nearM: () => meters)),
             ),
           ],
           const SizedBox(height: Space.s),
@@ -158,6 +165,11 @@ class _SearchControls extends ConsumerWidget {
                 icon: const Icon(Icons.sort),
                 label: Text(SearchLabels.sort(l10n, filter.effectiveSort)),
               ),
+              TextButton.icon(
+                onPressed: () => context.push(AppRoutes.resultsMap),
+                icon: const Icon(Icons.map_outlined),
+                label: Text(l10n.mapTitle),
+              ),
             ],
           ),
         ],
@@ -171,17 +183,20 @@ class _SearchControls extends ConsumerWidget {
     final chosen = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      useSafeArea: true,
+      // As high as its choices: with a seventh one, the last would be out of sight otherwise.
+      isScrollControlled: true,
       builder: (sheet) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [
-            for (final sort in SearchOptions.sorts)
+            // "Nearest to the postal code" only stands there when one is chosen.
+            for (final sort in SearchOptions.sorts.where((s) => s != 'nearest_point' || filter.near != null))
               Semantics(
                 inMutuallyExclusiveGroup: true,
                 checked: filter.effectiveSort == sort,
                 child: ListTile(
                   title: Text(SearchLabels.sort(l10n, sort)),
-                  // Nearest MRT needs stations or lines to measure from.
                   // The server needs stations for "nearest MRT" and a price basis for price order.
                   subtitle: switch (sort) {
                     'nearest_mrt' when !filter.hasStations => Text(l10n.sortNeedsStation),
@@ -290,10 +305,7 @@ class _ResultsFooter extends ConsumerWidget {
         });
       }
 
-      return const Padding(
-        padding: EdgeInsets.all(Space.l),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const Padding(padding: EdgeInsets.all(Space.l), child: Loading());
     }
 
     return Padding(
@@ -309,11 +321,14 @@ class _ResultsFooter extends ConsumerWidget {
 
 /// One result as a [ListingCard]; opens the listing in the Search tab.
 class ResultCard extends StatelessWidget {
-  const ResultCard({super.key, required this.item});
+  const ResultCard({super.key, required this.item, this.near});
 
   final SearchResultItem item;
 
-  static ListingCardData cardData(SearchResultItem item, AppLocalizations l10n, String language) {
+  /// The searched postal code, for the distance from it.
+  final String? near;
+
+  static ListingCardData cardData(SearchResultItem item, AppLocalizations l10n, String language, {String? near}) {
     final separator = language == 'my' ? '\u104A ' : ', ';
     final roomTypes = [for (final type in item.roomTypes) ?SearchLabels.roomType(l10n, type)];
     final station = item.nearestStation;
@@ -327,8 +342,12 @@ class ResultCard extends StatelessWidget {
       currency: item.price.currency,
       roomType: roomTypes.isEmpty ? null : roomTypes.join(separator),
       arrangement: SearchLabels.arrangement(l10n, item.arrangement),
+      forGender: SearchLabels.genderOnly(l10n, item.forGender),
       stationName: station?.name.resolve(language),
       stationMeters: station?.distanceM,
+      pointDistance: near != null && item.pointMeters != null
+          ? SearchLabels.fromPostalCode(l10n, item.pointMeters!, near)
+          : null,
       stationCodes: station?.codes ?? const [],
       stationColours: station?.colours ?? const [],
       availableFrom: item.availableFrom,
@@ -343,8 +362,8 @@ class ResultCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
     return ListingCard(
-      data: cardData(item, l10n, language),
-      onTap: () => context.push(AppRoutes.listing(item.listingId), extra: item.nearestStation),
+      data: cardData(item, l10n, language, near: near),
+      onTap: () => context.push(AppRoutes.listing(item.listingId), extra: item),
       action: SaveRoomButton(listingId: item.listingId, onPhoto: true),
     );
   }

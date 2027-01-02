@@ -17,7 +17,29 @@ abstract interface class MessagingRepository {
 
   Future<MessagePage> messages(String conversationId, {int? beforeSeq});
 
-  Future<SentMessage> send(String conversationId, String body);
+  /// [replyToId] is the message it answers.
+  Future<SentMessage> send(String conversationId, String body, {String? replyToId});
+
+  /// Sets the person's reaction to a message; null removes it.
+  Future<void> react(String conversationId, String messageId, MessageReaction? reaction);
+
+  /// Changes the text of the person's own message.
+  Future<ChatMessage> edit(String conversationId, String messageId, String body);
+
+  /// Deletes the person's own message for both people.
+  Future<void> deleteMessage(String conversationId, String messageId);
+
+  /// Deletes a message for this person only.
+  Future<void> hideMessage(String conversationId, String messageId);
+
+  /// Marks a message with the person's star, or takes it away.
+  Future<void> star(String conversationId, String messageId, {required bool starred});
+
+  /// The person's messages with a star, latest star first.
+  Future<StarredPage> starred({String? cursor});
+
+  /// Keeps a conversation at the top of the person's list, or no longer.
+  Future<void> pin(String conversationId, {required bool pinned});
 
   Future<void> markRead(String conversationId, int seq);
 
@@ -101,12 +123,61 @@ class HttpMessagingRepository implements MessagingRepository {
   }
 
   @override
-  Future<SentMessage> send(String conversationId, String body) async {
+  Future<SentMessage> send(String conversationId, String body, {String? replyToId}) async {
     final json = await _api.postJson('$_base/conversations/${_id(conversationId)}/messages', {
       'body': body,
+      if (replyToId != null) 'replyToId': _id(replyToId),
     }, authenticated: true);
     return _sent(json);
   }
+
+  @override
+  Future<void> react(String conversationId, String messageId, MessageReaction? reaction) => _api.putJson(
+    '$_base/conversations/${_id(conversationId)}/messages/${_id(messageId)}/reaction',
+    {'reaction': reaction?.name},
+    authenticated: true,
+  );
+
+  @override
+  Future<ChatMessage> edit(String conversationId, String messageId, String body) async {
+    final json = await _api.putJson('$_base/conversations/${_id(conversationId)}/messages/${_id(messageId)}', {
+      'body': body,
+    }, authenticated: true);
+    return _parse(() => ChatMessage.fromJson(json) ?? (throw const FormatException()));
+  }
+
+  @override
+  Future<void> deleteMessage(String conversationId, String messageId) =>
+      _api.delete('$_base/conversations/${_id(conversationId)}/messages/${_id(messageId)}', authenticated: true);
+
+  @override
+  Future<void> hideMessage(String conversationId, String messageId) => _api.postJson(
+    '$_base/conversations/${_id(conversationId)}/messages/${_id(messageId)}/hide',
+    null,
+    authenticated: true,
+  );
+
+  @override
+  Future<void> star(String conversationId, String messageId, {required bool starred}) =>
+      _switch('$_base/conversations/${_id(conversationId)}/messages/${_id(messageId)}/star', on: starred);
+
+  @override
+  Future<StarredPage> starred({String? cursor}) async {
+    final json = await _api.getJson('$_base/starred', query: {'cursor': ?cursor}, authenticated: true);
+    return _parse(
+      () => StarredPage(
+        items: [for (final item in json['items']! as List) ?StarredMessage.fromJson(item)],
+        nextCursor: json['nextCursor'] as String?,
+      ),
+    );
+  }
+
+  @override
+  Future<void> pin(String conversationId, {required bool pinned}) =>
+      _switch('$_base/conversations/${_id(conversationId)}/pin', on: pinned);
+
+  Future<void> _switch(String path, {required bool on}) =>
+      on ? _api.putJson(path, const {}, authenticated: true) : _api.delete(path, authenticated: true);
 
   @override
   Future<void> markRead(String conversationId, int seq) =>

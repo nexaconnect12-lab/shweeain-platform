@@ -30,7 +30,7 @@ void main() {
   Future<void> openMyRequests(WidgetTester tester) async {
     await tester.tap(find.text('Post').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('My room requests'));
+    await tester.tap(find.widgetWithText(ListTile, 'My room requests'));
     await tester.pumpAndSettle();
   }
 
@@ -122,6 +122,9 @@ void main() {
       await tester.enterText(find.byKey(const Key('wantedBudget')), '880');
       await tester.enterText(find.byKey(const Key('wantedDescriptionEn')), 'Quiet student, non-smoker.');
       await tapVisible(tester, find.widgetWithText(FilterChip, 'Quiet home').last);
+      expect(find.text('Chat in the app: always on'), findsOneWidget);
+      expect(find.widgetWithText(FilterChip, 'Chat in the app'), findsNothing);
+      await tapVisible(tester, find.widgetWithText(FilterChip, 'Viber'));
       await tapVisible(tester, find.byKey(const Key('wantedSubmit')));
 
       final sent = api.wanted.sent.single;
@@ -129,7 +132,7 @@ void main() {
       expect((sent['criteria']! as Map)['budget'], {'max': 880, 'basis': 'per_person'});
       expect((sent['lifestyle']! as Map)['lookingFor'], ['quiet_home']);
       expect(sent['description'], {'en': 'Quiet student, non-smoker.'});
-      expect(sent['contactChannels'], ['in_app_chat']);
+      expect(sent['contactChannels'], ['in_app_chat', 'viber']);
       expect(jsonEncode(sent), isNot(contains('null')));
       expect(find.text('Your request is live.'), findsOneWidget);
       expect(find.text('Live'), findsOneWidget);
@@ -320,7 +323,7 @@ void main() {
       await signedIn(tester, api, advertiser: true);
       await tester.tap(find.text('Post').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('My ads'));
+      await tester.tap(find.widgetWithText(ListTile, 'My ads'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Live room'));
       await tester.pumpAndSettle();

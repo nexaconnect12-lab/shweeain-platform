@@ -6,6 +6,7 @@ import '../core/routing/app_routes.dart';
 import '../core/widgets/reload_when_shown.dart';
 import '../features/account/account_data_page.dart';
 import '../features/account/account_page.dart';
+import '../features/account/blocked_people_page.dart';
 import '../features/account/terms_page.dart';
 import '../features/advertiser/ui/advertiser_page.dart';
 import '../features/advertiser/ui/advertiser_type_page.dart';
@@ -15,6 +16,7 @@ import '../features/appeals/data/appeal_repository.dart';
 import '../features/gallery/gallery_page.dart';
 import '../features/messages/data/messaging_models.dart';
 import '../features/messages/ui/conversations_page.dart';
+import '../features/messages/ui/starred_page.dart';
 import '../features/messages/ui/thread_page.dart';
 import '../features/my_ads/state/my_ads_state.dart';
 import '../features/my_ads/ui/my_ads_page.dart';
@@ -28,7 +30,9 @@ import '../features/search/data/search_models.dart';
 import '../features/search/ui/filters_page.dart';
 import '../features/search/ui/home_page.dart';
 import '../features/search/ui/listing_detail_page.dart';
+import '../features/search/ui/place_map.dart';
 import '../features/search/ui/place_page.dart';
+import '../features/search/ui/results_map_page.dart';
 import '../features/search/ui/search_page.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/not_found_page.dart';
@@ -86,15 +90,27 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, _) => const HomePage(),
                 routes: [
                   GoRoute(path: 'results', builder: (_, _) => const SearchPage()),
+                  GoRoute(path: 'map', builder: (_, _) => const ResultsMapPage()),
                   GoRoute(
                     path: 'listing/:id',
                     builder: (_, state) => _uuid.hasMatch(state.pathParameters['id'] ?? '')
                         ? ListingDetailPage(
                             id: state.pathParameters['id']!,
-                            // The nearest station is known only from the results; the detail API does not send it.
-                            station: state.extra is NearestStation ? state.extra! as NearestStation : null,
+                            // What the results already showed of it, so that the page opens at once.
+                            item: state.extra is SearchResultItem ? state.extra! as SearchResultItem : null,
                           )
                         : const NotFoundPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'map',
+                        builder: (_, state) => _uuid.hasMatch(state.pathParameters['id'] ?? '')
+                            ? PlaceMapPage(
+                                id: state.pathParameters['id']!,
+                                room: state.extra is SearchResultItem ? state.extra! as SearchResultItem : null,
+                              )
+                            : const NotFoundPage(),
+                      ),
+                    ],
                   ),
                   GoRoute(path: 'notifications', builder: (_, _) => const InboxPage()),
                   GoRoute(
@@ -215,11 +231,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.messages,
                 builder: (_, _) => const ConversationsPage(),
                 routes: [
+                  GoRoute(path: 'starred', builder: (_, _) => const StarredMessagesPage()),
                   GoRoute(
                     path: ':id',
                     builder: (_, state) {
                       final id = state.pathParameters['id'] ?? '';
-                      return _uuid.hasMatch(id) ? ThreadPage(id: id) : const NotFoundPage();
+                      final at = int.tryParse(state.uri.queryParameters['at'] ?? '');
+                      return _uuid.hasMatch(id) ? ThreadPage(id: id, at: at) : const NotFoundPage();
                     },
                   ),
                 ],
@@ -234,6 +252,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   if (AppRoutes.galleryAvailable) GoRoute(path: 'gallery', builder: (_, _) => const GalleryPage()),
                   GoRoute(path: 'notifications', builder: (_, _) => const NotificationSettingsPage()),
+                  GoRoute(path: 'blocked', builder: (_, _) => const BlockedPeoplePage()),
                   GoRoute(path: 'data', builder: (_, _) => const AccountDataPage()),
                   GoRoute(
                     path: 'advertiser',

@@ -157,6 +157,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get factAvailableFrom => 'Available from';
 
   @override
+  String get availableNow => 'Available now';
+
+  @override
   String get factCooking => 'Cooking';
 
   @override
@@ -212,6 +215,58 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get stationOnMap => 'Show on map';
+
+  @override
+  String get mapTitle => 'Map';
+
+  @override
+  String get mapOpen => 'Open the map';
+
+  @override
+  String get mapSearchHere => 'Search this area';
+
+  @override
+  String get mapAreaNote => 'The circle shows roughly where the room is, not the exact home.';
+
+  @override
+  String get mapRoughNote => 'The prices stand roughly where the rooms are, not at the exact home.';
+
+  @override
+  String get mapEmpty => 'No rooms match here. Move the map or use fewer filters.';
+
+  @override
+  String get mapThisRoom => 'This room';
+
+  @override
+  String get mapNearbyNote => 'The prices are other rooms.';
+
+  @override
+  String get mapNearbyEmpty => 'No other rooms in this area. Move the map to look somewhere else.';
+
+  @override
+  String get mapNearbyFailed => 'Other rooms could not be loaded.';
+
+  @override
+  String get mapOnlyTown => 'This ad names only the town, so its room is not on the map.';
+
+  @override
+  String mapNotAll(int count) {
+    return 'Only the first $count rooms are shown. Zoom in and search the area to see more.';
+  }
+
+  @override
+  String mapWithoutPlace(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rooms are not on the map, because their ads name only the town.',
+      one: '1 room is not on the map, because its ad names only the town.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get badgePhoneVerified => 'Phone verified';
 
   @override
@@ -245,7 +300,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptySampleMessage => 'Try a longer distance or fewer filters.';
 
   @override
-  String get placeSearchLabel => 'MRT station, line or area';
+  String get placeSearchLabel => 'MRT station, area or postal code';
+
+  @override
+  String get postalSearchHint =>
+      'For example the postal code of your workplace or school. Rooms near it are shown, the nearest first.';
+
+  @override
+  String get postalSearchUnavailable =>
+      'Postal codes cannot be looked up right now. Choose an MRT station or area, or try again later.';
+
+  @override
+  String postalNear(String code) {
+    return 'Near $code';
+  }
+
+  @override
+  String postalDistanceNote(String code) {
+    return 'Straight-line distance from $code, approximate';
+  }
+
+  @override
+  String postalDistanceMeters(String meters, String code) {
+    return 'About $meters m from $code';
+  }
+
+  @override
+  String postalDistanceKilometres(String km, String code) {
+    return 'About $km km from $code';
+  }
+
+  @override
+  String get placeAnyNote => 'Shows rooms that fit any one of the chosen places.';
+
+  @override
+  String get sortNearestPoint => 'Nearest to the postal code';
 
   @override
   String get placePickerTitle => 'Where to search';
@@ -276,6 +365,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSeeAll => 'See all rooms';
+
+  @override
+  String homeKept(String time) {
+    return 'No connection. These rooms are from $time. They may have changed or be gone.';
+  }
+
+  @override
+  String get similarRoomsTitle => 'Similar rooms';
+
+  @override
+  String similarRoomsMore(String station) {
+    return 'More rooms near $station';
+  }
 
   @override
   String get homeEmpty => 'No rooms yet. Please look again soon.';
@@ -454,6 +556,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tryAgain => 'Try again';
 
   @override
+  String get loading => 'Loading';
+
+  @override
   String get loadMoreFailed => 'Could not load more rooms.';
 
   @override
@@ -484,6 +589,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filtersUnknownNote => 'When you choose a value, listings that do not state it are not shown.';
+
+  @override
+  String get filterWords => 'Search words';
+
+  @override
+  String get filterWordsHint =>
+      'Looks in the title, the town and the MRT stations near the room, for example \"condo\" or \"Bugis\".';
 
   @override
   String get filterPrice => 'Monthly price';
@@ -665,7 +777,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flatJumbo => 'Jumbo flat';
 
   @override
-  String get badgeContactVerified => 'Contact verified';
+  String get badgeContactVerified => 'Contact number confirmed';
+
+  @override
+  String get badgeContactVerifiedNote =>
+      'The advertiser confirmed a contact number of this ad with a code. We did not check the person or the room.';
 
   @override
   String get leaseTermsNotStated => 'Lease terms not stated';
@@ -678,6 +794,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailContact => 'Contact the advertiser';
+
+  @override
+  String get agoNow => 'just now';
+
+  @override
+  String agoHours(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String agoDays(int count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String detailPosted(String date) {
+    return 'Posted $date';
+  }
+
+  @override
+  String adNumber(String number) {
+    return 'Ad number $number';
+  }
+
+  @override
+  String detailViews(String count) {
+    return 'Views: $count';
+  }
 
   @override
   String get detailCosts => 'Costs';
@@ -1003,7 +1147,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactShowOnListings => 'Show on my listings';
 
   @override
-  String get contactShowOnListingsHint => 'Tenants see this contact on your ads. You can change this at any time.';
+  String get contactShowOnListingsHint =>
+      'Tenants see this contact on your ads once it is confirmed. You can change this at any time.';
 
   @override
   String get contactHidden => 'Not shown on listings';
@@ -1106,10 +1251,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your account cannot post right now. If you asked to delete it, choose Keep my account under Your data.';
 
   @override
-  String get contactVerifiedHint => 'Your ads show this badge because your e-mail address or a contact is verified.';
+  String get contactVerifiedHint => 'Your ads show this badge when they offer a contact that you confirmed and show.';
 
   @override
-  String get contactUnverifiedHint => 'Verify a contact to show the contact verified badge on your ads.';
+  String get contactUnverifiedHint =>
+      'Tenants see a contact only after you confirm it with a code. Ads that offer it then also show a badge.';
+
+  @override
+  String get contactChecksUnavailable =>
+      'We cannot check phone numbers yet, so tenants do not see these contacts. They can message you in the app.';
 
   @override
   String get actionFailed => 'That did not work. Try again.';
@@ -1259,6 +1409,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appVersionTitle => 'App version';
 
   @override
+  String get updateReadyTitle => 'A new version is ready';
+
+  @override
+  String get updateReadyMessage => 'Update TohEain to get the latest improvements and fixes.';
+
+  @override
+  String get updateAction => 'Update';
+
+  @override
+  String get updateNotNow => 'Not now';
+
+  @override
+  String get updateNeededTitle => 'Please update TohEain';
+
+  @override
+  String get updateNeededMessage =>
+      'This version can no longer be used. Update it in Google Play to continue. Your ads, messages and saved rooms are kept.';
+
+  @override
+  String get updateNeededMessageApple =>
+      'This version can no longer be used. Update it in the App Store to continue. Your ads, messages and saved rooms are kept.';
+
+  @override
+  String get updateStoreClosed => 'Google Play did not open. Open it and look for TohEain.';
+
+  @override
+  String get updateStoreClosedApple => 'The App Store did not open. Open it and look for TohEain.';
+
+  @override
   String get dataSourcesTitle => 'Station and address data';
 
   @override
@@ -1273,7 +1452,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get postalAddressPrivate =>
-      'The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.';
+      'The ad shows the street, the building name and the nearest station. For a landed house, a shophouse or \"Other property\" it shows only the town and the nearest station. It never shows the block, unit number or postal code.';
 
   @override
   String get nearbyStationsTitle => 'Nearby MRT stations';
@@ -1297,7 +1476,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownerStayingLabel => 'Does the owner live there?';
 
   @override
-  String get ownerStayingHdbHint => 'To rent out rooms in an HDB flat, the owner must live in the flat.';
+  String get ownerStayingHdbHint =>
+      'If the owner does not live there, HDB must have approved renting out the whole flat.';
 
   @override
   String get otherOccupantsLabel => 'Other people living there';
@@ -1404,6 +1584,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get occupancyCurrentLabel => 'Already living';
 
   @override
+  String get forGenderLabel => 'For gender';
+
+  @override
+  String get genderMale => 'Male';
+
+  @override
+  String get genderFemale => 'Female';
+
+  @override
+  String get genderBoth => 'Both';
+
+  @override
+  String get genderMaleOnly => 'Male only';
+
+  @override
+  String get genderFemaleOnly => 'Female only';
+
+  @override
+  String get filterForGenderHint => 'Rooms for both are shown too.';
+
+  @override
+  String get couplesLabel => 'Couples';
+
+  @override
+  String get couplesWelcome => 'Welcome';
+
+  @override
+  String get couplesNot => 'Not possible';
+
+  @override
+  String get filterCouples => 'Couples welcome';
+
+  @override
+  String get airconLabel => 'Air-con use';
+
+  @override
+  String get airconHint => 'Leave empty if the room has no air-con.';
+
+  @override
+  String get airconAnyTime => 'Any time';
+
+  @override
+  String get airconLimitedHours => 'Certain hours only';
+
+  @override
+  String get floorLabel => 'Floor';
+
+  @override
+  String get floorHint => 'About how high the home is. The exact floor is not shown.';
+
+  @override
+  String get floorLow => 'Low';
+
+  @override
+  String get floorMiddle => 'Middle';
+
+  @override
+  String get floorHigh => 'High';
+
+  @override
   String get cookingLabel => 'Cooking';
 
   @override
@@ -1432,8 +1672,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String photosFailed(int count) {
-    return '$count photos could not be added.';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count photos', one: '1 photo');
+    return '$_temp0 could not be added.';
   }
+
+  @override
+  String photosUploading(int done, int total) {
+    return '$done of $total photos uploaded';
+  }
+
+  @override
+  String photosNotUploaded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos were not uploaded.',
+      one: '1 photo was not uploaded.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get photosLeaveOut => 'Leave out';
 
   @override
   String get photoCover => 'Cover photo';
@@ -1475,7 +1735,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textNoContactHint =>
-      'Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.';
+      'Do not put names of people, phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.';
 
   @override
   String get templateWrite => 'Write it for me';
@@ -1579,6 +1839,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String templateTitleForMale(String room) {
+    return 'Looking for a male roommate in $room';
+  }
+
+  @override
+  String templateTitleForFemale(String room) {
+    return 'Looking for a female roommate in $room';
+  }
+
+  @override
   String templateTitleStation(String what, String station) {
     return '$what near $station';
   }
@@ -1624,6 +1894,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String templateForGender(String value) {
+    return 'For gender: $value';
+  }
+
+  @override
   String templateCooking(String value) {
     return 'Cooking: $value';
   }
@@ -1644,6 +1919,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get templateCouples => 'Couples are welcome.';
+
+  @override
+  String templateAircon(String value) {
+    return 'Air-con: $value';
+  }
+
+  @override
+  String templateFloor(String value) {
+    return 'Floor: $value';
+  }
+
+  @override
   String get templateOwnerStaying => 'The owner lives in the home.';
 
   @override
@@ -1655,7 +1943,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactChannelsLabel => 'How can tenants contact you?';
 
   @override
-  String get contactChannelsHint => 'Your numbers come from your advertiser profile; verified contacts earn a badge.';
+  String get contactChannelsHint =>
+      'Tenants can always write to you in the app. You can offer other contacts too. They come from your advertiser profile, and tenants see one only after you confirmed it with a code.';
+
+  @override
+  String get contactChatAlways => 'Chat in the app: always on';
 
   @override
   String get contactInAppChat => 'Chat in the app';
@@ -1750,7 +2042,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get problemAdvertiserNotReady => 'Finish your advertiser profile and accept the current declarations first.';
 
   @override
-  String get problemHdbOwnerMustStay => 'Rooms in an HDB flat can be rented out only while the owner lives there.';
+  String get problemOwnerStayingRequired => 'Say whether the owner lives in the flat.';
 
   @override
   String get publishBlocked => 'Something still stops publishing. Check the list and try again.';
@@ -1787,6 +2079,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewUnitInText => 'The text has a unit number.';
+
+  @override
+  String get reviewOffensiveWord => 'The text has a word that may offend people.';
+
+  @override
+  String get reviewNameInText => 'The text may have a person\'s name.';
 
   @override
   String get reviewDuplicate => 'It looks like another ad.';
@@ -1871,6 +2169,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adPendingMessage => 'A moderator checks this ad before it shows in search.';
+
+  @override
+  String get adAskTitle => 'Is the room still available?';
+
+  @override
+  String adAskMessage(String date) {
+    return 'Please answer by $date. Without an answer the ad will be paused.';
+  }
+
+  @override
+  String get adPausedWithoutAnswerMessage =>
+      'Your ad is paused because you did not answer. If the room is still available, one tap shows it again.';
+
+  @override
+  String get adAnswerRented => 'Rented';
 
   @override
   String get adPausedMessage => 'Paused ads are hidden from search until you show them again.';
@@ -1985,6 +2298,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyPaused => 'Paused';
+
+  @override
+  String get historyPausedWithoutAnswer => 'Paused, no answer whether the room is still available';
 
   @override
   String get historyResumed => 'Shown again';
@@ -2313,7 +2629,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wantedDescriptionHint =>
-      'Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.';
+      'Write in Myanmar, English or both. No names of people, phone numbers or links: requests that have them wait for a check.';
 
   @override
   String get wantedDescriptionMy => 'In Myanmar';
@@ -2559,7 +2875,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxExpiryTitle => 'Your ad expires soon';
 
   @override
-  String get inboxExpiryMessage => 'Repost it or confirm it is still available to keep it live.';
+  String get inboxExpiryMessage => 'Repost it to keep it online, or mark it as rented.';
+
+  @override
+  String get inboxAskMessage => 'Tap to answer. Without an answer the ad will be paused.';
+
+  @override
+  String get inboxPausedTitle => 'Your ad is paused';
+
+  @override
+  String get inboxPausedMessage => 'Still available? Tap to show it again.';
 
   @override
   String get inboxUnread => 'Unread';
@@ -2577,6 +2902,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationSettingsTitle => 'Notifications';
+
+  @override
+  String get notificationSettingsOpen => 'Notification settings';
 
   @override
   String get notificationSettingsSubtitle => 'Alerts on this phone';
@@ -2611,7 +2939,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationWanted => 'People looking for a room like yours';
 
   @override
-  String get notificationExpiry => 'Ads about to expire';
+  String get notificationExpiry => 'Reminders about my ads';
 
   @override
   String get messagesSignInMessage => 'Sign in to message advertisers and people looking for rooms. Messaging is free.';
@@ -2662,6 +2990,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesErrorBlocked => 'You cannot message this person.';
 
   @override
+  String get messagesErrorOffensive =>
+      'Not sent: the message has a word that is not allowed. Change it and send it again.';
+
+  @override
   String get messagesErrorLimit => 'You have started the most conversations allowed today. Try again tomorrow.';
 
   @override
@@ -2698,6 +3030,97 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesSeen => 'Seen';
 
   @override
+  String get messagesOptions => 'Message options';
+
+  @override
+  String get messagesReply => 'Reply';
+
+  @override
+  String get messagesCancelReply => 'Cancel the reply';
+
+  @override
+  String messagesReactWith(String emoji) {
+    return 'React with $emoji';
+  }
+
+  @override
+  String get messagesDeleteForMe => 'Delete for me';
+
+  @override
+  String get messagesDeleteTitle => 'Delete this message for you?';
+
+  @override
+  String get messagesDeleteMessage => 'You will not see it any more. The other person still can.';
+
+  @override
+  String get messagesQuoteDeleted => 'You deleted this message';
+
+  @override
+  String get messagesActionFailed => 'That did not work. Try again.';
+
+  @override
+  String get messagesErrorGone => 'This message is no longer here.';
+
+  @override
+  String get messagesEdit => 'Edit';
+
+  @override
+  String get messagesEditing => 'Edit message';
+
+  @override
+  String get messagesCancelEdit => 'Stop editing';
+
+  @override
+  String get messagesEdited => 'Edited';
+
+  @override
+  String get messagesDeleteForAll => 'Delete for everyone';
+
+  @override
+  String get messagesDeleteAllTitle => 'Delete this message for both of you?';
+
+  @override
+  String get messagesDeleteAllMessage =>
+      'You will both see \"This message was deleted\". If the other person reports this chat, our staff can still read it.';
+
+  @override
+  String get messagesDeleted => 'This message was deleted';
+
+  @override
+  String get messagesErrorEditClosed => 'This message can no longer be edited.';
+
+  @override
+  String get messagesPin => 'Pin to the top';
+
+  @override
+  String get messagesUnpin => 'Unpin from the top';
+
+  @override
+  String get messagesPinned => 'Pinned';
+
+  @override
+  String get messagesErrorPinLimit => 'You cannot pin any more chats. Unpin one first.';
+
+  @override
+  String get messagesStar => 'Add a star';
+
+  @override
+  String get messagesUnstar => 'Remove the star';
+
+  @override
+  String get messagesStarred => 'With a star';
+
+  @override
+  String get messagesStarredTitle => 'Starred messages';
+
+  @override
+  String get messagesStarredEmptyTitle => 'No starred messages yet';
+
+  @override
+  String get messagesStarredEmptyMessage =>
+      'Press and hold a message in a chat and tap \"Add a star\", for example on an address or a viewing time. You find it here again. Only you can see your stars.';
+
+  @override
   String get messagesSafety =>
       'Never pay a deposit or rent before you have seen the room and met the advertiser. Report anyone who asks.';
 
@@ -2732,7 +3155,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesBlockConfirmMessage => 'Neither of you will be able to message the other.';
 
   @override
-  String get messagesBlocked => 'Blocked.';
+  String get messagesBlocked => 'Blocked. To undo this, go to Account, then Blocked people.';
 
   @override
   String get messagesReportSent => 'Thank you. We will review your report.';
@@ -2766,6 +3189,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesFirstHintRequest => 'Tell them about your room. Your email and phone number are not shared.';
 
   @override
+  String get messagesStarters => 'Tap to add to your message. You can change it before sending.';
+
+  @override
+  String get messagesAdSays => 'The ad already says';
+
+  @override
+  String get messagesAdSaysHint => 'Is that enough? Tap the question again to take it out of your message.';
+
+  @override
+  String get messagesAnswerAvailable => 'Yes, the room is still available.';
+
+  @override
+  String get messagesAnswerViewing => 'When would you like to come?';
+
+  @override
+  String get messagesAnswerPeople => 'How many people will stay?';
+
+  @override
+  String get messagesAnswerLater => 'Thank you, I will answer soon.';
+
+  @override
+  String get messagesAnswerRented => 'Sorry, the room is already rented.';
+
+  @override
+  String get messagesAnswers => 'Suggested answers';
+
+  @override
+  String get messagesAnswerWhen => 'Yes. Which day and time suits you?';
+
+  @override
+  String get messagesAnswerOtherDay => 'Sorry, is another day possible?';
+
+  @override
+  String get messagesAnswerWelcome => 'You are welcome.';
+
+  @override
+  String get messagesAnswerThanks => 'Thank you.';
+
+  @override
+  String get messagesAnswerTellingThanks => 'Thank you for telling me.';
+
+  @override
+  String get messagesAnswerSeeFirst => 'I would like to see the room first.';
+
+  @override
+  String get messagesAnswerEvening => 'Can I come this evening?';
+
+  @override
+  String get messagesAnswerWeekend => 'Can I come this weekend?';
+
+  @override
+  String get messagesAnswerOnePerson => 'One person.';
+
+  @override
+  String get messagesAnswerTwoPeople => 'Two people.';
+
+  @override
+  String get messagesAskAvailable => 'Is the room still available?';
+
+  @override
+  String get messagesAskViewing => 'When can I come and see the room?';
+
+  @override
+  String get messagesAskPeople => 'How many people live in the home?';
+
+  @override
+  String get messagesAskUtilities => 'Are water, electricity and Wi-Fi included in the rent?';
+
+  @override
+  String get messagesAskCooking => 'Can I cook at home?';
+
+  @override
+  String get messagesOfferRoom => 'I have a room for rent. Are you still looking?';
+
+  @override
+  String get messagesOfferMoveIn => 'When would you like to move in?';
+
+  @override
+  String get messagesOfferViewing => 'Would you like to come and see the room?';
+
+  @override
   String get contactTitle => 'Contact the advertiser';
 
   @override
@@ -2776,6 +3280,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactShowDetails => 'Show contact details';
+
+  @override
+  String get whatsAppCheckButton => 'Confirm on WhatsApp';
+
+  @override
+  String whatsAppCheckIntro(String value) {
+    return 'Send us a WhatsApp message from $value, so that we know the number is yours. The message is written for you: just press Send, then come back here.';
+  }
+
+  @override
+  String get whatsAppCheckWaiting => 'Waiting for your message...';
+
+  @override
+  String get whatsAppCheckAgain => 'I have sent it';
+
+  @override
+  String get whatsAppCheckNotYet =>
+      'Your message has not arrived yet. Send it from this number, without changing the text.';
+
+  @override
+  String whatsAppCheckText(String code) {
+    return 'I want to confirm this WhatsApp number for my TohEain account. Code: $code';
+  }
+
+  @override
+  String get contactWhatsAppHint =>
+      'Tenants see a WhatsApp number after you confirm it with a message to us. We cannot check other numbers yet, so tenants do not see them.';
+
+  @override
+  String whatsAppAdText(String title) {
+    return 'Hello, I saw your ad on TohEain: $title';
+  }
 
   @override
   String get contactNone => 'No contact details are available for this room.';
@@ -2810,10 +3346,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wantedContactNote =>
-      'Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.';
+      'Your name and contact details are never shown on a request. Members can message you in the app.';
 
   @override
   String get notificationMessages => 'New messages';
+
+  @override
+  String get notificationMessageText => 'Show message text';
+
+  @override
+  String get notificationMessageTextHint => 'Turn this off if other people can see your phone.';
 
   @override
   String get messagesErrorTooLong => 'The message is too long. Shorten it and try again.';
@@ -2826,6 +3368,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportReasonScam => 'Scam or fraud';
+
+  @override
+  String get reportReasonDanger => 'Danger or threat';
 
   @override
   String get reportReasonWrongInformation => 'Wrong information';
@@ -2943,6 +3488,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get helpTitle => 'Help and safety';
+
+  @override
   String get privacyNoticeTitle => 'Privacy notice';
 
   @override
@@ -3041,7 +3589,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteAccountDelay(int days) {
-    return 'It can take longer in some cases, but at most $days days after your request.';
+    return 'It can take longer in some cases, but at most $days days after your request. We send you an e-mail when it is done.';
   }
 
   @override
@@ -3068,7 +3616,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteAccountPendingMessage(String date, String latest) {
-    return 'Deletion is planned for $date and is finished by $latest at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts.';
+    return 'Deletion is planned for $date and is finished by $latest at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts. We send you an e-mail when it is done.';
   }
 
   @override
@@ -3147,4 +3695,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appealErrorAlreadyMade => 'You already asked for another review of this ad.';
+
+  @override
+  String get blockedTitle => 'Blocked people';
+
+  @override
+  String get blockedSubtitle => 'See who you blocked, or unblock them';
+
+  @override
+  String get blockedMessage =>
+      'You and these people cannot message each other, and you do not see their ads in search.';
+
+  @override
+  String get blockedEmptyTitle => 'You have not blocked anyone';
+
+  @override
+  String get blockedEmptyMessage =>
+      'To block someone, open your conversation with them and choose Block from the menu.';
+
+  @override
+  String get blockedUnknown => 'Blocked person';
+
+  @override
+  String get blockedAdvertiser => 'The person who posted this ad';
+
+  @override
+  String get blockedWroteAboutAd => 'A person who wrote to you about this ad';
+
+  @override
+  String get blockedSeeker => 'The person looking for a room';
+
+  @override
+  String get blockedWroteAboutRequest => 'A person who wrote to you about your request';
+
+  @override
+  String blockedOn(String date) {
+    return 'Blocked on $date';
+  }
+
+  @override
+  String get blockedSeeMessages => 'See messages';
+
+  @override
+  String get unblockButton => 'Unblock';
+
+  @override
+  String get unblockConfirmTitle => 'Unblock this person?';
+
+  @override
+  String get unblockConfirmMessage =>
+      'You can message each other again, unless they blocked you too. You will also see their ads in search again.';
+
+  @override
+  String get unblockDone => 'Unblocked.';
+
+  @override
+  String get inboxModerationListingPhotoTitle => 'A photo was removed from your listing';
+
+  @override
+  String get noPhoto => 'No photo available';
+
+  @override
+  String get historyPhotoRemoved => 'A moderator removed a photo';
 }

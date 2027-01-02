@@ -64,7 +64,7 @@ problem() { problems[$1]="$2"; }
 cannot_check() { unknown+="$1 "; }
 
 check_services() {
-    local expected listing service state health ids count started
+    local expected listing service copies state health ids count started
     if ! expected="$(docker compose config --services 2> /dev/null)" || [ -z "$expected" ] ||
         ! listing="$(docker compose ps -a --format '{{.Service}} {{.State}} {{.Health}}' 2> /dev/null)"; then
         problem docker "Docker does not answer, or a setting is missing in .env. Look: docker compose ps"
@@ -75,12 +75,14 @@ check_services() {
     fi
     for service in $expected; do
         [ "$service" != migrate ] || continue   # runs once and ends
-        read -r state health <<< "$(sed -n "s/^$service //p" <<< "$listing" | head -n 1)"
-        if [ "$state" != running ]; then
-            problem "service-$service" "Service $service is not running (${state:-missing}). Look: docker compose logs --tail 50 $service"
-        elif [ -n "$health" ] && [ "$health" != healthy ]; then
-            problem "service-$service" "Service $service runs but is not well ($health). Look: docker compose logs --tail 50 $service"
-        fi
+        copies="$(sed -n "s/^$service //p" <<< "$listing")"   # one line for each copy
+        while read -r state health; do
+            if [ "$state" != running ]; then
+                problem "service-$service" "Service $service is not running (${state:-missing}). Look: docker compose logs --tail 50 $service"
+            elif [ -n "$health" ] && [ "$health" != healthy ]; then
+                problem "service-$service" "Service $service runs but is not well ($health). Look: docker compose logs --tail 50 $service"
+            fi
+        done <<< "$copies"
     done
     # A service that crashes and starts again looks fine in between.
     ids="$(docker compose ps -q 2> /dev/null)"

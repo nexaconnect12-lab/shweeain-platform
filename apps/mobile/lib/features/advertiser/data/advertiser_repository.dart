@@ -25,6 +25,9 @@ abstract interface class AdvertiserRepository {
   Future<VerificationStarted> sendCode(String contactId);
 
   Future<ContactChannel> confirmCode(String contactId, String code);
+
+  /// A new code for the WhatsApp message that confirms the number.
+  Future<WhatsAppCheckStarted> startWhatsAppCheck(String contactId);
 }
 
 class HttpAdvertiserRepository implements AdvertiserRepository {
@@ -102,6 +105,12 @@ class HttpAdvertiserRepository implements AdvertiserRepository {
       'code': code,
     }, authenticated: true);
     return _parse(() => ContactChannel.fromJson(json));
+  }
+
+  @override
+  Future<WhatsAppCheckStarted> startWhatsAppCheck(String contactId) async {
+    final json = await _api.postJson('$_me/contacts/${_id(contactId)}/whatsapp-check', null, authenticated: true);
+    return _parse(() => WhatsAppCheckStarted.fromJson(json));
   }
 
   /// IDs come from the API, but are still checked before they become part of a path.

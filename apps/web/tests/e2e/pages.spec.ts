@@ -33,12 +33,21 @@ test.describe('language', () => {
 test.describe('search', () => {
   test('home page form searches by station and keeps the filters in the URL', async ({ watched: page, request }) => {
     await page.goto('/en');
-    await page.getByLabel('MRT station', { exact: true }).selectOption({ label: 'Synthetic Harbourside (SN1 / SE4)' });
+    await expect(page.getByRole('heading', { name: 'Newest rooms' })).toBeVisible();
+    await expect(page.getByRole('article')).not.toHaveCount(0);
+    const bar = page.getByLabel('MRT station, area or postal code');
+    await bar.fill('synthetic harbourside');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=101$/);
+    await expect(page.getByRole('link', { name: 'Remove Synthetic Harbourside (SN1 / SE4)' })).toBeVisible();
+    await expect(page.getByLabel('Add another station or area')).toHaveValue('');
+    await page.getByText('Filters', { exact: true }).click();
     await page.getByLabel('Distance from the station').selectOption('800');
     await page.getByLabel('What the price covers').selectOption('per_room');
     await page.getByLabel('Maximum monthly price (S$)').fill('1200');
-    await page.getByRole('button', { name: 'Search' }).click();
-    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&area=&basis=per_room&min=&max=1200/);
+    await page.getByRole('button', { name: 'Show rooms' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=101&distance=800&basis=per_room&max=1200$/);
+    await expect(page.locator('summary').first()).toHaveText('Filters1');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near Synthetic Harbourside (SN1 / SE4)');
     await expect(page.getByRole('article')).toHaveCount(20);
     const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
@@ -49,6 +58,33 @@ test.describe('search', () => {
         language: 'en',
       }),
     );
+  });
+
+  test('stations and areas are added one after the other, keep the filters and can be taken away', async ({ watched: page, request }) => {
+    await page.goto('/en/search?station=101&photos=1');
+    const bar = page.getByLabel('Add another station or area');
+    await bar.fill('Central Town (area)');
+    await bar.press('Enter');
+    await expect(page).toHaveURL(/\/en\/search\?station=101&area=2&.*photos=1$/);
+    // Two stations have this name: both are added.
+    await bar.fill('Synthetic Garden');
+    await bar.press('Enter');
+    await expect(page).toHaveURL(/station=101&station=102&station=103&area=2/);
+    await expect(bar).toHaveValue('');
+    await expect(page.locator('.places li')).toHaveCount(4);
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(expect.objectContaining({ filter: expect.objectContaining({ location: { stations: [101, 102, 103], areas: [2], maxDistanceM: 1000 }, hasPhotos: true }) }));
+    await page.getByRole('link', { name: 'Remove Synthetic Garden (SN2)' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=101&station=103&area=2/);
+    await page.getByText('Filters', { exact: true }).click();
+    await page.getByRole('link', { name: 'Clear filters' }).click();
+    await expect(page).not.toHaveURL(/photos/);
+    await expect(page.locator('.places li')).toHaveCount(3);
+    for (let left = 3; left > 0; left--) {
+      await page.locator('.places a').first().click();
+      await expect(page.locator('.places li')).toHaveCount(left - 1);
+    }
+    await expect(page.getByLabel('MRT station, area or postal code')).toHaveValue('');
   });
 
   test('rooms can be filtered by amenities, which stay chosen on the next pages', async ({ watched: page, request }) => {
@@ -76,13 +112,15 @@ test.describe('search', () => {
   test('every filter of the app is offered, sent and kept', async ({ watched: page, request }) => {
     await page.goto('/en/search');
     await page.getByText('Filters', { exact: true }).click();
-    await page.getByLabel('Regions and towns').selectOption({ label: 'Central Town' });
+    await page.getByLabel('MRT station, area or postal code').fill('Central Town (area)');
     await page.getByLabel('Maximum deposit (S$)').fill('900');
     await page.getByLabel('Move in by').fill('2027-02-01');
-    for (const group of ['Room type', 'Bathroom', 'Furnishing', 'Bed', 'People', 'Cooking', 'House rules', 'Advertiser and photos']) {
+    for (const group of ['Room type', 'Bathroom', 'Furnishing', 'Bed', 'People', 'For gender', 'Cooking', 'House rules', 'Advertiser and photos']) {
       await page.locator('summary').getByText(group, { exact: true }).click();
     }
-    for (const choice of ['Master room', 'Attached bathroom', 'Fully furnished', 'Queen bed', 'Light cooking', 'Owner', 'Contact verified', 'Only rooms with photos']) {
+    // Nobody's number can be checked yet (D-09), so this choice is only there for links that already use it.
+    await expect(page.getByLabel('Contact number confirmed')).toHaveCount(0);
+    for (const choice of ['Master room', 'Attached bathroom', 'Fully furnished', 'Queen bed', 'Light cooking', 'Owner', 'Couples welcome', 'Only rooms with photos']) {
       await page.getByLabel(choice, { exact: true }).check();
     }
     await page.getByLabel('People moving in').selectOption('2');
@@ -90,6 +128,7 @@ test.describe('search', () => {
     await page.getByRole('group', { name: 'Smoking' }).getByLabel('Not allowed').check();
     await page.getByRole('group', { name: 'Pets' }).getByLabel('Allowed', { exact: true }).check();
     await page.getByLabel('Owner lives there').selectOption('no');
+    await page.getByLabel('For gender').selectOption('female');
     await page.getByRole('button', { name: 'Search' }).click();
     await expect(page).toHaveURL(/area=2/);
     const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
@@ -111,7 +150,8 @@ test.describe('search', () => {
           groupSize: 2,
           maxSharing: 3,
           ownerStaying: 'no',
-          contactVerified: true,
+          forGender: 'female',
+          couplesWelcome: true,
           hasPhotos: true,
           availability: { moveIn: '2027-02-01' },
           sort: 'best_match',
@@ -122,9 +162,87 @@ test.describe('search', () => {
     // The groups in use are open again, and the next page keeps the filters.
     await page.getByText('Filters', { exact: true }).click();
     await expect(page.getByRole('group', { name: 'Smoking' }).getByLabel('Not allowed')).toBeChecked();
-    await expect(page.getByLabel('Regions and towns')).toHaveValue('2');
+    await expect(page.getByRole('link', { name: 'Remove Central Town (area)' })).toBeVisible();
     await expect(page.getByLabel('People moving in')).toHaveValue('2');
+    await expect(page.getByLabel('For gender')).toHaveValue('female');
+    await expect(page.getByLabel('Couples welcome')).toBeChecked();
     await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /area=2.*pets=allowed.*cursor=c2/);
+  });
+
+  test('a card says when a room is only for women or only for men, and nothing otherwise', async ({ watched: page }) => {
+    await page.goto('/en/search');
+    const card = (n: number) => page.locator('.card').filter({ has: page.getByRole('link', { name: `Synthetic room ${n}`, exact: true }) });
+    await expect(card(1).getByText('Female only')).toBeVisible();
+    await expect(card(2).getByText('Male only', { exact: true })).toBeVisible();
+    for (const n of [3, 4]) await expect(card(n)).not.toContainText(/only|both/i);
+  });
+
+  test('an older link that asks for confirmed contacts can still switch that off', async ({ watched: page }) => {
+    await page.goto('/en/search?verified=1');
+    await page.getByText('Filters', { exact: true }).click();
+    const choice = page.getByLabel('Contact number confirmed', { exact: true });
+    await expect(choice).toBeChecked();
+    await choice.uncheck();
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page).not.toHaveURL(/verified/);
+  });
+
+  test('search words are sent, shown above the rooms and removed with one tap', async ({ watched: page, request }) => {
+    await page.goto('/en');
+    // Words that are no place are searched for.
+    await page.getByLabel('MRT station, area or postal code').fill('condo <pool>');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page).toHaveURL(/q=condo/);
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(
+      expect.objectContaining({ filter: { filterVersion: 1, country: 'SG', keywords: 'condo <pool>', sort: 'best_match' } }),
+    );
+    await expect(page.getByRole('link', { name: 'More rooms' })).toHaveAttribute('href', /q=condo.*cursor=c2/);
+    await page.getByRole('link', { name: 'Remove “condo <pool>”' }).click();
+    await expect(page).toHaveURL(/\/en\/search$/);
+    await expect(page.getByRole('link', { name: 'Remove “condo <pool>”' })).toHaveCount(0);
+  });
+
+  test('a postal code on the home page finds the nearest rooms first and stays through the pages', async ({ watched: page, request }) => {
+    await page.goto('/en');
+    const bar = page.getByLabel('MRT station, area or postal code');
+    await bar.fill('560123');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByText('Filters', { exact: true }).click();
+    await page.getByLabel('Distance from the postal code').selectOption('3000');
+    await page.getByRole('button', { name: 'Show rooms' }).click();
+    await expect(page).toHaveURL(/within=3000/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near 560123');
+    await expect(page.getByRole('article').first()).toContainText('About 900 m from 560123');
+    await expect(page.getByRole('article').nth(1)).toContainText('About 1.0 km from 560123');
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(
+      expect.objectContaining({
+        filter: { filterVersion: 1, country: 'SG', location: { point: { lat: 1.301, lng: 103.812, radiusM: 3000, postalCode: '560123' } }, sort: 'nearest_point' },
+      }),
+    );
+    await page.getByRole('link', { name: 'More rooms' }).click();
+    await expect(page).toHaveURL(/\/en\/search\?postal=560123&within=3000&cursor=c2$/);
+
+    // Another order can be chosen and is kept.
+    await page.getByText('Filters', { exact: true }).click();
+    await expect(page.getByLabel('Sort')).toHaveValue('');
+    await expect(page.getByRole('link', { name: 'Remove 560123' })).toBeVisible();
+    await page.getByLabel('Sort').selectOption({ label: 'Best match' });
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rooms near 560123');
+    await page.getByText('Filters', { exact: true }).click();
+    await expect(page.getByLabel('Sort')).toHaveValue('best_match');
+  });
+
+  test('an unknown postal code, or one that cannot be looked up, says so and shows no other rooms', async ({ watched: page }) => {
+    await page.goto('/en/search?postal=999999');
+    await expect(page.getByRole('status')).toContainText('This postal code was not found.');
+    await expect(page.getByRole('article')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Remove 999999' })).toBeVisible();
+    await page.goto('/my/search?postal=888888&station=101');
+    await expect(page.getByRole('status')).toContainText('စာတိုက်သင်္ကေတကို ယခု ရှာ၍မရသေးပါ။');
+    await expect(page.getByRole('article')).toHaveCount(0);
   });
 
   test('a station and an area together are not called "near" the station', async ({ watched: page }) => {
@@ -164,22 +282,58 @@ test.describe('search', () => {
   });
 });
 
+test('the cards say when a room was listed; an older one without how long ago', async ({ watched: page }) => {
+  await page.goto('/en/search');
+  await expect(page.getByRole('article').first().getByText('Listed Dec 1, 2026', { exact: true })).toBeVisible();
+});
+
 test.describe('listing page', () => {
+  test('a landed house shows its town and no street', async ({ watched: page }) => {
+    await page.goto(`/en/listings/${listingId(7)}`);
+    await expect(page.getByRole('region', { name: 'Location' })).toContainText('Synthetic Town');
+    expect(await page.content()).not.toContain('Synthetic Avenue');
+    // Too few views are not shown.
+    await expect(page.getByText('Posted Dec 1, 2026 · Ad number 100007', { exact: true })).toBeVisible();
+    await page.goto(`/my/listings/${listingId(7)}`);
+    await expect(page.getByText('ဆင်သက်တစ် မြို့')).toBeVisible();
+  });
+
   test('shows the listing with unknowns as "Not stated" and only street and building', async ({ watched: page }) => {
     const response = await page.goto(`/en/listings/${listingId(3)}`);
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle('Synthetic room 3 · TohEain');
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'S$803 a month (whole room). Whole room, HDB flat. Available from Jan 15, 2027.');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'S$803 a month (whole room). Whole room, HDB flat. Available from Jan 15, 2040.');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://localhost:3100/en/listings/${listingId(3)}`);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Synthetic room 3');
+    await expect(page.getByText('Posted Dec 1, 2026 · Ad number 100003 · Views: 25')).toBeVisible();
+    await expect(page.locator('.on-map .station')).toContainText('Nearest MRT: ');
     const agentFee = page.locator('.fact').filter({ hasText: 'Agent fee' });
     await expect(agentFee.locator('dd')).toHaveText('Not stated');
     await expect(page.locator('.fact').filter({ hasText: 'Deposit' }).locator('dd')).toHaveText('1 month of rent');
     await expect(page.getByText('Synthetic Court, Synthetic Avenue 1')).toBeVisible();
     await expect(page.getByText('CEA R000000Z (declared by the agent)')).toBeVisible();
+    await expect(page.getByText('This advertiser also answers on WhatsApp')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Posted by' }).getByText('Contact number confirmed')).toBeVisible();
+    await expect(page.getByText('We did not check the person or the room.', { exact: false })).toBeVisible();
     // Description markup is text, never HTML.
     await expect(page.getByText('<script>window.__xss = 1</script>', { exact: false })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+  });
+
+  test('similar rooms stand under an ad, and its station can be seen on a map', async ({ watched: page, request }) => {
+    await page.goto(`/en/listings/${listingId(3)}`);
+    const similar = page.getByRole('region', { name: 'Similar rooms' });
+    await expect(similar.getByRole('article')).toHaveCount(3);
+    // Never the ad itself.
+    await expect(similar.locator(`a[href$="${listingId(3)}"]`)).toHaveCount(0);
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(expect.objectContaining({
+      filter: { filterVersion: 1, country: 'SG', location: { stations: [101], maxDistanceM: 1000 }, price: { basis: 'per_room', min: 602, max: 1004 }, sort: 'best_match' },
+      query: { pageSize: '4', counted: 'false' },
+    }));
+    expect(await page.getByRole('link', { name: 'Show on map' }).getAttribute('href')).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=.*MRT\+Station\+%28SN1%2FSE4%29\+Singapore$/);
+    await similar.getByRole('link', { name: /^More rooms near / }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=101&basis=per_room&min=602&max=1004$/);
   });
 
   test('amenities are named by group, and an ad without any says "Not stated", never "no"', async ({ watched: page }) => {
@@ -192,6 +346,22 @@ test.describe('listing page', () => {
     await expect(amenities).toHaveText('AmenitiesNot stated');
     await page.goto(`/my/listings/${listingId(1)}`);
     await expect(page.getByRole('region', { name: 'ပါဝင်သည့် အရာများ' })).toContainText('ဝိုင်ဖိုင် (Wi-Fi)');
+  });
+
+  test('an ad says whom the room is for only when the advertiser did', async ({ watched: page }) => {
+    await page.goto(`/en/listings/${listingId(1)}`);
+    await expect(page.getByRole('region', { name: 'House rules' })).toContainText('For genderFemale');
+    await page.goto(`/en/listings/${listingId(2)}`);
+    await expect(page.getByRole('region', { name: 'House rules' })).not.toContainText('gender');
+  });
+
+  test('an ad says couples, air-con and floor only when the advertiser did', async ({ watched: page }) => {
+    const main = page.locator('main');
+    await page.goto(`/en/listings/${listingId(1)}`);
+    for (const fact of ['CouplesWelcome', 'Air-con useCertain hours only', 'FloorHigh']) await expect(main).toContainText(fact);
+    await page.goto(`/en/listings/${listingId(2)}`);
+    await expect(page.getByRole('region', { name: 'House rules' })).toContainText('Cooking');
+    for (const label of ['Couples', 'Air-con use', 'FloorHigh']) await expect(main).not.toContainText(label);
   });
 
   test('Myanmar page falls back to the English description', async ({ watched: page }) => {
@@ -211,19 +381,21 @@ test.describe('listing page', () => {
       expect(response.status(), id).toBe(404);
       const html = await response.text();
       expect(html).toContain('<meta name="robots" content="noindex');
-      expect(html).toContain('Room not found');
+      expect(html).toContain(id === GONE_ID ? 'This room is no longer available' : 'Room not found');
     }
   });
 });
 
 test.describe('photos', () => {
-  test('a result card shows the photos to go through, and no empty frame without one', async ({ watched: page }) => {
+  test('a result card shows the photos to go through, and says when there is none', async ({ watched: page }) => {
     const asked = new Set<string>();
     page.on('request', (r) => {
       if (r.url().includes('/photos/')) asked.add(new URL(r.url()).pathname);
     });
     await page.goto('/en/search?station=101');
     await expect(page.locator('.photo-strip')).toHaveCount(1);
+    const cards = page.getByRole('article');
+    await expect(cards.filter({ hasText: 'No photo available' })).toHaveCount((await cards.count()) - 1);
     const card = page.getByRole('article').filter({ hasText: 'Synthetic room 3' });
     const photos = card.locator('img');
     await expect(photos).toHaveCount(1);
@@ -232,14 +404,14 @@ test.describe('photos', () => {
     await expect.poll(() => loaded(0)).toBeGreaterThan(0);
     await expect(card.locator('.position')).toHaveText('1 / 3');
     // Mobile data: only the cover until somebody goes to the photos.
-    expect([...asked]).toEqual([`/photos/${photoId(1)}/medium`]);
+    expect([...asked]).toEqual([`/photos/${photoId(1)}/card`]);
 
     // Keyboards and screen readers have one link, the title; the photos are for the mouse and fingers.
     await expect(card.getByRole('link')).toHaveCount(1);
     await expect(card.getByRole('button')).toHaveCount(0);
     await photos.first().hover();
     await expect(photos).toHaveCount(2);
-    expect(asked).not.toContain(`/photos/${photoId(3)}/medium`);
+    expect(asked).not.toContain(`/photos/${photoId(3)}/card`);
     await expect(card.locator('.previous')).toHaveAttribute('aria-disabled', 'true');
     for (const position of ['2 / 3', '3 / 3']) {
       await card.locator('.next').click();
@@ -250,7 +422,7 @@ test.describe('photos', () => {
     await expect(card.locator('.position')).toHaveText('3 / 3');
     await expect(page).toHaveURL(/\/en\/search/);
     await expect.poll(() => loaded(2)).toBeGreaterThan(0);
-    expect(asked).toContain(`/photos/${photoId(3)}/medium`);
+    expect(asked).toContain(`/photos/${photoId(3)}/card`);
     await card.locator('.previous').click();
     await expect(card.locator('.position')).toHaveText('2 / 3');
 
@@ -316,6 +488,8 @@ test.describe('photos', () => {
     expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
     await popup.getByRole('button', { name: 'ပိတ်မည်' }).click();
     await expect(popup).toHaveCount(0);
+    // Closed windows are hidden at once and taken away a moment later.
+    await expect(page.locator('dialog')).toHaveCount(0);
     // The page shows the photo that was last seen large.
     await expect(region.locator('.position')).toHaveText('1 / 3');
     await icons.first().click();
@@ -329,11 +503,22 @@ test.describe('photos', () => {
     await expect(page.locator('.photos')).toHaveCount(0);
   });
 
+  test('nobody can have photos resized, which would keep copies after an ad is removed', async ({ request }) => {
+    for (const source of [`/photos/${photoId(1)}/large`, '/icon.svg', 'https://example.com/a.jpg']) {
+      const response = await request.get(`/_next/image?url=${encodeURIComponent(source)}&w=640&q=75`);
+      expect(response.status(), source).toBe(404);
+      expect(response.headers()['content-security-policy'], source).toBeTruthy();
+    }
+  });
+
   test('the photo address serves only public JPEGs in known sizes', async ({ request }) => {
     const ok = await request.get(`/photos/${photoId(1)}/large`);
     expect(ok.status()).toBe(200);
     expect(ok.headers()).toMatchObject({ 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' });
-    for (const path of [`/photos/${photoId(9)}/large`, `/photos/${photoId(1)}/original`, '/photos/not-a-uuid/thumb']) {
+    const pushed = await request.get(`/photos/${photoId(1)}/medium.jpg`);
+    expect(pushed.status()).toBe(200);
+    expect(pushed.headers()).toMatchObject({ 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300' });
+    for (const path of [`/photos/${photoId(9)}/large`, `/photos/${photoId(9)}/medium.jpg`, `/photos/${photoId(1)}/card.jpg`, `/photos/${photoId(1)}/original`, '/photos/not-a-uuid/thumb']) {
       const response = await request.get(path);
       expect(response.status(), path).toBe(404);
       expect(response.headers()['cache-control'], path).toContain('no-store');
@@ -421,6 +606,25 @@ test('the privacy notice names the operator and is linked, and does not exist wi
   expect(await (await request.get('/en')).text()).not.toContain('/en/privacy');
 });
 
+test('the help page explains, warns and says where to write, and does not exist without a contact', async ({ watched: page, request }) => {
+  await page.goto('http://localhost:3101/en');
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Help and safety' })).toHaveAttribute('href', '/en/help');
+  await page.goto('http://localhost:3101/en/help');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Help and safety');
+  await page.getByRole('main').getByRole('link', { name: 'Stay safe from scams' }).click();
+  await expect(page).toHaveURL(/#safety$/);
+  await expect(page.getByRole('heading', { name: 'Stay safe from scams' })).toBeInViewport();
+  await expect(page.getByRole('link', { name: '1799' })).toHaveAttribute('href', 'tel:1799');
+  await expect(page.getByText('TohEain is run by Synthetic Operator, Singapore.')).toBeVisible();
+  await expect(page.getByRole('main').locator('a[href^="mailto:"]')).toHaveCount(1);
+  await expect(page.getByRole('main').getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/en/terms');
+  await page.goto('http://localhost:3101/my/help');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('အကူအညီနှင့် ဘေးကင်းရေး');
+
+  expect((await request.get('/en/help')).status()).toBe(404);
+  expect(await (await request.get('/en')).text()).not.toContain('/en/help');
+});
+
 test('the terms of use say what is not allowed and are linked, and do not exist without a name', async ({ watched: page, request }) => {
   await page.goto('http://localhost:3101/en');
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/en/terms');
@@ -478,7 +682,7 @@ test('a link that is used up, wrong or missing says what to do', async ({ watche
 });
 
 test.describe('accessibility', () => {
-  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
+  for (const path of ['/my', '/en', '/en/search', '/my/search?station=101', '/en/search?station=101', '/my/search?amenity=1', '/my/search?postal=560123', '/en/search?postal=999999', '/my/search?area=2&room=master&bathroom=attached&furnishing=full&bed=queen&people=2&cooking=light&smoking=not_allowed&ownerStaying=no&advertiser=owner&photos=1', `/en/listings/${listingId(1)}`, `/en/listings/${listingId(2)}`, `/en/listings/${listingId(3)}`, '/my/mrt', '/en/account-deletion', '/en/my-data', `/my/my-data#${'a'.repeat(43)}`, 'http://localhost:3101/en/privacy', 'http://localhost:3101/my', 'http://localhost:3101/en/search', 'http://localhost:3101/my/help', 'http://localhost:3101/en/feedback?error=x', 'http://localhost:3101/my/feedback', 'http://localhost:3101/my/feedback?sent=1', 'http://localhost:3101/my/privacy', 'http://localhost:3101/en/terms', 'http://localhost:3101/my/terms', '/en/mrt/synthetic-harbourside']) {
     test(`no axe violations on ${path}`, async ({ watched: page }) => {
       await page.goto(path);
       await openAll(page);

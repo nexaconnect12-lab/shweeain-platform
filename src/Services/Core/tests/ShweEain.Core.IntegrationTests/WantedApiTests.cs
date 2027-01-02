@@ -238,9 +238,9 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Delete, $"{Mine}/{id}", owner.Token)).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Get, $"{Mine}/{id}", owner.Token)).Status);
 
-        // Maintenance expires ads past their validity.
+        // Maintenance expires ads past their validity, here a week after the move-in date.
         var other = (await PostAsync(owner, Request())).Body.GetProperty("ad").GetProperty("id").GetGuid();
-        _clock.Now = DatabaseFixture.Now.AddDays(40);
+        _clock.Now = DatabaseFixture.Now.AddDays(60);
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             Assert.True(await scope.ServiceProvider.GetRequiredService<WantedService>().ExpireDueAsync(CancellationToken.None) >= 1);
@@ -466,6 +466,22 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
         // Whole words only: "management" contains "age" but is not flagged.
         var clean = await PostAsync(User(), Request(description: "Works in property management, quiet and tidy."));
         Assert.Equal("active", clean.Body.GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task Text_with_a_name_waits_for_a_moderator()
+    {
+        var posted = await PostAsync(User(), Request(description: "I am a nurse. My name is Hnin."));
+        Assert.Equal("pending_review", posted.Body.GetProperty("state").GetString());
+        Assert.Equal(["name_in_text"], Strings(posted.Body.GetProperty("reviewReasons")));
+    }
+
+    [Fact]
+    public async Task Text_with_an_offensive_word_waits_for_a_moderator()
+    {
+        var posted = await PostAsync(User(), Request(description: "No bitches please."));
+        Assert.Equal("pending_review", posted.Body.GetProperty("state").GetString());
+        Assert.Equal(["offensive_word_in_text"], Strings(posted.Body.GetProperty("reviewReasons")));
     }
 
     [Fact]

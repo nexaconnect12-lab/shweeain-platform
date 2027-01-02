@@ -29,6 +29,17 @@ Future<void> showContactSheet(
   builder: (_) => ContactSheet(listingId: listingId, title: title, channels: channels),
 );
 
+/// Why the contact details could not be shown.
+String contactRevealError(AppLocalizations l10n, Object error) => switch (error) {
+  ApiException(code: 'messaging.daily_limit') ||
+  ApiException(failure: ApiFailure.rateLimited) => l10n.contactRevealLimit,
+  ApiException(code: 'messaging.blocked') => l10n.messagesErrorBlocked,
+  ApiException(code: 'messaging.own_subject') => l10n.messagesErrorOwnAd,
+  ApiException(code: 'messaging.email_unverified') => l10n.messagesErrorUnverified,
+  ApiException(code: 'messaging.subject_unavailable') => l10n.messagesErrorUnavailable,
+  _ => l10n.errorServerMessage,
+};
+
 class ContactSheet extends ConsumerStatefulWidget {
   const ContactSheet({super.key, required this.listingId, required this.title, required this.channels});
 
@@ -56,23 +67,9 @@ class _ContactSheetState extends ConsumerState<ContactSheet> {
       if (mounted) {
         setState(() => _revealed = channels);
       }
-    } on ApiException catch (e) {
+    } on Exception catch (e) {
       if (mounted) {
-        setState(
-          () => _error = switch (e) {
-            ApiException(code: 'messaging.daily_limit') ||
-            ApiException(failure: ApiFailure.rateLimited) => l10n.contactRevealLimit,
-            ApiException(code: 'messaging.blocked') => l10n.messagesErrorBlocked,
-            ApiException(code: 'messaging.own_subject') => l10n.messagesErrorOwnAd,
-            ApiException(code: 'messaging.email_unverified') => l10n.messagesErrorUnverified,
-            ApiException(code: 'messaging.subject_unavailable') => l10n.messagesErrorUnavailable,
-            _ => l10n.errorServerMessage,
-          },
-        );
-      }
-    } on Exception {
-      if (mounted) {
-        setState(() => _error = l10n.errorServerMessage);
+        setState(() => _error = contactRevealError(l10n, e));
       }
     } finally {
       if (mounted) {

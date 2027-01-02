@@ -18,6 +18,7 @@ The owner decided on 2026-12-24:
 - **The code** is HMAC-SHA-256 with a secret key (`BlockedIdentity:Key`), of the verified address in lower case, without a "+tag" and, for Gmail, without dots. The address itself is never stored or logged. The key is required outside Development and Testing; without it the feature is off.
 - **Accounts are checked once**, before their first change, not at registration, because Keycloak owns registration. If the check cannot be made, changes get 503 `account.check_unavailable`; reading works. Staff accounts are never suspended this way. The actor is `00000000-0000-0000-0000-000000000001` with the role `system`.
 - **Published outbox rows** are deleted after 7 days by the relay, outside the publish path.
+- **Added 2026-12-28 (owner's yes): registrations nobody confirmed** are deleted at Keycloak after 7 days (`Profile:UnconfirmedAccountDays`), unless the account is staff, suspended or has a profile here (K-206).
 
 **Consequences:**
 - Erasure cannot be undone; backups keep the data until they expire.

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../design/tokens.dart';
+import '../format/age.dart';
 import '../format/formatters.dart';
 import 'distance_label.dart';
 import 'listing_photo.dart';
@@ -28,10 +29,12 @@ class ListingCardData {
     this.photoCount,
     this.roomType,
     this.arrangement,
+    this.forGender,
     this.stationName,
     this.stationCodes = const [],
     this.stationColours = const [],
     this.stationMeters,
+    this.pointDistance,
     this.availableFrom,
     this.listedAt,
     this.leaseTermsStated = true,
@@ -54,12 +57,18 @@ class ListingCardData {
   final String? roomType;
 
   final String? arrangement;
+
+  /// "Male only" or "Female only"; nothing is shown for null.
+  final String? forGender;
   final String? stationName;
 
   /// Station codes such as `NS17`, each drawn in its line colour (null: neutral).
   final List<String> stationCodes;
   final List<Color?> stationColours;
   final int? stationMeters;
+
+  /// How far the room is from the searched postal code, in words.
+  final String? pointDistance;
   final DateTime? availableFrom;
 
   /// When the ad was published; left out when not known.
@@ -102,96 +111,112 @@ class ListingCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          InkWell(
-            onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (photo != null)
+          Semantics(
+            button: onTap != null,
+            child: InkWell(
+              onTap: onTap,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   _CardPhotos(
                     // A card reused for another listing starts at its cover again.
                     key: ValueKey(photo),
-                    ids: data.photoIds.isEmpty ? [photo] : data.photoIds,
+                    ids: data.photoIds.isEmpty ? [?photo] : data.photoIds,
                     count: data.photoCount,
                   ),
-                Padding(
-                  padding: const EdgeInsets.all(Space.l),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Without a photo the button stands beside the price.
-                      if (photo == null && action != null)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: Sizes.minTouchTarget),
-                          child: price,
-                        )
-                      else
+                  Padding(
+                    padding: const EdgeInsets.all(Space.l),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         price,
-                      const SizedBox(height: Space.xs),
-                      Text(
-                        data.title,
-                        style: theme.textTheme.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: Space.s),
-                      if (data.stationName != null) ...[
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          data.title,
+                          style: theme.textTheme.titleMedium,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: Space.s),
+                        if (data.pointDistance != null) ...[
+                          Row(
+                            children: [
+                              Icon(Icons.place_outlined, size: Sizes.iconS, color: theme.colorScheme.primary),
+                              const SizedBox(width: Space.xs),
+                              Flexible(child: Text(data.pointDistance!, style: theme.textTheme.bodyMedium)),
+                            ],
+                          ),
+                          const SizedBox(height: Space.xs),
+                        ],
+                        if (data.stationName != null) ...[
+                          Wrap(
+                            spacing: Space.xs,
+                            runSpacing: Space.xs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              for (var i = 0; i < data.stationCodes.length; i++)
+                                StationCode(
+                                  code: data.stationCodes[i],
+                                  colour: i < data.stationColours.length ? data.stationColours[i] : null,
+                                ),
+                              Text(l10n.nearestStation(data.stationName!), style: theme.textTheme.bodyMedium),
+                            ],
+                          ),
+                          if (data.stationMeters != null) DistanceLabel(meters: data.stationMeters!),
+                          const SizedBox(height: Space.s),
+                        ],
                         Wrap(
-                          spacing: Space.xs,
+                          spacing: Space.l,
                           runSpacing: Space.xs,
-                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            for (var i = 0; i < data.stationCodes.length; i++)
-                              StationCode(
-                                code: data.stationCodes[i],
-                                colour: i < data.stationColours.length ? data.stationColours[i] : null,
+                            _Fact(icon: Icons.bed_outlined, label: l10n.factRoomType, value: data.roomType),
+                            _Fact(icon: Icons.group_outlined, label: l10n.filterArrangement, value: data.arrangement),
+                            if (data.forGender != null)
+                              _Fact(icon: Icons.wc_outlined, label: l10n.forGenderLabel, value: data.forGender),
+                            if (data.availableFrom case final from? when Formatters.isNow(from))
+                              _Fact(icon: Icons.event_outlined, label: l10n.factAvailableFrom, value: l10n.availableNow)
+                            else
+                              _Fact(
+                                icon: Icons.event_outlined,
+                                label: l10n.factAvailableFrom,
+                                value: data.availableFrom == null
+                                    ? null
+                                    : Formatters.date(data.availableFrom!, localeName),
+                                showLabel: true,
                               ),
-                            Text(l10n.nearestStation(data.stationName!), style: theme.textTheme.bodyMedium),
                           ],
                         ),
-                        if (data.stationMeters != null) DistanceLabel(meters: data.stationMeters!),
-                        const SizedBox(height: Space.s),
-                      ],
-                      Wrap(
-                        spacing: Space.l,
-                        runSpacing: Space.xs,
-                        children: [
-                          _Fact(icon: Icons.bed_outlined, label: l10n.factRoomType, value: data.roomType),
-                          _Fact(icon: Icons.group_outlined, label: l10n.filterArrangement, value: data.arrangement),
-                          _Fact(
-                            icon: Icons.event_outlined,
-                            label: l10n.factAvailableFrom,
-                            value: data.availableFrom == null ? null : Formatters.date(data.availableFrom!, localeName),
-                            showLabel: true,
+                        if (!data.leaseTermsStated) ...[
+                          const SizedBox(height: Space.xs),
+                          Text(
+                            l10n.leaseTermsNotStated,
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                           ),
                         ],
-                      ),
-                      if (!data.leaseTermsStated) ...[
-                        const SizedBox(height: Space.xs),
-                        Text(
-                          l10n.leaseTermsNotStated,
-                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
+                        if (data.listedAt != null) ...[
+                          const SizedBox(height: Space.xs),
+                          Text(
+                            withAge(
+                              l10n,
+                              l10n.cardListedOn(Formatters.date(data.listedAt!.toLocal(), localeName)),
+                              data.listedAt!,
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                        ],
+                        if (data.verifications.isNotEmpty) ...[
+                          const SizedBox(height: Space.s),
+                          Wrap(
+                            spacing: Space.s,
+                            runSpacing: Space.s,
+                            children: [for (final kind in data.verifications) VerificationBadge(kind: kind)],
+                          ),
+                        ],
                       ],
-                      if (data.listedAt != null) ...[
-                        const SizedBox(height: Space.xs),
-                        Text(
-                          l10n.cardListedOn(Formatters.date(data.listedAt!.toLocal(), localeName)),
-                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ],
-                      if (data.verifications.isNotEmpty) ...[
-                        const SizedBox(height: Space.s),
-                        Wrap(
-                          spacing: Space.s,
-                          runSpacing: Space.s,
-                          children: [for (final kind in data.verifications) VerificationBadge(kind: kind)],
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           if (action != null) PositionedDirectional(top: Space.xs, end: Space.xs, child: action),
@@ -201,7 +226,7 @@ class ListingCard extends StatelessWidget {
   }
 }
 
-/// The photos across the card, the cover first, swiped sideways. The corner shows the position ("2 / 5"), or only the
+/// The photos across the card, the cover first, swiped sideways; without any, [NoPhoto] in the same place. The corner shows the position ("2 / 5"), or only the
 /// number of photos when the others are not known. Photos load when they are swiped to.
 class _CardPhotos extends StatefulWidget {
   const _CardPhotos({super.key, required this.ids, required this.count});
@@ -221,7 +246,7 @@ class _CardPhotosState extends State<_CardPhotos> {
     super.didUpdateWidget(old);
     // The advertiser may have removed photos meanwhile.
     if (_page >= widget.ids.length) {
-      _page = widget.ids.length - 1;
+      _page = math.max(0, widget.ids.length - 1);
     }
   }
 
@@ -234,50 +259,53 @@ class _CardPhotosState extends State<_CardPhotos> {
     return LayoutBuilder(
       builder: (context, constraints) => SizedBox(
         height: math.min(constraints.maxWidth / ListingCard.photoAspectRatio, ListingCard.maxPhotoHeight),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // The card is read as its text; the photos add nothing a screen reader could say. The ad's page has them all.
-            ExcludeSemantics(
-              child: several
-                  ? PageView.builder(
-                      itemCount: ids.length,
-                      onPageChanged: (page) => setState(() => _page = page),
-                      itemBuilder: (_, i) => ListingPhoto(id: ids[i], size: PhotoSize.medium),
-                    )
-                  : ListingPhoto(id: ids.first, size: PhotoSize.medium),
-            ),
-            if (count != null && count > 1)
-              PositionedDirectional(
-                end: Space.s,
-                bottom: Space.s,
-                // Swipes and taps on the label belong to the photo.
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: scheme.inverseSurface,
-                      borderRadius: BorderRadius.circular(Radii.s),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: Space.xs,
-                        children: [
-                          Icon(Icons.photo_library_outlined, size: Sizes.iconS, color: scheme.onInverseSurface),
-                          Text(
-                            several ? '${_page + 1} / $count' : '$count',
-                            semanticsLabel: AppLocalizations.of(context).cardPhotoCount(count),
-                            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: scheme.onInverseSurface),
+        child: ids.isEmpty
+            ? const NoPhoto()
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  // The card is read as its text; the photos add nothing a screen reader could say. The ad's page has them all.
+                  ExcludeSemantics(
+                    child: several
+                        ? PageView.builder(
+                            itemCount: ids.length,
+                            onPageChanged: (page) => setState(() => _page = page),
+                            itemBuilder: (_, i) => ListingPhoto(id: ids[i], size: PhotoSize.medium),
+                          )
+                        : ListingPhoto(id: ids.first, size: PhotoSize.medium),
+                  ),
+                  if (count != null && count > 1)
+                    PositionedDirectional(
+                      end: Space.s,
+                      bottom: Space.s,
+                      // Swipes and taps on the label belong to the photo.
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: scheme.inverseSurface,
+                            borderRadius: BorderRadius.circular(Radii.s),
                           ),
-                        ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: Space.xs,
+                              children: [
+                                Icon(Icons.photo_library_outlined, size: Sizes.iconS, color: scheme.onInverseSurface),
+                                Text(
+                                  several ? '${_page + 1} / $count' : '$count',
+                                  semanticsLabel: AppLocalizations.of(context).cardPhotoCount(count),
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(color: scheme.onInverseSurface),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                ],
               ),
-          ],
-        ),
       ),
     );
   }

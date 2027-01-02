@@ -27,6 +27,13 @@ if [ "$totp,$verified,$enabled" != true,true,true ]; then
     echo "Not yet: $1 has one-time codes: $totp, confirmed e-mail: $verified, enabled: $enabled. No role was given." >&2
     exit 1
 fi
+# In the protected group first: from then on the account service cannot change this account (limit-account-admin.sh).
+group="$(kc get groups -r shweeain -q search=staff-accounts -q exact=true --fields id --format csv --noquotes)"
+if [ -z "$group" ]; then
+    echo "First run: docker compose exec -T keycloak bash /opt/keycloak/data/import/limit-account-admin.sh" >&2
+    exit 1
+fi
+kc update "users/$id/groups/$group" -r shweeain -n -b '{}'
 kc add-roles -r shweeain --uid "$id" --rolename "$2"
 echo "Step 2 done: $1 can sign in to the staff portal as $2."
 INSIDE

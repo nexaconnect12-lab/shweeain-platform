@@ -11,11 +11,11 @@ public sealed class AdminOptions
     /// <summary>Listing and request reports one person may file in 24 hours.</summary>
     [Range(1, 100)] public int ReportsPerDay { get; set; } = 10;
 
-    /// <summary>Response time of a case with a scam report (D-15: 24 hours).</summary>
+    /// <summary>Response time of a case with an urgent report: scam, danger, harassment or offensive content (D-15: 24 hours).</summary>
     [Range(1, 720)] public int UrgentResponseHours { get; set; } = 24;
 
     /// <summary>Response time of every other case.</summary>
-    [Range(1, 720)] public int NormalResponseHours { get; set; } = 72;
+    [Range(1, 720)] public int NormalResponseHours { get; set; } = 48;
 
     /// <summary>How long after a removal or suspension the person can appeal (ADR-0025).</summary>
     [Range(1, 365)] public int AppealDays { get; set; } = 30;
@@ -226,6 +226,7 @@ public static class AuditActions
     public const string ListingApproved = "listing.approved";
     public const string ListingRejected = "listing.rejected";
     public const string ListingRemoved = "listing.removed";
+    public const string ListingPhotoRemoved = "listing.photo_removed";
     public const string WantedApproved = "wanted.approved";
     public const string WantedRejected = "wanted.rejected";
     public const string WantedRemoved = "wanted.removed";
@@ -241,6 +242,8 @@ public static class AuditActions
     public const string AppealAccepted = "appeal.accepted";
     public const string AppealDeclined = "appeal.declined";
     public const string AppealClosed = "appeal.closed";
+    public const string FeedbackDone = "feedback.done";
+    public const string FeedbackDeleted = "feedback.deleted";
     public const string AuditVerified = "audit.verified";
     public const string DeletionRequested = "account.deletion_requested";
     public const string DeletionCancelled = "account.deletion_cancelled";

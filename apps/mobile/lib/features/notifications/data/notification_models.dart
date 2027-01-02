@@ -31,6 +31,7 @@ class InboxItem {
     this.subjectKind,
     this.decision,
     this.reason,
+    this.step,
   });
 
   final String id;
@@ -48,6 +49,9 @@ class InboxItem {
   final String? decision;
   final String? reason;
 
+  /// Reminders about an ad: `ask` (is the room still available?), `paused` (not answered), or null (it expires soon).
+  final String? step;
+
   String? title(String language) => language == 'my' ? (titleMy ?? titleEn) : (titleEn ?? titleMy);
 
   InboxItem markedRead() => InboxItem(
@@ -63,6 +67,7 @@ class InboxItem {
     subjectKind: subjectKind,
     decision: decision,
     reason: reason,
+    step: step,
   );
 
   /// Null for a kind this app does not know (a newer server) or a malformed item: it is left out.
@@ -98,6 +103,7 @@ class InboxItem {
       subjectKind: text('subjectKind'),
       decision: text('decision'),
       reason: text('reason'),
+      step: text('step'),
     );
   }
 
@@ -121,6 +127,7 @@ class NotificationPreferences {
     required this.wantedAlerts,
     required this.expiryReminders,
     this.messages = true,
+    this.messageText = true,
   });
 
   final bool pushEnabled;
@@ -131,11 +138,15 @@ class NotificationPreferences {
   /// Pushes for new messages (Phase 17). These never go to the inbox and are not counted in the daily push limit.
   final bool messages;
 
+  /// Those pushes show the beginning of the message.
+  final bool messageText;
+
   static NotificationPreferences fromJson(Map<String, Object?> json) => NotificationPreferences(
     pushEnabled: json['pushEnabled']! as bool,
     savedSearchAlerts: json['savedSearchAlerts']! as bool,
     wantedAlerts: json['wantedAlerts']! as bool,
     expiryReminders: json['expiryReminders']! as bool,
     messages: json['messages'] as bool? ?? true,
+    messageText: json['messageText'] as bool? ?? true,
   );
 }

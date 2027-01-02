@@ -58,6 +58,7 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
         p.Property(x => x.WantedAlerts).HasColumnName("wanted_alerts");
         p.Property(x => x.ExpiryReminders).HasColumnName("expiry_reminders");
         p.Property(x => x.Messages).HasColumnName("messages").HasDefaultValue(true);
+        p.Property(x => x.MessageText).HasColumnName("message_text").HasDefaultValue(true);
         p.Property(x => x.UpdatedAt).HasColumnName("updated_at");
 
         var d = modelBuilder.Entity<PushDevice>();

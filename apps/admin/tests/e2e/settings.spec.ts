@@ -5,27 +5,30 @@ test('an administrator changes the ad rules', async ({ watched: page }) => {
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page.getByText('Nobody has changed these rules yet.')).toBeVisible();
   const room = page.getByRole('group', { name: 'Room ads' });
-  await expect(room.getByLabel('Days online')).toHaveValue('30');
+  await expect(room.getByLabel(/^Days online/)).toHaveValue('30');
   await expect(room.getByLabel('Ads a moderator checks').getByRole('option')).toHaveText(['Only ads that the automatic check flags', 'Every ad']);
 
-  await room.getByLabel('Days online').fill('45');
+  await room.getByLabel(/^Days online/).fill('45');
+  await room.getByLabel('Most days online').fill('120');
+  await room.getByLabel('Days to answer').fill('5');
   await room.getByLabel('Ads a moderator checks').selectOption('all');
   await page.getByRole('group', { name: 'Room Wanted ads' }).getByLabel('Open ads per person').fill('2');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('main').getByRole('status')).toHaveText('Saved. The new rules apply within a minute.');
-  await expect(room.getByLabel('Days online')).toHaveValue('45');
+  await expect(room.getByLabel(/^Days online/)).toHaveValue('45');
+  await expect(room.getByLabel('Most days online')).toHaveValue('120');
   await expect(page.getByText(/^Last changed/)).toBeVisible();
   const sent = (await apiCalls(page)).find((c) => c.method === 'POST');
   expect(sent?.body).toEqual({
     revision: 0,
-    listing: { validityDays: 45, repostHours: 24, reminderDays: 3, maxDrafts: 10, maxPhotos: 12, review: 'all', reviewFirstAd: true },
-    wanted: { validityDays: 30, repostHours: 24, maxOpenAds: 2, review: 'flagged' },
+    listing: { validityDays: 45, repostHours: 24, reminderDays: 3, maxDrafts: 10, maxPhotos: 12, daysAfterMoveIn: 7, maxDays: 120, checkDays: 14, answerDays: 5, review: 'all', reviewFirstAd: true },
+    wanted: { validityDays: 30, repostHours: 24, maxOpenAds: 2, daysAfterMoveIn: 7, maxDays: 90, review: 'flagged' },
   });
 });
 
 test('values outside the limits, refusals and conflicts are explained', async ({ watched: page }) => {
   await signIn(page, '/settings');
-  const days = page.getByRole('group', { name: 'Room ads' }).getByLabel('Days online');
+  const days = page.getByRole('group', { name: 'Room ads' }).getByLabel(/^Days online/);
   await days.fill('91');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   expect(await days.evaluate((e: HTMLInputElement) => e.validity.rangeOverflow)).toBe(true);
@@ -36,12 +39,17 @@ test('values outside the limits, refusals and conflicts are explained', async ({
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('main').getByRole('alert')).toContainText('Choose fewer reminder days than days online.');
 
+  await days.fill('60');
+  await page.getByRole('group', { name: 'Room ads' }).getByLabel('Most days online').fill('30');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('main').getByRole('alert')).toContainText('“Most days online” cannot be fewer than “Days online”.');
+
   // Someone else saves while this page is open.
   await page.request.post(`${PORTAL}/settings/save`, {
     headers: { Origin: PORTAL },
     form: {
-      csrf: await csrfToken(page), revision: '0', listingValidityDays: '60', listingRepostHours: '24', listingReminderDays: '3', listingMaxDrafts: '10', listingMaxPhotos: '12', listingReview: 'flagged',
-      wantedValidityDays: '30', wantedRepostHours: '24', wantedMaxOpenAds: '3', wantedReview: 'flagged',
+      csrf: await csrfToken(page), revision: '0', listingValidityDays: '60', listingRepostHours: '24', listingReminderDays: '3', listingMaxDrafts: '10', listingMaxPhotos: '12', listingDaysAfterMoveIn: '7', listingMaxDays: '90', listingCheckDays: '14', listingAnswerDays: '7', listingReview: 'flagged',
+      wantedValidityDays: '30', wantedRepostHours: '24', wantedMaxOpenAds: '3', wantedDaysAfterMoveIn: '7', wantedMaxDays: '90', wantedReview: 'flagged',
     },
   });
   await page.getByRole('button', { name: 'Save', exact: true }).click();

@@ -1,7 +1,15 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 /// Family name of the bundled Noto Sans Myanmar (OFL, ADR-0007).
 const myanmarFontFamily = 'NotoSansMyanmar';
+
+/// The name by which iOS gives its own font.
+const appleFontFamily = '.AppleSystemUIFont';
+
+/// The fonts asked after a style's own. On iOS Apple's comes first: Flutter does not provide the family that Material
+/// names for small text (`CupertinoSystemText`), and the Myanmar font has Latin letters too.
+List<String> get fontFallback => [if (defaultTargetPlatform == TargetPlatform.iOS) appleFontFamily, myanmarFontFamily];
 
 /// Material 3 sizes, weights and line heights for Latin text.
 final _geometry = Typography.material2021().englishLike;
@@ -25,7 +33,7 @@ TextTheme scriptTextTheme(TextTheme base, {required bool myanmar}) {
     final weight = merged.fontWeight ?? FontWeight.w400;
     final size = merged.fontSize ?? 14;
     return merged.copyWith(
-      fontFamilyFallback: const [myanmarFontFamily],
+      fontFamilyFallback: fontFallback,
       fontVariations: [FontVariation.weight(weight.value.toDouble())],
       height: myanmar ? myanmarLineHeight(size) : geometry?.height,
       // Letters stand in the middle of their line, level with the icons beside them.

@@ -105,3 +105,14 @@ internal sealed class CachingTransitDirectory(ITransitDirectory inner, SearchCac
         cache.GetOrAddAsync("station-directory", string.Join('|', countryCode, today.DayNumber), options.Location.StationSuggestionCacheSeconds,
             () => inner.ListStationsAsync(countryCode, today, cancellationToken), r => r.Count > 0);
 }
+
+/// <summary>Reuses sitemap pages for <c>Search:SitemapCacheSeconds</c> (K-87); nothing is kept for a country without ads.</summary>
+internal sealed class CachingSitemapSource(ISitemapSource inner, SearchCache cache, SearchOptions options) : ISitemapSource
+{
+    public Task<long> CountAsync(string countryCode, DateTimeOffset asOf, CancellationToken cancellationToken) =>
+        cache.GetOrAddAsync("sitemap-count", countryCode, options.SitemapCacheSeconds, () => inner.CountAsync(countryCode, asOf, cancellationToken), c => c > 0);
+
+    public Task<IReadOnlyList<SitemapEntry>> ListAsync(string countryCode, DateTimeOffset asOf, int offset, int limit, CancellationToken cancellationToken) =>
+        cache.GetOrAddAsync("sitemap", string.Join('|', countryCode, offset, limit), options.SitemapCacheSeconds,
+            () => inner.ListAsync(countryCode, asOf, offset, limit, cancellationToken), r => r.Count > 0);
+}

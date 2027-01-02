@@ -85,7 +85,7 @@ export function CardPhotos({ href, photos }: { href: string; photos: string[] })
           const img = <img src={src} alt="" loading="lazy" draggable={false} />;
           return (
             <li key={src}>
-              <Link href={href} tabIndex={-1} draggable={false}>
+              <Link href={href} prefetch={false} tabIndex={-1} draggable={false}>
                 {i <= last ? img : <noscript>{img}</noscript>}
               </Link>
             </li>

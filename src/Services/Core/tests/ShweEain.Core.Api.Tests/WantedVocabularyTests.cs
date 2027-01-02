@@ -1,3 +1,4 @@
+using ShweEain.Core.Api.Moderation;
 using ShweEain.Core.Api.Wanted;
 using L = ShweEain.Listing.Domain;
 using W = ShweEain.Wanted.Domain;
@@ -32,9 +33,11 @@ public sealed class WantedVocabularyTests
     [Fact]
     public void The_content_screen_maps_the_listing_reasons()
     {
-        var screen = new WantedContentScreen();
+        var screen = new WantedContentScreen(new AdTextScreen(OffensiveWordsTests.Filter, PersonNamesTests.Check));
         Assert.Equal([W.WantedReviewReason.ContactDetailsInText], screen.Scan("WhatsApp 9123 4567"));
         Assert.Equal([W.WantedReviewReason.LinkInText], screen.Scan(null, "see https://example.invalid/room"));
+        Assert.Equal([W.WantedReviewReason.OffensiveWordInText], screen.Scan("ok", "Fuck off"));
+        Assert.Equal([W.WantedReviewReason.NameInText], screen.Scan("Please contact Ko Aung."));
         Assert.Empty(screen.Scan("Quiet nurse looking for a common room near the MRT."));
     }
 }

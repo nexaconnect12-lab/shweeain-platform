@@ -1,7 +1,106 @@
 # Changelog
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
+### Fixed
+- App, map: a tap on an icon with several rooms always does something: it pulls them apart or opens their list (rooms in neighbouring squares stayed stuck; found with iPhone build 8, in Android version 33 too). The card of a room goes when a group is tapped; held sideways, the chosen price is whole.
+- App with a screen reader: a chat message is one stop (who, text, time); a new message, the card of a tapped price on the map and the number of rooms are said when they appear; unread numbers are heard once; the map has a name; the gear in the notifications says "Notification settings" (K-179).
+- The emulator test counts only when the test itself reported its end; `flutter drive` also ends well when the app is closed from outside (found 2027-01-02).
+- App: on a phone held sideways the keyboard hid the text field, because title and tabs took the rest of the screen; they now step aside while typing. "Show rooms" no longer covers the station found, and dragging these pages closes the keyboard.
+- App builds left `app_localizations.dart` unformatted, which failed the app check of `94b2b58` on GitHub; the release and emulator scripts now run `flutter gen-l10n` at the end. After any other build run it before a commit.
+
+### Security
+- Website and portal: the address that resized photos and kept copies (`/_next/image`) is closed; pictures for shared links are drawn one at a time and have a lower limit (T-115).
+- Limits for the WhatsApp address, for photos read from the API and for whole IPv6 networks (T-116, T-117); every API answer says `X-Content-Type-Options: nosniff`; the portal's sign-out address for Keycloak is closed to the internet (T-118).
+
+### Changed
+- App: an ad opens at once with the photo, price and title from the results while the rest loads; photos stay on the phone for three days, so they show again without a download.
+- Search engines: `SEARCH_ENGINES=allow` in the server's `.env` lets them show the website on launch day; empty means no, as before.
+- Reports: harassment, offensive content and the new reason "Danger or threat" (ads, requests, chats) are urgent like scams: first in the staff portal and due within 24 hours; the others are due within 48 hours instead of 72. Migrations `ReportReasonDanger` (Admin, Messaging).
+- Search is quicker when many people search at once: an area alone reads the ads once instead of twice, and one search uses one database process (K-184).
+- Website: several stations and areas can be searched together. Each chosen place is a tag below the search bar with a ✕, and what is typed next is added; before, it took the place of the first (K-71).
+- Search filters: "For gender" stands directly below the room type, and in the app it is open from the start; people overlooked it further down.
+
 ### Added
+- App: the large map of an ad highlights the ad and shows the other rooms close by with their prices; a tap on a price shows its card, a tap on the card opens that ad, going back leads to the same map; "Search this area" works there too (ADR-0034).
+- App: an ad shows the area of the room and its nearest station on a map inside the app, small in the page and on the whole screen after a tap; the results can be seen on a map with their prices, a card for each, and "Search this area" (ADR-0034; new packages `flutter_map` and `latlong2`). Map pictures are fetched four at a time, only for the place shown, and kept on the phone. Without positions from the server the old link to the browser stays.
+- Search API: `approximateLocation` of an ad (centre of its 150 m square; `null` for landed houses, shophouses and other property) and `nearestStation.location`.
+- Website: up to three similar rooms under an ad (same station, a quarter less to a quarter more, as in the app) and a link that shows the nearest station on a map.
+- Staff portal: feedback from the website can be deleted for good; the audit log keeps who and when, not what was written.
+- Staff portal, Settings: days after the move-in date, most days online (room ads and requests), days before we ask whether the room is still available, and days to answer. Needs migration `AdRuleDays`.
+- App: each new message in a chat gets up to three answers to tap, for both people. They are chosen on the phone by words in the message (English and Myanmar), for an advertiser also from the ad; a tap only fills the field (K-226).
+- App: a ready-made question that the ad already answers shows what the ad says.
+- App: photos of an ad go up two at a time with "x of y"; photos that did not arrive wait with "Try again" and "Leave out", also after changing the step, and publishing waits for photos on their way.
+- App: up to three similar rooms under an ad (same station, same way of paying, a quarter less to a quarter more). Not counted in the search statistics.
+- App: "Show on map" beside the nearest station opens the station in Google Maps, never the home (K-225).
+- App: without internet the home page shows the rooms of the last time with their time, and an ad from a list shows what is known (K-224).
+- Errors inside the app are reported to our own server without saying whose phone it was, and listed in the staff portal under "App errors"; erased 90 days after they last happened. Privacy notice and the stores' data answers changed. Migration `AppErrors` (Admin), section `AppErrors`, `Retention:AppErrorDays` (T-119, K-223).
+- The nearest MRT station is on every ad page, also when it was opened from a link, a notification or a chat, and on the website.
+- Ads and room requests whose text seems to name a person wait for a moderator (`name_in_text`, setting `PersonNames`), in English and Myanmar. The app's hints ask members to leave names out.
+- Launch plan and ready-made support replies in English and Myanmar (`docs/operations/`).
+- App Store: checklist, notes for Apple's reviewer and rules for answering reports (`docs/store/app-store/SUBMISSION.md`), draft.
+- Three optional details in room ads: couples (welcome, not possible), air-con use (any time, certain hours only) and floor (low, middle, high). Asked in Post, shown on the ad page in the app, on the website and in the staff portal, written by "Write it for me", and in the data download. Search filter "Couples welcome" under "People" in the app and on the website. Migrations `OfferMoreDetails` (Listing) and `OfferCouples` (Search); run `rebuild-search-index` once afterwards. Needs the server before the app (version 28) (K-207).
+- Test instructions for the iPhone app in English and Myanmar (`docs/store/TESTER_IPHONE.md`).
+- Staff get an e-mail when ads, room requests, reports, appeals or website messages wait in the portal: numbers and a link, no names or texts. Settings `StaffNotices`; on the server `ALERT_EMAIL`, `STAFF_NOTICE_MINUTES`, `STAFF_NOTICE_QUIET_FROM`, `STAFF_NOTICE_QUIET_UNTIL`. Migration `StaffNotices` (Admin) (K-219).
+- Two e-mails about deleting an account: when it is asked for (dates, how to keep the account) and when it is done (Apple's guidance asks for that one). Website and app say that the second one comes (K-218).
+- Filter for offensive words in English and Myanmar (setting `OffensiveWords`): ads and room requests with one wait for a moderator (`offensive_word_in_text`), a chat message with one is not sent or edited in (`messaging.message_offensive`). Privacy notice says so (K-217).
+- App: why a message was not sent stands below the text until it is changed; before, a notice covered the text and the Send button.
+- Deleting an account also ends its "Sign in with Apple" at Apple: Keycloak add-on `end-apple-sign-in`; Keycloak now keeps Apple's token for this purpose only; privacy notice changed (K-49). Run `apple-sign-in.sh on` once after the update.
+- The Apple button is black on light pages and white on dark ones, in Apple's sizes.
+- iPhone: room links open the app (`apple-app-site-association`, listing pages only), own version numbers (`ios` in `GET /profile/v1/app-versions`, `app-version.sh iphone …`) and update texts that name the App Store.
+- Phone notifications of chat messages show the ad's cover photo alone, without writing on it, and none when the ad has no photo. The server also sends pictures in the form an iPhone needs.
+- iPhone app: builds and runs on a real iPhone, with TohEain's icon and start screen, sign-in, notifications, website pages, version number and room links (once the website allows them).
+- App on both systems: whole tab names with large text, the "Show … rooms" button stays above the keyboard, and screen readers hear "Loading" and that cards can be opened.
+- Phone notifications of chat messages show the ad's title and the beginning of the message instead of "New message", never the sender. Switch "Show message text" in the app's notification settings, on by default; privacy notice changed (ADR-0017). Migration `MessageTextInPushes` (Notification). Needs the server before the app.
+- Search filter "For gender" (Any, Male, Female) in the app and on the website: a room for both fits either choice, an ad that does not say is left out. Room cards say "Male only" or "Female only". Migration `OfferGender` (Search); run `rebuild-search-index` once afterwards. The app needs the new server before it can use the filter.
+- Post: "For gender" with Male, Female or Both (one choice, optional), shown on the ad page in the app, on the website and in the staff portal. "Write it for me" begins the title with "Looking for a male / female roommate in …" for Male or Female, not for Both. Terms of use version 2 allow this one statement; members accept again. Migration `OfferForGender` (Listing). Needs the server first, then app version 22.
+- Chat in the app: pin up to five conversations to the top of the list, and mark messages with a star to find them again under "Starred messages" (star at the top of the Messages tab); a tap opens the chat at that message. Only the person sees their pins and stars; both are in the data download. Migration `ChatPinsAndStars` (Messaging); settings `Messaging:MaxPinnedConversations`, `StarredPageSize`. Needs app version 22.
+- Sign in with Apple: Keycloak add-on `apple-identity-provider` 1.18.0, button in both languages, `apple-sign-in.sh on|off`, privacy notice (K-49).
+- Website: English pages no longer load the Myanmar font (165 KB) for the one word in the language link; the word is drawn. The font still loads as soon as a page shows Myanmar text.
+- Website: room cards get their photos as WebP (`/photos/{id}/card`), the same pixels in about half the bytes; browsers without WebP get the JPEG. Measured on a phone-sized search page with the live rooms: photos 175 KB instead of 356 KB.
+- App and website: in its first seven days an ad says how long ago it was posted, after the date ("Listed Dec 29, 2026 (18h ago)"); a repost starts the count again. The website's cards now show the listing date like the app's.
+- App: ready-made first questions on the "New message" page (five about a room, three for a room request, in both languages). A tap puts one into the message, a second tap takes it out; the person can change it and sends it themselves.
+- Website: on wide screens the coloured header, the town picture and the search band are as wide as the content, not the whole window.
+- Website: our own banner "Post it free in the TohEain app" on the home page and after the rooms of the search page; it leads to the help page and counts nothing.
+- Website: a feedback form in both languages (`/{lang}/feedback`, linked at the bottom of every page; topic, text, optional screenshot and e-mail address, no account), and a page "Feedback" in the staff portal to read it and mark it as done. Erased after 180 days with the screenshot. Migration `Feedback` (Admin), gateway route `core-feedback`, settings `Feedback:*` and `Retention:FeedbackDays` (K-215).
+- Advertisers confirm a WhatsApp number by sending us a WhatsApp message, and ads that offer it get a WhatsApp button in the app; the website says that the advertiser answers there too. Off until the owner's Meta account is ready: settings `WhatsApp:*`, `docs/operations/WHATSAPP_SETUP.md` (ADR-0033, K-214).
+- Chat in the app: a long press on a message offers six emoji reactions, reply (with the quoted message), copy, and "Delete for me" (the other person still sees it). Reactions appear live and send no notification. Your reactions are in the data download.
+- Chat in the app: your own message can be edited for 15 minutes (marked "Edited") or deleted for everyone ("This message was deleted" stays). A report still shows staff every version; the privacy notice says so.
+- Website: header and search like the app: its colours, logo and town picture, one search bar for station, area, postal code or words, and all other filters behind a button that says how many are in use. The home page shows the newest rooms.
+- Ads and room requests end 30 days after posting or 7 days after the move-in date, whichever is later, at most 90 days after posting. Settings `DaysAfterMoveIn`, `MaxValidityDays` (K-213).
+- Advertisers are asked every 14 days and on the move-in date whether the room is still available; without an answer in 7 days the ad is paused, and one tap brings it back. Migration `AvailabilityCheck`; settings `Listing:AvailabilityCheckDays`, `AvailabilityAnswerDays`, `AvailabilityCheckMinDays`. Buttons in the app from build 20.
+- App and website show "Available now" once the move-in date has come. The website's page for an ended ad offers other rooms in the same town.
+- The website runs as two copies on the server (`WEB_COPIES`), and its long station and area lists are made once instead of for every page (K-184).
+- App: the picture at the top of the home page is about a quarter lower (100 instead of 132), so more of the first room shows.
+- Load test for the server with invented ads in a closed copy: `infrastructure/server/load-test.sh` (K-184).
+- Room ads in HDB flats pass when the owner does not live in the flat; the question must still be answered. New problem code `listing.owner_staying_required` in place of `listing.hdb_owner_must_stay` (K-212).
+- App: "Write it for me" leaves the flat type out of a room's title when a station is known: "Common room near Serangoon".
+- A gentle, read-only speed check of a running site (`tests/performance/live-check.mjs`) and the first report from the test server (K-184).
+- Website: a page "Help and safety" (`/{lang}/help`) in both languages: finding and posting rooms, staying safe from scams, what to do after a scam, reporting and blocking, the account, and where to write. Linked in the footer and, from build 20, in the app's Account tab.
+- Tenants can always write to the advertiser of a room ad in the app: the chat is part of every ad and no longer a choice; other contacts are extra (K-211). Existing ads get it with migration `ChatAlwaysOffered` (Listing). Room requests too: migration `WantedChatAlwaysOffered` (Wanted).
+- The badge "Contact verified" is honest: it is now "Contact number confirmed" and only on ads that offer a contact the advertiser confirmed with a code and shows; a confirmed e-mail address no longer earns it. The ad page says that person and room were not checked. Until codes can be sent (D-09) no ad has it, the search filter for it is hidden, and the app says that tenants do not see unconfirmed contacts (K-79, K-211). Migration `ContactChannels` (Search).
+- Security: the account Core.Api uses at Keycloak can no longer give roles or change staff accounts. Run `infrastructure/keycloak/limit-account-admin.sh` once on every server (`undo` takes it back). `add-staff.sh` protects new staff before they get a role; new `remove-staff.sh`. Role changes are kept in Keycloak's admin events for 90 days (K-54, K-141).
+- Limit on opening ads (120 a minute, 3,000 a day per member or address) and on sitemap pages, which are now reused for 5 minutes; settings `ListingRateLimits:DetailsPerMinute`, `DetailsPerDay`, `Search:SitemapRequestsPerMinute`, `SitemapCacheSeconds` (K-87).
+- App (from build 20): a notice when a newer version is in Google Play, with "Update" and "Not now", and a page in place of the whole app when a version is too old to be used. Anonymous `GET /profile/v1/app-versions`; settings `AppVersions:Android:NewestBuild` and `OldestBuild` (0 = say nothing), changed on the server with `infrastructure/server/app-version.sh`.
+- Phone notifications say more: price with its basis, nearest MRT, title and picture of the room; which ad a message, reminder or decision is about and the day an ad expires; the daily summary names the first three rooms. Never who wrote a message or what it says. No app update needed. Privacy notice changed.
+- Website: a picture for shared links (`/previews/{lang}/{id}.jpg`): cover photo, price with its basis, nearest MRT and logo; one of our own for ads without photos and for the other pages. The site name is in the preview. `robots.txt` lets the preview readers of social media in while search engines stay out. New `GET /search/v1/listings/{id}`; `sharp` is now a direct dependency of the website.
+- App and website: the ad page shows when the ad was posted (or reposted), its ad number and, from 10 on, how often it was viewed (`Listing:PublicViewsFrom`). "My ads" shows the number; the staff portal finds an ad by it. Migration `ListingNumber`.
+- App and website: "Search words" in the filters. Every word must be in the title, the town name or the name of an MRT station within 1 km; the words are shown above the rooms and removed with one tap (K-71). Server: town names are searched too, one shared word is no longer enough, and similar Myanmar words are no longer mixed up; `Search:KeywordSimilarity` 0.5.
+- App: "My ads" and "My room requests" are rows with their names on the Post and Account tabs, no longer icons without a name.
+- Sign in with Google for an address that already has an account: a clear page "Check your email" with "I opened the link, continue" and "Use my TohEain password instead", in place of Keycloak's page with only "Try Another Way"; it says when nothing was confirmed yet. Sign-in pages opened from an e-mail show their next step as a button.
+- Server: `restore.sh` puts a backup onto a new server, for practice (cut off from the internet, no e-mails) or for real; `Core.Tools unit-numbers-verify`; setting `DELETION_WORKER_ENABLED` (K-196).
+- App in Myanmar: the appearance choices are called "Light theme" and "Dark theme".
+- For testers: a list of what to try (`docs/store/TESTER_CHECKLIST.md`); store pictures renewed; the emulator test searches near a postal code.
+- Website: a limit of 120 pages and 600 photos and background requests a minute for each visitor, with a short page to wait on in both languages (K-85). Long lists of links no longer load every page behind them ahead.
+- Website: the API's request limits count each visitor, no longer the whole website as one (K-85).
+- Public ads of landed houses, shophouses and "Other property" show the town instead of street and building name, in app, website and API (K-33). Staff still see the full address.
+- App and website: search near a postal code, for example of the workplace or school: within 1, 2, 3 or 5 km, the nearest rooms first, with the approximate distance on each room. New `POST /location/v1/search-points`, sort `nearest_point`, `distanceFromPointM`; settings `Location:OneMap:SearchersPercent`, `ADDRESS_LOOKUPS_SEARCH_PERCENT`. Migration `AddressLookupsBySearchers`.
+- Registrations whose e-mail address nobody confirmed are deleted after 7 days (`Profile:UnconfirmedAccountDays`, 0 = never); the privacy notice says so.
+- Sign in with Google, prepared and off: `infrastructure/server/google-sign-in.sh`, settings `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, Myanmar texts, a sentence in the privacy notice. Fixed on the way: after Google everybody but staff would have been refused.
+- Sign-in pages look like the app: its colours, logo and town picture, light and dark.
+- App and website: ads without photos say "No photo available" where the photo would be.
+- Staff portal: "Remove photo" takes one photo out of an ad with a reason; the ad stays, the member is told.
+- App: "Blocked people" in the Account tab: who is blocked, shown by the conversation, and unblocking (K-134). `GET /profile/v1/me/blocks` has `conversation`.
+- App (Android): links to a room on the website open in the app when it is installed; server setting `ANDROID_CERT_SHA256`.
 - App: an icon on a room's photos shows them large over the whole screen: swipe, zoom with two fingers or a double tap, close with × or the phone's back button.
 - Website: an icon on the ad page enlarges a photo in a window of a fixed size over the page; a click on the photo itself opens nothing. The arrows stay (pale) at the first and last photo, so one click too many no longer opens the photo or the ad.
 - Website: the photos on the ad page can be swiped like on the cards (before: a grid).
@@ -58,6 +157,7 @@
 
 ## [Unreleased] — 2026-12-26 · Draft list and last typed text in the app
 ### Fixed
+- App: "Write it for me" left both titles empty, without a word, while "What are you renting out?" was not answered. It now takes the title from the kind of room, or says that more answers are needed and keeps the own title.
 - App: text typed right before leaving the ad wizard is saved, and the draft list shows the current title.
 
 ## [Unreleased] — 2026-12-25 · AI help with room ads (Phase 18)

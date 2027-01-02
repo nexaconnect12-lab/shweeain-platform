@@ -61,6 +61,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(opened.last, Uri.parse('https://www.example/${locale.languageCode}/terms'));
 
+      await tester.tap(find.text(l10n.helpTitle));
+      await tester.pumpAndSettle();
+      expect(opened.last, Uri.parse('https://www.example/${locale.languageCode}/help'));
+
       works = false;
       await tester.tap(find.text(l10n.privacyNoticeTitle));
       await tester.pump();

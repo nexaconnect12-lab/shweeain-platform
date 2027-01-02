@@ -71,6 +71,7 @@ public static partial class SearchModule
         builder.Services.AddMetrics();
         builder.Services.AddSingleton<SearchCache>();
         builder.Services.AddSingleton<ISearchReadModel>(sp => ActivatorUtilities.CreateInstance<CachingSearchReadModel>(sp, sp.GetRequiredService<SqlSearchReadModel>()));
+        builder.Services.AddSingleton<IListingLookup>(sp => sp.GetRequiredService<SqlSearchReadModel>());
         builder.Services.AddScoped<SearchService>();
         builder.Services.AddOptions<SearchStatisticsOptions>().Bind(builder.Configuration.GetSection(SearchStatisticsOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<SearchStatisticsOptions>>().Value);
@@ -84,7 +85,8 @@ public static partial class SearchModule
             .AddCheck<StationDistanceRadiusHealthCheck>("search-station-radius", tags: [HealthCheckTags.Ready])
             .AddCheck<PublicPointGridHealthCheck>("search-public-point-grid", tags: [HealthCheckTags.Ready]);
         builder.Services.AddScoped<TransitService>();
-        builder.Services.AddSingleton<ISitemapSource, SqlSitemapSource>();
+        builder.Services.AddSingleton<SqlSitemapSource>();
+        builder.Services.AddSingleton<ISitemapSource>(sp => ActivatorUtilities.CreateInstance<CachingSitemapSource>(sp, sp.GetRequiredService<SqlSitemapSource>()));
         builder.Services.AddScoped<SitemapService>();
         return builder;
     }
@@ -145,7 +147,9 @@ public static partial class SearchModule
             var connection = new NpgsqlConnectionStringBuilder(postgres.BuildConnectionString(environment.ApplicationName));
             // Every search query is bounded (THREAT_MODEL T-28) and keyword matching uses the configured threshold.
             var threshold = search.KeywordSimilarity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-            connection.Options = $"{connection.Options} -c statement_timeout={search.StatementTimeoutMilliseconds} -c pg_trgm.word_similarity_threshold={threshold}".Trim();
+            // One process per search: spreading one search over several only helps while processors stand idle, and costs
+            // about a third of the capacity when many people search at once (K-184).
+            connection.Options = $"{connection.Options} -c max_parallel_workers_per_gather=0 -c statement_timeout={search.StatementTimeoutMilliseconds} -c pg_trgm.strict_word_similarity_threshold={threshold}".Trim();
             return new SearchDataSource(NpgsqlDataSource.Create(connection.ConnectionString));
         });
         builder.Services.AddSingleton<SqlSearchReadModel>();

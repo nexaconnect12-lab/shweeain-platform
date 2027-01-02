@@ -1,0 +1,76 @@
+import type { Lang } from '@/lib/languages';
+
+// The feedback form. The limits (length, size, 180 days) are those of Core.Api's appsettings.json (Feedback, Retention).
+// scripts/myanmar-review.mjs reads the two objects: plain strings only.
+
+const feedbackEn = {
+  title: 'Feedback',
+  meta: 'Tell us what does not work on TohEain or what you would like. No account needed.',
+  intro: 'What does not work, and what would you like? Tell us here. You do not need an account.',
+  help: 'Do you need help with your account, or want to report an ad?',
+  topic: 'What is it about?',
+  topicProblem: 'A problem',
+  topicIdea: 'An idea',
+  topicOther: 'Something else',
+  text: 'Your message',
+  textHint: 'In Myanmar or English, at most 2,000 characters. Do not write passwords or bank details.',
+  screenshot: 'Screenshot (optional)',
+  screenshotHint: 'JPG, PNG or WebP, at most 8 MB. Please hide the names, phone numbers and messages of other people.',
+  email: 'Your email address (optional)',
+  emailHint: 'Only if you would like an answer.',
+  privacy: 'Only our staff can see your feedback. It is deleted automatically after 180 days.',
+  send: 'Send',
+  sending: 'Sending...',
+  sentTitle: 'Thank you!',
+  sentText: 'We have received your feedback.',
+  again: 'Write another one',
+  trap: 'Leave this field empty',
+  errorIncomplete: 'Please choose what it is about and write a message.',
+  errorTooLong: 'The message is too long. At most 2,000 characters.',
+  errorCharacters: 'The message contains characters we cannot store. Please type it again without special symbols.',
+  errorEmail: 'Please check the email address.',
+  errorImage: 'We cannot read this picture. Please choose a JPG, PNG or WebP file.',
+  errorImageSize: 'The picture is too large or too small. At most 8 MB.',
+  errorNoScreenshots: 'We cannot take more screenshots today. Please send your message without one.',
+  errorLimit: 'Too many messages. Please try again tomorrow.',
+  errorWait: 'Too many messages in a short time. Please try again later.',
+  errorFailed: 'Your feedback was not sent. Please try again later.',
+};
+
+export type FeedbackTexts = typeof feedbackEn;
+
+const feedbackMy: FeedbackTexts = {
+  title: 'အကြံပြုရန်',
+  meta: 'တို့အိမ်တွင် အဆင်မပြေသည်များ သို့မဟုတ် သင်လိုချင်သည်များကို ပြောပြပါ။ အကောင့် မလိုပါ။',
+  intro: 'ဘာအဆင်မပြေသနည်း၊ ဘာလိုချင်သနည်း။ ဤနေရာတွင် ပြောပြပါ။ အကောင့် မလိုပါ။',
+  help: 'သင့်အကောင့်အတွက် အကူအညီ လိုပါသလား၊ ကြော်ငြာကို တိုင်ကြားလိုပါသလား။',
+  topic: 'ဘာအကြောင်းလဲ။',
+  topicProblem: 'အဆင်မပြေမှု',
+  topicIdea: 'အကြံပြုချက်',
+  topicOther: 'အခြား',
+  text: 'သင့်စာ',
+  textHint: 'မြန်မာ သို့မဟုတ် အင်္ဂလိပ်လို စာလုံး 2,000 အထိ ရေးနိုင်သည်။ စကားဝှက် သို့မဟုတ် ဘဏ်အချက်အလက်များကို မရေးပါနှင့်။',
+  screenshot: 'မျက်နှာပြင်ဓာတ်ပုံ (မထည့်လည်းရသည်)',
+  screenshotHint: 'JPG၊ PNG သို့မဟုတ် WebP၊ အများဆုံး 8 MB။ အခြားသူများ၏ အမည်၊ ဖုန်းနံပါတ်နှင့် မက်ဆေ့ချ်များကို ဖုံးပေးပါ။',
+  email: 'သင့်အီးမေးလ်လိပ်စာ (မထည့်လည်းရသည်)',
+  emailHint: 'အကြောင်းပြန်စေလိုမှသာ ထည့်ပါ။',
+  privacy: 'သင့်အကြံပြုချက်ကို ကျွန်ုပ်တို့၏ ဝန်ထမ်းများသာ မြင်နိုင်သည်။ ရက် 180 ပြီးနောက် အလိုအလျောက် ဖျက်သည်။',
+  send: 'ပို့ရန်',
+  sending: 'ပို့နေသည်...',
+  sentTitle: 'ကျေးဇူးတင်ပါသည်။',
+  sentText: 'သင့်အကြံပြုချက်ကို လက်ခံရရှိပါပြီ။',
+  again: 'နောက်တစ်ခု ရေးရန်',
+  trap: 'ဤနေရာကို အလွတ်ထားပါ',
+  errorIncomplete: 'ဘာအကြောင်းလဲ ရွေးပြီး စာရေးပါ။',
+  errorTooLong: 'စာ ရှည်လွန်းသည်။ စာလုံး 2,000 အထိသာ ရေးနိုင်သည်။',
+  errorCharacters: 'စာတွင် သိမ်း၍မရသော သင်္ကေတများ ပါနေသည်။ အထူးသင်္ကေတများ မပါဘဲ ပြန်ရေးပါ။',
+  errorEmail: 'အီးမေးလ်လိပ်စာကို စစ်ပါ။',
+  errorImage: 'ဤပုံကို ဖတ်၍မရပါ။ JPG၊ PNG သို့မဟုတ် WebP ဖိုင်ကို ရွေးပါ။',
+  errorImageSize: 'ပုံ ကြီးလွန်းသည် သို့မဟုတ် သေးလွန်းသည်။ အများဆုံး 8 MB ဖြစ်သည်။',
+  errorNoScreenshots: 'ယနေ့ ဓာတ်ပုံများ ထပ်မံ လက်မခံနိုင်တော့ပါ။ ဓာတ်ပုံ မပါဘဲ ပို့ပါ။',
+  errorLimit: 'စာများ များလွန်းနေသည်။ မနက်ဖြန် ထပ်စမ်းကြည့်ပါ။',
+  errorWait: 'အချိန်တိုအတွင်း စာများ များလွန်းနေသည်။ နောက်မှ ထပ်စမ်းကြည့်ပါ။',
+  errorFailed: 'သင့်အကြံပြုချက်ကို မပို့နိုင်ပါ။ နောက်မှ ထပ်စမ်းကြည့်ပါ။',
+};
+
+export const feedbackTexts = (lang: Lang): FeedbackTexts => (lang === 'my' ? feedbackMy : feedbackEn);

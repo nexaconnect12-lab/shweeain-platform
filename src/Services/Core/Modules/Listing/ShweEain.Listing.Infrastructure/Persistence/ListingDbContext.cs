@@ -23,6 +23,9 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
     /// <summary>INV-02: at most one live listing per offer.</summary>
     public const string LiveOfferIndex = "ux_listing_live_offer_key";
 
+    /// <summary>Ad numbers start here, so that they all have six digits or more.</summary>
+    internal const long FirstNumber = 100_001;
+
     internal const string LiveStatesSql = "state IN ('pending_review', 'active', 'paused')";
 
     private static readonly ValueConverter<GeoPoint, Point> PointConverter = new(
@@ -148,6 +151,8 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         });
         e.HasKey(x => x.Id).HasName("pk_listing");
         e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        e.Property(x => x.Number).HasColumnName("number").UseIdentityAlwaysColumn().HasIdentityOptions(startValue: FirstNumber);
+        e.HasIndex(x => x.Number).HasDatabaseName("ux_listing_number").IsUnique();
         e.Property(x => x.PropertyId).HasColumnName("property_id");
         e.Property(x => x.AdvertiserId).HasColumnName("advertiser_id");
         e.Property(x => x.CountryCode).HasColumnName("country_code").HasColumnType("char(2)");
@@ -175,6 +180,8 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         e.Property(x => x.DeletedAt).HasColumnName("deleted_at");
         e.Property(x => x.OwnerDeletedAt).HasColumnName("owner_deleted_at");
         e.Property(x => x.ExpiryReminderAt).HasColumnName("expiry_reminder_at");
+        e.Property(x => x.AvailabilityAskedAt).HasColumnName("availability_asked_at");
+        e.Ignore(x => x.PausedWithoutAnswer);
         Aggregate(e);
 
         e.HasOne<Property>().WithMany().HasForeignKey(x => x.PropertyId).HasConstraintName("fk_listing_property").OnDelete(DeleteBehavior.Restrict);
@@ -216,6 +223,10 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
             t.HasCheckConstraint("ck_rental_offer_smoking", EnumText.CheckSql<HouseRulePolicy>("smoking_policy"));
             t.HasCheckConstraint("ck_rental_offer_visitors", EnumText.CheckSql<HouseRulePolicy>("visitor_policy"));
             t.HasCheckConstraint("ck_rental_offer_pets", EnumText.CheckSql<HouseRulePolicy>("pet_policy"));
+            t.HasCheckConstraint("ck_rental_offer_for_gender", EnumText.CheckSql<OfferGender>("for_gender"));
+            t.HasCheckConstraint("ck_rental_offer_couples", EnumText.CheckSql<YesNoUnknown>("couples"));
+            t.HasCheckConstraint("ck_rental_offer_aircon", EnumText.CheckSql<AirconUse>("aircon"));
+            t.HasCheckConstraint("ck_rental_offer_floor_level", EnumText.CheckSql<FloorLevel>("floor_level"));
             t.HasCheckConstraint("ck_rental_offer_rooms", "cardinality(room_ids) >= 1");
         });
         e.HasKey(x => x.ListingId).HasName("pk_rental_offer");
@@ -248,6 +259,10 @@ public sealed class ListingDbContext(DbContextOptions<ListingDbContext> options)
         Enum(e, x => x.SmokingPolicy, "smoking_policy");
         Enum(e, x => x.VisitorPolicy, "visitor_policy");
         Enum(e, x => x.PetPolicy, "pet_policy");
+        Enum(e, x => x.ForGender, "for_gender");
+        Enum(e, x => x.Couples, "couples");
+        Enum(e, x => x.Aircon, "aircon");
+        Enum(e, x => x.Floor, "floor_level");
     }
 
     private static void ConfigurePublication(EntityTypeBuilder<ListingPublication> e)

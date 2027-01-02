@@ -1,1 +1,3 @@
 #include "Generated.xcconfig"
+// Optional, git-ignored (the repository is public). One line: DEVELOPMENT_TEAM = <Apple team ID>
+#include? "Signing.xcconfig"

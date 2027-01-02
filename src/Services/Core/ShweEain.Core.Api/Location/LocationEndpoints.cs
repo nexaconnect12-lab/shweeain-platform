@@ -7,7 +7,8 @@ namespace ShweEain.Core.Api.Location;
 /// <summary>
 /// Location endpoints (API_DESIGN.md §6): <c>GET /location/v1/countries/{code}</c> (public) and
 /// <c>GET /location/v1/postal-codes/{code}</c> (signed-in members who can post, limited per member per minute and day,
-/// so the postal table cannot be enumerated: K-25, THREAT_MODEL T-20). Errors are Problem Details with a stable <c>code</c>; the service defaults
+/// so the postal table cannot be enumerated: K-25, THREAT_MODEL T-20) and <c>POST /location/v1/search-points</c> (public:
+/// the approximate point for a search near a postal code; in the body, so that the code is in no address or log). Errors are Problem Details with a stable <c>code</c>; the service defaults
 /// derive the <c>type</c> URI from it and <c>Problems:TypeBaseUri</c>.
 /// </summary>
 internal static class LocationEndpoints
@@ -19,7 +20,18 @@ internal static class LocationEndpoints
         group.MapGet("/postal-codes/{code}", LookupPostalCodeAsync).WithName("LookupPostalCode")
             .RequirePermission(Permissions.ListingManage)
             .RequireRateLimiting(Listings.DraftEndpoints.PostalLookupPolicy);
+        group.MapPost("/search-points", FindSearchPointAsync).WithName("FindSearchPoint")
+            .RequireRateLimiting(Listings.DraftEndpoints.SearchPointPolicy);
         return app;
+    }
+
+    private static async Task<Results<Ok<SearchPointResponse>, ProblemHttpResult>> FindSearchPointAsync(
+        SearchPointRequest request, LocationService location, CancellationToken cancellationToken)
+    {
+        var result = await location.FindSearchPointAsync(request.Country, request.PostalCode, cancellationToken).ConfigureAwait(false);
+        return result.Point is { } p
+            ? TypedResults.Ok(new SearchPointResponse(p.CountryCode, p.PostalCode, p.Latitude, p.Longitude))
+            : Refused(result.Outcome);
     }
 
     private static async Task<Results<Ok<CountryResponse>, ProblemHttpResult>> GetCountryAsync(
@@ -35,15 +47,16 @@ internal static class LocationEndpoints
         string code, string? country, LocationService location, CancellationToken cancellationToken)
     {
         var result = await location.LookupPostalCodeAsync(country, code, cancellationToken).ConfigureAwait(false);
-        return result.Outcome switch
-        {
-            PostalLookupOutcome.Found => TypedResults.Ok(PostalAddressResponse.From(result.Address!)),
-            PostalLookupOutcome.InvalidFormat => Problem(StatusCodes.Status400BadRequest, "location.postal_code_invalid", "The postal code format is not valid for this country."),
-            PostalLookupOutcome.CountryNotFound => Problem(StatusCodes.Status404NotFound, "location.country_not_found", "Country not found."),
-            PostalLookupOutcome.Unavailable => Problem(StatusCodes.Status503ServiceUnavailable, "location.address_service_unavailable", "The address search is not available at the moment. Try again later."),
-            _ => Problem(StatusCodes.Status404NotFound, "location.postal_code_not_found", "Postal code not found."),
-        };
+        return result.Address is { } address ? TypedResults.Ok(PostalAddressResponse.From(address)) : Refused(result.Outcome);
     }
+
+    private static ProblemHttpResult Refused(PostalLookupOutcome outcome) => outcome switch
+    {
+        PostalLookupOutcome.InvalidFormat => Problem(StatusCodes.Status400BadRequest, "location.postal_code_invalid", "The postal code format is not valid for this country."),
+        PostalLookupOutcome.CountryNotFound => Problem(StatusCodes.Status404NotFound, "location.country_not_found", "Country not found."),
+        PostalLookupOutcome.Unavailable => Problem(StatusCodes.Status503ServiceUnavailable, "location.address_service_unavailable", "The address search is not available at the moment. Try again later."),
+        _ => Problem(StatusCodes.Status404NotFound, "location.postal_code_not_found", "Postal code not found."),
+    };
 
     private static ProblemHttpResult Problem(int status, string code, string title) =>
         TypedResults.Problem(
@@ -51,6 +64,11 @@ internal static class LocationEndpoints
             title: title,
             extensions: new Dictionary<string, object?> { ["code"] = code });
 }
+
+internal sealed record SearchPointRequest(string? Country, string? PostalCode);
+
+/// <summary>A point rounded to about 100 metres; it carries nothing of the address.</summary>
+internal sealed record SearchPointResponse(string CountryCode, string PostalCode, double Latitude, double Longitude);
 
 internal sealed record NameResponse(string En, string? My)
 {

@@ -6,12 +6,32 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    /** A website link that the app has not taken yet (LinkActivity.kt, lib/core/routing/link_source.dart). */
+    private var link: String? = null
+    private var links: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Coming back from the list of recent apps repeats the first intent: an old link must not open again.
+        val again = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!again) link = linkOf(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        link = linkOf(intent) ?: return
+        links?.invokeMethod("arrived", null)
+    }
+
+    private fun linkOf(intent: Intent) = if (intent.action == Intent.ACTION_VIEW) intent.dataString else null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         createNotificationChannel()
@@ -23,11 +43,24 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        links = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/links").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "take") result.success(link.also { link = null }) else result.notImplemented()
+            }
+        }
         // The installed version (lib/core/app_info/app_version.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/app_info").setMethodCallHandler { call, result ->
-            if (call.method == "version") result.success(version()) else result.notImplemented()
+            when (call.method) {
+                "version" -> result.success(version())
+                // Our page in Google Play (app_update.dart); its website where the Play app is missing.
+                "openStore" -> result.success(
+                    open(store("market://details?id=$packageName")) ||
+                        open(store("https://play.google.com/store/apps/details?id=$packageName")),
+                )
+                else -> result.notImplemented()
+            }
         }
-        // Opens a page of our website in the browser (lib/core/share/web_page.dart). Answers false when nothing can.
+        // Opens a page of our website in the browser, or a chat link in WhatsApp (lib/core/share/web_page.dart). Answers false when nothing can.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shweeain/web_page").setMethodCallHandler { call, result ->
             if (call.method != "open") {
                 result.notImplemented()
@@ -46,6 +79,8 @@ class MainActivity : FlutterActivity() {
             }
         }
     }
+
+    private fun store(page: String) = Intent(Intent.ACTION_VIEW, Uri.parse(page))
 
     private fun version(): String {
         val info = packageManager.getPackageInfo(packageName, 0)

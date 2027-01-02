@@ -17,6 +17,7 @@ export interface Dashboard {
   activeSuspensions: number;
   openAppeals: number;
   overdueAppeals: number;
+  newFeedback: number;
 }
 
 export interface LocalText {
@@ -119,6 +120,41 @@ export interface Appeal {
   closedAt: string | null;
 }
 
+export interface Feedback {
+  id: string;
+  topic: string;
+  text: string;
+  email: string | null;
+  language: string;
+  hasScreenshot: boolean;
+  createdAt: string;
+  status: string;
+  doneBy: string | null;
+  doneAt: string | null;
+}
+
+/** An error inside the app; nothing says whose phone it was. */
+export interface AppErrorItem {
+  id: string;
+  platform: string;
+  build: number;
+  kind: string;
+  page: string;
+  trace: string;
+  count: number;
+  firstSeen: string;
+  lastSeen: string;
+}
+
+export interface AppErrorList {
+  items: AppErrorItem[];
+}
+
+export interface FeedbackPage {
+  items: Feedback[];
+  nextCursor: string | null;
+}
+
 export interface AppealPage {
   items: Appeal[];
   nextCursor: string | null;
@@ -199,6 +235,7 @@ export interface Room {
 
 export interface PublicListing {
   id: string;
+  number?: number;
   countryCode: string;
   state: string;
   title: LocalText;
@@ -206,6 +243,7 @@ export interface PublicListing {
   propertyType: string;
   flatType: string;
   floorAreaSqm: number | null;
+  floorLevel?: string;
   ownerStaying: string;
   arrangement: string;
   rooms: Room[];
@@ -215,7 +253,7 @@ export interface PublicListing {
   utilities: { status: string; amount: number | null };
   occupancy: { max: number | null; current: number | null; available: number | null };
   lease: { availableFrom: string; minMonths: number | null; maxMonths: number | null };
-  houseRules: { cooking: string; smoking: string; visitors: string; pets: string };
+  houseRules: { cooking: string; smoking: string; visitors: string; pets: string; forGender?: string; couples?: string; aircon?: string };
   amenityIds: number[];
   address: { street: string; building: string | null };
   contactChannels: string[];
@@ -376,9 +414,9 @@ export interface AdRules {
   revision: number;
   changedAt: string | null;
   changedBy: string | null;
-  listing: { validityDays: number; repostHours: number; reminderDays: number; review: string; reviewFirstAd: boolean; maxDrafts: number; maxPhotos: number } & Record<string, number | string | boolean>;
-  wanted: { validityDays: number; repostHours: number; review: string; maxOpenAds: number } & Record<string, number | string>;
-  limits: Record<'validityDays' | 'repostHours' | 'reminderDays' | 'maxDrafts' | 'maxPhotos' | 'maxOpenAds', AdRuleLimit>;
+  listing: { validityDays: number; repostHours: number; reminderDays: number; review: string; reviewFirstAd: boolean; maxDrafts: number; maxPhotos: number; daysAfterMoveIn: number; maxDays: number; checkDays: number; answerDays: number } & Record<string, number | string | boolean>;
+  wanted: { validityDays: number; repostHours: number; review: string; maxOpenAds: number; daysAfterMoveIn: number; maxDays: number } & Record<string, number | string>;
+  limits: Record<'validityDays' | 'repostHours' | 'reminderDays' | 'maxDrafts' | 'maxPhotos' | 'maxOpenAds' | 'daysAfterMoveIn' | 'maxDays' | 'checkDays' | 'answerDays', AdRuleLimit>;
 }
 
 /** AI help with room ads (ADR-0027). */

@@ -14,8 +14,8 @@ void main() {
   Iterable<String> keys(Map<String, dynamic> arb) => arb.keys.where((k) => !k.startsWith('@'));
   Set<String> placeholders(String text) => RegExp(r'\{(\w+)\}').allMatches(text).map((m) => m[1]!).toSet();
 
-  // Words that are the same in both languages.
-  const sameInBoth = {'languageEnglish', 'languageMyanmar'};
+  // The names of the languages, and words the owner wants in English in the Myanmar app too (2026-12-28).
+  const anyScript = {'languageEnglish', 'languageMyanmar', 'appearanceLight', 'appearanceDark'};
   final myanmarLetter = RegExp('[\u1000-\u109F]');
   final myanmarDigit = RegExp('[\u1040-\u1049]');
 
@@ -33,7 +33,7 @@ void main() {
     for (final key in keys(en)) {
       expect((en[key] as String).trim(), isNotEmpty, reason: key);
       expect((my[key] as String).trim(), isNotEmpty, reason: key);
-      if (!sameInBoth.contains(key)) {
+      if (!anyScript.contains(key)) {
         expect(myanmarLetter.hasMatch(my[key] as String), isTrue, reason: key);
       }
     }

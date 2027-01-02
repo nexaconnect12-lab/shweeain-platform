@@ -40,6 +40,14 @@ public sealed class ProfileOptions
 
     [Range(1, 500)] public int DeletionBatchSize { get; set; } = 50;
 
+    /// <summary>
+    /// Registrations whose e-mail address is not confirmed after this many days are deleted. 0 = never. The privacy
+    /// notice names the number: change both together.
+    /// </summary>
+    [Range(0, 365)] public int UnconfirmedAccountDays { get; set; } = 7;
+
+    [Range(1, 1440)] public int UnconfirmedAccountCheckMinutes { get; set; } = 60;
+
     public Language Default => DefaultLanguage == "en" ? Language.En : Language.My;
 }
 
@@ -52,6 +60,36 @@ public interface IAccountDeletionHold
 public sealed class NoAccountDeletionHold : IAccountDeletionHold
 {
     public Task<bool> IsHeldAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult(false);
+}
+
+/// <summary>Who a message about a deletion is for, and in which language.</summary>
+public sealed record DeletionNotice(Guid UserId, Language Language, bool Suspended);
+
+/// <summary>
+/// Tells the person by e-mail that a deletion was asked for and that it is done (the host sends). Nothing here may stop
+/// or delay a deletion: implementations queue and never throw.
+/// </summary>
+public interface IAccountDeletionNotices
+{
+    void Requested(DeletionNotice notice, DateTimeOffset scheduledFor, DateTimeOffset latest);
+
+    /// <summary>The confirmed address, read before the account is erased; null when unknown. Never store or log it.</summary>
+    Task<string?> AddressAsync(Guid userId, CancellationToken cancellationToken);
+
+    void Finished(DeletionNotice notice, string address);
+}
+
+public sealed class NoAccountDeletionNotices : IAccountDeletionNotices
+{
+    public void Requested(DeletionNotice notice, DateTimeOffset scheduledFor, DateTimeOffset latest)
+    {
+    }
+
+    public Task<string?> AddressAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+    public void Finished(DeletionNotice notice, string address)
+    {
+    }
 }
 
 /// <summary>An account whose deletion finished: kept (user ID and dates only) so a token issued before the deletion cannot recreate the profile.</summary>

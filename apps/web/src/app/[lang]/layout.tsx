@@ -6,7 +6,7 @@ import { SiteFooter, SiteHeader } from '@/components/SiteHeader';
 import { dictionary } from '@/i18n/dictionary';
 import { readConfig } from '@/lib/config';
 import { isLang } from '@/lib/languages';
-import { robots } from '@/lib/seo';
+import { robots, social } from '@/lib/seo';
 import '../globals.css';
 
 // Every page is rendered per request: the CSP nonce is per request, and API answers are cached by fetch instead.
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Omit<Props, 'children'>): Pro
     applicationName: d.appTitle,
     robots: robots(config, 'page'),
     formatDetection: { telephone: false, email: false, address: false },
-    openGraph: { siteName: d.appTitle, locale: lang === 'my' ? 'my_MM' : 'en_SG', type: 'website' },
+    ...social(lang, { title: d.metaHomeTitle, description: d.metaHomeDescription, path: '' }),
   };
 }
 

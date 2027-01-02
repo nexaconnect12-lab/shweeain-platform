@@ -30,7 +30,40 @@ public sealed record ListingLifecycleSettings
     public TimeSpan Validity { get; }
 
     public TimeSpan RepostCooldown { get; }
+
+    /// <summary>An ad stays online until this long after its move-in date, when that is later than <see cref="Validity"/>.</summary>
+    public TimeSpan AfterMoveIn { get; init; }
+
+    /// <summary>The longest an ad stays online after one post or repost, whatever its move-in date; never less than <see cref="Validity"/>.</summary>
+    public TimeSpan MaxValidity
+    {
+        get => field > Validity ? field : Validity;
+        init;
+    }
+
+    /// <summary>The time zone of "today" and of move-in dates.</summary>
+    public TimeZoneInfo Zone { get; init; } = TimeZoneInfo.Utc;
+
+    /// <summary>
+    /// INV-05: when an ad posted at <paramref name="postedAt"/> ends: after its validity or some days after its move-in
+    /// date, whichever is later, but never after <see cref="MaxValidity"/>. It ends at the time of day it was posted.
+    /// </summary>
+    public DateTimeOffset EndOf(DateTimeOffset postedAt, DateOnly availableFrom)
+    {
+        var untilMoveIn = TimeSpan.FromDays(availableFrom.DayNumber - LocalDate(postedAt).DayNumber) + AfterMoveIn;
+        var days = untilMoveIn > Validity ? untilMoveIn : Validity;
+        return postedAt + (days < MaxValidity ? days : MaxValidity);
+    }
+
+    public DateOnly LocalDate(DateTimeOffset at) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, Zone).DateTime);
 }
+
+/// <summary>
+/// When an advertiser is asked whether the room is still available: <paramref name="Every"/> since they last said so (or
+/// posted), and on the move-in date unless they said so within <paramref name="NotWithin"/>. Without an answer for
+/// <paramref name="AnswerWithin"/> the ad is paused.
+/// </summary>
+public sealed record AvailabilityCheckSettings(TimeSpan Every, TimeSpan AnswerWithin, TimeSpan NotWithin);
 
 /// <summary>Why a listing is published but needs a moderator's look (INV-06, INV-07).</summary>
 public enum ReviewReason
@@ -61,6 +94,12 @@ public enum ReviewReason
 
     /// <summary>Every new listing is reviewed (configuration <c>Listing:ReviewMode = all</c>).</summary>
     ReviewAll = 8,
+
+    /// <summary>The title or description has a word from the list of offensive ones (Core.Api, <c>OffensiveWords</c>).</summary>
+    OffensiveWordInText = 9,
+
+    /// <summary>The title or description seems to name a person (Core.Api, <c>PersonNames</c>).</summary>
+    NameInText = 10,
 }
 
 /// <summary>The regulatory values that apply to a property today (approved rules only; unknown = no rule).</summary>
@@ -128,7 +167,10 @@ public static class ListingCompliance
         }
     }
 
-    /// <summary>INV-07: HDB minimum lease from rule data; HDB room rental needs the owner living there (C-01).</summary>
+    /// <summary>
+    /// INV-07: HDB minimum lease from rule data. A room ad must say whether the owner lives there; both answers pass
+    /// (owner, 2026-12-30): with approval to rent out the whole flat the owner may live elsewhere (C-01).
+    /// </summary>
     private static void CheckHdb(Property property, OfferTerms offer, ApplicableRules rules, List<Violation> violations, HashSet<ReviewReason> flags)
     {
         if (property.PropertyType != PropertyType.Hdb)
@@ -136,9 +178,9 @@ public static class ListingCompliance
             return;
         }
 
-        if (offer.Arrangement != Arrangement.EntireProperty && property.OwnerStaying != YesNoUnknown.Yes)
+        if (offer.Arrangement != Arrangement.EntireProperty && property.OwnerStaying == YesNoUnknown.Unknown)
         {
-            violations.Add(new Violation("listing.hdb_owner_must_stay", "Renting out rooms in an HDB flat requires the owner to live in the flat."));
+            violations.Add(new Violation("listing.owner_staying_required", "Say whether the owner lives in the flat."));
         }
 
         if (!rules.MinLeaseMonths.IsKnown)
@@ -202,3 +244,9 @@ public sealed record ListingHeldForReview(Guid ListingId, DateTimeOffset Occurre
 
 /// <summary>The listing expires soon (FR-LST-07); Phase 16 turns it into a push notification for the advertiser.</summary>
 public sealed record ListingExpiryReminderDue(Guid ListingId, Guid AdvertiserId, DateTimeOffset ExpiresAt, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>
+/// The advertiser is asked whether the room is still available, or (<paramref name="Paused"/>) told that the ad was paused
+/// because they did not answer.
+/// </summary>
+public sealed record ListingAvailabilityCheckDue(Guid ListingId, Guid AdvertiserId, bool Paused, DateTimeOffset OccurredAt) : IDomainEvent;

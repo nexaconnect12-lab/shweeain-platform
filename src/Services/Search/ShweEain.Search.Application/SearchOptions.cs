@@ -16,8 +16,8 @@ public sealed class SearchOptions
 
     [Range(10, 500)] public int MaxKeywordLength { get; set; } = 100;
 
-    /// <summary>Minimum <c>word_similarity</c> for a trigram keyword match (§3.9).</summary>
-    [Range(0.05, 1.0)] public double KeywordSimilarity { get; set; } = 0.4;
+    /// <summary>Minimum <c>strict_word_similarity</c> for a trigram keyword match (§3.9).</summary>
+    [Range(0.05, 1.0)] public double KeywordSimilarity { get; set; } = 0.5;
 
     /// <summary>Server-side limit for one search or count query (THREAT_MODEL T-28); a timeout returns 503.</summary>
     [Range(100, 60_000)] public int StatementTimeoutMilliseconds { get; set; } = 3000;
@@ -30,6 +30,11 @@ public sealed class SearchOptions
     /// <summary>Listings per sitemap file. The website writes each listing once per language (two URLs), and the sitemap
     /// protocol allows at most 50,000 URLs per file, so at most 25,000.</summary>
     [Range(100, 25_000)] public int SitemapPageSize { get; set; } = 10_000;
+
+    /// <summary>Sitemap pages per minute and client IP, and how long one is reused (K-87); 0 seconds disables the reuse.</summary>
+    [Range(1, 100_000)] public int SitemapRequestsPerMinute { get; set; } = 20;
+
+    [Range(0, 3600)] public int SitemapCacheSeconds { get; set; } = 300;
 
     /// <summary>Seconds a result count is reused for the same filter (SEARCH_PERFORMANCE_PLAN §4); 0 disables.</summary>
     [Range(0, 300)] public int CountCacheSeconds { get; set; } = 30;
@@ -93,6 +98,9 @@ public sealed class LocationSearchOptions
     [Range(10, 5000)] public int MinPointRadiusMeters { get; set; } = 150;
 
     [Range(100, 50_000)] public int MaxPointRadiusMeters { get; set; } = 5000;
+
+    /// <summary>The distance to a searched point is shown, and sorted, in steps of this size (T-31).</summary>
+    [Range(50, 1000)] public int PointDistanceStepMeters { get; set; } = 100;
 
     /// <summary>
     /// Smallest map viewport, in degrees of latitude and of longitude. Stops narrowing a viewport down to one listing's

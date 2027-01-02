@@ -37,7 +37,7 @@ internal static class MyListingEndpoints
         group.MapPost("/{id:guid}/mark-rented", (Guid id, ICurrentUser user, ListingService s, CancellationToken ct) =>
             CommandAsync(id, user, s, () => s.MarkRentedAsync(ProfileEndpoints.UserId(user), id, ct), ct)).WithName("MarkMyListingRented").RequireRateLimiting(DraftEndpoints.WritePolicy);
         group.MapPost("/{id:guid}/confirm-availability", (Guid id, ICurrentUser user, ListingService s, CancellationToken ct) =>
-            CommandAsync(id, user, s, () => s.ConfirmAvailabilityAsync(ProfileEndpoints.UserId(user), id, ct), ct)).WithName("ConfirmMyListingAvailability").RequireRateLimiting(DraftEndpoints.WritePolicy);
+            CommandAsync(id, user, s, () => s.ConfirmMineAsync(ProfileEndpoints.UserId(user), id, ct), ct)).WithName("ConfirmMyListingAvailability").RequireRateLimiting(DraftEndpoints.WritePolicy);
         group.MapPost("/{id:guid}/archive", (Guid id, ICurrentUser user, ListingService s, CancellationToken ct) =>
             CommandAsync(id, user, s, () => s.ArchiveAsync(ProfileEndpoints.UserId(user), id, ct), ct)).WithName("ArchiveMyListing").RequireRateLimiting(DraftEndpoints.WritePolicy);
         group.MapPost("/{id:guid}/resubmit", (Guid id, ICurrentUser user, ListingService s, CancellationToken ct) =>
@@ -249,6 +249,7 @@ internal sealed record MyListingPriceResponse(decimal Amount, string Currency, s
 
 internal sealed record MyListingResponse(
     Guid Id,
+    long Number,
     long Version,
     string State,
     string? TitleMy,
@@ -266,10 +267,13 @@ internal sealed record MyListingResponse(
     IReadOnlyList<string> ReviewReasons,
     IReadOnlyList<string> Commands,
     int Views30Days,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    DateTimeOffset? AnswerBy,
+    bool PausedWithoutAnswer)
 {
     public static MyListingResponse From(MyListingSummary s) => new(
         s.Id,
+        s.Number,
         s.Version,
         WireText.Of(s.State),
         s.TitleMy,
@@ -287,7 +291,9 @@ internal sealed record MyListingResponse(
         [.. s.ReviewReasons.Select(WireText.Of)],
         [.. s.Commands.Select(WireText.Of)],
         s.Views,
-        s.UpdatedAt);
+        s.UpdatedAt,
+        s.AnswerBy,
+        s.PausedWithoutAnswer);
 }
 
 internal sealed record MyListingListResponse(IReadOnlyList<MyListingResponse> Items);

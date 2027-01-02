@@ -22,13 +22,25 @@ abstract final class DescriptionTemplate {
     final room = _offeredRoom(data);
     final roomType = _label(room?['roomType'] as String?, (v) => SearchLabels.roomType(l10n, v));
 
-    final what = data.text('offer.arrangement') == 'whole_room' && roomType != null ? roomType : arrangement;
-    final title = switch ((what, property, nearestStation)) {
+    // The kind of offer may still be open; the room then gives the title.
+    final what = data.text('offer.arrangement') == 'whole_room' ? roomType ?? arrangement : arrangement ?? roomType;
+    // A room's title leaves out the flat type when the station says where it is (owner, 2026-12-30): "Common room near
+    // Serangoon". For a whole home the type is what is on offer, so it stays.
+    final home = nearestStation != null && data.text('offer.arrangement') != 'entire_property' ? null : property;
+    final place = switch ((what, home, nearestStation)) {
       (final String w, final String p, final String s) => l10n.templateTitleNear(w, p, s),
       (final String w, final String p, null) => l10n.templateTitle(w, p),
       (final String w, null, final String s) => l10n.templateTitleStation(w, s),
       (final String w, null, null) => w,
       _ => '',
+    };
+    // Male only or female only is said in the title (owner, 2026-12-30); a whole home is not shared with a roommate.
+    final gender = data.text('offer.forGender');
+    final shared = place.isNotEmpty && data.text('offer.arrangement') != 'entire_property';
+    final title = switch (gender) {
+      'male' when shared => l10n.templateTitleForMale(place),
+      'female' when shared => l10n.templateTitleForFemale(place),
+      _ => place,
     };
 
     final lines = <String>[
@@ -50,6 +62,9 @@ abstract final class DescriptionTemplate {
           )
           case final l?)
         l10n.templateLease(l),
+      if (_label(gender, (v) => SearchLabels.gender(l10n, v)) case final g?) l10n.templateForGender(g),
+      if (data.text('offer.couples') case 'yes') l10n.templateCouples,
+      if (_label(data.text('offer.aircon'), (v) => SearchLabels.aircon(l10n, v)) case final a?) l10n.templateAircon(a),
       if (_label(data.text('offer.cooking'), (v) => SearchLabels.cooking(l10n, v)) case final c?)
         l10n.templateCooking(c),
       if (_label(data.text('offer.smoking'), (v) => SearchLabels.policy(l10n, v)) case final s?)
@@ -58,6 +73,7 @@ abstract final class DescriptionTemplate {
         l10n.templateVisitors(v),
       if (_label(data.text('offer.pets'), (v) => SearchLabels.policy(l10n, v)) case final p?) l10n.templatePets(p),
       if (data.text('property.ownerStaying') == 'yes') l10n.templateOwnerStaying,
+      if (_label(data.text('offer.floor'), (v) => SearchLabels.floor(l10n, v)) case final f?) l10n.templateFloor(f),
       if (nearestStation != null) l10n.templateStation(nearestStation),
     ];
 

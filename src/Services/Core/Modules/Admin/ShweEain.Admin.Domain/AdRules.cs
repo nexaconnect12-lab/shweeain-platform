@@ -26,7 +26,13 @@ public sealed record AdRules(
     int WantedValidityDays,
     int WantedRepostHours,
     AdReviewMode WantedReview,
-    int WantedMaxOpenAds)
+    int WantedMaxOpenAds,
+    int ListingDaysAfterMoveIn,
+    int ListingMaxValidityDays,
+    int ListingCheckDays,
+    int ListingAnswerDays,
+    int WantedDaysAfterMoveIn,
+    int WantedMaxValidityDays)
 {
     /// <summary>One limit for both kinds of ad.</summary>
     public static readonly AdRuleLimit ValidityDays = new(7, 90);
@@ -39,8 +45,14 @@ public sealed record AdRules(
     /// <summary>The maximum is the most photos an ad can store.</summary>
     public static readonly AdRuleLimit MaxPhotos = new(1, 30);
     public static readonly AdRuleLimit MaxOpenAds = new(1, 20);
+    public static readonly AdRuleLimit DaysAfterMoveIn = new(0, 30);
+    public static readonly AdRuleLimit MaxValidityDays = new(7, 180);
 
-    /// <exception cref="AdminDomainException"><c>settings.out_of_range</c>, <c>settings.reminder_too_long</c>, <c>settings.review_required</c>.</exception>
+    /// <summary>0 asks nobody whether the room is still available, and pauses nothing.</summary>
+    public static readonly AdRuleLimit CheckDays = new(0, 60);
+    public static readonly AdRuleLimit AnswerDays = new(1, 30);
+
+    /// <exception cref="AdminDomainException"><c>settings.out_of_range</c>, <c>settings.reminder_too_long</c>, <c>settings.max_days_too_short</c>, <c>settings.review_required</c>.</exception>
     public void Validate()
     {
         Check(ListingValidityDays, ValidityDays, "Room ads: days online");
@@ -51,6 +63,17 @@ public sealed record AdRules(
         Check(WantedValidityDays, ValidityDays, "Room Wanted ads: days online");
         Check(WantedRepostHours, RepostHours, "Room Wanted ads: hours before a repost");
         Check(WantedMaxOpenAds, MaxOpenAds, "Room Wanted ads: open ads");
+        Check(ListingDaysAfterMoveIn, DaysAfterMoveIn, "Room ads: days after the move-in date");
+        Check(ListingMaxValidityDays, MaxValidityDays, "Room ads: most days online");
+        Check(ListingCheckDays, CheckDays, "Room ads: days before asking again");
+        Check(ListingAnswerDays, AnswerDays, "Room ads: days to answer");
+        Check(WantedDaysAfterMoveIn, DaysAfterMoveIn, "Room Wanted ads: days after the move-in date");
+        Check(WantedMaxValidityDays, MaxValidityDays, "Room Wanted ads: most days online");
+        if (ListingMaxValidityDays < ListingValidityDays || WantedMaxValidityDays < WantedValidityDays)
+        {
+            throw new AdminDomainException("settings.max_days_too_short", "The most days online cannot be fewer than the days online.");
+        }
+
         if (ListingReminderDays >= ListingValidityDays)
         {
             throw new AdminDomainException("settings.reminder_too_long", "The reminder must come after the ad went online: choose fewer reminder days than days online.");
@@ -86,6 +109,12 @@ public sealed record AdRules(
         Add("Room Wanted ads, hours before a repost", old.WantedRepostHours, WantedRepostHours);
         Add("Room Wanted ads, review", AdminCodes.Of(old.WantedReview), AdminCodes.Of(WantedReview));
         Add("Room Wanted ads, open ads", old.WantedMaxOpenAds, WantedMaxOpenAds);
+        Add("room ads, days after the move-in date", old.ListingDaysAfterMoveIn, ListingDaysAfterMoveIn);
+        Add("room ads, most days online", old.ListingMaxValidityDays, ListingMaxValidityDays);
+        Add("room ads, days before asking again", old.ListingCheckDays, ListingCheckDays);
+        Add("room ads, days to answer", old.ListingAnswerDays, ListingAnswerDays);
+        Add("Room Wanted ads, days after the move-in date", old.WantedDaysAfterMoveIn, WantedDaysAfterMoveIn);
+        Add("Room Wanted ads, most days online", old.WantedMaxValidityDays, WantedMaxValidityDays);
         return changes.Count == 0 ? null : string.Join("; ", changes);
     }
 

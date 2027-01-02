@@ -101,6 +101,14 @@ SearchFilter? savedFilterFromJson(Object? json) {
       _ => null,
     };
     final location = json['location'] as Map?;
+    final point = location?['point'] as Map?;
+    final near = point?['postalCode'] is String
+        ? SelectedPoint(
+            code: point!['postalCode'] as String,
+            latitude: (point['lat'] as num).toDouble(),
+            longitude: (point['lng'] as num).toDouble(),
+          )
+        : null;
     final price = json['price'] as Map?;
     final availability = json['availability'] as Map?;
     return SearchFilter(
@@ -113,7 +121,11 @@ SearchFilter? savedFilterFromJson(Object? json) {
         for (final id in (location?['areas'] as List?) ?? const [])
           SelectedArea(id: (id as num).toInt(), nameEn: null, nameMy: null),
       },
+      keywords: SearchFilter.words(json['keywords'] as String? ?? ''),
       maxDistanceM: (location?['maxDistanceM'] as num?)?.toInt(),
+      near: near,
+      nearM: near == null ? null : (point?['radiusM'] as num?)?.toInt(),
+      sort: near == null ? 'best_match' : 'nearest_point',
       priceBasis: price == null ? null : PriceBasis.fromApi('${price['basis']}'),
       priceMin: whole(price?['min']),
       priceMax: whole(price?['max']),
@@ -133,7 +145,9 @@ SearchFilter? savedFilterFromJson(Object? json) {
       groupSize: whole(json['groupSize']),
       maxSharing: whole(json['maxSharing']),
       ownerStaying: json['ownerStaying'] as String?,
+      forGender: json['forGender'] as String?,
       contactVerified: json['contactVerified'] == true,
+      couplesWelcome: json['couplesWelcome'] == true,
       hasPhotos: json['hasPhotos'] == true,
       amenities: {for (final id in (json['requiredAmenities'] as List?) ?? const []) (id as num).toInt()},
       moveIn: availability?['moveIn'] is String ? DateTime.tryParse(availability!['moveIn'] as String) : null,

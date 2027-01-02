@@ -12,7 +12,7 @@ namespace ShweEain.Search.Infrastructure;
 /// concatenated. The nearest open station per listing comes from <c>listing_station_distance</c> (MRT_SEARCH_DESIGN.md §3).
 /// Every sort ends with <c>listing_id</c> (G-10); nullable sort values sort through a 0/1 "missing" key first.
 /// </summary>
-internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOptions options) : ISearchReadModel
+internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOptions options, TimeProvider clock) : ISearchReadModel, IListingLookup
 {
     private const string Columns = """
         r.listing_id, r.title_my, r.title_en, r.property_type, r.flat_type, r.arrangement, r.room_types,
@@ -22,10 +22,13 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         r.current_occupants, r.available_spaces, r.owner_staying, r.cooking_policy, r.smoking_policy,
         r.visitor_policy, r.pet_policy, r.available_from, r.min_lease_months, r.max_lease_months, r.amenity_ids,
         r.advertiser_type, r.contact_verified, r.photo_count, r.listed_at, r.updated_at, r.availability_confirmed_at,
-        r.cover_photo_id, r.photo_ids
+        r.cover_photo_id, r.photo_ids, r.for_gender,
+        CASE WHEN r.property_type IN ('hdb', 'condo', 'apartment') THEN ST_Y(r.location::geometry) END AS map_lat,
+        CASE WHEN r.property_type IN ('hdb', 'condo', 'apartment') THEN ST_X(r.location::geometry) END AS map_lng
         """;
 
-    private const int ColumnCount = 43;
+    /// <summary><see cref="Columns"/> and the distance from the searched point, which <see cref="Read"/> expects too.</summary>
+    private const int ColumnCount = 47;
 
     public async Task<ReadModelPage> QueryAsync(ReadModelQuery query, CancellationToken cancellationToken)
     {
@@ -44,7 +47,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             : StationFiltered(query.Filter) ? (joinFilters ? "JOIN " : "LEFT JOIN ") + SelectedStationDistances(query.Filter, query.Location, parameters)
             : NearestLateral(query.Filter, query.Location, "r.listing_id", parameters);
         var sql = new StringBuilder();
-        sql.Append("SELECT * FROM (SELECT ").Append(Columns);
+        sql.Append("SELECT * FROM (SELECT ").Append(Columns).Append(", ").Append(PointDistance(query.Filter, parameters)).Append(" AS point_distance_m");
         for (var i = 0; i < keys.Count; i++)
         {
             sql.Append(", ").Append(keys[i].Sql).Append(" AS k").Append(i);
@@ -195,7 +198,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
                     WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code),
               ARRAY(SELECT tl.colour::text FROM search.transit_station_line sl
                     LEFT JOIN search.transit_line tl ON tl.country_code = s.country_code AND tl.code = sl.line_code
-                    WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code)
+                    WHERE sl.station_id = s.station_id ORDER BY tl.sort_order NULLS LAST, sl.line_code),
+              ST_Y(s.location::geometry), ST_X(s.location::geometry)
             FROM unnest({ids}) AS x(id)
             {lateral}
             JOIN search.transit_station s ON s.station_id = ns.station_id
@@ -211,7 +215,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
                 var distance = (int)(Math.Round(reader.GetInt32(2) / (double)step, MidpointRounding.AwayFromZero) * step);
                 stations[reader.GetGuid(0)] = new NearestStation(
                     reader.GetInt32(1), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4),
-                    reader.GetFieldValue<string[]>(5), reader.GetFieldValue<string?[]>(6), distance);
+                    reader.GetFieldValue<string[]>(5), reader.GetFieldValue<string?[]>(6), distance,
+                    new MapPoint(reader.GetDouble(7), reader.GetDouble(8)));
             }
         }
 
@@ -295,6 +300,21 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
     private bool StationsOnly(SearchFilter f, ResolvedLocation location) =>
         StationFiltered(f) && f.Location!.Areas is not { Count: > 0 } && !Circles(f, location).Any();
 
+    /// <summary>
+    /// Metres from the searched point to the centre of the listing's grid cell, in coarse steps (T-31) and never 0;
+    /// null without a point.
+    /// </summary>
+    private string PointDistance(SearchFilter f, Parameters p)
+    {
+        if (f.Location?.Point is not { Lat: { } lat, Lng: { } lng })
+        {
+            return "NULL::int";
+        }
+
+        var step = p.Add(options.Location.PointDistanceStepMeters, NpgsqlDbType.Integer);
+        return $"(GREATEST(1, round(ST_Distance(r.location, {PointSql(lat, lng, p)}) / {step})) * {step})::int";
+    }
+
     private static string PointSql(double latitude, double longitude, Parameters p) =>
         $"ST_SetSRID(ST_MakePoint({p.Add(longitude, NpgsqlDbType.Double)}, {p.Add(latitude, NpgsqlDbType.Double)}), 4326)::geography";
 
@@ -336,12 +356,21 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 
         if (f.Location?.Areas is { Count: > 0 } areas)
         {
-            arms.Add($"""
-                SELECT a.listing_id FROM search.room_listing_index a WHERE a.area_id IN (WITH RECURSIVE tree AS (
+            var inside = $"""
+                area_id IN (WITH RECURSIVE tree AS (
                   SELECT t.area_id FROM search.area t WHERE t.area_id = ANY({p.Add(areas.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Integer)})
                   UNION SELECT c.area_id FROM search.area c JOIN tree ON c.parent_id = tree.area_id)
                   SELECT area_id FROM tree)
-                """);
+                """;
+            if (StationFiltered(f) || Circles(f, location).Any())
+            {
+                arms.Add("SELECT a.listing_id FROM search.room_listing_index a WHERE a." + inside);
+            }
+            else
+            {
+                // Areas alone need no union: the condition stands on the listing itself, which is then read only once (K-184).
+                clauses.Add("r." + inside);
+            }
         }
 
         foreach (var (lat, lng, radius) in Circles(f, location))
@@ -422,6 +451,16 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             clauses.Add($"r.owner_staying = {p.Add(staying, NpgsqlDbType.Text)}");
         }
 
+        if (f.ForGender is { } gender)
+        {
+            Any("r.for_gender", [gender, SearchValues.ForBoth]);
+        }
+
+        if (f.CouplesWelcome == true)
+        {
+            clauses.Add("r.couples = 'yes'");
+        }
+
         if (f.Availability is { } availability)
         {
             if (availability.MoveIn is { } moveIn)
@@ -465,11 +504,10 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 
         if (f.Keywords is { } keywords)
         {
-            var text = p.Add(keywords, NpgsqlDbType.Text);
-            var lower = p.Add(keywords.ToLowerInvariant(), NpgsqlDbType.Text);
-            // <% (word similarity above pg_trgm.word_similarity_threshold, set per connection from
-            // Search:KeywordSimilarity) can use the trigram GIN index; the function form cannot.
-            clauses.Add($"(r.search_text_en @@ websearch_to_tsquery('english', {text}) OR {lower} <% r.search_text_trgm)");
+            foreach (var word in KeywordWords.Split(keywords))
+            {
+                clauses.Add(Word(word, location.Today, p));
+            }
         }
 
         return string.Join(" AND ", clauses);
@@ -491,6 +529,38 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         }
     }
 
+    /// <summary>
+    /// One word of a keyword search: in the title, the name of the town, or the name of an open station within the usual
+    /// distance (§3.9). The few towns and stations with that name are read first.
+    /// </summary>
+    private string Word(string word, DateOnly today, Parameters p)
+    {
+        string Places(string fits) =>
+            $" OR r.area_id = ANY(ARRAY(SELECT n.area_id FROM search.area n WHERE {fits}))"
+            + " OR r.listing_id IN (SELECT d.listing_id FROM search.listing_station_distance d"
+            + $" WHERE d.station_id = ANY(ARRAY(SELECT n.station_id FROM search.transit_station n WHERE {OpenOn("n", today, p)} AND ({fits})))"
+            + $" AND d.distance_m <= {p.Add(options.Location.DefaultStationDistanceMeters, NpgsqlDbType.Integer)})";
+
+        if (!KeywordWords.IsLatin(word))
+        {
+            var pattern = p.Add("%" + word.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%", NpgsqlDbType.Text);
+            return $"(r.search_text_trgm LIKE {pattern}{Places($"n.name_my LIKE {pattern}")})";
+        }
+
+        // plainto_tsquery knows no operators, so "-room" is not "without room". A word without a meaning of its own
+        // ("the", "for") gives an empty query and narrows nothing.
+        var text = p.Add(word, NpgsqlDbType.Text);
+        var query = $"plainto_tsquery('english', {text})";
+        // <<% (similarity to whole words above pg_trgm.strict_word_similarity_threshold, set per connection from
+        // Search:KeywordSimilarity) can use the trigram GIN index; the function form cannot. The looser <% compares with
+        // parts of words: "common" would find Commonwealth.
+        var typos = word.Length >= KeywordWords.MinLengthForTypos;
+        return $"(numnode({query}) = 0 OR r.search_text_en @@ {query}"
+            + (typos ? $" OR {text} <<% r.search_text_trgm" : string.Empty)
+            + Places($"to_tsvector('english', coalesce(n.name_en, '')) @@ {query}" + (typos ? $" OR {text} <<% lower(n.name_en)" : string.Empty))
+            + ")";
+    }
+
     private List<SortKey> SortKeys(string sort, Parameters p, DateTimeOffset asOf, SearchFilter f, ResolvedLocation location)
     {
         const string Epoch = "'1970-01-01T00:00:00Z'::timestamptz";
@@ -498,6 +568,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         {
             SearchValues.BestMatch => [new(Score(p, asOf, Proximity(f, location, p)), KeyType.Decimal, Descending: true)],
             SearchValues.NearestMrt => [new("CASE WHEN ns.distance_m IS NULL THEN 1 ELSE 0 END", KeyType.Int, false), new("COALESCE(ns.distance_m, 0)", KeyType.Int, false)],
+            SearchValues.NearestPoint => [new(PointDistance(f, p), KeyType.Int, false)],
             SearchValues.PriceAsc => [new("r.price_amount", KeyType.Decimal, false)],
             SearchValues.PriceDesc => [new("r.price_amount", KeyType.Decimal, true)],
             SearchValues.LowestMoveIn => [new("CASE WHEN r.cost_estimate_complete THEN 0 ELSE 1 END", KeyType.Int, false), new("COALESCE(r.est_move_in_total, 0)", KeyType.Decimal, false)],
@@ -656,7 +727,10 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             r.IsDBNull(i) ? null : r.GetFieldValue<DateTimeOffset>(i),
             score,
             CoverPhotoId: r.IsDBNull(i + 1) ? null : r.GetGuid(i + 1),
-            PhotoIds: r.GetFieldValue<Guid[]>(i + 2));
+            PhotoIds: r.GetFieldValue<Guid[]>(i + 2),
+            DistanceFromPointM: r.IsDBNull(i + 6) ? null : r.GetInt32(i + 6),
+            ForGender: r.GetString(i + 3),
+            ApproximateLocation: r.IsDBNull(i + 4) ? null : new MapPoint(r.GetDouble(i + 4), r.GetDouble(i + 5)));
     }
 
     private static string? NullableString(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
@@ -765,7 +839,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         }
 
         var p = new Parameters();
-        var sql = $"SELECT {Columns} FROM search.room_listing_index r WHERE r.listing_id = ANY({p.Add(ids.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid)}) AND r.expires_at > {p.Add(asOf, NpgsqlDbType.TimestampTz)}";
+        var sql = $"SELECT {Columns}, NULL::int FROM search.room_listing_index r WHERE r.listing_id = ANY({p.Add(ids.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid)}) AND r.expires_at > {p.Add(asOf, NpgsqlDbType.TimestampTz)}";
         var items = new List<SearchItem>(ids.Count);
         await using (var command = dataSource.Value.CreateCommand(sql))
         {
@@ -779,6 +853,13 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 
         items = await WithStationsAsync(items, new SearchFilter(), new ResolvedLocation(today), cancellationToken).ConfigureAwait(false);
         return items.ToDictionary(i => i.ListingId);
+    }
+
+    public async Task<SearchItem?> FindAsync(Guid listingId, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(options.Location.TimeZoneId)).DateTime);
+        return (await ItemsAsync([listingId], now, today, cancellationToken).ConfigureAwait(false)).GetValueOrDefault(listingId);
     }
 
     private sealed class Parameters

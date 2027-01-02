@@ -79,10 +79,10 @@ public sealed class InboxNotificationTests
     {
         var p = NotificationPreference.Default(Guid.NewGuid());
         Assert.True(p.AllowsPush(NotificationKind.ExpiryReminder));
-        p.Change(null, false, null, null, null, Now);
+        p.Change(null, false, null, null, null, null, Now);
         Assert.False(p.AllowsPush(NotificationKind.SavedSearchMatch));
         Assert.True(p.AllowsPush(NotificationKind.WantedMatch));
-        p.Change(false, null, null, null, null, Now);
+        p.Change(false, null, null, null, null, null, Now);
         Assert.False(p.AllowsPush(NotificationKind.WantedMatch));
     }
 
@@ -91,7 +91,7 @@ public sealed class InboxNotificationTests
     {
         var p = NotificationPreference.Default(Guid.NewGuid());
         Assert.True(p.AllowsPush(NotificationKind.MessageReceived));
-        p.Change(null, null, null, null, false, Now);
+        p.Change(null, null, null, null, false, null, Now);
         Assert.False(p.AllowsPush(NotificationKind.MessageReceived));
         Assert.True(p.AllowsPush(NotificationKind.SavedSearchMatch));
 
@@ -141,6 +141,11 @@ public sealed class NotificationEventsTests
         var reminder = NotificationEvents.Parse(Event("listing.expiry_reminder_due", new { listingId = Guid.NewGuid(), advertiserId = advertiser, expiresAt = DateTimeOffset.UnixEpoch }))!;
         Assert.Equal(NotificationKind.ExpiryReminder, reminder.Kind);
         Assert.Equal(advertiser, reminder.UserId);
+
+        var ask = NotificationEvents.Parse(Event("listing.availability_check_due", new { listingId = Guid.NewGuid(), advertiserId = advertiser, step = "ask" }))!;
+        Assert.Equal((NotificationKind.ExpiryReminder, advertiser), (ask.Kind, ask.UserId));
+        Assert.Contains("\"step\":\"ask\"", ask.Data, StringComparison.Ordinal);
+        Assert.Throws<InvalidNotificationEventException>(() => NotificationEvents.Parse(Event("listing.availability_check_due", new { listingId = Guid.NewGuid(), advertiserId = advertiser, step = "other" })));
     }
 
     [Fact]
@@ -205,6 +210,7 @@ public sealed class PushTemplateTests
     [Theory]
     [InlineData("rejected", "Your ad was not approved")]
     [InlineData("removed", "Your ad was removed")]
+    [InlineData("photo_removed", "A photo was removed from your ad")]
     [InlineData("restored", "Your ad was given back")]
     [InlineData("appeal_declined", "Your ad was reviewed again")]
     public void A_moderation_push_says_what_happened_but_not_why(string decision, string title)
@@ -244,8 +250,66 @@ public sealed class PushTemplateTests
     {
         var n = Saved($$"""{ "savedSearchName": "x", "titleEn": "{{new string('a', 200)}}" }""");
         Assert.True(PushTemplates.For(n, NotificationLanguage.En).Body.Length < 120);
-        Assert.Contains("3", PushTemplates.Digest(3, NotificationLanguage.My).Body, StringComparison.Ordinal);
-        Assert.Equal("1 new room fits your saved searches today.", PushTemplates.Digest(1, NotificationLanguage.En).Body);
+        Assert.Contains("3", PushTemplates.Digest(3, [], NotificationLanguage.My).Body, StringComparison.Ordinal);
+        Assert.Equal("1 new room fits your saved searches today.", PushTemplates.Digest(1, [], NotificationLanguage.En).Body);
+    }
+
+    private static PushListing Ad(string basis = "per_person", decimal amount = 1650, string? station = "Serangoon") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), true, "Shared room", "အခန်း", new PushPrice(amount, "SGD", basis), station);
+
+    private static InboxNotification Of(NotificationKind kind, string data) =>
+        InboxNotification.Create(Guid.NewGuid(), Guid.NewGuid(), kind, Guid.NewGuid(), data, false, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
+
+    [Fact]
+    public void A_match_names_price_with_basis_title_and_station()
+    {
+        var n = Saved("""{ "savedSearchName": "Near work", "titleEn": "Old title" }""");
+        Assert.Equal(("S$1,650 / month (per person)", "New room · MRT: Serangoon · Shared room"), PushTemplates.For(n, NotificationLanguage.En, Ad()));
+        Assert.Equal(("တစ်လလျှင် S$1,650 (တစ်ဦးချင်း)", "အခန်းအသစ် · MRT: Serangoon · အခန်း"), PushTemplates.For(n, NotificationLanguage.My, Ad()));
+        // A title that names the station does not name it twice; cents are kept.
+        Assert.Equal(("S$899.50 / month (whole room)", "New room · Shared room"), PushTemplates.For(n, NotificationLanguage.En, Ad("per_room", 899.5m, "shared ROOM")));
+        // A price without a known basis is never shown.
+        Assert.Equal("New room for your saved search", PushTemplates.For(n, NotificationLanguage.En, Ad("per_week")).Title);
+    }
+
+    [Fact]
+    public void Every_other_push_says_which_ad_it_is_about()
+    {
+        var singapore = TimeZoneInfo.FindSystemTimeZoneById("Asia/Singapore");
+        // 17:00 UTC is already the next day in Singapore.
+        var expiry = Of(NotificationKind.ExpiryReminder, """{ "expiresAt": "2027-01-04T17:00:00+00:00" }""");
+        Assert.Equal(("Your ad expires on Jan 5", "Shared room: Repost it to keep it online, or mark it as rented."), PushTemplates.For(expiry, NotificationLanguage.En, Ad(), singapore));
+        Assert.StartsWith("သင့်ကြော်ငြာ ဇန် 5 တွင်", PushTemplates.For(expiry, NotificationLanguage.My, Ad(), singapore).Title, StringComparison.Ordinal);
+        Assert.Equal("Your ad expires soon", PushTemplates.For(Of(NotificationKind.ExpiryReminder, "{}"), NotificationLanguage.En, null, singapore).Title);
+
+        var ask = Of(NotificationKind.ExpiryReminder, """{ "step": "ask" }""");
+        Assert.Equal(("Is the room still available?", "Shared room: Open TohEain to answer. Without an answer the ad will be paused."), PushTemplates.For(ask, NotificationLanguage.En, Ad(), singapore));
+        Assert.StartsWith("အခန်း ငှားရန် ရှိသေးပါသလား။", PushTemplates.For(ask, NotificationLanguage.My, Ad(), singapore).Title, StringComparison.Ordinal);
+        var paused = Of(NotificationKind.ExpiryReminder, """{ "step": "paused" }""");
+        Assert.Equal(("Your ad is paused", "Shared room: Still available? Open TohEain to show it again."), PushTemplates.For(paused, NotificationLanguage.En, Ad(), singapore));
+
+        Assert.Equal(("New message", "About: Shared room"), PushTemplates.For(Of(NotificationKind.MessageReceived, """{ "subjectKind": "listing" }"""), NotificationLanguage.En, Ad()));
+        Assert.Equal(("New message", "About a room request"), PushTemplates.For(Of(NotificationKind.MessageReceived, """{ "subjectKind": "wanted_request" }"""), NotificationLanguage.En));
+        var chat = Of(NotificationKind.MessageReceived, """{ "subjectKind": "listing" }""");
+        Assert.Equal(("Shared room", "Hello, is it free? Thanks"), PushTemplates.For(chat, NotificationLanguage.En, Ad(), message: "Hello,\nis it  free?\n\nThanks"));
+        Assert.Equal(("New message", "Hello"), PushTemplates.For(chat, NotificationLanguage.En, message: "Hello"));
+        Assert.Equal(("အခန်းရှာဖွေမှု အကြောင်း", "မင်္ဂလာပါ"), PushTemplates.For(Of(NotificationKind.MessageReceived, """{ "subjectKind": "wanted_request" }"""), NotificationLanguage.My, message: "မင်္ဂလာပါ"));
+        Assert.Equal(("New message", "About: Shared room"), PushTemplates.For(chat, NotificationLanguage.En, Ad(), message: " \n "));
+        var cut = PushTemplates.For(chat, NotificationLanguage.En, Ad(), message: string.Concat(Enumerable.Repeat("👨‍👩‍👧", 40))).Body;
+        Assert.True(cut.Length <= PushTemplates.MaxMessageLength, "Longer than a push shows.");
+        Assert.Equal(string.Concat(Enumerable.Repeat("👨‍👩‍👧", 18)) + "…", cut);
+        Assert.Equal(new string('a', PushTemplates.MaxMessageLength), PushTemplates.For(chat, NotificationLanguage.En, message: new string('a', PushTemplates.MaxMessageLength)).Body);
+        Assert.Equal("Your ad: Shared room", PushTemplates.For(Of(NotificationKind.WantedMatch, "{}"), NotificationLanguage.En, Ad()).Body);
+        Assert.Equal("Shared room: Open TohEain to see why.", PushTemplates.For(Of(NotificationKind.ModerationNotice, """{ "decision": "removed" }"""), NotificationLanguage.En, Ad()).Body);
+    }
+
+    [Fact]
+    public void A_digest_names_the_first_rooms_and_counts_the_others()
+    {
+        var (title, body) = PushTemplates.Digest(5, [Ad(), Ad("per_room", 900)], NotificationLanguage.En);
+        Assert.Equal("5 new rooms for your saved searches", title);
+        Assert.Equal("S$1,650 / month (per person) · Shared room\nS$900 / month (whole room) · Shared room\nand 3 more", body);
+        Assert.EndsWith("နောက်ထပ် 1 ခု", PushTemplates.Digest(2, [Ad()], NotificationLanguage.My).Body, StringComparison.Ordinal);
     }
 }
 
@@ -307,6 +371,13 @@ public sealed class FcmPushSenderTests
         Assert.Equal("install-1", message.GetProperty("fid").GetString());
         Assert.Equal("New message", message.GetProperty("notification").GetProperty("title").GetString());
         Assert.Equal("message_received", message.GetProperty("data").GetProperty("kind").GetString());
+        Assert.False(message.GetProperty("notification").TryGetProperty("image", out _));
+        Assert.Equal("""{"payload":{"aps":{"sound":"default"}}}""", message.GetProperty("apns").GetRawText());
+
+        await sender.SendAsync(new PushMessage("install-1", DevicePlatform.Android, "New message", "About: Room", data, "https://web.example/a.jpg"), CancellationToken.None);
+        var pictured = JsonDocument.Parse(google.Push).RootElement.GetProperty("message");
+        Assert.Equal("https://web.example/a.jpg", pictured.GetProperty("notification").GetProperty("image").GetString());
+        Assert.Equal("""{"payload":{"aps":{"sound":"default","mutable-content":1}},"fcm_options":{"image":"https://web.example/a.jpg"}}""", pictured.GetProperty("apns").GetRawText());
     }
 
     [Fact]

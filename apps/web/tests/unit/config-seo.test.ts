@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { androidAssetLinks, appleAppSiteAssociation } from '@/lib/app-links';
 import { privacyTexts } from '@/i18n/privacy';
+import { feedbackTexts } from '@/i18n/feedback';
+import { helpTexts } from '@/i18n/help';
 import { termsTexts } from '@/i18n/terms';
 import { hasPrivacyNotice, readConfig } from '@/lib/config';
 import { contentSecurityPolicy } from '@/lib/csp';
@@ -53,6 +55,8 @@ describe('privacy notice', () => {
   it.each([
     ['privacy notice', privacyTexts],
     ['terms of use', termsTexts],
+    ['help page', helpTexts],
+    ['feedback form', feedbackTexts],
   ])('%s: the same placeholders in both languages', (_, texts) => {
     const [en, my]: [Record<string, string>, Record<string, string>] = [texts('en'), texts('my')];
     const marks = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
@@ -71,7 +75,10 @@ describe('robots and alternates', () => {
     expect(robots(on, 'page')).toEqual({ index: true, follow: true });
     expect(robots(on, 'search')).toEqual({ index: false, follow: true });
     expect(robots(on, 'hidden')).toEqual({ index: false, follow: false });
-    expect(robotsTxt('https://shweeain.example', false)).toBe('User-agent: *\nDisallow: /\n');
+    const closed = robotsTxt('https://shweeain.example', false);
+    // Social media may read a shared page; every other robot stays out.
+    expect(closed).toMatch(/^User-agent: facebookexternalhit\n(User-agent: \w+\n)+Allow: \/\n\nUser-agent: \*\nDisallow: \/\n$/);
+    expect(closed).not.toMatch(/google|bing/i);
     expect(robotsTxt('https://shweeain.example', true)).toContain('Sitemap: https://shweeain.example/sitemap.xml');
   });
 
@@ -116,6 +123,9 @@ describe('app links', () => {
       expect.objectContaining({ target: { namespace: 'android_app', package_name: 'com.toheain.app', sha256_cert_fingerprints: [print] } }),
     ]);
     expect(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: 'bad' })).toBeNull();
-    expect(JSON.stringify(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: 'ABCDE12345.com.toheain.app' }))).toContain('/en/listings/*');
+    expect(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: '' })).toBeNull();
+    expect(appleAppSiteAssociation({ SHWEEAIN_APPLE_APP_ID: 'ABCDE12345.com.toheain.app' })).toEqual({
+      applinks: { details: [{ appIDs: ['ABCDE12345.com.toheain.app'], components: [{ '/': '/my/listings/*' }, { '/': '/en/listings/*' }] }] },
+    });
   });
 });

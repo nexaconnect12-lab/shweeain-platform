@@ -212,6 +212,9 @@ public sealed class ContactMethod
 
     public DateTimeOffset? CodeSentAt { get; private set; }
 
+    /// <summary>Marks the code of a check by message; no code a person can type begins like this.</summary>
+    private const string MessagePrefix = "message:";
+
     /// <summary>Codes sent since <see cref="SendWindowStartedAt"/> (a rolling day).</summary>
     public int SendCount { get; private set; }
 
@@ -225,6 +228,12 @@ public sealed class ContactMethod
 
     /// <summary>Telegram has no code channel yet (a bot would be needed), so it stays unverified.</summary>
     public bool CanVerify => Kind != ContactKind.Telegram;
+
+    /// <summary>
+    /// Whether tenants may see this contact on an ad that offers its kind: confirmed with a code, and shown with the
+    /// advertiser's consent. The one rule for revealing contacts and for the "contact verified" badge (K-79).
+    /// </summary>
+    public bool VisibleToTenants => ShowOnListings && IsVerified;
 
     public static ContactMethod Create(Guid id, Guid userId, ContactKind kind, string value, bool showOnListings, string defaultCallingCode, DateTimeOffset now)
     {
@@ -263,6 +272,50 @@ public sealed class ContactMethod
     public DateTimeOffset StartVerification(string code, DateTimeOffset now, VerificationRules rules)
     {
         EnsureCanSend(now, rules);
+        SetCode(code, now, rules.CodeLifetime);
+        return now + rules.ResendCooldown;
+    }
+
+    /// <summary>
+    /// Starts a check by message: the person sends <paramref name="code"/> to us from this WhatsApp number, which costs
+    /// nothing, so there is a daily limit but no waiting time. The person sees this code in the app, so it must never
+    /// work in <see cref="Confirm"/>: it is stored under another prefix and only <see cref="ConfirmByMessage"/> takes it.
+    /// </summary>
+    public void StartMessageCheck(string code, DateTimeOffset now, TimeSpan lifetime, int maxPerDay)
+    {
+        if (Kind != ContactKind.Whatsapp)
+        {
+            throw new ProfileDomainException("profile.contact_not_verifiable", "Only WhatsApp numbers can be confirmed with a message.");
+        }
+
+        if (IsVerified)
+        {
+            throw new ProfileDomainException("profile.contact_already_verified", "This contact is already verified.");
+        }
+
+        EnsureBelowDailyLimit(now, maxPerDay);
+        SetCode(MessagePrefix + code, now, lifetime);
+    }
+
+    /// <summary>
+    /// Confirms the contact when <paramref name="code"/> came in a message from its number. The caller must have the
+    /// number from WhatsApp itself. Attempts are not counted: whoever sends from this number may confirm it.
+    /// </summary>
+    public bool ConfirmByMessage(string code, DateTimeOffset now)
+    {
+        if (Kind != ContactKind.Whatsapp || IsVerified || CodeHash is null || CodeSalt is null || now >= CodeExpiresAt
+            || !VerificationCodes.IsWellFormed(code) || !CryptographicOperations.FixedTimeEquals(Hash(CodeSalt, MessagePrefix + code), CodeHash))
+        {
+            return false;
+        }
+
+        VerifiedAt = now;
+        ClearCode(now);
+        return true;
+    }
+
+    private void SetCode(string code, DateTimeOffset now, TimeSpan lifetime)
+    {
         if (SendWindowStartedAt is not { } window || now >= window + TimeSpan.FromDays(1))
         {
             SendWindowStartedAt = now;
@@ -271,12 +324,11 @@ public sealed class ContactMethod
 
         CodeSalt = RandomNumberGenerator.GetBytes(16);
         CodeHash = Hash(CodeSalt, code);
-        CodeExpiresAt = now + rules.CodeLifetime;
+        CodeExpiresAt = now + lifetime;
         CodeAttempts = 0;
         CodeSentAt = now;
         SendCount++;
         UpdatedAt = now;
-        return now + rules.ResendCooldown;
     }
 
     /// <summary>Throws when no code may be sent now (checked before anything is recorded or sent).</summary>
@@ -298,8 +350,13 @@ public sealed class ContactMethod
             throw new ProfileDomainException("profile.code_cooldown", "A code was sent a moment ago; wait before asking for another.");
         }
 
+        EnsureBelowDailyLimit(now, rules.MaxSendsPerDay);
+    }
+
+    private void EnsureBelowDailyLimit(DateTimeOffset now, int maxPerDay)
+    {
         var windowOpen = SendWindowStartedAt is { } window && now < window + TimeSpan.FromDays(1);
-        if (windowOpen && SendCount >= rules.MaxSendsPerDay)
+        if (windowOpen && SendCount >= maxPerDay)
         {
             throw new ProfileDomainException("profile.code_limit", "Too many codes for this contact today; try again tomorrow.");
         }

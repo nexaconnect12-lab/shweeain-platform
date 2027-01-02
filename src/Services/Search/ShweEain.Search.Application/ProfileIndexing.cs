@@ -24,7 +24,11 @@ public sealed record BlocksChangedContract(Guid UserId, IReadOnlyList<Guid> Bloc
 
 public sealed record AccountDeletedContract(Guid UserId);
 
-public sealed record AdvertiserChangedContract(Guid UserId, string AdvertiserType, bool ContactVerified);
+/// <summary>
+/// <c>VerifiedChannels</c>: the kinds of confirmed contact tenants can see. Null in events written before K-79, whose
+/// "contact verified" only meant a confirmed e-mail address, so they earn no badge.
+/// </summary>
+public sealed record AdvertiserChangedContract(Guid UserId, string AdvertiserType, bool ContactVerified, IReadOnlyList<string>? VerifiedChannels = null);
 
 /// <summary>Writes the block replica; each write applies only if its version is newer than the user's stored one.</summary>
 public interface IUserBlockWriter
@@ -35,10 +39,10 @@ public interface IUserBlockWriter
     Task<IndexOutcome> DeleteUserAsync(Guid userId, long version, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Stores the advertiser's type and "contact verified" state if <paramref name="version"/> is newer than the last
-    /// applied advertiser event, and updates the user's indexed listings.
+    /// Stores the advertiser's type and the kinds of confirmed contact tenants can see if <paramref name="version"/> is newer than the last
+    /// applied advertiser event, and updates the user's indexed listings: "contact verified" when a listing offers one of them.
     /// </summary>
-    Task<IndexOutcome> ApplyAdvertiserAsync(Guid userId, long version, string advertiserType, bool contactVerified, CancellationToken cancellationToken);
+    Task<IndexOutcome> ApplyAdvertiserAsync(Guid userId, long version, string advertiserType, IReadOnlyCollection<string> verifiedChannels, CancellationToken cancellationToken);
 }
 
 public sealed class InvalidProfileEventException : Exception
@@ -67,6 +71,8 @@ public sealed class ProfileEventProcessor(IUserBlockWriter writer)
 
     /// <summary>Same limit as the largest configurable block list (Profile:MaxBlocks).</summary>
     public const int MaxBlocks = 5000;
+
+    private const int MaxChannels = 10;
 
     public static readonly IReadOnlySet<string> Events = new HashSet<string>(StringComparer.Ordinal) { BlocksChanged, AccountDeleted, AdvertiserChanged };
 
@@ -110,7 +116,8 @@ public sealed class ProfileEventProcessor(IUserBlockWriter writer)
             var advertiser = Data<AdvertiserChangedContract>(envelope);
             Check(advertiser.UserId == envelope.AggregateId, "userId");
             Check(SearchValues.AdvertiserTypes.Contains(advertiser.AdvertiserType), "advertiserType");
-            return await writer.ApplyAdvertiserAsync(advertiser.UserId, envelope.AggregateVersion, advertiser.AdvertiserType, advertiser.ContactVerified, cancellationToken).ConfigureAwait(false);
+            Check(advertiser.VerifiedChannels is not { } channels || (channels.Count <= MaxChannels && channels.All(c => c is { Length: > 0 and <= 30 })), "verifiedChannels");
+            return await writer.ApplyAdvertiserAsync(advertiser.UserId, envelope.AggregateVersion, advertiser.AdvertiserType, [.. (advertiser.VerifiedChannels ?? []).Distinct().Order()], cancellationToken).ConfigureAwait(false);
         }
 
         var deleted = Data<AccountDeletedContract>(envelope);

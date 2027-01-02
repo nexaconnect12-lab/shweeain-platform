@@ -52,6 +52,13 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.PrimitiveCollection<string[]>("VerifiedChannels")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("verified_channels")
+                        .HasDefaultValueSql("'{}'::text[]");
+
                     b.HasKey("UserId")
                         .HasName("pk_advertiser");
 
@@ -271,6 +278,13 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         .HasColumnType("double precision")
                         .HasColumnName("completeness_score");
 
+                    b.PrimitiveCollection<string[]>("ContactChannels")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("contact_channels")
+                        .HasDefaultValueSql("'{}'::text[]");
+
                     b.Property<bool>("ContactVerified")
                         .HasColumnType("boolean")
                         .HasColumnName("contact_verified");
@@ -289,6 +303,14 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("char(2)")
                         .HasColumnName("country_code");
+
+                    b.Property<string>("Couples")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("unknown")
+                        .HasColumnName("couples");
 
                     b.Property<Guid?>("CoverPhotoId")
                         .HasColumnType("uuid")
@@ -337,6 +359,14 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("flat_type");
+
+                    b.Property<string>("ForGender")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("unknown")
+                        .HasColumnName("for_gender");
 
                     b.PrimitiveCollection<string[]>("Furnishings")
                         .IsRequired()
@@ -535,9 +565,13 @@ namespace ShweEain.Search.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_rli_cooking_policy", "cooking_policy IN ('unknown', 'full', 'light', 'none')");
 
+                            t.HasCheckConstraint("ck_rli_couples", "couples IN ('unknown', 'yes', 'no')");
+
                             t.HasCheckConstraint("ck_rli_deposit_status", "deposit_status IN ('unknown', 'required', 'none')");
 
                             t.HasCheckConstraint("ck_rli_estimate", "cost_estimate_complete = (est_move_in_total IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_rli_for_gender", "for_gender IN ('unknown', 'male', 'female', 'both')");
 
                             t.HasCheckConstraint("ck_rli_house_rules", "smoking_policy IN ('unknown', 'allowed', 'restricted', 'not_allowed') AND visitor_policy IN ('unknown', 'allowed', 'restricted', 'not_allowed') AND pet_policy IN ('unknown', 'allowed', 'restricted', 'not_allowed')");
 

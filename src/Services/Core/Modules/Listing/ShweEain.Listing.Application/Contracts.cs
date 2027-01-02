@@ -8,9 +8,32 @@ public sealed class ListingOptions
 {
     public const string SectionName = "Listing";
 
-    /// <summary>INV-05: days a publication or repost stays active.</summary>
+    /// <summary>INV-05: days a publication or repost stays active at least.</summary>
     [Range(1, 365)]
     public int ValidityDays { get; set; } = 30;
+
+    /// <summary>INV-05: an ad stays online until this many days after its move-in date, when that is later than <see cref="ValidityDays"/>.</summary>
+    [Range(0, 90)]
+    public int DaysAfterMoveIn { get; set; } = 7;
+
+    /// <summary>INV-05: the most days an ad stays online after one post or repost, whatever its move-in date.</summary>
+    [Range(1, 365)]
+    public int MaxValidityDays { get; set; } = 90;
+
+    /// <summary>
+    /// Days after which the advertiser is asked again whether the room is still available; they are also asked on the
+    /// move-in date. 0 asks nobody and pauses nothing.
+    /// </summary>
+    [Range(0, 90)]
+    public int AvailabilityCheckDays { get; set; } = 14;
+
+    /// <summary>Days an advertiser has to answer before the ad is paused.</summary>
+    [Range(1, 30)]
+    public int AvailabilityAnswerDays { get; set; } = 7;
+
+    /// <summary>No question on the move-in date when the advertiser posted or answered within this many days.</summary>
+    [Range(0, 30)]
+    public int AvailabilityCheckMinDays { get; set; } = 3;
 
     /// <summary>INV-04: hours before an active listing can be reposted again.</summary>
     [Range(0, 720)]
@@ -53,7 +76,7 @@ public sealed class ListingOptions
     [Range(0, 30)]
     public int ExpiryReminderDays { get; set; } = 3;
 
-    /// <summary>Time zone of the days that view and share counts are grouped by.</summary>
+    /// <summary>Time zone of the days that view and share counts are grouped by, of "today" and of move-in dates.</summary>
     [Required]
     public string StatsTimeZone { get; set; } = "Asia/Singapore";
 
@@ -73,6 +96,10 @@ public sealed class ListingOptions
     [Range(1, 1000)]
     public int ViewsPerClientPerMinute { get; set; } = 20;
 
+    /// <summary>Anyone sees the number of views from this many on; fewer would make a new ad look unwanted.</summary>
+    [Range(1, 1_000_000)]
+    public int PublicViewsFrom { get; set; } = 10;
+
     /// <summary>Days daily counts are kept.</summary>
     [Range(31, 3650)]
     public int StatsRetentionDays { get; set; } = 400;
@@ -86,7 +113,17 @@ public sealed class ListingOptions
         return copy;
     }
 
-    public ListingLifecycleSettings ToSettings() => new(TimeSpan.FromDays(ValidityDays), TimeSpan.FromHours(RepostCooldownHours));
+    public ListingLifecycleSettings ToSettings() => new(TimeSpan.FromDays(ValidityDays), TimeSpan.FromHours(RepostCooldownHours))
+    {
+        AfterMoveIn = TimeSpan.FromDays(DaysAfterMoveIn),
+        MaxValidity = TimeSpan.FromDays(MaxValidityDays),
+        Zone = TimeZoneInfo.FindSystemTimeZoneById(StatsTimeZone),
+    };
+
+    /// <summary>Null when nobody is asked.</summary>
+    public AvailabilityCheckSettings? AvailabilityCheck => AvailabilityCheckDays == 0
+        ? null
+        : new(TimeSpan.FromDays(AvailabilityCheckDays), TimeSpan.FromDays(AvailabilityAnswerDays), TimeSpan.FromDays(AvailabilityCheckMinDays));
 
     public TimeSpan ExpiryReminderWindow => TimeSpan.FromDays(ExpiryReminderDays);
 }
@@ -187,8 +224,11 @@ public sealed record CountryInfo(string Code, string CurrencyCode, string TimeZo
 
 public sealed record PostalAddressInfo(string PostalCode, string? Block, string Street, string? Building, double Latitude, double Longitude);
 
-/// <summary>What tenants may see about the advertiser of a listing (Phase 12): the type, an agent's declared CEA number, the badge.</summary>
-public sealed record PublicAdvertiserInfo(AdvertiserType Type, string? CeaNumber, bool ContactVerified);
+/// <summary>What tenants may see about the advertiser of a listing (Phase 12): the type, an agent's declared CEA number, and whether this listing offers a contact the advertiser confirmed (the badge, K-79).</summary>
+public sealed record PublicAdvertiserInfo(AdvertiserType Type, string? CeaNumber, IReadOnlyList<string> Contacts)
+{
+    public bool ContactVerified => Contacts.Count > 0;
+}
 
 /// <summary>
 /// Port to the advertiser data of the Profile module, implemented in Core.Api (ADR-0011); Listing does not know
@@ -199,8 +239,11 @@ public interface IAdvertiserDirectory
     /// <summary>The advertiser's standing for INV-01, INV-09 and INV-11; null when the user is not an advertiser.</summary>
     Task<AdvertiserStanding?> GetStandingAsync(Guid advertiserId, CancellationToken cancellationToken);
 
-    /// <summary>Null when the user is not (or no longer) an advertiser.</summary>
-    Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Null when the user is not (or no longer) an advertiser. <paramref name="offeredChannels"/> are the contact channels
+    /// of the listing shown: only a confirmed contact among them earns the badge.
+    /// </summary>
+    Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, IReadOnlyCollection<string> offeredChannels, CancellationToken cancellationToken);
 }
 
 /// <summary>Used where no Profile module runs: every advertiser is unknown.</summary>
@@ -208,8 +251,11 @@ public sealed class UnknownAdvertiserDirectory : IAdvertiserDirectory
 {
     public Task<AdvertiserStanding?> GetStandingAsync(Guid advertiserId, CancellationToken cancellationToken) => Task.FromResult<AdvertiserStanding?>(null);
 
-    public Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, CancellationToken cancellationToken) => Task.FromResult<PublicAdvertiserInfo?>(null);
+    public Task<PublicAdvertiserInfo?> FindPublicAsync(Guid advertiserId, IReadOnlyCollection<string> offeredChannels, CancellationToken cancellationToken) => Task.FromResult<PublicAdvertiserInfo?>(null);
 }
+
+/// <summary>The town an address lies in.</summary>
+public sealed record TownName(string? My, string? En, int AreaId);
 
 /// <summary>Port to the Location module (countries, postal lookup).</summary>
 public interface ILocationDirectory
@@ -218,6 +264,9 @@ public interface ILocationDirectory
 
     /// <summary>Returns <c>null</c> when the code is malformed or unknown for the country.</summary>
     Task<PostalAddressInfo?> FindPostalAddressAsync(string countryCode, string postalCode, CancellationToken cancellationToken);
+
+    /// <summary>The town of a stored postal code; null when either is not known. Never asks the address service.</summary>
+    Task<TownName?> FindTownAsync(string countryCode, string postalCode, CancellationToken cancellationToken);
 }
 
 /// <summary>Port to the Reference module (approved rules in force, amenities).</summary>
@@ -233,6 +282,23 @@ public interface IListingReferenceData
 public sealed record ListingVersion(Guid ListingId, long Version, bool Visible);
 
 public sealed record ClosedListingPhotos(Guid ListingId, IReadOnlyList<Guid> PhotoIds);
+
+/// <summary>Knows offensive words (adapter in Core.Api, shared with chat and requests).</summary>
+public interface IListingTextScreen
+{
+    bool IsOffensive(params string?[] texts);
+
+    /// <summary>Whether a text seems to name a person (K-89).</summary>
+    bool HasName(params string?[] texts);
+}
+
+/// <summary>For hosts in which nobody writes ads, such as the operator tool.</summary>
+public sealed class NoTextScreen : IListingTextScreen
+{
+    public bool IsOffensive(params string?[] texts) => false;
+
+    public bool HasName(params string?[] texts) => false;
+}
 
 /// <summary>
 /// Which listings must be kept as evidence because a report case is about them (Admin context, adapter in Core.Api).
@@ -358,6 +424,12 @@ public interface IListingRepository
 
     /// <summary>Active or paused listings expiring within <paramref name="window"/> whose reminder was not raised yet.</summary>
     Task<IReadOnlyList<Guid>> DueForExpiryReminderAsync(DateTimeOffset now, TimeSpan window, int limit, CancellationToken cancellationToken);
+
+    /// <summary>Active listings whose advertiser should be asked now whether the room is still available, longest without a word first.</summary>
+    Task<IReadOnlyList<Guid>> DueForAvailabilityCheckAsync(DateTimeOffset now, AvailabilityCheckSettings check, string timeZone, int limit, CancellationToken cancellationToken);
+
+    /// <summary>Active listings that have not ended, whose advertiser was asked by <paramref name="askedBy"/> and has not answered.</summary>
+    Task<IReadOnlyList<Guid>> UnansweredSinceAsync(DateTimeOffset askedBy, DateTimeOffset now, int limit, CancellationToken cancellationToken);
 
     /// <summary>The advertiser's listings for My Ads (not drafts, not deleted), most recently changed first; not tracked.</summary>
     Task<IReadOnlyList<Domain.Listing>> ListOwnAsync(Guid advertiserId, int limit, CancellationToken cancellationToken);

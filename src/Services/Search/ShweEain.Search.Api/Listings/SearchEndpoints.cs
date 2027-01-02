@@ -1,3 +1,4 @@
+using ShweEain.BuildingBlocks.Hosting;
 using ShweEain.BuildingBlocks.Hosting.Security;
 using System.Globalization;
 using System.Text.Json;
@@ -22,12 +23,14 @@ internal static class SearchEndpoints
     {
         var group = app.MapGroup("/search/v1/listings");
         group.MapPost("/", SearchAsync).RequireRateLimiting(SearchPolicy);
+        group.MapGet("/{listingId:guid}", FindAsync).RequireRateLimiting(SearchPolicy);
         group.MapPost("/count", CountAsync).RequireRateLimiting(CountPolicy);
         return app;
     }
 
     public const string SearchPolicy = "search";
     public const string CountPolicy = "search-count";
+    public const string SitemapPolicy = "search-sitemap";
 
     /// <summary>Fixed-window limits per client IP (behind the gateway, the forwarded client address; K-38).</summary>
     public static IServiceCollection AddSearchRateLimits(this IServiceCollection services) =>
@@ -37,10 +40,11 @@ internal static class SearchEndpoints
             // Limits come from the validated SearchOptions at request time, so test and environment overrides apply.
             limiter.AddPolicy(SearchPolicy, context => Window(context, context.RequestServices.GetRequiredService<SearchOptions>().SearchRequestsPerMinute));
             limiter.AddPolicy(CountPolicy, context => Window(context, context.RequestServices.GetRequiredService<SearchOptions>().CountRequestsPerMinute));
+            limiter.AddPolicy(SitemapPolicy, context => Window(context, context.RequestServices.GetRequiredService<SearchOptions>().SitemapRequestsPerMinute));
         });
 
     private static RateLimitPartition<string> Window(HttpContext context, int permits) =>
-        RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        RateLimitPartition.GetFixedWindowLimiter(ClientAddress.Key(context.Connection.RemoteIpAddress) ?? "unknown", _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = permits,
             Window = TimeSpan.FromMinutes(1),
@@ -74,6 +78,12 @@ internal static class SearchEndpoints
             _ => Problem(StatusCodes.Status400BadRequest, "search.invalid_cursor", "The cursor is invalid or belongs to another filter."),
         };
     }
+
+    /// <summary>One live listing as a result card, with its nearest station (the picture for shared links).</summary>
+    private static async Task<Results<Ok<SearchResultItem>, ProblemHttpResult>> FindAsync(Guid listingId, IListingLookup listings, CancellationToken cancellationToken) =>
+        await listings.FindAsync(listingId, cancellationToken).ConfigureAwait(false) is { } item
+            ? TypedResults.Ok(SearchResultItem.From(item))
+            : Problem(StatusCodes.Status404NotFound, "search.listing_not_found", "The listing is not live.");
 
     private static async Task<Results<Ok<CountResponse>, ProblemHttpResult>> CountAsync(HttpRequest request, ICurrentUser user, SearchService search, CancellationToken cancellationToken)
     {
@@ -182,7 +192,7 @@ internal sealed record CostEstimateResponse(MoneyResponse? Monthly, MoneyRespons
 
 internal sealed record OccupancyResponse(int? Max, int? Current, int? AvailableSpaces);
 
-internal sealed record HouseRulesResponse(string OwnerStaying, string Cooking, string Smoking, string Visitors, string Pets);
+internal sealed record HouseRulesResponse(string OwnerStaying, string Cooking, string Smoking, string Visitors, string Pets, string ForGender);
 
 internal sealed record LeaseResponse(DateOnly AvailableFrom, int? MinMonths, int? MaxMonths, bool TermsStated);
 
@@ -216,7 +226,9 @@ internal sealed record SearchResultItem(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? AvailabilityConfirmedAt,
     string? Score,
-    NearestStationResponse? NearestStation)
+    NearestStationResponse? NearestStation,
+    int? DistanceFromPointM,
+    MapPointResponse? ApproximateLocation)
 {
     public static SearchResultItem From(SearchItem i) => new(
         i.ListingId,
@@ -234,7 +246,7 @@ internal sealed record SearchResultItem(
         i.UtilitiesStatus,
         new CostEstimateResponse(MoneyResponse.OfNullable(i.EstMonthlyTotal, i.Currency), MoneyResponse.OfNullable(i.EstMoveInTotal, i.Currency), i.CostEstimateComplete),
         new OccupancyResponse(i.MaxOccupancy, i.CurrentOccupants, i.AvailableSpaces),
-        new HouseRulesResponse(i.OwnerStaying, i.CookingPolicy, i.SmokingPolicy, i.VisitorPolicy, i.PetPolicy),
+        new HouseRulesResponse(i.OwnerStaying, i.CookingPolicy, i.SmokingPolicy, i.VisitorPolicy, i.PetPolicy, i.ForGender),
         new LeaseResponse(i.AvailableFrom, i.MinLeaseMonths, i.MaxLeaseMonths, i.MinLeaseMonths is not null || i.MaxLeaseMonths is not null),
         i.AmenityIds,
         i.AdvertiserType,
@@ -246,11 +258,19 @@ internal sealed record SearchResultItem(
         i.UpdatedAt,
         i.AvailabilityConfirmedAt,
         i.Score?.ToString("F4", CultureInfo.InvariantCulture),
-        i.NearestStation is { } s ? new NearestStationResponse(s.StationId, new TitleResponse(s.NameMy, s.NameEn), s.Codes, s.LineColours, s.DistanceM, true) : null);
+        i.NearestStation is { } s ? new NearestStationResponse(s.StationId, new TitleResponse(s.NameMy, s.NameEn), s.Codes, s.LineColours, s.DistanceM, true, MapPointResponse.Of(s.Location)) : null,
+        i.DistanceFromPointM,
+        MapPointResponse.Of(i.ApproximateLocation));
 }
 
 /// <summary>MRT_SEARCH_DESIGN.md §4. <c>straightLine</c> is always true: the UI labels it "approx. straight-line distance" (FR-SRCH-03).</summary>
-internal sealed record NearestStationResponse(int StationId, TitleResponse Name, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM, bool StraightLine);
+internal sealed record NearestStationResponse(int StationId, TitleResponse Name, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM, bool StraightLine, MapPointResponse? Location);
+
+/// <summary>Five decimals, about a metre: of a listing the centre of its public grid cell, never the building (T-23, T-31).</summary>
+internal sealed record MapPointResponse(double Lat, double Lng)
+{
+    public static MapPointResponse? Of(MapPoint? p) => p is null ? null : new(Math.Round(p.Latitude, 5), Math.Round(p.Longitude, 5));
+}
 
 /// <summary><c>suggestions</c> is always present and empty in Phase 07 (relaxation suggestions, FR-SRCH-15, come later).</summary>
 internal sealed record SearchResponse(IReadOnlyList<SearchResultItem> Items, string? NextCursor, string Sort, DateTimeOffset AsOf, IReadOnlyList<object> Suggestions)

@@ -41,6 +41,22 @@ class SelectedArea {
   int get hashCode => id.hashCode;
 }
 
+/// A postal code to search near, with its approximate point (the server rounds it to about 100 metres).
+@immutable
+class SelectedPoint {
+  const SelectedPoint({required this.code, required this.latitude, required this.longitude});
+
+  final String code;
+  final double latitude;
+  final double longitude;
+
+  @override
+  bool operator ==(Object other) => other is SelectedPoint && other.code == code;
+
+  @override
+  int get hashCode => code.hashCode;
+}
+
 /// The app's subset of `SearchFilter` v1 (SEARCH_FILTER_SPECIFICATION §2). Empty sets and nulls are not sent:
 /// an unspecified filter is ignored by the API, never treated as "none".
 @immutable
@@ -49,7 +65,10 @@ class SearchFilter {
     this.stations = const {},
     this.lines = const {},
     this.areas = const {},
+    this.keywords,
     this.maxDistanceM,
+    this.near,
+    this.nearM,
     this.priceBasis,
     this.priceMin,
     this.priceMax,
@@ -69,7 +88,9 @@ class SearchFilter {
     this.groupSize,
     this.maxSharing,
     this.ownerStaying,
+    this.forGender,
     this.contactVerified = false,
+    this.couplesWelcome = false,
     this.hasPhotos = false,
     this.amenities = const {},
     this.moveIn,
@@ -82,9 +103,18 @@ class SearchFilter {
   /// Regions and towns; a room in one of them matches even when no chosen station is near (OR, Q-6).
   final Set<SelectedArea> areas;
 
+  /// Words that must all be in the title, the town or a station near; trimmed, never empty ([words]).
+  final String? keywords;
+
   /// Only with stations or lines; null there means the default distance. "Any" is
   /// [SearchOptions.anyDistance] (2 km), the largest distance the server knows.
   final int? maxDistanceM;
+
+  /// A postal code; a room within [nearDistanceM] of it matches even when it is in no other chosen place.
+  final SelectedPoint? near;
+
+  /// Only with [near]; null there means the default distance.
+  final int? nearM;
   final PriceBasis? priceBasis;
 
   /// Whole dollars; only with [priceBasis].
@@ -119,8 +149,14 @@ class SearchFilter {
   /// `yes`, `no` or null for any.
   final String? ownerStaying;
 
+  /// `male`, `female` or null for any. Rooms for both fit either.
+  final String? forGender;
+
   /// True asks for it; false leaves the filter out (it never means "without").
   final bool contactVerified;
+
+  /// Only ads that say couples are welcome.
+  final bool couplesWelcome;
   final bool hasPhotos;
 
   /// Amenity IDs; a listing must state all of them.
@@ -130,10 +166,14 @@ class SearchFilter {
 
   bool get hasStations => stations.isNotEmpty || lines.isNotEmpty;
 
-  bool get hasLocation => hasStations || areas.isNotEmpty;
+  bool get hasLocation => hasStations || areas.isNotEmpty || near != null;
+
+  /// How many kinds of place are chosen (stations, areas, a postal code): from two on, a room needs to fit only one.
+  int get placeKinds => (hasStations ? 1 : 0) + (areas.isNotEmpty ? 1 : 0) + (near != null ? 1 : 0);
 
   /// Filters set on the filter screen (location and sort are shown elsewhere).
   int get activeFilterCount =>
+      (keywords != null ? 1 : 0) +
       (priceBasis != null ? 1 : 0) +
       (maxDeposit != null ? 1 : 0) +
       (noAgentFee ? 1 : 0) +
@@ -151,18 +191,29 @@ class SearchFilter {
       (groupSize != null ? 1 : 0) +
       (maxSharing != null ? 1 : 0) +
       (ownerStaying != null ? 1 : 0) +
+      (forGender != null ? 1 : 0) +
       (contactVerified ? 1 : 0) +
+      (couplesWelcome ? 1 : 0) +
       (hasPhotos ? 1 : 0) +
       (amenities.isNotEmpty ? 1 : 0) +
       (moveIn != null ? 1 : 0);
 
+  /// Typed text as [keywords]: null when nothing is left. The server refuses control characters.
+  static String? words(String text) {
+    final clean = text.replaceAll(RegExp(r'[\x00-\x1F\x7F-\x9F]'), ' ').trim();
+    return clean.isEmpty ? null : clean;
+  }
+
   /// The distance sent with stations or lines (never left to the server's default unseen).
   int get distanceM => maxDistanceM ?? SearchOptions.defaultDistance;
 
-  /// The server refuses `nearest_mrt` without stations or lines and price sorts without a basis; then the default
+  int get nearDistanceM => nearM ?? SearchOptions.defaultPointDistance;
+
+  /// The server refuses `nearest_mrt` without stations or lines, `nearest_point` without a point and price sorts without a basis; then the default
   /// order is used (and the sort sheet says why).
   String get effectiveSort => switch (sort) {
     'nearest_mrt' when !hasStations => 'best_match',
+    'nearest_point' when near == null => 'best_match',
     _ when SearchOptions.priceSorts.contains(sort) && priceBasis == null => 'best_match',
     _ => sort,
   };
@@ -179,7 +230,16 @@ class SearchFilter {
           if (lines.isNotEmpty) 'lines': sorted(lines),
           if (hasStations) 'maxDistanceM': distanceM,
           if (areas.isNotEmpty) 'areas': sorted(areas.map((a) => a.id)),
+          if (near case final point?)
+            'point': {
+              'lat': point.latitude,
+              'lng': point.longitude,
+              'radiusM': nearDistanceM,
+              // Only a name for the point, so that a saved search can say it.
+              'postalCode': point.code,
+            },
         },
+      'keywords': ?keywords,
       if (priceBasis != null) 'price': {'basis': priceBasis!.apiValue, 'min': ?priceMin, 'max': ?priceMax},
       'maxDeposit': ?maxDeposit,
       if (noAgentFee) 'noAgentFee': true,
@@ -197,7 +257,9 @@ class SearchFilter {
       'groupSize': ?groupSize,
       'maxSharing': ?maxSharing,
       'ownerStaying': ?ownerStaying,
+      'forGender': ?forGender,
       if (contactVerified) 'contactVerified': true,
+      if (couplesWelcome) 'couplesWelcome': true,
       if (hasPhotos) 'hasPhotos': true,
       if (amenities.isNotEmpty) 'requiredAmenities': sorted(amenities),
       if (moveIn != null) 'availability': {'moveIn': _date(moveIn!)},
@@ -212,7 +274,10 @@ class SearchFilter {
     Set<SelectedStation>? stations,
     Set<String>? lines,
     Set<SelectedArea>? areas,
+    ValueGetter<String?>? keywords,
     ValueGetter<int?>? maxDistanceM,
+    ValueGetter<SelectedPoint?>? near,
+    ValueGetter<int?>? nearM,
     ValueGetter<PriceBasis?>? priceBasis,
     ValueGetter<int?>? priceMin,
     ValueGetter<int?>? priceMax,
@@ -232,7 +297,9 @@ class SearchFilter {
     ValueGetter<int?>? groupSize,
     ValueGetter<int?>? maxSharing,
     ValueGetter<String?>? ownerStaying,
+    ValueGetter<String?>? forGender,
     bool? contactVerified,
+    bool? couplesWelcome,
     bool? hasPhotos,
     Set<int>? amenities,
     ValueGetter<DateTime?>? moveIn,
@@ -241,7 +308,10 @@ class SearchFilter {
     stations: stations ?? this.stations,
     lines: lines ?? this.lines,
     areas: areas ?? this.areas,
+    keywords: keywords != null ? keywords() : this.keywords,
     maxDistanceM: maxDistanceM != null ? maxDistanceM() : this.maxDistanceM,
+    near: near != null ? near() : this.near,
+    nearM: nearM != null ? nearM() : this.nearM,
     priceBasis: priceBasis != null ? priceBasis() : this.priceBasis,
     priceMin: priceMin != null ? priceMin() : this.priceMin,
     priceMax: priceMax != null ? priceMax() : this.priceMax,
@@ -261,7 +331,9 @@ class SearchFilter {
     groupSize: groupSize != null ? groupSize() : this.groupSize,
     maxSharing: maxSharing != null ? maxSharing() : this.maxSharing,
     ownerStaying: ownerStaying != null ? ownerStaying() : this.ownerStaying,
+    forGender: forGender != null ? forGender() : this.forGender,
     contactVerified: contactVerified ?? this.contactVerified,
+    couplesWelcome: couplesWelcome ?? this.couplesWelcome,
     hasPhotos: hasPhotos ?? this.hasPhotos,
     amenities: amenities ?? this.amenities,
     moveIn: moveIn != null ? moveIn() : this.moveIn,
@@ -269,8 +341,22 @@ class SearchFilter {
   );
 
   /// Keeps location and sort; clears everything on the filter screen.
-  SearchFilter clearedFilters() =>
-      SearchFilter(stations: stations, lines: lines, areas: areas, maxDistanceM: maxDistanceM, sort: sort);
+  SearchFilter clearedFilters() => SearchFilter(
+    stations: stations,
+    lines: lines,
+    areas: areas,
+    maxDistanceM: maxDistanceM,
+    near: near,
+    nearM: nearM,
+    sort: sort,
+  );
+
+  /// Searches near [point], or no longer near one. The nearest rooms come first unless another order was chosen.
+  SearchFilter withPoint(SelectedPoint? point, int? meters) => copyWith(
+    near: () => point,
+    nearM: () => point == null ? null : meters,
+    sort: point != null && near == null && sort == 'best_match' ? 'nearest_point' : null,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -278,7 +364,10 @@ class SearchFilter {
       setEquals(other.stations, stations) &&
       setEquals(other.lines, lines) &&
       setEquals(other.areas, areas) &&
+      other.keywords == keywords &&
       other.maxDistanceM == maxDistanceM &&
+      other.near == near &&
+      other.nearM == nearM &&
       other.priceBasis == priceBasis &&
       other.priceMin == priceMin &&
       other.priceMax == priceMax &&
@@ -298,7 +387,9 @@ class SearchFilter {
       other.groupSize == groupSize &&
       other.maxSharing == maxSharing &&
       other.ownerStaying == ownerStaying &&
+      other.forGender == forGender &&
       other.contactVerified == contactVerified &&
+      other.couplesWelcome == couplesWelcome &&
       other.hasPhotos == hasPhotos &&
       setEquals(other.amenities, amenities) &&
       other.moveIn == moveIn &&
@@ -309,7 +400,10 @@ class SearchFilter {
     Object.hashAllUnordered(stations),
     Object.hashAllUnordered(lines),
     Object.hashAllUnordered(areas),
+    keywords,
     maxDistanceM,
+    near,
+    nearM,
     priceBasis,
     priceMin,
     priceMax,
@@ -329,7 +423,9 @@ class SearchFilter {
     groupSize,
     maxSharing,
     ownerStaying,
+    forGender,
     contactVerified,
+    couplesWelcome,
     hasPhotos,
     Object.hashAllUnordered(amenities),
     moveIn,

@@ -4,7 +4,9 @@ using ShweEain.BuildingBlocks.Hosting.Security;
 using ShweEain.BuildingBlocks.Infrastructure;
 using ShweEain.Core.Api.Listings;
 using ShweEain.Core.Api.Location;
+using ShweEain.Core.Api.Mail;
 using ShweEain.Core.Api.Media;
+using ShweEain.Core.Api.Moderation;
 using ShweEain.Core.Api.Profile;
 using ShweEain.Core.Api.Wanted;
 using ShweEain.Listing.Infrastructure;
@@ -49,6 +51,7 @@ builder.AddAdminModule();
 builder.AddAdRuleSettings();
 builder.AddAiHelp();
 builder.AddProfileRateLimits();
+builder.AddAppVersions();
 builder.AddDataExport();
 builder.AddDataLinks();
 builder.AddStatistics();
@@ -57,6 +60,8 @@ builder.AddWantedRateLimits();
 builder.AddNotificationRateLimits();
 builder.AddMessagingRateLimits();
 builder.AddAdminRateLimits();
+builder.AddFeedback();
+builder.AddAppErrors();
 builder.AddListingOutboxRelay();
 builder.AddLocationOutboxRelay();
 builder.AddProfileOutboxRelay();
@@ -80,6 +85,7 @@ builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.I
 builder.Services.Replace(ServiceDescriptor.Scoped<IMediaUsage, ListingMediaUsage>());
 
 // Wanted reaches Listing, Location, Reference and Profile only through its ports (Phase 15, ADR-0015).
+builder.AddTextScreens();
 builder.Services.AddSingleton<IWantedContentScreen, WantedContentScreen>();
 builder.Services.AddScoped<IWantedListingDirectory, WantedListingDirectory>();
 builder.Services.AddScoped<IWantedLocationDirectory, WantedLocationDirectory>();
@@ -89,6 +95,8 @@ builder.Services.AddScoped<IWantedMemberDirectory, WantedMemberDirectory>();
 
 // Notification (Phase 16, ADR-0016) checks account state through its port.
 builder.Services.AddScoped<INotificationMemberDirectory, NotificationMemberDirectory>();
+builder.Services.AddScoped<INotificationMessageDirectory, NotificationMessageDirectory>();
+NotificationListingDirectory.Add(builder.Services);
 
 // Messaging (Phase 17, ADR-0017) reaches Listing, Wanted and Profile only through its ports.
 builder.Services.AddScoped<IMessagingSubjects, MessagingSubjects>();
@@ -109,6 +117,8 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<TermsGate>();
 builder.Services.AddScoped<IAccountEmails, AccountEmails>();
 builder.Services.Replace(ServiceDescriptor.Scoped<IAccountDeletionHold, UrgentReportHold>());
+builder.AddDeletionMail();
+builder.AddStaffNotices();
 builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.IListingRetentionHolds, ListingReportHolds>());
 builder.Services.AddScoped<IWantedRetentionHolds, WantedReportHolds>();
 builder.Services.AddOptions<RetentionOptions>().Bind(builder.Configuration.GetSection(RetentionOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
@@ -137,11 +147,15 @@ app.MapNotificationEndpoints();
 app.MapMessagingEndpoints();
 app.MapMessagingHub();
 app.MapProfileEndpoints();
+app.MapAppVersionEndpoints();
 app.MapDataExportEndpoints();
 app.MapDataLinkEndpoints();
 app.MapAdvertiserEndpoints();
+app.MapWhatsAppEndpoints();
 app.MapAdminEndpoints();
 app.MapAppealEndpoints();
+app.MapFeedbackEndpoints();
+app.MapAppErrorEndpoints();
 app.MapMasterDataEndpoints();
 app.MapSettingsEndpoints();
 app.MapAiEndpoints();

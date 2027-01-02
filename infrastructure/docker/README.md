@@ -69,9 +69,11 @@ Core.Api and Search.Api accept Keycloak access tokens of the `shweeain` realm (`
 
 **Existing stacks:** Keycloak imports the realm only on its first start, so a stack created before Phase 11 lacks the audience mapper and the service account. Either re-create the Keycloak container and its database (this **deletes local Keycloak users**) or add the client by hand in the admin console (`http://localhost:58080/admin`): confidential client `shweeain-account-admin`, client authentication on, only "Service accounts roles" enabled, secret = `.env` value, service-account role `realm-management` → `manage-users` (with a client scope mapping for it); plus an audience mapper `shweeain-api` on `shweeain-mobile`. Until then set `KeycloakAdmin:Enabled=false` (deletions then wait and are retried; nothing is lost).
 
+On a server, `../keycloak/limit-account-admin.sh` then replaces `manage-users` with narrower rights (K-54); locally it is optional: `docker compose exec -T keycloak bash /opt/keycloak/data/import/limit-account-admin.sh`.
+
 Import the realm only through Compose: the client secret placeholder has no default (K-57).
 
-**Google sign-in** is present in the realm but disabled: stock Keycloak has no Sign in with Apple, which App Store rules require next to Google (K-49). To try Google locally, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` before the first import and enable the provider in the admin console.
+**Google sign-in** is present in the realm but disabled: it needs the owner's client at Google. "Sign in with Apple" comes from an add-on (`../keycloak-providers/README.md`) and is not in the realm; `../server/apple-sign-in.sh` creates it (K-49). To try Google locally, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` before the first import and enable the provider in the admin console. The flows after Google are tested with a second realm in its place (`KeycloakTests`). On the server: `../server/README.md`.
 
 ### Myanmar sign-in pages (Phase 21)
 

@@ -109,6 +109,40 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Removing_one_photo_keeps_the_ad_online_is_audited_and_tells_the_advertiser_why()
+    {
+        var (advertiser, listingId) = await PublishedListingAsync();
+        Guid[] photos = [Guid.CreateVersion7(), Guid.CreateVersion7()];
+        await db.ExecuteAsync("admin", $"UPDATE listing.listing SET photo_ids = ARRAY['{photos[0]}','{photos[1]}']::uuid[] WHERE id = '{listingId}'");
+        var moderator = Guid.CreateVersion7();
+        var token = TestTokens.Admin(moderator, ["moderator"]);
+        var path = $"/admin/v1/listings/{listingId}/photos/{photos[0]}/remove";
+
+        const string body = """{ "reason": "prohibited", "note": "Shows a face." }""";
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Post, path, token, """{ "reason": "because" }""")).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(HttpMethod.Post, path, TestTokens.Admin(Guid.CreateVersion7(), ["support"]), body)).Status);
+        Assert.Equal("listing.own_listing", (await SendAsync(HttpMethod.Post, path, TestTokens.Admin(advertiser.Subject, ["moderator"]), body)).Body.GetProperty("code").GetString());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, path, token, body)).Status);
+        var again = await SendAsync(HttpMethod.Post, path, token, body);
+        Assert.Equal(HttpStatusCode.NotFound, again.Status);
+        Assert.Equal("listing.photo_not_found", again.Body.GetProperty("code").GetString());
+
+        var shown = await SendAsync(HttpMethod.Get, $"/listings/v1/listings/{listingId}", null);
+        Assert.Equal(HttpStatusCode.OK, shown.Status);
+        Assert.Equal(photos[1], Assert.Single(shown.Body.GetProperty("photos").EnumerateArray()).GetProperty("id").GetGuid());
+
+        Assert.Equal($"prohibited|photo {photos[0]}: Shows a face.", await db.ScalarAsync<string>("admin",
+            $"SELECT reason || '|' || details FROM admin.audit_log WHERE action = 'listing.photo_removed' AND target_id = '{listingId}' AND actor_id = '{moderator}'"));
+        var inbox = await SendAsync(HttpMethod.Get, "/notifications/v1/inbox", advertiser.Token);
+        var notice = inbox.Body.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("kind").GetString() == "moderation_notice");
+        Assert.Equal("photo_removed", notice.GetProperty("data").GetProperty("decision").GetString());
+        Assert.DoesNotContain("face", notice.GetRawText(), StringComparison.Ordinal);
+        var history = await SendAsync(HttpMethod.Get, $"/listings/v1/my-listings/{listingId}/history", advertiser.Token);
+        Assert.Contains("photo_removed", history.Raw, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Members_report_listings_and_requests_once_and_moderators_work_the_queue()
     {
         var (advertiser, listingId) = await PublishedListingAsync();
@@ -130,7 +164,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         var posted = await SendAsync(HttpMethod.Post, "/wanted/v1/my-requests", seeker.Token, WantedRequest());
         Assert.True(posted.Status == HttpStatusCode.Created, posted.Raw);
         var requestId = posted.Body.GetProperty("ad").GetProperty("id").GetGuid();
-        Assert.Equal(HttpStatusCode.Accepted, (await SendAsync(HttpMethod.Post, $"/reports/v1/wanted/{requestId}", tenant.Token, """{ "reason": "offensive" }""")).Status);
+        Assert.Equal(HttpStatusCode.Accepted, (await SendAsync(HttpMethod.Post, $"/reports/v1/wanted/{requestId}", tenant.Token, """{ "reason": "danger" }""")).Status);
 
         var moderator = TestTokens.Admin(Guid.CreateVersion7(), ["moderator"]);
         var queue = await SendAsync(HttpMethod.Get, "/admin/v1/reports?kind=listing", moderator);
@@ -141,7 +175,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(advertiser.Subject, listingCase.GetProperty("reportedUserId").GetGuid());
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Get, "/admin/v1/reports?status=pending", moderator)).Status);
         Assert.Contains((await SendAsync(HttpMethod.Get, "/admin/v1/reports?kind=wanted_request", moderator)).Body.GetProperty("items").EnumerateArray(),
-            c => c.GetProperty("subjectId").GetGuid() == requestId);
+            c => c.GetProperty("subjectId").GetGuid() == requestId && c.GetProperty("urgent").GetBoolean());
 
         var caseId = listingCase.GetProperty("id").GetGuid();
         var detail = await SendAsync(HttpMethod.Get, $"/admin/v1/reports/{caseId}", moderator);
@@ -184,7 +218,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         var reply = await SendAsync(HttpMethod.Post, $"/messaging/v1/conversations/{conversationId}/messages", advertiser.Token, """{ "body": "Pay a deposit to my bank first." }""");
         var messageId = reply.Body.GetProperty("message").GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/messaging/v1/conversations/{conversationId}/report", tenant.Token,
-            JsonSerializer.Serialize(new { reason = "scam", messageId }))).Status);
+            JsonSerializer.Serialize(new { reason = "danger", messageId }))).Status);
 
         // The outbox event (as the consumer receives it) carries IDs and the reason, never the evidence.
         var payload = await db.ScalarAsync<string>("admin", $"SELECT payload::text FROM messaging.outbox WHERE event_type = 'messaging.report_filed' AND payload->'data'->>'conversationId' = '{conversationId}'");
@@ -201,6 +235,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         var queue = await SendAsync(HttpMethod.Get, "/admin/v1/reports?kind=conversation", moderator);
         var item = queue.Body.GetProperty("items").EnumerateArray().Single(c => c.GetProperty("subjectId").GetGuid() == conversationId);
         Assert.Equal(advertiser.Subject, item.GetProperty("reportedUserId").GetGuid());
+        Assert.True(item.GetProperty("urgent").GetBoolean());
         var detail = await SendAsync(HttpMethod.Get, $"/admin/v1/reports/{item.GetProperty("id").GetGuid()}", moderator);
         var evidence = Assert.Single(detail.Body.GetProperty("reports").EnumerateArray()).GetProperty("evidence");
         Assert.Equal("Pay a deposit to my bank first.", evidence.GetProperty("evidence").GetString());
@@ -272,6 +307,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(HttpMethod.Post, $"/admin/v1/users/{moderatorId}/suspend", admin, """{ "reason": "other", "extra": 1 }""")).Status);
 
         // A staff account without a profile can be suspended by a super admin; it is refused at once, not after its token lapses.
+        // Keycloak lets nobody switch its sign-in off from here (T-90), which must not look like a failed suspension.
         var root = TestTokens.Admin(Guid.CreateVersion7(), ["super_admin"]);
         Assert.Equal(HttpStatusCode.Created, (await SendAsync(HttpMethod.Post, $"/admin/v1/users/{moderatorId}/suspend", root, """{ "reason": "other", "note": "Account compromised." }""")).Status);
         Assert.Equal("admin.actor_suspended", (await SendAsync(HttpMethod.Get, "/admin/v1/me", moderator)).Body.GetProperty("code").GetString());
@@ -333,10 +369,10 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
         return new Caller(subject, TestTokens.Create(subject, emailVerified: true));
     }
 
-    private static string WantedRequest() => JsonSerializer.Serialize(new
+    private static string WantedRequest(string moveIn = "2027-02-01") => JsonSerializer.Serialize(new
     {
         kind = "room_wanted",
-        criteria = new { stationIds = NoStations, lineCodes = NoStrings, budget = new { max = 900, basis = "per_room" }, roomTypes = NoStrings, groupSize = 1, moveIn = "2027-02-01", flexibleDays = 7 },
+        criteria = new { stationIds = NoStations, lineCodes = NoStrings, budget = new { max = 900, basis = "per_room" }, roomTypes = NoStrings, groupSize = 1, moveIn, flexibleDays = 7 },
         lifestyle = new { aboutMe = NightShifts, lookingFor = QuietHome },
         description = new { en = "Quiet nurse looking for a common room." },
         contactChannels = ChatOnly,
@@ -380,7 +416,7 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
                 agentFee = new { status = "none" },
                 utilities = new { status = "included" },
                 maxOccupancy = 1,
-                availableFrom = "2027-01-15",
+                availableFrom = "2027-01-05",
                 minLeaseMonths = 6,
             },
             text = new { titleEn = "Common room near the MRT", descriptionEn = description },
@@ -446,6 +482,11 @@ public sealed partial class AdminApiTests(DatabaseFixture db) : IDisposable
 
         public Task SetEnabledAsync(Guid userId, bool enabled, CancellationToken cancellationToken)
         {
+            if (!enabled && Roles.TryGetValue(userId, out var held) && held.Contains("moderator"))
+            {
+                throw new ShweEain.Profile.Infrastructure.StaffAccountProtectedException("As Keycloak does after limit-account-admin.sh.");
+            }
+
             Check();
             lock (Switched)
             {

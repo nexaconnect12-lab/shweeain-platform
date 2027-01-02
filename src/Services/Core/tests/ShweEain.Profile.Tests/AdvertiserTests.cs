@@ -48,6 +48,79 @@ public sealed class ContactValueTests
         Assert.Equal("profile.contact_value_invalid", Assert.Throws<ProfileDomainException>(() => ContactValues.Normalize(kind, input, "65")).Code);
 }
 
+public sealed class WhatsAppCheckTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 30, 2, 0, 0, TimeSpan.Zero);
+    private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
+
+    private static ContactMethod Contact(ContactKind kind = ContactKind.Whatsapp) =>
+        ContactMethod.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), kind, "91234567", true, "65", Now);
+
+    [Fact]
+    public void The_code_shown_to_the_person_works_only_in_a_message_from_the_number()
+    {
+        var contact = Contact();
+        contact.StartMessageCheck("123456", Now, Lifetime, 20);
+        var rules = new AdvertiserOptions().Rules;
+        Assert.Equal(CodeCheck.Wrong, contact.Confirm("123456", Now, rules));
+        Assert.Equal(CodeCheck.Wrong, contact.Confirm("message:123456", Now, rules));
+        Assert.False(contact.ConfirmByMessage("123457", Now));
+        Assert.False(contact.ConfirmByMessage("123456", Now + Lifetime));
+        Assert.True(contact.ConfirmByMessage("123456", Now + TimeSpan.FromMinutes(9)));
+        Assert.True(contact.VisibleToTenants);
+        Assert.False(contact.ConfirmByMessage("123456", Now + TimeSpan.FromMinutes(9)));
+    }
+
+    [Fact]
+    public void A_code_sent_to_the_number_does_not_work_in_a_message()
+    {
+        var contact = Contact();
+        contact.StartVerification("123456", Now, new AdvertiserOptions().Rules);
+        Assert.False(contact.ConfirmByMessage("123456", Now));
+    }
+
+    [Fact]
+    public void A_new_code_is_possible_at_once_but_not_without_end()
+    {
+        var contact = Contact();
+        contact.StartMessageCheck("111111", Now, Lifetime, 2);
+        contact.StartMessageCheck("222222", Now, Lifetime, 2);
+        Assert.False(contact.ConfirmByMessage("111111", Now));
+        Assert.Equal("profile.code_limit", Assert.Throws<ProfileDomainException>(() => contact.StartMessageCheck("333333", Now, Lifetime, 2)).Code);
+        contact.StartMessageCheck("333333", Now.AddDays(1), Lifetime, 2);
+        Assert.Equal("profile.contact_not_verifiable", Assert.Throws<ProfileDomainException>(() => Contact(ContactKind.Phone).StartMessageCheck("1", Now, Lifetime, 2)).Code);
+    }
+
+    [Theory]
+    [InlineData("6591234567", "1234", "0123456789abcdef", "0123456789abcdef", true)]
+    [InlineData("+6591234567", "1234", "0123456789abcdef", "0123456789abcdef", false)]
+    [InlineData("6591234567", "", "0123456789abcdef", "0123456789abcdef", false)]
+    [InlineData("6591234567", "1234", "", "0123456789abcdef", false)]
+    [InlineData("6591234567", "1234", "0123456789abcdef", "short", false)]
+    public void Switched_on_it_needs_the_number_and_the_secrets(string number, string id, string secret, string token, bool valid)
+    {
+        var options = new WhatsAppOptions { Enabled = true, Number = number, PhoneNumberId = id, AppSecret = secret, VerifyToken = token };
+        Assert.Equal(valid, !options.Validate(new System.ComponentModel.DataAnnotations.ValidationContext(options)).Any());
+        Assert.Empty(new WhatsAppOptions().Validate(new System.ComponentModel.DataAnnotations.ValidationContext(options)));
+    }
+
+    [Fact]
+    public void Answers_stop_at_the_daily_limit_and_a_hidden_senders_code_is_kept_once_and_for_minutes()
+    {
+        var memory = new WhatsAppMemory();
+        Assert.True(memory.MayReply(Now, 1));
+        Assert.False(memory.MayReply(Now, 1));
+        Assert.True(memory.MayReply(Now.AddDays(1), 1));
+
+        memory.Remember("SG.1", "123456", Now, Lifetime);
+        Assert.Null(memory.Take("SG.2", Now));
+        Assert.Equal("123456", memory.Take("SG.1", Now));
+        Assert.Null(memory.Take("SG.1", Now));
+        memory.Remember("SG.1", "123456", Now, Lifetime);
+        Assert.Null(memory.Take("SG.1", Now + Lifetime));
+    }
+}
+
 public sealed class AdvertiserProfileTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 19, 2, 0, 0, TimeSpan.Zero);
@@ -173,7 +246,7 @@ public sealed class AdvertiserServiceTests
     private readonly FakeCatalog _catalog = new();
 
     private AdvertiserService Service(AdvertiserOptions? options = null) =>
-        new(_store, _store, _store, _catalog, _sender, new ProfileOptions(), options ?? new AdvertiserOptions(), _clock);
+        new(_store, _store, _store, _catalog, _sender, new ProfileOptions(), options ?? new AdvertiserOptions(), new WhatsAppOptions(), _clock);
 
     [Fact]
     public async Task Nothing_is_known_until_the_user_becomes_an_advertiser()
@@ -206,17 +279,64 @@ public sealed class AdvertiserServiceTests
     }
 
     [Fact]
-    public async Task A_verified_email_earns_the_badge_once_and_publishes_it()
+    public async Task A_verified_email_earns_no_badge_and_publishes_nothing()
     {
         await Service().SetupAsync(User, AdvertiserKind.Agent, "R123456A", false, null, default);
         var view = (await Service().GetAsync(User, true, default))!;
-        Assert.True(view.ContactVerified);
+        Assert.False(view.ContactVerified);
         Assert.True(view.EmailVerified);
-        Assert.Equal(2, _store.Outbox.Count(m => m.EventType == ProfileEvents.AdvertiserChanged));
-
-        await Service().GetAsync(User, true, default);
-        Assert.Equal(2, _store.Outbox.Count(m => m.EventType == ProfileEvents.AdvertiserChanged));
+        Assert.Single(_store.Outbox, m => m.EventType == ProfileEvents.AdvertiserChanged);
     }
+
+    [Fact]
+    public async Task The_badge_follows_only_contacts_that_are_confirmed_and_shown()
+    {
+        await Service().SetupAsync(User, AdvertiserKind.Owner, null, false, null, default);
+        var phone = await ConfirmedAsync(ContactKind.Phone, "91234567", show: false);
+        Assert.False((await Service().GetAsync(User, false, default))!.ContactVerified);
+        Assert.Single(_store.Outbox);
+
+        // Shown but not confirmed: tenants never see it, so it earns nothing.
+        await Service().AddContactAsync(User, ContactKind.Viber, "91234567", true, false, default);
+        Assert.Empty((await Service().GetPublicAsync(User, default))!.VisibleContacts);
+
+        await Service().UpdateContactAsync(User, phone, true, false, default);
+        Assert.True((await Service().GetAsync(User, false, default))!.ContactVerified);
+        Assert.Equal([ContactKind.Phone], (await Service().GetPublicAsync(User, default))!.VisibleContacts);
+        Assert.Equal(["phone"], LastChannels());
+
+        // A second kind is a change for Search too: an ad may offer only that one.
+        await ConfirmedAsync(ContactKind.Whatsapp, "91234567", show: true);
+        Assert.Equal(["phone", "whatsapp"], LastChannels());
+
+        await Service().UpdateContactAsync(User, phone, false, false, default);
+        Assert.Equal(["whatsapp"], LastChannels());
+        Assert.Equal(4, _store.Outbox.Count);
+    }
+
+    [Fact]
+    public async Task Without_a_code_provider_no_check_is_offered()
+    {
+        await Service().SetupAsync(User, AdvertiserKind.Owner, null, false, null, default);
+        Assert.True((await Service().AddContactAsync(User, ContactKind.Phone, "91234567", true, false, default)).CanVerify);
+        Assert.True((await Service().GetAsync(User, false, default))!.ContactChecksAvailable);
+
+        _sender.Available = false;
+        var view = (await Service().GetAsync(User, false, default))!;
+        Assert.False(view.ContactChecksAvailable);
+        Assert.False(Assert.Single(view.Contacts).CanVerify);
+    }
+
+    private async Task<Guid> ConfirmedAsync(ContactKind kind, string value, bool show)
+    {
+        var contact = await Service().AddContactAsync(User, kind, value, show, false, default);
+        await Service().StartVerificationAsync(User, contact.Id, false, default);
+        await Service().ConfirmVerificationAsync(User, contact.Id, _sender.Sent.Last().Code, false, null, default);
+        return contact.Id;
+    }
+
+    private List<string?> LastChannels() =>
+        [.. JsonDocument.Parse(_store.Outbox.Last().Payload).RootElement.GetProperty("data").GetProperty("verifiedChannels").EnumerateArray().Select(c => c.GetString())];
 
     [Fact]
     public async Task Event_versions_share_the_per_user_counter()
@@ -367,6 +487,7 @@ public sealed class AdvertiserServiceTests
     public async Task The_republisher_also_writes_the_advertiser_snapshot()
     {
         await Service().SetupAsync(User, AdvertiserKind.Agent, "R123456A", true, null, default);
+        await ConfirmedAsync(ContactKind.Phone, "91234567", show: true);
         _store.Outbox.Clear();
 
         await new ProfileBlockRepublisher(_store, _store, _store, _clock).RepublishAllAsync(10, default);
@@ -375,6 +496,7 @@ public sealed class AdvertiserServiceTests
         var data = JsonDocument.Parse(advertiser.Payload).RootElement.GetProperty("data");
         Assert.Equal("agent", data.GetProperty("advertiserType").GetString());
         Assert.True(data.GetProperty("contactVerified").GetBoolean());
+        Assert.Equal(["phone"], LastChannels());
         var blocks = Assert.Single(_store.Outbox, m => m.EventType == ProfileEvents.BlocksChanged);
         Assert.True(advertiser.AggregateVersion > blocks.AggregateVersion);
     }
@@ -430,11 +552,11 @@ public sealed class AdvertiserServiceTests
         await Service().SetupAsync(User, AdvertiserKind.Owner, null, false, null, default);
         await Service().AddContactAsync(User, ContactKind.Phone, "91234567", true, false, default);
         await Service().AcceptDeclarationsAsync(User, 1, false, null, default);
-        var profiles = new ProfileService(_store, _store, new NoListings(), [], new ProfileOptions { DeletionGraceDays = 1 }, _clock);
+        var profiles = new ProfileService(_store, _store, new NoListings(), [], new NoAccountDeletionNotices(), new ProfileOptions { DeletionGraceDays = 1 }, _clock);
         await profiles.RequestDeletionAsync(User, default);
         _clock.Now = _clock.Now.AddDays(1);
 
-        var result = await new AccountDeletionService(_store, _store, _store, new NoIdentity(), [], new NoAccountDeletionHold(), new ProfileOptions(), _clock).RunAsync(null, default);
+        var result = await new AccountDeletionService(_store, _store, _store, new NoIdentity(), [], new NoAccountDeletionHold(), new NoAccountDeletionNotices(), new ProfileOptions(), _clock).RunAsync(null, default);
 
         Assert.Equal(1, result.Deleted);
         Assert.Empty(_store.Advertisers);

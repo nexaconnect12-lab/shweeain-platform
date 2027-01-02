@@ -50,7 +50,25 @@ public sealed partial class ListingService
     private static readonly HashSet<ReviewReason> RiskReasons =
     [
         ReviewReason.ContactDetailsInText, ReviewReason.LinkInText, ReviewReason.UnitNumberInText, ReviewReason.PossibleDuplicate, ReviewReason.FirstListing,
+        ReviewReason.OffensiveWordInText, ReviewReason.NameInText,
     ];
+
+    private HashSet<ReviewReason> ScanText(DraftText? text)
+    {
+        string?[] texts = [text?.TitleMy, text?.TitleEn, text?.DescriptionMy, text?.DescriptionEn];
+        var reasons = new HashSet<ReviewReason>(ListingContentScreen.Scan(texts));
+        if (screen.IsOffensive(texts))
+        {
+            reasons.Add(ReviewReason.OffensiveWordInText);
+        }
+
+        if (screen.HasName(texts))
+        {
+            reasons.Add(ReviewReason.NameInText);
+        }
+
+        return reasons;
+    }
 
     public Task<IReadOnlyList<DraftSummary>> ListDraftsAsync(Guid advertiserId, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync<IReadOnlyList<DraftSummary>>(async ct =>
@@ -318,8 +336,9 @@ public sealed partial class ListingService
                 new UtilitiesTerms(o.Utilities?.Status ?? UtilitiesStatus.Unknown, o.Utilities?.Amount),
                 new Occupancy(Known.From(o.MaxOccupancy), Known.From(o.CurrentOccupants)),
                 new LeaseTerms(o.AvailableFrom!.Value, Known.From(o.MinLeaseMonths), Known.From(o.MaxLeaseMonths)),
-                new HouseRules(o.Cooking ?? CookingPolicy.Unknown, o.Smoking ?? HouseRulePolicy.Unknown, o.Visitors ?? HouseRulePolicy.Unknown, o.Pets ?? HouseRulePolicy.Unknown),
-                o.AmenityIds ?? []);
+                o.ToHouseRules(),
+                o.AmenityIds ?? [],
+                o.Floor ?? FloorLevel.Unknown);
             terms = await ToTermsAsync(property, input, null, ct).ConfigureAwait(false);
             listing = ListingAggregate.CreateDraft(Guid.CreateVersion7(now), property, terms, now);
             var text = doc.Text!;
@@ -331,7 +350,7 @@ public sealed partial class ListingService
             return new Built([.. Problems(ex)], [], false, null, null);
         }
 
-        var reasons = new HashSet<ReviewReason>(ListingContentScreen.Scan(doc.Text?.TitleMy, doc.Text?.TitleEn, doc.Text?.DescriptionMy, doc.Text?.DescriptionEn));
+        var reasons = ScanText(doc.Text);
 
         var photoIds = doc.PhotoIds ?? [];
         if (photoIds.Count > options.MaxPhotos)
@@ -464,6 +483,5 @@ public sealed partial class ListingService
         Require(d.Offer?.PriceBasis is not null, "offer.priceBasis", "Say what the rent covers (per person, room, bed or whole home).");
         Require(d.Offer?.AvailableFrom is not null, "offer.availableFrom", "Enter the date it is available from.");
         Require(!string.IsNullOrWhiteSpace(d.Text?.TitleMy) || !string.IsNullOrWhiteSpace(d.Text?.TitleEn), "text", "Add a title in Myanmar or English.");
-        Require(d.ContactChannels is { Count: > 0 }, "contactChannels", "Choose at least one way for tenants to contact you.");
     }
 }

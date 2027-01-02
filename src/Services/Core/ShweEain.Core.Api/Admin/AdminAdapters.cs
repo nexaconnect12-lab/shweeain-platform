@@ -6,6 +6,7 @@ using ShweEain.Messaging.Application;
 using ShweEain.Notification.Application;
 using ShweEain.Notification.Domain;
 using ShweEain.Profile.Application;
+using ShweEain.Profile.Infrastructure;
 using ShweEain.Wanted.Application;
 using ConversationSubject = ShweEain.Messaging.Domain.SubjectKind;
 
@@ -48,14 +49,17 @@ internal sealed class AdminMembers(IProfileRepository profiles) : IAdminMembers
 /// and every session ended, so the remaining access token lapses within its 5-minute lifetime. Lifting turns the flag
 /// and sign-in back on; paused listings stay paused for the person to resume, and closed requests stay closed.
 /// Every step is idempotent, so a failed run is simply repeated.
+/// The sign-in of a staff member cannot be changed from here (T-90): the suspension still closes the portal and every
+/// write path at once, and <c>infrastructure/server/remove-staff.sh</c> takes the role away and ends the sessions.
 /// </summary>
-internal sealed class AdminAccountActions(
+internal sealed partial class AdminAccountActions(
     AccountStandingService standing,
     ListingService listings,
     WantedService wanted,
     IIdentityAccountSwitch identitySwitch,
     IIdentityProviderAdmin identity,
-    BlockedIdentities blocked) : IAdminAccountActions
+    BlockedIdentities blocked,
+    ILogger<AdminAccountActions> logger) : IAdminAccountActions
 {
     public Task<IReadOnlyList<string>?> RealmRolesAsync(Guid userId, CancellationToken cancellationToken) => identitySwitch.RealmRolesAsync(userId, cancellationToken);
 
@@ -64,9 +68,19 @@ internal sealed class AdminAccountActions(
         await standing.SetSuspendedAsync(userId, true, cancellationToken).ConfigureAwait(false);
         await listings.WithdrawAdvertiserAsync(userId, cancellationToken).ConfigureAwait(false);
         await wanted.HideAllOfAsync(userId, cancellationToken).ConfigureAwait(false);
-        await identitySwitch.SetEnabledAsync(userId, false, cancellationToken).ConfigureAwait(false);
-        await identity.SignOutEverywhereAsync(userId, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await identitySwitch.SetEnabledAsync(userId, false, cancellationToken).ConfigureAwait(false);
+            await identity.SignOutEverywhereAsync(userId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (StaffAccountProtectedException)
+        {
+            StaffSignInKept(logger, userId);
+        }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Staff account {UserId} is suspended, but can still sign in: run remove-staff.sh on the server.")]
+    private static partial void StaffSignInKept(ILogger logger, Guid userId);
 
     public async Task LiftAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -100,7 +114,7 @@ internal sealed class AdminAccountClosure(BlockedIdentities blocked) : IAccountC
 }
 
 /// <summary>
-/// Admin → Notification: tells the advertiser that an ad was rejected or removed, or what an appeal changed (<c>restored</c>,
+/// Admin → Notification: tells the advertiser that an ad was rejected or removed, that a photo was taken out (<c>photo_removed</c>), or what an appeal changed (<c>restored</c>,
 /// <c>appeal_declined</c>), with the reason code (the app shows it in the person's language). Best effort: the decision stands even if the notice cannot be recorded.
 /// </summary>
 internal sealed partial class ModerationNotices(NotificationService notifications, TimeProvider clock, ILogger<ModerationNotices> logger)

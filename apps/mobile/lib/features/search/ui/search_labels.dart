@@ -10,6 +10,7 @@ abstract final class SearchLabels {
   /// Where a search looks: its first places by name, and how many more. [areas] gives names a saved search lacks.
   static String place(AppLocalizations l10n, SearchFilter filter, String language, List<AreaOption>? areas) {
     final names = [
+      if (filter.near case final point?) l10n.postalNear(point.code),
       for (final line in filter.lines.toList()..sort()) l10n.stationLineLabel(line),
       for (final station in filter.stations) station.label(language),
       for (final area in filter.areas)
@@ -51,6 +52,7 @@ abstract final class SearchLabels {
     }
 
     final named = [
+      if (filter.keywords case final words?) quoted(words),
       ?price(l10n, filter),
       if (filter.roomTypes.isNotEmpty) [for (final v in filter.roomTypes) ?roomType(l10n, v)].join(' / '),
       if (filter.arrangements.isNotEmpty) [for (final v in filter.arrangements) ?arrangement(l10n, v)].join(' / '),
@@ -60,6 +62,9 @@ abstract final class SearchLabels {
       if (named.length < count) l10n.searchFiltersActive(count),
     ].join(language == 'my' ? '\u104A ' : ', ');
   }
+
+  /// Search words as they were typed, told apart from the filters.
+  static String quoted(String words) => '\u201C$words\u201D';
 
   static String? roomType(AppLocalizations l10n, String value) => switch (value) {
     'master' => l10n.roomTypeMaster,
@@ -108,6 +113,41 @@ abstract final class SearchLabels {
     _ => null,
   };
 
+  /// Whom a room is for; null when the ad does not say.
+  static String? gender(AppLocalizations l10n, String value) => switch (value) {
+    'male' => l10n.genderMale,
+    'female' => l10n.genderFemale,
+    'both' => l10n.genderBoth,
+    _ => null,
+  };
+
+  /// Said on a room's card only when it is not open to everybody.
+  static String? genderOnly(AppLocalizations l10n, String value) => switch (value) {
+    'male' => l10n.genderMaleOnly,
+    'female' => l10n.genderFemaleOnly,
+    _ => null,
+  };
+
+  /// Null when the ad does not say, as for [aircon] and [floor].
+  static String? couples(AppLocalizations l10n, String value) => switch (value) {
+    'yes' => l10n.couplesWelcome,
+    'no' => l10n.couplesNot,
+    _ => null,
+  };
+
+  static String? aircon(AppLocalizations l10n, String value) => switch (value) {
+    'any_time' => l10n.airconAnyTime,
+    'limited_hours' => l10n.airconLimitedHours,
+    _ => null,
+  };
+
+  static String? floor(AppLocalizations l10n, String value) => switch (value) {
+    'low' => l10n.floorLow,
+    'middle' => l10n.floorMiddle,
+    'high' => l10n.floorHigh,
+    _ => null,
+  };
+
   static String? policy(AppLocalizations l10n, String value) => switch (value) {
     'allowed' => l10n.valueAllowed,
     'restricted' => l10n.valueRestricted,
@@ -149,6 +189,7 @@ abstract final class SearchLabels {
     'price_desc' => l10n.sortPriceDesc,
     'lowest_move_in' => l10n.sortLowestMoveIn,
     'nearest_mrt' => l10n.sortNearestMrt,
+    'nearest_point' => l10n.sortNearestPoint,
     'latest' => l10n.sortLatest,
     _ => l10n.sortBestMatch,
   };
@@ -158,6 +199,11 @@ abstract final class SearchLabels {
     < 1000 => l10n.searchDistanceMeters(Formatters.meters(meters)),
     _ => l10n.searchDistanceKilometres(Formatters.decimal(meters / 1000)),
   };
+
+  /// How far a room is from the searched postal code.
+  static String fromPostalCode(AppLocalizations l10n, int meters, String code) => meters < 1000
+      ? l10n.postalDistanceMeters(Formatters.meters(meters), code)
+      : l10n.postalDistanceKilometres(Formatters.kilometres(meters), code);
 
   static String money(Money money) => Formatters.money(money.amount, currency: money.currency);
 

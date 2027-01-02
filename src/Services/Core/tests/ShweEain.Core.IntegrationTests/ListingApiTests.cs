@@ -38,7 +38,7 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal("per_room", root.GetProperty("price").GetProperty("basis").GetString());
         Assert.Equal("Synthetic Central Avenue", root.GetProperty("address").GetProperty("street").GetString());
         // K-70: no block, postal code or map point in the public response.
-        Assert.Equal(["street", "building"], root.GetProperty("address").EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["street", "building", "town"], root.GetProperty("address").EnumerateObject().Select(p => p.Name));
         Assert.False(root.TryGetProperty("location", out _));
         Assert.DoesNotContain("990001", body, StringComparison.Ordinal);
         Assert.DoesNotContain("postalCode", body, StringComparison.OrdinalIgnoreCase);
@@ -63,6 +63,89 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
         Assert.DoesNotContain(property.PropertyId.ToString(), body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(property.RoomIds[0].ToString(), body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(advertiser.ToString(), body, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(PropertyType.Landed)]
+    [InlineData(PropertyType.Shophouse)]
+    [InlineData(PropertyType.Other)]
+    [InlineData(PropertyType.Hdb)]
+    [InlineData(PropertyType.Apartment)]
+    public async Task A_home_that_may_be_one_households_own_shows_only_its_town_to_the_public_and_everything_to_staff(PropertyType type)
+    {
+        using var host = db.CreateModuleHost("shweeain_core");
+        var details = Details(type, otherOccupants: null) with { OwnerStaying = YesNoUnknown.Yes, FlatType = type == PropertyType.Hdb ? FlatType.FourRoom : FlatType.NotApplicable };
+        var (advertiser, property) = await CreatePropertyAsync(host, "990001", details, rooms: 1);
+        var id = await DraftAsync(host, advertiser, property.PropertyId, Offer(property.RoomIds[0], maxLease: null));
+        await RunAsync(host, s => s.SubmitAsync(advertiser, id, Owner, CancellationToken.None));
+
+        using var client = _factory.CreateClient();
+        var body = await client.GetStringAsync(new Uri($"/listings/v1/listings/{id}", UriKind.Relative));
+        using var json = JsonDocument.Parse(body);
+        var address = json.RootElement.GetProperty("address");
+        if (type is PropertyType.Hdb or PropertyType.Apartment)
+        {
+            Assert.Equal("Synthetic Central Avenue", address.GetProperty("street").GetString());
+            Assert.Equal("Synthetic Plaza", address.GetProperty("building").GetString());
+            Assert.Equal(JsonValueKind.Null, address.GetProperty("town").ValueKind);
+        }
+        else
+        {
+            Assert.DoesNotContain("Synthetic Central Avenue", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("Synthetic Plaza", body, StringComparison.Ordinal);
+            Assert.False(string.IsNullOrEmpty(address.GetProperty("town").GetProperty("en").GetString()));
+        }
+
+        // Moderators check the real address.
+        using var scope = host.Services.CreateScope();
+        var staff = await scope.ServiceProvider.GetRequiredService<ShweEain.Listing.Application.ListingModerationService>().GetAsync(id, CancellationToken.None);
+        Assert.Equal("Synthetic Central Avenue", staff!.Listing.Street);
+        Assert.Equal("Synthetic Plaza", staff.Listing.Building);
+    }
+
+    [Fact]
+    public async Task Opening_many_ads_is_limited_per_address_and_per_member()
+    {
+        using var limited = _factory.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ListingRateLimits:DetailsPerMinute"] = "100",
+            ["ListingRateLimits:DetailsPerDay"] = "2",
+        })));
+        using var client = limited.CreateClient();
+        async Task<HttpStatusCode> OpenAsync()
+        {
+            using var response = await client.GetAsync(new Uri($"/listings/v1/listings/{Guid.CreateVersion7()}", UriKind.Relative));
+            return response.StatusCode;
+        }
+
+        Assert.Equal([HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.TooManyRequests], [await OpenAsync(), await OpenAsync(), await OpenAsync()]);
+        using var other = await client.GetAsync(new Uri("/listings/v1/amenities", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, other.StatusCode);
+
+        // A signed-in member has an allowance of their own, also behind the same address.
+        client.DefaultRequestHeaders.Authorization = new("Bearer", ShweEain.Testing.TestTokens.Create(Guid.CreateVersion7()));
+        Assert.Equal([HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.TooManyRequests], [await OpenAsync(), await OpenAsync(), await OpenAsync()]);
+    }
+
+    [Fact]
+    public async Task Loading_very_many_photos_is_limited_and_stops_nothing_else()
+    {
+        using var limited = _factory.WithWebHostBuilder(b => b.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ListingRateLimits:PhotosPerMinute"] = "2",
+        })));
+        using var client = limited.CreateClient();
+        var answers = new List<HttpStatusCode>();
+        for (var i = 0; i < 5; i++) // five, in case a new minute starts on the way
+        {
+            using var response = await client.GetAsync(new Uri($"/media/v1/photos/{Guid.CreateVersion7()}/thumb", UriKind.Relative));
+            answers.Add(response.StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, answers[0]);
+        Assert.Contains(HttpStatusCode.TooManyRequests, answers);
+        using var other = await client.GetAsync(new Uri("/listings/v1/amenities", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, other.StatusCode);
     }
 
     [Fact]
@@ -148,7 +231,11 @@ public sealed class ListingApiTests(DatabaseFixture db) : IDisposable
                 ["Auth:Authority"] = ShweEain.Testing.TestTokens.Issuer,
                 ["Export:SearchApiBaseUrl"] = "https://127.0.0.1:1",
             }));
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now)));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(new FixedClock(DatabaseFixture.Now));
+                ShweEain.Testing.TestTokens.UseTestKeys(services);
+            });
         }
     }
 }

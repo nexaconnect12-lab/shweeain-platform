@@ -10,6 +10,8 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/reload_when_shown.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
@@ -80,27 +82,25 @@ class _PostPageState extends ConsumerState<PostPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authControllerProvider);
-    Widget scaffold(Widget body, {Widget? button}) => Scaffold(
-      appBar: AppBar(
-        title: FitText(l10n.postTitle),
-        actions: [
-          if (auth.signedIn)
-            IconButton(
-              onPressed: () => context.push(AppRoutes.myWanted),
-              tooltip: l10n.myWantedTitle,
-              icon: const Icon(Icons.person_search_outlined),
-            ),
-          if (auth.signedIn)
-            IconButton(
-              onPressed: () => context.push(AppRoutes.myAds),
-              tooltip: l10n.myAdsTitle,
-              icon: const Icon(Icons.list_alt_outlined),
-            ),
-        ],
-      ),
+    Widget scaffold(Widget body, {Widget? button}) => PageScaffold(
+      appBar: AppBar(title: FitText(l10n.postTitle)),
       body: body,
       floatingActionButton: button,
     );
+
+    // With their names: as icons at the top nobody found them.
+    final own = [
+      for (final (icon, title, page) in [
+        (Icons.list_alt_outlined, l10n.myAdsTitle, AppRoutes.myAds),
+        (Icons.person_search_outlined, l10n.myWantedTitle, AppRoutes.myWanted),
+      ])
+        ListTile(
+          leading: Icon(icon),
+          title: Text(title),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(page),
+        ),
+    ];
 
     if (!auth.signedIn) {
       return scaffold(
@@ -129,6 +129,8 @@ class _PostPageState extends ConsumerState<PostPage> {
               FilledButton(onPressed: () => context.go(AppRoutes.advertiser), child: Text(l10n.postAdvertiserButton)),
               const SizedBox(height: Space.s),
               TextButton(onPressed: () => context.push(AppRoutes.myWanted), child: Text(l10n.wantedPostInstead)),
+              const SizedBox(height: Space.s),
+              ...own,
             ],
           ),
         ),
@@ -140,7 +142,7 @@ class _PostPageState extends ConsumerState<PostPage> {
     }
 
     if (advertiser is! AsyncData) {
-      return scaffold(const Center(child: CircularProgressIndicator()));
+      return scaffold(const Loading());
     }
 
     final drafts = ref.watch(draftListProvider).keepingData;
@@ -152,7 +154,12 @@ class _PostPageState extends ConsumerState<PostPage> {
 
     return switch (drafts) {
       AsyncData(:final value) when value.isEmpty => scaffold(
-        EmptyState(icon: Icons.add_home_outlined, title: l10n.postEmptyTitle, message: l10n.postEmptyMessage),
+        EmptyState(
+          icon: Icons.add_home_outlined,
+          title: l10n.postEmptyTitle,
+          message: l10n.postEmptyMessage,
+          action: Column(children: own),
+        ),
         button: button,
       ),
       AsyncData(:final value) => scaffold(
@@ -161,6 +168,8 @@ class _PostPageState extends ConsumerState<PostPage> {
           child: ListView(
             padding: const EdgeInsets.only(bottom: Space.xxxl * 2),
             children: [
+              ...own,
+              const Divider(height: 1),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.s),
                 child: Text(l10n.draftsTitle, style: Theme.of(context).textTheme.titleMedium),
@@ -188,7 +197,7 @@ class _PostPageState extends ConsumerState<PostPage> {
       AsyncError(:final error) => scaffold(
         ApiErrorView(error: error, onRetry: () => ref.invalidate(draftListProvider)),
       ),
-      _ => scaffold(const Center(child: CircularProgressIndicator())),
+      _ => scaffold(const Loading()),
     };
   }
 }
@@ -204,14 +213,14 @@ class PublishedPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final result = this.result;
     if (result == null) {
-      return Scaffold(
+      return PageScaffold(
         appBar: AppBar(),
         body: EmptyState(icon: Icons.check, title: l10n.postTitle, message: ''),
       );
     }
 
     final reasons = [for (final r in result.reviewReasons) ?PostLabels.reviewReason(l10n, r)];
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.postTitle), automaticallyImplyLeading: false),
       body: EmptyState(
         icon: result.live ? Icons.celebration_outlined : Icons.hourglass_top_outlined,

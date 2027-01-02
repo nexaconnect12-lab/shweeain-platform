@@ -102,6 +102,16 @@ public static class ServiceDefaultsExtensions
 
         app.UseForwardedHeaders();
         app.UseMiddleware<CorrelationIdMiddleware>();
+        // Set at the last moment, so that errors have it too and a proxied answer has it once.
+        app.Use((context, next) =>
+        {
+            context.Response.OnStarting(static state =>
+            {
+                ((HttpResponse)state).Headers.XContentTypeOptions = "nosniff";
+                return Task.CompletedTask;
+            }, context.Response);
+            return next(context);
+        });
         app.UseExceptionHandler();
         app.UseStatusCodePages();
 

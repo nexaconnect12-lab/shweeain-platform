@@ -1,6 +1,6 @@
 # Phone notifications (push): set up
 
-Status: **switched on for the test server on 2026-12-26, seen on two devices on 2026-12-27.** Google's Firebase Cloud Messaging carries the notifications (ADR-0016); it costs nothing. Google receives a random number of the app installation and a short text ("New message", an ad's title), never a message or who wrote it.
+Status: **switched on for the test server on 2026-12-26, seen on two devices on 2026-12-27.** Google's Firebase Cloud Messaging carries the notifications (ADR-0016); it costs nothing. Google receives a random number of the app installation and a short text (an ad's title, price and nearest MRT, or the beginning of a chat message unless its reader turned that off) and the address of the ad's picture, never who wrote a message.
 
 Order matters: the new privacy notice must be online before step 4.
 
@@ -38,11 +38,12 @@ Then `docker compose up -d core`. Switch off with `PUSH_ENABLED=false` and the s
 Between 08:00 and 22:00 Singapore time (none are sent at night):
 
 - Sign in on a phone: Android asks for permission. Allow it, then close the app.
-- From another account send a message to the first one. The notification appears without the text or the sender; tapping it opens the conversation.
+- From another account send a message to the first one. The notification has the ad's title, the beginning of the message (unless switched off) and, when the ad has one, its cover photo on the right (large when unfolded), never the sender; tapping it opens the conversation.
 - Sign out on the phone and send another message: nothing arrives.
 
 If nothing arrives:
 
+- Look at the time first: between 22:00 and 08:00 the message arrives in the app but no notification does (reported on 2026-12-30 at about 07:15 between build 19 and build 9; after 08:00 it appeared).
 - With the app open on the screen, Android shows no notification.
 - In silent mode it appears for a few seconds without a sound and then waits in the notification list (swipe down from the top); easy to miss, as on the Redmi on 2026-12-27.
 - A conversation that is still unread notifies again only 15 minutes after the last notification (`Messaging:NotifyAgainAfterMinutes`).

@@ -264,6 +264,16 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
         var heldId = held.Body.GetProperty("listingId").GetGuid();
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, $"/admin/v1/listings/{heldId}/reject", moderator, """{ "reason": "misleading" }""")).Status);
         Assert.Equal("rejected", await db.ScalarAsync<string>("admin", $"SELECT state FROM listing.listing WHERE id = '{heldId}'"));
+
+        var rude = await CreateDraftAsync(token, Complete(description: "No bitches please.", unit: "#12-348"));
+        var rudeHeld = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{rude}/publish", token, """{ "version": 1 }""");
+        Assert.Equal("pending_review", rudeHeld.Body.GetProperty("state").GetString());
+        Assert.Contains("offensive_word_in_text", rudeHeld.Body.GetProperty("reviewReasons").EnumerateArray().Select(r => r.GetString()));
+
+        var named = await CreateDraftAsync(token, Complete(description: "Quiet room. Please contact Ko Aung.", unit: "#12-349"));
+        var namedHeld = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{named}/publish", token, """{ "version": 1 }""");
+        Assert.Equal("pending_review", namedHeld.Body.GetProperty("state").GetString());
+        Assert.Contains("name_in_text", namedHeld.Body.GetProperty("reviewReasons").EnumerateArray().Select(r => r.GetString()));
     }
 
     [Fact]
@@ -614,7 +624,7 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
         return (response.StatusCode, body, raw);
     }
 
-    private static byte[] Jpeg(int width, int height)
+    internal static byte[] Jpeg(int width, int height)
     {
         using var surface = SKSurface.Create(new SKImageInfo(width, height));
         surface.Canvas.Clear(new SKColor((byte)(width % 251), (byte)(height % 241), 120));

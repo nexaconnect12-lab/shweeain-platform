@@ -48,6 +48,8 @@ public sealed class FilterTests
     [InlineData("""{ "cooking": ["unknown"] }""", "cooking")]
     [InlineData("""{ "bathroomTypes": ["unknown"] }""", "bathroomTypes")]
     [InlineData("""{ "ownerStaying": "unknown" }""", "ownerStaying")]
+    [InlineData("""{ "forGender": "both" }""", "forGender")]
+    [InlineData("""{ "forGender": "unknown" }""", "forGender")]
     [InlineData("""{ "groupSize": 0 }""", "groupSize")]
     [InlineData("""{ "maxSharing": 9 }""", "maxSharing")]
     [InlineData("""{ "availability": { "flexibleDays": 7 } }""", "availability.flexibleDays")]
@@ -69,6 +71,8 @@ public sealed class FilterTests
     [InlineData("""{ "location": { "viewport": { "south": 1.4, "west": 103.8, "north": 1.3, "east": 103.9 } } }""", "location.viewport")]
     [InlineData("""{ "location": { "viewport": { "south": 1.0, "west": 103.0, "north": 1.9, "east": 103.9 } } }""", "location.viewport")]
     [InlineData("""{ "location": { "areas": [12] }, "sort": "nearest_mrt" }""", "sort")]
+    [InlineData("""{ "location": { "postalCode": "990001" }, "sort": "nearest_point" }""", "sort")]
+    [InlineData("""{ "location": { "point": { "lat": 1.3, "lng": 103.8, "radiusM": 1000, "postalCode": "<b>" } } }""", "location.point.postalCode")]
     [InlineData("""{ "location": { "viewport": { "south": 1.3, "west": 103.8, "north": 1.301, "east": 103.9 } } }""", "location.viewport")]
     public void Invalid_or_unavailable_inputs_are_reported_per_field(string json, string field) =>
         Assert.Contains(field, Errors(json).Keys);
@@ -115,6 +119,10 @@ public sealed class FilterTests
         Assert.Equal([1, 2], location.Areas);
         Assert.Equal("990001", location.PostalCode);
         Assert.Null(SearchFilterValidator.Normalize(Parse("""{ "location": { "areas": [1] } }"""), Options).Location!.MaxDistanceM);
+
+        const string Point = """{ "location": { "point": { "lat": 1.3, "lng": 103.8, "radiusM": 3000, "postalCode": "990 001" } }, "sort": "nearest_point" }""";
+        Assert.Empty(Errors(Point));
+        Assert.Equal("990001", SearchFilterValidator.Normalize(Parse(Point), Options).Location!.Point!.PostalCode);
     }
 
     [Fact]
@@ -133,6 +141,13 @@ public sealed class FilterTests
         Assert.DoesNotContain(errors.SelectMany(e => e.Value), m => m.Contains("script", StringComparison.Ordinal));
         Assert.Contains("keywords", errors.Keys);
     }
+
+    [Theory]
+    [InlineData("  Master  ROOM,room ", "master|room")]
+    [InlineData("အခန်း၊ ကလီမန်တီ။", "အခန်း|ကလီမန်တီ")]
+    [InlineData(", ()", "")]
+    public void Keywords_are_split_into_different_words(string keywords, string expected) =>
+        Assert.Equal(expected, string.Join('|', KeywordWords.Split(keywords)));
 
     [Fact]
     public void Blank_keywords_are_not_applied()

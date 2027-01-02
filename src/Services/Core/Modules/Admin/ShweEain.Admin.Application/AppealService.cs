@@ -146,7 +146,7 @@ public sealed class AppealService(
             var items = await appeals.ListAsync(status, after, options.QueuePageSize + 1, ct).ConfigureAwait(false);
             var more = items.Count > options.QueuePageSize;
             var page = more ? items.Take(options.QueuePageSize).ToList() : [.. items];
-            return new AppealPage(page, more ? WriteCursor(page[^1]) : null);
+            return new AppealPage(page, more ? WriteCursor(page[^1].CreatedAt, page[^1].Id) : null);
         }, cancellationToken);
     }
 
@@ -269,7 +269,7 @@ public sealed class AppealService(
 
     private static AdminDomainException NotFound() => new("appeal.subject_not_found", "This ad was not removed.");
 
-    private static string WriteCursor(Appeal last) => string.Create(CultureInfo.InvariantCulture, $"{last.CreatedAt.UtcTicks}-{last.Id:N}");
+    internal static string WriteCursor(DateTimeOffset createdAt, Guid id) => string.Create(CultureInfo.InvariantCulture, $"{createdAt.UtcTicks}-{id:N}");
 
     internal static AppealCursor? ReadCursor(string cursor)
     {

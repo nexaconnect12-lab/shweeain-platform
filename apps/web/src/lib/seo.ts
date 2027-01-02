@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { SiteConfig } from './config';
 import type { Lang } from './languages';
+import { dictionary } from '@/i18n/dictionary';
 
 /**
  * Canonical and hreflang links for a page that exists in both languages. `path` is the part after the language,
@@ -11,6 +12,23 @@ export function alternates(lang: Lang, path: string): NonNullable<Metadata['alte
   return {
     canonical: `/${lang}${path}`,
     languages: { my: `/my${path}`, en: `/en${path}`, 'x-default': path === '' ? '/' : `/my${path}` },
+  };
+}
+
+/** What social media show for a shared page (Open Graph); `picture` is the file under /previews, otherwise the site's own. */
+export function social(lang: Lang, page: { title: string; description: string; path: string; picture?: string }): Pick<Metadata, 'openGraph' | 'twitter'> {
+  const image = { url: `/previews/${lang}/${page.picture ?? 'site.jpg'}`, width: 1200, height: 630, type: 'image/jpeg', alt: page.title };
+  return {
+    openGraph: {
+      title: page.title,
+      description: page.description,
+      url: `/${lang}${page.path}`,
+      type: 'website',
+      siteName: dictionary(lang).appTitle,
+      locale: lang === 'my' ? 'my_MM' : 'en_SG',
+      images: [image],
+    },
+    twitter: { card: 'summary_large_image', images: [image] },
   };
 }
 

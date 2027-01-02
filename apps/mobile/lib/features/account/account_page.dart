@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_info/app_update.dart';
 import '../../core/app_info/app_version.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/auth/authenticator.dart';
@@ -12,8 +13,11 @@ import '../../core/settings/app_settings.dart';
 import '../../core/share/share_links.dart';
 import '../../core/share/web_page.dart';
 import '../../core/widgets/fit_text.dart';
+import '../../core/widgets/loading.dart';
+import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../notifications/state/notification_state.dart';
+import '../update/update_views.dart';
 
 /// The Singapore Open Data Licence (docs/compliance/LOCATION_DATA_SOURCES.md).
 const openDataLicence = 'https://data.gov.sg/open-data-licence';
@@ -29,12 +33,14 @@ class AccountPage extends ConsumerWidget {
     final notifier = ref.read(appSettingsProvider.notifier);
     final links = ref.watch(shareLinksProvider);
     final language = Localizations.localeOf(context).languageCode;
+    final updateReady = ref.watch(appUpdateProvider.select((state) => state.update == AppUpdate.ready));
     final pages = [
+      if (links.help(language) case final page?) (Icons.help_outline, l10n.helpTitle, page),
       if (links.privacy(language) case final page?) (Icons.privacy_tip_outlined, l10n.privacyNoticeTitle, page),
       if (links.terms(language) case final page?) (Icons.gavel_outlined, l10n.termsTitle, page),
     ];
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.accountTitle)),
       body: ListView(
         children: [
@@ -94,7 +100,9 @@ class AccountPage extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.info_outline),
               title: Text(l10n.appVersionTitle),
-              subtitle: Text(version),
+              subtitle: Text(updateReady ? '$version\n${l10n.updateReadyTitle}' : version),
+              trailing: updateReady ? const Icon(Icons.open_in_new) : null,
+              onTap: updateReady ? () => openStoreOrSayHow(context, ref) : null,
             ),
           ],
         ],
@@ -115,10 +123,7 @@ class _AccountSection extends ConsumerWidget {
     final controller = ref.read(authControllerProvider.notifier);
 
     if (auth.status == AuthStatus.restoring) {
-      return const Padding(
-        padding: EdgeInsets.all(Space.l),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const Padding(padding: EdgeInsets.all(Space.l), child: Loading());
     }
 
     if (!auth.signedIn) {
@@ -165,6 +170,18 @@ class _AccountSection extends ConsumerWidget {
           subtitle: auth.email == null ? null : Text(auth.email!),
         ),
         ListTile(
+          leading: const Icon(Icons.list_alt_outlined),
+          title: Text(l10n.myAdsTitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.myAds),
+        ),
+        ListTile(
+          leading: const Icon(Icons.person_search_outlined),
+          title: Text(l10n.myWantedTitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.myWanted),
+        ),
+        ListTile(
           leading: const Icon(Icons.storefront_outlined),
           title: Text(l10n.advertiserProfileTitle),
           subtitle: Text(l10n.advertiserProfileSubtitle),
@@ -177,6 +194,13 @@ class _AccountSection extends ConsumerWidget {
           subtitle: Text(l10n.notificationSettingsSubtitle),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.go(AppRoutes.notificationSettings),
+        ),
+        ListTile(
+          leading: const Icon(Icons.block),
+          title: Text(l10n.blockedTitle),
+          subtitle: Text(l10n.blockedSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go(AppRoutes.blockedPeople),
         ),
         ListTile(
           leading: const Icon(Icons.shield_outlined),

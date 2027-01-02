@@ -22,16 +22,17 @@ public sealed class InvalidNotificationEventException : Exception
 }
 
 /// <summary>
-/// Turns <c>alert.matched</c> v1 (Search's matcher), <c>listing.expiry_reminder_due</c> v1 (Listing) and
+/// Turns <c>alert.matched</c> v1 (Search's matcher), <c>listing.expiry_reminder_due</c> and <c>listing.availability_check_due</c> v1 (Listing) and
 /// <c>messaging.message_received</c> v1 (Messaging, ADR-0017) into notifications (ADR-0016). Only known fields are kept, with their lengths checked, so the inbox never stores what a producer added.
 /// </summary>
 public static class NotificationEvents
 {
     public const string AlertMatched = "alert.matched";
     public const string ExpiryReminderDue = "listing.expiry_reminder_due";
+    public const string AvailabilityCheckDue = "listing.availability_check_due";
     public const string MessageReceived = "messaging.message_received";
 
-    public static readonly IReadOnlySet<string> Types = new HashSet<string>(StringComparer.Ordinal) { AlertMatched, ExpiryReminderDue, MessageReceived };
+    public static readonly IReadOnlySet<string> Types = new HashSet<string>(StringComparer.Ordinal) { AlertMatched, ExpiryReminderDue, AvailabilityCheckDue, MessageReceived };
 
     private const int MaxTextLength = 200;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -91,6 +92,20 @@ public static class NotificationEvents
             var expiresAt = Date(data, "expiresAt");
             return new IncomingNotification(eventId, advertiserId, NotificationKind.ExpiryReminder,
                 JsonSerializer.Serialize(new { ListingId = listingId, ExpiresAt = expiresAt }, Json), Daily: false);
+        }
+
+        if (type == AvailabilityCheckDue)
+        {
+            var step = String(data, "step", required: true);
+            if (step is not ("ask" or "paused"))
+            {
+                throw new InvalidNotificationEventException("Unknown step.");
+            }
+
+            // Of the expiry reminder's kind: the same setting turns both off, and apps that do not know the step show the
+            // reminder and open the ad, where the question can be answered.
+            return new IncomingNotification(eventId, Id(data, "advertiserId"), NotificationKind.ExpiryReminder,
+                JsonSerializer.Serialize(new { ListingId = Id(data, "listingId"), Step = step }, Json), Daily: false);
         }
 
         var kind = String(data, "kind", required: true);

@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 import 'package:shweeain_mobile/core/api/api_client.dart';
 import 'package:shweeain_mobile/core/auth/auth_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/share/share_links.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
+import 'package:shweeain_mobile/core/share/web_page.dart';
 import 'package:shweeain_mobile/features/messages/data/messaging_live.dart';
 import 'package:shweeain_mobile/features/messages/ui/thread_page.dart';
 
@@ -23,7 +28,7 @@ void main() {
     WidgetTester tester, {
     bool signedIn = true,
     FakeApi? api,
-    List<Object> overrides = const [],
+    List<Override> overrides = const [],
   }) async {
     final fake = api ?? api0();
     await pumpApp(
@@ -32,6 +37,7 @@ void main() {
       api: fake,
       size: const Size(400, 1600),
       tokenStore: MemoryTokenStore(refreshToken: signedIn ? 'stored' : null),
+      overrides: overrides,
     );
     return fake;
   }
@@ -78,7 +84,7 @@ void main() {
       await openMessages(tester);
       expect(find.text('Common room near Bishan'), findsOneWidget);
       expect(find.text('Yes, from January.'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('1 unread message')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('1 unread message')), findsNWidgets(2), reason: 'the row and the tab');
 
       await tapAndSettle(tester, find.text('Common room near Bishan'));
       expect(find.text('Is the room free?'), findsOneWidget);
@@ -110,6 +116,145 @@ void main() {
       expect(posts(api).single, endsWith('/hide'));
     });
 
+    testWidgets('a conversation can be pinned to the top and unpinned, from the list and from the chat', (
+      tester,
+    ) async {
+      final api = api0();
+      api.messaging.addConversation(titleEn: 'Old room', texts: ['Old'], at: '2026-12-01T02:00:00Z');
+      final middle = api.messaging.addConversation(titleEn: 'Middle room', texts: ['Mid'], at: '2026-12-10T02:00:00Z');
+      api.messaging.addConversation(titleEn: 'New room', texts: ['New'], at: '2026-12-20T02:00:00Z');
+      await open(tester, api: api);
+      await openMessages(tester);
+      List<String> order() {
+        final rooms = ['Old room', 'Middle room', 'New room'];
+        return rooms..sort((a, b) => tester.getTopLeft(find.text(a)).dy.compareTo(tester.getTopLeft(find.text(b)).dy));
+      }
+
+      expect(order(), ['New room', 'Middle room', 'Old room']);
+      expect(find.bySemanticsLabel(RegExp('Pinned')), findsNothing);
+
+      await tester.longPress(find.text('Old room'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Pin to the top'));
+      expect(order(), ['Old room', 'New room', 'Middle room']);
+      expect(find.byIcon(Icons.push_pin), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Pinned')), findsOneWidget);
+
+      // A message elsewhere does not pass the pinned one.
+      api.live.push('message', {
+        'id': '00000000-0000-7000-8100-0000000000ff',
+        'conversationId': middle['id'],
+        'seq': 2,
+        'mine': false,
+        'body': 'News',
+        'sentAt': '2026-12-21T02:00:00Z',
+      });
+      await tester.pumpAndSettle();
+      expect(order(), ['Old room', 'Middle room', 'New room']);
+
+      await tapAndSettle(tester, find.text('Old room'));
+      await tapAndSettle(tester, find.byTooltip('More actions'));
+      await tapAndSettle(tester, find.text('Unpin from the top'));
+      await tapAndSettle(tester, find.byTooltip('Back'));
+      expect(order().last, 'Old room');
+      expect(find.byIcon(Icons.push_pin), findsNothing);
+    });
+
+    testWidgets('one pin too many is explained', (tester) async {
+      final api = api0();
+      api.messaging.maxPinned = 0;
+      api.messaging.addConversation();
+      await open(tester, api: api);
+      await openMessages(tester);
+      await tester.longPress(find.text('Common room near Bishan'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Pin to the top'));
+      expect(find.text('You cannot pin any more chats. Unpin one first.'), findsOneWidget);
+      expect(find.byIcon(Icons.push_pin), findsNothing);
+    });
+
+    testWidgets('a starred message is found again in its chat, however old, and its star can be removed', (
+      tester,
+    ) async {
+      final api = api0();
+      api.messaging
+        ..messagePageSize = 20
+        ..addConversation(
+          texts: [for (var i = 1; i <= 90; i++) i == 5 ? 'Block 1, Example Road' : 'Line $i\nand more'],
+        );
+      await open(tester, api: api);
+      await openMessages(tester);
+
+      // Nothing yet: the page says how.
+      await tapAndSettle(tester, find.byTooltip('Starred messages'));
+      expect(find.text('No starred messages yet'), findsOneWidget);
+      await tapAndSettle(tester, find.byTooltip('Back'));
+
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      await tester.longPress(find.text('Line 90\nand more'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Add a star'));
+      expect(
+        find.byWidgetPredicate((w) => w is Semantics && (w.properties.value ?? '').startsWith('With a star')),
+        findsOneWidget,
+      );
+      api.messaging.messages.values.single[4]
+        ..['starred'] = true
+        ..['starredAt'] = 1 << 40;
+      await tapAndSettle(tester, find.byTooltip('Back'));
+
+      await tapAndSettle(tester, find.byTooltip('Starred messages'));
+      expect(
+        tester.getTopLeft(find.text('Block 1, Example Road')).dy,
+        lessThan(tester.getTopLeft(find.text('Line 90\nand more')).dy),
+      );
+      await tapAndSettle(tester, find.text('Block 1, Example Road'));
+      expect(find.byType(ThreadPage), findsOneWidget);
+      final y = tester.getCenter(find.text('Block 1, Example Road')).dy;
+      expect(y, inInclusiveRange(200, 1400));
+
+      // The star taken away in the chat is gone from the list on the way back; the other one goes there.
+      await tester.longPress(find.text('Block 1, Example Road'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Remove the star'));
+      await tapAndSettle(tester, find.byTooltip('Back'));
+      expect(find.text('Block 1, Example Road'), findsNothing);
+      await tapAndSettle(tester, find.byTooltip('Remove the star'));
+      expect(find.text('No starred messages yet'), findsOneWidget);
+      expect(api.messaging.messages.values.single.where((m) => m['starred'] == true), isEmpty);
+    });
+
+    testWidgets('a star that cannot be saved is taken back and says so; more stars load on request', (tester) async {
+      final api = api0();
+      api.messaging
+        ..pageSize = 1
+        ..addConversation(texts: ['First', 'Second']);
+      for (final (i, m) in api.messaging.messages.values.single.indexed) {
+        m
+          ..['starred'] = i == 0
+          ..['starredAt'] = i;
+      }
+
+      await open(tester, api: api);
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      api.messaging.refuseNextSend = 'messaging.conflict';
+      await tester.longPress(find.text('Second'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Add a star'));
+      expect(find.text('That did not work. Try again.'), findsOneWidget);
+      expect(find.byIcon(Icons.star), findsOneWidget);
+
+      api.messaging.messages.values.single[1]['starred'] = true;
+      await tapAndSettle(tester, find.byTooltip('Back'));
+      await tapAndSettle(tester, find.byTooltip('Starred messages'));
+      expect(find.text('Second'), findsOneWidget);
+      expect(find.text('First'), findsNothing);
+      await tapAndSettle(tester, find.text('Show earlier messages'));
+      expect(find.text('First'), findsOneWidget);
+      expect(find.text('Show earlier messages'), findsNothing);
+    });
+
     testWidgets('a conversation about a room request is named without the other person', (tester) async {
       final api = api0();
       api.messaging.addConversation(kind: 'wanted_request', role: 'owner', titleEn: null, titleMy: null);
@@ -129,6 +274,49 @@ void main() {
       return (api, c['id']! as String);
     }
 
+    testWidgets('every message of the other person gets answers to tap; the person sends them', (tester) async {
+      final api = api0();
+      api.messaging.addConversation(
+        role: 'owner',
+        subjectId: listingId(1),
+        texts: ['Can I cook at home?'],
+        mine: [false],
+      );
+      await open(tester, api: api);
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      // The ad's own words first.
+      await tapAndSettle(tester, find.text('Cooking: Light cooking'));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Cooking: Light cooking');
+      expect(find.text('When would you like to come?'), findsNothing);
+      expect(api.messaging.sent, isEmpty);
+
+      // Emptied: they are there again. Sent: nothing to answer any more.
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('When would you like to come?'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('When would you like to come?'));
+      await tapAndSettle(tester, find.byTooltip('Send'));
+      expect(api.messaging.sent.last.$2['body'], 'When would you like to come?');
+      expect(find.text('Cooking: Light cooking'), findsNothing);
+    });
+
+    testWidgets('who looks for a room gets other answers, and the ad is not loaded for them', (tester) async {
+      final api = api0();
+      api.messaging.addConversation(
+        subjectId: listingId(1),
+        texts: ['Hello', 'Please transfer the deposit today.'],
+        mine: [true, false],
+      );
+      await open(tester, api: api);
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      expect(find.text('I would like to see the room first.'), findsOneWidget);
+      expect(find.text('Yes, the room is still available.'), findsNothing);
+      expect(api.requests.where((r) => r.url.path.startsWith('/listings/v1/listings/')), isEmpty);
+    });
+
     testWidgets('sends a message and shows it; the composer empties', (tester) async {
       final (api, id) = await openThread(tester);
       await tester.enterText(find.byType(TextField), '  Can I view it on Saturday?  ');
@@ -140,6 +328,213 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     });
 
+    testWidgets('a long press offers a reply, which quotes the message above the field and in the sent one', (
+      tester,
+    ) async {
+      final (api, id) = await openThread(tester);
+      final hello = api.messaging.messages[id]!.first['id'];
+      Future<void> reply() async {
+        await tester.longPress(find.text('Hello'));
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, find.text('Reply'));
+      }
+
+      await reply();
+      expect(find.text('The other person: Hello'), findsOneWidget);
+      await tapAndSettle(tester, find.byTooltip('Cancel the reply'));
+      expect(find.text('The other person: Hello'), findsNothing);
+
+      await reply();
+      await tester.enterText(find.byType(TextField), 'Hi there');
+      api.messaging.refuseNextSend = 'messaging.conflict';
+      await tapAndSettle(tester, find.byTooltip('Send'));
+      expect(find.byTooltip('Cancel the reply'), findsOneWidget, reason: 'a failed send keeps the text and the quote');
+      await tester.pump(const Duration(seconds: 5)); // the error message, which covers the button, goes
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.byTooltip('Send'));
+      expect(api.messaging.sent.last.$1, '/messaging/v1/conversations/$id/messages');
+      expect(api.messaging.sent.last.$2, {'body': 'Hi there', 'replyToId': hello});
+      expect(find.byTooltip('Cancel the reply'), findsNothing);
+      expect(find.text('The other person: Hello'), findsOneWidget);
+    });
+
+    testWidgets('a reaction shows at once, is taken back by choosing it again, and put back when it fails', (
+      tester,
+    ) async {
+      final (api, id) = await openThread(tester);
+      final path = '/messaging/v1/conversations/$id/messages/${api.messaging.messages[id]!.first['id']}/reaction';
+      Future<void> react(String emoji) async {
+        await tester.longPress(find.text('Hello'));
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, find.bySemanticsLabel('React with $emoji'));
+      }
+
+      await react('👍');
+      expect(api.messaging.sent.last.$1, path);
+      expect(api.messaging.sent.last.$2, {'reaction': 'like'});
+      expect(find.bySemanticsLabel('You: 👍'), findsOneWidget);
+
+      api.messaging.refuseNextSend = 'messaging.blocked';
+      await react('😢');
+      expect(find.text('You cannot message this person.'), findsOneWidget);
+      expect(find.bySemanticsLabel('You: 👍'), findsOneWidget);
+
+      await react('👍');
+      expect(api.messaging.sent.last.$1, path);
+      expect(api.messaging.sent.last.$2, {'reaction': null});
+      expect(find.bySemanticsLabel('You: 👍'), findsNothing);
+    });
+
+    testWidgets('copy puts the text on the clipboard; delete for me asks first and removes it here', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      final (api, id) = await openThread(tester);
+      final messageId = api.messaging.messages[id]!.first['id'];
+      await tester.longPress(find.text('Hello'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Copy'));
+      expect(copied, 'Hello');
+
+      Future<void> delete() async {
+        await tester.longPress(find.text('Hello'));
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, find.text('Delete for me'));
+      }
+
+      await delete();
+      expect(find.text('You will not see it any more. The other person still can.'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Cancel'));
+      expect(find.text('Hello'), findsOneWidget);
+      await delete();
+      await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Delete for me'));
+      expect(posts(api).last, '/messaging/v1/conversations/$id/messages/$messageId/hide');
+      expect(find.text('Hello'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Common room near Bishan'), findsOneWidget);
+      expect(find.text('Hello'), findsNothing);
+    });
+
+    testWidgets('one\'s own message can be edited; what was being written before comes back', (tester) async {
+      final api = FakeApi();
+      final c = api.messaging.addConversation(texts: ['Is it fre?', 'Yes'], mine: [true, false]);
+      final mine = api.messaging.messages[c['id']]!.first;
+      api.messaging.messages[c['id']]!.last['replyTo'] = {'id': mine['id'], 'mine': true, 'body': 'Is it fre?'};
+      await pumpApp(
+        tester,
+        api: api,
+        tokenStore: MemoryTokenStore(refreshToken: 'stored'),
+      );
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      await tester.enterText(find.byType(TextField), 'Half a mess');
+
+      Future<void> edit() async {
+        await tester.longPress(find.text('Is it fre?'));
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, find.text('Edit'));
+      }
+
+      String field() => tester.widget<TextField>(find.byType(TextField)).controller!.text;
+      await edit();
+      expect(field(), 'Is it fre?');
+      expect(find.text('Edit message: Is it fre?'), findsOneWidget);
+      await tapAndSettle(tester, find.byTooltip('Stop editing'));
+      expect(field(), 'Half a mess');
+
+      await edit();
+      await tester.enterText(find.byType(TextField), 'Is it free?');
+      api.messaging.refuseNextSend = 'messaging.edit_closed';
+      await tapAndSettle(tester, find.byTooltip('Save'));
+      expect(find.text('This message can no longer be edited.'), findsOneWidget);
+      expect(field(), 'Is it free?');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.byTooltip('Save'));
+      expect(api.messaging.sent.last.$1, '/messaging/v1/conversations/${c['id']}/messages/${mine['id']}');
+      expect(api.messaging.sent.last.$2, {'body': 'Is it free?'});
+      expect(find.text('Is it free?'), findsOneWidget);
+      expect(find.text('You: Is it free?'), findsOneWidget, reason: 'the quote changes too');
+      expect(find.textContaining('· Edited'), findsOneWidget);
+      expect(field(), 'Half a mess');
+    });
+
+    testWidgets('one\'s own message can be deleted for everyone and leaves a note', (tester) async {
+      final api = FakeApi();
+      final c = api.messaging.addConversation(texts: ['Hello', 'My number is 1'], mine: [false, true]);
+      final mine = api.messaging.messages[c['id']]!.last;
+      await pumpApp(
+        tester,
+        api: api,
+        tokenStore: MemoryTokenStore(refreshToken: 'stored'),
+      );
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+
+      // The other person's message: neither edit nor delete for everyone.
+      await tester.longPress(find.text('Hello'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Delete for everyone'), findsNothing);
+      await tester.tapAt(const Offset(200, 50));
+      await tester.pumpAndSettle();
+
+      await tester.longPress(find.text('My number is 1'));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Delete for everyone'));
+      expect(find.text('Delete this message for both of you?'), findsOneWidget);
+      await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Delete for everyone'));
+      expect(api.messaging.sent.last.$1, '/messaging/v1/conversations/${c['id']}/messages/${mine['id']}');
+      expect(api.messaging.sent.last.$2, {'method': 'DELETE'});
+      expect(find.text('My number is 1'), findsNothing);
+      expect(find.text('This message was deleted'), findsOneWidget);
+
+      // The note itself can only be removed.
+      await tester.longPress(find.text('This message was deleted'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete for me'), findsOneWidget);
+      for (final gone in ['Reply', 'Edit', 'Copy', 'Delete for everyone']) {
+        expect(find.text(gone), findsNothing);
+      }
+
+      await tester.tapAt(const Offset(200, 50));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.byType(BackButton));
+      expect(find.text('This message was deleted'), findsOneWidget, reason: 'the preview in the list');
+    });
+
+    testWidgets('after the time for it, editing is not offered', (tester) async {
+      final api = FakeApi();
+      final c = api.messaging.addConversation(texts: ['Hi there'], mine: [true]);
+      api.messaging.messages[c['id']]!.first['editableUntil'] = '2020-01-01T00:00:00Z';
+      await pumpApp(
+        tester,
+        api: api,
+        tokenStore: MemoryTokenStore(refreshToken: 'stored'),
+      );
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      await tester.longPress(find.text('Hi there'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Delete for everyone'), findsOneWidget);
+    });
+
+    testWidgets('where nobody can write, a message can only be copied or deleted', (tester) async {
+      await openThread(tester, canSend: false);
+      await tester.longPress(find.text('Hello'));
+      await tester.pumpAndSettle();
+      expect(find.text('Copy'), findsOneWidget);
+      expect(find.text('Delete for me'), findsOneWidget);
+      expect(find.text('Reply'), findsNothing);
+      expect(find.text('👍'), findsNothing);
+    });
+
     testWidgets('a refused message keeps the text and says why', (tester) async {
       final (api, _) = await openThread(tester);
       api.messaging.refuseNextSend = 'messaging.blocked';
@@ -147,6 +542,15 @@ void main() {
       await tapAndSettle(tester, find.byTooltip('Send'));
       expect(find.text('You cannot message this person.'), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Hello again');
+
+      api.messaging.refuseNextSend = 'messaging.message_offensive';
+      await tapAndSettle(tester, find.byTooltip('Send'));
+      expect(find.text('You cannot message this person.'), findsNothing);
+      expect(find.textContaining('has a word that is not allowed'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Hello again');
+      await tester.enterText(find.byType(TextField), 'Hello');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('has a word that is not allowed'), findsNothing);
     });
 
     testWidgets('blocking asks first, then stops sending', (tester) async {
@@ -165,11 +569,11 @@ void main() {
       await tapAndSettle(tester, find.byTooltip('More actions'));
       await tapAndSettle(tester, find.text('Report this chat'));
       expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Report')).onPressed, isNull);
-      await tapAndSettle(tester, find.text('Scam or asking for money'));
+      await tapAndSettle(tester, find.text('Danger or threat'));
       await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Report'));
       final (path, body) = api.messaging.sent.last;
       expect(path, '/messaging/v1/conversations/$id/report');
-      expect(body, {'reason': 'scam', 'block': true});
+      expect(body, {'reason': 'danger', 'block': true});
       expect(find.text('Thank you. We will review your report.'), findsOneWidget);
     });
 
@@ -237,6 +641,23 @@ void main() {
       api.live.push('read', {'conversationId': id, 'seq': 1});
       await tester.pumpAndSettle();
       expect(find.textContaining('Seen'), findsOneWidget);
+    });
+
+    testWidgets('shows the other person\'s reaction, and what was deleted on another device goes', (tester) async {
+      final api = api0();
+      final c = api.messaging.addConversation(texts: ['Hello', 'Second'], mine: [true, true]);
+      final id = c['id']! as String;
+      await open(tester, api: api);
+      await openMessages(tester);
+      await tapAndSettle(tester, find.text('Common room near Bishan'));
+      final [first, second] = [for (final m in api.messaging.messages[id]!) m['id']];
+      api.live
+        ..push('reaction', {'conversationId': id, 'messageId': first, 'myReaction': 'like', 'otherReaction': 'thanks'})
+        ..push('reaction', {'conversationId': id, 'messageId': second, 'myReaction': null, 'otherReaction': 'party'})
+        ..push('hidden', {'conversationId': id, 'messageId': second});
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('You: 👍, The other person: 🙏'), findsOneWidget);
+      expect(find.text('Second'), findsNothing);
     });
 
     testWidgets('after the connection drops, it reconnects and catches up on what arrived meanwhile', (tester) async {
@@ -363,14 +784,34 @@ void main() {
       WidgetTester tester, {
       bool signedIn = true,
       List<String> channels = const ['in_app_chat'],
+      List<String>? shown,
+      List<Uri>? opened,
     }) async {
       final api = FakeApi(
         listings: [syntheticItem(1)],
         details: {
-          listingId(1): syntheticDetail(1, changes: {'contactChannels': channels}),
+          listingId(1): syntheticDetail(
+            1,
+            changes: {
+              'contactChannels': channels,
+              if (shown != null)
+                'advertiser': {'type': 'owner', 'contactVerified': shown.isNotEmpty, 'contacts': shown},
+            },
+          ),
         },
       );
-      await open(tester, api: api, signedIn: signedIn);
+      await open(
+        tester,
+        api: api,
+        signedIn: signedIn,
+        overrides: [
+          if (opened != null)
+            openWebPageProvider.overrideWithValue((page) async {
+              opened.add(page);
+              return true;
+            }),
+        ],
+      );
       await tapAndSettle(tester, find.byType(Card).first);
       return api;
     }
@@ -396,6 +837,80 @@ void main() {
       expect(body, {'subjectKind': 'listing', 'subjectId': listingId(1), 'body': 'Is it still available?'});
       expect(find.byType(ThreadPage), findsOneWidget);
       expect(find.text('Is it still available?'), findsOneWidget);
+    });
+
+    testWidgets(
+      'a tap puts a ready-made question into the message, a second tap takes it out; nothing is sent by itself',
+      (tester) async {
+        final api = await openDetail(tester);
+        await tapAndSettle(tester, find.text('Contact the advertiser').first);
+        await tapAndSettle(tester, find.text('Message in the app'));
+        String written() => tester.widget<TextField>(find.byType(TextField)).controller!.text;
+        const available = 'Is the room still available?';
+        const cooking = 'Can I cook at home?';
+
+        await tester.enterText(find.byType(TextField), 'Hello.');
+        await tapAndSettle(tester, find.text(available));
+        await tapAndSettle(tester, find.text(cooking));
+        expect(written(), 'Hello. $available $cooking');
+        expect(find.byIcon(Icons.check), findsNWidgets(2));
+
+        await tapAndSettle(tester, find.text(available));
+        expect(written(), 'Hello. $cooking');
+        expect(find.byIcon(Icons.check), findsOneWidget);
+
+        // Changing the sentence in the field makes it the person's own text.
+        await tester.enterText(find.byType(TextField), 'Can I cook at home in the evening?');
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.check), findsNothing);
+        expect(api.messaging.sent, isEmpty);
+
+        await tapAndSettle(tester, find.byTooltip('Send'));
+        expect(api.messaging.sent.first.$2['body'], 'Can I cook at home in the evening?');
+        expect(find.text(available), findsNothing);
+      },
+    );
+
+    testWidgets('a chosen question shows what the ad already says, and nothing for what it does not say', (
+      tester,
+    ) async {
+      await openDetail(tester);
+      await tapAndSettle(tester, find.text('Contact the advertiser').first);
+      await tapAndSettle(tester, find.text('Message in the app'));
+      expect(find.text('The ad already says'), findsNothing);
+
+      await tapAndSettle(tester, find.text('When can I come and see the room?'));
+      expect(find.text('The ad already says'), findsNothing);
+
+      await tapAndSettle(tester, find.text('Can I cook at home?'));
+      expect(find.text('The ad already says'), findsOneWidget);
+      expect(find.text('Light cooking'), findsOneWidget);
+      expect(find.text('2 of 3'), findsNothing);
+
+      for (final question in [
+        'Is the room still available?',
+        'How many people live in the home?',
+        'Are water, electricity and Wi-Fi included in the rent?',
+      ]) {
+        await tapAndSettle(tester, find.text(question));
+      }
+
+      expect(find.text('Jan 15, 2027'), findsOneWidget);
+      expect(find.text('2 of 3'), findsOneWidget);
+      expect(find.text(r'About S$60 a month, paid separately'), findsOneWidget);
+
+      await tapAndSettle(tester, find.text('Can I cook at home?'));
+      expect(find.text('Light cooking'), findsNothing);
+    });
+
+    testWidgets('a ready-made question that would make the message too long is not added', (tester) async {
+      await openDetail(tester);
+      await tapAndSettle(tester, find.text('Contact the advertiser').first);
+      await tapAndSettle(tester, find.text('Message in the app'));
+      final long = 'a' * maxMessageLength;
+      await tester.enterText(find.byType(TextField), long);
+      await tapAndSettle(tester, find.text('Can I cook at home?'));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, long);
     });
 
     testWidgets('Message opens the conversation already started, with its messages; Back returns to the ad', (
@@ -475,6 +990,54 @@ void main() {
       expect(copied, '+65 8000 0001');
     });
 
+    testWidgets('the WhatsApp button opens a chat with the advertiser that names the ad', (tester) async {
+      final opened = <Uri>[];
+      final api = await openDetail(
+        tester,
+        channels: ['in_app_chat', 'phone', 'whatsapp'],
+        shown: ['whatsapp'],
+        opened: opened,
+      );
+      api.messaging.contacts[listingId(1)] = [
+        {'kind': 'whatsapp', 'value': '+6580000001'},
+      ];
+      expect(api.requests.where((r) => r.url.path.contains('/contact')), isEmpty);
+      expect(find.byTooltip('Share'), findsOneWidget);
+      await tapAndSettle(tester, find.text('WhatsApp'));
+      expect(opened.single.host, 'wa.me');
+      expect(opened.single.path, '/6580000001');
+      expect(opened.single.queryParameters['text'], startsWith('Hello, I saw your ad on TohEain: '));
+
+      // The limit is explained, and nothing opens.
+      api.messaging.refuseNextSend = 'messaging.daily_limit';
+      await tapAndSettle(tester, find.text('WhatsApp'));
+      expect(opened, hasLength(1));
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
+    testWidgets('signed out, the WhatsApp button asks to sign in and gets no number', (tester) async {
+      final opened = <Uri>[];
+      final api = await openDetail(
+        tester,
+        signedIn: false,
+        channels: ['in_app_chat', 'whatsapp'],
+        shown: ['whatsapp'],
+        opened: opened,
+      );
+      await tapAndSettle(tester, find.text('WhatsApp'));
+      expect(find.text('Sign in to message the advertiser or see their contact details.'), findsOneWidget);
+      expect(opened, isEmpty);
+      expect(api.requests.where((r) => r.url.path.contains('/contact')), isEmpty);
+    });
+
+    testWidgets('contacts that are offered but not confirmed are not offered to look at', (tester) async {
+      await openDetail(tester, channels: ['in_app_chat', 'whatsapp'], shown: []);
+      expect(find.text('WhatsApp'), findsNothing);
+      await tapAndSettle(tester, find.text('Contact the advertiser').first);
+      expect(find.text('Message in the app'), findsOneWidget);
+      expect(find.text('Show contact details'), findsNothing);
+    });
+
     testWidgets('a listing with nothing to reveal says so', (tester) async {
       final api = await openDetail(tester, channels: ['phone']);
       await tapAndSettle(tester, find.text('Contact the advertiser').first);
@@ -493,6 +1056,9 @@ void main() {
       await tapAndSettle(tester, find.byTooltip('Room requests'));
       await tapAndSettle(tester, find.text('Quiet nurse looking for a common room.').first);
       await tapAndSettle(tester, find.text('Message'));
+      expect(find.text('Is the room still available?'), findsNothing);
+      await tapAndSettle(tester, find.text('Would you like to come and see the room?'));
+      expect(find.widgetWithText(TextField, 'Would you like to come and see the room?'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'I have a room near you.');
       await tapAndSettle(tester, find.byTooltip('Send'));
       expect(api.messaging.sent.first.$2, {
@@ -510,7 +1076,16 @@ void main() {
         testWidgets('conversations and a thread: ${locale.languageCode} ${mode.name}', (tester) async {
           final handle = tester.ensureSemantics();
           final api = api0();
-          api.messaging.addConversation(texts: ['Hello', 'Hi'], mine: [true, false], unread: 1, otherReadSeq: 1);
+          final c = api.messaging.addConversation(
+            texts: ['Hello', 'Hi'],
+            mine: [true, false],
+            unread: 1,
+            otherReadSeq: 1,
+          );
+          c['pinned'] = true;
+          api.messaging.messages[c['id']]!.last
+            ..['starred'] = true
+            ..['starredAt'] = 1;
           await pumpApp(
             tester,
             start: AppRoutes.search,
@@ -524,6 +1099,29 @@ void main() {
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           await expectLater(tester, meetsGuideline(textContrastGuideline));
           await tapAndSettle(tester, find.byType(ListTile).first);
+          final texts = AppLocalizations.of(tester.element(find.byType(ThreadPage)));
+          expect(find.text(texts.messagesAskViewing), findsOneWidget);
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+          // The starred messages.
+          unawaited(GoRouter.of(tester.element(find.byType(ThreadPage))).push(AppRoutes.starred));
+          await tester.pumpAndSettle();
+          expect(find.text('Hi'), findsOneWidget);
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+          await tester.tap(find.byType(BackButton).last);
+          await tester.pumpAndSettle();
+
+          // The first message, with a ready-made question chosen.
+          unawaited(GoRouter.of(tester.element(find.byType(ThreadPage))).push('/compose/listing/${listingId(1)}'));
+          await tester.pumpAndSettle();
+          await tapAndSettle(
+            tester,
+            find.text(AppLocalizations.of(tester.element(find.byType(TextField))).messagesAskAvailable),
+          );
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           await expectLater(tester, meetsGuideline(textContrastGuideline));

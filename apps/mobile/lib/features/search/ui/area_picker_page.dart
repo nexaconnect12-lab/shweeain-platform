@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/api/api_error_view.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/search_filter.dart';
 import '../data/search_models.dart';
@@ -26,10 +28,12 @@ class _AreaPickerPageState extends State<AreaPickerPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(
         title: FitText(l10n.areaPickerTitle),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(_areas), child: Text(l10n.stationPickerDone))],
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(_areas), child: FitText(l10n.stationPickerDone)),
+        ],
       ),
       body: AreaPicker(initial: widget.selection, max: widget.max, onChanged: (areas) => _areas = areas),
     );
@@ -94,7 +98,7 @@ class _AreaPickerState extends ConsumerState<AreaPicker> {
       ),
       AsyncData(:final value) => _list(l10n, value),
       AsyncError(:final error) => ApiErrorView(error: error, onRetry: () => ref.invalidate(areasProvider)),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const Loading(),
     };
   }
 
@@ -104,6 +108,7 @@ class _AreaPickerState extends ConsumerState<AreaPicker> {
         ..._region(l10n, region, [...all.where((a) => a.parentId == region.id)]),
     ];
     return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(bottom: Space.xl),
       children: [
         Padding(

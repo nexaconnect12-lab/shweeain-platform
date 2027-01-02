@@ -26,7 +26,12 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         _downstream = builder.Build();
         _downstream.MapGet("/search/v1/json", () => Results.Json(new { text = new string('a', 5000) }));
-        _downstream.MapGet("/media/v1/photo", () => Results.Bytes(new byte[5000], "image/jpeg"));
+        _downstream.MapGet("/media/v1/photo", (HttpContext ctx) =>
+        {
+            ctx.Response.Headers.XContentTypeOptions = "nosniff"; // as MediaEndpoints does
+            return Results.Bytes(new byte[5000], "image/jpeg");
+        });
+        _downstream.MapGet("/search/v1/client", (HttpContext ctx) => Results.Text(ctx.Request.Headers["X-Forwarded-For"].ToString()));
         _downstream.MapGet("/{**path}", (HttpContext ctx) =>
             Results.Text($"{ctx.Request.Path}|{ctx.Request.Headers[CorrelationHeader]}"));
         await _downstream.StartAsync();
@@ -57,6 +62,7 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
     [InlineData("/messaging/v1/conversations")]
     [InlineData("/reports/v1/listings/abc")]
     [InlineData("/appeals/v1/listings/abc")]
+    [InlineData("/feedback/v1")]
     public async Task Known_routes_are_forwarded_with_the_correlation_id(string path)
     {
         using var client = _gateway!.CreateClient();
@@ -78,6 +84,25 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
 
         var id = Assert.Single(response.Headers.GetValues(CorrelationHeader));
         Assert.Equal($"/search/v1/listings|{id}", await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>The website and the reverse proxy name the visitor; the services must get that one address and nothing else (K-85).</summary>
+    [Theory]
+    [InlineData("172.30.55.9", "203.0.113.7", "203.0.113.7")]
+    [InlineData("172.30.55.9", "198.51.100.1, 203.0.113.7", "203.0.113.7")]
+    [InlineData("192.0.2.9", "203.0.113.7", "192.0.2.9")] // from outside the trusted network the header is not believed
+    public async Task Services_get_the_address_a_trusted_caller_names(string connection, string header, string expected)
+    {
+        await using var gateway = _gateway!.WithWebHostBuilder(web => web.UseSetting("Proxy:TrustedNetworks:0", "172.30.55.0/24"));
+        var context = await gateway.Server.SendAsync(request =>
+        {
+            request.Request.Path = "/search/v1/client";
+            request.Request.Headers["X-Forwarded-For"] = header;
+            request.Connection.RemoteIpAddress = IPAddress.Parse(connection);
+        });
+
+        using var reader = new StreamReader(context.Response.Body);
+        Assert.Equal(expected, await reader.ReadToEndAsync());
     }
 
     [Theory]
@@ -125,6 +150,17 @@ public sealed class GatewayRoutingTests : IAsyncLifetime
         using var response = await client.SendAsync(request);
         Assert.Empty(response.Content.Headers.ContentEncoding);
         Assert.InRange((await response.Content.ReadAsByteArrayAsync()).Length, 5000, 5100);
+    }
+
+    [Theory]
+    [InlineData("/search/v1/json")]
+    [InlineData("/media/v1/photo")] // the service says it too: once is enough
+    [InlineData("/unknown")]
+    public async Task Browsers_are_told_not_to_guess_the_kind_of_an_answer(string path)
+    {
+        using var client = _gateway!.CreateClient();
+        using var response = await client.GetAsync(new Uri(path, UriKind.Relative));
+        Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
     }
 
     [Fact]

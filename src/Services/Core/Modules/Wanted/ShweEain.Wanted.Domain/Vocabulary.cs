@@ -59,6 +59,12 @@ public enum WantedReviewReason
     /// a moderator decides whether it is a lawful description or a discriminatory preference (C-12, T-15).
     /// </summary>
     ProtectedAttributeInText = 4,
+
+    /// <summary>The text has a word from the list of offensive ones.</summary>
+    OffensiveWordInText = 5,
+
+    /// <summary>The text seems to name a person.</summary>
+    NameInText = 6,
 }
 
 /// <summary><c>Wanted:ReviewMode</c>: the same choices as listings (owner decision, Phase 15).</summary>

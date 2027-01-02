@@ -8,7 +8,10 @@ import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/choice_dropdown.dart';
+import '../../../core/widgets/contact_channels_picker.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../core/widgets/price_label.dart';
 import '../../../core/widgets/selectable_chips.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -127,7 +130,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
     _lookingFor = {...ad.lookingFor};
     _descriptionMy.text = ad.descriptionMy ?? '';
     _descriptionEn.text = ad.descriptionEn ?? '';
-    _channels = {...ad.contactChannels};
+    _channels = {'in_app_chat', ...ad.contactChannels};
     _loaded = true;
   }
 
@@ -195,10 +198,6 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
 
     if (_descriptionMy.text.trim().isEmpty && _descriptionEn.text.trim().isEmpty) {
       return l10n.wantedDescriptionRequired;
-    }
-
-    if (_channels.isEmpty) {
-      return l10n.adContactRequired;
     }
 
     return null;
@@ -291,13 +290,13 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
     final title = FitText(_editing ? l10n.wantedEditTitle : l10n.wantedNewTitle);
     if (!_loaded) {
       return switch (ref.watch(myWantedAdProvider(widget.id!))) {
-        AsyncError(:final error) => Scaffold(
+        AsyncError(:final error) => PageScaffold(
           appBar: AppBar(title: title),
           body: ApiErrorView(error: error, onRetry: () => ref.invalidate(myWantedAdProvider(widget.id!))),
         ),
-        _ => Scaffold(
+        _ => PageScaffold(
           appBar: AppBar(title: title),
-          body: const Center(child: CircularProgressIndicator()),
+          body: const Loading(),
         ),
       };
     }
@@ -609,7 +608,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
       ),
       section(
         l10n.wantedContactLabel,
-        chips(WantedOptions.channels, _channels, (c) => WantedLabels.channel(l10n, c), (s) => _channels = s),
+        ContactChannelsPicker(selected: _channels, onChanged: (channels) => setState(() => _channels = {...channels})),
         hint: l10n.wantedContactNote,
       ),
       if (_error != null)
@@ -624,7 +623,7 @@ class _WantedFormPageState extends ConsumerState<WantedFormPage> {
       ),
     ];
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: title),
       // One column rather than a lazy list: the form is short enough, and every field keeps its state while scrolling.
       body: SingleChildScrollView(

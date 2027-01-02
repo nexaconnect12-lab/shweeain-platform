@@ -30,6 +30,12 @@ public sealed record SearchFilter
     public IReadOnlyList<string>? Visitors { get; init; }
     public IReadOnlyList<string>? Pets { get; init; }
     public string? OwnerStaying { get; init; }
+
+    /// <summary>Whom the room must be open to: <c>male</c> or <c>female</c>. Ads for both fit either; ads that do not say never fit.</summary>
+    public string? ForGender { get; init; }
+
+    /// <summary>Only ads that say couples are welcome; ads that do not say never fit.</summary>
+    public bool? CouplesWelcome { get; init; }
     public AvailabilityFilter? Availability { get; init; }
     public int? RecentlyConfirmedDays { get; init; }
     public IReadOnlyList<int>? RequiredAmenities { get; init; }
@@ -79,6 +85,9 @@ public sealed record PointFilter
     public double? Lat { get; init; }
     public double? Lng { get; init; }
     public int? RadiusM { get; init; }
+
+    /// <summary>The postal code the point was taken from: only a name for it, kept with a saved search. It selects nothing.</summary>
+    public string? PostalCode { get; init; }
 }
 
 public sealed record ViewportFilter

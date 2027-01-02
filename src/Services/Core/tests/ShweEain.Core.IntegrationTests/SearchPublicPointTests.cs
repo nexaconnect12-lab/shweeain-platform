@@ -72,6 +72,20 @@ public sealed class SearchPublicPointTests(DatabaseFixture db)
         Assert.Equal(new[] { a.ListingId, b.ListingId }.Order(), page.Page!.Items.Select(i => i.ListingId));
         Assert.Single(page.Page.Items.Select(i => i.NearestStation!.DistanceM).Distinct());
 
+        // What a map gets is that centre too, and nothing at all when the property may be one household's own home.
+        Assert.All(page.Page.Items, i =>
+        {
+            Assert.Equal(centre.Latitude, i.ApproximateLocation!.Latitude, 9);
+            Assert.Equal(centre.Longitude, i.ApproximateLocation.Longitude, 9);
+        });
+        foreach (var type in new[] { "landed", "shophouse", "other" })
+        {
+            await db.ExecuteAsync("admin", $"UPDATE search.room_listing_index SET property_type = '{type}' WHERE listing_id = '{a.ListingId}'");
+            var house = await OkAsync(host, filter);
+            Assert.Null(house.Page!.Items.Single(i => i.ListingId == a.ListingId).ApproximateLocation);
+            Assert.NotNull(house.Page.Items.Single(i => i.ListingId == b.ListingId).ApproximateLocation);
+        }
+
         // Without a station filter (nearest station overall, best match) the same holds.
         var all = await OkAsync(host, new SearchFilter { Country = C });
         Assert.Single(all.Page!.Items.Select(i => i.NearestStation!.DistanceM).Distinct());

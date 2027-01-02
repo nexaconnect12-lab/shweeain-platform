@@ -383,6 +383,12 @@ abstract class AppLocalizations {
   /// **'Available from'**
   String get factAvailableFrom;
 
+  /// No description provided for @availableNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Available now'**
+  String get availableNow;
+
   /// No description provided for @factCooking.
   ///
   /// In en, this message translates to:
@@ -473,6 +479,90 @@ abstract class AppLocalizations {
   /// **'Nearest MRT: {station}'**
   String nearestStation(String station);
 
+  /// No description provided for @stationOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get stationOnMap;
+
+  /// No description provided for @mapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get mapTitle;
+
+  /// No description provided for @mapOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the map'**
+  String get mapOpen;
+
+  /// No description provided for @mapSearchHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Search this area'**
+  String get mapSearchHere;
+
+  /// No description provided for @mapAreaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The circle shows roughly where the room is, not the exact home.'**
+  String get mapAreaNote;
+
+  /// No description provided for @mapRoughNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The prices stand roughly where the rooms are, not at the exact home.'**
+  String get mapRoughNote;
+
+  /// No description provided for @mapEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rooms match here. Move the map or use fewer filters.'**
+  String get mapEmpty;
+
+  /// No description provided for @mapThisRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'This room'**
+  String get mapThisRoom;
+
+  /// No description provided for @mapNearbyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The prices are other rooms.'**
+  String get mapNearbyNote;
+
+  /// No description provided for @mapNearbyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No other rooms in this area. Move the map to look somewhere else.'**
+  String get mapNearbyEmpty;
+
+  /// No description provided for @mapNearbyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Other rooms could not be loaded.'**
+  String get mapNearbyFailed;
+
+  /// No description provided for @mapOnlyTown.
+  ///
+  /// In en, this message translates to:
+  /// **'This ad names only the town, so its room is not on the map.'**
+  String get mapOnlyTown;
+
+  /// No description provided for @mapNotAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first {count} rooms are shown. Zoom in and search the area to see more.'**
+  String mapNotAll(int count);
+
+  /// No description provided for @mapWithoutPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 room is not on the map, because its ad names only the town.} other{{count} rooms are not on the map, because their ads name only the town.}}'**
+  String mapWithoutPlace(int count);
+
   /// No description provided for @badgePhoneVerified.
   ///
   /// In en, this message translates to:
@@ -542,8 +632,56 @@ abstract class AppLocalizations {
   /// No description provided for @placeSearchLabel.
   ///
   /// In en, this message translates to:
-  /// **'MRT station, line or area'**
+  /// **'MRT station, area or postal code'**
   String get placeSearchLabel;
+
+  /// No description provided for @postalSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example the postal code of your workplace or school. Rooms near it are shown, the nearest first.'**
+  String get postalSearchHint;
+
+  /// No description provided for @postalSearchUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Postal codes cannot be looked up right now. Choose an MRT station or area, or try again later.'**
+  String get postalSearchUnavailable;
+
+  /// No description provided for @postalNear.
+  ///
+  /// In en, this message translates to:
+  /// **'Near {code}'**
+  String postalNear(String code);
+
+  /// No description provided for @postalDistanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight-line distance from {code}, approximate'**
+  String postalDistanceNote(String code);
+
+  /// No description provided for @postalDistanceMeters.
+  ///
+  /// In en, this message translates to:
+  /// **'About {meters} m from {code}'**
+  String postalDistanceMeters(String meters, String code);
+
+  /// No description provided for @postalDistanceKilometres.
+  ///
+  /// In en, this message translates to:
+  /// **'About {km} km from {code}'**
+  String postalDistanceKilometres(String km, String code);
+
+  /// No description provided for @placeAnyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows rooms that fit any one of the chosen places.'**
+  String get placeAnyNote;
+
+  /// No description provided for @sortNearestPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest to the postal code'**
+  String get sortNearestPoint;
 
   /// No description provided for @placePickerTitle.
   ///
@@ -604,6 +742,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See all rooms'**
   String get homeSeeAll;
+
+  /// No description provided for @homeKept.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. These rooms are from {time}. They may have changed or be gone.'**
+  String homeKept(String time);
+
+  /// No description provided for @similarRoomsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar rooms'**
+  String get similarRoomsTitle;
+
+  /// No description provided for @similarRoomsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More rooms near {station}'**
+  String similarRoomsMore(String station);
 
   /// No description provided for @homeEmpty.
   ///
@@ -905,6 +1061,12 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get tryAgain;
 
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loading;
+
   /// No description provided for @loadMoreFailed.
   ///
   /// In en, this message translates to:
@@ -964,6 +1126,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When you choose a value, listings that do not state it are not shown.'**
   String get filtersUnknownNote;
+
+  /// No description provided for @filterWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Search words'**
+  String get filterWords;
+
+  /// No description provided for @filterWordsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks in the title, the town and the MRT stations near the room, for example \"condo\" or \"Bugis\".'**
+  String get filterWordsHint;
 
   /// No description provided for @filterPrice.
   ///
@@ -1304,8 +1478,14 @@ abstract class AppLocalizations {
   /// No description provided for @badgeContactVerified.
   ///
   /// In en, this message translates to:
-  /// **'Contact verified'**
+  /// **'Contact number confirmed'**
   String get badgeContactVerified;
+
+  /// No description provided for @badgeContactVerifiedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The advertiser confirmed a contact number of this ad with a code. We did not check the person or the room.'**
+  String get badgeContactVerifiedNote;
 
   /// No description provided for @leaseTermsNotStated.
   ///
@@ -1330,6 +1510,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contact the advertiser'**
   String get detailContact;
+
+  /// No description provided for @agoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get agoNow;
+
+  /// No description provided for @agoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h ago'**
+  String agoHours(int count);
+
+  /// No description provided for @agoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d ago'**
+  String agoDays(int count);
+
+  /// No description provided for @detailPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted {date}'**
+  String detailPosted(String date);
+
+  /// The number people name an ad by, for example to support.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad number {number}'**
+  String adNumber(String number);
+
+  /// How often the ad was opened; shown only from about ten on.
+  ///
+  /// In en, this message translates to:
+  /// **'Views: {count}'**
+  String detailViews(String count);
 
   /// No description provided for @detailCosts.
   ///
@@ -1898,7 +2114,7 @@ abstract class AppLocalizations {
   /// No description provided for @contactShowOnListingsHint.
   ///
   /// In en, this message translates to:
-  /// **'Tenants see this contact on your ads. You can change this at any time.'**
+  /// **'Tenants see this contact on your ads once it is confirmed. You can change this at any time.'**
   String get contactShowOnListingsHint;
 
   /// No description provided for @contactHidden.
@@ -2090,14 +2306,20 @@ abstract class AppLocalizations {
   /// No description provided for @contactVerifiedHint.
   ///
   /// In en, this message translates to:
-  /// **'Your ads show this badge because your e-mail address or a contact is verified.'**
+  /// **'Your ads show this badge when they offer a contact that you confirmed and show.'**
   String get contactVerifiedHint;
 
   /// No description provided for @contactUnverifiedHint.
   ///
   /// In en, this message translates to:
-  /// **'Verify a contact to show the contact verified badge on your ads.'**
+  /// **'Tenants see a contact only after you confirm it with a code. Ads that offer it then also show a badge.'**
   String get contactUnverifiedHint;
+
+  /// No description provided for @contactChecksUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'We cannot check phone numbers yet, so tenants do not see these contacts. They can message you in the app.'**
+  String get contactChecksUnavailable;
 
   /// No description provided for @actionFailed.
   ///
@@ -2375,6 +2597,60 @@ abstract class AppLocalizations {
   /// **'App version'**
   String get appVersionTitle;
 
+  /// No description provided for @updateReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is ready'**
+  String get updateReadyTitle;
+
+  /// No description provided for @updateReadyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Update TohEain to get the latest improvements and fixes.'**
+  String get updateReadyMessage;
+
+  /// No description provided for @updateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateAction;
+
+  /// No description provided for @updateNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get updateNotNow;
+
+  /// No description provided for @updateNeededTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please update TohEain'**
+  String get updateNeededTitle;
+
+  /// No description provided for @updateNeededMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This version can no longer be used. Update it in Google Play to continue. Your ads, messages and saved rooms are kept.'**
+  String get updateNeededMessage;
+
+  /// No description provided for @updateNeededMessageApple.
+  ///
+  /// In en, this message translates to:
+  /// **'This version can no longer be used. Update it in the App Store to continue. Your ads, messages and saved rooms are kept.'**
+  String get updateNeededMessageApple;
+
+  /// No description provided for @updateStoreClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play did not open. Open it and look for TohEain.'**
+  String get updateStoreClosed;
+
+  /// No description provided for @updateStoreClosedApple.
+  ///
+  /// In en, this message translates to:
+  /// **'The App Store did not open. Open it and look for TohEain.'**
+  String get updateStoreClosedApple;
+
   /// No description provided for @dataSourcesTitle.
   ///
   /// In en, this message translates to:
@@ -2402,7 +2678,7 @@ abstract class AppLocalizations {
   /// No description provided for @postalAddressPrivate.
   ///
   /// In en, this message translates to:
-  /// **'The ad shows the street, the building name and the nearest station. It never shows the block, unit number or postal code.'**
+  /// **'The ad shows the street, the building name and the nearest station. For a landed house, a shophouse or \"Other property\" it shows only the town and the nearest station. It never shows the block, unit number or postal code.'**
   String get postalAddressPrivate;
 
   /// No description provided for @nearbyStationsTitle.
@@ -2450,7 +2726,7 @@ abstract class AppLocalizations {
   /// No description provided for @ownerStayingHdbHint.
   ///
   /// In en, this message translates to:
-  /// **'To rent out rooms in an HDB flat, the owner must live in the flat.'**
+  /// **'If the owner does not live there, HDB must have approved renting out the whole flat.'**
   String get ownerStayingHdbHint;
 
   /// No description provided for @otherOccupantsLabel.
@@ -2657,6 +2933,126 @@ abstract class AppLocalizations {
   /// **'Already living'**
   String get occupancyCurrentLabel;
 
+  /// No description provided for @forGenderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'For gender'**
+  String get forGenderLabel;
+
+  /// No description provided for @genderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get genderMale;
+
+  /// No description provided for @genderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get genderFemale;
+
+  /// No description provided for @genderBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get genderBoth;
+
+  /// No description provided for @genderMaleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Male only'**
+  String get genderMaleOnly;
+
+  /// No description provided for @genderFemaleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Female only'**
+  String get genderFemaleOnly;
+
+  /// No description provided for @filterForGenderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms for both are shown too.'**
+  String get filterForGenderHint;
+
+  /// No description provided for @couplesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Couples'**
+  String get couplesLabel;
+
+  /// No description provided for @couplesWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome'**
+  String get couplesWelcome;
+
+  /// No description provided for @couplesNot.
+  ///
+  /// In en, this message translates to:
+  /// **'Not possible'**
+  String get couplesNot;
+
+  /// No description provided for @filterCouples.
+  ///
+  /// In en, this message translates to:
+  /// **'Couples welcome'**
+  String get filterCouples;
+
+  /// No description provided for @airconLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Air-con use'**
+  String get airconLabel;
+
+  /// No description provided for @airconHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty if the room has no air-con.'**
+  String get airconHint;
+
+  /// No description provided for @airconAnyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get airconAnyTime;
+
+  /// No description provided for @airconLimitedHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Certain hours only'**
+  String get airconLimitedHours;
+
+  /// No description provided for @floorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor'**
+  String get floorLabel;
+
+  /// No description provided for @floorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'About how high the home is. The exact floor is not shown.'**
+  String get floorHint;
+
+  /// No description provided for @floorLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get floorLow;
+
+  /// No description provided for @floorMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle'**
+  String get floorMiddle;
+
+  /// No description provided for @floorHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get floorHigh;
+
   /// No description provided for @cookingLabel.
   ///
   /// In en, this message translates to:
@@ -2708,8 +3104,26 @@ abstract class AppLocalizations {
   /// No description provided for @photosFailed.
   ///
   /// In en, this message translates to:
-  /// **'{count} photos could not be added.'**
+  /// **'{count, plural, =1{1 photo} other{{count} photos}} could not be added.'**
   String photosFailed(int count);
+
+  /// No description provided for @photosUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} photos uploaded'**
+  String photosUploading(int done, int total);
+
+  /// No description provided for @photosNotUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo was not uploaded.} other{{count} photos were not uploaded.}}'**
+  String photosNotUploaded(int count);
+
+  /// No description provided for @photosLeaveOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out'**
+  String get photosLeaveOut;
 
   /// No description provided for @photoCover.
   ///
@@ -2780,7 +3194,7 @@ abstract class AppLocalizations {
   /// No description provided for @textNoContactHint.
   ///
   /// In en, this message translates to:
-  /// **'Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.'**
+  /// **'Do not put names of people, phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.'**
   String get textNoContactHint;
 
   /// No description provided for @templateWrite.
@@ -2951,6 +3365,18 @@ abstract class AppLocalizations {
   /// **'{what} in {home} near {station}'**
   String templateTitleNear(String what, String home, String station);
 
+  /// No description provided for @templateTitleForMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a male roommate in {room}'**
+  String templateTitleForMale(String room);
+
+  /// No description provided for @templateTitleForFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a female roommate in {room}'**
+  String templateTitleForFemale(String room);
+
   /// No description provided for @templateTitleStation.
   ///
   /// In en, this message translates to:
@@ -3005,6 +3431,12 @@ abstract class AppLocalizations {
   /// **'Lease: {value}'**
   String templateLease(String value);
 
+  /// No description provided for @templateForGender.
+  ///
+  /// In en, this message translates to:
+  /// **'For gender: {value}'**
+  String templateForGender(String value);
+
   /// No description provided for @templateCooking.
   ///
   /// In en, this message translates to:
@@ -3029,6 +3461,24 @@ abstract class AppLocalizations {
   /// **'Pets: {value}'**
   String templatePets(String value);
 
+  /// No description provided for @templateCouples.
+  ///
+  /// In en, this message translates to:
+  /// **'Couples are welcome.'**
+  String get templateCouples;
+
+  /// No description provided for @templateAircon.
+  ///
+  /// In en, this message translates to:
+  /// **'Air-con: {value}'**
+  String templateAircon(String value);
+
+  /// No description provided for @templateFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor: {value}'**
+  String templateFloor(String value);
+
   /// No description provided for @templateOwnerStaying.
   ///
   /// In en, this message translates to:
@@ -3050,8 +3500,14 @@ abstract class AppLocalizations {
   /// No description provided for @contactChannelsHint.
   ///
   /// In en, this message translates to:
-  /// **'Your numbers come from your advertiser profile; verified contacts earn a badge.'**
+  /// **'Tenants can always write to you in the app. You can offer other contacts too. They come from your advertiser profile, and tenants see one only after you confirmed it with a code.'**
   String get contactChannelsHint;
+
+  /// No description provided for @contactChatAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat in the app: always on'**
+  String get contactChatAlways;
 
   /// No description provided for @contactInAppChat.
   ///
@@ -3221,11 +3677,11 @@ abstract class AppLocalizations {
   /// **'Finish your advertiser profile and accept the current declarations first.'**
   String get problemAdvertiserNotReady;
 
-  /// No description provided for @problemHdbOwnerMustStay.
+  /// No description provided for @problemOwnerStayingRequired.
   ///
   /// In en, this message translates to:
-  /// **'Rooms in an HDB flat can be rented out only while the owner lives there.'**
-  String get problemHdbOwnerMustStay;
+  /// **'Say whether the owner lives in the flat.'**
+  String get problemOwnerStayingRequired;
 
   /// No description provided for @publishBlocked.
   ///
@@ -3298,6 +3754,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The text has a unit number.'**
   String get reviewUnitInText;
+
+  /// No description provided for @reviewOffensiveWord.
+  ///
+  /// In en, this message translates to:
+  /// **'The text has a word that may offend people.'**
+  String get reviewOffensiveWord;
+
+  /// No description provided for @reviewNameInText.
+  ///
+  /// In en, this message translates to:
+  /// **'The text may have a person\'s name.'**
+  String get reviewNameInText;
 
   /// No description provided for @reviewDuplicate.
   ///
@@ -3436,6 +3904,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A moderator checks this ad before it shows in search.'**
   String get adPendingMessage;
+
+  /// No description provided for @adAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the room still available?'**
+  String get adAskTitle;
+
+  /// No description provided for @adAskMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please answer by {date}. Without an answer the ad will be paused.'**
+  String adAskMessage(String date);
+
+  /// No description provided for @adPausedWithoutAnswerMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ad is paused because you did not answer. If the room is still available, one tap shows it again.'**
+  String get adPausedWithoutAnswerMessage;
+
+  /// No description provided for @adAnswerRented.
+  ///
+  /// In en, this message translates to:
+  /// **'Rented'**
+  String get adAnswerRented;
 
   /// No description provided for @adPausedMessage.
   ///
@@ -3652,6 +4144,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paused'**
   String get historyPaused;
+
+  /// No description provided for @historyPausedWithoutAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused, no answer whether the room is still available'**
+  String get historyPausedWithoutAnswer;
 
   /// No description provided for @historyResumed.
   ///
@@ -4250,7 +4748,7 @@ abstract class AppLocalizations {
   /// No description provided for @wantedDescriptionHint.
   ///
   /// In en, this message translates to:
-  /// **'Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.'**
+  /// **'Write in Myanmar, English or both. No names of people, phone numbers or links: requests that have them wait for a check.'**
   String get wantedDescriptionHint;
 
   /// No description provided for @wantedDescriptionMy.
@@ -4718,8 +5216,26 @@ abstract class AppLocalizations {
   /// No description provided for @inboxExpiryMessage.
   ///
   /// In en, this message translates to:
-  /// **'Repost it or confirm it is still available to keep it live.'**
+  /// **'Repost it to keep it online, or mark it as rented.'**
   String get inboxExpiryMessage;
+
+  /// No description provided for @inboxAskMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to answer. Without an answer the ad will be paused.'**
+  String get inboxAskMessage;
+
+  /// No description provided for @inboxPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ad is paused'**
+  String get inboxPausedTitle;
+
+  /// No description provided for @inboxPausedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Still available? Tap to show it again.'**
+  String get inboxPausedMessage;
 
   /// No description provided for @inboxUnread.
   ///
@@ -4738,6 +5254,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications'**
   String get notificationSettingsTitle;
+
+  /// No description provided for @notificationSettingsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification settings'**
+  String get notificationSettingsOpen;
 
   /// No description provided for @notificationSettingsSubtitle.
   ///
@@ -4802,7 +5324,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationExpiry.
   ///
   /// In en, this message translates to:
-  /// **'Ads about to expire'**
+  /// **'Reminders about my ads'**
   String get notificationExpiry;
 
   /// No description provided for @messagesSignInMessage.
@@ -4877,6 +5399,12 @@ abstract class AppLocalizations {
   /// **'You cannot message this person.'**
   String get messagesErrorBlocked;
 
+  /// No description provided for @messagesErrorOffensive.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the message has a word that is not allowed. Change it and send it again.'**
+  String get messagesErrorOffensive;
+
   /// No description provided for @messagesErrorLimit.
   ///
   /// In en, this message translates to:
@@ -4949,6 +5477,180 @@ abstract class AppLocalizations {
   /// **'Seen'**
   String get messagesSeen;
 
+  /// No description provided for @messagesOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Message options'**
+  String get messagesOptions;
+
+  /// No description provided for @messagesReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get messagesReply;
+
+  /// No description provided for @messagesCancelReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the reply'**
+  String get messagesCancelReply;
+
+  /// No description provided for @messagesReactWith.
+  ///
+  /// In en, this message translates to:
+  /// **'React with {emoji}'**
+  String messagesReactWith(String emoji);
+
+  /// No description provided for @messagesDeleteForMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for me'**
+  String get messagesDeleteForMe;
+
+  /// No description provided for @messagesDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message for you?'**
+  String get messagesDeleteTitle;
+
+  /// No description provided for @messagesDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not see it any more. The other person still can.'**
+  String get messagesDeleteMessage;
+
+  /// No description provided for @messagesQuoteDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'You deleted this message'**
+  String get messagesQuoteDeleted;
+
+  /// No description provided for @messagesActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get messagesActionFailed;
+
+  /// No description provided for @messagesErrorGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This message is no longer here.'**
+  String get messagesErrorGone;
+
+  /// No description provided for @messagesEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get messagesEdit;
+
+  /// No description provided for @messagesEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit message'**
+  String get messagesEditing;
+
+  /// No description provided for @messagesCancelEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop editing'**
+  String get messagesCancelEdit;
+
+  /// No description provided for @messagesEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get messagesEdited;
+
+  /// No description provided for @messagesDeleteForAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for everyone'**
+  String get messagesDeleteForAll;
+
+  /// No description provided for @messagesDeleteAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message for both of you?'**
+  String get messagesDeleteAllTitle;
+
+  /// No description provided for @messagesDeleteAllMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You will both see \"This message was deleted\". If the other person reports this chat, our staff can still read it.'**
+  String get messagesDeleteAllMessage;
+
+  /// No description provided for @messagesDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This message was deleted'**
+  String get messagesDeleted;
+
+  /// No description provided for @messagesErrorEditClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This message can no longer be edited.'**
+  String get messagesErrorEditClosed;
+
+  /// No description provided for @messagesPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to the top'**
+  String get messagesPin;
+
+  /// No description provided for @messagesUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin from the top'**
+  String get messagesUnpin;
+
+  /// No description provided for @messagesPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get messagesPinned;
+
+  /// No description provided for @messagesErrorPinLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot pin any more chats. Unpin one first.'**
+  String get messagesErrorPinLimit;
+
+  /// No description provided for @messagesStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a star'**
+  String get messagesStar;
+
+  /// No description provided for @messagesUnstar.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the star'**
+  String get messagesUnstar;
+
+  /// No description provided for @messagesStarred.
+  ///
+  /// In en, this message translates to:
+  /// **'With a star'**
+  String get messagesStarred;
+
+  /// No description provided for @messagesStarredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred messages'**
+  String get messagesStarredTitle;
+
+  /// No description provided for @messagesStarredEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No starred messages yet'**
+  String get messagesStarredEmptyTitle;
+
+  /// No description provided for @messagesStarredEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold a message in a chat and tap \"Add a star\", for example on an address or a viewing time. You find it here again. Only you can see your stars.'**
+  String get messagesStarredEmptyMessage;
+
   /// No description provided for @messagesSafety.
   ///
   /// In en, this message translates to:
@@ -5018,7 +5720,7 @@ abstract class AppLocalizations {
   /// No description provided for @messagesBlocked.
   ///
   /// In en, this message translates to:
-  /// **'Blocked.'**
+  /// **'Blocked. To undo this, go to Account, then Blocked people.'**
   String get messagesBlocked;
 
   /// No description provided for @messagesReportSent.
@@ -5081,6 +5783,168 @@ abstract class AppLocalizations {
   /// **'Tell them about your room. Your email and phone number are not shared.'**
   String get messagesFirstHintRequest;
 
+  /// No description provided for @messagesStarters.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to add to your message. You can change it before sending.'**
+  String get messagesStarters;
+
+  /// No description provided for @messagesAdSays.
+  ///
+  /// In en, this message translates to:
+  /// **'The ad already says'**
+  String get messagesAdSays;
+
+  /// No description provided for @messagesAdSaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Is that enough? Tap the question again to take it out of your message.'**
+  String get messagesAdSaysHint;
+
+  /// No description provided for @messagesAnswerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, the room is still available.'**
+  String get messagesAnswerAvailable;
+
+  /// No description provided for @messagesAnswerViewing.
+  ///
+  /// In en, this message translates to:
+  /// **'When would you like to come?'**
+  String get messagesAnswerViewing;
+
+  /// No description provided for @messagesAnswerPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'How many people will stay?'**
+  String get messagesAnswerPeople;
+
+  /// No description provided for @messagesAnswerLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you, I will answer soon.'**
+  String get messagesAnswerLater;
+
+  /// No description provided for @messagesAnswerRented.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, the room is already rented.'**
+  String get messagesAnswerRented;
+
+  /// No description provided for @messagesAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested answers'**
+  String get messagesAnswers;
+
+  /// No description provided for @messagesAnswerWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes. Which day and time suits you?'**
+  String get messagesAnswerWhen;
+
+  /// No description provided for @messagesAnswerOtherDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, is another day possible?'**
+  String get messagesAnswerOtherDay;
+
+  /// No description provided for @messagesAnswerWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'You are welcome.'**
+  String get messagesAnswerWelcome;
+
+  /// No description provided for @messagesAnswerThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you.'**
+  String get messagesAnswerThanks;
+
+  /// No description provided for @messagesAnswerTellingThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for telling me.'**
+  String get messagesAnswerTellingThanks;
+
+  /// No description provided for @messagesAnswerSeeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'I would like to see the room first.'**
+  String get messagesAnswerSeeFirst;
+
+  /// No description provided for @messagesAnswerEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I come this evening?'**
+  String get messagesAnswerEvening;
+
+  /// No description provided for @messagesAnswerWeekend.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I come this weekend?'**
+  String get messagesAnswerWeekend;
+
+  /// No description provided for @messagesAnswerOnePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'One person.'**
+  String get messagesAnswerOnePerson;
+
+  /// No description provided for @messagesAnswerTwoPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Two people.'**
+  String get messagesAnswerTwoPeople;
+
+  /// No description provided for @messagesAskAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the room still available?'**
+  String get messagesAskAvailable;
+
+  /// No description provided for @messagesAskViewing.
+  ///
+  /// In en, this message translates to:
+  /// **'When can I come and see the room?'**
+  String get messagesAskViewing;
+
+  /// No description provided for @messagesAskPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'How many people live in the home?'**
+  String get messagesAskPeople;
+
+  /// No description provided for @messagesAskUtilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Are water, electricity and Wi-Fi included in the rent?'**
+  String get messagesAskUtilities;
+
+  /// No description provided for @messagesAskCooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I cook at home?'**
+  String get messagesAskCooking;
+
+  /// No description provided for @messagesOfferRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a room for rent. Are you still looking?'**
+  String get messagesOfferRoom;
+
+  /// No description provided for @messagesOfferMoveIn.
+  ///
+  /// In en, this message translates to:
+  /// **'When would you like to move in?'**
+  String get messagesOfferMoveIn;
+
+  /// No description provided for @messagesOfferViewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Would you like to come and see the room?'**
+  String get messagesOfferViewing;
+
   /// No description provided for @contactTitle.
   ///
   /// In en, this message translates to:
@@ -5104,6 +5968,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show contact details'**
   String get contactShowDetails;
+
+  /// No description provided for @whatsAppCheckButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm on WhatsApp'**
+  String get whatsAppCheckButton;
+
+  /// No description provided for @whatsAppCheckIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Send us a WhatsApp message from {value}, so that we know the number is yours. The message is written for you: just press Send, then come back here.'**
+  String whatsAppCheckIntro(String value);
+
+  /// No description provided for @whatsAppCheckWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your message...'**
+  String get whatsAppCheckWaiting;
+
+  /// No description provided for @whatsAppCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'I have sent it'**
+  String get whatsAppCheckAgain;
+
+  /// No description provided for @whatsAppCheckNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your message has not arrived yet. Send it from this number, without changing the text.'**
+  String get whatsAppCheckNotYet;
+
+  /// No description provided for @whatsAppCheckText.
+  ///
+  /// In en, this message translates to:
+  /// **'I want to confirm this WhatsApp number for my TohEain account. Code: {code}'**
+  String whatsAppCheckText(String code);
+
+  /// No description provided for @contactWhatsAppHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenants see a WhatsApp number after you confirm it with a message to us. We cannot check other numbers yet, so tenants do not see them.'**
+  String get contactWhatsAppHint;
+
+  /// No description provided for @whatsAppAdText.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, I saw your ad on TohEain: {title}'**
+  String whatsAppAdText(String title);
 
   /// No description provided for @contactNone.
   ///
@@ -5168,7 +6080,7 @@ abstract class AppLocalizations {
   /// No description provided for @wantedContactNote.
   ///
   /// In en, this message translates to:
-  /// **'Your name and contact details are never shown on a request. If you allow chat in the app, members can message you here.'**
+  /// **'Your name and contact details are never shown on a request. Members can message you in the app.'**
   String get wantedContactNote;
 
   /// No description provided for @notificationMessages.
@@ -5176,6 +6088,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New messages'**
   String get notificationMessages;
+
+  /// No description provided for @notificationMessageText.
+  ///
+  /// In en, this message translates to:
+  /// **'Show message text'**
+  String get notificationMessageText;
+
+  /// No description provided for @notificationMessageTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn this off if other people can see your phone.'**
+  String get notificationMessageTextHint;
 
   /// No description provided for @messagesErrorTooLong.
   ///
@@ -5200,6 +6124,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scam or fraud'**
   String get reportReasonScam;
+
+  /// No description provided for @reportReasonDanger.
+  ///
+  /// In en, this message translates to:
+  /// **'Danger or threat'**
+  String get reportReasonDanger;
 
   /// No description provided for @reportReasonWrongInformation.
   ///
@@ -5405,6 +6335,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 character left} other{{count} characters left}}'**
   String reportDetailsRemaining(int count);
 
+  /// No description provided for @helpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and safety'**
+  String get helpTitle;
+
   /// No description provided for @privacyNoticeTitle.
   ///
   /// In en, this message translates to:
@@ -5570,7 +6506,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountDelay.
   ///
   /// In en, this message translates to:
-  /// **'It can take longer in some cases, but at most {days} days after your request.'**
+  /// **'It can take longer in some cases, but at most {days} days after your request. We send you an e-mail when it is done.'**
   String deleteAccountDelay(int days);
 
   /// No description provided for @deleteAccountButton.
@@ -5600,7 +6536,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountPendingMessage.
   ///
   /// In en, this message translates to:
-  /// **'Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts.'**
+  /// **'Deletion is planned for {date} and is finished by {latest} at the latest. Your ads are hidden and your room requests are closed. You can keep your account until the deletion starts. We send you an e-mail when it is done.'**
   String deleteAccountPendingMessage(String date, String latest);
 
   /// No description provided for @deleteAccountCancel.
@@ -5740,6 +6676,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You already asked for another review of this ad.'**
   String get appealErrorAlreadyMade;
+
+  /// No description provided for @blockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get blockedTitle;
+
+  /// No description provided for @blockedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See who you blocked, or unblock them'**
+  String get blockedSubtitle;
+
+  /// No description provided for @blockedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You and these people cannot message each other, and you do not see their ads in search.'**
+  String get blockedMessage;
+
+  /// No description provided for @blockedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not blocked anyone'**
+  String get blockedEmptyTitle;
+
+  /// No description provided for @blockedEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'To block someone, open your conversation with them and choose Block from the menu.'**
+  String get blockedEmptyMessage;
+
+  /// No description provided for @blockedUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked person'**
+  String get blockedUnknown;
+
+  /// No description provided for @blockedAdvertiser.
+  ///
+  /// In en, this message translates to:
+  /// **'The person who posted this ad'**
+  String get blockedAdvertiser;
+
+  /// No description provided for @blockedWroteAboutAd.
+  ///
+  /// In en, this message translates to:
+  /// **'A person who wrote to you about this ad'**
+  String get blockedWroteAboutAd;
+
+  /// No description provided for @blockedSeeker.
+  ///
+  /// In en, this message translates to:
+  /// **'The person looking for a room'**
+  String get blockedSeeker;
+
+  /// No description provided for @blockedWroteAboutRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'A person who wrote to you about your request'**
+  String get blockedWroteAboutRequest;
+
+  /// No description provided for @blockedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked on {date}'**
+  String blockedOn(String date);
+
+  /// No description provided for @blockedSeeMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'See messages'**
+  String get blockedSeeMessages;
+
+  /// No description provided for @unblockButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblockButton;
+
+  /// No description provided for @unblockConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock this person?'**
+  String get unblockConfirmTitle;
+
+  /// No description provided for @unblockConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You can message each other again, unless they blocked you too. You will also see their ads in search again.'**
+  String get unblockConfirmMessage;
+
+  /// No description provided for @unblockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblocked.'**
+  String get unblockDone;
+
+  /// No description provided for @inboxModerationListingPhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo was removed from your listing'**
+  String get inboxModerationListingPhotoTitle;
+
+  /// No description provided for @noPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo available'**
+  String get noPhoto;
+
+  /// No description provided for @historyPhotoRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'A moderator removed a photo'**
+  String get historyPhotoRemoved;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

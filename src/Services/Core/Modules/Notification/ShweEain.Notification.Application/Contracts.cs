@@ -65,8 +65,42 @@ public sealed record IncomingNotification(Guid SourceEventId, Guid UserId, Notif
 
 public sealed record InboxPage(IReadOnlyList<InboxNotification> Items, string? NextCursor, int UnreadCount);
 
-/// <summary>A push to one device.</summary>
-public sealed record PushMessage(string Token, DevicePlatform Platform, string Title, string Body, IReadOnlyDictionary<string, string> Data);
+/// <summary>A push to one device. <paramref name="Picture"/> is a public https address the phone loads by itself.</summary>
+public sealed record PushMessage(string Token, DevicePlatform Platform, string Title, string Body, IReadOnlyDictionary<string, string> Data, string? Picture = null);
+
+/// <summary>A monthly price; <paramref name="Basis"/> is the wire text (<c>per_person</c>, …).</summary>
+public sealed record PushPrice(decimal Amount, string Currency, string Basis);
+
+/// <summary>
+/// What a push may say about an ad: only what the public sees. Price, station and pictures are there only while the ad is
+/// <paramref name="Live"/>; the title of any other ad is for its advertiser alone.
+/// </summary>
+public sealed record PushListing(Guid Id, Guid AdvertiserId, bool Live, string? TitleEn, string? TitleMy, PushPrice? Price = null, string? Station = null, string? PictureEn = null, string? PictureMy = null, string? CoverPhoto = null)
+{
+    /// <summary>
+    /// A chat shows the cover photo alone, or nothing: phones show it small beside the text, where the words on the
+    /// picture for shared links cannot be read.
+    /// </summary>
+    public string? PictureFor(NotificationKind kind, NotificationLanguage language) =>
+        kind == NotificationKind.MessageReceived ? CoverPhoto : language == NotificationLanguage.My ? PictureMy : PictureEn;
+}
+
+/// <summary>Ads owned by Listing and Search (adapter in Core.Api).</summary>
+public interface INotificationListingDirectory
+{
+    /// <summary>Null when the ad is unknown or cannot be read now: the push then goes out without its details.</summary>
+    Task<PushListing?> FindAsync(Guid listingId, bool withStation, CancellationToken cancellationToken);
+}
+
+/// <summary>Chat messages owned by Messaging (adapter in Core.Api).</summary>
+public interface INotificationMessageDirectory
+{
+    /// <summary>
+    /// The newest message the person has not read, as they would see it; null when there is none to show (read, deleted,
+    /// from someone blocked) or it cannot be read now. Asked at the moment of sending, and kept nowhere.
+    /// </summary>
+    Task<string?> NewestUnreadAsync(Guid userId, Guid conversationId, CancellationToken cancellationToken);
+}
 
 public enum PushResult
 {

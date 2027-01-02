@@ -157,7 +157,7 @@ void main() {
 
     for (final locale in [_en, _my]) {
       testWidgets('double text size never overflows: $locale', (tester) async {
-        await pumpApp(tester, locale: locale, size: const Size(360, 14000), textScale: 2);
+        await pumpApp(tester, locale: locale, size: const Size(360, 16000), textScale: 2);
         final l10n = await stringsFor(locale);
         for (final tab in [l10n.tabSaved, l10n.tabPost, l10n.tabMessages, l10n.tabAccount, l10n.tabSearch]) {
           await _tapTab(tester, tab);
@@ -220,7 +220,7 @@ void main() {
               .widget<Text>(find.descendant(of: find.byType(CupertinoAlertDialog), matching: find.text(text)))
               .style!;
           expect(style.inherit, isFalse, reason: text);
-          expect(style.fontFamilyFallback, [myanmarFontFamily], reason: text);
+          expect(style.fontFamilyFallback, [appleFontFamily, myanmarFontFamily], reason: text);
           expect(style.height, greaterThanOrEqualTo(1.6), reason: text);
           expect(style.letterSpacing, 0, reason: text);
         }

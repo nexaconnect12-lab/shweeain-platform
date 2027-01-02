@@ -1,5 +1,5 @@
 // Android App Links and iOS Universal Links association files (agreement §4 "app links"). Served only when the app's
-// identity is configured; the mobile app does not yet declare these links (K-84).
+// identity is configured. Both apps take listing pages only (AndroidManifest.xml, app_links.dart).
 
 type Env = Record<string, string | undefined>;
 
@@ -7,8 +7,8 @@ const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 const PACKAGE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
 const APPLE_APP_ID = /^[A-Z0-9]{10}\.[a-zA-Z0-9.-]+$/;
 
-/** Paths the apps may open: listing and MRT pages in either language. */
-export const APP_LINK_PATHS = ['/my/listings/*', '/en/listings/*', '/my/mrt/*', '/en/mrt/*'];
+/** The pages an iPhone opens in the app. Any other page here would open the app, which cannot show it. */
+const APP_LINK_PATHS = ['/my/listings/*', '/en/listings/*'];
 
 export function androidAssetLinks(env: Env = process.env): object[] | null {
   const pkg = env.SHWEEAIN_ANDROID_PACKAGE?.trim() ?? '';

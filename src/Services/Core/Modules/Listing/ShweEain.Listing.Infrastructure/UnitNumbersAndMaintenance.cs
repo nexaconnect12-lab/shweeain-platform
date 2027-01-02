@@ -38,7 +38,8 @@ internal sealed partial class DataProtectionUnitNumberProtector(IDataProtectionP
 }
 
 /// <summary>
-/// Expires listings whose validity has ended (INV-05), raises expiry reminders (FR-LST-07), deletes stale wizard drafts
+/// Expires listings whose validity has ended (INV-05), raises expiry reminders (FR-LST-07), asks whether rooms are still
+/// available and pauses the ads of those who do not answer, deletes stale wizard drafts
 /// and old daily counts, every <c>Listing:MaintenanceIntervalMinutes</c>. Several instances may run: expiry and reminders
 /// take each listing in its own transaction and skip ones changed meanwhile, and the deletions are idempotent.
 /// </summary>
@@ -55,11 +56,12 @@ internal sealed partial class ListingMaintenanceWorker(IServiceScopeFactory scop
                 var listings = scope.ServiceProvider.GetRequiredService<ListingService>();
                 var expired = await listings.ExpireDueAsync(stoppingToken).ConfigureAwait(false);
                 var reminded = await listings.RemindOfExpiringAsync(stoppingToken).ConfigureAwait(false);
+                var (asked, paused) = await listings.CheckAvailabilityAsync(stoppingToken).ConfigureAwait(false);
                 var drafts = await listings.PurgeStaleDraftsAsync(stoppingToken).ConfigureAwait(false);
                 var stats = await listings.PurgeOldStatsAsync(stoppingToken).ConfigureAwait(false);
-                if (expired + reminded + drafts + stats > 0)
+                if (expired + reminded + asked + paused + drafts + stats > 0)
                 {
-                    LogRun(expired, reminded, drafts, stats);
+                    LogRun(expired, reminded, asked, paused, drafts, stats);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
@@ -69,8 +71,8 @@ internal sealed partial class ListingMaintenanceWorker(IServiceScopeFactory scop
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Listing maintenance: {Expired} listings expired, {Reminded} expiry reminders raised, {Drafts} stale drafts and {Stats} old daily counts deleted.")]
-    private partial void LogRun(int expired, int reminded, int drafts, int stats);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Listing maintenance: {Expired} listings expired, {Reminded} expiry reminders raised, {Asked} advertisers asked whether the room is still available, {Paused} listings paused without an answer, {Drafts} stale drafts and {Stats} old daily counts deleted.")]
+    private partial void LogRun(int expired, int reminded, int asked, int paused, int drafts, int stats);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Listing maintenance failed; it runs again at the next interval.")]
     private partial void LogFailed(Exception ex);

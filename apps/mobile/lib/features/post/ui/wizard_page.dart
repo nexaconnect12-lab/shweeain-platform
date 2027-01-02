@@ -9,8 +9,10 @@ import '../../../core/design/tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/adaptive_dialog.dart';
+import '../../../core/widgets/contact_channels_picker.dart';
 import '../../../core/widgets/fit_text.dart';
-import '../../../core/widgets/selectable_chips.dart';
+import '../../../core/widgets/loading.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../advertiser/state/advertiser_state.dart';
 import '../../amenities/amenity_widgets.dart';
@@ -111,6 +113,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
     final l10n = AppLocalizations.of(context);
     final editor = ref.read(listingEditorProvider(widget.draftId).notifier);
     setState(() => _saving = true);
+    await editor.photosArrived();
     final saved = await editor.flush();
     if (!mounted) {
       return;
@@ -186,13 +189,13 @@ class _WizardPageState extends ConsumerState<WizardPage> {
 
     return switch (editor) {
       AsyncData(:final value) => _buildWizard(context, l10n, value),
-      AsyncError(:final error) => Scaffold(
+      AsyncError(:final error) => PageScaffold(
         appBar: AppBar(title: FitText(l10n.postTitle)),
         body: ApiErrorView(error: error, onRetry: _retry),
       ),
-      _ => Scaffold(
+      _ => PageScaffold(
         appBar: AppBar(title: FitText(widget.editing ? l10n.editTitle : l10n.postTitle)),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Loading(),
       ),
     };
   }
@@ -222,7 +225,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       WizardStep.offer => _OfferStep(data: state.data, editor: _editor, locked: widget.editing),
       WizardStep.moveIn => _MoveInStep(data: state.data, editor: _editor),
       WizardStep.amenities => _AmenitiesStep(data: state.data, editor: _editor),
-      WizardStep.photos => _PhotosStep(data: state.data, editor: _editor),
+      WizardStep.photos => _PhotosStep(data: state.data, uploads: state.uploads, editor: _editor),
       WizardStep.text => _TextStep(state: state, editor: _editor, steps: steps, onGo: _go),
       WizardStep.contact => _ContactStep(data: state.data, editor: _editor),
       WizardStep.preview => _PreviewStep(draftId: widget.draftId, onFix: _fix, onBack: () => _go(WizardStep.contact)),
@@ -242,7 +245,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
           _leave();
         }
       },
-      child: Scaffold(
+      child: PageScaffold(
         appBar: AppBar(
           title: FitText(step.title(l10n), wrap: true),
           actions: [if (!widget.editing) SaveIndicator(status: state.status)],
@@ -497,7 +500,8 @@ class _PropertyStep extends StatelessWidget {
             value: type,
             labelOf: (v) => SearchLabels.propertyType(l10n, v) ?? v,
             onChanged: (v) => editor.edit((d) {
-              final next = d.set('property.propertyType', v);
+              var next = d.set('property.propertyType', v);
+              if (v == 'landed') next = next.set('offer.floor', null);
               return v == 'hdb' ? next : next.set('property.flatType', null);
             }),
           ),
@@ -534,6 +538,19 @@ class _PropertyStep extends StatelessWidget {
             onChanged: (v) => editor.set('property.otherOccupants', v),
           ),
         ),
+        // A house stands on the ground; the question is for homes in a building.
+        if (type != 'landed')
+          Question(
+            label: l10n.floorLabel,
+            field: 'offer.floor',
+            hint: l10n.floorHint,
+            child: SingleChoice(
+              options: const ['low', 'middle', 'high'],
+              value: data.text('offer.floor'),
+              labelOf: (v) => SearchLabels.floor(l10n, v) ?? v,
+              onChanged: (v) => editor.set('offer.floor', v),
+            ),
+          ),
       ],
     );
   }
@@ -837,7 +854,7 @@ class _OfferStep extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// 5. Move-in and house rules: date, lease, occupancy, cooking, smoking, visitors, pets.
+// 5. Move-in and house rules: date, lease, occupancy, for whom, cooking, smoking, visitors, pets.
 
 class _MoveInStep extends StatelessWidget {
   const _MoveInStep({required this.data, required this.editor});
@@ -942,6 +959,37 @@ class _MoveInStep extends StatelessWidget {
           ),
         ),
         Question(
+          label: l10n.forGenderLabel,
+          field: 'offer.forGender',
+          child: SingleChoice(
+            options: const ['male', 'female', 'both'],
+            value: data.text('offer.forGender'),
+            labelOf: (v) => SearchLabels.gender(l10n, v) ?? v,
+            onChanged: (v) => editor.set('offer.forGender', v),
+          ),
+        ),
+        Question(
+          label: l10n.couplesLabel,
+          field: 'offer.couples',
+          child: SingleChoice(
+            options: const ['yes', 'no'],
+            value: data.text('offer.couples'),
+            labelOf: (v) => SearchLabels.couples(l10n, v) ?? v,
+            onChanged: (v) => editor.set('offer.couples', v),
+          ),
+        ),
+        Question(
+          label: l10n.airconLabel,
+          field: 'offer.aircon',
+          hint: l10n.airconHint,
+          child: SingleChoice(
+            options: const ['any_time', 'limited_hours'],
+            value: data.text('offer.aircon'),
+            labelOf: (v) => SearchLabels.aircon(l10n, v) ?? v,
+            onChanged: (v) => editor.set('offer.aircon', v),
+          ),
+        ),
+        Question(
           label: l10n.cookingLabel,
           child: SingleChoice(
             options: const ['full', 'light', 'none'],
@@ -992,9 +1040,10 @@ class _AmenitiesStep extends StatelessWidget {
 // 7. Photos (FR-LST-04): pick, upload, reorder; the first is the cover.
 
 class _PhotosStep extends ConsumerStatefulWidget {
-  const _PhotosStep({required this.data, required this.editor});
+  const _PhotosStep({required this.data, required this.uploads, required this.editor});
 
   final DraftData data;
+  final PhotoUploads uploads;
   final DraftEditor editor;
 
   @override
@@ -1002,26 +1051,23 @@ class _PhotosStep extends ConsumerStatefulWidget {
 }
 
 class _PhotosStepState extends ConsumerState<_PhotosStep> {
-  bool _uploading = false;
-
   Future<void> _add() async {
-    final l10n = AppLocalizations.of(context);
     final max = ref.read(maxPhotosProvider).value ?? defaultMaxPhotos;
     final room = max - widget.data.photoIds.length;
     final picked = await ref.read(photoPickerProvider).pick(max: room);
-    if (picked.isEmpty || !mounted) {
-      return;
+    if (picked.isNotEmpty && mounted) {
+      await _sayRefused(widget.editor.addPhotos(picked, limit: max));
     }
+  }
 
-    setState(() => _uploading = true);
-    final failed = await widget.editor.addPhotos(picked, limit: max);
-    if (!mounted) {
-      return;
-    }
+  Future<void> _retry() =>
+      _sayRefused(widget.editor.retryPhotos(limit: ref.read(maxPhotosProvider).value ?? defaultMaxPhotos));
 
-    setState(() => _uploading = false);
-    if (failed > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.photosFailed(failed))));
+  Future<void> _sayRefused(Future<int> uploading) async {
+    final refused = await uploading;
+    if (mounted && refused > 0) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).photosFailed(refused))));
     }
   }
 
@@ -1029,6 +1075,7 @@ class _PhotosStepState extends ConsumerState<_PhotosStep> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final ids = widget.data.photoIds;
+    final uploads = widget.uploads;
     final max = ref.watch(maxPhotosProvider).value ?? defaultMaxPhotos;
     final theme = Theme.of(context);
 
@@ -1044,14 +1091,41 @@ class _PhotosStepState extends ConsumerState<_PhotosStep> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton.tonalIcon(
-              onPressed: _uploading || ids.length >= max ? null : _add,
+              onPressed: uploads.running || ids.length >= max ? null : _add,
               icon: const Icon(Icons.add_photo_alternate_outlined),
               label: Text(l10n.photosAdd),
             ),
             Text(l10n.photosCount(ids.length, max)),
           ],
         ),
-        if (_uploading) const LinearProgressIndicator(),
+        if (uploads.running) ...[
+          LinearProgressIndicator(
+            value: uploads.done == 0 ? null : uploads.done / uploads.total,
+            semanticsLabel: l10n.photosUploading(uploads.done, uploads.total),
+          ),
+          ExcludeSemantics(child: Text(l10n.photosUploading(uploads.done, uploads.total))),
+        ] else if (uploads.failed.isNotEmpty)
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.m),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Space.s,
+                children: [
+                  Semantics(liveRegion: true, child: Text(l10n.photosNotUploaded(uploads.failed.length))),
+                  Wrap(
+                    spacing: Space.s,
+                    runSpacing: Space.xs,
+                    children: [
+                      FilledButton.tonal(onPressed: _retry, child: Text(l10n.tryAgain)),
+                      TextButton(onPressed: widget.editor.leaveOutFailedPhotos, child: Text(l10n.photosLeaveOut)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (ids.isNotEmpty)
           ReorderableListView(
             shrinkWrap: true,
@@ -1134,13 +1208,14 @@ class _TextStep extends StatelessWidget {
       data,
       nearestStation: station?.nameEn,
     );
-    editor.edit(
-      (d) => d
-          .set('text.titleMy', my.title)
-          .set('text.titleEn', en.title)
-          .set('text.descriptionMy', my.description)
-          .set('text.descriptionEn', en.description),
-    );
+    final hasTitle = my.title.isNotEmpty && en.title.isNotEmpty;
+    editor.edit((d) {
+      final next = d.set('text.descriptionMy', my.description).set('text.descriptionEn', en.description);
+      return hasTitle ? next.set('text.titleMy', my.title).set('text.titleEn', en.title) : next;
+    });
+    if (!hasTitle && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.aiErrorNotEnoughAnswers)));
+    }
   }
 
   @override
@@ -1224,28 +1299,13 @@ class _ContactStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final selected = {
-      for (final c in data.list('contactChannels'))
-        if (c is String) c,
-    };
     return Question(
       label: l10n.contactChannelsLabel,
       field: 'contactChannels',
       hint: l10n.contactChannelsHint,
-      child: SelectableChips<String>(
-        options: const ['in_app_chat', 'phone', 'whatsapp', 'telegram', 'viber'],
-        selected: selected,
-        labelOf: (c) => switch (c) {
-          'in_app_chat' => l10n.contactInAppChat,
-          'phone' => l10n.contactKindPhone,
-          'whatsapp' => 'WhatsApp',
-          'telegram' => 'Telegram',
-          _ => 'Viber',
-        },
-        onChanged: (s) => editor.set('contactChannels', [
-          for (final c in const ['in_app_chat', 'phone', 'whatsapp', 'telegram', 'viber'])
-            if (s.contains(c)) c,
-        ]),
+      child: ContactChannelsPicker(
+        selected: data.list('contactChannels'),
+        onChanged: (channels) => editor.set('contactChannels', channels),
       ),
     );
   }
@@ -1331,7 +1391,7 @@ class _PreviewStepState extends ConsumerState<_PreviewStep> {
 
         final check = snapshot.data;
         if (check == null) {
-          return const Center(child: CircularProgressIndicator());
+          return const Loading();
         }
 
         final title = l10n.localeName == 'my'

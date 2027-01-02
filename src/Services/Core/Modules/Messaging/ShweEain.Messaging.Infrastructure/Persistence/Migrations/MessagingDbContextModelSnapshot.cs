@@ -152,6 +152,10 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("owner_notified_seq");
 
+                    b.Property<DateTimeOffset?>("OwnerPinnedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("owner_pinned_at");
+
                     b.Property<long>("OwnerReadSeq")
                         .HasColumnType("bigint")
                         .HasColumnName("owner_read_seq");
@@ -171,6 +175,10 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                     b.Property<long>("StarterNotifiedSeq")
                         .HasColumnType("bigint")
                         .HasColumnName("starter_notified_seq");
+
+                    b.Property<DateTimeOffset?>("StarterPinnedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starter_pinned_at");
 
                     b.Property<long>("StarterReadSeq")
                         .HasColumnType("bigint")
@@ -298,7 +306,7 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
 
                     b.ToTable("report", "messaging", t =>
                         {
-                            t.HasCheckConstraint("ck_report_reason", "reason IN ('spam', 'scam', 'harassment', 'other')");
+                            t.HasCheckConstraint("ck_report_reason", "reason IN ('spam', 'scam', 'harassment', 'danger', 'other')");
 
                             t.HasCheckConstraint("ck_report_subject_kind", "subject_kind IN ('listing', 'wanted_request')");
                         });
@@ -319,9 +327,61 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("conversation_id");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<int>("EditCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("edit_count");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
+                    b.Property<string>("EditedBody")
+                        .HasColumnType("text")
+                        .HasColumnName("edited_body");
+
+                    b.Property<bool>("HiddenForRecipient")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("hidden_for_recipient");
+
+                    b.Property<bool>("HiddenForSender")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("hidden_for_sender");
+
+                    b.Property<string>("RecipientReaction")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("recipient_reaction");
+
+                    b.Property<DateTimeOffset?>("RecipientStarredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recipient_starred_at");
+
+                    b.Property<long?>("ReplyToSeq")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reply_to_seq");
+
                     b.Property<Guid>("SenderId")
                         .HasColumnType("uuid")
                         .HasColumnName("sender_id");
+
+                    b.Property<string>("SenderReaction")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("sender_reaction");
+
+                    b.Property<DateTimeOffset?>("SenderStarredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sender_starred_at");
 
                     b.Property<DateTimeOffset>("SentAt")
                         .HasColumnType("timestamp with time zone")
@@ -334,6 +394,10 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_message");
 
+                    b.HasIndex("ConversationId")
+                        .HasDatabaseName("ix_message_starred")
+                        .HasFilter("sender_starred_at IS NOT NULL OR recipient_starred_at IS NOT NULL");
+
                     b.HasIndex("ConversationId", "Seq")
                         .IsUnique()
                         .HasDatabaseName("ux_message_conversation_seq");
@@ -342,7 +406,45 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_message_body", "char_length(body) BETWEEN 1 AND 10000");
 
+                            t.HasCheckConstraint("ck_message_edited", "(edit_count = 0 AND edited_body IS NULL AND edited_at IS NULL) OR (edit_count > 0 AND char_length(edited_body) BETWEEN 1 AND 10000 AND edited_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_message_recipient_reaction", "recipient_reaction IN ('like', 'love', 'laugh', 'wow', 'sad', 'thanks')");
+
+                            t.HasCheckConstraint("ck_message_reply_to", "reply_to_seq BETWEEN 1 AND seq - 1");
+
+                            t.HasCheckConstraint("ck_message_sender_reaction", "sender_reaction IN ('like', 'love', 'laugh', 'wow', 'sad', 'thanks')");
+
                             t.HasCheckConstraint("ck_message_seq", "seq >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("ShweEain.Messaging.Domain.MessageEdit", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
+                    b.HasKey("MessageId", "Number")
+                        .HasName("pk_message_edit");
+
+                    b.ToTable("message_edit", "messaging", t =>
+                        {
+                            t.HasCheckConstraint("ck_message_edit_body", "char_length(body) BETWEEN 1 AND 10000");
+
+                            t.HasCheckConstraint("ck_message_edit_number", "number >= 1");
                         });
                 });
 
@@ -354,6 +456,16 @@ namespace ShweEain.Messaging.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_message_conversation");
+                });
+
+            modelBuilder.Entity("ShweEain.Messaging.Domain.MessageEdit", b =>
+                {
+                    b.HasOne("ShweEain.Messaging.Domain.Message", null)
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_message_edit_message");
                 });
 #pragma warning restore 612, 618
         }

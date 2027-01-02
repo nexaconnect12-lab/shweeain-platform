@@ -12,7 +12,7 @@ Status: **Draft 2026-12-26.** The Myanmar text needs the owner's review (D-20). 
 | Account deletion | `https://DOMAIN/en/account-deletion` |
 | Target age | 18 and over |
 | Icon, banner | `icon-512.png`, `feature-graphic.png` |
-| Phone screenshots | `screenshots/en` and `screenshots/my`, 8 each, 1080 x 1920, made 2026-12-28 (home page with header, new cards; build 12) with `bash scripts/store/screenshots.sh`. Real screens of the app; the ads and messages are invented, the rooms are drawn, the MRT names are the public ones. **Owner, 2026-12-28: use all 8, in this order.** The Myanmar texts wait for the review (D-20) |
+| Phone screenshots | `screenshots/en` and `screenshots/my`, 8 each, 1080 x 1920, made 2027-01-02 (version 33: the map is new and took the place of the rent page; suggested answers in the chat) with `bash scripts/store/screenshots.sh`. Real screens of the app; the ads and messages are invented, the rooms are drawn, the MRT names are the public ones, the map is OneMap's with its notice. The owner chose the earlier set on 2026-12-28; **this one was approved on 2027-01-02; its upload waits for Google's approval of build 9 and OneMap's answer (K-227).** The Myanmar texts wait for the review (D-20) |
 
 ## English
 
@@ -26,6 +26,7 @@ TohEain helps the Myanmar community in Singapore find and offer rooms for rent, 
 
 FIND A ROOM
 • Search by MRT station, area, price, room type and move-in date
+• See rooms on a map with their prices
 • See clearly what the price covers: per room, per person or per bed
 • Details that are not known are shown as "Not stated"
 • Save rooms, and save searches to get notices in the app
@@ -59,6 +60,7 @@ You can download or delete your data in the app at any time.
 
 အခန်းရှာရန်
 • MRT ဘူတာ၊ နေရာ၊ ဈေးနှုန်း၊ အခန်းအမျိုးအစားနှင့် ပြောင်းဝင်မည့်ရက်အလိုက် ရှာနိုင်ပါသည်
+• အခန်းများကို မြေပုံပေါ်တွင် ဈေးနှုန်းနှင့်အတူ ကြည့်နိုင်ပါသည်
 • ဈေးနှုန်းသည် တစ်ခန်းလုံး၊ တစ်ဦး သို့မဟုတ် ကုတင်တစ်လုံးအတွက် ဖြစ်ကြောင်း ရှင်းလင်းစွာ ပြပါသည်
 • မသိရသော အချက်များကို "ဖော်ပြမထားပါ" ဟု ပြပါသည်
 • အခန်းများနှင့် ရှာဖွေမှုများကို သိမ်းထားပြီး အက်ပ်ထဲတွင် အသိပေးချက် ရယူနိုင်ပါသည်

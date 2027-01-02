@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
 import '../../../core/widgets/fit_text.dart';
+import '../../../core/widgets/page_scaffold.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/advertiser_models.dart';
 import '../state/advertiser_state.dart';
@@ -78,7 +79,7 @@ class _AdvertiserTypePageState extends ConsumerState<AdvertiserTypePage> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
-    return Scaffold(
+    return PageScaffold(
       appBar: AppBar(title: FitText(l10n.advertiserProfileTitle)),
       body: ListView(
         padding: const EdgeInsets.all(Space.l),

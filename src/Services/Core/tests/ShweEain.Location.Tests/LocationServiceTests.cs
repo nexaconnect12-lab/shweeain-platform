@@ -63,6 +63,21 @@ public sealed class LocationServiceTests
     }
 
     [Fact]
+    public async Task A_search_point_is_rounded_and_asks_as_a_searcher()
+    {
+        var addresses = new FakeAddresses();
+        var service = new LocationService(new FakeQueries(), Options, Clock, addresses);
+
+        Assert.Equal(new SearchPointDto("SG", "990001", 1.3, 103.76), (await service.FindSearchPointAsync(null, "990 001", CancellationToken.None)).Point);
+        Assert.Equal(new SearchPointDto("SG", "990002", 1.301, 103.812), (await service.FindSearchPointAsync("SG", "990002", CancellationToken.None)).Point);
+        await service.LookupPostalCodeAsync("SG", "990002", CancellationToken.None);
+
+        Assert.Equal([AddressPurpose.Searching, AddressPurpose.Posting], addresses.Asked);
+        Assert.Equal(PostalLookupOutcome.InvalidFormat, (await service.FindSearchPointAsync("SG", null, CancellationToken.None)).Outcome);
+        Assert.Equal(PostalLookupOutcome.CountryNotFound, (await service.FindSearchPointAsync("MY", "990001", CancellationToken.None)).Outcome);
+    }
+
+    [Fact]
     public async Task Country_is_returned_with_its_configuration()
     {
         var country = await new LocationService(new FakeQueries(), Options, Clock).GetCountryAsync("sg", CancellationToken.None);
@@ -70,6 +85,18 @@ public sealed class LocationServiceTests
         Assert.NotNull(country);
         Assert.Equal("SGD", country.CurrencyCode);
         Assert.Equal(["en", "my"], country.DefaultLanguages);
+    }
+
+    private sealed class FakeAddresses : IAddressSource
+    {
+        public List<AddressPurpose> Asked { get; } = [];
+
+        public Task<AddressSourceResult> FindAsync(Country country, string postalCode, AddressPurpose purpose, CancellationToken cancellationToken)
+        {
+            Asked.Add(purpose);
+            return Task.FromResult(new AddressSourceResult(
+                AddressSourceStatus.Found, PostalAddress.Create(country, postalCode, "2", "Synthetic Road", null, GeoPoint.Create(1.30123, 103.81249))));
+        }
     }
 
     private sealed class FakeQueries : ILocationQueries
