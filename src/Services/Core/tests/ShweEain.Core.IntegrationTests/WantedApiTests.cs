@@ -469,6 +469,14 @@ public sealed class WantedApiTests(DatabaseFixture db) : IDisposable
     }
 
     [Fact]
+    public async Task Text_with_a_name_waits_for_a_moderator()
+    {
+        var posted = await PostAsync(User(), Request(description: "I am a nurse. My name is Hnin."));
+        Assert.Equal("pending_review", posted.Body.GetProperty("state").GetString());
+        Assert.Equal(["name_in_text"], Strings(posted.Body.GetProperty("reviewReasons")));
+    }
+
+    [Fact]
     public async Task Text_with_an_offensive_word_waits_for_a_moderator()
     {
         var posted = await PostAsync(User(), Request(description: "No bitches please."));

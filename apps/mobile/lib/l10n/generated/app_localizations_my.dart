@@ -1640,7 +1640,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get textNoContactHint =>
-      'စာသားတွင် ဖုန်းနံပါတ်၊ လင့်ခ် သို့မဟုတ် အခန်းနံပါတ် မထည့်ပါနှင့်။ ထည့်ထားသော ကြော်ငြာများကို စိစစ်သူက အရင်စစ်ဆေးပါမည်။';
+      'စာသားတွင် လူအမည်၊ ဖုန်းနံပါတ်၊ လင့်ခ် သို့မဟုတ် အခန်းနံပါတ် မထည့်ပါနှင့်။ ထည့်ထားသော ကြော်ငြာများကို စိစစ်သူက အရင်စစ်ဆေးပါမည်။';
 
   @override
   String get templateWrite => 'ကျွန်ုပ်အတွက် ရေးပေးပါ';
@@ -1986,6 +1986,9 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get reviewOffensiveWord => 'စာသားတွင် ရိုင်းစိုင်းသော စကားလုံး ပါနေနိုင်သည်။';
+
+  @override
+  String get reviewNameInText => 'စာသားတွင် လူအမည် ပါနေနိုင်သည်။';
 
   @override
   String get reviewDuplicate => 'အခြားကြော်ငြာနှင့် တူပုံရသည်။';
@@ -2532,7 +2535,7 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get wantedDescriptionHint =>
-      'မြန်မာ၊ အင်္ဂလိပ် သို့မဟုတ် နှစ်မျိုးလုံးဖြင့် ရေးပါ။ ဖုန်းနံပါတ် သို့မဟုတ် လင့်ခ် မထည့်ပါနှင့်။ ဆက်သွယ်ရန် အချက်ပါလျှင် စစ်ဆေးရန် စောင့်ရပါမည်။';
+      'မြန်မာ၊ အင်္ဂလိပ် သို့မဟုတ် နှစ်မျိုးလုံးဖြင့် ရေးပါ။ လူအမည်၊ ဖုန်းနံပါတ် သို့မဟုတ် လင့်ခ် မထည့်ပါနှင့်။ ထည့်ထားလျှင် စစ်ဆေးရန် စောင့်ရပါမည်။';
 
   @override
   String get wantedDescriptionMy => 'မြန်မာလို';

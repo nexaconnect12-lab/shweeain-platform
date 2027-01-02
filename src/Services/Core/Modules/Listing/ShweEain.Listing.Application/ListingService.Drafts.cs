@@ -50,7 +50,7 @@ public sealed partial class ListingService
     private static readonly HashSet<ReviewReason> RiskReasons =
     [
         ReviewReason.ContactDetailsInText, ReviewReason.LinkInText, ReviewReason.UnitNumberInText, ReviewReason.PossibleDuplicate, ReviewReason.FirstListing,
-        ReviewReason.OffensiveWordInText,
+        ReviewReason.OffensiveWordInText, ReviewReason.NameInText,
     ];
 
     private HashSet<ReviewReason> ScanText(DraftText? text)
@@ -60,6 +60,11 @@ public sealed partial class ListingService
         if (screen.IsOffensive(texts))
         {
             reasons.Add(ReviewReason.OffensiveWordInText);
+        }
+
+        if (screen.HasName(texts))
+        {
+            reasons.Add(ReviewReason.NameInText);
         }
 
         return reasons;

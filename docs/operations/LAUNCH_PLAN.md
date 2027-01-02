@@ -28,7 +28,7 @@ Speed: on the server itself the site was quick up to 200 visitors at once (5,000
 2. Stop new functions. Only corrections from now on.
 3. Final version on the server and in both stores. Google Play: switch on "Managed publishing" **before** sending the version, so it waits after the approval. Apple: choose "Manually release this version". After that release it can take up to 24 hours until the app is in the App Store.
 4. Compare the store pictures and texts with the final version, in both languages.
-5. Decide whether search engines may read the website on launch day. Today they may not, on purpose (`SEARCH_ENGINES` in the server's `.env` is empty or missing). Phone numbers, links and unit numbers in an ad's text are found by the automatic check and wait for staff; names are not (K-89). Decide whether that is enough.
+5. Decide whether search engines may read the website on launch day. Today they may not, on purpose (`SEARCH_ENGINES` in the server's `.env` is empty or missing). Phone numbers, links and unit numbers in an ad's text are found by the automatic check and wait for staff; so are common names of people, but not every name (K-222). Ads from before 2027-01-02 were not checked for names: read them once. Decide whether that is enough.
 6. Read `SUPPORT_REPLIES.md` and `docs/compliance/DATA_REQUESTS.md` once.
 7. Tell the testers the date and thank them.
 

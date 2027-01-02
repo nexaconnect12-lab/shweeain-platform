@@ -3074,7 +3074,7 @@ abstract class AppLocalizations {
   /// No description provided for @textNoContactHint.
   ///
   /// In en, this message translates to:
-  /// **'Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.'**
+  /// **'Do not put names of people, phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.'**
   String get textNoContactHint;
 
   /// No description provided for @templateWrite.
@@ -3640,6 +3640,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The text has a word that may offend people.'**
   String get reviewOffensiveWord;
+
+  /// No description provided for @reviewNameInText.
+  ///
+  /// In en, this message translates to:
+  /// **'The text may have a person\'s name.'**
+  String get reviewNameInText;
 
   /// No description provided for @reviewDuplicate.
   ///
@@ -4622,7 +4628,7 @@ abstract class AppLocalizations {
   /// No description provided for @wantedDescriptionHint.
   ///
   /// In en, this message translates to:
-  /// **'Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.'**
+  /// **'Write in Myanmar, English or both. No names of people, phone numbers or links: requests that have them wait for a check.'**
   String get wantedDescriptionHint;
 
   /// No description provided for @wantedDescriptionMy.

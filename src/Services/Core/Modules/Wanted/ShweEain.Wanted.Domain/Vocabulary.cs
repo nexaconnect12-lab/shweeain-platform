@@ -62,6 +62,9 @@ public enum WantedReviewReason
 
     /// <summary>The text has a word from the list of offensive ones.</summary>
     OffensiveWordInText = 5,
+
+    /// <summary>The text seems to name a person.</summary>
+    NameInText = 6,
 }
 
 /// <summary><c>Wanted:ReviewMode</c>: the same choices as listings (owner decision, Phase 15).</summary>

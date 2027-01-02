@@ -97,6 +97,9 @@ public enum ReviewReason
 
     /// <summary>The title or description has a word from the list of offensive ones (Core.Api, <c>OffensiveWords</c>).</summary>
     OffensiveWordInText = 9,
+
+    /// <summary>The title or description seems to name a person (Core.Api, <c>PersonNames</c>).</summary>
+    NameInText = 10,
 }
 
 /// <summary>The regulatory values that apply to a property today (approved rules only; unknown = no rule).</summary>

@@ -4,6 +4,8 @@
 
 **Started by owner 2026-12-26** on branch `feature/phase-22-android-beta` (holds the uncommitted work of session 47 too). Owner's choices: buys a domain; test server prepared now, rented later; simple icon drawn here; AI help off in the first test; both store accounts in the owner's own name, Google's is being checked.
 
+**Name check (2027-01-02), built and tested, texts approved by the owner, not yet on the server:** `PersonNames` and `AdTextScreen` in Core.Api (`Moderation/`), reason `name_in_text` in Listing and Wanted, three app texts (`reviewNameInText`, `textNoContactHint`, `wantedDescriptionHint`). Server update: build `core` only, no migration. App part with version 30 / iPhone build 6.
+
 **Restore practice done (2027-01-02):** real backup on a rented server, about 36 minutes, passed; practice server deleted. Result and the one finding (search list: rebuild it after a restore) in `DISASTER_RECOVERY.md`, section 7. Left of K-196: `prepare real` with real addresses and e-mail.
 
 **App version 29 works on both Android phones** (owner, 2027-01-02); not uploaded to Google Play while build 9 is under review. Next number 30. iPhone build 5 (from `394e49a`, same app code) works on the owner's iPhone and is with the outside testers since the same day (`IOS_HANDOVER.md`). Next iPhone number 6.

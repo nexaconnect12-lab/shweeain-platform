@@ -28,7 +28,7 @@ internal sealed class OffensiveWordsOptions
 /// requests with such a word wait for a moderator, a chat message with one is not sent. It finds words, not meanings;
 /// reporting and blocking remain for the rest. Nothing about a hit is stored or logged.
 /// </summary>
-internal sealed partial class OffensiveWords : IListingTextScreen, IMessagingTextScreen
+internal sealed partial class OffensiveWords : IMessagingTextScreen
 {
     private readonly Regex? _latin;
     private readonly string[] _myanmar;
@@ -62,7 +62,7 @@ internal sealed partial class OffensiveWords : IListingTextScreen, IMessagingTex
         {
             for (var at = text.IndexOf(word, StringComparison.Ordinal); at >= 0; at = text.IndexOf(word, at + 1, StringComparison.Ordinal))
             {
-                if (EndsSyllable(text, at + word.Length))
+                if (MyanmarText.EndsSyllable(text, at + word.Length))
                 {
                     return true;
                 }
@@ -71,12 +71,6 @@ internal sealed partial class OffensiveWords : IListingTextScreen, IMessagingTex
             return false;
         });
     }
-
-    /// <summary>False when what follows still belongs to the last syllable: a sign, or a consonant with asat ("မ" in "မယ်").</summary>
-    private static bool EndsSyllable(string text, int next) =>
-        next >= text.Length || !(IsSign(text[next]) || (next + 1 < text.Length && text[next + 1] is '\u103A' or '\u1039'));
-
-    private static bool IsSign(char c) => c is >= '\u102B' and <= '\u103E';
 
     /// <summary>Each letter one or more times; a doubled letter at least twice.</summary>
     private static string Pattern(string word)
@@ -99,14 +93,10 @@ internal sealed partial class OffensiveWords : IListingTextScreen, IMessagingTex
     }
 
     /// <summary>Small letters and digits with single spaces for everything else.</summary>
-    private static string Latin(string text) => Other().Replace(Clean(text).ToLowerInvariant(), " ").Trim();
+    private static string Latin(string text) => Other().Replace(MyanmarText.Clean(text).ToLowerInvariant(), " ").Trim();
 
     /// <summary>Without spaces between Myanmar letters: people set them where they like.</summary>
-    private static string Myanmar(string text) => InnerSpace().Replace(Clean(text), string.Empty).Trim();
-
-    /// <summary>Full-width letters become plain ones, invisible characters go.</summary>
-    private static string Clean(string text) =>
-        string.Concat(text.Normalize(NormalizationForm.FormKC).Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format));
+    private static string Myanmar(string text) => InnerSpace().Replace(MyanmarText.Clean(text), string.Empty).Trim();
 
     [GeneratedRegex("[^a-z0-9]+", RegexOptions.CultureInvariant)]
     private static partial Regex Other();
@@ -115,13 +105,15 @@ internal sealed partial class OffensiveWords : IListingTextScreen, IMessagingTex
     private static partial Regex InnerSpace();
 }
 
-internal static class OffensiveWordsSetup
+internal static class TextScreensSetup
 {
-    public static void AddOffensiveWords(this IHostApplicationBuilder builder)
+    public static void AddTextScreens(this IHostApplicationBuilder builder)
     {
         builder.Services.AddOptions<OffensiveWordsOptions>().Bind(builder.Configuration.GetSection(OffensiveWordsOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        builder.Services.AddOptions<PersonNamesOptions>().Bind(builder.Configuration.GetSection(PersonNamesOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddSingleton<OffensiveWords>();
+        builder.Services.AddSingleton<PersonNames>();
         builder.Services.AddSingleton<IMessagingTextScreen>(sp => sp.GetRequiredService<OffensiveWords>());
-        builder.Services.AddSingleton<IListingTextScreen>(sp => sp.GetRequiredService<OffensiveWords>()); // the last one counts, over the module's own
+        builder.Services.AddSingleton<IListingTextScreen, AdTextScreen>(); // the last one counts, over the module's own
     }
 }

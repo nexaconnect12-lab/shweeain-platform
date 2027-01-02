@@ -41,6 +41,7 @@ public sealed class WantedAd
     {
         WantedReviewReason.ContactDetailsInText, WantedReviewReason.LinkInText, WantedReviewReason.UnitNumberInText,
         WantedReviewReason.ProtectedAttributeInText, WantedReviewReason.OffensiveWordInText,
+        WantedReviewReason.NameInText,
     };
 
     private static readonly HashSet<WantedState> Editable = new()

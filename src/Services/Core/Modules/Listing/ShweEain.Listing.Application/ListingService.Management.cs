@@ -60,7 +60,7 @@ public sealed partial class ListingService
     private static readonly HashSet<ReviewReason> EditRiskReasons =
     [
         ReviewReason.ContactDetailsInText, ReviewReason.LinkInText, ReviewReason.UnitNumberInText, ReviewReason.PossibleDuplicate,
-        ReviewReason.OffensiveWordInText,
+        ReviewReason.OffensiveWordInText, ReviewReason.NameInText,
     ];
 
     public Task<IReadOnlyList<MyListingSummary>> ListMineAsync(Guid advertiserId, CancellationToken cancellationToken) =>

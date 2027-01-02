@@ -8,11 +8,16 @@ namespace ShweEain.Core.Api.Tests;
 /// <summary>The word filter with the real list of <c>appsettings.json</c>.</summary>
 public sealed class OffensiveWordsTests
 {
-    private static readonly OffensiveWordsOptions Options = Read();
+    private static readonly OffensiveWordsOptions Options = Settings().GetSection(OffensiveWordsOptions.SectionName).Get<OffensiveWordsOptions>()!;
 
     internal static OffensiveWords Filter { get; } = new(Microsoft.Extensions.Options.Options.Create(Options));
 
-    private static OffensiveWordsOptions Read()
+    /// <summary>The real settings of Core.Api.</summary>
+    internal static IConfigurationRoot Settings() => new ConfigurationBuilder()
+        .AddJsonFile(Path.Combine(Repository(), "src", "Services", "Core", "ShweEain.Core.Api", "appsettings.json"))
+        .Build();
+
+    internal static string Repository()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(folder.FullName, "src", "ShweEain.slnx")))
@@ -20,9 +25,7 @@ public sealed class OffensiveWordsTests
             folder = folder.Parent!;
         }
 
-        return new ConfigurationBuilder()
-            .AddJsonFile(Path.Combine(folder.FullName, "src", "Services", "Core", "ShweEain.Core.Api", "appsettings.json"))
-            .Build().GetSection(OffensiveWordsOptions.SectionName).Get<OffensiveWordsOptions>()!;
+        return folder.FullName;
     }
 
     [Fact]

@@ -1650,7 +1650,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textNoContactHint =>
-      'Do not put phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.';
+      'Do not put names of people, phone numbers, links or the unit number in the text: ads that have them are checked by a moderator first.';
 
   @override
   String get templateWrite => 'Write it for me';
@@ -1997,6 +1997,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewOffensiveWord => 'The text has a word that may offend people.';
+
+  @override
+  String get reviewNameInText => 'The text may have a person\'s name.';
 
   @override
   String get reviewDuplicate => 'It looks like another ad.';
@@ -2541,7 +2544,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wantedDescriptionHint =>
-      'Write in Myanmar, English or both. No phone numbers or links: requests with contact details wait for a check.';
+      'Write in Myanmar, English or both. No names of people, phone numbers or links: requests that have them wait for a check.';
 
   @override
   String get wantedDescriptionMy => 'In Myanmar';

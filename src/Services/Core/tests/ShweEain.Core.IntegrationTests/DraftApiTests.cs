@@ -269,6 +269,11 @@ public sealed class DraftApiTests(DatabaseFixture db) : IDisposable
         var rudeHeld = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{rude}/publish", token, """{ "version": 1 }""");
         Assert.Equal("pending_review", rudeHeld.Body.GetProperty("state").GetString());
         Assert.Contains("offensive_word_in_text", rudeHeld.Body.GetProperty("reviewReasons").EnumerateArray().Select(r => r.GetString()));
+
+        var named = await CreateDraftAsync(token, Complete(description: "Quiet room. Please contact Ko Aung.", unit: "#12-349"));
+        var namedHeld = await SendAsync(HttpMethod.Post, $"/listings/v1/drafts/{named}/publish", token, """{ "version": 1 }""");
+        Assert.Equal("pending_review", namedHeld.Body.GetProperty("state").GetString());
+        Assert.Contains("name_in_text", namedHeld.Body.GetProperty("reviewReasons").EnumerateArray().Select(r => r.GetString()));
     }
 
     [Fact]

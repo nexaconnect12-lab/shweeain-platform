@@ -84,7 +84,7 @@ builder.Services.Replace(ServiceDescriptor.Scoped<ShweEain.Listing.Application.I
 builder.Services.Replace(ServiceDescriptor.Scoped<IMediaUsage, ListingMediaUsage>());
 
 // Wanted reaches Listing, Location, Reference and Profile only through its ports (Phase 15, ADR-0015).
-builder.AddOffensiveWords();
+builder.AddTextScreens();
 builder.Services.AddSingleton<IWantedContentScreen, WantedContentScreen>();
 builder.Services.AddScoped<IWantedListingDirectory, WantedListingDirectory>();
 builder.Services.AddScoped<IWantedLocationDirectory, WantedLocationDirectory>();

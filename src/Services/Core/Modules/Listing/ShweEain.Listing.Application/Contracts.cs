@@ -287,12 +287,17 @@ public sealed record ClosedListingPhotos(Guid ListingId, IReadOnlyList<Guid> Pho
 public interface IListingTextScreen
 {
     bool IsOffensive(params string?[] texts);
+
+    /// <summary>Whether a text seems to name a person (K-89).</summary>
+    bool HasName(params string?[] texts);
 }
 
 /// <summary>For hosts in which nobody writes ads, such as the operator tool.</summary>
 public sealed class NoTextScreen : IListingTextScreen
 {
     public bool IsOffensive(params string?[] texts) => false;
+
+    public bool HasName(params string?[] texts) => false;
 }
 
 /// <summary>
