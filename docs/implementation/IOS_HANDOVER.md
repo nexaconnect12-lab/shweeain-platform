@@ -97,9 +97,23 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
-### 2027-01-02: TestFlight build 8 prepared, not uploaded
+### 2027-01-02: TestFlight build 8 uploaded, with the map corrections
 
-- **Upload held** by the owner's decision, 2027-01-02, until the PC has fixed the stuck groups of the map (below). Then merge, build again and upload; the number 8 is still free, Apple has not received this build.
+- **Merged** `feature/phase-22-android-beta` (`17d3a98`) into this branch, no conflicts: the stuck groups, the card, the chosen price held sideways, and the corrections for screen readers. The first build 8 (below) was never uploaded.
+- `flutter gen-l10n` changes nothing, format and analyze clean, 1011 app tests passed without the picture tests.
+- **Built** from `17d3a98` with `--build-number=8`, live server addresses, archived and exported as before. The file is in `apps/mobile/build/testflight/export-8`, not in Git; the held one is in `held-a82649b` beside it.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (8), iPhone only, notifications set to `production`, website links, Firebase settings, encryption answer, privacy file unchanged, no text that asks for the location, live server addresses and no test addresses.
+- **Map in the simulator** (iPhone 18 Pro, live server, signed out). Upright: "13 rooms" near Serangoon, "12 rooms", then "4 rooms", "7 rooms" and one price apart from each other; "7 rooms" opens the list, a room in it opens its ad, and back leads to the list. After a price, a tap on a group takes the card away. Held sideways: the chosen price is whole; "17 rooms" opens the list at the first tap, since the low map cannot pull them apart.
+- **VoiceOver, read as text in the simulator, not heard** (invented account and chat, no server): every message is one item, "You: Hello" with the date as its value, "Seen" at the end; the list says "1 unread message" once; the map says "Map", each price or group, and "18 rooms" with the note; the chosen price is "selected".
+- **VoiceOver on the iPhone: open,** for the owner with build 8 (a chat, the map, the filters); short steps were given in the chat, the longer list is `docs/testing/TALKBACK_TEST.md`.
+- **Uploaded** 2027-01-02 17:02 with the owner's yes; Apple reported "Upload succeeded". The next upload needs number 9 or higher. Open: the owner tries it on the iPhone, then gives it to the outside testers.
+- **App Store pictures: unchanged.** The smaller size was made again and compared: all ten are the same to the last pixel. The script now takes about 5 minutes per size.
+- **For "What to Test":** the text "TestFlight, iPhone build 8" in `docs/store/RELEASE_NOTES.md`, unchanged.
+- **Shared files changed:** none.
+
+### 2027-01-02: first TestFlight build 8, never uploaded
+
+- **Upload held** by the owner's decision, 2027-01-02, until the PC has fixed the stuck groups of the map (below). Then merge, build again and upload; the number 8 is still free, Apple has not received this build. (Done the same day, see above.)
 - **Merged** `feature/phase-22-android-beta` (`a82649b`, Android version 33: the map, ADR-0034) into this branch, no conflicts. Eleven packages for the map were downloaded from pub.dev with the owner's yes (about 8 MB, the versions of `pubspec.lock`).
 - `flutter gen-l10n` changes nothing, format and analyze clean, 1005 app tests passed without the picture tests.
 - **Built** from `a82649b` with `--build-number=8`, live server addresses, archived and exported as for build 7. The file is in `apps/mobile/build/testflight/export-8`, not in Git.
