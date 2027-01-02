@@ -107,7 +107,7 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 - **Simulator, iPhone 18 Pro, live server, signed out:** the app starts; an ad opened from the list shows photo, price and nearest MRT; an ad opened from a website link names its nearest MRT too; photos are in the app's own temporary folder, and after a restart the same files were used and not written again.
 - **For K-223, lines of an iPhone error:** the iPhone build is not obfuscated, unlike Android, so the lines should come with readable names and line numbers and need no `flutter symbolize`. Seen in a small release program on the Mac, whose lines pass the app's filter; not seen from an iPhone yet.
 - **Not tried:** a real error report (only release builds send them, so not in the simulator), an ad held back because of a name.
-- **Uploaded** 2027-01-02 12:22 with the owner's yes; Apple reported "Upload succeeded". Open for the owner: "Crash Data" in the privacy answers in App Store Connect (publish only after the lawyer). The next upload needs number 7 or higher.
+- **Uploaded** 2027-01-02 12:22 with the owner's yes; Apple reported "Upload succeeded". "Crash Data" is saved in the privacy answers in App Store Connect (owner, 2027-01-02); the answers are to be published only after the lawyer. The next upload needs number 7 or higher.
 - **Tested by the owner on the iPhone, 2027-01-02:** still signed in; ads open at once with their nearest MRT, also from a notification or link; the hint about names is in the text step of Post. Afterwards the owner gave build 6 to the outside testers; it shows "Testing".
 - **Shared files changed:** none.
 
