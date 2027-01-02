@@ -84,7 +84,7 @@ void main() {
       await openMessages(tester);
       expect(find.text('Common room near Bishan'), findsOneWidget);
       expect(find.text('Yes, from January.'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('1 unread message')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('1 unread message')), findsNWidgets(2), reason: 'the row and the tab');
 
       await tapAndSettle(tester, find.text('Common room near Bishan'));
       expect(find.text('Is the room free?'), findsOneWidget);
@@ -194,7 +194,10 @@ void main() {
       await tester.longPress(find.text('Line 90\nand more'));
       await tester.pumpAndSettle();
       await tapAndSettle(tester, find.text('Add a star'));
-      expect(find.bySemanticsLabel(RegExp('With a star')), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is Semantics && (w.properties.value ?? '').startsWith('With a star')),
+        findsOneWidget,
+      );
       api.messaging.messages.values.single[4]
         ..['starred'] = true
         ..['starredAt'] = 1 << 40;

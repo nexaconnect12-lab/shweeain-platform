@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_error_view.dart';
@@ -54,23 +55,23 @@ class _ResultsMapPageState extends ConsumerState<ResultsMapPage> {
 
   void _fit(List<SearchResultItem> items) {
     final points = [for (final item in items) ?item.area];
-    if (!_ready || points.isEmpty) {
-      return;
+    if (_ready && points.isNotEmpty) {
+      _map.fitCamera(_around(points, 16));
     }
+  }
 
+  CameraFit _around(List<LatLng> points, double maxZoom) {
     const side = Space.xxxl + Space.l;
-    _map.fitCamera(
-      CameraFit.coordinates(
-        coordinates: points,
-        // Below, room for the card of an icon.
-        padding: EdgeInsets.fromLTRB(
-          side,
-          side,
-          side,
-          math.min(_RoomCard.room, _map.camera.nonRotatedSize.height * 0.35),
-        ),
-        maxZoom: 16,
+    return CameraFit.coordinates(
+      coordinates: points,
+      // Below, room for the card of an icon.
+      padding: EdgeInsets.fromLTRB(
+        side,
+        side,
+        side,
+        math.min(_RoomCard.room, _map.camera.nonRotatedSize.height * 0.35),
       ),
+      maxZoom: maxZoom,
     );
   }
 
@@ -81,23 +82,30 @@ class _ResultsMapPageState extends ConsumerState<ResultsMapPage> {
   });
 
   void _open(List<SearchResultItem> group) {
+    final icon = _Pins.iconSize(context);
     if (group case [final item]) {
       setState(() => _chosen = item);
-      // Not behind its own card.
+      // Not behind its own card, and whole: held sideways there is little room above the card.
       final camera = _map.camera;
       final size = camera.nonRotatedSize;
-      final hidden = camera.latLngToScreenOffset(item.area!).dy - (size.height - _RoomCard.room);
-      if (hidden > 0) {
-        _map.move(camera.screenOffsetToLatLng(size.center(Offset(0, hidden))), camera.zoom);
+      final top = icon.height / 2 + Space.xs;
+      final at = camera.latLngToScreenOffset(item.area!).dy;
+      final wanted = at.clamp(top, math.max(top, size.height - _RoomCard.room));
+      if (at != wanted) {
+        _map.move(camera.screenOffsetToLatLng(size.center(Offset(0, at - wanted))), camera.zoom);
       }
 
       return;
     }
 
-    final points = {for (final item in group) item.area!};
-    // Near enough, or all in one square: there is nothing to pull apart.
-    if (points.length > 1 && _map.camera.zoom < MapConfig.maxZoom - 1) {
-      _fit(group);
+    if (_chosen != null) {
+      setState(() => _chosen = null);
+    }
+
+    // Nearer only when that pulls them apart: a tap that changes nothing would look like a fault.
+    final nearer = _around([for (final item in group) item.area!], MapConfig.maxZoom);
+    if (groupForMap(group, _Pins.step(nearer.fit(_map.camera).zoom), icon).length > 1) {
+      _map.fitCamera(nearer);
       return;
     }
 
@@ -168,6 +176,7 @@ class _ResultsMapPageState extends ConsumerState<ResultsMapPage> {
               fit: StackFit.expand,
               children: [
                 BaseMap(
+                  label: l10n.mapTitle,
                   controller: _map,
                   pictures: shown != null || result.hasError || _moved,
                   onReady: () {
@@ -232,7 +241,15 @@ class _ResultsMapPageState extends ConsumerState<ResultsMapPage> {
                 padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
                 child: SizedBox(
                   width: double.infinity,
-                  child: Text(notes.join(' '), style: Theme.of(context).textTheme.bodySmall),
+                  child: Semantics(
+                    // Said again when other rooms have come, with how many.
+                    liveRegion: true,
+                    child: Text(
+                      notes.join(' '),
+                      semanticsLabel: [if (rooms.isNotEmpty) l10n.searchResultCount(rooms.length), ...notes].join('. '),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -266,15 +283,21 @@ class _Pins extends StatelessWidget {
   final String? chosen;
   final void Function(List<SearchResultItem> group) onTap;
 
+  static Size iconSize(BuildContext context) {
+    final scale = math.min(MediaQuery.textScalerOf(context).scale(1), 1.5);
+    return Size(88 * scale, math.max(Sizes.minTouchTarget, 44 * scale));
+  }
+
+  /// In steps, so that icons do not jump between groups with every movement of two fingers.
+  static double step(double zoom) => (zoom * 2).floor() / 2;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colours = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final scale = math.min(MediaQuery.textScalerOf(context).scale(1), 1.5);
-    final size = Size(88 * scale, math.max(Sizes.minTouchTarget, 44 * scale));
-    // In steps, so that icons do not jump between groups with every movement of two fingers.
-    final zoom = (MapCamera.of(context).zoom * 2).floor() / 2;
+    final size = iconSize(context);
+    final zoom = step(MapCamera.of(context).zoom);
     return MarkerLayer(
       markers: [
         for (final group in groupForMap(items, zoom, size))
@@ -284,6 +307,7 @@ class _Pins extends StatelessWidget {
             width: size.width,
             height: size.height,
             child: _Pin(
+              chosen: group.length == 1 && group.single.listingId == chosen,
               label: group.length == 1
                   ? l10n.priceSemantics(_price(group.single), group.single.basis.label(l10n))
                   : l10n.searchResultCount(group.length),
@@ -322,8 +346,15 @@ class _Pins extends StatelessWidget {
 }
 
 class _Pin extends StatelessWidget {
-  const _Pin({required this.label, required this.colour, required this.onTap, required this.child});
+  const _Pin({
+    required this.label,
+    required this.chosen,
+    required this.colour,
+    required this.onTap,
+    required this.child,
+  });
 
+  final bool chosen;
   final String label;
   final Color colour;
   final VoidCallback onTap;
@@ -332,6 +363,7 @@ class _Pin extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    selected: chosen,
     label: label,
     excludeSemantics: true,
     onTap: onTap,
@@ -383,6 +415,8 @@ class _RoomCard extends StatelessWidget {
             Expanded(
               child: Semantics(
                 button: true,
+                // Its icon was tapped elsewhere on the map: a screen reader says what has appeared.
+                liveRegion: true,
                 child: InkWell(
                   onTap: () => context.push(AppRoutes.listing(item.listingId), extra: item),
                   child: Padding(

@@ -1660,6 +1660,7 @@
     }
   },
   "notificationSettingsTitle": "Notifications",
+  "notificationSettingsOpen": "Notification settings",
   "notificationSettingsSubtitle": "Alerts on this phone",
   "notificationSettingsIntro": "Choose which alerts come to your phone. Your inbox keeps all of them.",
   "notificationBlocked": "Your phone does not show notifications from TohEain. Allow them in the phone's settings.",

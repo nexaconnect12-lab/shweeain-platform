@@ -10,6 +10,7 @@ import 'map_config.dart';
 class BaseMap extends ConsumerStatefulWidget {
   const BaseMap({
     super.key,
+    required this.label,
     required this.layers,
     this.controller,
     this.fit,
@@ -20,6 +21,8 @@ class BaseMap extends ConsumerStatefulWidget {
     this.onReady,
   });
 
+  /// What a screen reader says of the map itself.
+  final String label;
   final List<Widget> layers;
   final MapController? controller;
   final CameraFit? fit;
@@ -90,8 +93,9 @@ class _BaseMapState extends ConsumerState<BaseMap> {
             userAgentPackageName: MapConfig.userAgent,
             tileProvider: _tiles,
           ),
+        Semantics(label: widget.label, child: const SizedBox.expand()),
         ...widget.layers,
-        const _Attribution(),
+        Semantics(container: true, child: const _Attribution()),
       ],
     );
   }

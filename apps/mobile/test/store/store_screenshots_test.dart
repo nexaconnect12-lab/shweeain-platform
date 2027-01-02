@@ -390,9 +390,12 @@ void main() {
           _start = start;
           await go(tester, api, await stringsFor(locale));
           await shoot(tester, name);
-          // Ends the map's own timers.
+          final map = find.byType(FlutterMap, skipOffstage: false).evaluate().isNotEmpty;
           await tester.pumpWidget(const SizedBox());
-          await tester.pump(const Duration(seconds: 30));
+          // Ends the map's own timers; on a simulator this is real waiting.
+          if (map) {
+            await tester.pump(const Duration(seconds: 30));
+          }
         } finally {
           debugDisableShadows = noShadows;
           debugNetworkImageHttpClientProvider = null;

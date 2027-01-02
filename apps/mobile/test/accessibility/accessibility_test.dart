@@ -191,8 +191,23 @@ void main() {
   testWidgets('screen readers hear who wrote each message', (tester) async {
     final handle = tester.ensureSemantics();
     await open(tester, 'conversation', const Locale('en'));
-    expect(find.bySemanticsLabel(RegExp('^You: .*Seen')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('^The other person: ')), findsOneWidget);
+    // Who, what and when in one stop; the newest one is said when it arrives.
+    final mine = tester.getSemantics(find.bySemanticsLabel('You: Hello')).getSemanticsData();
+    expect(mine.value, endsWith('Seen'));
+    expect(mine.flagsCollection.isLiveRegion, isFalse);
+    final theirs = tester.getSemantics(find.bySemanticsLabel('The other person: Hi')).getSemanticsData();
+    expect(theirs.value, contains('2026'));
+    expect(theirs.flagsCollection.isLiveRegion, isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('unread numbers are heard once, with what they count', (tester) async {
+    final handle = tester.ensureSemantics();
+    await open(tester, 'messages', const Locale('en'));
+    Iterable<String> heard() => tester.semantics.simulatedAccessibilityTraversal().map((n) => n.label);
+    expect(heard().where((l) => l.startsWith('1 unread message\n')), hasLength(2), reason: 'the row and the tab');
+    await open(tester, 'home', const Locale('en'));
+    expect(heard().where((l) => l.split('\n').contains('1')), isEmpty);
     handle.dispose();
   });
 }

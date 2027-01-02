@@ -856,6 +856,7 @@
   "inboxUnread": "မဖတ်ရသေး",
   "inboxBellUnread": "{count, plural, other{အသိပေးချက်များ၊ မဖတ်ရသေး {count} ခု}}",
   "notificationSettingsTitle": "အသိပေးချက်များ",
+  "notificationSettingsOpen": "အသိပေးချက် ဆက်တင်များ",
   "notificationSettingsSubtitle": "ဤဖုန်းရှိ အသိပေးချက်များ",
   "notificationSettingsIntro": "သင့်ဖုန်းသို့ လာမည့် အသိပေးချက်များကို ရွေးပါ။ အသိပေးချက်စာရင်းတွင် အားလုံးကို သိမ်းထားပါသည်။",
   "notificationBlocked": "သင့်ဖုန်းက တို့အိမ်၏ အသိပေးချက်များကို မပြပါ။ ဖုန်း၏ ဆက်တင်များတွင် ခွင့်ပြုပါ။",

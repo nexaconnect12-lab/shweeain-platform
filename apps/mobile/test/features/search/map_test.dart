@@ -215,6 +215,97 @@ void main() {
     expect(find.text('Try again'), findsNothing);
   });
 
+  // The squares are 150 m apart: nearer together than an icon is wide, as near as the map goes by itself.
+  const west = (1.35218, 103.87886);
+  const east = (1.35218, 103.88021);
+
+  testWidgets('a tap on a group of rooms in neighbouring squares shows them apart', (tester) async {
+    await pumpApp(
+      tester,
+      api: FakeApi(listings: [_at(1, west.$1, west.$2), _at(2, east.$1, east.$2), _at(3, east.$1, east.$2)]),
+    );
+    await _openMap(tester);
+    await tester.tap(find.text('3 rooms'));
+    await tester.pumpAndSettle();
+    expect(find.text(r'S$801'), findsOneWidget);
+
+    // All in one square: their list.
+    await tester.tap(find.text('2 rooms'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Synthetic room 2'), findsOneWidget);
+  });
+
+  testWidgets('a group never stays as it is when tapped, whatever the screen and text size', (tester) async {
+    for (final (size, scale) in [
+      (const Size(320, 568), 1.0),
+      (const Size(320, 568), 2.0),
+      (const Size(400, 800), 2.0),
+      (const Size(852, 393), 1.0),
+    ]) {
+      await pumpApp(
+        tester,
+        api: FakeApi(listings: [_at(1, west.$1, west.$2), _at(2, east.$1, east.$2)]),
+        size: size,
+        textScale: scale,
+        start: AppRoutes.resultsMap,
+      );
+      await tester.tap(find.text('2 rooms'));
+      await tester.pumpAndSettle();
+      final apart = find.text('2 rooms').evaluate().isEmpty;
+      expect(apart || find.byType(BottomSheet).evaluate().isNotEmpty, isTrue, reason: '$size $scale');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('the card of a room goes when a group is tapped', (tester) async {
+    final api = FakeApi(listings: [_at(1, 1.30, 103.75), _at(2, west.$1, west.$2), _at(3, east.$1, east.$2)]);
+    await pumpApp(tester, api: api);
+    await _openMap(tester);
+    await tester.tap(find.text(r'S$801'));
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic room 1'), findsOneWidget);
+    await tester.tap(find.text('2 rooms'));
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic room 1'), findsNothing);
+  });
+
+  testWidgets('held sideways, the chosen price is whole and not behind its card', (tester) async {
+    for (final (price, title) in [(r'S$802', 'Synthetic room 2'), (r'S$801', 'Synthetic room 1')]) {
+      await pumpApp(
+        tester,
+        api: FakeApi(listings: [_at(1, 1.35, 103.80), _at(2, 1.30, 103.85)]),
+        size: const Size(852, 393),
+        start: AppRoutes.resultsMap,
+      );
+      await tester.tap(find.text(price).first);
+      await tester.pumpAndSettle();
+      final icon = tester.getRect(find.ancestor(of: find.text(price).first, matching: find.byType(InkWell)).first);
+      final card = tester.getRect(find.ancestor(of: find.text(title), matching: find.byType(Card)).first);
+      expect(icon.top, greaterThanOrEqualTo(tester.getRect(find.byType(FlutterMap)).top), reason: price);
+      expect(icon.bottom, lessThanOrEqualTo(card.top), reason: price);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a screen reader hears the map, the card of a tapped icon and how many rooms there are', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpApp(tester, api: FakeApi(listings: [_at(1, 1.30, 103.75), _at(2, 1.42, 103.90)]));
+    await _openMap(tester);
+    final map = tester.semantics.simulatedAccessibilityTraversal().map((n) => n.label);
+    expect(map, containsAll(['Map', startsWith('OneMap'), startsWith('2 rooms. The prices')]));
+
+    await tester.tap(find.text(r'S$801'));
+    await tester.pumpAndSettle();
+    final card = tester.semantics
+        .simulatedAccessibilityTraversal()
+        .map((n) => n.getSemanticsData())
+        .singleWhere((d) => d.label.contains('Synthetic room 1'));
+    expect(card.flagsCollection.isLiveRegion, isTrue);
+    expect(card.flagsCollection.isButton, isTrue);
+    semantics.dispose();
+  });
+
   testWidgets('an ad shows its area and station on a small map that opens large', (tester) async {
     final semantics = tester.ensureSemantics();
     final item = syntheticItem(1);

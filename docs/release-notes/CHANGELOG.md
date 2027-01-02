@@ -2,6 +2,8 @@
 
 ## [Unreleased] — 2026-12-26 · Mobile beta, Android part (Phase 22)
 ### Fixed
+- App, map: a tap on an icon with several rooms always does something: it pulls them apart or opens their list (rooms in neighbouring squares stayed stuck; found with iPhone build 8, in Android version 33 too). The card of a room goes when a group is tapped; held sideways, the chosen price is whole.
+- App with a screen reader: a chat message is one stop (who, text, time); a new message, the card of a tapped price on the map and the number of rooms are said when they appear; unread numbers are heard once; the map has a name; the gear in the notifications says "Notification settings" (K-179).
 - The emulator test counts only when the test itself reported its end; `flutter drive` also ends well when the app is closed from outside (found 2027-01-02).
 - App: on a phone held sideways the keyboard hid the text field, because title and tabs took the rest of the screen; they now step aside while typing. "Show rooms" no longer covers the station found, and dragging these pages closes the keyboard.
 - App builds left `app_localizations.dart` unformatted, which failed the app check of `94b2b58` on GitHub; the release and emulator scripts now run `flutter gen-l10n` at the end. After any other build run it before a commit.

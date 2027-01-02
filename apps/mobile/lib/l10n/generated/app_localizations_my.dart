@@ -2865,6 +2865,9 @@ class AppLocalizationsMy extends AppLocalizations {
   String get notificationSettingsTitle => 'အသိပေးချက်များ';
 
   @override
+  String get notificationSettingsOpen => 'အသိပေးချက် ဆက်တင်များ';
+
+  @override
   String get notificationSettingsSubtitle => 'ဤဖုန်းရှိ အသိပေးချက်များ';
 
   @override

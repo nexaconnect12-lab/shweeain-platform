@@ -32,7 +32,7 @@ class PlaceMap extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ExcludeSemantics(child: IgnorePointer(child: _map(interactive: false))),
+                  ExcludeSemantics(child: IgnorePointer(child: _map(context, interactive: false))),
                   Positioned(
                     top: Space.s,
                     right: Space.s,
@@ -60,7 +60,7 @@ class PlaceMap extends StatelessWidget {
                               appBar: AppBar(title: Text(l10n.mapTitle)),
                               body: Column(
                                 children: [
-                                  Expanded(child: _map(interactive: true)),
+                                  Expanded(child: _map(context, interactive: true)),
                                   if (area != null)
                                     Padding(padding: const EdgeInsets.all(Space.m), child: Text(l10n.mapAreaNote)),
                                 ],
@@ -84,7 +84,14 @@ class PlaceMap extends StatelessWidget {
     );
   }
 
-  Widget _map({required bool interactive}) => BaseMap(
+  String _said(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final name = station?.name.resolve(Localizations.localeOf(context).languageCode);
+    return [l10n.mapTitle, if (name != null) l10n.nearestStation(name)].join('. ');
+  }
+
+  Widget _map(BuildContext context, {required bool interactive}) => BaseMap(
+    label: _said(context),
     interactive: interactive,
     fit: CameraFit.coordinates(
       coordinates: [?area, ?station?.location],
@@ -100,15 +107,17 @@ class PlaceMap extends StatelessWidget {
               point: location,
               width: 120,
               height: 32,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (codes.isEmpty) const Icon(Icons.train),
-                    for (var i = 0; i < codes.length; i++)
-                      StationCode(code: codes[i], colour: i < colours.length ? colours[i] : null),
-                  ],
+              child: ExcludeSemantics(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (codes.isEmpty) const Icon(Icons.train),
+                      for (var i = 0; i < codes.length; i++)
+                        StationCode(code: codes[i], colour: i < colours.length ? colours[i] : null),
+                    ],
+                  ),
                 ),
               ),
             ),

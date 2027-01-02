@@ -6,6 +6,10 @@
 
 **Map in the app (2027-01-02, owner's "Build the map", ADR-0034), texts approved, waits for the server update:** `lib/core/map`, `place_map.dart`, `results_map_page.dart`; search sends positions. Server update now: build `migrate core search web admin`, run `migrate`, start `core search web admin`; then app version 33. The owner asks OneMap in writing (K-227).
 
+**"Ready for testers", parts 1 and 2 (owner 2027-01-02: start):** part 1, screen reader: corrections in `thread_page`, `conversations_page`, `inbox_page`, `results_map_page`, `place_map`, `base_map`, `filters_page`, tests added, app tests passed; new text "Notification settings" approved by the owner; `docs/testing/TALKBACK_TEST.md` is for version 34. Part 2, speed on the owner's vivo: waits for the phone by cable. The map (`a82649b`) is on the server since 2027-01-02; live pages and GitHub checks were right.
+
+**Map corrections from the iPhone's entry "build 8 prepared, not uploaded" (`35cbe39`), 2027-01-02:** groups, card and sideways icon corrected with four tests; the store picture test waits 30 seconds only after a page with a map. MacBook: merge, then build 8 again. `35cbe39` is merged here.
+
 **Closed test prepared (2027-01-02), texts and pictures approved by the owner:** `docs/store/RELEASE_NOTES.md` (Google Play and TestFlight), `TESTER_CHECKLIST.md` (map, filters, reminder after a week), one more line in the Play listing, eight new store pictures per language. MacBook: `store_screenshots_test.dart` has new numbers (`3-map`, `4-room`, …, no `6-post`), still 16 pictures; the App Store text has no line about the map yet.
 
 **Website and staff portal (2027-01-02, owner's "Build all three"), texts approved, waits for the server update:** similar rooms and "Show on map" under an ad; feedback can be deleted; six more fields in Settings. Server update: build `migrate core web admin`, run `migrate`, start `core web admin`. Version 32 is built (`build/phone-test/toheain-test-32.apk`, `build/play/toheain-32.aab`, from `5e9ac9b`), the owner has the file; next number 33.

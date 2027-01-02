@@ -5225,6 +5225,12 @@ abstract class AppLocalizations {
   /// **'Notifications'**
   String get notificationSettingsTitle;
 
+  /// No description provided for @notificationSettingsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification settings'**
+  String get notificationSettingsOpen;
+
   /// No description provided for @notificationSettingsSubtitle.
   ///
   /// In en, this message translates to:

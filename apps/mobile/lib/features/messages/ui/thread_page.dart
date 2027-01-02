@@ -346,6 +346,7 @@ class _Messages extends ConsumerWidget {
           message: m,
           framed: m.seq == target,
           seen: m.seq == seen,
+          newest: index == 0,
           onActions: () => showMessageActions(
             context,
             ref,
@@ -362,11 +363,21 @@ class _Messages extends ConsumerWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({super.key, required this.message, required this.framed, required this.seen, required this.onActions});
+  const _Bubble({
+    super.key,
+    required this.message,
+    required this.framed,
+    required this.seen,
+    required this.newest,
+    required this.onActions,
+  });
 
   final ChatMessage message;
   final bool framed;
   final bool seen;
+
+  /// The last message: a screen reader says it when it arrives from the other person.
+  final bool newest;
   final VoidCallback onActions;
 
   @override
@@ -379,6 +390,8 @@ class _Bubble extends StatelessWidget {
     final colors = theme.colorScheme;
     final date = '${Formatters.date(at, localeName)} ${Formatters.time(at, localeName)}';
     final when = [date, if (message.edited) l10n.messagesEdited, if (seen) l10n.messagesSeen].join(' · ');
+    // Who wrote it shows only by side and colour, so screen readers are told.
+    String said(String text) => mine ? l10n.messagesYou(text) : l10n.messagesOther(text);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
@@ -390,6 +403,9 @@ class _Bubble extends StatelessWidget {
             children: [
               Semantics(
                 container: true,
+                liveRegion: newest && !mine,
+                // Heard with the message, so the line below is not one more stop.
+                value: [if (message.starred) l10n.messagesStarred, when].join(' · '),
                 onLongPressHint: l10n.messagesOptions,
                 child: Material(
                   color: message.deleted
@@ -420,11 +436,13 @@ class _Bubble extends StatelessWidget {
                           if (message.deleted)
                             Text(
                               l10n.messagesDeleted,
+                              semanticsLabel: said(l10n.messagesDeleted),
                               style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
                             )
                           else
                             Text(
                               message.body,
+                              semanticsLabel: said(message.body),
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: mine ? colors.onPrimaryContainer : colors.onSurface,
                               ),
@@ -438,22 +456,19 @@ class _Bubble extends StatelessWidget {
               if (message.myReaction != null || message.otherReaction != null) MessageReactions(message: message),
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (message.starred) ...[
-                      Icon(Icons.star, size: 16, color: colors.primary, semanticLabel: l10n.messagesStarred),
-                      const SizedBox(width: Space.xs),
-                    ],
-                    Flexible(
-                      child: Text(
-                        when,
-                        // Who wrote it shows only by side and colour, so screen readers are told.
-                        semanticsLabel: mine ? l10n.messagesYou(when) : l10n.messagesOther(when),
-                        style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                child: ExcludeSemantics(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (message.starred) ...[
+                        Icon(Icons.star, size: 16, color: colors.primary),
+                        const SizedBox(width: Space.xs),
+                      ],
+                      Flexible(
+                        child: Text(when, style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],

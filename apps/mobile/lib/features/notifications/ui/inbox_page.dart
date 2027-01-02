@@ -43,7 +43,7 @@ class InboxPage extends ConsumerWidget {
             ),
           if (signedIn)
             IconButton(
-              tooltip: l10n.notificationSettingsTitle,
+              tooltip: l10n.notificationSettingsOpen,
               icon: const Icon(Icons.settings_outlined),
               onPressed: () => context.push(AppRoutes.notificationSettings),
             ),
@@ -201,7 +201,9 @@ class _BellButton extends ConsumerWidget {
     return IconButton(
       tooltip: unread > 0 ? l10n.inboxBellUnread(unread) : l10n.inboxTitle,
       onPressed: () => context.push(AppRoutes.inbox),
-      icon: Badge.count(count: unread, isLabelVisible: unread > 0, child: const Icon(Icons.notifications_none)),
+      icon: ExcludeSemantics(
+        child: Badge.count(count: unread, isLabelVisible: unread > 0, child: const Icon(Icons.notifications_none)),
+      ),
     );
   }
 }

@@ -2889,6 +2889,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationSettingsTitle => 'Notifications';
 
   @override
+  String get notificationSettingsOpen => 'Notification settings';
+
+  @override
   String get notificationSettingsSubtitle => 'Alerts on this phone';
 
   @override

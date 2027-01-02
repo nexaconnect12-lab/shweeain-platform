@@ -183,7 +183,11 @@ class _ConversationTile extends ConsumerWidget {
 
     // With large text the time moves under the title: next to it, it would push the texts off the row.
     final large = isLargeText(context);
-    final badge = unread ? Badge.count(count: c.unread, backgroundColor: theme.colorScheme.primary) : null;
+    final badge = unread
+        ? ExcludeSemantics(
+            child: Badge.count(count: c.unread, backgroundColor: theme.colorScheme.primary),
+          )
+        : null;
     return Semantics(
       label: unread ? l10n.messagesUnread(c.unread) : null,
       child: ListTile(
@@ -292,10 +296,14 @@ class _MessagesTabIconState extends ConsumerState<MessagesTabIcon> {
   Widget build(BuildContext context) {
     final selected = widget.selected;
     final unread = ref.watch(messagingUnreadProvider).value ?? 0;
-    return Badge.count(
-      count: unread,
-      isLabelVisible: unread > 0,
-      child: Icon(selected ? Icons.chat_bubble : Icons.chat_bubble_outline),
+    return Semantics(
+      label: unread > 0 ? AppLocalizations.of(context).messagesUnread(unread) : null,
+      excludeSemantics: true,
+      child: Badge.count(
+        count: unread,
+        isLabelVisible: unread > 0,
+        child: Icon(selected ? Icons.chat_bubble : Icons.chat_bubble_outline),
+      ),
     );
   }
 }

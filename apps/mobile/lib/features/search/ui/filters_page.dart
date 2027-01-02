@@ -576,7 +576,11 @@ class ShowRoomsButton extends ConsumerWidget {
     final count = enabled ? ref.watch(searchCountProvider(filter)).value : null;
     return FilledButton(
       onPressed: enabled ? onPressed : null,
-      child: Text(count == null ? l10n.filtersShow : l10n.filtersShowCount(count)),
+      child: Semantics(
+        // The number changes while somebody chooses elsewhere on the page.
+        liveRegion: count != null,
+        child: Text(count == null ? l10n.filtersShow : l10n.filtersShowCount(count)),
+      ),
     );
   }
 }
