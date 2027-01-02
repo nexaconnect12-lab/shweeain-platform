@@ -9,7 +9,8 @@
 - App builds left `app_localizations.dart` unformatted, which failed the app check of `94b2b58` on GitHub; the release and emulator scripts now run `flutter gen-l10n` at the end. After any other build run it before a commit.
 
 ### Security
-- Search: a map area (`viewport`) no longer finds landed houses, shophouses and other property, in results, the count and saved-search alerts; their ads name only the town, and moving the edges of the area showed in which 150 m square the home is (K-228, T-23, T-31). Searches by point, postal code and station are unchanged (K-229).
+- Search: a map area (`viewport`) no longer finds landed houses, shophouses and other property, in results, the count and saved-search alerts; their ads name only the town, and moving the edges of the area showed in which 150 m square the home is (K-228, T-23, T-31).
+- Search: the same homes are no longer found by a point or a postal code, and their nearest station is named without a distance in the search API, the app and the website. A station finds them within 1 km or not at all; the order "nearest" puts them last (K-229). The website must go on the server before or together with search.
 - Website and portal: the address that resized photos and kept copies (`/_next/image`) is closed; pictures for shared links are drawn one at a time and have a lower limit (T-115).
 - Limits for the WhatsApp address, for photos read from the API and for whole IPv6 networks (T-116, T-117); every API answer says `X-Content-Type-Options: nosniff`; the portal's sign-out address for Keycloak is closed to the internet (T-118).
 

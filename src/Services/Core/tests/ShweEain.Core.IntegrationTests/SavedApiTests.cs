@@ -131,22 +131,22 @@ public sealed class SavedApiTests(DatabaseFixture db) : IDisposable
         Assert.Equal([second.ListingId], (await SendAsync(HttpMethod.Get, $"{Listings}/ids", token)).Body.GetProperty("ids").EnumerateArray().Select(e => e.GetGuid()));
     }
 
-    [Fact]
-    public async Task A_saved_map_area_never_tells_of_an_ad_that_names_only_the_town()
+    [Theory]
+    [InlineData("XR", """{ "viewport": { "south": 1.28, "west": 103.78, "north": 1.32, "east": 103.82 } }""")]
+    [InlineData("XT", """{ "point": { "lat": 1.30, "lng": 103.80, "radiusM": 1000 } }""")]
+    public async Task A_saved_place_never_tells_of_an_ad_that_names_only_the_town(string country, string location)
     {
         using var search = db.CreateSearchHost();
-        var created = await SendAsync(HttpMethod.Post, Searches, User().Token, """
-            { "name": "Map area", "filter": { "country": "XR", "location": { "viewport": { "south": 1.28, "west": 103.78, "north": 1.32, "east": 103.82 } } }, "frequency": "instant" }
-            """);
+        var created = await SendAsync(HttpMethod.Post, Searches, User().Token, $$"""{ "name": "Place", "filter": { "country": "{{country}}", "location": {{location}} }, "frequency": "instant" }""");
         Assert.True(created.Status == HttpStatusCode.Created, created.Raw);
         var id = created.Body.GetProperty("id").GetGuid();
 
-        // All at the same place. An alert about the house would say that it is inside the saved area (K-228).
-        var flat = ListingIndexProjection.Build(Snapshot("XR"));
+        // All at the same place. An alert about the house would say that it is there (K-228, K-229).
+        var flat = ListingIndexProjection.Build(Snapshot(country));
         await IndexAsync(search, flat);
         foreach (var type in new[] { "landed", "shophouse", "other" })
         {
-            await IndexAsync(search, ListingIndexProjection.Build(Snapshot("XR") with { PropertyType = type }));
+            await IndexAsync(search, ListingIndexProjection.Build(Snapshot(country) with { PropertyType = type }));
         }
 
         await MatchAsync(search);

@@ -16,7 +16,9 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 {
     /// <summary>
     /// The ad shows its position. Every other type may be one household's own home: its ad names only the town (ADR-0034,
-    /// T-23), so it has no position in an answer and is never found by a map area, which would reveal it (K-228).
+    /// T-23), so search never measures anything to it: no position or distance in an answer, never found by a
+    /// map area, a point or a postal code (K-228, K-229), by a station only within the one usual distance, and no order or
+    /// score that depends on where it is.
     /// </summary>
     private const string ShowsPosition = "r.property_type IN ('hdb', 'condo', 'apartment')";
 
@@ -186,6 +188,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
     /// Looks up the nearest station of each page row (at most one page of LATERAL probes) with its names, codes and line
     /// colours, and rounds the shown distance (T-31). With a station filter that is the nearest selected station; a listing
     /// that matched another way (an area, a postal code or a point) shows its nearest station overall, as without a filter.
+    /// An ad that shows no position always gets its nearest station overall, without the distance: which of several chosen
+    /// stations is nearer would narrow it down too (K-229).
     /// </summary>
     private async Task<List<SearchItem>> WithStationsAsync(List<SearchItem> items, SearchFilter f, ResolvedLocation location, CancellationToken cancellationToken)
     {
@@ -195,7 +199,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         }
 
         var p = new Parameters();
-        var ids = p.Add(items.Select(i => i.ListingId).ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid);
+        var ids = p.Add(items.Where(i => !StationFiltered(f) || i.ApproximateLocation is not null).Select(i => i.ListingId).ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Uuid);
         var lateral = NearestLateral(f, location, "x.id", p);
         var sql = $"""
             SELECT x.id, ns.station_id, ns.distance_m, s.name_en, s.name_my,
@@ -237,7 +241,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
             }
         }
 
-        return [.. items.Select(item => stations.TryGetValue(item.ListingId, out var s) ? item with { NearestStation = s } : item)];
+        return [.. items.Select(item => stations.TryGetValue(item.ListingId, out var s) ? item with { NearestStation = item.ApproximateLocation is null ? s with { DistanceM = null } : s } : item)];
     }
 
     private static bool StationFiltered(SearchFilter f) => f.Location is { Stations.Count: > 0 } or { Lines.Count: > 0 };
@@ -307,8 +311,22 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         StationFiltered(f) && f.Location!.Areas is not { Count: > 0 } && !Circles(f, location).Any();
 
     /// <summary>
+    /// Stations find an ad that shows no position within <c>DefaultStationDistanceMeters</c> or not at all, whatever
+    /// distance is chosen, so trying the distances gives no ring around a station (K-229). Empty when that distance is the
+    /// chosen one. Expects the listing as <c>r</c>.
+    /// </summary>
+    private string? OneStationDistance(SearchFilter f, string distanceColumn, Parameters p)
+    {
+        var usual = options.Location.DefaultStationDistanceMeters;
+        var chosen = MaxDistance(f);
+        return chosen == usual ? null
+            : chosen < usual ? ShowsPosition
+            : $"({ShowsPosition} OR {distanceColumn} <= {p.Add(usual, NpgsqlDbType.Integer)})";
+    }
+
+    /// <summary>
     /// Metres from the searched point to the centre of the listing's grid cell, in coarse steps (T-31) and never 0;
-    /// null without a point.
+    /// null without a point and for an ad that shows no position.
     /// </summary>
     private string PointDistance(SearchFilter f, Parameters p)
     {
@@ -318,7 +336,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         }
 
         var step = p.Add(options.Location.PointDistanceStepMeters, NpgsqlDbType.Integer);
-        return $"(GREATEST(1, round(ST_Distance(r.location, {PointSql(lat, lng, p)}) / {step})) * {step})::int";
+        return $"(CASE WHEN {ShowsPosition} THEN GREATEST(1, round(ST_Distance(r.location, {PointSql(lat, lng, p)}) / {step})) * {step} END)::int";
     }
 
     private static string PointSql(double latitude, double longitude, Parameters p) =>
@@ -350,13 +368,21 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         // a union of candidate listing IDs so each input uses its own index: the distance table's primary key per station
         // (MRT_SEARCH_DESIGN.md §3), ix_rli_area_id, and the GiST index for circles.
         var arms = new List<string>();
-        if (StationFiltered(f) && !skipStations)
+        if (StationFiltered(f) && skipStations)
         {
+            if (OneStationDistance(f, "ns.distance_m", p) is { } joined)
+            {
+                clauses.Add(joined);
+            }
+        }
+        else if (StationFiltered(f))
+        {
+            var one = OneStationDistance(f, "d.distance_m", p);
             arms.Add($"""
-                SELECT d.listing_id FROM search.listing_station_distance d
+                SELECT d.listing_id FROM search.listing_station_distance d{(one is null ? string.Empty : " JOIN search.room_listing_index r ON r.listing_id = d.listing_id")}
                 JOIN search.transit_station s ON s.station_id = d.station_id
                 WHERE d.station_id IN ({SelectedStations(f, p)}) AND d.distance_m <= {p.Add(MaxDistance(f), NpgsqlDbType.Integer)}
-                  AND {OpenOn("s", location.Today, p)}
+                  AND {OpenOn("s", location.Today, p)}{(one is null ? string.Empty : " AND " + one)}
                 """);
         }
 
@@ -381,7 +407,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
 
         foreach (var (lat, lng, radius) in Circles(f, location))
         {
-            arms.Add($"SELECT c.listing_id FROM search.room_listing_index c WHERE ST_DWithin(c.location, {PointSql(lat, lng, p)}, {p.Add((double)radius, NpgsqlDbType.Double)})");
+            arms.Add($"SELECT r.listing_id FROM search.room_listing_index r WHERE {ShowsPosition} AND ST_DWithin(r.location, {PointSql(lat, lng, p)}, {p.Add((double)radius, NpgsqlDbType.Double)})");
         }
 
         if (arms.Count > 0)
@@ -574,8 +600,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         return sort switch
         {
             SearchValues.BestMatch => [new(Score(p, asOf, Proximity(f, location, p)), KeyType.Decimal, Descending: true)],
-            SearchValues.NearestMrt => [new("CASE WHEN ns.distance_m IS NULL THEN 1 ELSE 0 END", KeyType.Int, false), new("COALESCE(ns.distance_m, 0)", KeyType.Int, false)],
-            SearchValues.NearestPoint => [new(PointDistance(f, p), KeyType.Int, false)],
+            SearchValues.NearestMrt => [new($"CASE WHEN ns.distance_m IS NOT NULL AND {ShowsPosition} THEN 0 ELSE 1 END", KeyType.Int, false), new($"CASE WHEN {ShowsPosition} THEN COALESCE(ns.distance_m, 0) ELSE 0 END", KeyType.Int, false)],
+            SearchValues.NearestPoint => [new($"COALESCE({PointDistance(f, p)}, {int.MaxValue.ToString(CultureInfo.InvariantCulture)})", KeyType.Int, false)],
             SearchValues.PriceAsc => [new("r.price_amount", KeyType.Decimal, false)],
             SearchValues.PriceDesc => [new("r.price_amount", KeyType.Decimal, true)],
             SearchValues.LowestMoveIn => [new("CASE WHEN r.cost_estimate_complete THEN 0 ELSE 1 END", KeyType.Int, false), new("COALESCE(r.est_move_in_total, 0)", KeyType.Decimal, false)],
@@ -591,7 +617,8 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
     /// <summary>
     /// Proximity P (SEARCH_RANKING.md §2): <c>1 − distance / maxDistance</c> to the nearest selected station or to a
     /// point/postal-code centre, the best of these, rounded to <c>Search:Location:ProximityStep</c>; a listing matched
-    /// only by area scores 0; without station, point or postal input, 0.5.
+    /// only by area scores 0; without station, point or postal input, 0.5. An ad that shows no position always scores 0.5:
+    /// the answer contains the score (K-229).
     /// </summary>
     private string Proximity(SearchFilter f, ResolvedLocation location, Parameters p)
     {
@@ -615,7 +642,7 @@ internal sealed class SqlSearchReadModel(SearchDataSource dataSource, SearchOpti
         // Rounded to a coarse step: a 4-decimal score would otherwise reveal exact distances (T-31).
         var best = terms.Count == 1 ? terms[0] : "GREATEST(" + string.Join(", ", terms) + ")";
         var step = p.Add(options.Location.ProximityStep, NpgsqlDbType.Double);
-        return $"(round(({best})::numeric / {step}::numeric) * {step}::numeric)::double precision";
+        return $"(CASE WHEN {ShowsPosition} THEN round(({best})::numeric / {step}::numeric) * {step}::numeric ELSE 0.5 END)::double precision";
     }
 
     /// <summary>

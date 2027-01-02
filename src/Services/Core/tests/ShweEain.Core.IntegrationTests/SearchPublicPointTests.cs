@@ -86,6 +86,8 @@ public sealed class SearchPublicPointTests(DatabaseFixture db)
             Assert.NotNull(house.Page.Items.Single(i => i.ListingId == b.ListingId).ApproximateLocation);
         }
 
+        await db.ExecuteAsync("admin", $"UPDATE search.room_listing_index SET property_type = 'condo' WHERE listing_id = '{a.ListingId}'");
+
         // Without a station filter (nearest station overall, best match) the same holds.
         var all = await OkAsync(host, new SearchFilter { Country = C });
         Assert.Single(all.Page!.Items.Select(i => i.NearestStation!.DistanceM).Distinct());
@@ -144,6 +146,130 @@ public sealed class SearchPublicPointTests(DatabaseFixture db)
         // Moving an edge over the centre of the square changes the answer only for an ad that shows its square anyway.
         await ExpectAsync(new SearchFilter { Country = country, Location = new LocationFilter { Viewport = wide with { South = centre.Latitude - 0.0001 } } }, shown, "edge just below the centre");
         await ExpectAsync(new SearchFilter { Country = country, Location = new LocationFilter { Viewport = wide with { South = centre.Latitude + 0.0001 } } }, false, "edge just above the centre");
+    }
+
+    /// <summary>
+    /// K-229: no search measures the distance to an ad that names only the town. A point and a postal code never find it, no
+    /// answer gives a distance, no order or score depends on one, and a station finds it only within the one usual distance.
+    /// </summary>
+    [Theory]
+    [InlineData("landed", "YA")]
+    [InlineData("shophouse", "YB")]
+    [InlineData("other", "YC")]
+    public async Task No_search_measures_the_distance_to_an_ad_that_names_only_the_town(string propertyType, string country)
+    {
+        using var host = db.CreateSearchHost();
+        var near = 971_000 + (country[1] * 10);
+        int middle = near + 1, far = near + 2, area = near + 3, otherArea = near + 4;
+        var centre = PublicPointGrid.Snap(1.3301, 103.8301, Cell);
+        double North(double meters) => centre.Latitude + (meters / 110_574);
+        await using var scope = host.Services.CreateAsyncScope();
+        var writer = scope.ServiceProvider.GetRequiredService<ILocationIndexWriter>();
+        await writer.UpsertLineAsync(country, new TransitLineContract(near, country + "L", "mrt", "#009645", new NameContract("Line", null), 1), 1, default);
+        foreach (var (id, meters) in new[] { (near, 600), (middle, -900), (far, 1400) })
+        {
+            await writer.UpsertStationAsync(country, new TransitStationContract(id, "SYN-STN-" + id, new NameContract("Gate " + id, null), new GeoContract(North(meters), centre.Longitude), Opened, null,
+                [new StationLineContract(country + "L", country + (id % 10), 1)]), 1, default);
+        }
+
+        await writer.UpsertAreaAsync(country, new AreaContract(area, "SYN-AREA-" + area, "district", null, new NameContract("Town", null)), 1, default);
+        await writer.UpsertAreaAsync(country, new AreaContract(otherArea, "SYN-AREA-" + otherArea, "district", null, new NameContract("Elsewhere", null)), 1, default);
+        await writer.UpsertPostalPointAsync(country, new PostalPointContract("990501", new GeoContract(centre.Latitude, centre.Longitude), area), 1, default);
+
+        // A flat and a house at the same place, and a second flat farther from the nearest station than both.
+        ListingIndexDocument Ad(string type, double meters) => ListingIndexProjection.Build(SearchReadModelTests.Snapshot(country, "Room " + type) with
+        {
+            PropertyType = type,
+            PostalCode = "990501",
+            Location = new PointContract(North(meters), centre.Longitude),
+        });
+        var house = Ad(propertyType, 0);
+        var flat = Ad("condo", 0);
+        var farther = Ad("condo", -300);
+        foreach (var ad in new[] { house, flat, farther })
+        {
+            await SearchReadModelTests.IndexAsync(host, ad);
+        }
+
+        var service = scope.ServiceProvider.GetRequiredService<SearchService>();
+        async Task<IReadOnlyList<SearchItem>> FindAsync(LocationFilter? location, string? sort = null, params ListingIndexDocument[] expected)
+        {
+            var filter = new SearchFilter { Country = country, Location = location, Sort = sort };
+            var items = (await OkAsync(host, filter)).Page!.Items;
+            Assert.Equal(expected.Select(e => e.ListingId).Order(), items.Select(i => i.ListingId).Order());
+            Assert.Equal(expected.Length, (await service.CountAsync(filter, default)).Count);
+
+            // One at a time: the cursor neither loses nor repeats an ad, and the order is the same.
+            var paged = new List<Guid>();
+            string? cursor = null;
+            do
+            {
+                var page = (await OkAsync(host, filter, cursor, 1)).Page!;
+                paged.AddRange(page.Items.Select(i => i.ListingId));
+                cursor = page.NextCursor;
+            }
+            while (cursor is not null);
+            Assert.Equal(items.Select(i => i.ListingId), paged);
+
+            foreach (var item in items.Where(i => i.ListingId == house.ListingId))
+            {
+                Assert.Null(item.DistanceFromPointM);
+                Assert.Null(item.ApproximateLocation);
+                Assert.Equal(near, item.NearestStation!.StationId); // its nearest of all, whichever was asked for
+                Assert.Null(item.NearestStation.DistanceM);
+                Assert.NotNull(item.NearestStation.Location);
+            }
+
+            return items;
+        }
+
+        // Point and postal code never find the house by themselves, at any radius.
+        var point = new PointFilter { Lat = centre.Latitude, Lng = centre.Longitude, RadiusM = 5000 };
+        await FindAsync(new LocationFilter { Point = point }, null, flat, farther);
+        await FindAsync(new LocationFilter { Point = point }, SearchValues.NearestPoint, flat, farther);
+        await FindAsync(new LocationFilter { PostalCode = "990501" }, null, flat, farther);
+
+        // Together with a station or an area it is found by that alone.
+        var byStation = await FindAsync(new LocationFilter { Point = point, Stations = [near] }, SearchValues.NearestPoint, flat, farther, house);
+        Assert.Equal(house.ListingId, byStation[^1].ListingId);
+        var byArea = await FindAsync(new LocationFilter { Point = point, Areas = [area] }, SearchValues.NearestPoint, flat, farther, house);
+        Assert.Equal(house.ListingId, byArea[^1].ListingId);
+        await FindAsync(new LocationFilter { PostalCode = "990501", Areas = [area] }, null, flat, farther, house);
+        await FindAsync(new LocationFilter { PostalCode = "990501", Areas = [otherArea] }, null, flat, farther);
+
+        // Town, no place, and the card of the one ad.
+        await FindAsync(new LocationFilter { Areas = [area] }, null, flat, farther, house);
+        await FindAsync(null, null, flat, farther, house);
+        var lookup = scope.ServiceProvider.GetRequiredService<IListingLookup>();
+        var card = (await lookup.FindAsync(house.ListingId, default))!.NearestStation!;
+        Assert.Equal(near, card.StationId);
+        Assert.Null(card.DistanceM);
+        Assert.NotNull((await lookup.FindAsync(flat.ListingId, default))!.NearestStation!.DistanceM);
+
+        // A station finds it within the usual 1,000 m or not at all: a shorter limit leaves it out, a longer one adds nothing.
+        foreach (var sort in new[] { SearchValues.BestMatch, SearchValues.NearestMrt, SearchValues.Latest })
+        {
+            await FindAsync(new LocationFilter { Stations = [near], MaxDistanceM = 800 }, sort, flat);
+            await FindAsync(new LocationFilter { Stations = [near] }, sort, flat, farther, house);
+            await FindAsync(new LocationFilter { Stations = [near], MaxDistanceM = 2000 }, sort, flat, farther, house);
+            await FindAsync(new LocationFilter { Stations = [middle], MaxDistanceM = 2000 }, sort, flat, farther, house);
+            await FindAsync(new LocationFilter { Stations = [far], MaxDistanceM = 2000 }, sort, flat, farther);
+            await FindAsync(new LocationFilter { Lines = [country + "L"], MaxDistanceM = 2000 }, sort, flat, farther, house);
+            await FindAsync(new LocationFilter { Stations = [near], MaxDistanceM = 800, Areas = [otherArea] }, sort, flat);
+            await FindAsync(new LocationFilter { Stations = [far], MaxDistanceM = 2000, Areas = [otherArea] }, sort, flat, farther);
+            await FindAsync(new LocationFilter { Stations = [far], MaxDistanceM = 2000, Areas = [area] }, sort, flat, farther, house);
+        }
+
+        // "Nearest" puts it after the flat that is farther away, and the score is the same for a near and a far station.
+        var nearest = await FindAsync(new LocationFilter { Stations = [near] }, SearchValues.NearestMrt, flat, farther, house);
+        Assert.Equal([flat.ListingId, farther.ListingId, house.ListingId], nearest.Select(i => i.ListingId));
+        var scores = new List<decimal?>();
+        foreach (var location in new[] { new LocationFilter { Stations = [near] }, new LocationFilter { Stations = [middle] }, new LocationFilter { Areas = [area], Point = point }, new LocationFilter { Areas = [area] } })
+        {
+            scores.Add((await FindAsync(location, SearchValues.BestMatch, flat, farther, house)).Single(i => i.ListingId == house.ListingId).Score);
+        }
+
+        Assert.Single(scores.Distinct());
     }
 
     [Fact]

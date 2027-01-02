@@ -52,7 +52,7 @@ Score is rounded to 4 decimals before sorting, then `listing_id` breaks ties.
 
 ### As built (Phase 08)
 
-- **P** is the best of: `1 − d/maxDistanceM` to the nearest selected open station (0 when the listing matched without a station), and `max(0, 1 − d/radius)` to each point or postal-code centre. Areas and the viewport add no proximity term: with only those, P = 0.5 for all. P is rounded to `Search:Location:ProximityStep` (0.1) before scoring, so the 4-decimal score does not reveal exact distances (THREAT_MODEL T-31).
+- **P** is always 0.5 for ads that name only the town (landed, shophouse, other; K-229). Otherwise it is the best of: `1 − d/maxDistanceM` to the nearest selected open station (0 when the listing matched without a station), and `max(0, 1 − d/radius)` to each point or postal-code centre. Areas and the viewport add no proximity term: with only those, P = 0.5 for all. P is rounded to `Search:Location:ProximityStep` (0.1) before scoring, so the 4-decimal score does not reveal exact distances (THREAT_MODEL T-31).
 
 ### As built (Phase 09)
 

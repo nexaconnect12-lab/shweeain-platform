@@ -70,7 +70,8 @@ export interface SearchItem {
     name: Text;
     codes: string[];
     lineColours: (string | null)[];
-    distanceM: number;
+    /** Null when the ad names only the town. */
+    distanceM: number | null;
     straightLine: boolean;
   } | null;
   /** Straight line to the searched postal code, rounded by the API; missing or null in other searches. */
