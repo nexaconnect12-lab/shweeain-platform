@@ -236,6 +236,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapEmpty => 'No rooms match here. Move the map or use fewer filters.';
 
   @override
+  String get mapThisRoom => 'This room';
+
+  @override
+  String get mapNearbyNote => 'The prices are other rooms.';
+
+  @override
+  String get mapNearbyEmpty => 'No other rooms in this area. Move the map to look somewhere else.';
+
+  @override
+  String get mapNearbyFailed => 'Other rooms could not be loaded.';
+
+  @override
+  String get mapOnlyTown => 'This ad names only the town, so its room is not on the map.';
+
+  @override
   String mapNotAll(int count) {
     return 'Only the first $count rooms are shown. Zoom in and search the area to see more.';
   }

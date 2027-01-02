@@ -121,6 +121,11 @@
   "mapAreaNote": "The circle shows roughly where the room is, not the exact home.",
   "mapRoughNote": "The prices stand roughly where the rooms are, not at the exact home.",
   "mapEmpty": "No rooms match here. Move the map or use fewer filters.",
+  "mapThisRoom": "This room",
+  "mapNearbyNote": "The prices are other rooms.",
+  "mapNearbyEmpty": "No other rooms in this area. Move the map to look somewhere else.",
+  "mapNearbyFailed": "Other rooms could not be loaded.",
+  "mapOnlyTown": "This ad names only the town, so its room is not on the map.",
   "mapNotAll": "Only the first {count} rooms are shown. Zoom in and search the area to see more.",
   "@mapNotAll": {
     "placeholders": {

@@ -21,6 +21,7 @@
 - Search filters: "For gender" stands directly below the room type, and in the app it is open from the start; people overlooked it further down.
 
 ### Added
+- App: the large map of an ad highlights the ad and shows the other rooms close by with their prices; a tap on a price shows its card, a tap on the card opens that ad, going back leads to the same map; "Search this area" works there too (ADR-0034).
 - App: an ad shows the area of the room and its nearest station on a map inside the app, small in the page and on the whole screen after a tap; the results can be seen on a map with their prices, a card for each, and "Search this area" (ADR-0034; new packages `flutter_map` and `latlong2`). Map pictures are fetched four at a time, only for the place shown, and kept on the phone. Without positions from the server the old link to the browser stays.
 - Search API: `approximateLocation` of an ad (centre of its 150 m square; `null` for landed houses, shophouses and other property) and `nearestStation.location`.
 - Website: up to three similar rooms under an ad (same station, a quarter less to a quarter more, as in the app) and a link that shows the nearest station on a map.

@@ -30,6 +30,7 @@ import '../features/search/data/search_models.dart';
 import '../features/search/ui/filters_page.dart';
 import '../features/search/ui/home_page.dart';
 import '../features/search/ui/listing_detail_page.dart';
+import '../features/search/ui/place_map.dart';
 import '../features/search/ui/place_page.dart';
 import '../features/search/ui/results_map_page.dart';
 import '../features/search/ui/search_page.dart';
@@ -99,6 +100,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                             item: state.extra is SearchResultItem ? state.extra! as SearchResultItem : null,
                           )
                         : const NotFoundPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'map',
+                        builder: (_, state) => _uuid.hasMatch(state.pathParameters['id'] ?? '')
+                            ? PlaceMapPage(
+                                id: state.pathParameters['id']!,
+                                room: state.extra is SearchResultItem ? state.extra! as SearchResultItem : null,
+                              )
+                            : const NotFoundPage(),
+                      ),
+                    ],
                   ),
                   GoRoute(path: 'notifications', builder: (_, _) => const InboxPage()),
                   GoRoute(
