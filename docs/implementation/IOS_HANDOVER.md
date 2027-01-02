@@ -97,6 +97,13 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2027-01-02: Apple's share sign on the iPhone (not in a build yet)
+
+- **Owner's wish:** the four share buttons (an ad, the small one beside WhatsApp, the sheet with the QR code, My ads) show the square with the arrow on the iPhone. Done with `Icons.adaptive.share_outlined`; no download. Android keeps its sign. All other icons stay Google's Material icons (owner's decision).
+- **Tested:** format and analyze clean, 1031 app tests passed without the picture tests. New tests check all four buttons as iPhone and as Android; with the old icon only the iPhone ones fail. Seen in the simulator: an ad and the sheet with the QR code. The button beside WhatsApp and the one in My ads are covered by the tests only.
+- **Shared files changed:** `share_sheet.dart`, `my_ads_page.dart`, `listing_detail_page.dart`, and the tests `messaging_test.dart` and `my_ads_test.dart`.
+- **To do with the next build:** App Store picture `05-room` (both sizes) still shows the old sign.
+
 ### 2027-01-02: TestFlight build 10 uploaded, with the station of landed houses
 
 - **Number:** the owner asked for build 9, but that was uploaded earlier the same evening (below); Apple accepts a number only once, so this is 10.
