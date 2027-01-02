@@ -97,11 +97,25 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2027-01-02: TestFlight build 5 uploaded
+
+- **Merged** `feature/phase-22-android-beta` into this branch, no conflicts: `1db096b` on 2027-01-01, `394e49a` on 2027-01-02 (server, website and documents only; the app code is the same in both). `flutter gen-l10n` changes nothing, format and analyze clean, 951 app tests passed without the picture tests.
+- **Built** from `394e49a` with `--build-number=5`, live server addresses, archived and exported as for build 4. The file is `apps/mobile/build/testflight/export-5/TohEain.ipa`, not in Git. New since build 4: "For gender" directly below the room type; couples, air-con use and floor in ads; the filter "Couples welcome"; the report choice "Danger or threat".
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (5), iPhone only, notifications set to `production`, website links, privacy file, Firebase settings, encryption answer, live server addresses and no test addresses.
+- **Simulator, iPhone 18 Pro, live server, signed out:** the app starts and shows live rooms; "For gender" is open below the room type; "Couples welcome" is under "People" and the server accepts it (looked at on 2027-01-01 with the same app code).
+- **Simulator, same code with an invented account and no server:** in Post, "Floor" is on "The home", "Couples" and "Air-con use" on "Move-in and rules"; "Danger or threat" is the second choice when an ad is reported. Looked at in English only. Not tried: sending such a report, the same choice in a chat, an ad published with the new answers.
+- **On the owner's iPhone 15 Pro Max** since 2027-01-01, installed from the Mac from `1db096b` (same app code).
+- **Uploaded** 2027-01-02 08:17 with the owner's yes; Apple reported "Upload succeeded". The next upload needs number 6 or higher.
+- **Tested by the owner on the iPhone, 2027-01-02:** still signed in; the answers for floor, couples and air-con stay in a draft on the live server after closing the app; "Danger or threat" is in the list (no report sent). Afterwards the owner gave build 5 to the outside testers; it shows "Testing".
+- **Server before app:** the PC notes that the report reason `danger` is on the server since 2027-01-01 (`1db096b`), so build 5 can go to testers.
+- **`docs/store/app-store/SUBMISSION.md` read:** the menu names in the reviewer notes are the app's own ("Report this chat", "Block", "Your data", "Delete account"), and the notes fit into Apple's 4000 bytes. The screenshots must be compared with the build that is sent.
+- **Shared files changed:** none.
+
 ### 2027-01-01: test with people outside started
 
 - **Apple approved build 2** in its TestFlight review (the owner's word, 2027-01-01). The owner then gave the external group build 4, which shows "Testing", and sent the invitation with the public link.
 - **Plan:** 5 to 10 people for one to two weeks, link limited to 10. People who join through the link appear without a name. Feedback goes to the support address. The link and testers' names do not belong in this file.
-- **Meanwhile:** the testers use the live server with real members. A new build for them needs number 5 or higher.
+- **Meanwhile:** the testers use the live server with real members. Newer builds: see the entries above.
 
 ### 2026-12-31: TestFlight build 4 uploaded
 

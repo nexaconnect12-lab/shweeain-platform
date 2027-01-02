@@ -6,7 +6,7 @@
 
 **Restore practice done (2027-01-02):** real backup on a rented server, about 36 minutes, passed; practice server deleted. Result and the one finding (search list: rebuild it after a restore) in `DISASTER_RECOVERY.md`, section 7. Left of K-196: `prepare real` with real addresses and e-mail.
 
-**App version 29 works on both Android phones** (owner, 2027-01-02); not uploaded to Google Play while build 9 is under review. Next number 30. iPhone build 5 (from `394e49a`) is next on the MacBook.
+**App version 29 works on both Android phones** (owner, 2027-01-02); not uploaded to Google Play while build 9 is under review. Next number 30. iPhone build 5 (from `394e49a`, same app code) works on the owner's iPhone and is with the outside testers since the same day (`IOS_HANDOVER.md`). Next iPhone number 6.
 
 **Security check (2027-01-02), on the server since 2027-01-02 (`394e49a`, GitHub checks passed), checked live from outside:** fixes T-115 to T-118, see K-220. `/_next/image` and the portal's sign-out address answer 404, pages, photos, header picture and pictures for shared links work. The limits themselves were not tried on the live server. `SEARCH_ENGINES` stays empty until launch day (K-89 first).
 
