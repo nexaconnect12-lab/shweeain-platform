@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
+import 'package:shweeain_mobile/core/share/web_page.dart';
 import 'package:shweeain_mobile/core/widgets/choice_dropdown.dart';
 import 'package:shweeain_mobile/core/widgets/listing_card.dart';
 import 'package:shweeain_mobile/core/widgets/listing_photo.dart';
@@ -14,6 +15,7 @@ import 'package:shweeain_mobile/features/search/data/search_filter.dart';
 import 'package:shweeain_mobile/features/search/state/search_state.dart';
 import 'package:shweeain_mobile/features/search/ui/filters_page.dart';
 import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
+import 'package:shweeain_mobile/features/search/ui/search_page.dart';
 import 'package:shweeain_mobile/features/search/ui/place_page.dart';
 import 'package:shweeain_mobile/features/search/ui/search_widgets.dart';
 
@@ -975,6 +977,94 @@ void main() {
         expect(find.text('Nearest MRT: Synthetic Harbourside'), known ? findsOneWidget : findsNothing);
         expect(find.text('About 450 m (straight line)'), known ? findsOneWidget : findsNothing);
         expect(find.text('Contact the advertiser'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('without internet an ad from the list shows what is known, and loads when tried again', (tester) async {
+      final api = FakeApi(listings: [syntheticItem(1)], details: {listingId(1): syntheticDetail(1)})
+        ..offlinePaths.add('/listings/v1/listings/${listingId(1)}');
+      await pumpApp(tester, api: api, size: const Size(400, 2400));
+      await tester.tap(find.byType(Card).first);
+      await tester.pumpAndSettle();
+      final page = find.byType(ListingDetailPage);
+      expect(find.descendant(of: page, matching: find.text(r'S$801 / month')), findsOneWidget);
+      expect(find.text('No connection'), findsOneWidget);
+      api.offlinePaths.clear();
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('No connection'), findsNothing);
+      expect(find.text('Contact the advertiser'), findsOneWidget);
+    });
+
+    testWidgets('the nearest station opens on a map, by its English name', (tester) async {
+      final opened = <Uri>[];
+      await pumpApp(
+        tester,
+        locale: const Locale('my'),
+        api: FakeApi(listings: [syntheticItem(1)], details: {listingId(1): syntheticDetail(1)}),
+        start: AppRoutes.listing(listingId(1)),
+        size: const Size(400, 2400),
+        overrides: [
+          openWebPageProvider.overrideWithValue((page) async {
+            opened.add(page);
+            return true;
+          }),
+        ],
+      );
+      await tester.tap(find.text('မြေပုံတွင် ကြည့်ရန်'));
+      await tester.pumpAndSettle();
+      expect(opened.single.host, 'www.google.com');
+      expect(opened.single.queryParameters, {
+        'api': '1',
+        'query': 'Synthetic Harbourside MRT Station (SH1/SG4) Singapore',
+      });
+    });
+
+    testWidgets('shows similar rooms near the same station, without counting a search', (tester) async {
+      final api = FakeApi(
+        listings: [for (var i = 1; i <= 6; i++) syntheticItem(i)],
+        details: {
+          for (var i = 1; i <= 2; i++)
+            listingId(i): syntheticDetail(
+              i,
+              changes: {
+                'houseRules': {'forGender': 'female'},
+              },
+            ),
+        },
+      );
+      await pumpApp(tester, api: api, start: AppRoutes.listing(listingId(1)), size: const Size(400, 6000));
+      final asked = api.requests.singleWhere((r) => r.url.path == '/search/v1/listings');
+      expect(asked.url.queryParameters, {'pageSize': '4', 'counted': 'false'});
+      final body = api.searchBodies.single;
+      expect((body['location']! as Map)['stations'], [101]);
+      expect(body['price'], {'basis': 'per_room', 'min': 600, 'max': 1002});
+      expect(body['forGender'], 'female');
+      expect(find.text('Similar rooms'), findsOneWidget);
+      expect(find.byType(ResultCard), findsNWidgets(3));
+      expect(find.widgetWithText(ResultCard, 'Synthetic room 1'), findsNothing);
+
+      await tester.tap(find.text('Synthetic room 2'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ResultCard, 'Synthetic room 1'), findsOneWidget);
+      await tester.tap(find.text('More rooms near Synthetic Harbourside').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchPage), findsOneWidget);
+      expect(find.text('6 rooms'), findsOneWidget);
+    });
+
+    testWidgets('says nothing about similar rooms when there are none or the search fails', (tester) async {
+      for (final offline in [false, true]) {
+        final api = FakeApi(listings: [syntheticItem(1)], details: {listingId(1): syntheticDetail(1)});
+        if (offline) {
+          api.offlinePaths.add('/search/v1/listings');
+        }
+
+        await pumpApp(tester, api: api, start: AppRoutes.listing(listingId(1)), size: const Size(400, 6000));
+        expect(api.searchBodies, hasLength(1));
+        expect(find.text('Similar rooms'), findsNothing);
+        expect(find.text('No connection'), findsNothing);
         await tester.pumpWidget(const SizedBox());
       }
     });

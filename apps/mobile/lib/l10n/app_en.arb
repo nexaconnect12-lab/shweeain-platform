@@ -114,6 +114,7 @@
       }
     }
   },
+  "stationOnMap": "Show on map",
   "badgePhoneVerified": "Phone verified",
   "badgeEmailVerified": "Email verified",
   "badgeIdentityVerified": "Identity verified",
@@ -178,6 +179,23 @@
   "homeContinueTitle": "Continue your search",
   "homeNewestTitle": "Newest rooms",
   "homeSeeAll": "See all rooms",
+  "homeKept": "No connection. These rooms are from {time}. They may have changed or be gone.",
+  "@homeKept": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "similarRoomsTitle": "Similar rooms",
+  "similarRoomsMore": "More rooms near {station}",
+  "@similarRoomsMore": {
+    "placeholders": {
+      "station": {
+        "type": "String"
+      }
+    }
+  },
   "homeEmpty": "No rooms yet. Please look again soon.",
   "recentClear": "Clear",
   "priceUpTo": "up to {price}",
@@ -891,7 +909,7 @@
       }
     }
   },
-  "photosFailed": "{count} photos could not be added.",
+  "photosFailed": "{count, plural, =1{1 photo} other{{count} photos}} could not be added.",
   "@photosFailed": {
     "placeholders": {
       "count": {
@@ -899,6 +917,26 @@
       }
     }
   },
+  "photosUploading": "{done} of {total} photos uploaded",
+  "@photosUploading": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "photosNotUploaded": "{count, plural, =1{1 photo was not uploaded.} other{{count} photos were not uploaded.}}",
+  "@photosNotUploaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosLeaveOut": "Leave out",
   "photoCover": "Cover photo",
   "photoNumber": "Photo {number}",
   "@photoNumber": {

@@ -12,6 +12,7 @@ import 'core/app_info/error_reporter.dart';
 import 'core/settings/app_settings_store.dart';
 import 'features/notifications/data/firebase_push_source.dart';
 import 'features/notifications/data/push_registrar.dart';
+import 'features/search/data/room_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +32,7 @@ Future<void> main() async {
         storedAppSettingsProvider.overrideWithValue(settings),
         errorReporterProvider.overrideWithValue(errors),
         photoStoreProvider.overrideWithValue(PhotoStore.ofDevice()),
+        roomStoreProvider.overrideWithValue(RoomStore.ofDevice()),
         pushSourceProvider.overrideWith((ref) => FirebasePushSource()),
       ],
       child: const ShweEainApp(),

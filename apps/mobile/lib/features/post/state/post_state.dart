@@ -32,6 +32,20 @@ enum SaveStatus {
   conflict,
 }
 
+/// Photos on their way to the server, and those that did not arrive. Kept with the draft's state, so that changing
+/// the step of the wizard loses neither.
+class PhotoUploads {
+  const PhotoUploads({this.done = 0, this.total = 0, this.failed = const []});
+
+  final int done;
+  final int total;
+
+  /// Can be tried again. Photos the server refused are not among them.
+  final List<PickedPhoto> failed;
+
+  bool get running => done < total;
+}
+
 class DraftEditorState {
   const DraftEditorState({
     required this.id,
@@ -39,6 +53,7 @@ class DraftEditorState {
     required this.data,
     this.status = SaveStatus.saved,
     this.address,
+    this.uploads = const PhotoUploads(),
   });
 
   final String id;
@@ -51,18 +66,22 @@ class DraftEditorState {
   /// The address found for the postal code (not part of the draft; looked up again when the wizard opens).
   final PostalAddress? address;
 
+  final PhotoUploads uploads;
+
   DraftEditorState copyWith({
     int? version,
     DraftData? data,
     SaveStatus? status,
     PostalAddress? address,
     bool clearAddress = false,
+    PhotoUploads? uploads,
   }) => DraftEditorState(
     id: id,
     version: version ?? this.version,
     data: data ?? this.data,
     status: status ?? this.status,
     address: clearAddress ? null : address ?? this.address,
+    uploads: uploads ?? this.uploads,
   );
 }
 
@@ -245,26 +264,103 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
     return address;
   }
 
-  /// Uploads photos one by one and adds each to the end; the first photo is the cover. Returns how many failed.
-  Future<int> addPhotos(List<PickedPhoto> photos, {required int limit}) async {
-    var failed = 0;
-    for (final photo in photos) {
-      final current = _current;
-      if (current == null || current.data.photoIds.length >= limit) {
-        failed++;
-        continue;
-      }
+  static const _uploadsAtOnce = 2;
+  Future<void>? _uploading;
 
-      try {
-        final uploaded = await _repository.upload(photo.bytes, photo.contentType);
-        ref.read(photoCacheProvider.notifier).remember(uploaded.id, photo.bytes);
-        edit((data) => data.set('photoIds', [...data.photoIds, uploaded.id]));
-      } on ApiException {
-        failed++;
+  /// Uploads photos two at a time and adds each in the order they were picked; the first photo is the cover. Those
+  /// that did not arrive wait in [PhotoUploads.failed]. Returns how many were refused or had no room: trying those
+  /// again would not help.
+  Future<int> addPhotos(List<PickedPhoto> photos, {required int limit}) async {
+    final start = _current;
+    if (start == null || start.uploads.running || photos.isEmpty) {
+      return 0;
+    }
+
+    final room = (limit - start.data.photoIds.length).clamp(0, photos.length);
+    final waiting = photos.sublist(0, room);
+    final failed = [...start.uploads.failed];
+    final ids = List<String?>.filled(room, null);
+    var refused = photos.length - room;
+    var next = 0;
+    var done = 0;
+
+    void show() {
+      if (ref.mounted && _current != null) {
+        state = AsyncData(
+          _current!.copyWith(
+            uploads: PhotoUploads(done: done, total: room, failed: List.unmodifiable(failed)),
+          ),
+        );
       }
     }
 
-    return failed;
+    Future<void> work() async {
+      while (next < room && ref.mounted) {
+        final i = next++;
+        try {
+          final uploaded = await _repository.upload(waiting[i].bytes, waiting[i].contentType);
+          if (!ref.mounted) {
+            return;
+          }
+
+          ids[i] = uploaded.id;
+          ref.read(photoCacheProvider.notifier).remember(uploaded.id, waiting[i].bytes);
+          edit((data) => data.set('photoIds', _inserted(data.photoIds, ids, i)));
+        } on ApiException catch (e) {
+          e.failure == ApiFailure.invalid ? refused++ : failed.add(waiting[i]);
+        }
+
+        done++;
+        show();
+      }
+    }
+
+    // Leaving the wizard meanwhile must not lose photos on their way.
+    final alive = ref.keepAlive();
+    show();
+    final all = Future.wait([for (var i = 0; i < _uploadsAtOnce; i++) work()]);
+    _uploading = all;
+    try {
+      await all;
+    } finally {
+      _uploading = null;
+      alive.close();
+    }
+
+    return refused;
+  }
+
+  /// Photo [i] of a batch in its place among those of the batch that are already there; the person may have moved or
+  /// removed some meanwhile.
+  static List<String> _inserted(List<String> present, List<String?> batch, int i) {
+    final before = batch.sublist(0, i).reversed.where(present.contains).firstOrNull;
+    final after = batch.sublist(i + 1).where(present.contains).firstOrNull;
+    final at = before != null
+        ? present.indexOf(before) + 1
+        : after != null
+        ? present.indexOf(after)
+        : present.length;
+    return [...present]..insert(at, batch[i]!);
+  }
+
+  Future<int> retryPhotos({required int limit}) {
+    final failed = _current?.uploads.failed ?? const [];
+    leaveOutFailedPhotos();
+    return addPhotos(failed, limit: limit);
+  }
+
+  void leaveOutFailedPhotos() {
+    final current = _current;
+    if (current != null && !current.uploads.running) {
+      state = AsyncData(current.copyWith(uploads: const PhotoUploads()));
+    }
+  }
+
+  /// Done when no photo is on its way any more.
+  Future<void> photosArrived() async {
+    while (_uploading != null) {
+      await _uploading;
+    }
   }
 
   void movePhoto(int from, int to) => edit((data) {
@@ -304,6 +400,7 @@ class DraftEditor extends AsyncNotifier<DraftEditorState> {
   }
 
   Future<PublishResult> publish() async {
+    await photosArrived();
     if (!await flush()) {
       throw const ApiException(ApiFailure.conflict, code: 'listing.draft_not_saved');
     }
