@@ -80,6 +80,20 @@ export default async function FeedbackDetailPage({ params }: Props) {
           <button type="submit">{feedbackText.markDone}</button>
         </form>
       ) : null}
+      {me.permissions.includes('reports.handle') ? (
+        <form method="post" action={`/feedback/${f.id}/delete`} className="decision panel" aria-labelledby="delete-heading">
+          <CsrfField token={session.csrfToken} />
+          <h2 id="delete-heading">{feedbackText.deleteTitle}</h2>
+          <p>{feedbackText.deleteHint}</p>
+          <div className="field checkbox">
+            <input id="confirm" name="confirm" type="checkbox" value="yes" required />
+            <label htmlFor="confirm">{feedbackText.deleteConfirm}</label>
+          </div>
+          <div className="actions">
+            <button type="submit" className="button-danger">{feedbackText.delete}</button>
+          </div>
+        </form>
+      ) : null}
     </>
   );
 }

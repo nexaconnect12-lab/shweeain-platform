@@ -45,6 +45,18 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
                         {
                             b1.IsRequired();
 
+                            b1.Property<int>("ListingAnswerDays")
+                                .HasColumnType("integer")
+                                .HasColumnName("listing_answer_days");
+
+                            b1.Property<int>("ListingCheckDays")
+                                .HasColumnType("integer")
+                                .HasColumnName("listing_check_days");
+
+                            b1.Property<int>("ListingDaysAfterMoveIn")
+                                .HasColumnType("integer")
+                                .HasColumnName("listing_days_after_move_in");
+
                             b1.Property<int>("ListingMaxDrafts")
                                 .HasColumnType("integer")
                                 .HasColumnName("listing_max_drafts");
@@ -52,6 +64,10 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
                             b1.Property<int>("ListingMaxPhotos")
                                 .HasColumnType("integer")
                                 .HasColumnName("listing_max_photos");
+
+                            b1.Property<int>("ListingMaxValidityDays")
+                                .HasColumnType("integer")
+                                .HasColumnName("listing_max_validity_days");
 
                             b1.Property<int>("ListingReminderDays")
                                 .HasColumnType("integer")
@@ -75,9 +91,17 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("listing_validity_days");
 
+                            b1.Property<int>("WantedDaysAfterMoveIn")
+                                .HasColumnType("integer")
+                                .HasColumnName("wanted_days_after_move_in");
+
                             b1.Property<int>("WantedMaxOpenAds")
                                 .HasColumnType("integer")
                                 .HasColumnName("wanted_max_open_ads");
+
+                            b1.Property<int>("WantedMaxValidityDays")
+                                .HasColumnType("integer")
+                                .HasColumnName("wanted_max_validity_days");
 
                             b1.Property<int>("WantedRepostHours")
                                 .HasColumnType("integer")
@@ -99,7 +123,7 @@ namespace ShweEain.Admin.Infrastructure.Persistence.Migrations
 
                     b.ToTable("ad_rules", "admin", t =>
                         {
-                            t.HasCheckConstraint("ck_ad_rules_range", "listing_validity_days >= 7 AND listing_validity_days <= 90 AND listing_repost_hours >= 1 AND listing_repost_hours <= 168 AND listing_reminder_days >= 0 AND listing_reminder_days <= 14 AND listing_reminder_days < listing_validity_days AND listing_max_drafts >= 1 AND listing_max_drafts <= 50 AND listing_max_photos >= 1 AND listing_max_photos <= 30 AND wanted_validity_days >= 7 AND wanted_validity_days <= 90 AND wanted_repost_hours >= 1 AND wanted_repost_hours <= 168 AND wanted_max_open_ads >= 1 AND wanted_max_open_ads <= 20");
+                            t.HasCheckConstraint("ck_ad_rules_range", "listing_validity_days >= 7 AND listing_validity_days <= 90 AND listing_repost_hours >= 1 AND listing_repost_hours <= 168 AND listing_reminder_days >= 0 AND listing_reminder_days <= 14 AND listing_reminder_days < listing_validity_days AND listing_max_drafts >= 1 AND listing_max_drafts <= 50 AND listing_max_photos >= 1 AND listing_max_photos <= 30 AND wanted_validity_days >= 7 AND wanted_validity_days <= 90 AND wanted_repost_hours >= 1 AND wanted_repost_hours <= 168 AND wanted_max_open_ads >= 1 AND wanted_max_open_ads <= 20 AND listing_days_after_move_in >= 0 AND listing_days_after_move_in <= 30 AND wanted_days_after_move_in >= 0 AND wanted_days_after_move_in <= 30 AND listing_max_validity_days >= 7 AND listing_max_validity_days <= 180 AND listing_max_validity_days >= listing_validity_days AND wanted_max_validity_days >= 7 AND wanted_max_validity_days <= 180 AND wanted_max_validity_days >= wanted_validity_days AND listing_check_days >= 0 AND listing_check_days <= 60 AND listing_answer_days >= 1 AND listing_answer_days <= 30");
 
                             t.HasCheckConstraint("ck_ad_rules_review", "listing_review IN ('flagged', 'all') AND wanted_review IN ('flagged', 'all')");
                         });

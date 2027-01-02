@@ -5,6 +5,7 @@ import { Facts } from '@/components/Facts';
 import { NearestStation } from '@/components/NearestStation';
 import { Photos } from '@/components/Photos';
 import { ShareButton } from '@/components/ShareButton';
+import { SimilarRooms } from '@/components/SimilarRooms';
 import { dictionary, format } from '@/i18n/dictionary';
 import { getAmenities, getListing, getResultCard } from '@/lib/api';
 import { readConfig } from '@/lib/config';
@@ -13,6 +14,7 @@ import * as L from '@/lib/labels';
 import { isLang } from '@/lib/languages';
 import { showablePrice } from '@/lib/price';
 import { alternates, robots, social } from '@/lib/seo';
+import { mapOf } from '@/lib/similar';
 
 type Props = { params: Promise<{ lang: string; id: string }> };
 
@@ -99,7 +101,12 @@ export default async function ListingPage({ params }: Props) {
         <strong>{format(d.pricePerMonth, { price: money(l.price.amount, currency) })}</strong>
       </p>
       <p className="muted">{format(d.priceBasisLabel, { basis: L.basis(d, l.price.basis) ?? ns })}</p>
-      {station && <NearestStation station={station} lang={lang} d={d} />}
+      {station && (
+        <div className="on-map">
+          <NearestStation station={station} lang={lang} d={d} />
+          <a href={mapOf(station)} rel="noopener noreferrer">{d.stationOnMap}</a>
+        </div>
+      )}
       <p>
         <ShareButton url={`${config.siteUrl}/${lang}/listings/${l.id}`} title={title} label={d.detailShare} copied={d.shareCopied} />
       </p>
@@ -224,6 +231,8 @@ export default async function ListingPage({ params }: Props) {
         <p>{d.footerApp}</p>
         {advertiser?.contacts?.includes('whatsapp') && <p>{d.contactWhatsApp}</p>}
       </section>
+
+      {station && <SimilarRooms listing={l} station={station} lang={lang} d={d} />}
     </article>
   );
 }

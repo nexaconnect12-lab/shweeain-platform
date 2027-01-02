@@ -4,11 +4,17 @@ import { aiText, masterText, settingsText } from '@/lib/strings';
 /** The number fields of the settings form: form name, part and property in the API, and which limit applies. */
 export const NUMBER_RULES = [
   { name: 'listingValidityDays', part: 'listing', key: 'validityDays' },
+  { name: 'listingDaysAfterMoveIn', part: 'listing', key: 'daysAfterMoveIn' },
+  { name: 'listingMaxDays', part: 'listing', key: 'maxDays' },
+  { name: 'listingCheckDays', part: 'listing', key: 'checkDays' },
+  { name: 'listingAnswerDays', part: 'listing', key: 'answerDays' },
   { name: 'listingRepostHours', part: 'listing', key: 'repostHours' },
   { name: 'listingReminderDays', part: 'listing', key: 'reminderDays' },
   { name: 'listingMaxDrafts', part: 'listing', key: 'maxDrafts' },
   { name: 'listingMaxPhotos', part: 'listing', key: 'maxPhotos' },
   { name: 'wantedValidityDays', part: 'wanted', key: 'validityDays' },
+  { name: 'wantedDaysAfterMoveIn', part: 'wanted', key: 'daysAfterMoveIn' },
+  { name: 'wantedMaxDays', part: 'wanted', key: 'maxDays' },
   { name: 'wantedRepostHours', part: 'wanted', key: 'repostHours' },
   { name: 'wantedMaxOpenAds', part: 'wanted', key: 'maxOpenAds' },
 ] as const;

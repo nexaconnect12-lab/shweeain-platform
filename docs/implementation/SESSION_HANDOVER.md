@@ -4,6 +4,8 @@
 
 **Started by owner 2026-12-26** on branch `feature/phase-22-android-beta` (holds the uncommitted work of session 47 too). Owner's choices: buys a domain; test server prepared now, rented later; simple icon drawn here; AI help off in the first test; both store accounts in the owner's own name, Google's is being checked.
 
+**Website and staff portal (2027-01-02, owner's "Build all three"), texts approved, waits for the server update:** similar rooms and "Show on map" under an ad; feedback can be deleted; six more fields in Settings. Server update: build `migrate core web admin`, run `migrate`, start `core web admin`. Version 32 is built (`build/phone-test/toheain-test-32.apk`, `build/play/toheain-32.aab`, from `5e9ac9b`), the owner has the file; next number 33.
+
 **iPhone build 6 (from `db1b629`, like Android version 30) is with the outside testers since 2027-01-02**, tested by the owner; "Crash Data" saved in App Store Connect. Next iPhone number 7: gets what is new in Android versions 31 and 32.
 
 **Suggested answers in the chat for version 32 (2027-01-02, owner's "ready made answers like Microsoft Teams for every message"), built and tested (app 998 passed, 16 skipped; the long emulator test passed), texts approved by the owner, no server update needed:** `topicsOf`/`suggestReplies` in `reply_suggestions.dart` (words, on the phone, no AI), `_Suggestions` above the field for both people; `_FromTheAd` under the ready-made questions. An automatic greeting from the advertiser was suggested for after the closed test. Version 31 is built (`build/phone-test/toheain-test-31.apk`, `build/play/toheain-31.aab`, from `3696a73`), the owner has the file; next number 32.

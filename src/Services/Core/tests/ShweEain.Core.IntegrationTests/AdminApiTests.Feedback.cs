@@ -68,6 +68,27 @@ public sealed partial class AdminApiTests
     });
 
     [Fact]
+    public async Task Feedback_can_be_deleted_for_good_by_those_who_handle_reports() => await WithFeedbackAsync(async () =>
+    {
+        Assert.Equal(HttpStatusCode.Created, (await FeedbackAsync("problem", "Please delete this.", "someone@example.test", DraftApiTests.Jpeg(400, 300))).Status);
+        Assert.Equal(HttpStatusCode.Created, (await FeedbackAsync("idea", "Keep this.")).Status);
+        var id = await db.ScalarAsync<Guid>("admin", "SELECT id FROM admin.feedback WHERE topic = 'problem'");
+        var path = $"{FeedbackPath}/{id}/delete";
+        foreach (var (token, status) in new[] { (null, HttpStatusCode.Unauthorized), (User().Token, HttpStatusCode.Forbidden), (TestTokens.Admin(Guid.CreateVersion7(), ["support"]), HttpStatusCode.Forbidden) })
+        {
+            Assert.Equal(status, (await SendAsync(HttpMethod.Post, path, token, "{}")).Status);
+        }
+
+        var moderator = TestTokens.Admin(Guid.CreateVersion7(), ["moderator"]);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, path, moderator, "{}")).Status);
+        Assert.Equal("idea 0", await db.ScalarAsync<string>("admin", "SELECT string_agg(topic, ',') || ' ' || (SELECT count(*) FROM admin.feedback_screenshot) FROM admin.feedback"));
+        Assert.Equal((HttpStatusCode.NotFound, "feedback.not_found"), await SendAsync(HttpMethod.Post, path, moderator, "{}") is var again ? (again.Status, again.Body.GetProperty("code").GetString()) : default);
+
+        // Once in the audit log, without anything of what was written.
+        Assert.Equal(1L, await db.ScalarAsync<long>("admin", $"SELECT count(*) FROM admin.audit_log a WHERE action = 'feedback.deleted' AND target_id = '{id}' AND a::text NOT LIKE '%delete this%' AND a::text NOT LIKE '%someone@%'"));
+    });
+
+    [Fact]
     public async Task Feedback_that_is_not_usable_is_refused_and_nothing_is_stored() => await WithFeedbackAsync(async () =>
     {
         _settings["Feedback:PerVisitorPerMinute"] = "60";

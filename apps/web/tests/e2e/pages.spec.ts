@@ -306,18 +306,34 @@ test.describe('listing page', () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://localhost:3100/en/listings/${listingId(3)}`);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Synthetic room 3');
     await expect(page.getByText('Posted Dec 1, 2026 · Ad number 100003 · Views: 25')).toBeVisible();
-    await expect(page.locator('.station')).toContainText('Nearest MRT: ');
+    await expect(page.locator('.on-map .station')).toContainText('Nearest MRT: ');
     const agentFee = page.locator('.fact').filter({ hasText: 'Agent fee' });
     await expect(agentFee.locator('dd')).toHaveText('Not stated');
     await expect(page.locator('.fact').filter({ hasText: 'Deposit' }).locator('dd')).toHaveText('1 month of rent');
     await expect(page.getByText('Synthetic Court, Synthetic Avenue 1')).toBeVisible();
     await expect(page.getByText('CEA R000000Z (declared by the agent)')).toBeVisible();
     await expect(page.getByText('This advertiser also answers on WhatsApp')).toBeVisible();
-    await expect(page.getByText('Contact number confirmed')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Posted by' }).getByText('Contact number confirmed')).toBeVisible();
     await expect(page.getByText('We did not check the person or the room.', { exact: false })).toBeVisible();
     // Description markup is text, never HTML.
     await expect(page.getByText('<script>window.__xss = 1</script>', { exact: false })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+  });
+
+  test('similar rooms stand under an ad, and its station can be seen on a map', async ({ watched: page, request }) => {
+    await page.goto(`/en/listings/${listingId(3)}`);
+    const similar = page.getByRole('region', { name: 'Similar rooms' });
+    await expect(similar.getByRole('article')).toHaveCount(3);
+    // Never the ad itself.
+    await expect(similar.locator(`a[href$="${listingId(3)}"]`)).toHaveCount(0);
+    const searches = await (await request.get('http://127.0.0.1:5199/__searches')).json();
+    expect(searches).toContainEqual(expect.objectContaining({
+      filter: { filterVersion: 1, country: 'SG', location: { stations: [101], maxDistanceM: 1000 }, price: { basis: 'per_room', min: 602, max: 1004 }, sort: 'best_match' },
+      query: { pageSize: '4', counted: 'false' },
+    }));
+    expect(await page.getByRole('link', { name: 'Show on map' }).getAttribute('href')).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=.*MRT\+Station\+%28SN1%2FSE4%29\+Singapore$/);
+    await similar.getByRole('link', { name: /^More rooms near / }).click();
+    await expect(page).toHaveURL(/\/en\/search\?station=101&basis=per_room&min=602&max=1004$/);
   });
 
   test('amenities are named by group, and an ad without any says "Not stated", never "no"', async ({ watched: page }) => {

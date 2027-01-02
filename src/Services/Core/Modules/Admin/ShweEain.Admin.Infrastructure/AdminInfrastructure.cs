@@ -211,6 +211,8 @@ internal sealed class FeedbackRepository(AdminDbContext db) : IFeedbackRepositor
 
     public void Add(FeedbackScreenshot screenshot) => db.FeedbackScreenshots.Add(screenshot);
 
+    public void Remove(Feedback feedback) => db.Feedback.Remove(feedback); // the database deletes the screenshot with it
+
     public Task<Feedback?> FindAsync(Guid id, bool lockForUpdate, CancellationToken cancellationToken) =>
         lockForUpdate
             ? db.Feedback.FromSql($"SELECT * FROM admin.feedback WHERE id = {id} FOR UPDATE").FirstOrDefaultAsync(cancellationToken)

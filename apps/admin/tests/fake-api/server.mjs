@@ -161,9 +161,9 @@ function aiHelp(req, res, body, who, corr) {
 let adRules;
 const adRulesSeed = () => ({
   revision: 0, changedAt: null, changedBy: null,
-  listing: { validityDays: 30, repostHours: 24, reminderDays: 3, review: 'flagged', reviewFirstAd: true, maxDrafts: 10, maxPhotos: 12 },
-  wanted: { validityDays: 30, repostHours: 24, review: 'flagged', maxOpenAds: 3 },
-  limits: { validityDays: { min: 7, max: 90 }, repostHours: { min: 1, max: 168 }, reminderDays: { min: 0, max: 14 }, maxDrafts: { min: 1, max: 50 }, maxPhotos: { min: 1, max: 30 }, maxOpenAds: { min: 1, max: 20 } },
+  listing: { validityDays: 30, repostHours: 24, reminderDays: 3, review: 'flagged', reviewFirstAd: true, maxDrafts: 10, maxPhotos: 12, daysAfterMoveIn: 7, maxDays: 90, checkDays: 14, answerDays: 7 },
+  wanted: { validityDays: 30, repostHours: 24, review: 'flagged', maxOpenAds: 3, daysAfterMoveIn: 7, maxDays: 90 },
+  limits: { validityDays: { min: 7, max: 90 }, repostHours: { min: 1, max: 168 }, reminderDays: { min: 0, max: 14 }, maxDrafts: { min: 1, max: 50 }, maxPhotos: { min: 1, max: 30 }, maxOpenAds: { min: 1, max: 20 }, daysAfterMoveIn: { min: 0, max: 30 }, maxDays: { min: 7, max: 180 }, checkDays: { min: 0, max: 60 }, answerDays: { min: 1, max: 30 } },
 });
 function settings(req, res, body, who, corr) {
   if (who.sub === VIEWER) return problem(res, 403, 'auth.forbidden', 'Forbidden.');
@@ -171,6 +171,7 @@ function settings(req, res, body, who, corr) {
   const { revision, listing, wanted, ...rest } = body ?? {};
   const same = (a, b) => JSON.stringify(Object.keys(a ?? {}).sort()) === JSON.stringify(Object.keys(b).sort());
   if (Object.keys(rest).length > 0 || !Number.isInteger(revision) || !same(listing, adRules.listing) || !same(wanted, adRules.wanted)) return send(res, 400, { title: 'Invalid.', status: 400, errors: { rules: ['Every rule is required.'] } });
+  if (listing.maxDays < listing.validityDays || wanted.maxDays < wanted.validityDays) return problem(res, 422, 'settings.max_days_too_short', 'Too short.');
   if (listing.reminderDays >= listing.validityDays) return problem(res, 422, 'settings.reminder_too_long', 'Too long.');
   if (revision !== adRules.revision) return problem(res, 409, 'settings.changed', 'Someone else changed the rules.');
   adRules = { ...adRules, revision: revision + 1, changedAt: '2026-12-25T02:00:00Z', changedBy: who.sub, listing, wanted };
@@ -420,12 +421,19 @@ function feedback(req, res, url, rest, who, corr) {
     return send(res, 200, { items: all.slice(start, start + 1), nextCursor: start + 1 < all.length ? `page-${start + 1}` : null });
   }
 
-  const m = /^\/([0-9a-f-]{36})(?:\/(screenshot|done))?$/.exec(rest);
+  const m = /^\/([0-9a-f-]{36})(?:\/(screenshot|done|delete))?$/.exec(rest);
   const found = m && state.feedback.find((f) => f.id === m[1]);
   if (!found || (m[2] === 'screenshot' && !found.hasScreenshot)) return problem(res, 404, 'feedback.not_found', 'Feedback not found.');
   if (req.method === 'GET' && m[2] === 'screenshot') {
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
     return res.end(JPEG);
+  }
+
+  if (req.method === 'POST' && m[2] === 'delete') {
+    state.feedback = state.feedback.filter((f) => f !== found);
+    audit(who.sub, 'feedback.deleted', 'feedback', m[1], null, null, corr);
+    res.writeHead(204);
+    return res.end();
   }
 
   if (req.method === 'POST' && m[2] === 'done' && found.status === 'new') {

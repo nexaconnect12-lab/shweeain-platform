@@ -18,6 +18,9 @@
 - Search filters: "For gender" stands directly below the room type, and in the app it is open from the start; people overlooked it further down.
 
 ### Added
+- Website: up to three similar rooms under an ad (same station, a quarter less to a quarter more, as in the app) and a link that shows the nearest station on a map.
+- Staff portal: feedback from the website can be deleted for good; the audit log keeps who and when, not what was written.
+- Staff portal, Settings: days after the move-in date, most days online (room ads and requests), days before we ask whether the room is still available, and days to answer. Needs migration `AdRuleDays`.
 - App: each new message in a chat gets up to three answers to tap, for both people. They are chosen on the phone by words in the message (English and Myanmar), for an advertiser also from the ad; a tap only fills the field (K-226).
 - App: a ready-made question that the ad already answers shows what the ad says.
 - App: photos of an ad go up two at a time with "x of y"; photos that did not arrive wait with "Try again" and "Leave out", also after changing the step, and publishing waits for photos on their way.

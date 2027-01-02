@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using ShweEain.Listing.Application;
 using ShweEain.Testing;
+using ShweEain.Wanted.Application;
 
 namespace ShweEain.Core.IntegrationTests;
 
@@ -38,6 +41,9 @@ public sealed partial class AdminApiTests
     [InlineData("wanted", "maxOpenAds", "0", "settings.out_of_range")]
     [InlineData("listing", "review", "\"off\"", "settings.review_required")]
     [InlineData("wanted", "review", "\"off\"", "settings.review_required")]
+    [InlineData("listing", "checkDays", "61", "settings.out_of_range")]
+    [InlineData("wanted", "maxDays", "20", "settings.max_days_too_short")]
+    [InlineData("listing", "answerDays", "null", null)]
     [InlineData("listing", "maxPhotos", "null", null)]
     [InlineData("listing", "review", "\"none\"", null)]
     [InlineData("listing", "unknown", "1", null)]
@@ -75,7 +81,8 @@ public sealed partial class AdminApiTests
             Assert.True(saved.Status == HttpStatusCode.OK, saved.Raw);
             const string Summary = "room ads, days online: 30 → 45; room ads, drafts: 10 → 1; room ads, photos: 12 → 2; Room Wanted ads, days online: 30 → 14; Room Wanted ads, open ads: 3 → 1";
             Assert.Equal(Summary, saved.Body.GetProperty("summary").GetString());
-            var audit = (await SendAsync(HttpMethod.Get, "/admin/v1/audit?target=ad_rules", Admin)).Body.GetProperty("items").EnumerateArray().Single();
+            var audit = (await SendAsync(HttpMethod.Get, "/admin/v1/audit?target=ad_rules", Admin)).Body.GetProperty("items").EnumerateArray()
+                .Single(a => a.GetProperty("details").GetString() == Summary); // other tests save rules too
             Assert.Equal(("settings.ad_rules_changed", Summary), (audit.GetProperty("action").GetString(), audit.GetProperty("details").GetString()));
 
             // A save based on the older version is refused.
@@ -129,6 +136,48 @@ public sealed partial class AdminApiTests
             // The database is shared by all test classes; the others rely on the configured rules.
             await db.ExecuteAsync("admin", "DELETE FROM admin.ad_rules");
         }
+    }
+
+    [Fact]
+    public async Task The_days_around_the_move_in_date_and_of_the_question_can_be_changed()
+    {
+        try
+        {
+            var current = (await SendAsync(HttpMethod.Get, AdRulesPath, Admin)).Body;
+            Assert.Equal((7, 90, 14, 7), (Days(current, "listing", "daysAfterMoveIn"), Days(current, "listing", "maxDays"), Days(current, "listing", "checkDays"), Days(current, "listing", "answerDays")));
+            Assert.Equal((7, 90), (Days(current, "wanted", "daysAfterMoveIn"), Days(current, "wanted", "maxDays")));
+            var saved = await SendAsync(HttpMethod.Post, AdRulesPath, Admin, await RulesAsync(
+                ("listing", "daysAfterMoveIn", "3"), ("listing", "maxDays", "40"), ("listing", "checkDays", "0"), ("listing", "answerDays", "5"), ("wanted", "daysAfterMoveIn", "4"), ("wanted", "maxDays", "50")));
+            Assert.True(saved.Status == HttpStatusCode.OK, saved.Raw);
+            await using (var scope = Factory.Services.CreateAsyncScope())
+            {
+                var listing = scope.ServiceProvider.GetRequiredService<ListingOptions>();
+                Assert.Equal((3, 40, 5), (listing.DaysAfterMoveIn, listing.MaxValidityDays, listing.AvailabilityAnswerDays));
+                Assert.Null(listing.AvailabilityCheck);
+                var wanted = scope.ServiceProvider.GetRequiredService<WantedOptions>();
+                Assert.Equal((4, 50), (wanted.DaysAfterMoveIn, wanted.MaxValidityDays));
+            }
+
+            current = (await SendAsync(HttpMethod.Get, AdRulesPath, Admin)).Body;
+            Assert.Equal((3, 40, 0, 5), (Days(current, "listing", "daysAfterMoveIn"), Days(current, "listing", "maxDays"), Days(current, "listing", "checkDays"), Days(current, "listing", "answerDays")));
+
+            // A service from before these rules, still running during an update, saves without them: the values until now.
+            await db.ExecuteAsync("shweeain_core", """
+                INSERT INTO admin.ad_rules (changed_by, changed_at, listing_validity_days, listing_repost_hours, listing_reminder_days, listing_review, listing_review_first, listing_max_drafts,
+                  listing_max_photos, wanted_validity_days, wanted_repost_hours, wanted_review, wanted_max_open_ads)
+                VALUES (gen_random_uuid(), now(), 90, 24, 3, 'flagged', true, 10, 12, 30, 24, 'flagged', 3)
+                """);
+            Assert.Equal("7 90 14 7 7 90", await db.ScalarAsync<string>("admin", """
+                SELECT concat_ws(' ', listing_days_after_move_in, listing_max_validity_days, listing_check_days, listing_answer_days, wanted_days_after_move_in, wanted_max_validity_days)
+                FROM admin.ad_rules ORDER BY id DESC LIMIT 1
+                """));
+        }
+        finally
+        {
+            await db.ExecuteAsync("admin", "DELETE FROM admin.ad_rules");
+        }
+
+        static int Days(JsonElement rules, string part, string name) => rules.GetProperty(part).GetProperty(name).GetInt32();
     }
 
     private Task<int> DaysOnlineAsync(string table, Guid id) =>

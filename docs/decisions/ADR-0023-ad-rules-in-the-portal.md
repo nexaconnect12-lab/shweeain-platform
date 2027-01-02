@@ -17,4 +17,6 @@ The owner decided on 2026-12-25: the settings page changes ad rules only, for ro
 
 **Alternatives:** a general key-value settings store (rejected: no types, no checks, and it invites settings the owner excluded); each module storing its own rules (rejected: two tables, two audit paths, one form).
 
+**Added 2027-01-02 (owner's order, K-213):** days after the move-in date and most days online (room ads and requests), days before the advertiser is asked again, days to answer. Most days online cannot be fewer than days online. The days before asking and to answer also count for ads already online.
+
 **Consequences:** a stolen admin session can change the rules within these ranges, but not turn review off (T-107). Whoever operates the server must look in the portal, not in the configuration, for these values.

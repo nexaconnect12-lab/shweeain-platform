@@ -33,6 +33,9 @@ public interface IFeedbackRepository
 
     void Add(FeedbackScreenshot screenshot);
 
+    /// <summary>With its screenshot.</summary>
+    void Remove(Feedback feedback);
+
     Task<Feedback?> FindAsync(Guid id, bool lockForUpdate, CancellationToken cancellationToken);
 
     Task<byte[]?> FindScreenshotAsync(Guid id, CancellationToken cancellationToken);
@@ -114,6 +117,27 @@ public sealed class FeedbackService(IFeedbackRepository feedback, IAdminReposito
             }
 
             return found;
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes one entry for good, for somebody who asks for it before the retention time is over. The audit log keeps who
+    /// did it and when, nothing of what was written. False when it does not exist (any more).
+    /// </summary>
+    public Task<bool> DeleteAsync(AdminActor actor, Guid id, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        return unitOfWork.ExecuteAsync(async ct =>
+        {
+            if (await feedback.FindAsync(id, true, ct).ConfigureAwait(false) is not { } found)
+            {
+                return false;
+            }
+
+            feedback.Remove(found);
+            var record = new AuditRecord(actor.Id, actor.Roles, AuditActions.FeedbackDeleted, "feedback", id.ToString(), CorrelationId: actor.CorrelationId);
+            await AuditLog.AppendAsync(repository, record, clock.GetUtcNow(), ct).ConfigureAwait(false);
+            return true;
         }, cancellationToken);
     }
 

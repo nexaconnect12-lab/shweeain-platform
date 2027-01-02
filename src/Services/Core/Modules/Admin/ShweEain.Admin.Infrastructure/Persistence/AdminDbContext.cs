@@ -287,6 +287,10 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
                 AND {Between("listing_max_drafts", Domain.AdRules.MaxDrafts)} AND {Between("listing_max_photos", Domain.AdRules.MaxPhotos)}
                 AND {Between("wanted_validity_days", Domain.AdRules.ValidityDays)} AND {Between("wanted_repost_hours", Domain.AdRules.RepostHours)}
                 AND {Between("wanted_max_open_ads", Domain.AdRules.MaxOpenAds)}
+                AND {Between("listing_days_after_move_in", Domain.AdRules.DaysAfterMoveIn)} AND {Between("wanted_days_after_move_in", Domain.AdRules.DaysAfterMoveIn)}
+                AND {Between("listing_max_validity_days", Domain.AdRules.MaxValidityDays)} AND listing_max_validity_days >= listing_validity_days
+                AND {Between("wanted_max_validity_days", Domain.AdRules.MaxValidityDays)} AND wanted_max_validity_days >= wanted_validity_days
+                AND {Between("listing_check_days", Domain.AdRules.CheckDays)} AND {Between("listing_answer_days", Domain.AdRules.AnswerDays)}
                 """.ReplaceLineEndings(" "));
         });
         v.HasKey(x => x.Id).HasName("pk_ad_rules");
@@ -306,6 +310,12 @@ public sealed class AdminDbContext(DbContextOptions<AdminDbContext> options) : D
             r.Property(x => x.WantedRepostHours).HasColumnName("wanted_repost_hours");
             r.Property(x => x.WantedReview).HasColumnName("wanted_review").HasMaxLength(20).HasConversion(EnumText.Converter<AdReviewMode>());
             r.Property(x => x.WantedMaxOpenAds).HasColumnName("wanted_max_open_ads");
+            r.Property(x => x.ListingDaysAfterMoveIn).HasColumnName("listing_days_after_move_in");
+            r.Property(x => x.ListingMaxValidityDays).HasColumnName("listing_max_validity_days");
+            r.Property(x => x.ListingCheckDays).HasColumnName("listing_check_days");
+            r.Property(x => x.ListingAnswerDays).HasColumnName("listing_answer_days");
+            r.Property(x => x.WantedDaysAfterMoveIn).HasColumnName("wanted_days_after_move_in");
+            r.Property(x => x.WantedMaxValidityDays).HasColumnName("wanted_max_validity_days");
         });
 
         static string Between(string column, AdRuleLimit limit) => $"{column} >= {limit.Min} AND {column} <= {limit.Max}"; // not BETWEEN: PostgreSQL writes that back differently after a restore

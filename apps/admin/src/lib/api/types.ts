@@ -414,9 +414,9 @@ export interface AdRules {
   revision: number;
   changedAt: string | null;
   changedBy: string | null;
-  listing: { validityDays: number; repostHours: number; reminderDays: number; review: string; reviewFirstAd: boolean; maxDrafts: number; maxPhotos: number } & Record<string, number | string | boolean>;
-  wanted: { validityDays: number; repostHours: number; review: string; maxOpenAds: number } & Record<string, number | string>;
-  limits: Record<'validityDays' | 'repostHours' | 'reminderDays' | 'maxDrafts' | 'maxPhotos' | 'maxOpenAds', AdRuleLimit>;
+  listing: { validityDays: number; repostHours: number; reminderDays: number; review: string; reviewFirstAd: boolean; maxDrafts: number; maxPhotos: number; daysAfterMoveIn: number; maxDays: number; checkDays: number; answerDays: number } & Record<string, number | string | boolean>;
+  wanted: { validityDays: number; repostHours: number; review: string; maxOpenAds: number; daysAfterMoveIn: number; maxDays: number } & Record<string, number | string>;
+  limits: Record<'validityDays' | 'repostHours' | 'reminderDays' | 'maxDrafts' | 'maxPhotos' | 'maxOpenAds' | 'daysAfterMoveIn' | 'maxDays' | 'checkDays' | 'answerDays', AdRuleLimit>;
 }
 
 /** AI help with room ads (ADR-0027). */

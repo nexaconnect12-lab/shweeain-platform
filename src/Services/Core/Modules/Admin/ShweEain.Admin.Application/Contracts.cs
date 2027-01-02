@@ -243,6 +243,7 @@ public static class AuditActions
     public const string AppealDeclined = "appeal.declined";
     public const string AppealClosed = "appeal.closed";
     public const string FeedbackDone = "feedback.done";
+    public const string FeedbackDeleted = "feedback.deleted";
     public const string AuditVerified = "audit.verified";
     public const string DeletionRequested = "account.deletion_requested";
     public const string DeletionCancelled = "account.deletion_cancelled";

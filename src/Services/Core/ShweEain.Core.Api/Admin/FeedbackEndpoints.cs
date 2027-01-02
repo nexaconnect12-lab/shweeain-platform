@@ -65,6 +65,9 @@ internal static class FeedbackEndpoints
         }).RequirePermission(Permissions.ReportsView).WithName("GetFeedbackScreenshot");
         staff.MapPost("/{id:guid}/done", (Guid id, ICurrentUser user, HttpContext http, FeedbackService feedback, CancellationToken ct) => AdminEndpoints.HandleAsync(async () =>
             One(await feedback.MarkDoneAsync(AdminEndpoints.Actor(user, http), id, ct).ConfigureAwait(false)))).RequirePermission(Permissions.ReportsHandle).WithName("MarkFeedbackDone");
+        staff.MapPost("/{id:guid}/delete", (Guid id, ICurrentUser user, HttpContext http, FeedbackService feedback, CancellationToken ct) => AdminEndpoints.HandleAsync(async () =>
+            await feedback.DeleteAsync(AdminEndpoints.Actor(user, http), id, ct).ConfigureAwait(false) ? TypedResults.NoContent() : NotFound()))
+            .RequirePermission(Permissions.ReportsHandle).WithName("DeleteFeedback");
         return app;
     }
 

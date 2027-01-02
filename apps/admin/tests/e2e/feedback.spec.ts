@@ -22,6 +22,22 @@ test('reads feedback from the website and marks it as done', async ({ watched: p
   await expect(page.getByRole('button', { name: 'Mark as done' })).toHaveCount(0);
 });
 
+test('deletes feedback for good, only after a tick', async ({ watched: page }) => {
+  await signIn(page, `/feedback/${FEEDBACK}`);
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  expect((await apiCalls(page)).filter((c) => c.method === 'POST')).toEqual([]);
+  // Also when the browser does not ask for the tick.
+  await page.getByLabel('Yes, delete it for good').evaluate((box: HTMLInputElement) => box.removeAttribute('required'));
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.locator('main').getByRole('alert')).toContainText('Tick “Yes, delete it for good” first.');
+  expect((await apiCalls(page)).filter((c) => c.method === 'POST')).toEqual([]);
+  await page.getByLabel('Yes, delete it for good').check();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.locator('main').getByRole('status')).toHaveText('Feedback deleted.');
+  expect((await apiCalls(page)).filter((c) => c.method === 'POST').map((c) => c.path)).toEqual([`/admin/v1/feedback/${FEEDBACK}/delete`]);
+  expect((await page.goto(`/feedback/${FEEDBACK}`))?.status()).toBe(404);
+});
+
 test('a screenshot is not shown without signing in, and a form without the token changes nothing', async ({ watched: page, playwright }) => {
   const stranger = await playwright.request.newContext();
   expect((await stranger.get(`${PORTAL}/feedback-screenshots/${FEEDBACK}`, { maxRedirects: 0 })).status()).not.toBe(200);
