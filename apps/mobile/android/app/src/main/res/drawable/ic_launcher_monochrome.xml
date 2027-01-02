@@ -1,12 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The mark of assets/icon/app_icon.svg on the 108 dp adaptive icon canvas. -->
+<!-- The mark in one colour for themed icons (Android 13 and later): the phone gives the colour. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M54,30 L79,52 L75,56.5 L72,53.9 V76 H36 V53.9 L33,56.5 L29,52 Z M48,76 V65 A6,6 0 0 1 60,65 V76 Z" />
+    <!-- The design of 1024 x 1024 fills the middle 72 dp, the part that phones show. -->
+    <group
+        android:scaleX="0.0703125"
+        android:scaleY="0.0703125"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M443.1,176.9 L594,297 C581.4,299 569.1,304.2 558.5,312.7 L506,354.7 L412,279.9 L266,396.1 L266,572 L330,572 L330,672 L216,672 C188.4,672 166,649.6 166,622 L166,372 C166,356.8 172.9,342.4 184.9,332.9 L380.9,176.9 C399.1,162.4 424.9,162.4 443.1,176.9 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M637.2,333 L837.2,493 C849.1,502.4 856,516.8 856,532 L856,802 C856,829.6 833.6,852 806,852 L406,852 C378.4,852 356,829.6 356,802 L356,532 C356,516.8 362.9,502.4 374.8,493 L574.8,333 C593,318.3 619,318.3 637.2,333 Z M456,556 L456,752 L756,752 L756,556 L606,436 Z" />
+    </group>
 </vector>

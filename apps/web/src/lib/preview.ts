@@ -1,5 +1,6 @@
 import path from 'node:path';
 import sharp, { type OverlayOptions } from 'sharp';
+import { LOGO_BACK_HOME, LOGO_CREAM, LOGO_FRONT_HOME, LOGO_GOLD } from './logo';
 import { escapeXml } from './sitemap-xml';
 
 // The picture social media shows for a shared link: 1200 x 630 pixels, as JPEG (some apps skip pictures over a few
@@ -12,8 +13,8 @@ export const PREVIEW_HEIGHT = 630;
 const FONT = path.join(process.cwd(), 'assets/fonts/NotoSansMyanmar.ttf');
 const TEAL = '#0F5E63';
 const YELLOW = '#F2C14E';
-/** The house of the app icon (apps/mobile/assets/icon/app_icon.svg), in a box of 72 x 72 from 18,18. */
-const HOUSE = 'M54,30 L79,52 L75,56.5 L72,53.9 V76 H36 V53.9 L33,56.5 L29,52 Z M48,76 V65 A6,6 0 0 1 60,65 V76 Z';
+/** The two homes of the app icon; they take the part from 166,166 to 856,852 of their square. */
+const HOMES = `<path fill="${LOGO_GOLD}" fill-rule="evenodd" d="${LOGO_BACK_HOME}"/><path fill="${LOGO_CREAM}" fill-rule="evenodd" d="${LOGO_FRONT_HOME}"/>`;
 const MARGIN = 60;
 
 /** Lets a few tasks run at once and a few more wait; the others are turned away. */
@@ -97,10 +98,10 @@ export async function drawPreview(card: PreviewCard): Promise<Buffer> {
 ${
   card.photo
     ? `<rect y="${shade}" width="${PREVIEW_WIDTH}" height="${PREVIEW_HEIGHT - shade}" fill="url(#g)"/>`
-    : `<svg x="790" y="50" width="340" height="340" viewBox="27 28 54 50"><path fill="${YELLOW}" fill-rule="evenodd" d="${HOUSE}"/></svg>`
+    : `<svg x="790" y="50" width="340" height="340" viewBox="146 144 730 730">${HOMES}</svg>`
 }
 <rect x="${MARGIN - 20}" y="40" width="${badge}" height="80" rx="18" fill="${TEAL}"/>
-<svg x="${MARGIN - 8}" y="48" width="64" height="64" viewBox="24 24 60 60"><path fill="${YELLOW}" fill-rule="evenodd" d="${HOUSE}"/></svg>
+<svg x="${MARGIN - 8}" y="48" width="64" height="64" viewBox="96 94 830 830">${HOMES}</svg>
 </svg>`;
 
   const layers: OverlayOptions[] = [

@@ -16,6 +16,7 @@
 - Limits for the WhatsApp address, for photos read from the API and for whole IPv6 networks (T-116, T-117); every API answer says `X-Content-Type-Options: nosniff`; the portal's sign-out address for Keycloak is closed to the internet (T-118).
 
 ### Changed
+- New icon, two homes together, on Android, iPhone, website, shared links, sign-in page and in the store pictures (ADR-0030). **Not published:** waits for the lawyer's trademark check. On the iPhone the share buttons have Apple's share sign.
 - App: an ad opens at once with the photo, price and title from the results while the rest loads; photos stay on the phone for three days, so they show again without a download.
 - Search engines: `SEARCH_ENGINES=allow` in the server's `.env` lets them show the website on launch day; empty means no, as before.
 - Reports: harassment, offensive content and the new reason "Danger or threat" (ads, requests, chats) are urgent like scams: first in the staff portal and due within 24 hours; the others are due within 48 hours instead of 72. Migrations `ReportReasonDanger` (Admin, Messaging).
