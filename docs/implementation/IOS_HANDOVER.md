@@ -101,10 +101,11 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 
 - **Merged:** the PC's branch up to `e829dff` (`bf12e2c`); one conflict in `SESSION_HANDOVER.md`, the PC's newer text kept. Build 11 is made from `bf12e2c`.
 - **New for the iPhone since build 10:** the new icon and launch picture, Apple's share sign, the map of an ad when the phone is turned, single full stops for VoiceOver, tab names that never break.
-- **Checked:** format and analyze clean, 1036 app tests passed without the picture tests. Build: signature, 1.0.0 (11), iPhone only, push for production, links, Firebase file, privacy file, live addresses and no test addresses, new icon inside. In the simulator on the live server: map of an ad upright, sideways and back; the text for VoiceOver was read from the screen's tree, not by voice. Not tried on a real iPhone.
+- **Checked:** format and analyze clean, 1036 app tests passed without the picture tests. Build: signature, 1.0.0 (11), iPhone only, push for production, links, Firebase file, privacy file, live addresses and no test addresses, new icon inside. In the simulator on the live server: map of an ad upright, sideways and back; the text for VoiceOver was read from the screen's tree, not by voice.
+- **Tried by the owner on the iPhone, 2027-01-02:** the new icon, sharing an ad and the map when the phone is turned all work. Build 11 shows "Testing" in TestFlight.
 - **App Store pictures:** all ten made again in both sizes; only `05-room` differs (share sign) and was replaced. It must be uploaded to App Store Connect by the owner.
 - **Uploaded** 2027-01-02 22:16, "Upload succeeded". Text for the testers: `docs/store/RELEASE_NOTES.md`. The next build is 12.
-- **Open:** the owner tries build 11 on the iPhone and gives it to the testers; the website and the sign-in page get the new icon with the next server update (the PC has the steps).
+- **Open:** the website and the sign-in page get the new icon with the next server update (the PC has the steps).
 
 ### 2027-01-02: The PC's work merged (4bf5ae0), no build made
 
