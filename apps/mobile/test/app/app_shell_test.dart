@@ -235,6 +235,12 @@ void main() {
       await tester.tap(find.text('Show dialog'));
       await tester.pumpAndSettle();
       expect(find.byWidgetPredicate((widget) => widget is AlertDialog), findsOneWidget);
+      // Buttons, fields, chips and the dialog itself all have the font of the theme.
+      for (final text in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+        final family = text.text.style?.fontFamily;
+        expect(family, anyOf(interFontFamily, 'MaterialIcons'), reason: text.text.toPlainText());
+      }
+
       await tester.tap(find.widgetWithText(TextButton, 'Remove'));
       await tester.pumpAndSettle();
       expect(find.byWidgetPredicate((widget) => widget is AlertDialog), findsNothing);

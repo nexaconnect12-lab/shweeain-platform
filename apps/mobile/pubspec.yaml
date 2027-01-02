@@ -88,6 +88,11 @@ flutter:
     - family: NotoSansMyanmar
       fonts:
         - asset: assets/fonts/noto_sans_myanmar/NotoSansMyanmar.ttf
+    # Trial (owner, 2027-01-02): Inter 4 (SIL Open Font License 1.1, assets/fonts/inter/OFL.txt) for Latin text on
+    # Android instead of Roboto. Variable font (wght, opsz).
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter/Inter.ttf
     - family: Roboto
       fonts:
         - asset: assets/fonts/roboto/Roboto-Regular.ttf
@@ -100,6 +105,7 @@ flutter:
   # Shown with the licences of the packages.
   licenses:
     - assets/fonts/noto_sans_myanmar/OFL.txt
+    - assets/fonts/inter/OFL.txt
     - assets/fonts/roboto/LICENSE.txt
 
   # To add assets to your application, add an assets section, like this:

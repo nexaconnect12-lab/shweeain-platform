@@ -8,6 +8,7 @@ import '../../../core/api/api_error_view.dart';
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/design/large_text.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/typography.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/empty_picture.dart';
@@ -198,7 +199,7 @@ class _ConversationTile extends ConsumerWidget {
           conversationTitle(l10n, c, language),
           maxLines: large ? null : 1,
           overflow: large ? null : TextOverflow.ellipsis,
-          style: unread ? const TextStyle(fontWeight: FontWeight.w600) : null,
+          style: unread ? withWeight(Theme.of(context).textTheme.bodyLarge!, FontWeight.w600) : null,
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

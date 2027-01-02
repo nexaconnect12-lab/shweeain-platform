@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/app/app.dart';
 import 'package:shweeain_mobile/app/router.dart';
+import 'package:shweeain_mobile/core/design/typography.dart';
 import 'package:shweeain_mobile/core/widgets/fit_text.dart';
 
 import '../helpers/fake_auth.dart';
@@ -134,7 +135,35 @@ void main() {
               p.text.toPlainText(),
     ];
 
+    /// Texts in another font than the theme's, or whose weight the variable font would not follow.
+    List<String> otherFonts(WidgetTester tester) => [
+      for (final p in tester.allRenderObjects.whereType<RenderParagraph>())
+        if (p.attached && p.text.style?.fontFamily != 'MaterialIcons' && p.text.toPlainText().trim().isNotEmpty)
+          if (p.text.style case final style)
+            if (style?.fontFamily != interFontFamily ||
+                style?.fontFamilyFallback?.last != myanmarFontFamily ||
+                style?.fontVariations?.first.value != (style?.fontWeight ?? FontWeight.w400).value)
+              '${p.text.toPlainText()} ${style?.fontFamily} ${style?.fontVariations}',
+    ];
+
+    /// Words of the tab names below that stand on two lines.
+    List<String> brokenTabNames(WidgetTester tester) => [
+      for (final p in tester.renderObjectList<RenderParagraph>(
+        find.descendant(of: find.byType(NavigationBar), matching: find.byType(RichText)),
+      ))
+        for (final word in RegExp(r'\S+').allMatches(p.text.toPlainText()))
+          if (p
+                  .getBoxesForSelection(TextSelection(baseOffset: word.start, extentOffset: word.end))
+                  .map((box) => box.top.round())
+                  .toSet()
+                  .length >
+              1)
+            word[0]!,
+    ];
+
     void check(WidgetTester tester) {
+      expect(brokenTabNames(tester), isEmpty);
+      expect(otherFonts(tester), isEmpty);
       expect(tester.takeException(), isNull);
       expect(cutTexts(tester), isEmpty, reason: 'Cut off.');
       expect(tinyTexts(tester), isEmpty, reason: 'Too small to read.');
