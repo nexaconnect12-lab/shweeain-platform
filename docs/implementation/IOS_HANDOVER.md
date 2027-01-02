@@ -97,6 +97,23 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2027-01-02: TestFlight build 10 uploaded, with the station of landed houses
+
+- **Number:** the owner asked for build 9, but that was uploaded earlier the same evening (below); Apple accepts a number only once, so this is 10.
+- **Merged** `feature/phase-22-android-beta` (`edfbde6`) into this branch (`37a5dbe`), no conflicts, no new packages. New in the app since build 9: an ad that names only its town (landed house, shophouse, other) keeps its nearest station when the server sends no distance. The map correction of build 9 is still in.
+- `flutter gen-l10n` changes nothing, format and analyze clean, 1022 app tests passed without the picture tests.
+- **Built** from `37a5dbe` with `--build-number=10`, live server addresses, archived and exported as before. The file is in `apps/mobile/build/testflight/export-10`, not in Git.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (10), iPhone only, notifications set to `production`, website links, Firebase settings, encryption answer, privacy file unchanged, no text that asks for the location, live server addresses and no test addresses.
+- **Map of an ad in the simulator** (iPhone 18 Pro, live server, signed out), upright and held sideways: the ad is highlighted, the others look normal; a price, its card, the ad and back to the same map with the card; moving the map and "Search this area"; the back arrow and the swipe from the left edge lead to the ad.
+- **Landed house: invented data only.** The live server has none (18 rooms, all HDB or condo), and the Mac cannot see whether the server update for K-228 and K-229 is done. With the answer the new server gives: station without a distance on the card and in the ad, no highlight, the sentence that its room is not on the map, and the rooms around the station.
+- **VoiceOver, read as text, not heard:** "This room. S$650 per month, per person"; "11 rooms" upright and "12 rooms" on the wider map sideways, as many as are on the map; for the invented landed house "2 rooms. This ad names only the town, so its room is not on the map."
+- **Small, for the PC:** when the phone is turned while the map is open, the part that comes into sight has no prices, and "Search this area" appears only after the map is moved by hand.
+- **For the server update:** iPhone builds up to **9** (not 8, as K-229 says) show ads without a distance without station, station map and similar rooms. So give build 10 to the testers before search is updated, if possible.
+- **App Store pictures: unchanged.** The smaller size was made again and compared: all ten are the same to the last pixel.
+- **Uploaded** 2027-01-02 18:36 with the owner's yes; Apple reported "Upload succeeded". The next upload needs number 11 or higher. Open: the owner tries it on the iPhone, then gives it to the outside testers.
+- **For "What to Test":** the text "TestFlight, iPhone build 10" in `docs/store/RELEASE_NOTES.md`, English and Myanmar.
+- **Shared files changed:** `docs/store/RELEASE_NOTES.md`.
+
 ### 2027-01-02: TestFlight build 9 uploaded, with the nearby rooms
 
 - **Merged** `feature/phase-22-android-beta` (`4d3c3a5`) into this branch (`ff11205`), no conflicts, no new packages: the large map of an ad highlights it ("This room") and shows the other rooms nearby. Apple already has number 8, so this is 9.
