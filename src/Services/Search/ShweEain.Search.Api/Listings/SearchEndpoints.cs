@@ -264,7 +264,7 @@ internal sealed record SearchResultItem(
 }
 
 /// <summary>MRT_SEARCH_DESIGN.md §4. <c>straightLine</c> is always true: the UI labels it "approx. straight-line distance" (FR-SRCH-03).</summary>
-internal sealed record NearestStationResponse(int StationId, TitleResponse Name, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM, bool StraightLine, MapPointResponse? Location);
+internal sealed record NearestStationResponse(int StationId, TitleResponse Name, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int? DistanceM, bool StraightLine, MapPointResponse? Location);
 
 /// <summary>Five decimals, about a metre: of a listing the centre of its public grid cell, never the building (T-23, T-31).</summary>
 internal sealed record MapPointResponse(double Lat, double Lng)

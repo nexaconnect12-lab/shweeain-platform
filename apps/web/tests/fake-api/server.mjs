@@ -79,7 +79,7 @@ function item(n) {
     updatedAt: '2026-12-01T00:00:00Z',
     availabilityConfirmedAt: null,
     score: '0.5000',
-    nearestStation: { stationId: 101, name: stations[0].name, codes: ['SN1', 'SE4'], lineColours: ['#D42E12', '#009645'], distanceM: 400 + n * 10, straightLine: true },
+    nearestStation: { stationId: 101, name: stations[0].name, codes: ['SN1', 'SE4'], lineColours: ['#D42E12', '#009645'], distanceM: n === 7 ? null : 400 + n * 10, straightLine: true },
   };
 }
 

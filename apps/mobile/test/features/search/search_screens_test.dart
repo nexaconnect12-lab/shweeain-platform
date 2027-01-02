@@ -8,16 +8,20 @@ import 'package:shweeain_mobile/core/routing/app_routes.dart';
 import 'package:shweeain_mobile/core/share/sharer.dart';
 import 'package:shweeain_mobile/core/share/web_page.dart';
 import 'package:shweeain_mobile/core/widgets/choice_dropdown.dart';
+import 'package:shweeain_mobile/core/widgets/distance_label.dart';
 import 'package:shweeain_mobile/core/widgets/listing_card.dart';
 import 'package:shweeain_mobile/core/widgets/listing_photo.dart';
 import 'package:shweeain_mobile/core/widgets/photo_viewer.dart';
 import 'package:shweeain_mobile/features/search/data/search_filter.dart';
+import 'package:shweeain_mobile/features/search/data/search_models.dart';
 import 'package:shweeain_mobile/features/search/state/search_state.dart';
 import 'package:shweeain_mobile/features/search/ui/filters_page.dart';
 import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
 import 'package:shweeain_mobile/features/search/ui/search_page.dart';
+import 'package:shweeain_mobile/features/search/ui/place_map.dart';
 import 'package:shweeain_mobile/features/search/ui/place_page.dart';
 import 'package:shweeain_mobile/features/search/ui/search_widgets.dart';
+import 'package:shweeain_mobile/l10n/generated/app_localizations.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
@@ -995,6 +999,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('No connection'), findsNothing);
       expect(find.text('Contact the advertiser'), findsOneWidget);
+    });
+
+    testWidgets('an ad that names only the town names its nearest station without a distance', (tester) async {
+      final house = syntheticItem(1, changes: {'approximateLocation': null, 'propertyType': 'landed'});
+      house['nearestStation'] = {...house['nearestStation']! as Map<String, Object?>, 'distanceM': null};
+      final api = FakeApi(listings: [house], details: {listingId(1): syntheticDetail(1)});
+      await pumpApp(tester, api: api, start: AppRoutes.listing(listingId(1)), size: const Size(400, 2400));
+      expect(find.text('Nearest MRT: Synthetic Harbourside'), findsOneWidget);
+      expect(find.byType(PlaceMap), findsOneWidget);
+      expect(find.byType(DistanceLabel), findsNothing);
+    });
+
+    test('a result without a distance keeps its station, and its card says no distance', () {
+      final json = syntheticItem(1);
+      json['nearestStation'] = {...json['nearestStation']! as Map<String, Object?>, 'distanceM': null};
+      final item = SearchResultItem.fromJson(json)!;
+      expect(item.nearestStation!.stationId, 101);
+      expect(item.nearestStation!.distanceM, isNull);
+      final card = ResultCard.cardData(item, lookupAppLocalizations(const Locale('en')), 'en');
+      expect(card.stationName, 'Synthetic Harbourside');
+      expect(card.stationMeters, isNull);
     });
 
     testWidgets('without positions the nearest station opens in the browser, by its English name', (tester) async {

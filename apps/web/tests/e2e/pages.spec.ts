@@ -292,6 +292,8 @@ test.describe('listing page', () => {
     await page.goto(`/en/listings/${listingId(7)}`);
     await expect(page.getByRole('region', { name: 'Location' })).toContainText('Synthetic Town');
     expect(await page.content()).not.toContain('Synthetic Avenue');
+    // Its nearest station is named without a distance (K-229).
+    await expect(page.locator('.on-map .station')).toHaveText(/Nearest MRT: Synthetic Harbourside\s*$/);
     // Too few views are not shown.
     await expect(page.getByText('Posted Dec 1, 2026 · Ad number 100007', { exact: true })).toBeVisible();
     await page.goto(`/my/listings/${listingId(7)}`);

@@ -3,7 +3,7 @@ namespace ShweEain.Search.Application;
 /// <summary>
 /// One search result (no contact data, no advertiser ID). Enum values are snake_case; null means unknown.
 /// <c>DistanceFromPointM</c>: straight line to the searched point in steps of <c>Search:Location:PointDistanceStepMeters</c>,
-/// null without a point.
+/// null without a point and when the ad names only the town (K-229).
 /// </summary>
 public sealed record SearchItem(
     Guid ListingId,
@@ -65,9 +65,9 @@ public sealed record MapPoint(double Latitude, double Longitude);
 /// The nearest open station (MRT_SEARCH_DESIGN.md §4): among the selected stations when stations or lines are given,
 /// otherwise among all stations within the configured maximum. Straight-line distance, rounded for display
 /// (<c>Search:Location:DistanceDisplayStepMeters</c>). <c>LineColours</c> pairs with <c>Codes</c>; null when a line
-/// has not reached the replica yet.
+/// has not reached the replica yet. <c>DistanceM</c> is null when the ad names only the town (K-229).
 /// </summary>
-public sealed record NearestStation(int StationId, string NameEn, string? NameMy, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int DistanceM, MapPoint? Location = null);
+public sealed record NearestStation(int StationId, string NameEn, string? NameMy, IReadOnlyList<string> Codes, IReadOnlyList<string?> LineColours, int? DistanceM, MapPoint? Location = null);
 
 /// <summary>Location inputs resolved against the replicated master data: the postal code's point and the local date.</summary>
 public sealed record ResolvedLocation(DateOnly Today, double? PostalLatitude = null, double? PostalLongitude = null);
