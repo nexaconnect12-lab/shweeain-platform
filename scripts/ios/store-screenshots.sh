@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Makes the App Store screenshots in English and Myanmar on new, empty iPhone simulators: the app's real screens with
-# invented ads, messages and drawn rooms. Touches no server. Needs Xcode and Flutter.
+# invented ads, messages and drawn rooms. Touches no server of ours; only the map and its logo come from OneMap, so it
+# needs the internet. Needs Xcode and Flutter.
 #   bash scripts/ios/store-screenshots.sh [medium|large]      (default: both, one after the other)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
