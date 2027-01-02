@@ -87,6 +87,17 @@ void main() {
     expect(tiles.length, inInclusiveRange(4, 15));
   });
 
+  testWidgets('a map built before the screen has a size still goes to the rooms', (tester) async {
+    final tiles = <TileCoordinates>{};
+    // Two: one alone is shown near whatever the size is.
+    final api = FakeApi(listings: [_at(1, 1.30, 103.80), _at(2, 1.31, 103.81)]);
+    await pumpApp(tester, api: api, size: Size.zero, start: AppRoutes.resultsMap, mapTiles: () => _Asked(tiles));
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pumpAndSettle();
+    expect(_camera(tester).zoom, greaterThan(13));
+    expect({for (final t in tiles) t.z}, hasLength(1));
+  });
+
   testWidgets('the small map of an ad fetches only what it shows', (tester) async {
     final tiles = <TileCoordinates>{};
     final item = syntheticItem(1);

@@ -47,6 +47,11 @@ class _BaseMapState extends ConsumerState<BaseMap> {
 
   @override
   Widget build(BuildContext context) {
+    // Without a size (the first moment of the app) a map cannot be moved to its place.
+    return LayoutBuilder(builder: (context, size) => size.biggest.isEmpty ? const SizedBox.shrink() : _map(context));
+  }
+
+  Widget _map(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return FlutterMap(
       mapController: widget.controller,
