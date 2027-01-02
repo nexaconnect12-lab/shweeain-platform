@@ -97,6 +97,20 @@ On the PC 887 tests pass and 16 are skipped. On the Mac add `--exclude-tags gold
 
 Date, what was done, what was really tested, shared files changed, what the PC has to do.
 
+### 2027-01-02: TestFlight build 6 uploaded
+
+- **Merged** `feature/phase-22-android-beta` (`db1b629`) into this branch, no conflicts. `flutter gen-l10n` changes nothing, format and analyze clean, 964 app tests passed without the picture tests.
+- **Built** from `db1b629` with `--build-number=6`, live server addresses, archived and exported as for build 5. The file is in `apps/mobile/build/testflight/export-6`, not in Git. New since build 5: errors of the app reported to our server; nearest MRT on every ad page; an ad opens at once; photos kept for 3 days; the texts about names of people in ads and requests.
+- **Checked:** signature valid (Apple Distribution, app and extension), both 1.0.0 (6), iPhone only, notifications set to `production`, website links, Firebase settings, encryption answer, live server addresses and no test addresses.
+- **Privacy file:** the one in the build is the one in Git. "Crash Data": not linked, no tracking, App Functionality. This fits the code: the report goes without token or account, with platform, build number, kind of error, page pattern and lines of the stack trace only. The live privacy page says the same. The photo store reads file dates, for which Apple asks a reason; Flutter's own privacy file gives it (C617.1), ours needs no entry.
+- **Live server:** knows `/feedback/v1/app-errors` (answers 405 to a GET, 404 to an unknown address). No report was sent.
+- **Simulator, iPhone 18 Pro, live server, signed out:** the app starts; an ad opened from the list shows photo, price and nearest MRT; an ad opened from a website link names its nearest MRT too; photos are in the app's own temporary folder, and after a restart the same files were used and not written again.
+- **For K-223, lines of an iPhone error:** the iPhone build is not obfuscated, unlike Android, so the lines should come with readable names and line numbers and need no `flutter symbolize`. Seen in a small release program on the Mac, whose lines pass the app's filter; not seen from an iPhone yet.
+- **Not tried:** a real error report (only release builds send them, so not in the simulator), an ad held back because of a name.
+- **Uploaded** 2027-01-02 12:22 with the owner's yes; Apple reported "Upload succeeded". "Crash Data" is saved in the privacy answers in App Store Connect (owner, 2027-01-02); the answers are to be published only after the lawyer. The next upload needs number 7 or higher.
+- **Tested by the owner on the iPhone, 2027-01-02:** still signed in; ads open at once with their nearest MRT, also from a notification or link; the hint about names is in the text step of Post. Afterwards the owner gave build 6 to the outside testers; it shows "Testing".
+- **Shared files changed:** none.
+
 ### 2027-01-02: TestFlight build 5 uploaded
 
 - **Merged** `feature/phase-22-android-beta` into this branch, no conflicts: `1db096b` on 2027-01-01, `394e49a` on 2027-01-02 (server, website and documents only; the app code is the same in both). `flutter gen-l10n` changes nothing, format and analyze clean, 951 app tests passed without the picture tests.
@@ -105,7 +119,7 @@ Date, what was done, what was really tested, shared files changed, what the PC h
 - **Simulator, iPhone 18 Pro, live server, signed out:** the app starts and shows live rooms; "For gender" is open below the room type; "Couples welcome" is under "People" and the server accepts it (looked at on 2027-01-01 with the same app code).
 - **Simulator, same code with an invented account and no server:** in Post, "Floor" is on "The home", "Couples" and "Air-con use" on "Move-in and rules"; "Danger or threat" is the second choice when an ad is reported. Looked at in English only. Not tried: sending such a report, the same choice in a chat, an ad published with the new answers.
 - **On the owner's iPhone 15 Pro Max** since 2027-01-01, installed from the Mac from `1db096b` (same app code).
-- **Uploaded** 2027-01-02 08:17 with the owner's yes; Apple reported "Upload succeeded". The next upload needs number 6 or higher.
+- **Uploaded** 2027-01-02 08:17 with the owner's yes; Apple reported "Upload succeeded".
 - **Tested by the owner on the iPhone, 2027-01-02:** still signed in; the answers for floor, couples and air-con stay in a draft on the live server after closing the app; "Danger or threat" is in the list (no report sent). Afterwards the owner gave build 5 to the outside testers; it shows "Testing".
 - **Server before app:** the PC notes that the report reason `danger` is on the server since 2027-01-01 (`1db096b`), so build 5 can go to testers.
 - **`docs/store/app-store/SUBMISSION.md` read:** the menu names in the reviewer notes are the app's own ("Report this chat", "Block", "Your data", "Delete account"), and the notes fit into Apple's 4000 bytes. The screenshots must be compared with the build that is sent.
