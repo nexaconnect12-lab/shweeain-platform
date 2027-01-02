@@ -452,6 +452,18 @@ void main() {
       expect(onMap(find.text('This room')), findsOneWidget);
     });
 
+    testWidgets('looks for other rooms only where the map stands', (tester) async {
+      final api = around([]);
+      await open(tester, api);
+      final viewport = (asked(api).single['location'] as Map)['viewport'] as Map;
+      final seen = _camera(tester).visibleBounds;
+      // The sentences below the map come later and take a little of its height.
+      expect(viewport['south'] as double, closeTo(seen.south, 0.002));
+      expect(viewport['north'] as double, closeTo(seen.north, 0.002));
+      expect(viewport['west'] as double, closeTo(seen.west, 0.0001));
+      expect(viewport['east'] as double, closeTo(seen.east, 0.0001));
+    });
+
     testWidgets('says when there is no other room', (tester) async {
       await open(tester, around([]));
       expect(find.textContaining('No other rooms in this area.'), findsOneWidget);

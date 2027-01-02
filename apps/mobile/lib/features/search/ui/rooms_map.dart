@@ -205,7 +205,9 @@ class _RoomsMapState extends ConsumerState<RoomsMap> {
                 pictures: widget.around != null || shown != null || result.hasError || _moved,
                 onReady: () {
                   _ready = true;
-                  if (widget.around != null) {
+                  if (widget.around case final around?) {
+                    // The map says it is ready before it goes to its place; without this the whole country is searched.
+                    _map.fitCamera(around);
                     setState(() => _area = MapArea.of(_map.camera.visibleBounds));
                   } else if (_shown case final page?) {
                     _fit(page.items);
