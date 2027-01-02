@@ -8,6 +8,8 @@
 
 **"Ready for testers", parts 1 and 2 (owner 2027-01-02: start):** part 1, screen reader: corrections in `thread_page`, `conversations_page`, `inbox_page`, `results_map_page`, `place_map`, `base_map`, `filters_page`, tests added, app tests passed; new text "Notification settings" approved by the owner; `docs/testing/TALKBACK_TEST.md` is for version 34. Part 2, speed on the owner's vivo: waits for the phone by cable. The map (`a82649b`) is on the server since 2027-01-02; live pages and GitHub checks were right.
 
+**Nearby rooms on the large map of an ad, 2027-01-02 (texts approved by the owner):** owner's choices: all rooms, rooms around the station for ads that name only the town, the opened ad highlighted. Shared part `rooms_map.dart` (results map and `PlaceMapPage`), address `/search/listing/<id>/map`; the page now stands inside the tabs, as an ad opened from it must. No server change. Goes into Android version 35 and the next iPhone build.
+
 **Map corrections from the iPhone's entry "build 8 prepared, not uploaded" (`35cbe39`), 2027-01-02:** groups, card and sideways icon corrected with four tests; the store picture test waits 30 seconds only after a page with a map. MacBook: merge, then build 8 again. `35cbe39` is merged here.
 
 **Closed test prepared (2027-01-02), texts and pictures approved by the owner:** `docs/store/RELEASE_NOTES.md` (Google Play and TestFlight), `TESTER_CHECKLIST.md` (map, filters, reminder after a week), one more line in the Play listing, eight new store pictures per language. MacBook: `store_screenshots_test.dart` has new numbers (`3-map`, `4-room`, …, no `6-post`), still 16 pictures; the App Store text has no line about the map yet.

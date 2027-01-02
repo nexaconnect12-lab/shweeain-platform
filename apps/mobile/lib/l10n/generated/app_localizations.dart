@@ -521,6 +521,36 @@ abstract class AppLocalizations {
   /// **'No rooms match here. Move the map or use fewer filters.'**
   String get mapEmpty;
 
+  /// No description provided for @mapThisRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'This room'**
+  String get mapThisRoom;
+
+  /// No description provided for @mapNearbyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The prices are other rooms.'**
+  String get mapNearbyNote;
+
+  /// No description provided for @mapNearbyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No other rooms in this area. Move the map to look somewhere else.'**
+  String get mapNearbyEmpty;
+
+  /// No description provided for @mapNearbyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Other rooms could not be loaded.'**
+  String get mapNearbyFailed;
+
+  /// No description provided for @mapOnlyTown.
+  ///
+  /// In en, this message translates to:
+  /// **'This ad names only the town, so its room is not on the map.'**
+  String get mapOnlyTown;
+
   /// No description provided for @mapNotAll.
   ///
   /// In en, this message translates to:

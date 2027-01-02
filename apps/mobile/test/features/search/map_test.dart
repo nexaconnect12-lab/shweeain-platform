@@ -8,6 +8,7 @@ import 'package:shweeain_mobile/features/search/data/search_models.dart';
 import 'package:shweeain_mobile/features/search/ui/listing_detail_page.dart';
 import 'package:shweeain_mobile/features/search/ui/place_map.dart';
 import 'package:shweeain_mobile/features/search/ui/results_map_page.dart';
+import 'package:shweeain_mobile/features/search/ui/rooms_map.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/test_app.dart';
@@ -321,10 +322,9 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Open the map'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Map'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing, reason: 'the whole screen');
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(PlaceMap), findsOneWidget);
     semantics.dispose();
   });
 
@@ -335,5 +335,179 @@ void main() {
     expect(find.byType(PlaceMap), findsOneWidget);
     expect(find.byType(CircleLayer<Object>), findsNothing);
     expect(find.textContaining('The circle shows'), findsNothing);
+  });
+
+  group('the large map of an ad', () {
+    const lat = 1.3000, lng = 103.8000;
+
+    FakeApi around(List<Map<String, Object?>> others, {Map<String, Object?> changes = const {}}) {
+      final ad = _at(1, lat, lng, changes: changes);
+      return FakeApi(
+        listings: [ad, ...others],
+        details: {for (var n = 1; n <= 3; n++) listingId(n): syntheticDetail(n)},
+      );
+    }
+
+    List<Map<String, Object?>> asked(FakeApi api) => [
+      for (final body in api.searchBodies)
+        if ((body['location'] as Map?)?['viewport'] != null) body,
+    ];
+
+    Future<void> open(WidgetTester tester, FakeApi api, {Size size = const Size(400, 1600)}) async {
+      await pumpApp(tester, api: api, size: size, start: AppRoutes.listing(listingId(1)));
+      await tester.ensureVisible(find.byIcon(Icons.fullscreen));
+      await tester.pumpAndSettle();
+      expect(asked(api), isEmpty, reason: 'rooms nearby only when the large map is opened');
+      await tester.tap(find.byIcon(Icons.fullscreen), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(PlaceMapPage), findsOneWidget);
+    }
+
+    Finder onMap(Finder what) => find.descendant(of: find.byType(PlaceMapPage), matching: what);
+
+    testWidgets('highlights the ad and shows the others; price, card, ad and back to the same map', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final api = around([_at(2, lat + 0.0035, lng), _at(3, lat - 0.0035, lng - 0.0005)]);
+      await open(tester, api);
+
+      expect(
+        asked(api).single.keys,
+        unorderedEquals(['filterVersion', 'country', 'sort', 'location']),
+        reason: 'without the filters of a search',
+      );
+      expect(onMap(find.text('This room')), findsOneWidget);
+      expect(onMap(find.text(r'S$801')), findsOneWidget, reason: 'the ad only once');
+      expect(onMap(find.text(r'S$802')), findsOneWidget);
+      expect(onMap(find.text(r'S$803')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('^2 rooms. The prices stand roughly')),
+        findsOneWidget,
+        reason: 'a screen reader hears how many',
+      );
+      expect(find.bySemanticsLabel(RegExp('^This room. ')), findsOneWidget);
+
+      // The ad itself is open already: a tap on it does nothing.
+      await tester.tap(onMap(find.text('This room')), warnIfMissed: false);
+      // Longer than a double tap, which would bring the map nearer.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('Synthetic room 1'), findsNothing);
+
+      await tester.tap(find.text(r'S$802'));
+      await tester.pumpAndSettle();
+      final before = _camera(tester).center;
+      await tester.tap(find.text('Synthetic room 2'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<ListingDetailPage>(find.byType(ListingDetailPage)).id, listingId(2));
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(PlaceMapPage), findsOneWidget);
+      expect(_camera(tester).center, before);
+      expect(find.text('Synthetic room 2'), findsOneWidget, reason: 'its card still stands there');
+      semantics.dispose();
+    });
+
+    testWidgets('a room in the same square stands beside the ad, several open as a list', (tester) async {
+      await open(tester, around([_at(2, lat, lng)]));
+      final ad = tester.getRect(find.byKey(const ValueKey('ad')));
+      final other = tester.getRect(find.byKey(ValueKey(listingId(2))));
+      expect(ad.overlaps(other.deflate(1)), isFalse);
+      await tester.tap(find.text(r'S$802'));
+      await tester.pumpAndSettle();
+      expect(find.text('Synthetic room 2'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, around([_at(2, lat, lng), _at(3, lat, lng)]));
+      await tester.tap(onMap(find.text('2 rooms')));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+    });
+
+    testWidgets('rooms in the next squares come apart from the ad and each other', (tester) async {
+      await open(tester, around([_at(2, lat, lng + 0.00135), _at(3, lat, lng - 0.00135)]));
+      for (var taps = 0; taps < 3 && onMap(find.text('2 rooms')).evaluate().isNotEmpty; taps++) {
+        await tester.tap(onMap(find.text('2 rooms')));
+        await tester.pumpAndSettle();
+      }
+
+      expect(onMap(find.text('This room')), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      final icons = [
+        for (final key in ['ad', listingId(2), listingId(3)]) tester.getRect(find.byKey(ValueKey(key))),
+      ];
+      expect(icons[0].overlaps(icons[1]) || icons[0].overlaps(icons[2]) || icons[1].overlaps(icons[2]), isFalse);
+    });
+
+    testWidgets('after moving it the rooms there can be looked for, and the ad stays', (tester) async {
+      final api = around([_at(2, lat + 0.0035, lng)]);
+      await open(tester, api);
+      expect(find.text('Search this area'), findsNothing);
+      await tester.drag(find.byType(FlutterMap), const Offset(0, 120));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search this area'));
+      await tester.pumpAndSettle();
+      expect(asked(api), hasLength(2));
+      expect(asked(api).last, isNot(asked(api).first));
+      expect(onMap(find.text('This room')), findsOneWidget);
+    });
+
+    testWidgets('says when there is no other room', (tester) async {
+      await open(tester, around([]));
+      expect(find.textContaining('No other rooms in this area.'), findsOneWidget);
+      expect(find.textContaining('The prices stand roughly'), findsOneWidget);
+      expect(onMap(find.text('This room')), findsOneWidget);
+    });
+
+    testWidgets('without the other rooms the ad and its station still show', (tester) async {
+      final api = around([_at(2, lat + 0.0035, lng)])..offlinePaths.add('/search/v1/listings');
+      await open(tester, api);
+      expect(find.text('Other rooms could not be loaded.'), findsOneWidget);
+      expect(onMap(find.text('This room')), findsOneWidget);
+      expect(onMap(find.byType(CircleLayer<Object>)), findsOneWidget);
+      expect(find.textContaining('The prices stand roughly'), findsOneWidget);
+      expect(find.textContaining('No other rooms'), findsNothing);
+
+      api.offlinePaths.clear();
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Other rooms could not be loaded.'), findsNothing);
+      expect(onMap(find.text(r'S$802')), findsOneWidget);
+    });
+
+    testWidgets('an ad that names only the town is not on it, and the page says so', (tester) async {
+      // The rooms around the station of the ad.
+      await open(tester, around([_at(2, lat, lng), _at(3, lat + 0.003, lng)], changes: {'approximateLocation': null}));
+      expect(onMap(find.text('This room')), findsNothing);
+      expect(onMap(find.byType(CircleLayer<Object>)), findsNothing);
+      expect(onMap(find.text(r'S$801')), findsNothing);
+      expect(onMap(find.text(r'S$802')), findsOneWidget);
+      expect(find.textContaining('not on the map. The prices are other rooms.'), findsOneWidget);
+      expect(find.textContaining('not on the map, because its ad'), findsNothing);
+    });
+
+    testWidgets('held sideways and with large text the ad is whole and a price can be tapped', (tester) async {
+      for (final (size, scale) in [(const Size(852, 393), 1.0), (const Size(320, 568), 2.0)]) {
+        await pumpApp(
+          tester,
+          api: around([_at(2, lat, lng + 0.005)]),
+          size: size,
+          textScale: scale,
+          start: AppRoutes.listingMap(listingId(1)),
+        );
+        final map = tester.getRect(find.byType(FlutterMap));
+        final ad = tester.getRect(find.byKey(const ValueKey('ad')));
+        expect(map.contains(ad.topLeft) && map.contains(ad.bottomRight), isTrue, reason: '$size $map $ad');
+        final price = find.text(r'S$802').hitTestable();
+        if (size.width > size.height) {
+          await tester.tap(price);
+          await tester.pumpAndSettle();
+          expect(find.text('Synthetic room 2'), findsOneWidget);
+        }
+
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
   });
 }

@@ -69,6 +69,7 @@ abstract final class AppRoutes {
 
   /// A listing opened from the results, inside the Search tab.
   static String listing(String id) => '$search/listing/$id';
+  static String listingMap(String id) => '${listing(id)}/map';
 
   /// The design-system gallery is a review tool: debug and profile builds only.
   static const galleryAvailable = !kReleaseMode;

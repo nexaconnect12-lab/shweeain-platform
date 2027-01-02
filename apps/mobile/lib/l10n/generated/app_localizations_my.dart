@@ -236,6 +236,21 @@ class AppLocalizationsMy extends AppLocalizations {
   String get mapEmpty => 'ဤနေရာတွင် ကိုက်ညီသော အခန်း မရှိပါ။ မြေပုံကို ရွှေ့ပါ သို့မဟုတ် စစ်ထုတ်မှုများ လျှော့ပါ။';
 
   @override
+  String get mapThisRoom => 'ဤအခန်း';
+
+  @override
+  String get mapNearbyNote => 'ပြထားသော ဈေးနှုန်းများသည် အခြားအခန်းများ၏ ဈေးနှုန်းများ ဖြစ်ပါသည်။';
+
+  @override
+  String get mapNearbyEmpty => 'ဤနေရာတွင် အခြားအခန်း မရှိပါ။ အခြားနေရာကို ကြည့်ရန် မြေပုံကို ရွှေ့ပါ။';
+
+  @override
+  String get mapNearbyFailed => 'အခြားအခန်းများကို ဖွင့်၍ မရပါ။';
+
+  @override
+  String get mapOnlyTown => 'ဤကြော်ငြာတွင် မြို့နယ်ကိုသာ ဖော်ပြထားသောကြောင့် အခန်းကို မြေပုံတွင် မပြထားပါ။';
+
+  @override
   String mapNotAll(int count) {
     return 'ပထမ အခန်း $count ခန်းကိုသာ ပြထားသည်။ ပိုမြင်ရန် မြေပုံကို ချဲ့ပြီး ထိုနေရာတွင် ရှာပါ။';
   }

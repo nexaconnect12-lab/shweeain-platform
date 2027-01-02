@@ -147,9 +147,7 @@ class _Preview extends StatelessWidget {
 /// The nearest station and the map. Without positions (an older server) the station can be seen in the browser.
 List<Widget> _place(SearchResultItem? card) => [
   if (card?.nearestStation case final station?) _Nearest(station),
-  if (card case SearchResultItem(:final area, nearestStation: final station)
-      when area != null || station?.location != null)
-    PlaceMap(area: area, station: station),
+  if (card != null && (card.area != null || card.nearestStation?.location != null)) PlaceMap(room: card),
 ];
 
 const _pagePadding = EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xl);
