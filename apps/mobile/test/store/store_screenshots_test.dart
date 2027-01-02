@@ -7,8 +7,10 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shweeain_mobile/core/routing/app_routes.dart';
@@ -19,7 +21,8 @@ import '../helpers/fake_auth.dart';
 import '../helpers/test_app.dart';
 
 /// Takes the store screenshots (`scripts/store/screenshots.sh`): the real screens of the app with invented ads, drawn
-/// room pictures and the public MRT names. No server, no real person or home. Skipped in ordinary test runs.
+/// room pictures and the public MRT names. No server of ours, no real person or home; only the map comes from OneMap, so
+/// this needs the internet. Skipped in ordinary test runs.
 const _rooms = String.fromEnvironment('STORE_ROOMS');
 const _out = String.fromEnvironment('STORE_OUT');
 
@@ -74,10 +77,16 @@ class _Request implements HttpClientRequest {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+class _RealHttp extends HttpOverrides {}
+
+/// The internet, which tests otherwise do not reach: for the map and its logo only.
+final HttpClient _internet = HttpOverrides.runWithHttpOverrides(HttpClient.new, _RealHttp());
+
 /// Serves the drawn rooms to [Image.network].
 class _PhotoClient implements HttpClient {
   @override
-  Future<HttpClientRequest> getUrl(Uri url) async => _Request(url);
+  Future<HttpClientRequest> getUrl(Uri url) async =>
+      url.host.endsWith('onemap.gov.sg') ? _internet.getUrl(url) : _Request(url);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -97,6 +106,7 @@ List<Map<String, Object?>> get _stations => [
           {'lineCode': l['lineCode'], 'stationCode': l['stationCode'], 'colour': _colours[l['lineCode']]},
       ],
       'interchange': (s['lines'] as List).length > 1,
+      'location': {'lat': s['latitude'], 'lng': s['longitude']},
     },
 ];
 
@@ -110,7 +120,14 @@ Map<String, Object?> _near(String name, int meters) {
     'lineColours': [for (final l in lines) l['colour']],
     'distanceM': meters,
     'straightLine': true,
+    'location': s['location'],
   };
+}
+
+/// A square about as far from the station as the ad says.
+Map<String, Object?> _area(String name, int meters) {
+  final at = _stations.firstWhere((s) => (s['name']! as Map)['en'] == name)['location']! as Map;
+  return {'lat': (at['lat'] as num) + meters * 0.0000064, 'lng': (at['lng'] as num) - meters * 0.0000064};
 }
 
 int _amenity(String key) => (_reference['amenities'] as List).indexWhere((a) => (a as Map)['key'] == key) + 1;
@@ -173,6 +190,7 @@ final _ads = [
       'photoIds': [_photo(1), _photo(2), _photo(3)],
       'photoCount': 3,
       'nearestStation': _near('Bishan', 450),
+      'approximateLocation': _area('Bishan', 450),
     },
   ),
   syntheticItem(
@@ -186,6 +204,7 @@ final _ads = [
       'photoIds': [_photo(4), _photo(2)],
       'photoCount': 2,
       'nearestStation': _near('Paya Lebar', 600),
+      'approximateLocation': _area('Paya Lebar', 600),
       'lease': {'availableFrom': '2027-02-01', 'minMonths': 3, 'maxMonths': null, 'termsStated': true},
     },
   ),
@@ -200,6 +219,7 @@ final _ads = [
       'photoIds': [_photo(2), _photo(3), _photo(1), _photo(4)],
       'photoCount': 4,
       'nearestStation': _near('Clementi', 350),
+      'approximateLocation': _area('Clementi', 350),
     },
   ),
   syntheticItem(
@@ -212,8 +232,30 @@ final _ads = [
       'photoIds': [_photo(3), _photo(1)],
       'photoCount': 2,
       'nearestStation': _near('Bedok', 700),
+      'approximateLocation': _area('Bedok', 700),
     },
   ),
+];
+
+/// More rooms, for the map only.
+final _mapAds = [
+  ..._ads.take(2),
+  for (final (i, (station, meters, price)) in const [
+    ('Toa Payoh', 300, '900.00'),
+    ('Hougang', 500, '720.00'),
+    ('Ang Mo Kio', 400, '680.00'),
+    ('MacPherson', 250, '650.00'),
+    ('Botanic Gardens', 400, '1100.00'),
+  ].indexed)
+    syntheticItem(
+      5 + i,
+      changes: {
+        'contactVerified': false,
+        'price': {'amount': price, 'currency': 'SGD', 'basis': 'per_room', 'period': 'monthly'},
+        'nearestStation': _near(station, meters),
+        'approximateLocation': _area(station, meters),
+      },
+    ),
 ];
 
 final _detail = syntheticDetail(
@@ -273,10 +315,10 @@ void main() {
   for (final locale in const [Locale('en'), Locale('my')]) {
     final language = locale.languageCode;
 
-    Future<void> settle(WidgetTester tester) async {
+    Future<void> settle(WidgetTester tester, {int milliseconds = 60}) async {
       // Pictures are decoded outside the test's own clock.
       for (var i = 0; i < 6; i++) {
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+        await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: milliseconds)));
         await tester.pump(const Duration(milliseconds: 100));
       }
       await tester.pumpAndSettle();
@@ -284,6 +326,12 @@ void main() {
 
     Future<void> shoot(WidgetTester tester, String name) async {
       await settle(tester);
+      // The pictures of a map come from the internet.
+      bool missing() => tester.widgetList<RawImage>(find.byType(RawImage)).any((image) => image.image == null);
+      for (var i = 0; find.byType(FlutterMap).evaluate().isNotEmpty && missing(); i++) {
+        if (i == 30) fail('The map did not come.');
+        await settle(tester, milliseconds: 150);
+      }
       if (_onPhone) {
         final ready = File('$_out/$name-$language.ready')..createSync();
         while (ready.existsSync()) {
@@ -308,8 +356,12 @@ void main() {
         debugNetworkImageHttpClientProvider = _PhotoClient.new;
         try {
           // The home page starts with another room than the results, so the first two pictures differ.
-          final ads = name == '1-home' ? [_ads[2], _ads[0], _ads[3], _ads[1]] : _ads;
-          final api = _StoreApi(listings: ads, details: {listingId(1): _detail}, count: 4);
+          final ads = switch (name) {
+            '1-home' => [_ads[2], _ads[0], _ads[3], _ads[1]],
+            '3-map' => _mapAds,
+            _ => _ads,
+          };
+          final api = _StoreApi(listings: ads, details: {listingId(1): _detail}, count: ads.length);
           api.profile
             ..advertiserType = 'owner'
             ..acceptedVersion = 1;
@@ -324,6 +376,10 @@ void main() {
               size: _size,
               start: at ?? AppRoutes.results,
               tokenStore: MemoryTokenStore(refreshToken: 'stored'),
+              mapTiles: () => NetworkTileProvider(
+                httpClient: IOClient(_internet),
+                cachingProvider: const DisabledMapCachingProvider(),
+              ),
             );
             tester.view
               ..devicePixelRatio = _ratio
@@ -334,6 +390,9 @@ void main() {
           _start = start;
           await go(tester, api, await stringsFor(locale));
           await shoot(tester, name);
+          // Ends the map's own timers.
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 30));
         } finally {
           debugDisableShadows = noShadows;
           debugNetworkImageHttpClientProvider = null;
@@ -356,12 +415,18 @@ void main() {
 
     screen('2-search', (tester, api, l10n) => _start());
 
-    screen('3-room', (tester, api, l10n) async {
+    screen('3-map', (tester, api, l10n) async {
+      await _start();
+      await tap(tester, find.text(l10n.mapTitle));
+      await tester.tap(find.text(r'S$850'));
+    });
+
+    screen('4-room', (tester, api, l10n) async {
       await _start();
       await tap(tester, find.byType(Card).first);
     });
 
-    screen('4-stations', (tester, api, l10n) async {
+    screen('5-stations', (tester, api, l10n) async {
       await _start();
       await tap(tester, find.text(l10n.placeSearchLabel));
       await tester.enterText(find.byType(TextField).first, 'pa');
@@ -377,22 +442,20 @@ void main() {
       expect(find.byType(InputChip), findsNWidgets(2));
     });
 
-    screen('5-filters', (tester, api, l10n) async {
+    screen('6-filters', (tester, api, l10n) async {
       await _start();
       await tap(tester, find.text(l10n.searchFilters));
     });
 
-    for (final (name, step) in [('6-post', 3), ('7-photos', 6)]) {
-      screen(name, (tester, api, l10n) async {
-        const id = '00000000-0000-7000-8000-0000000000e1';
-        api.post.drafts[id] = {'id': id, 'version': 1, 'data': _draft(step), 'unit': '05-123'};
-        await _start();
-        await tap(tester, tab(l10n.tabPost));
-        // The tiles above the drafts lead to the person's own ads and requests.
-        final draft = find.ancestor(of: find.byTooltip(l10n.draftDeleteButton), matching: find.byType(ListTile));
-        await tap(tester, draft);
-      });
-    }
+    screen('7-photos', (tester, api, l10n) async {
+      const id = '00000000-0000-7000-8000-0000000000e1';
+      api.post.drafts[id] = {'id': id, 'version': 1, 'data': _draft(6), 'unit': '05-123'};
+      await _start();
+      await tap(tester, tab(l10n.tabPost));
+      // The tiles above the drafts lead to the person's own ads and requests.
+      final draft = find.ancestor(of: find.byTooltip(l10n.draftDeleteButton), matching: find.byType(ListTile));
+      await tap(tester, draft);
+    });
 
     screen('8-chat', (tester, api, l10n) async {
       final my = language == 'my';
